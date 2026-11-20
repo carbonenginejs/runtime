@@ -169,19 +169,19 @@ function StandIn(definition, answers)
     return { controller, calls, doll };
 }
 
-/** A definition with an archetype part sculpted in the meshes' and the files' spellings and a skin part, flags clear. */
+/** A definition with an archetype part sculpted in the bake's spelling (lower case) and a skin part, flags clear. */
 function Definition()
 {
     const definition = new CjsAvatarDefinition();
     definition.sex = "female";
-    definition.SetPart("archetype", CjsGraph.from(CjsAvatarPart, { option: "archetypes/a", sculpt: { FatShape: 0.5, CheeksUpper_rightShape: 0.75 } }));
+    definition.SetPart("archetype", CjsGraph.from(CjsAvatarPart, { option: "archetypes/a", sculpt: { fatshape: 0.5, cheeksupper_rightshape: 0.75 } }));
     definition.SetPart("skin", CjsGraph.from(CjsAvatarPart, { option: "skin/a" }));
     for (const name of definition.GetPartTypeNames()) definition.GetPart(name).ClearDirty();
     definition.ClearDirty();
     return definition;
 }
 
-test("SetSculpt keys each morph in lower case, folds the part's other spellings, and updates values without loading records", t =>
+test("SetSculpt keys each morph in lower case and updates values without loading records", t =>
 {
     // Held to the limits, so a limit spelt otherwise clamps (panel-doors.test.js covers the free default).
     CjsAvatarController.characterSculptRestricted = true;
@@ -189,7 +189,7 @@ test("SetSculpt keys each morph in lower case, folds the part's other spellings,
     const definition = Definition(), archetype = definition.GetPart("archetype");
     const { controller, calls, doll } = StandIn(definition, { UpdateSlots: () => assert.fail("a sculpt edit reads no rule") });
 
-    // The files' spelling of a morph the part holds in the meshes': one key, taken out at 0.
+    // A caller's spelling of a morph the part holds: one key, taken out at 0.
     controller.SetSculpt({ fatShape: 0 });
     assert.deepEqual(Object.fromEntries(archetype.sculpt), { cheeksupper_rightshape: 0.75 });
     assert.deepEqual(calls, [ [ "UpdateValues", doll, [ "archetype" ] ] ], "no record load, no full update");

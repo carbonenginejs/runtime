@@ -134,9 +134,10 @@ export class CjsAvatarPart
     tuck = 0;
 
     /**
-     * The archetype's sculpt: a weight per morph, by its name, laid over the sex's default morphs and the fitting
-     * (`CjsAvatarBuildMorph.namedWeights`, which reads the names without case), set through the controller's
-     * `SetSculpt`, which keys each in lower case (`cheeksupper_rightshape`). Only the weights set on this character, as today's save keeps them
+     * The archetype's sculpt: a weight per morph, by its name in lower case, the spelling the bake keys by
+     * (`cheeksupper_rightshape`), laid over the sex's default morphs and the fitting (`CjsAvatarBuildMorph.namedWeights`,
+     * which compares the names as they are); set through the controller's `SetSculpt`, which reads a caller's names in
+     * lower case. Only the weights set on this character, as today's save keeps them
      * (`CjsPaperDollArchetype._sculpt` and `GetSculptEdits`, `CjsPaperDollArchetype.js:35, 152-158`; Graphene
      * `TrinityCharacter.js:2632` saves them as `values.sculpt.weights` and :2689-2695 restores them).
      * @type {Map<string, number>}

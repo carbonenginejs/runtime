@@ -149,8 +149,9 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * One modifier entry of a part's metadata, decoded once (`decodeModifier`): its path in lower case (res paths are
  * case-insensitive and indexed lower-case) and its weight as authored; whether it names a utility shape (it lies below
  * the generic's `utilityShapeFolder`); and, for a utility shape that normalizes, its morph's path (lower-case,
- * normalized) and its morph target's name (the authored path's last segment, as authored). A path that is not a utility
- * shape's, or names an empty, `.` or `..` segment, has a null `modifierPath` and an empty `targetName`.
+ * normalized) and its morph target's name (the path's last segment, in lower case as the morph bake keys it). A path
+ * that is not a utility shape's, or names an empty, `.` or `..` segment, has a null `modifierPath` and an empty
+ * `targetName`.
  * @typedef {{ path: string, weight: ?number, utility: boolean, modifierPath: ?string, targetName: string }}
  *   CjsAvatarModifier
  */
@@ -348,6 +349,13 @@ export class CjsAvatarDataMgr
     _sculptLimitData = new Map();
 
     /**
+     * Each sex's default morphs, by the sex's name, decoded once in `SetData`: each morph's name in lower case, the
+     * spelling the morph bake keys by (`CjsAvatarBuildMorph.namedWeights`), and its weight (`GetDefaultMorphData`).
+     * @type {Map<string, Array<{ name: string, value: number }>>}
+     */
+    _defaultMorphData = new Map();
+
+    /**
      * Each sculpt zone map the catalogue read, by its `res:` path: the CPU image resMan holds it as (`Tr2ImageRes`, on
      * `ex` "raw"), sampled while it is good, as `Tr2Sprite2dPickingMask` holds its mask (`LoadSculptZoneData`).
      * @type {Map<string, Tr2ImageRes>}
@@ -389,8 +397,9 @@ export class CjsAvatarDataMgr
      * Takes catalogue data handed in and builds the lookups from it: clears every map, the source index and what was
      * derived from them, taking out the object builders the index registered (`_UnregisterBuilders`), then indexes each
      * record class by name, failing on a duplicate, as `EveSOFDataMgr::SetData` and `LoadHullData` do
-     * (`EveSOFDataMgr.cpp:514-589, 645-660`); and checks every rule's vocabulary (`checkVocabulary`), as
-     * `areaShaderData` checks its rules' names.
+     * (`EveSOFDataMgr.cpp:514-589, 645-660`); checks every rule's vocabulary (`checkVocabulary`), as
+     * `areaShaderData` checks its rules' names; and decodes each sex's default morphs into the bake's spelling
+     * (`GetDefaultMorphData`).
      * @param {CjsAvatarData} data The data.
      * @returns {boolean}
      * @throws {Error} For a part type, output or operation texture whose rule names a value its class does not list, and
@@ -424,6 +433,7 @@ export class CjsAvatarDataMgr
         this._colorAreaData.clear();
         this._maskAreaData.clear();
         this._sculptLimitData.clear();
+        this._defaultMorphData.clear();
         this._sculptZoneData.clear();
         this._animationData.clear();
 
@@ -449,6 +459,7 @@ export class CjsAvatarDataMgr
         }
         CjsAvatarDataMgr.checkVocabulary(data.partType, data.generic);
         this._genericData = data.generic;
+        for (const sex of data.generic.sexes) this._defaultMorphData.set(sex.name, sex.defaultMorphs.map(entry => ({ name: entry.name.toLowerCase(), value: entry.value })));
         this._textureRoles = CjsAvatarDataMgr.textureRoleSet(data.generic);
         this._areaShaderData = CjsAvatarDataMgr.areaShaderData(data.generic, this._textureRoles);
         CcpLog.CCP_LOGNOTICE("Avatar catalogue: loaded generics");
@@ -1618,6 +1629,32 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The morph target an archetype drives, in lower case, the spelling the morph bake keys by: its bloodline's
+     * `morphTarget` (`GetBloodlineData`), as `ListArchetypeMorphNames` names each archetype's. Its records must be
+     * loaded as `GetBloodlineData` needs them.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {string}
+     * @throws {Error} As `GetBloodlineData` does.
+     */
+    GetArchetypeMorphName(sex, archetype)
+    {
+        return this.GetBloodlineData(sex, archetype).morphTarget.toLowerCase();
+    }
+
+    /**
+     * A sex's default morphs, the weights its builds bake before the fitting and the sculpt
+     * (`CjsAvatarBuildMorph.getWeights`): each morph's name in lower case, the spelling the morph bake keys by
+     * (`CjsAvatarBuildMorph.namedWeights`), and its weight, decoded once in `SetData` from the sex's `defaultMorphs`.
+     * @param {string} sex The sex's name.
+     * @returns {Array<{ name: string, value: number }>} The catalogue's own list; read-only.
+     */
+    GetDefaultMorphData(sex)
+    {
+        return this._defaultMorphData.get(sex);
+    }
+
+    /**
      * Loads the records a foundation reads, so `GetBloodlineData`, `GetFoundationData` and the doors over it are
      * synchronous: the heads a bloodline is found among and the archetype, then the archetype's head, the sex's generic
      * head, body and body fallbacks, then every part their metadata depends on, until none is new.
@@ -2166,8 +2203,8 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The morph corrections, by name, as `CjsCharacterMorphCorrections` reads them: each correction's model and morph,
-     * its meshes by name (a carry, or its mirrored regions, a right-half region's `inner` and `outer` under `right`) and
+     * The morph corrections, by name, as `CjsCharacterMorphCorrections` reads them: each correction's model, normalised
+     * as Carbon normalises a res path (`normalizeResPath`), and its morph, its meshes by name (a carry, or its mirrored regions, a right-half region's `inner` and `outer` under `right`) and
      * its tuning under `parameters`. A new object per call.
      *
      * Ours: today's `CjsCharacterLibraryManager._MorphCorrections` (`CjsCharacterLibraryManager.js:238-266`) over the
@@ -2194,7 +2231,7 @@ export class CjsAvatarDataMgr
                 if (mesh.carry === "" && mesh.mirror.length === 0) throw new Error("Morph correction " + correction.name + " gives mesh " + mesh.name + " neither a carry nor a region");
                 meshes[mesh.name] = mesh.carry !== "" ? { carry: mesh.carry } : { mirror: mesh.mirror.map(region) };
             }
-            corrections[correction.name] = { model: correction.model, morph: correction.morph, meshes, parameters: { mirrorTolerance, seamPrecision, cell, carrySmoothing } };
+            corrections[correction.name] = { model: normalizeResPath(correction.model), morph: correction.morph, meshes, parameters: { mirrorTolerance, seamPrecision, cell, carrySmoothing } };
         }
         return corrections;
     }
@@ -2475,8 +2512,8 @@ export class CjsAvatarDataMgr
 
     /**
      * A sculpt location's morph name for each drag direction (`sculptMorphDirections`), as the generic's
-     * `sculptMorphPattern` writes it (`NoseTip_upShape`). Meshes spell morph names in their own case, so the caller
-     * matches these without case. A new object.
+     * `sculptMorphPattern` writes it, in lower case, the spelling the morph bake keys by
+     * (`CjsAvatarBuildMorph.namedWeights`): `NoseTip_upShape` is `nosetip_upshape`. A new object.
      *
      * Ours: Graphene's `LocationMorphs` (`sculptPicking.js:129-134`), its naming moved into data.
      * @param {string} location The sculpt location (`NoseTip`).
@@ -2485,7 +2522,7 @@ export class CjsAvatarDataMgr
     GetSculptMorphData(location)
     {
         const generic = this._genericData, names = {};
-        for (const direction of generic.sculptMorphDirections) names[direction] = generic.sculptMorphPattern.replaceAll("{location}", location).replaceAll("{direction}", direction);
+        for (const direction of generic.sculptMorphDirections) names[direction] = generic.sculptMorphPattern.replaceAll("{location}", location).replaceAll("{direction}", direction).toLowerCase();
         return names;
     }
 
@@ -3521,8 +3558,8 @@ export class CjsAvatarDataMgr
     /**
      * One metadata modifier entry, decoded once: its path in lower case, as res paths are indexed (content names parts in
      * mixed case: `accessories/masks/mask_big_F`); whether it lies below the utility-shape folder; and for a utility shape
-     * its morph's path (`normalizeUtilityPath`) and its morph target's name, the authored path's last segment as
-     * authored. Moved from `CjsAvatarRules.decodeModifiers`, `decodeUtilityShape` and `decodeUtilityOcclusion`
+     * its morph's path (`normalizeUtilityPath`) and its morph target's name, the path's last segment in lower case, the
+     * spelling the morph bake keys by (`CjsAvatarBuildMorph.namedWeights`). Moved from `CjsAvatarRules.decodeModifiers`, `decodeUtilityShape` and `decodeUtilityOcclusion`
      * (`CjsCharacterAppearanceResolver.js:80-113`), which read the path where they used it.
      * @param {{ path: string, weight: ?number }} modifier The entry, as the character format reads it.
      * @param {string} utilityShapeFolder The generic's `utilityShapeFolder`.
@@ -3536,7 +3573,7 @@ export class CjsAvatarDataMgr
             path, weight: modifier.weight,
             utility: path.startsWith(folder),
             modifierPath,
-            targetName: modifierPath === null ? "" : authored.slice(authored.lastIndexOf("/") + 1)
+            targetName: modifierPath === null ? "" : path.slice(path.lastIndexOf("/") + 1)
         };
     }
 
@@ -3554,10 +3591,9 @@ export class CjsAvatarDataMgr
     /**
      * Checks the rule vocabulary of catalogue data against the values each row class lists: each part type's `options`,
      * `maps`, `palettes`, `areas`, `paletteFallback`, `optionPalette`, `secondaryPaletteFallback`, `paletteMenu` and
-     * `paletteLabel` (`CjsAvatarDataPartType`;
-     * empty is no rule), each target
-     * output's `baseType` (`CjsAvatarDataOutput.BaseType`) and each operation texture's `valueType`
-     * (`CjsAvatarDataOperationTexture.ValueType`). The doors switch on these, so a misspelt one would read as no rule.
+     * `paletteLabel` and `blend` (`CjsAvatarDataPartType`; empty is no rule), each target output's `baseType`
+     * (`CjsAvatarDataOutput.BaseType`) and each operation texture's `valueType`
+     * (`CjsAvatarDataOperationTexture.ValueType`) and, for a role binding, its role (`Role`). The doors switch on these, so a misspelt one would read as no rule.
      * @param {CjsAvatarDataPartType[]} partTypes The part types.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {void}
@@ -3583,6 +3619,7 @@ export class CjsAvatarDataMgr
             known(owner, "secondaryPaletteFallback", partType.secondaryPaletteFallback, CjsAvatarDataPartType.SecondaryPaletteFallback, true);
             known(owner, "paletteMenu", partType.paletteMenu, CjsAvatarDataPartType.PaletteMenu, true);
             known(owner, "paletteLabel", partType.paletteLabel, CjsAvatarDataPartType.PaletteLabel, true);
+            known(owner, "blend", partType.blend, CjsAvatarDataPartType.Blend, true);
         }
         for (const target of generic.targetOrder)
         {
@@ -3590,7 +3627,12 @@ export class CjsAvatarDataMgr
         }
         for (const operation of generic.operations)
         {
-            for (const texture of operation.textures) known("Operation " + operation.name + " texture " + texture.name, "valueType", texture.valueType, CjsAvatarDataOperationTexture.ValueType, false);
+            for (const texture of operation.textures)
+            {
+                const owner = "Operation " + operation.name + " texture " + texture.name;
+                known(owner, "valueType", texture.valueType, CjsAvatarDataOperationTexture.ValueType, false);
+                if (texture.valueType === CjsAvatarDataOperationTexture.ValueType.role) known(owner, "role", texture.value, CjsAvatarDataOperationTexture.Role, false);
+            }
         }
     }
 

@@ -45,7 +45,7 @@ test("a lookup answers the catalogue's own record, the same on each call", () =>
 test("SetData rejects a rule value its row class does not list, and finds the archetype once", () =>
 {
     const mgr = new CjsAvatarDataMgr();
-    for (const [ field, value ] of [ [ "options", "types" ], [ "maps", "garmet" ], [ "palettes", "shard" ], [ "areas", "zones" ], [ "paletteFallback", "firstArea" ] ])
+    for (const [ field, value ] of [ [ "options", "types" ], [ "maps", "garmet" ], [ "palettes", "shard" ], [ "areas", "zones" ], [ "paletteFallback", "firstArea" ], [ "blend", "Decal" ] ])
     {
         const set = data();
         set.partType[0][field] = value;
@@ -54,7 +54,7 @@ test("SetData rejects a rule value its row class does not list, and finds the ar
 
     // Every value the class lists, and empty (no rule), is taken.
     for (const [ field, values ] of [ [ "options", CjsAvatarDataPartType.Options ], [ "maps", CjsAvatarDataPartType.Maps ], [ "palettes", CjsAvatarDataPartType.Palettes ],
-        [ "areas", CjsAvatarDataPartType.Areas ], [ "paletteFallback", CjsAvatarDataPartType.PaletteFallback ] ])
+        [ "areas", CjsAvatarDataPartType.Areas ], [ "paletteFallback", CjsAvatarDataPartType.PaletteFallback ], [ "blend", CjsAvatarDataPartType.Blend ] ])
     {
         for (const value of [ "", ...Object.values(values) ])
         {
@@ -71,6 +71,9 @@ test("SetData rejects a rule value its row class does not list, and finds the ar
     const operations = CjsAvatarDataMgr.shippedData();
     operations.generic.operations[0].textures[0].valueType = "roles";
     assert.throws(() => mgr.SetData(operations), /has an unknown valueType "roles"/u);
+    const roles = CjsAvatarDataMgr.shippedData(), row = roles.generic.operations[0].textures.find(texture => texture.valueType === "role");
+    row.value = "textures";
+    assert.throws(() => mgr.SetData(roles), /has an unknown role "textures"/u);
 
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     assert.equal(mgr.GetArchetypeName(), "archetype");

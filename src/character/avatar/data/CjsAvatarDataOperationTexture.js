@@ -23,11 +23,18 @@ export class CjsAvatarDataOperationTexture
     /** What a binding's `value` is (`valueType`): a layer texture role, or a texture path. */
     static ValueType = { role: "role", path: "path" };
 
+    /**
+     * The layer texture roles a `role` binding names (`value`), each a key of the layer's textures the sources write
+     * (`CjsAvatarLayer.textures`): `texture`, the layer's own map, which the output it reads (`CjsAvatarLayer.reads`)
+     * or its bake replaces (`CjsAvatarCompositor.getLayer`, `getBake`); `zone`, `coverage`, `mask` and `pattern`.
+     */
+    static Role = { texture: "texture", zone: "zone", coverage: "coverage", mask: "mask", pattern: "pattern" };
+
     /** The effect's texture parameter (`DetailMap`). */
     @type.string
     name = "";
 
-    /** What it binds: a layer texture role, or a texture path (`valueType`). */
+    /** What it binds: a layer texture role (`Role`), or a texture path (`valueType`). */
     @type.string
     value = "";
 

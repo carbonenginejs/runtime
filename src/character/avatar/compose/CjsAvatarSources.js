@@ -1,10 +1,10 @@
 import { meta } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
+import { CjsAvatarDataPartType } from "../data/CjsAvatarDataPartType.js";
 
 /**
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
- * @typedef {import("../data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("../data/CjsAvatarDataTarget.js").CjsAvatarDataTarget} CjsAvatarDataTarget
  * @typedef {import("../data/CjsAvatarDataMgr.js").CjsAvatarMapData} CjsAvatarMapData
  * @typedef {import("../data/CjsAvatarDataMgr.js").CjsAvatarMapRole} CjsAvatarMapRole
@@ -83,13 +83,13 @@ export class CjsAvatarSources
 
         switch (partType.blend)
         {
-            case "PROJECTION":
+            case CjsAvatarDataPartType.Blend.PROJECTION:
                 return CjsAvatarSources.getProjectedLayers(partData, partType, mapData);
 
-            case "DECAL":
-            case "COLORIZE":
-            case "MATERIAL":
-            case "MESH":
+            case CjsAvatarDataPartType.Blend.DECAL:
+            case CjsAvatarDataPartType.Blend.COLORIZE:
+            case CjsAvatarDataPartType.Blend.MATERIAL:
+            case CjsAvatarDataPartType.Blend.MESH:
                 return CjsAvatarSources.getMapLayers(partData, partType, mapData);
 
             default:

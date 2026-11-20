@@ -464,8 +464,9 @@ export class CjsAvatarController
      * each weight in its sculpt (`CjsAvatarPart.sculpt`), and the doll's morph step bakes its morphs again into the
      * geometry they baked into, keeping every slot and mesh. A morph is keyed by its name in lower case, as the bake
      * keys it (`CjsAvatarBuildMorph.namedWeights`), the spelling the sculpt limits and default morphs come in
-     * (`CjsAvatarDataMgr.GetSculptLimitData`, `CjsAvatarFactory.GetDefaultMorphData`): the limits files write `FatShape`,
-     * the meshes `fatShape`, and a caller either; a key of the part's sculpt in another case is folded into it. Each
+     * (`CjsAvatarDataMgr.GetSculptLimitData`, `CjsAvatarFactory.GetDefaultMorphData`) and the part's sculpt is kept in:
+     * the limits files write `FatShape`, the meshes `fatShape`, and a caller either, so a caller's name is read in lower
+     * case here, at the door. Each
      * weight is clamped to its morph's range (`GetSculptRangeData`): the archetype's sculpt limits where the
      * `characterSculptRestricted` setting is on and they name its morph, else minus to plus the generic's `sculptRange`. A weight equal to
      * the morph's current one (its sculpt, else the sex's default morph, else 0) changes nothing; 0 takes the morph out
@@ -485,9 +486,9 @@ export class CjsAvatarController
         const limits = this._GetSculptLimits();
         const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name, entry.value ]));
 
-        // The part's sculpt by key, then the weights clamped and laid over it; a weight it already bakes is no edit.
-        const sculpt = new Map();
-        for (const [ name, weight ] of part.sculpt) sculpt.set(name.toLowerCase(), weight);
+        // The part's sculpt, keyed in the bake's spelling, then the weights clamped and laid over it; a weight it
+        // already bakes is no edit.
+        const sculpt = new Map(part.sculpt);
         let changed = false;
         for (const name in weights)
         {
@@ -572,9 +573,7 @@ export class CjsAvatarController
     {
         const part = this._definition.GetPart(this._factory.GetArchetypeName()), limits = this._GetSculptLimits();
         const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name, entry.value ]));
-        const sculpt = new Map();
-        for (const [ name, weight ] of part.sculpt) sculpt.set(name.toLowerCase(), weight);
-        const weight = key => key === "" ? 0 : sculpt.get(key) ?? defaults.get(key) ?? 0;
+        const weight = key => key === "" ? 0 : part.sculpt.get(key) ?? defaults.get(key) ?? 0;
 
         return this._factory.GetSculptControlData(this._definition, this._GetNewestDoll()).map(control =>
         {

@@ -127,8 +127,8 @@ test("weighted utility occlusions set their weight; unweighted ones remove; diff
 {
     // A-V31: today's rule sets the morph to the occlusion's weight (`#0.25` gives 0.25, not "leaves 75%"); an
     // unweighted occlusion removes a foreign request. B-48: requests that differ, unresolved, apply nothing.
-    const request = (owner, weight) => ({ modifierPath: "utilityshapes/pushdrapeshape", targetName: "PushDrapeShape", weight, owner });
-    const occlusion = (owner, weight) => ({ modifierPath: "utilityshapes/pushdrapeshape", targetName: "PushDrapeShape", weight, protectedOwner: null, owner });
+    const request = (owner, weight) => ({ modifierPath: "utilityshapes/pushdrapeshape", targetName: "pushdrapeshape", weight, owner });
+    const occlusion = (owner, weight) => ({ modifierPath: "utilityshapes/pushdrapeshape", targetName: "pushdrapeshape", weight, protectedOwner: null, owner });
     const bakeOrder = [ "topMiddle", "outer" ];
     const items = list => list.map(([ owner, requests, occlusions ]) => ({ owner, requests, occlusions }));
     const fitting = list => CjsAvatarRules.fitting(bakeOrder, items(list), { suppressed: [], cyclic: [] });

@@ -220,7 +220,8 @@ test("every sculpt zone round-trips from its texel; edge band and anti-aliased t
     // Outside the map, the nearest texel; a region the generic does not name throws.
     assert.deepEqual(mgr.GetSculptZoneData("head", -1, -1), mgr.GetSculptZoneData("head", 0, 0));
     assert.throws(() => mgr.GetSculptZoneData("tail", 0, 0), /no sculpt region tail/u);
-    assert.deepEqual(mgr.GetSculptMorphData("NoseTip"), { up: "NoseTip_upShape", down: "NoseTip_downShape", left: "NoseTip_leftShape", right: "NoseTip_rightShape" });
+    // The morph names come in the bake's spelling, lower case.
+    assert.deepEqual(mgr.GetSculptMorphData("NoseTip"), { up: "nosetip_upshape", down: "nosetip_downshape", left: "nosetip_leftshape", right: "nosetip_rightshape" });
 });
 
 test("the highlight adds a copy of each region area to the transparent batches, with its effect and joints, and Hide restores them", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>

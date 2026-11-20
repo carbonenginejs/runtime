@@ -62,13 +62,13 @@ function Catalogue(change = null)
     return mgr;
 }
 
-test("metadata paths and .type facts decode lower-case, the morph target as authored", () =>
+test("metadata paths, morph targets and .type facts decode lower-case", () =>
 {
     const part = CjsAvatarDataMgr.decodeModifier({ path: "accessories/masks/mask_big_F", weight: null }, "utilityshapes");
     assert.deepEqual(part, { path: "accessories/masks/mask_big_f", weight: null, utility: false, modifierPath: null, targetName: "" });
 
     const shape = CjsAvatarDataMgr.decodeModifier({ path: "UtilityShapes/PinchTuckShape", weight: 0.5 }, "utilityshapes");
-    assert.deepEqual(shape, { path: "utilityshapes/pinchtuckshape", weight: 0.5, utility: true, modifierPath: "utilityshapes/pinchtuckshape", targetName: "PinchTuckShape" });
+    assert.deepEqual(shape, { path: "utilityshapes/pinchtuckshape", weight: 0.5, utility: true, modifierPath: "utilityshapes/pinchtuckshape", targetName: "pinchtuckshape" });
 
     const record = { _pdpID: "res:/x/tattoo/a/types/a.type", partPath: "tattoo/head/TattooA", variation: "V1", colorVariant: "Default_A" };
     assert.deepEqual(CjsAvatarDataMgr.decodeType(record), { path: record._pdpID, part: "tattoo/head/tattooa", variation: "v1", colorVariant: "default_a", record });

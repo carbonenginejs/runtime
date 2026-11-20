@@ -618,7 +618,7 @@ export class CjsAvatarRules
         const layer = owner => bakeOrder.includes(owner) ? bakeOrder.indexOf(owner) : null;
         const groups = CjsAvatarRules.resolveUtilityShapes(active.flatMap(item => item.requests), active.flatMap(item => item.occlusions), layer);
         const weights = {};
-        for (const group of groups) if (!group.conflict) for (const request of group.retained) weights[request.targetName.toLowerCase()] = request.weight;
+        for (const group of groups) if (!group.conflict) for (const request of group.retained) weights[request.targetName] = request.weight;
         return {
             weights,
             suppressed: groups.filter(group => group.suppressed.length).map(group => group.modifierPath),
@@ -685,7 +685,8 @@ export class CjsAvatarRules
      * @param {CjsAvatarModifier} modifier The entry, decoded.
      * @param {number|null} [relationWeight=null] A typed relation's weight; it wins over the stated one.
      * @returns {{modifierPath: string, targetName: string, weight: number, explicitWeight: boolean}|null}
-     *   The lower-case normalized path, the morph target (the path's last segment, as authored), and its weight; null when unresolved.
+     *   The lower-case normalized path, the morph target (the path's last segment, in lower case), and its weight; null
+     *   when unresolved.
      */
     static decodeUtilityShape(modifier, relationWeight = null)
     {
@@ -709,7 +710,7 @@ export class CjsAvatarRules
      *   avatar caller has one, and it would need decoding here.
      * @param {CjsAvatarModifier} modifier The entry, decoded.
      * @returns {{modifierPath: string, targetName: string, weight: ?number}|null} The lower-case normalized path, the
-     *   morph's name as authored and the weight it sets (null for none); null when not a utility shape.
+     *   morph's name in lower case and the weight it sets (null for none); null when not a utility shape.
      */
     static decodeUtilityOcclusion(modifier)
     {

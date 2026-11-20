@@ -14,6 +14,7 @@ import { CjsAvatarRules } from "./CjsAvatarRules.js";
 import { CjsAvatarSculptOverlay } from "./CjsAvatarSculptOverlay.js";
 import { CjsAvatarSculptPick } from "./CjsAvatarSculptPick.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
+import { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";
 import { CjsAvatarSources } from "./compose/CjsAvatarSources.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 
@@ -111,7 +112,9 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * @property {CjsAvatarBuildBodyData} body The body.
  * @property {CjsAvatarBuildDependant[]} dependants The mesh dependants, in the generic's order; in an update, those
  *   whose shown state or version changed and that are shown.
- * @property {string} morphTarget The morph target the archetype drives (`GetBloodlineData`).
+ * @property {string} morphTarget The morph target the archetype drives, in the bake's spelling (`GetArchetypeMorphName`).
+ * @property {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs, in the bake's spelling
+ *   (`GetDefaultMorphData`).
  * @property {Object<string, object>} morphCorrections The morph corrections, by name (`GetMorphCorrectionData`).
  * @property {{ maps: Object<string, string>, colors: Array<?Float32Array> }} lashes The sex's eyelash maps by use
  *   (`GetEyelashData`) and colours (`GetEyelashColorData`).
@@ -230,13 +233,14 @@ export class CjsAvatarFactory
     /**
      * A sex's default morphs, the weights its builds bake before the fitting and the sculpt (`CjsAvatarBuildMorph.getWeights`),
      * for the controller's sculpt edit: each morph's name in lower case, the spelling the bake keys by
-     * (`CjsAvatarBuildMorph.namedWeights`), and its weight. A new list.
+     * (`CjsAvatarBuildMorph.namedWeights`), and its weight, as the catalogue decodes them
+     * (`CjsAvatarDataMgr.GetDefaultMorphData`).
      * @param {string} sex The sex's name.
-     * @returns {Array<{ name: string, value: number }>}
+     * @returns {Array<{ name: string, value: number }>} The catalogue's list; read-only.
      */
     GetDefaultMorphData(sex)
     {
-        return this._dataMgr.GetGenericData().sexes.find(value => value.name === sex).defaultMorphs.map(entry => ({ name: entry.name.toLowerCase(), value: entry.value }));
+        return this._dataMgr.GetDefaultMorphData(sex);
     }
 
     /**
@@ -274,9 +278,9 @@ export class CjsAvatarFactory
 
     /**
      * A sculpt location's morph for each drag direction, as a doll's body carries it: each direction's name from the
-     * catalogue (`CjsAvatarDataMgr.GetSculptMorphData`), matched without case against the body morphs the doll's morph
-     * step baked (`_GetMorphNames`), and given in the bake's spelling, a key `CjsAvatarController.SetSculpt` takes; ""
-     * for a direction the body carries no morph for.
+     * catalogue in the bake's spelling (`CjsAvatarDataMgr.GetSculptMorphData`), where it is among the body morphs the
+     * doll's morph step baked (`_GetMorphNames`), a key `CjsAvatarController.SetSculpt` takes; "" for a direction the
+     * body carries no morph for.
      *
      * Ours: Graphene's `LocationMorphs` over `morphs.names('body')` (`sculptPicking.js:129-134`,
      * `TrinityCharacter.js:944`), moved here over the doll's own bake.
@@ -290,7 +294,7 @@ export class CjsAvatarFactory
         const morphs = this._GetMorphNames(definition, doll), names = this._dataMgr.GetSculptMorphData(location);
         for (const direction in names)
         {
-            const found = morphs.get(names[direction].toLowerCase());
+            const found = morphs.get(names[direction]);
             names[direction] = found !== undefined && found.body ? found.key : "";
         }
         return names;
@@ -498,11 +502,13 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Every morph target a doll's morph step has baked, by its name in the bake's spelling (`ListMorphNames`), sorted
-     * by its name as the meshes spell it (the first mesh's spelling): whether a body mesh carries it.
+     * Every morph target a doll's morph step has baked, by its name in the bake's spelling (`ListMorphNames`), the key
+     * the bake found for it (`CjsAvatarBuildMorph.getTargetIndices`), sorted by its name as the meshes spell it (the
+     * first mesh's spelling): whether a body mesh carries it.
      * @param {CjsAvatarDefinition} definition The definition the doll was built from.
      * @param {CjsAvatarDoll} doll The doll.
      * @returns {Map<string, { key: string, name: string, body: boolean }>}
+     * @throws {Error} As `CjsAvatarBuildMorph.getTargetIndices` does, for a mesh the bake could not key.
      */
     _GetMorphNames(definition, doll)
     {
@@ -526,11 +532,15 @@ export class CjsAvatarFactory
             for (const mesh of morphs.meshes)
             {
                 if (geometry.GetMeshData(mesh.meshIndex) === null) continue;
-                for (const target of geometry.GetCMFData().meshes[mesh.meshIndex].morphTargets.targets)
+                const targets = geometry.GetCMFData().meshes[mesh.meshIndex].morphTargets.targets;
+                if (targets.length === 0) continue;
+
+                const { keys } = CjsAvatarBuildMorph.getTargetIndices(morphs, targets, mesh);
+                for (let i = 0; i < targets.length; i++)
                 {
-                    const name = target.name.replace(suffix, ""), key = name.toLowerCase();
+                    const key = keys[i];
                     if (archetypes.has(key)) continue;
-                    if (!found.has(key)) found.set(key, { key, name, body: false });
+                    if (!found.has(key)) found.set(key, { key, name: targets[i].name.replace(suffix, ""), body: false });
                     if (body.has(mesh)) found.get(key).body = true;
                 }
             }
@@ -692,7 +702,8 @@ export class CjsAvatarFactory
      * folder and variation and, where it names a colour variant, the entry's colour variation; otherwise the item that
      * is its folder. With no option: an entry
      * naming its part type's bare state turns the part off, and an entry of a part type that takes a recipe option
-     * names its folder and variation when the catalogue has that folder. Names compare without case, as res paths do.
+     * names its folder and variation when the catalogue has that folder. The entry's folder, variation and colour
+     * variation are read in lower case once, as the catalogue decodes res paths and options, and compared as they are.
      * The entry's weight, when above zero, its own three colours and their specular colours, or else its colour
      * variation, go with it. Null, logged, for an entry with no part type or no option.
      * @adapted the catalogue's records load through resMan, which answers a promise in the browser.
@@ -706,7 +717,10 @@ export class CjsAvatarFactory
      */
     async _ReadRecipeEntry(path, root, sex, entry, defaultVariation, options)
     {
-        const lower = entry.path.toLowerCase(), name = root + lower;
+        // The entry decoded once, as it is read: its folder, variation and colour variation in lower case, as the
+        // catalogue decodes res paths and its options (`CjsAvatarDataMgr.decodeType`).
+        const lower = entry.path.toLowerCase(), variation = entry.variation.toLowerCase(), colorVariation = entry.colorVariation.toLowerCase();
+        const name = root + lower;
         const partTypeName = this._dataMgr.GetPartTypeName(name);
         if (partTypeName === "")
         {
@@ -719,10 +733,9 @@ export class CjsAvatarFactory
         const listed = await this._GetOptions(sex, partTypeName, partType, options);
         if (partType.options === CjsAvatarDataPartType.Options.type)
         {
-            // The catalogue's options are lower-case (`CjsAvatarDataMgr.decodeType`); the entry is as authored.
-            const variation = (entry.variation || defaultVariation).toLowerCase(), wanted = entry.colorVariation.toLowerCase();
-            const found = listed.find(value => value.part === lower && (value.variation || defaultVariation) === variation
-                && (!value.colorVariant || value.colorVariant === wanted));
+            const wanted = variation || defaultVariation;
+            const found = listed.find(value => value.part === lower && (value.variation || defaultVariation) === wanted
+                && (!value.colorVariant || value.colorVariant === colorVariation));
             if (found !== undefined) option = found.name;
         }
         else
@@ -743,7 +756,7 @@ export class CjsAvatarFactory
         }
 
         const values = option === null
-            ? { enabled: true, option: "", recipePath: lower, recipeVariation: entry.variation.toLowerCase() }
+            ? { enabled: true, option: "", recipePath: lower, recipeVariation: variation }
             : { enabled: true, option };
         return { partType: partTypeName, values: CjsAvatarFactory._EntryValues(entry, values) };
     }
@@ -1327,7 +1340,8 @@ export class CjsAvatarFactory
     /**
      * What every build and update reads alike (`ReadBuildData`, `UpdateSlots`): the generic, the sex, the rules' result,
      * the archetype, the foundation and its support maps the fitted parts take (the generic's `garmentSupportMaps`), the
-     * morph target and corrections and the lashes; with no part, body or dependant read yet and no consumer group.
+     * morph target, default morphs and corrections and the lashes; with no part, body or dependant read yet and no
+     * consumer group.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarRulesResult} rules The rules' result, failed parts left out.
      * @param {CjsAvatarBuildFailure[]} failures The parts left out because their models failed.
@@ -1343,7 +1357,8 @@ export class CjsAvatarFactory
             generic, sex, rules, archetype: this.GetArchetypeName(), foundation,
             supportMaps: Object.fromEntries(generic.garmentSupportMaps.map(name => [ name, foundation.supportBindings[name] ])),
             parts: new Map(), layered: new Map(), failures, body: null, dependants: [],
-            morphTarget: this._dataMgr.GetBloodlineData(sex.name, archetypePath).morphTarget,
+            morphTarget: this._dataMgr.GetArchetypeMorphName(sex.name, archetypePath),
+            defaultMorphs: this._dataMgr.GetDefaultMorphData(sex.name),
             morphCorrections: this._dataMgr.GetMorphCorrectionData(),
             lashes: { maps: this._dataMgr.GetEyelashData(sex.name).maps, colors: this._dataMgr.GetEyelashColorData(sex.name) },
             consumers: new Map()

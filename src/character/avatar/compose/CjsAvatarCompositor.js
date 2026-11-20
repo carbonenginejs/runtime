@@ -308,13 +308,13 @@ export class CjsAvatarCompositor
                 effect.SetResourceTexture2D(entry.name, entry.value);
                 inputs.push({ parameter: entry.name, role: entry.value, provider: null });
             }
-            else if (entry.value === "texture" && layer.reads !== "")
+            else if (entry.value === CjsAvatarDataOperationTexture.Role.texture && layer.reads !== "")
             {
                 const provider = doll.targets.get(layer.reads);
                 effect.SetParameter__TextureProvider(entry.name, provider);
                 inputs.push({ parameter: entry.name, role: entry.value, provider });
             }
-            else if (entry.value === "texture" && layer.bake !== null)
+            else if (entry.value === CjsAvatarDataOperationTexture.Role.texture && layer.bake !== null)
             {
                 // The bake's output, handed in by getBake.
                 inputs.push({ parameter: entry.name, role: entry.value, provider: null });
@@ -381,7 +381,7 @@ export class CjsAvatarCompositor
         entry.bakeTarget = CjsAvatarCompositor.createTarget(bake.size[0], bake.size[1], false);
         entry.bake = CjsAvatarTattooBake.bake(doll, entry.layer, bakeMeshes);
 
-        const input = entry.inputs.find(value => value.role === "texture");
+        const input = entry.inputs.find(value => value.role === CjsAvatarDataOperationTexture.Role.texture);
         entry.effect.SetParameter__TextureProvider(input.parameter, entry.bakeTarget);
         input.provider = entry.bakeTarget;
     }

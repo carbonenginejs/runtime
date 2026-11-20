@@ -194,7 +194,8 @@ function Baked(doll, written)
 function Carries(doll, entry, key)
 {
     const targets = entry.geometry.GetCMFData().meshes[entry.mesh.meshIndex].morphTargets.targets;
-    return CjsAvatarBuildMorph.namedIndices(targets, doll.GetMorphBake(entry.path).weights).has(key);
+    const weights = doll.GetMorphBake(entry.path).weights;
+    return CjsAvatarBuildMorph.namedIndices(CjsAvatarBuildMorph.targetKeys(targets, weights), weights).has(key);
 }
 
 /**

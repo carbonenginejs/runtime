@@ -1,4 +1,5 @@
 import { meta } from "#schema";
+import { normalizeResPath } from "#utils/path";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -13,8 +14,8 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  */
 
 /**
- * The weights a doll's morphs bake with, shared by all its sources: the morph target the archetype drives and its
- * strength; every other target's weight by its lower-case name without the generic's `morphNameSuffix` (the sex's
+ * The weights a doll's morphs bake with, shared by all its sources: the morph target the archetype drives, in lower
+ * case (`CjsAvatarDataMgr.GetArchetypeMorphName`), and its strength; every other target's weight by its lower-case name without the generic's `morphNameSuffix` (the sex's
  * default morphs, the fitting over them, the archetype's sculpt over both); the generic's `archetypeMorphPattern`, its
  * `{name}` the archetype's morph target, and `morphNameSuffix`, compiled once; and each morph correction with its
  * `morph` pattern compiled.
@@ -29,8 +30,8 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
 
 /**
  * A mesh's targets as the weights find them (`CjsAvatarBuildMorph.getTargetIndices`): the archetype's target
- * (`archetypeIndex`) and each named target (`namedIndices`).
- * @typedef {{ archetype: number, named: Map<string, number> }} CjsAvatarMorphTargetIndices
+ * (`archetypeIndex`), each named target (`namedIndices`) and each target's key in source order (`targetKeys`).
+ * @typedef {{ archetype: number, named: Map<string, number>, keys: string[] }} CjsAvatarMorphTargetIndices
  */
 
 /**
@@ -157,7 +158,7 @@ export class CjsAvatarBuildMorph
         return {
             archetype: data.morphTarget,
             strength: archetype.strength,
-            named: CjsAvatarBuildMorph.namedWeights(data.sex.defaultMorphs, data.rules.fitting.weights, archetype.sculpt),
+            named: CjsAvatarBuildMorph.namedWeights(data.defaultMorphs, data.rules.fitting.weights, archetype.sculpt),
             archetypePattern: new RegExp(generic.archetypeMorphPattern.replace("{name}", data.morphTarget), "iu"),
             nameSuffix: new RegExp(generic.morphNameSuffix, "u"),
             corrections
@@ -221,7 +222,8 @@ export class CjsAvatarBuildMorph
         let indices = morphs.indices.get(mesh.meshIndex);
         if (indices === undefined)
         {
-            indices = { archetype: CjsAvatarBuildMorph.archetypeIndex(targets, morphs.weights, mesh), named: CjsAvatarBuildMorph.namedIndices(targets, morphs.weights) };
+            const archetype = CjsAvatarBuildMorph.archetypeIndex(targets, morphs.weights, mesh), keys = CjsAvatarBuildMorph.targetKeys(targets, morphs.weights);
+            indices = { archetype, named: CjsAvatarBuildMorph.namedIndices(keys, morphs.weights), keys };
             morphs.indices.set(mesh.meshIndex, indices);
         }
         return indices;
@@ -357,18 +359,20 @@ export class CjsAvatarBuildMorph
 
     /**
      * Each target's weight by lower-case name: the sex's default morphs, then the rules' fitting over them, then the
-     * archetype's sculpt over both (`CjsPaperDollMorphController.js:162-165`).
+     * archetype's sculpt over both (`CjsPaperDollMorphController.js:162-165`). Each comes keyed in lower case: the
+     * default morphs and the fitting as the catalogue decodes them (`CjsAvatarDataMgr.GetDefaultMorphData`,
+     * `decodeModifier`), the sculpt as `CjsAvatarController.SetSculpt` writes it.
      * @param {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs.
      * @param {Object<string, number>} fitting The fitting weights, by lower-case name.
-     * @param {Map<string, number>} sculpt The archetype's sculpt, by morph name (`CjsAvatarPart.sculpt`).
+     * @param {Map<string, number>} sculpt The archetype's sculpt, by lower-case morph name (`CjsAvatarPart.sculpt`).
      * @returns {Map<string, number>}
      */
     static namedWeights(defaultMorphs, fitting, sculpt)
     {
         const named = new Map();
-        for (const entry of defaultMorphs) named.set(entry.name.toLowerCase(), entry.value);
+        for (const entry of defaultMorphs) named.set(entry.name, entry.value);
         for (const name in fitting) named.set(name, fitting[name]);
-        for (const [ name, weight ] of sculpt) named.set(name.toLowerCase(), weight);
+        for (const [ name, weight ] of sculpt) named.set(name, weight);
         return named;
     }
 
@@ -394,21 +398,32 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * Each target a name weights, by its lower-case name without the generic's `morphNameSuffix` (`fatShape2` is
-     * `fatshape`; a later target of the same name wins); the archetype's targets are not named
-     * (`CjsPaperDollMorphController.js:101-109`).
+     * Each target's key, in source order: its name without the generic's `morphNameSuffix`, in lower case, the
+     * spelling the weights key by (`fatShape2` is `fatshape`; `CjsPaperDollMorphController.js:101-109`). The geometry's
+     * names are read in lower case here, once per mesh (`getTargetIndices`).
      * @param {Array<{ name: string }>} targets The mesh's targets, in source order.
+     * @param {CjsAvatarMorphWeights} weights The doll's weights.
+     * @returns {string[]}
+     */
+    static targetKeys(targets, weights)
+    {
+        const keys = new Array(targets.length);
+        for (let i = 0; i < targets.length; i++) keys[i] = targets[i].name.replace(weights.nameSuffix, "").toLowerCase();
+        return keys;
+    }
+
+    /**
+     * Each target a name weights, by its key (`targetKeys`; a later target of the same key wins); the archetype's
+     * targets, keyed as its morph target (`CjsAvatarMorphWeights.archetype`), are not named
+     * (`CjsPaperDollMorphController.js:101-109`).
+     * @param {string[]} keys The mesh's target keys, in source order (`targetKeys`).
      * @param {CjsAvatarMorphWeights} weights The doll's weights.
      * @returns {Map<string, number>} Target index by name.
      */
-    static namedIndices(targets, weights)
+    static namedIndices(keys, weights)
     {
-        const archetype = weights.archetype.toLowerCase(), named = new Map();
-        for (let i = 0; i < targets.length; i++)
-        {
-            const key = targets[i].name.replace(weights.nameSuffix, "").toLowerCase();
-            if (key !== archetype) named.set(key, i);
-        }
+        const named = new Map();
+        for (let i = 0; i < keys.length; i++) if (keys[i] !== weights.archetype) named.set(keys[i], i);
         return named;
     }
 
@@ -423,9 +438,10 @@ export class CjsAvatarBuildMorph
      */
     static correctionFor(source, mesh, count, corrections)
     {
+        const path = normalizeResPath(mesh.geometryResPath);
         for (let index = 0; index < count; index++)
         {
-            const offsets = CjsAvatarBuildMorph.offsetsFor(source, mesh.geometryResPath, mesh.meshIndex, index, corrections);
+            const offsets = CjsAvatarBuildMorph.offsetsFor(source, path, mesh.meshIndex, index, corrections);
             if (offsets !== null) return { index, position: offsets.position, normal: offsets.normal };
         }
         return null;
@@ -433,14 +449,15 @@ export class CjsAvatarBuildMorph
 
     /**
      * One mesh's corrected morph offsets, when a correction covers it. A correction names a model (resource path,
-     * compared without case), a morph target (a name pattern), and per mesh either `mirror` (regions in which a
+     * normalised as Carbon normalises a res path, `normalizeResPath`, by the catalogue and by `correctionFor`), a morph
+     * target (a name pattern), and per mesh either `mirror` (regions in which a
      * vertex's offset blends towards its mirror partner's, mirrored across x; a region is a sphere
      * `center`/`inner`/`outer`, or `right`: `inner`/`outer` from the midline, the character's right being -x) or `carry`
      * (the mirrored mesh whose smoothed change a riding mesh takes). The shipped data is never changed.
      *
      * Moved from `CjsCharacterMorphCorrections.offsetsFor`. Ours: Carbon bakes shipped morph data as it is.
      * @param {TriGrannyRes} source The source (mesh and morph names, `GetMorphTargetOffsets`).
-     * @param {string} path The model's resource path.
+     * @param {string} path The model's resource path, normalised (`normalizeResPath`).
      * @param {number} meshIndex The mesh.
      * @param {number} morphIndex The morph target.
      * @param {CjsAvatarMorphCorrectionRule[]} corrections The morph corrections (`CjsAvatarMorphWeights`).
@@ -452,7 +469,7 @@ export class CjsAvatarBuildMorph
         const name = source.GetMeshName(meshIndex), morphName = source.GetMeshMorphName(meshIndex, morphIndex);
         for (const { correction, morph } of corrections)
         {
-            if (path.toLowerCase() !== correction.model.toLowerCase()) continue;
+            if (path !== correction.model) continue;
             const rule = correction.meshes[name];
             if (!rule || !morph.test(morphName)) continue;
             const own = source.GetMorphTargetOffsets(meshIndex, morphIndex);
