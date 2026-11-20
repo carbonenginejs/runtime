@@ -2,6 +2,12 @@
  * Granny animation-curve decompression helpers
  * `decodeCurve(curveJson, dimension)` takes a GR2 JSON curve object in the
  * shape emitted by PrintCurve2 and returns explicit knots and controls.
+ *
+ * Authored by cppctamber, written by hand while reading LSLib (Norbyte, MIT),
+ * with fixes: https://github.com/Norbyte/lslib, `LSLib/Granny/Model/CurveData`.
+ * The LSLib copyright and licence are in `format-notices/gr2/THIRD-PARTY-NOTICES.md`.
+ * This is the runtime's only Granny curve decoder; Trinity's `CjsGrannyCurves`
+ * calls it through `CjsGr2Format.curves`.
  */
 
 /** Format id for raw float keyframes with implicit knots. */
@@ -828,7 +834,15 @@ function findKnotIndex(knots, time)
 }
 
 /**
- * Sample Carbon's raw keyframed Granny curves (`DaKeyframes32f`).
+ * Sample Carbon's raw keyframed Granny curves (`DaKeyframes32f`), clamping the
+ * frame to the first and last; a duration of zero yields frame 0.
+ *
+ * This stands in for Granny's own evaluator on a keyframed curve
+ * (GrannyEvaluateCurveAtT and GrannySampleModelAnimations;
+ * Tr2GrannyAnimationLayer.cpp:561,749, Tr2GrannyTransformTrack.cpp:48).
+ * Carbon's own keyframe read is `CjsGrannyCurves.getKeyFrameAtT`. Unverified:
+ * the Granny SDK is not in Carbon's source, so whether Granny clamps here
+ * cannot be checked from source.
  *
  * @param {ArrayLike<number> & { [index: number]: number }} out Mutable output buffer.
  * @param {DecodedCurve} curve Decoded curve.
@@ -1004,7 +1018,11 @@ export function sampleDecodedCurve(out, curve, time, cycle = false, duration = 0
     const knot = findKnotIndex(knots, time);
     if (curve.degree <= 0 || count === 1 || controlCount === 1)
     {
-        return copyControl(out, curve, Math.min(knot, controlCount - 1));
+        // A step holds the control of the last knot at or before the time, as
+        // Carbon's CMF Step does (mesh/src/cmf/animation.cpp:148, knotIndex0;
+        // mesh/src/cmf/test/animation.cpp:129-137).
+        const index = time >= knots[count - 1] ? count - 1 : Math.max(0, knot - 1);
+        return copyControl(out, curve, Math.min(index, controlCount - 1));
     }
 
     if (curve.degree === 1)

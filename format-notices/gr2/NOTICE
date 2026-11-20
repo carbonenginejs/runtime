@@ -60,7 +60,11 @@ BitKnit / BitKnit2 section decompressor (src/resource/formats/gr2/core/bitknit2.
   implementation remains. See THIRD-PARTY-NOTICES.md.
 
 Granny curve decompression (src/resource/formats/gr2/core/curves.js, optional; enabled via decompressCurves)
-  Adapted from cppctamber's granny extension for ccpwgl2 (src/core/reader/granny/curves).
+  Authored by cppctamber, written by hand while reading LSLib (Norbyte, MIT),
+  with fixes. First written for ccpwgl2 (src/core/reader/granny/curves).
+    - Norbyte/lslib  "LSLib/Granny/Model/CurveData"  (MIT, Copyright (c) 2015 Norbyte)
+      https://github.com/Norbyte/lslib
+  See THIRD-PARTY-NOTICES.md for the LSLib licence text.
 
 Container / relocation / type-tree reflection (src/resource/formats/gr2/core/container.js, src/resource/formats/gr2/core/reader.js)
   Original to this project, derived from the on-disk Granny GRN format layout
