@@ -44,8 +44,10 @@ test("the public decorator surface has one namespace per vocabulary and preserve
         assert.equal(Object.hasOwn(be, name), false, "removed: be." + name + " (a bag row or field, or a @carbon tag)");
     for (const name of ["edit", "impl", "lifecycle", "jessica", "compose", "custom"])
         assert.equal(Object.hasOwn(meta, name), false, "removed meta alias: " + name);
-    for (const name of ["none", "enum", "setting"])
+    for (const name of ["none", "enum"])
         assert.equal(Object.hasOwn(be, name), false, "removed Blue alias: " + name);
+    // Carbon's TRI_REGISTER_SETTING, as a bag (decorator-upgrade.md § 00, 2026-11-21).
+    assert.equal(typeof be.setting, "function", "Carbon setting: be.setting");
     for (const name of ["define", "hideInherited"])
         assert.equal(Object.hasOwn(type, name), false, "class declaration is flat: " + name);
     // The target class-origin vocabulary coexists with the legacy Blue stamps.
