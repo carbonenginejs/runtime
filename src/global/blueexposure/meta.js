@@ -1,0 +1,770 @@
+import { EDITFLAGS } from "../consts/blue.js";
+import { TriSettingNames } from "../consts/trinity.js";
+import { CjsUnusedMethodError } from "../utils/errors/CjsUnusedMethodError.js";
+import { decorateAbstractMethod, installAbstractMethod } from "./abstract.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { requireRegisteredClassName } from "./className.js";
+import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMetadata, isPlainObject } from "./type.js";
+
+// The meta vocabulary (graph plan step 5d C12a): our general decorators, `define` and the exposure bag's row
+// constants. A field decorator records into the transient decorator metadata (`context.metadata`), as `type` does;
+// a method decorator does the same in decorator syntax.
+//
+// Bridge B3, until step 5d C12b: the schema's store is still written beside the record, so what a decorator applies
+// outside decorator syntax (a method, a class marker) and the define itself go through the schema's bridge
+// (installMetaBridge). The define, the bag's application and the rest of today's `meta` (the map rows, chooser,
+// interface, inherit, hideInherited, keyIndex, invalidates, note) are still the schema's; it adds them to this object.
+
+/**
+ * The schema's side of the meta vocabulary, installed when it loads: `method`, `classState`, `abstractClass`,
+ * `structureSize` and `define`. Bridge B3.
+ *
+ * @type {{method: Function, classState: Function, abstractClass: Function, structureSize: Function, define: Function}|null}
+ */
+let bridge = null;
+
+/**
+ * Connects the schema's store to the vocabulary. The schema calls it once, at load, before it defines any class.
+ *
+ * @param {{method: Function, classState: Function, abstractClass: Function, structureSize: Function, define: Function}} schemaBridge
+ *   The schema's writers.
+ * @returns {void}
+ */
+export function installMetaBridge(schemaBridge)
+{
+    bridge = schemaBridge;
+}
+
+/** The list of method declarations a class's decorators recorded into its decorator metadata. */
+export const STAGE3_METHOD_METADATA = Symbol("carbonenginejs.schema.stage3Methods");
+
+/**
+ * Be::BlueStructureDataType storage used by native BlueStructureDefinition: each data type's value type, width and
+ * alignment in bytes.
+ */
+export const STRUCT_TYPES = {
+    UINT32_1: [ "uint32", 4, 4 ],
+    FLOAT32_1: [ "float32", 4, 4 ],
+    FLOAT32_3: [ "vec3", 12, 4 ],
+    FLOAT32_4: [ "vec4", 16, 4 ],
+    INT32_1: [ "int32", 4, 4 ],
+    SHAREDSTRING_1: [ "string", 8, 8 ],
+    USHORT_1: [ "uint16", 2, 2 ],
+    UBYTE_1: [ "uint8", 1, 1 ],
+    BOOL8_1: [ "boolean", 1, 1 ],
+    SHORT_1: [ "int16", 2, 2 ],
+    BYTE_1: [ "int8", 1, 1 ]
+};
+
+/**
+ * Merges a namespace a declaration already holds with a new value: two plain objects merge key by key, and anything
+ * else replaces. Carbon exposes one function under several names (several MAP_METHOD* lines): the first stays the
+ * exposure and the others are kept as its aliases.
+ *
+ * @param {*} existing The namespace's value so far.
+ * @param {*} value The new value.
+ * @returns {*} The merged value.
+ */
+export function mergeNamespace(existing, value)
+{
+    if (isPlainObject(existing) && isPlainObject(value))
+    {
+        if (typeof existing.macro === "string" && typeof value.macro === "string"
+            && existing.macro.startsWith("MAP_METHOD") && value.macro.startsWith("MAP_METHOD"))
+        {
+            if (existing.macro === value.macro && existing.name === value.name) return existing;
+            return { ...existing, aliases: [ ...(existing.aliases ?? []), value ] };
+        }
+        return { ...existing, ...value };
+    }
+    return value;
+}
+
+/**
+ * Merges a declaration over the one it inherits. A row is a complete declaration and replaces what it inherits,
+ * except a row naming an inherited member (`mapsInherited`), which keeps the inherited type and state and replaces
+ * only what the row defines. A new declared type replaces the inherited one, keeping Carbon's `binary` and, for the
+ * same value type, `flags`.
+ *
+ * @param {object} target The inherited declaration, a copy: it is written.
+ * @param {object} source The declaration over it.
+ * @returns {object} The target.
+ */
+export function mergeMemberMetadata(target, source)
+{
+    if (source.exposure && !source.mapsInherited) for (const key of Object.keys(target)) if (key !== "name") delete target[key];
+    for (const [ namespace, value ] of Object.entries(source))
+    {
+        if (namespace === "name") continue;
+        const inherited = target[namespace];
+        target[namespace] = source.mapsInherited && value !== null && typeof value === "object" && !Array.isArray(value)
+            ? { ...value } : mergeNamespace(target[namespace], value);
+        if (namespace === "type" && value?.kind)
+        {
+            target[namespace] = { ...value };
+            if (inherited?.binary === true && !Object.hasOwn(value, "binary")) target[namespace].binary = true;
+            if (inherited?.flags === true && inherited.kind === value.kind && !Object.hasOwn(value, "flags")) target[namespace].flags = true;
+        }
+    }
+    return target;
+}
+
+/**
+ * Whether an exposure record is one of Carbon's attribute or property rows. Our own `meta.mapAttribute` flags merge
+ * into the Carbon row instead.
+ *
+ * @param {object|undefined} exposure The exposure record.
+ * @returns {boolean} Whether it is.
+ */
+export function isRowExposure(exposure)
+{
+    return Boolean(exposure) && typeof exposure.macro === "string" && /^MAP_(ATTRIBUTE|PROPERTY)/.test(exposure.macro);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The exposure bag's vocabulary (decorator-upgrade.md § 000a).
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Carbon's EDITFLAGS; masks are included for native table comparisons.
+ *
+ * @returns {object} The flags.
+ */
+export function exposureConstants()
+{
+    return { ...EDITFLAGS };
+}
+
+/**
+ * Row kinds of an exposure bag's `members` (decorator-upgrade.md § 000a), one per Carbon macro family, and the
+ * method modes a `METHOD` row takes. Strings, so a row reads in a debugger and never collides with a flag mask.
+ *
+ * - `[ATTR, name, flags, field?]` - `MAP_ATTRIBUTE`; `field` is the JS member when it differs from the name.
+ * - `[ATTR_CHOOSER, name, flags, chooser, field?]` - `MAP_ATTRIBUTE_WITH_CHOOSER`.
+ * - `[ATTR_INDEX, name, flags, index, field]` - `MAP_ATTRIBUTE` on one element of an array member.
+ * - `[PROP | PROP_RO | PROP_PERSISTED, name, field?]` - `MAP_PROPERTY`, `_READONLY`, `_PERSISTED`; on an accessor when the
+ *   class has one under that key, else on the plain field that stores the value.
+ * - `[METHOD, name, mode?, method?]` - `MAP_METHOD`, or with `WRAP` or `AS_METHOD` the matching macro;
+ *   `method` is the JS method when it differs from the name.
+ * - `[METHOD, name, WRAP_OPTIONAL_ARGS, numOptional, method?]` - `MAP_METHOD_AND_WRAP_OPTIONAL_ARGS` with Carbon's
+ *   optional-argument count, which is compulsory.
+ * - `[ICACHEABLE_METHODS]` - `MAP_ICACHEABLE_METHODS()`.
+ *
+ * A row's kind says whose it is: `be.ATTR` and the other `be` kinds are Carbon's rows, `meta.ATTR` and the other `meta` kinds
+ * ours, in either bag (decorator-upgrade.md § 000a: our rows follow Carbon's in the same bag). The method modes are shared.
+ *
+ * @param {string} [prefix=""] The kind prefix: empty for Carbon's rows, `OURS_ROW_PREFIX` for ours.
+ * @returns {object} The constants.
+ */
+export function exposureRowConstants(prefix = "")
+{
+    return {
+        ATTR: prefix + "attribute", ATTR_CHOOSER: prefix + "attributeWithChooser", ATTR_INDEX: prefix + "attributeIndex",
+        PROP: prefix + "property", PROP_RO: prefix + "propertyReadOnly", PROP_PERSISTED: prefix + "propertyPersisted",
+        METHOD: prefix + "method", WRAP: "wrap", WRAP_OPTIONAL_ARGS: "wrapOptionalArgs", AS_METHOD: "asMethod",
+        ICACHEABLE_METHODS: prefix + "icacheableMethods"
+    };
+}
+
+/** The kind prefix of our rows (`meta.ATTR` and so on). */
+export const OURS_ROW_PREFIX = "ours.";
+
+/** Carbon's row kinds, which the bag's application reads. */
+export const ROW = exposureRowConstants();
+
+/** The macro of each method mode. */
+export const METHOD_MACROS = { [ROW.WRAP]: "MAP_METHOD_AND_WRAP", [ROW.WRAP_OPTIONAL_ARGS]: "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", [ROW.AS_METHOD]: "MAP_METHOD_AS_METHOD" };
+
+/** The macro of each property row kind. */
+export const PROPERTY_MACROS = { [ROW.PROP]: "MAP_PROPERTY", [ROW.PROP_RO]: "MAP_PROPERTY_READONLY", [ROW.PROP_PERSISTED]: "MAP_PROPERTY_PERSISTED" };
+
+/**
+ * Whether a define argument is an exposure bag (`{ name, members: [ [kind, ...], ... ], ... }`) rather than a class name or a
+ * definition whose `members` are declaration records. A definition with no `members` reads the same either way: a bag
+ * with no rows registers as that definition does.
+ *
+ * @param {*} definition The define argument.
+ * @returns {boolean} Whether it is a bag.
+ */
+export function isExposureBag(definition)
+{
+    return definition !== null && typeof definition === "object" && !Array.isArray(definition)
+        && Object.hasOwn(definition, "name")
+        && (definition.members === undefined || (Array.isArray(definition.members) && definition.members.every(Array.isArray)));
+}
+
+/**
+ * Validates literal identity without depending on Function.name after minification.
+ *
+ * @param {*} name The name.
+ * @returns {string} The trimmed name.
+ * @throws {TypeError} When it is not a non-empty string.
+ */
+export function exposureName(name)
+{
+    if (typeof name !== "string" || !name.trim()) throw new TypeError("Exposure requires a non-empty literal name.");
+    return name.trim();
+}
+
+/**
+ * Checks Carbon's optional-argument count of a MAP_METHOD_AND_WRAP_OPTIONAL_ARGS row.
+ *
+ * @param {*} numOptional The count.
+ * @param {string} where The decorator or row, for the message.
+ * @returns {number} The count.
+ * @throws {TypeError} When the count is missing or not a nonnegative integer.
+ */
+export function requireOptionalArgCount(numOptional, where)
+{
+    if (!Number.isSafeInteger(numOptional) || numOptional < 0)
+        throw new TypeError(`${where} requires Carbon's optional-argument count (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS numOptional), got ${String(numOptional)}.`);
+    return numOptional;
+}
+
+/**
+ * Converts explicit native bits to the declaration's edit flags without inferring ENUM/FLAGS from a type.
+ *
+ * @param {number} flags Be::EDITFLAGS bits.
+ * @returns {object} The edit flags.
+ * @throws {TypeError} When the flags are not an unsigned 32-bit mask.
+ */
+export function exposureEditFlags(flags)
+{
+    if (!Number.isInteger(flags) || flags < 0 || flags > 0xFFFFFFFF)
+        throw new TypeError("Attribute flags must be an unsigned 32-bit mask.");
+    const edit = {};
+    for (const [ key, mask ] of Object.entries({ read: 1, write: 2, notify: 4, hidden: 8, persist: 16, rpersist: 32 }))
+        if (flags & mask) edit[key] = true;
+    if ((flags & 24) === 24) edit.persistOnly = true;
+    return edit;
+}
+
+/**
+ * The exposure record of one row. Carbon's (`blue` set) names its macro; ours says `origin: "ours"` and carries no macro, so nothing
+ * reads it as Carbon's exposure.
+ *
+ * @param {string} macro Carbon's macro.
+ * @param {object} rest The row's flags, and for a chooser row the chooser's enum type.
+ * @param {boolean} blue Whether the row is Carbon's exposure.
+ * @returns {object} The exposure record.
+ */
+export function exposureRecord(macro, rest, blue)
+{
+    return blue ? { macro, ...rest } : { origin: "ours", ...rest };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Method and member decorators.
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Records one method declaration into the transient decorator metadata: the stage-3 method list the define reads.
+ *
+ * @param {{name: (string|symbol), static: boolean, metadata: object}} context The decorator context.
+ * @param {string} namespace The namespace the declaration installs into.
+ * @param {*} value The value it installs.
+ * @returns {void}
+ */
+function recordStage3MethodMetadata(context, namespace, value)
+{
+    const metadata = context?.metadata;
+    if (!metadata || typeof metadata !== "object") return;
+    if (!Object.hasOwn(metadata, STAGE3_METHOD_METADATA))
+    {
+        Object.defineProperty(metadata, STAGE3_METHOD_METADATA, { configurable: false, enumerable: false, value: [], writable: false });
+    }
+    metadata[STAGE3_METHOD_METADATA].push({ name: context.name, isStatic: context.static, namespace, value });
+}
+
+/**
+ * A method decorator that records `namespace` and `value`: into the decorator metadata in decorator syntax, through
+ * the schema's bridge when applied to a class's prototype (or the class, for a static) and a name.
+ *
+ * @param {string} namespace The namespace it installs into.
+ * @param {*} value The value it installs.
+ * @returns {Function} The decorator.
+ */
+export function methodDecorator(namespace, value)
+{
+    return describeDecorator(function schemaMethodDecorator(targetOrValue, contextOrMethodName)
+    {
+        if (contextOrMethodName && typeof contextOrMethodName === "object")
+        {
+            if (contextOrMethodName.kind !== "method") throw new TypeError("CjsSchema method decorators only support class methods.");
+            recordStage3MethodMetadata(contextOrMethodName, namespace, value);
+            return;
+        }
+        const Constructor = typeof targetOrValue === "function" ? targetOrValue : targetOrValue?.constructor;
+        if (!Constructor || !contextOrMethodName) throw new TypeError("CjsSchema method decorators require a class method target.");
+        bridge.method(Constructor, contextOrMethodName, namespace, value);
+    }, namespace, value);
+}
+
+/**
+ * The accessor or value descriptor for a key, wherever it is on the prototype chain, without evaluating it.
+ *
+ * @param {object} target The object to start from.
+ * @param {string|symbol} key The key.
+ * @returns {PropertyDescriptor|null} The descriptor, or null.
+ */
+function findPropertyDescriptor(target, key)
+{
+    for (let current = target; current; current = Object.getPrototypeOf(current))
+    {
+        const descriptor = Object.getOwnPropertyDescriptor(current, key);
+        if (descriptor) return descriptor;
+    }
+    return null;
+}
+
+/**
+ * A decorator for a field, a method or the class itself, recording `namespace` and `value` on whichever it decorates.
+ *
+ * @param {string} namespace The namespace it installs into.
+ * @param {*} value The value it installs.
+ * @returns {Function} The decorator.
+ */
+export function memberDecorator(namespace, value)
+{
+    const forMethods = methodDecorator(namespace, value);
+    const forFields = fieldDecorator(namespace, value);
+    return describeDecorator(function schemaMemberDecorator(targetOrValue, contextOrMemberName)
+    {
+        if (contextOrMemberName && typeof contextOrMemberName === "object")
+        {
+            if (contextOrMemberName.kind === "class")
+            {
+                bridge.classState(targetOrValue, namespace, value);
+                return;
+            }
+            return [ "field", "getter", "setter", "accessor" ].includes(contextOrMemberName.kind)
+                ? forFields(targetOrValue, contextOrMemberName)
+                : forMethods(targetOrValue, contextOrMemberName);
+        }
+        if (typeof targetOrValue === "function" && contextOrMemberName === undefined)
+        {
+            bridge.classState(targetOrValue, namespace, value);
+            return;
+        }
+        // Outside decorator syntax a method target resolves to a function on the prototype; anything else is a field.
+        return targetOrValue && contextOrMemberName && typeof findPropertyDescriptor(targetOrValue, contextOrMemberName)?.value === "function"
+            ? forMethods(targetOrValue, contextOrMemberName)
+            : forFields(targetOrValue, contextOrMemberName);
+    }, namespace, value);
+}
+
+/**
+ * The status a pure virtual records: `meta.abstract`, and with `blue` set Carbon's method stamp as well (`be.abstract`).
+ *
+ * @param {boolean} blue Whether the method is Carbon's.
+ * @returns {Array<{namespace: string, value: object}>} The metadata parts.
+ */
+export function abstractParts(blue)
+{
+    const parts = [ { namespace: "impl", value: { abstract: true, status: "abstract" } } ];
+    if (blue) parts.push({ namespace: "carbon", value: { method: true } });
+    return parts;
+}
+
+/**
+ * `meta.abstract` / `be.abstract`: describes the method with `parts` and installs the generated throwing body
+ * (abstract.js) in its place. Usable as a method decorator, applied to a prototype and a name, and as data in a
+ * `define({ methods })` entry, where the define installs the body. Above a class it marks the class abstract: Blue
+ * refuses to construct it (BLUE_REGISTER_ABSTRACT_CLASS), so it sits below the class's identity decorator.
+ *
+ * @param {Array<{namespace: string, value: object}>} parts The metadata it records.
+ * @returns {Function} The decorator.
+ */
+export function abstractDecorator(parts)
+{
+    const describers = parts.map(({ namespace, value }) => methodDecorator(namespace, value));
+    const decorator = function schemaAbstractDecorator(targetOrValue, contextOrMethodName)
+    {
+        if ((contextOrMethodName && typeof contextOrMethodName === "object" && contextOrMethodName.kind === "class")
+            || (contextOrMethodName === undefined && typeof targetOrValue === "function"))
+        {
+            bridge.abstractClass(targetOrValue);
+            return;
+        }
+        if (contextOrMethodName && typeof contextOrMethodName === "object")
+        {
+            const thrower = decorateAbstractMethod(targetOrValue, contextOrMethodName);
+            for (const describe of describers) describe(targetOrValue, contextOrMethodName);
+            return thrower;
+        }
+        installAbstractMethod(targetOrValue, contextOrMethodName);
+        for (const describe of describers) describe(targetOrValue, contextOrMethodName);
+    };
+    Object.defineProperty(decorator, DECORATOR_METADATA, { value: { parts } });
+    return decorator;
+}
+
+/**
+ * Replaces a member a class already holds with the unused-method error, at class definition.
+ *
+ * @param {Function|Function["prototype"]} target The class, for a static member, or its prototype.
+ * @param {string} key The member's name.
+ * @returns {void}
+ */
+function installUnusedMember(target, key)
+{
+    const descriptor = findPropertyDescriptor(target, key);
+    if (!descriptor) return;
+    const thrower = function unusedCarbonMember()
+    {
+        const Constructor = typeof target === "function" ? target : this.constructor;
+        throw new CjsUnusedMethodError(requireRegisteredClassName(Constructor), String(key));
+    };
+    Object.defineProperty(target, key, descriptor.get || descriptor.set
+        ? { ...descriptor, ...(descriptor.get ? { get: thrower } : {}), ...(descriptor.set ? { set: thrower } : {}) }
+        : { ...descriptor, value: thrower });
+}
+
+/**
+ * `meta.notUsed`: a Carbon method or property the class does not use. It records the status and installs the
+ * unused-method error without calling the original.
+ *
+ * @returns {Function} The decorator.
+ */
+export function unusedMethodDecorator()
+{
+    const status = memberDecorator("impl", { notUsed: true, status: "notUsed" });
+    const decorator = (target, context) =>
+    {
+        status(target, context);
+        if (context && typeof context === "object")
+        {
+            if (context.kind === "class" || context.kind === "field") return;
+            if (![ "method", "getter", "setter" ].includes(context.kind)) throw new TypeError("notUsed requires a method or property.");
+            return function unusedCarbonMember()
+            {
+                const Constructor = context.static ? this : this.constructor;
+                throw new CjsUnusedMethodError(requireRegisteredClassName(Constructor), String(context.name));
+            };
+        }
+        installUnusedMember(target, context);
+    };
+    Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(status) });
+    return decorator;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Settings.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Statics described by meta.setting, in definition order (getSettings). */
+const SETTINGS = [];
+
+/** The next setting's place in the global registration order, written on its entry (`sequence`). */
+let settingSequence = 0;
+
+/** Carbon's setting names (TRI_REGISTER_SETTING). */
+const CARBON_SETTING_NAMES = new Set(TriSettingNames);
+
+/** When a setting's change takes effect. */
+const SETTING_APPLIES = Object.freeze({ ALWAYS: "always", CREATE: "create", LOAD: "load" });
+
+/**
+ * Every static described by `meta.setting`, in definition order, as
+ * `{ name, owner, key, applies, enum, values, carbon, category, sequence }`. The list only grows.
+ *
+ * @returns {ReadonlyArray<object>} The shared list, not a copy.
+ */
+export function getSettings()
+{
+    return SETTINGS;
+}
+
+/**
+ * `meta.setting(name, options)`: a static field holding the value of a named engine setting.
+ *
+ * @param {string} name The setting's name.
+ * @param {{applies?: string, enum?: (string|object|null), values?: (Array|null), category?: (string|string[]|null)}} [options] Its facts.
+ * @returns {Function} The static field decorator.
+ * @throws {TypeError} For a malformed name or option.
+ */
+function settingDecorator(name, { applies = SETTING_APPLIES.ALWAYS, enum: enumType = null, values = null, category = null } = {})
+{
+    if (typeof name !== "string" || !name) throw new TypeError("meta.setting requires a setting name.");
+    if (!Object.values(SETTING_APPLIES).includes(applies))
+        throw new TypeError(`meta.setting "${name}": applies must be meta.setting.ALWAYS, CREATE or LOAD.`);
+    if (enumType !== null && values !== null) throw new TypeError(`meta.setting "${name}": give enum or values, not both.`);
+    if (values !== null && !Array.isArray(values)) throw new TypeError(`meta.setting "${name}": values must be an array.`);
+    if (category !== null)
+    {
+        category = typeof category === "string" ? [ category ] : category;
+        if (!Array.isArray(category) || !category.length || category.some(entry => typeof entry !== "string" || !entry))
+            throw new TypeError(`meta.setting "${name}": category must be a non-empty string or array of strings.`);
+        category = Object.freeze([ ...category ]);
+    }
+    const carbon = CARBON_SETTING_NAMES.has(name);
+    const value = { name, applies, enum: enumType, values, carbon, category };
+
+    return describeDecorator(function schemaSettingDecorator(_, context)
+    {
+        if (context?.kind !== "field" || !context.static) throw new TypeError(`meta.setting "${name}" only describes a static class field.`);
+        // A static field's returned initializer runs once, at class definition, with the class as `this`.
+        return function initializeSetting(initialValue)
+        {
+            // The same class loaded twice (two bundles) describes it again; the later copy is the one in use. A second
+            // field is a mistake.
+            const entry = { name, owner: this, key: context.name, applies, enum: enumType, values, carbon, category, sequence: 0 };
+            const index = SETTINGS.findIndex(existing => existing.name === name);
+            if (index >= 0 && SETTINGS[index].key !== entry.key) throw new TypeError(`meta.setting "${name}" is described on two fields.`);
+            if (index >= 0)
+            {
+                // The later copy takes the earlier one's place in the order, and the earlier copy's record drops it.
+                const earlier = SETTINGS[index];
+                entry.sequence = earlier.sequence;
+                const stale = ClassInfo.getData(earlier.owner)?.settings;
+                if (stale && stale.includes(earlier)) stale.splice(stale.indexOf(earlier), 1);
+                SETTINGS[index] = entry;
+            }
+            else
+            {
+                entry.sequence = settingSequence++;
+                SETTINGS.push(entry);
+            }
+            // A record compiled before its statics initialised (a decorated define) takes the setting now; a later
+            // compile reads the list again.
+            ClassInfo.getData(this)?.settings.push(entry);
+            return initialValue;
+        };
+    }, "setting", value);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Editor facts (`meta.ui`) and structure layouts (`meta.struct`).
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Editor-facing presentation hints: `group(name)`, `description(text)`, `hidden`, `widget(name)` and the rest of
+ * Carbon's `:jessica-*:` keys, with `label`, `step` and `precision`, which Carbon lacks. They change no persistence,
+ * validation or mutation: `jessica.hidden` is not `hideInherited`. Editability is Blue's WRITE flag; Carbon has no
+ * read-only annotation.
+ */
+const JESSICA = {
+    group: name => fieldDecorator("jessica", { group: name }),
+    description: text => fieldDecorator("jessica", { description: String(text) }),
+    hidden: fieldDecorator("jessica", { hidden: true }),
+    widget: name => fieldDecorator("jessica", { widget: name }),
+    numericRange: (min, max) => fieldDecorator("jessica", { min, max }),
+    fileFilter: filter => fieldDecorator("jessica", { fileFilter: String(filter) }),
+    icon: name => fieldDecorator("jessica", { icon: name }),
+    iconColor: (r, g, b) => fieldDecorator("jessica", { iconColor: [ r, g, b ] }),
+    placement: name => fieldDecorator("jessica", { placement: name }),
+    deprecated: fieldDecorator("jessica", { deprecated: true }),
+    favorite: fieldDecorator("jessica", { favorite: true }),
+    tupleType: name => fieldDecorator("jessica", { tupleType: name }),
+    helpUrl: url => fieldDecorator("jessica", { helpUrl: String(url) }),
+    skipValidation: fieldDecorator("jessica", { skipValidation: true }),
+    choices: list => fieldDecorator("jessica", { choices: list }),
+    // Not Carbon's: an editor's label and number control.
+    label: text => fieldDecorator("jessica", { label: String(text) }),
+    step: value => fieldDecorator("jessica", { step: value }),
+    precision: value => fieldDecorator("jessica", { precision: value })
+};
+
+/**
+ * `meta.ui.components(definition)`: names for a vector's components, with `get`, `set` and `indices` helpers for a
+ * swizzle.
+ *
+ * @returns {Function} The decorator factory.
+ */
+function createComponentsNamespace()
+{
+    const components = definition => fieldDecorator("components", normalizeComponentDefinition(definition));
+    Object.defineProperties(components, {
+        get: { value: getComponentValue },
+        indices: { value: getComponentIndices },
+        set: { value: setComponentValue }
+    });
+    return components;
+}
+
+/**
+ * A component definition by swizzle: an array of up to four labels, or an object of swizzle to label or record.
+ *
+ * @param {Array<string>|object} definition The definition.
+ * @returns {object} Each swizzle with its `{ name, ... }` record.
+ * @throws {TypeError} For a malformed definition.
+ */
+function normalizeComponentDefinition(definition)
+{
+    if (Array.isArray(definition))
+    {
+        if (definition.length > 4 || definition.some(label => typeof label !== "string"))
+            throw new TypeError("meta.ui.components requires up to four string labels.");
+        definition = Object.fromEntries(definition.map((label, index) => [ "xyzw"[index], label ]));
+    }
+    if (!isPlainObject(definition)) throw new TypeError("CjsSchema.components requires a plain object definition.");
+    return Object.fromEntries(Object.entries(definition).map(([ swizzle, value ]) => [ normalizeSwizzle(swizzle), normalizeComponentEntry(value) ]));
+}
+
+/**
+ * One component's record: a label alone names it.
+ *
+ * @param {*} value The label or record.
+ * @returns {*} The record.
+ */
+function normalizeComponentEntry(value)
+{
+    if (typeof value === "string") return { name: value };
+    if (isPlainObject(value)) return cloneValue(value);
+    return value;
+}
+
+/**
+ * A deep copy of plain data.
+ *
+ * @param {*} value The value.
+ * @returns {*} The copy.
+ */
+function cloneValue(value)
+{
+    if (Array.isArray(value)) return value.map(cloneValue);
+    if (isPlainObject(value)) return Object.fromEntries(Object.entries(value).map(([ key, item ]) => [ key, cloneValue(item) ]));
+    return value;
+}
+
+/**
+ * The components a swizzle names, one value or a list.
+ *
+ * @param {ArrayLike<*>} value The vector.
+ * @param {string} swizzle The swizzle.
+ * @returns {*} The component, or the components.
+ */
+function getComponentValue(value, swizzle)
+{
+    const indices = getComponentIndices(swizzle);
+    if (indices.length === 1) return value?.[indices[0]];
+    return indices.map(index => value?.[index]);
+}
+
+/**
+ * Writes the components a swizzle names.
+ *
+ * @param {Array<*>} target The vector.
+ * @param {string} swizzle The swizzle.
+ * @param {*} value One value, or an iterable of as many as the swizzle names.
+ * @returns {Array<*>} The vector.
+ * @throws {TypeError|RangeError} For no target, or the wrong number of values.
+ */
+function setComponentValue(target, swizzle, value)
+{
+    if (!target) throw new TypeError("CjsSchema.components.set requires a target vector.");
+    const indices = getComponentIndices(swizzle);
+    if (indices.length === 1)
+    {
+        target[indices[0]] = value;
+        return target;
+    }
+    if (!value || typeof value[Symbol.iterator] !== "function")
+        throw new TypeError(`CjsSchema.components.set requires an iterable value for '${swizzle}'.`);
+    let offset = 0;
+    for (const item of value)
+    {
+        if (offset >= indices.length) break;
+        target[indices[offset++]] = item;
+    }
+    if (offset !== indices.length)
+        throw new RangeError(`CjsSchema.components.set expected ${indices.length} values for '${swizzle}' but received ${offset}.`);
+    return target;
+}
+
+/**
+ * The component indices a swizzle names.
+ *
+ * @param {string} swizzle The swizzle.
+ * @returns {number[]} The indices.
+ */
+function getComponentIndices(swizzle)
+{
+    return [ ...normalizeSwizzle(swizzle) ].map(componentIndex);
+}
+
+/**
+ * A swizzle, trimmed and lower case.
+ *
+ * @param {*} swizzle The swizzle.
+ * @returns {string} It, checked.
+ * @throws {TypeError|RangeError} For an empty swizzle or an unknown component.
+ */
+function normalizeSwizzle(swizzle)
+{
+    const text = String(swizzle || "").trim().toLowerCase();
+    if (!text) throw new TypeError("Component swizzle cannot be empty.");
+    for (const char of text) componentIndex(char);
+    return text;
+}
+
+/**
+ * One swizzle character's index: x/r/0 to w/a/3.
+ *
+ * @param {string} char The character.
+ * @returns {number} The index.
+ * @throws {RangeError} For another character.
+ */
+function componentIndex(char)
+{
+    switch (char)
+    {
+        case "x": case "r": case "0": return 0;
+        case "y": case "g": case "1": return 1;
+        case "z": case "b": case "2": return 2;
+        case "w": case "a": case "3": return 3;
+        default: throw new RangeError(`Unsupported component '${char}'.`);
+    }
+}
+
+/**
+ * Describes native struct offsets without installing instance behaviour: `meta.struct.define({ size })` above the
+ * class, below its define, and `meta.struct.<DATATYPE>(offset)` on each member. Carbon binds static
+ * BlueStructureDefinition arrays to list instances (IBlueStructureList.h:116); ours is the item class's record.
+ *
+ * @returns {object} The namespace.
+ */
+function createStructNamespace()
+{
+    const result = { define: ({ size } = {}) => function defineStruct(Constructor) { bridge.structureSize(Constructor, size); } };
+    for (const dataType of Object.keys(STRUCT_TYPES)) result[dataType] = offset => fieldDecorator("struct", { dataType, offset });
+    return result;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The vocabulary.
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name, a
+ * definition or an exposure bag, or, for a class without decorators, the constructor and its definition.
+ *
+ * The schema adds the rest of today's `meta` when it loads (bridge B3): the map rows, `chooser`, `interface`,
+ * `inherit`, `hideInherited`, `keyIndex`, `invalidates` and `note`.
+ */
+export const meta = {
+    ...exposureConstants(),
+    ...exposureRowConstants(OURS_ROW_PREFIX),
+    ui: { ...JESSICA, components: createComponentsNamespace() },
+    // The status-only markers (implemented, adapted, notImplemented, notSupported, renamed, cjs) are JSDoc tags
+    // (decorator-upgrade.md § 00, 2026-10-30); what stays here installs behaviour or is parked (noop).
+    noop: memberDecorator("impl", { noop: true, status: "noop" }),
+    // Status `abstract` AND the generated throwing body (ruling 2026-10-17).
+    abstract: abstractDecorator(abstractParts(false)),
+    notUsed: unusedMethodDecorator(),
+    /**
+     * Marks a static field as the value behind a named engine setting, Carbon's `TRI_REGISTER_SETTING` or one of
+     * ours. It only describes: the renderer's settings read the described statics from the class records, and each
+     * entry records whether the name is one Carbon registers.
+     *
+     * `applies` is when a change takes effect: `meta.setting.ALWAYS` (read every frame), `CREATE` (copied when an
+     * object is made) or `LOAD` (read while something is built or loaded). `enum` is the enum a numeric setting takes
+     * its values from, as the enum object or its registered name; `values` lists the values any other setting takes.
+     * `category` (ours, menu-only; Carbon records none) names the part of the engine a setting belongs to, as one
+     * string or several, such as "webgpu", "webgl2" or "video"; a menu may hide categories that do not apply. A
+     * setting with no category always applies.
+     */
+    setting: Object.assign((name, options) => settingDecorator(name, options), SETTING_APPLIES),
+    struct: createStructNamespace(),
+    define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition, false)
+};

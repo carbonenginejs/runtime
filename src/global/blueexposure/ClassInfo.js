@@ -20,25 +20,26 @@ export class ClassInfo
 {
   /**
    * Defines and registers one class identity; the remaining declarations may be supplied before compilation.
+   * A class has one record: its define makes it first, and a second construction throws.
    * Carbon: ExposeToBlue (blueexposure/include/BlueExposureMacrosPython.h:20-67), EXPOSURE_BEGIN_IMP through
    *   EXPOSURE_END_IMPL, which fill one static Be::ClassInfo per class.
    * @adapted JavaScript stores the record that Carbon retains in each class's ExposeToBlue function. Names held
    *   here (bases, exposure parent, interfaces, member types) resolve to classes when the record compiles.
    * @param {Function} Constructor The class being described.
-   * @param {{classId: string, iid?: string}} identity The class's name, and its IID when that differs. Definitions
-   *   arrive afterwards through setData.
+   * @param {{name: string, iid?: string}} bag The class's definition or exposure bag: its name, `mClassId`, and its
+   *   IID when that differs. The rest of the bag is assigned field by field by the define's compile.
    */
-  constructor(Constructor, { classId, iid = classId })
+  constructor(Constructor, { name, iid = name })
   {
     if (typeof Constructor !== "function") throw new TypeError("ClassInfo requires a constructor.");
-    if (typeof classId !== "string" || !classId) throw new TypeError("ClassInfo requires a definition with a classId.");
+    if (typeof name !== "string" || !name) throw new TypeError("ClassInfo requires a definition with a name.");
     if (ClassInfo._byType.has(Constructor)) throw new TypeError("Class constructor is already defined.");
     this.ctor = Constructor;
-    this.classId = classId;
+    this.classId = name;
     this.iid = iid;
     ClassInfo._byType.set(Constructor, this);
     // Every class has its record; the name finds the first, as Carbon's registry keeps the first (BlueClasses.cpp:266-280).
-    if (!ClassInfo._byName.has(classId)) ClassInfo._byName.set(classId, this);
+    if (!ClassInfo._byName.has(name)) ClassInfo._byName.set(name, this);
   }
 
 

@@ -151,11 +151,13 @@
     },
     "blue/compose": {
       "mayImport": [
-        "global/graph"
+        "global/graph",
+        "global/blueexposure"
       ],
       "why": [
         "Composition publishes own base and exposure facts to the independent graph before schema registration.",
-        "The graph does not import compose or schema; values and lifetime remain separate declarations."
+        "The graph does not import compose or schema; values and lifetime remain separate declarations.",
+        "compose/className.js re-exports the class-name stamp global/blueexposure now holds (graph plan step 5d C12a)."
       ]
     },
     "blue/schema": {
@@ -444,11 +446,13 @@
       "mayImport": [
         "global/consts",
         "global/logging",
-        "global/enums"
+        "global/enums",
+        "global/utils"
       ],
       "why": [
         "Carbon's ClassInfo, VarEntry and class registry, shared by Blue and the graph; registry diagnostics use CcpLog.",
-        "The type vocabulary (type.js) resolves enum names through the shared registry in global/enums."
+        "The type vocabulary (type.js) resolves enum names through the shared registry in global/enums.",
+        "The meta vocabulary (meta.js) throws global/utils' CjsUnusedMethodError from a meta.notUsed member."
       ]
     }
   }

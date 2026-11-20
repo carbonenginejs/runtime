@@ -11,8 +11,8 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
   class Child extends Parent {}
   class IParent {}
   class IChild {}
-  new ClassInfo(IParent, { classId: "IParent" });
-  new ClassInfo(IChild, { classId: "IChild" });
+  new ClassInfo(IParent, { name: "IParent" });
+  new ClassInfo(IChild, { name: "IChild" });
   const method = () => 42;
   assert.equal(ClassInfo.hasData(Parent), false);
   assert.equal(ClassInfo.getData(Parent), null);
@@ -22,9 +22,9 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
     name: "amount", key: "amount", origin: ClassInfo.Origin.BLUE,
     editFlags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST
   });
-  const parent = new ClassInfo(Parent, { classId: "StandaloneParent" });
+  const parent = new ClassInfo(Parent, { name: "StandaloneParent" });
   ClassInfo.setData(Parent, { memberTable: [ row ], interfaceTable: [ "IParent" ], pyMethodTable: [ { name: "Read", method } ] });
-  const child = new ClassInfo(Child, { classId: "StandaloneChild" });
+  const child = new ClassInfo(Child, { name: "StandaloneChild" });
   ClassInfo.setData(Child, { parentClassInfo: parent });
   assert.equal(ClassInfo.setData(Parent, { description: "Complete definition" }), parent);
   assert.equal(parent.description, "Complete definition");
@@ -60,7 +60,7 @@ test("ClassInfo can populate and compile with imports of Schema and Graph forbid
   const source = `const { ClassInfo } = await import(${JSON.stringify(moduleURL)});
     class Example {}
     const method = () => 7;
-    const info = new ClassInfo(Example, { classId: 'IndependentExample' });
+    const info = new ClassInfo(Example, { name: 'IndependentExample' });
     ClassInfo.setData(Example, { memberTable: [{ name: 'value', key: 'value' }], pyMethodTable: [{ method }] });
     ClassInfo.compile();
     if (ClassInfo.getData(Example) !== info || info.compiled.members[0].name !== 'value' || info.pyMethodTable[0].method !== method) throw new Error('record changed');`;
@@ -75,11 +75,11 @@ test("class identity cannot be duplicated or updated after definition", async ()
   class Direct {}
   CjsGraph.define(Registered, { name: "ClassInfoStoreRegistered" });
   const held = CjsGraph.getClassInfo(Registered);
-  assert.throws(() => new ClassInfo(Registered, { classId: "AnotherClassId" }), /constructor is already defined/);
+  assert.throws(() => new ClassInfo(Registered, { name: "AnotherClassId" }), /constructor is already defined/);
   // A second class under a taken name keeps the first, as BlueClasses::RegisterSingleClass does (BlueClasses.cpp:266-280).
-  new ClassInfo(Direct, { classId: "ClassInfoStoreRegistered" });
+  new ClassInfo(Direct, { name: "ClassInfoStoreRegistered" });
   class Unnamed {}
-  assert.throws(() => new ClassInfo(Unnamed, {}), /definition with a classId/);
+  assert.throws(() => new ClassInfo(Unnamed, {}), /definition with a name/);
   assert.equal(ClassInfo.getData(Unnamed), null);
   for (const data of [ { classId: "AnotherClassId" }, { iid: "AnotherIID" }, { ctor: Direct } ])
     assert.throws(() => ClassInfo.setData(Registered, data), /identity is established/);
@@ -100,7 +100,7 @@ test("an unrecorded native ancestor and a registered interface name pass through
   // ancestor is kept as a base, and an interface is held as its registered name.
   class NativeBase {}
   class Owner extends NativeBase {}
-  const info = new ClassInfo(Owner, { classId: "PassThroughOwner" });
+  const info = new ClassInfo(Owner, { name: "PassThroughOwner" });
   ClassInfo.setData(Owner, { interfaceTable: [ "PassThroughInterface" ] });
   ClassInfo.compile();
   assert.deepEqual(info.bases, [ NativeBase ]);

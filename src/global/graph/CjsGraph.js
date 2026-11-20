@@ -105,7 +105,7 @@ export class CjsGraph
     const names = new Set();
     // Each row handed in, and what it held before this definition filled it.
     const rows = [], held = [];
-    const info = existing ?? new ClassInfo(ctor, { classId: name });
+    const info = existing ?? new ClassInfo(ctor, definition);
 
     try
     {
@@ -229,7 +229,8 @@ export class CjsGraph
   /**
    * A class's record; a declaration that names its class makes it when there is none yet.
    *
-   * Only a named declaration creates a record; nothing is made for an unknown class.
+   * Only a named declaration creates a record; nothing is made for an unknown class. A defined class's record is
+   * made first by its define, so the compose declarations and lifetimes inside the define find it here.
    *
    * @param {Function} ctor The constructor.
    * @param {string|null} name The declared name.
@@ -240,7 +241,7 @@ export class CjsGraph
     const info = ClassInfo.getData(ctor);
     if (info !== null) return info;
     if (!name) throw new TypeError("Missing class definition: a declaration must name its class.");
-    return new ClassInfo(ctor, { classId: name });
+    return new ClassInfo(ctor, { name });
   }
 
   /**

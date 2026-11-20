@@ -19,7 +19,9 @@ const unpublishedInputs = new Set([
 // payload-shaped Black record reader beside the live readers, has no public entry.
 const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", "src/blue/exposure/be.js",
     "src/blue/formats/black/BlackReader.js", "src/blue/formats/black/CjsBlackRecordReader.js",
-    "src/global/enums/CjsBlueEnumRegistry.js" ];
+    "src/global/enums/CjsBlueEnumRegistry.js",
+    // The old compile and the compiled-class list, which only the step 5d dual check imports (bridge B3, until C12b).
+    "src/blue/schema/compileClassInfo.js" ];
 
 function collectTargets(value, out = [])
 {

@@ -17,11 +17,11 @@ test("graph cast compiles secondary bases on use and tracks later changes", () =
   class Parent {}
   class Intermediate extends Parent {}
   class Child extends Intermediate {}
-  new ClassInfo(First, { classId: "CastInheritedInterface" });
-  new ClassInfo(Second, { classId: "CastChangedInterface" });
-  new ClassInfo(Parent, { classId: "CastParent" });
-  new ClassInfo(Intermediate, { classId: "CastIntermediate" });
-  const info = new ClassInfo(Child, { classId: "CastDiscoveredChild" });
+  new ClassInfo(First, { name: "CastInheritedInterface" });
+  new ClassInfo(Second, { name: "CastChangedInterface" });
+  new ClassInfo(Parent, { name: "CastParent" });
+  new ClassInfo(Intermediate, { name: "CastIntermediate" });
+  const info = new ClassInfo(Child, { name: "CastDiscoveredChild" });
   CjsGraph._defineType(Parent, { bases: [ First ], interfaces: [ "CastInheritedInterface" ] });
   const child = new Child();
   assert.equal(CjsGraph.cast(child, First), child);
@@ -45,7 +45,7 @@ test("graph cast compiles secondary bases on use and tracks later changes", () =
   ClassInfo.compile();
   assert.equal(CjsGraph.cast(child, Second), child);
   class OwnInterface {}
-  new ClassInfo(OwnInterface, { classId: "CastOwnInterface" });
+  new ClassInfo(OwnInterface, { name: "CastOwnInterface" });
   CjsGraph.define(Child, { name: "CastDiscoveredChild", interfaces: [ "CastOwnInterface" ] });
   ClassInfo.compile();
   assert.deepEqual([ ...info.interfaces ], [ "CastDiscoveredChild", "CastOwnInterface" ]);
@@ -74,13 +74,13 @@ test("mapped constructor references resolve to their registered IDs once their c
   class NamedParent {}
   class Mapped extends NamedParent {}
   class Holder {}
-  new ClassInfo(NamedParent, { classId: "GraphLateNameParent" });
-  new ClassInfo(Holder, { classId: "GraphLateNameHolder" });
+  new ClassInfo(NamedParent, { name: "GraphLateNameParent" });
+  new ClassInfo(Holder, { name: "GraphLateNameHolder" });
   const holder = CjsGraph._defineType(Holder, { interfaces: [ Mapped ] });
   ClassInfo.compile();
   assert.deepEqual([ ...holder.interfaces ], [], "an undefined mapping names nothing yet");
   assert.equal(ClassInfo.getData(Mapped), null);
-  new ClassInfo(Mapped, { classId: "GraphLateNameMapped" });
+  new ClassInfo(Mapped, { name: "GraphLateNameMapped" });
   ClassInfo.compile();
   assert.deepEqual([ ...holder.interfaces ], [ "GraphLateNameMapped" ]);
   assert.deepEqual(holder.bases, []);
@@ -92,10 +92,10 @@ test("type closures are independent of values and lifetime, and distinguish base
   class Secondary {}
   class Mapped {}
   class Derived extends Root {}
-  new ClassInfo(Root, { classId: "GraphTypeRoot" });
-  new ClassInfo(Secondary, { classId: "GraphTypeSecondary" });
-  new ClassInfo(Mapped, { classId: "GraphMapped" });
-  new ClassInfo(Derived, { classId: "GraphTypeDerived" });
+  new ClassInfo(Root, { name: "GraphTypeRoot" });
+  new ClassInfo(Secondary, { name: "GraphTypeSecondary" });
+  new ClassInfo(Mapped, { name: "GraphMapped" });
+  new ClassInfo(Derived, { name: "GraphTypeDerived" });
   CjsGraph._defineType(Secondary, { bases: [ Root ], interfaces: [ "GraphTypeSecondary" ] });
   CjsGraph._defineType(Root, { interfaces: [ "GraphTypeRoot" ] });
   const info = CjsGraph._defineType(Derived, { bases: [ Secondary ], interfaces: [ "GraphTypeDerived", "GraphMapped" ] });
@@ -123,12 +123,12 @@ test("transitive secondary bases and native intermediates recompile without life
   class Intermediate extends Parent {}
   class Child extends Intermediate {}
   class ViaSecondary {}
-  new ClassInfo(First, { classId: "GraphTransitiveFirst" });
-  new ClassInfo(Second, { classId: "GraphTransitiveSecond" });
-  new ClassInfo(Parent, { classId: "GraphTransitiveParent" });
-  new ClassInfo(Intermediate, { classId: "GraphTransitiveIntermediate" });
-  const child = new ClassInfo(Child, { classId: "GraphTransitiveChild" });
-  new ClassInfo(ViaSecondary, { classId: "GraphTransitiveSecondary" });
+  new ClassInfo(First, { name: "GraphTransitiveFirst" });
+  new ClassInfo(Second, { name: "GraphTransitiveSecond" });
+  new ClassInfo(Parent, { name: "GraphTransitiveParent" });
+  new ClassInfo(Intermediate, { name: "GraphTransitiveIntermediate" });
+  const child = new ClassInfo(Child, { name: "GraphTransitiveChild" });
+  new ClassInfo(ViaSecondary, { name: "GraphTransitiveSecondary" });
   const secondary = CjsGraph._defineType(ViaSecondary, { bases: [ Intermediate ] });
   CjsGraph._defineType(Parent, { bases: [ First ] });
   ClassInfo.compile();
@@ -150,10 +150,10 @@ test("diamonds flatten once while direct lifetime base order stays intact", () =
   class Left extends Shared {}
   class Right extends Shared {}
   class Diamond {}
-  new ClassInfo(Shared, { classId: "GraphDiamondShared" });
-  new ClassInfo(Left, { classId: "GraphDiamondLeft" });
-  new ClassInfo(Right, { classId: "GraphDiamondRight" });
-  new ClassInfo(Diamond, { classId: "GraphDiamond" });
+  new ClassInfo(Shared, { name: "GraphDiamondShared" });
+  new ClassInfo(Left, { name: "GraphDiamondLeft" });
+  new ClassInfo(Right, { name: "GraphDiamondRight" });
+  new ClassInfo(Diamond, { name: "GraphDiamond" });
   CjsGraph.defineLifetime(Diamond, { bases: [ Left, Right ] });
   ClassInfo.compile();
   const info = ClassInfo.getData(Diamond);
@@ -166,9 +166,9 @@ test("absent tables inherit native exposure; own tables follow only their explic
   class Parent {}
   class Child extends Parent {}
   class Chained {}
-  new ClassInfo(Parent, { classId: "GraphInterfaceParent" });
-  new ClassInfo(Child, { classId: "GraphInterfaceChild" });
-  new ClassInfo(Chained, { classId: "GraphInterfaceChain" });
+  new ClassInfo(Parent, { name: "GraphInterfaceParent" });
+  new ClassInfo(Child, { name: "GraphInterfaceChild" });
+  new ClassInfo(Chained, { name: "GraphInterfaceChain" });
   CjsGraph._defineType(Parent, { interfaces: [ "GraphInterfaceParent" ] });
   const child = CjsGraph._defineType(Child, {});
   ClassInfo.compile();
@@ -194,9 +194,9 @@ test("failed ancestry or exposure replacement leaves every published closure and
   class Base {}
   class Child extends Base {}
   class Next {}
-  new ClassInfo(Base, { classId: "GraphRollbackBase" });
-  new ClassInfo(Child, { classId: "GraphRollbackChild" });
-  new ClassInfo(Next, { classId: "GraphRollbackUpdated" });
+  new ClassInfo(Base, { name: "GraphRollbackBase" });
+  new ClassInfo(Child, { name: "GraphRollbackChild" });
+  new ClassInfo(Next, { name: "GraphRollbackUpdated" });
   const base = CjsGraph._defineType(Base, { interfaces: [ "GraphRollbackBase" ] });
   const child = CjsGraph._defineType(Child, {});
   ClassInfo.compile();
@@ -221,9 +221,9 @@ test("ordinary graph definitions build and atomically replace closures without e
   class Secondary {}
   class InitialInterface {}
   class ReplacementInterface {}
-  new ClassInfo(Secondary, { classId: "GraphDirectSecondary" });
-  new ClassInfo(InitialInterface, { classId: "GraphDirectInterface" });
-  new ClassInfo(ReplacementInterface, { classId: "GraphDirectReplacement" });
+  new ClassInfo(Secondary, { name: "GraphDirectSecondary" });
+  new ClassInfo(InitialInterface, { name: "GraphDirectInterface" });
+  new ClassInfo(ReplacementInterface, { name: "GraphDirectReplacement" });
   CjsGraph.define(Base, { name: "GraphDirectTypeBase", bases: [ Secondary ], interfaces: [ "GraphDirectInterface" ] });
   const child = CjsGraph.define(Child, { name: "GraphDirectTypeChild", chainTo: "GraphDirectTypeBase" });
   ClassInfo.compile();
@@ -275,7 +275,7 @@ test("compilation preserves derived precedence and authored member order", () =>
   class Base {}
   class Middle extends Base {}
   class Derived extends Middle {}
-  new ClassInfo(Middle, { classId: "GraphOrderMiddle" });
+  new ClassInfo(Middle, { name: "GraphOrderMiddle" });
   CjsGraph.define(Base, { name: "GraphOrderBase", members: [
     { name: "shared", key: "baseValue", type: "float32" }, { name: "baseOnly", type: "float32" }
   ] });

@@ -94,7 +94,7 @@
 //   function) and `Function["prototype"]` (a class's prototype), alone or as
 //   a union. The JSDoc is the declaration at the site that the bare parameter
 //   lacks. `{object|Function}` does not qualify: `object` admits instances.
-//   Sites: installAbstractMethod (compose/abstract.js) and describeDecorator
+//   Sites: installAbstractMethod (global/blueexposure/abstract.js) and describeDecorator
 //   (CjsSchema.js).
 //
 //   JSON output record. The ruling: a write of a data key into a plain JSON

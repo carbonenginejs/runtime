@@ -5,7 +5,7 @@ import {
     getCarbonTypeDefinition,
     inferCarbonTypeFromCpp
 } from "./types/carbonTypes.js";
-import { claimAbstractMethods, decorateAbstractMethod, installAbstractMethod, isAbstractMethod } from "../compose/abstract.js";
+import { claimAbstractMethods, installAbstractMethod, isAbstractMethod } from "../../global/blueexposure/abstract.js";
 import { CJS_CLASS_NAME, getRegisteredClassName, requireRegisteredClassName } from "../compose/className.js";
 import { carbonInheritDecorator, carbonInterfaceDecorator, carbonChainToDecorator, cast, exposureChainTo, mappedInterfaces, setInterfaceClassResolver } from "../compose/interface.js";
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
@@ -25,10 +25,35 @@ import {
     takePendingFieldMetadata,
     type as typeVocabulary
 } from "../../global/blueexposure/type.js";
-import { TriSettingNames } from "../../global/consts/trinity.js";
+import {
+    METHOD_MACROS,
+    OURS_ROW_PREFIX,
+    PROPERTY_MACROS,
+    ROW,
+    abstractDecorator,
+    abstractParts,
+    exposureConstants,
+    exposureEditFlags,
+    exposureName,
+    exposureRecord,
+    exposureRowConstants,
+    getSettings,
+    installMetaBridge,
+    isExposureBag,
+    isRowExposure,
+    memberDecorator,
+    mergeMemberMetadata,
+    mergeNamespace,
+    meta as metaVocabulary,
+    methodDecorator,
+    requireOptionalArgCount,
+    STAGE3_METHOD_METADATA,
+    STRUCT_TYPES,
+    unusedMethodDecorator
+} from "../../global/blueexposure/meta.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
-import { unregisterClass, getRegisteredConstructor, getClassRegistrationRevision, ClassRegistrarNullFactory } from "../exposure/classes/registry.js";
-import { classInfoOf, compileClassInfo, installClassInfoCompile, recompileClassInfo, registerClassInfo } from "./compileClassInfo.js";
+import { unregisterClass, getRegisteredConstructor, getClassRegistrationRevision } from "../exposure/classes/registry.js";
+import { defineClassInfo, installClassInfoCompile, recompileClassInfo, recordDeclarationFact, registerClassInfo, replayDeclarationFacts } from "./compileClassInfo.js";
 
 
 // Compose stays below Blue; supply the existing registration lookup for lazy IRoot entries.
@@ -52,19 +77,6 @@ const DICTIONARY_DECLARATIONS = new WeakMap();
 /** A class's exposure levels (getExposedDeclarations), kept with the schema they were read from. */
 const EXPOSED_DECLARATIONS = new WeakMap();
 let SCHEMA_GENERATION = 0;
-
-// Statics described by meta.setting, in definition order (see getSettings).
-// Declared before the class body, which reads SETTING_DECORATOR.
-const SETTINGS = [];
-// The next setting's place in the global registration order, written on its entry (`sequence`).
-let SETTING_SEQUENCE = 0;
-const CARBON_SETTING_NAMES = new Set(TriSettingNames);
-const SETTING_APPLIES = Object.freeze({ ALWAYS: "always", CREATE: "create", LOAD: "load" });
-const SETTING_DECORATOR = Object.assign(
-    (name, options) => settingDecorator(name, options),
-    SETTING_APPLIES
-);
-const STAGE3_METHOD_METADATA = Symbol("carbonenginejs.schema.stage3Methods");
 
 // Where a class's decorator metadata lives: `Symbol.metadata`, which Babel's
 // 2023-11 decorators fall back to `Symbol.for("Symbol.metadata")` for.
@@ -90,22 +102,6 @@ const CONSUMED_DECORATOR_METADATA = new WeakSet();
  * `carbonenginejs.model` does for instances.
  */
 export { CJS_CLASS_NAME };
-
-
-// Be::BlueStructureDataType storage used by native BlueStructureDefinition.
-const STRUCT_TYPES = {
-    UINT32_1: ["uint32", 4, 4],
-    FLOAT32_1: ["float32", 4, 4],
-    FLOAT32_3: ["vec3", 12, 4],
-    FLOAT32_4: ["vec4", 16, 4],
-    INT32_1: ["int32", 4, 4],
-    SHAREDSTRING_1: ["string", 8, 8],
-    USHORT_1: ["uint16", 2, 2],
-    UBYTE_1: ["uint8", 1, 1],
-    BOOL8_1: ["boolean", 1, 1],
-    SHORT_1: ["int16", 2, 2],
-    BYTE_1: ["int8", 1, 1]
-};
 
 /**
  * Reusable schema/decorator metadata surface.
@@ -134,7 +130,9 @@ export class CjsSchema
      */
     static define(Constructor, definition = {})
     {
-        defineClassMetadata(Constructor, normalizeClassDefinition(Constructor, definition));
+        const normalized = normalizeClassDefinition(Constructor, definition);
+        openClassInfo(Constructor, normalized);
+        defineClassMetadata(Constructor, normalized);
         return this;
     }
 
@@ -279,10 +277,10 @@ export class CjsSchema
         return isExportableField(field, options);
     }
 
-    /** Returns the shared schema settings object without copying it. */
+    /** Returns the shared schema settings object without copying it (global/blueexposure/meta.js holds it). */
     static getSettings()
     {
-        return SETTINGS;
+        return getSettings();
     }
 
     /**
@@ -560,35 +558,6 @@ export class CjsSchema
         return expandDefaultValue(values, null, undefined, "$root");
     }
 
-    /**
-     * Editor-facing presentation hints: `group(name)`, `description(text)`,
-     * `hidden`, `widget(name)` and the rest of Carbon's `:jessica-*:` keys, with `label`, `step` and
-     * `precision`, which Carbon lacks. They change no persistence, validation or
-     * mutation: `jessica.hidden` is not `hideInherited`. Editability is Blue's
-     * WRITE flag; Carbon has no read-only annotation.
-     */
-    static #jessica = {
-        group: name => fieldDecorator("jessica", { group: name }),
-        description: text => fieldDecorator("jessica", { description: String(text) }),
-        hidden: fieldDecorator("jessica", { hidden: true }),
-        widget: name => fieldDecorator("jessica", { widget: name }),
-        numericRange: (min, max) => fieldDecorator("jessica", { min, max }),
-        fileFilter: filter => fieldDecorator("jessica", { fileFilter: String(filter) }),
-        icon: name => fieldDecorator("jessica", { icon: name }),
-        iconColor: (r, g, b) => fieldDecorator("jessica", { iconColor: [ r, g, b ] }),
-        placement: name => fieldDecorator("jessica", { placement: name }),
-        deprecated: fieldDecorator("jessica", { deprecated: true }),
-        favorite: fieldDecorator("jessica", { favorite: true }),
-        tupleType: name => fieldDecorator("jessica", { tupleType: name }),
-        helpUrl: url => fieldDecorator("jessica", { helpUrl: String(url) }),
-        skipValidation: fieldDecorator("jessica", { skipValidation: true }),
-        choices: list => fieldDecorator("jessica", { choices: list }),
-        // Not Carbon's: an editor's label and number control.
-        label: text => fieldDecorator("jessica", { label: String(text) }),
-        step: value => fieldDecorator("jessica", { step: value }),
-        precision: value => fieldDecorator("jessica", { precision: value })
-    };
-
     // impl decorators apply to methods AND fields: a promoted/diverging field
     // (e.g. a Carbon-hidden authored value exposed for values interchange) is
     // an implementation decision, so it carries an implementation status.
@@ -716,59 +685,26 @@ export class CjsSchema
     };
 
     /**
-     * Public grouping; these aliases share the existing implementations.
-     * The `map*` family is our own exposure rows, the same decorators as
-     * `be`'s without the Blue flag (`createMapNamespace`). Edit flags and
-     * properties are declared only through those rows (`meta.mapAttribute`,
-     * `meta.mapProperty*`).
-     * Explicit `members`/`properties` arrays use { name, key, index?, ...metadata }
-     * and retain multiple indexed routes on one key. Legacy `fields` inputs and
-     * decorator arrays remain JS-keyed and also populate the compatibility view.
+     * The meta vocabulary, global/blueexposure/meta.js (graph plan step 5d C12a), with what the schema still owns
+     * added to it (bridge B3): our exposure rows (the `map*` family, the same decorators as `be`'s without the Blue
+     * flag, `createMapNamespace`), `chooser`, `interface`, `inherit`, `keyIndex`, `hideInherited`, `invalidates` and
+     * `note`. Edit flags and properties are declared only through the rows (`meta.mapAttribute`, `meta.mapProperty*`).
+     * Explicit `members`/`properties` arrays use { name, key, index?, ...metadata } and retain multiple indexed routes
+     * on one key. Legacy `fields` inputs and decorator arrays remain JS-keyed and also populate the compatibility view.
      */
-    static meta = {
-        ...exposureConstants(),
-        ...exposureRowConstants(oursRowPrefix()),
-        ui: { ...this.#jessica, components: createComponentsNamespace() },
-        // No `ours`: a member or method without the blue stamp is ours (ruling 2026-10-15).
-        // The status-only markers (implemented, adapted, notImplemented, notSupported, renamed, cjs) are JSDoc tags
-        // (decorator-upgrade.md § 00, 2026-10-30); what stays here installs behaviour or is parked (noop).
-        noop: this.#impl.noop,
+    static meta = Object.assign(metaVocabulary, {
         invalidates: this.#impl.invalidates,
         note: this.#impl.note,
-        // Status `abstract` AND the generated throwing body (ruling 2026-10-17);
-        // `#impl.abstract` stays the status alone, for `_inheritedImplDecorators`.
-        abstract: abstractDecorator(abstractParts(false)),
-        notUsed: unusedMethodDecorator(),
         interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, false, true) : exposureClassDecorator(nameOrBag, true, false),
         inherit: (...Bases) => this.be.inherit(...Bases),
         keyIndex: index => {
             if (!Number.isSafeInteger(index) || index < 0) throw new TypeError("meta.keyIndex requires a nonnegative safe integer.");
             return fieldDecorator("keyIndex", index);
         },
-        /**
-         * Marks a static field as the value behind a named engine setting,
-         * Carbon's `TRI_REGISTER_SETTING` or one of ours. It only describes:
-         * the renderer's settings read the described statics from
-         * `CjsSchema.getSettings()`, and each entry records whether the name
-         * is one Carbon registers.
-         *
-         * `applies` is when a change takes effect: `meta.setting.ALWAYS` (read
-         * every frame), `CREATE` (copied when an object is made) or `LOAD`
-         * (read while something is built or loaded). `enum` is the enum a
-         * numeric setting takes its values from, as the enum object or its
-         * registered name; `values` lists the values any other setting takes.
-         * `category` (ours, menu-only; Carbon records none) names the part of
-         * the engine a setting belongs to, as one string or several, such as
-         * "webgpu", "webgl2" or "video"; a menu may hide categories that do not
-         * apply. A setting with no category always applies.
-         */
-        setting: SETTING_DECORATOR,
-        struct: createStructNamespace(),
         ...createMapNamespace(false),
         chooser: values => chooserDecorator(values),
-        define: (definitionOrConstructor, definition) => defineEntry(definitionOrConstructor, definition, false),
         hideInherited: this.hideInherited
-    };
+    });
 
     /**
      * The shared type vocabulary (ruling 2026-10-15): how a member is stored.
@@ -803,27 +739,6 @@ export class CjsSchema
 
 }
 
-
-/**
- * Describes native struct offsets without installing instance behavior.
- * Apply struct.define before class registration (below meta.define in source).
- * @impl custom JavaScript holds BlueStructureDefinition on its class info.
- */
-function createStructNamespace()
-{
-    const result = {
-        define: ({ size } = {}) => function defineStruct(Constructor)
-        {
-            RejectAfterRegistration(Constructor, "structure size");
-            getOrCreateClassSchema(Constructor).structureSize = size;
-        }
-    };
-    for (const dataType of Object.keys(STRUCT_TYPES))
-    {
-        result[dataType] = offset => fieldDecorator("struct", { dataType, offset });
-    }
-    return result;
-}
 
 /**
  * Builds the one canonical native layout during class registration.
@@ -1196,89 +1111,6 @@ function deepFreezeDefaultValue(value, seen = new WeakSet())
     return value;
 }
 
-function createComponentsNamespace()
-{
-    const components = definition => fieldDecorator("components", normalizeComponentDefinition(definition));
-    Object.defineProperties(components, {
-        get: { value: getComponentValue },
-        indices: { value: getComponentIndices },
-        set: { value: setComponentValue }
-    });
-    return components;
-}
-
-function settingDecorator(name, { applies = SETTING_APPLIES.ALWAYS, enum: enumType = null, values = null, category = null } = {})
-{
-    if (typeof name !== "string" || !name)
-    {
-        throw new TypeError("meta.setting requires a setting name.");
-    }
-    if (!Object.values(SETTING_APPLIES).includes(applies))
-    {
-        throw new TypeError(`meta.setting "${name}": applies must be meta.setting.ALWAYS, CREATE or LOAD.`);
-    }
-    if (enumType !== null && values !== null)
-    {
-        throw new TypeError(`meta.setting "${name}": give enum or values, not both.`);
-    }
-    if (values !== null && !Array.isArray(values))
-    {
-        throw new TypeError(`meta.setting "${name}": values must be an array.`);
-    }
-    if (category !== null)
-    {
-        category = typeof category === "string" ? [ category ] : category;
-        if (!Array.isArray(category) || !category.length || category.some(entry => typeof entry !== "string" || !entry))
-        {
-            throw new TypeError(`meta.setting "${name}": category must be a non-empty string or array of strings.`);
-        }
-        category = Object.freeze([ ...category ]);
-    }
-    const carbon = CARBON_SETTING_NAMES.has(name);
-    const value = { name, applies, enum: enumType, values, carbon, category };
-
-    return describeDecorator(function schemaSettingDecorator(_, context)
-    {
-        if (context?.kind !== "field" || !context.static)
-        {
-            throw new TypeError(`meta.setting "${name}" only describes a static class field.`);
-        }
-
-        // A static field's returned initializer runs once, at class
-        // definition, with the class as `this`.
-        return function initializeSetting(initialValue)
-        {
-            // The same class loaded twice (two bundles) describes it again;
-            // the later copy is the one in use. A second field is a mistake.
-            const entry = { name, owner: this, key: context.name, applies, enum: enumType, values, carbon, category, sequence: 0 };
-            const index = SETTINGS.findIndex(existing => existing.name === name);
-            if (index >= 0 && SETTINGS[index].key !== entry.key)
-            {
-                throw new TypeError(`meta.setting "${name}" is described on two fields.`);
-            }
-            if (index >= 0)
-            {
-                // The later copy takes the earlier one's place in the order, and the earlier copy's record drops it.
-                const earlier = SETTINGS[index];
-                entry.sequence = earlier.sequence;
-                const stale = ClassInfo.getData(earlier.owner)?.settings;
-                if (stale && stale.includes(earlier)) stale.splice(stale.indexOf(earlier), 1);
-                SETTINGS[index] = entry;
-            }
-            else
-            {
-                entry.sequence = SETTING_SEQUENCE++;
-                SETTINGS.push(entry);
-            }
-            getOrCreateClassSchema(this).settings.push(entry);
-            // A record compiled before its statics initialised (a decorated define) takes the setting now; a later
-            // compile reads the list again.
-            ClassInfo.getData(this)?.settings.push(entry);
-            return initialValue;
-        };
-    }, "setting", value);
-}
-
 /** Retains all namespaces in both Stage-3 and imperative field declarations. */
 function combinedFieldDecorator(definition)
 {
@@ -1362,10 +1194,12 @@ function defineEntry(definitionOrConstructor, definition, carbon)
             exposureBagDecorator(definition, carbon)(Constructor);
             return CjsSchema;
         }
-        defineClassMetadata(Constructor, normalizeClassDefinition(Constructor, withCarbonStamp(definition, carbon)));
+        const normalized = normalizeClassDefinition(Constructor, withCarbonStamp(definition, carbon));
+        openClassInfo(Constructor, normalized);
+        defineClassMetadata(Constructor, normalized);
         return CjsSchema;
     }
-    return classDefinitionDecorator(withCarbonStamp(definitionOrConstructor, carbon));
+    return classDefinitionDecorator(withCarbonStamp(definitionOrConstructor, carbon), true);
 }
 
 /** Adds the legacy Carbon stamp without storing tooling-only donor comments. */
@@ -1376,7 +1210,14 @@ function withCarbonStamp(definition, carbon)
     return result;
 }
 
-function classDefinitionDecorator(definition)
+/**
+ * The class decorator a definition gives: it reads the class's decorator metadata, then defines it.
+ *
+ * @param {object} definition The definition.
+ * @param {boolean} open Whether it makes the class's record; a bag's decorator made it before its rows.
+ * @returns {Function} The class decorator.
+ */
+function classDefinitionDecorator(definition, open)
 {
     return function schemaClassDefinitionDecorator(value, context)
     {
@@ -1384,6 +1225,7 @@ function classDefinitionDecorator(definition)
         {
             if (context.kind !== "class") throw new TypeError("CjsSchema type.define only supports classes.");
             const normalized = normalizeClassDefinition(value, definition);
+            if (open) openClassInfo(value, normalized);
             registerStage3FieldMetadata(value, context.metadata);
             defineClassMetadata(value, normalized);
             return;
@@ -1394,8 +1236,26 @@ function classDefinitionDecorator(definition)
             throw new TypeError("CjsSchema type.define requires a class constructor.");
         }
 
-        defineClassMetadata(value, normalizeClassDefinition(value, definition));
+        const normalized = normalizeClassDefinition(value, definition);
+        if (open) openClassInfo(value, normalized);
+        defineClassMetadata(value, normalized);
     };
+}
+
+/**
+ * Makes a class's record, the first thing its define does: Carbon's ExposeToBlue builds the class's one
+ * ClassInfo (BlueExposureMacrosPython.h:20-24), and the compose decorators, the registration and the graph's
+ * definition then write into it. A record made before the define (graph plan step 5d, R14) throws here.
+ *
+ * @param {Function} Constructor The class being defined.
+ * @param {{name: string}} bag Its definition or bag.
+ * @returns {ClassInfo} The record.
+ * @throws {TypeError} When the class is already registered, or already has a record.
+ */
+function openClassInfo(Constructor, bag)
+{
+    if (isRegisteredClass(Constructor)) throw new TypeError(`CjsSchema.define: ${CLASS_SCHEMA.get(Constructor).className} is already registered.`);
+    return new ClassInfo(Constructor, bag);
 }
 
 function hiddenInheritedFieldsDecorator(fieldNames)
@@ -1437,101 +1297,6 @@ function assertContextFirstMethod(fn, methodName)
     // an incorrectly authored one, including minified names longer than two
     // letters or defaults which still contain readable property names.
 
-}
-
-function methodDecorator(namespace, value)
-{
-    return describeDecorator(function schemaMethodDecorator(targetOrValue, contextOrMethodName)
-    {
-        if (contextOrMethodName && typeof contextOrMethodName === "object")
-        {
-            const context = contextOrMethodName;
-            if (context.kind !== "method") throw new TypeError("CjsSchema method decorators only support class methods.");
-
-            // As for fields: recorded once, replayed by registration.
-            recordStage3MethodMetadata(context, namespace, value);
-            return;
-        }
-
-        const Constructor = typeof targetOrValue === "function" ? targetOrValue : targetOrValue?.constructor;
-        if (!Constructor || !contextOrMethodName)
-        {
-            throw new TypeError("CjsSchema method decorators require a class method target.");
-        }
-
-        defineMethodMetadata(Constructor, contextOrMethodName, namespace, value);
-    }, namespace, value);
-}
-
-/**
- * `meta.abstract` / `blue.abstract`: describes the method with `parts` and
- * installs the generated throwing body (compose/abstract.js) in its place.
- * Usable as a 2022-03 method decorator, through `CjsSchema.decorateMethod`,
- * and as data in a `define({ methods })` entry, where registration installs
- * the body (`defineClassMetadata`).
- *
- * @param {Array<{namespace: string, value: object}>} parts The metadata it records.
- * @returns {Function} The decorator.
- */
-function abstractDecorator(parts)
-{
-    const describers = parts.map(({ namespace, value }) => methodDecorator(namespace, value));
-    const decorator = function schemaAbstractDecorator(targetOrValue, contextOrMethodName)
-    {
-        // Above a class it marks the class abstract: Blue refuses to construct it (BLUE_REGISTER_ABSTRACT_CLASS). The registry entry is
-        // chosen when the class registers, so this sits below the class's identity decorator, like attribute and property rows.
-        if ((contextOrMethodName && typeof contextOrMethodName === "object" && contextOrMethodName.kind === "class")
-            || (contextOrMethodName === undefined && typeof targetOrValue === "function"))
-        {
-            RejectAfterRegistration(targetOrValue, "abstract class marker");
-            getOrCreateClassSchema(targetOrValue).abstract = true;
-            SCHEMA_GENERATION += 1;
-            return;
-        }
-        if (contextOrMethodName && typeof contextOrMethodName === "object")
-        {
-            const thrower = decorateAbstractMethod(targetOrValue, contextOrMethodName);
-            for (const describe of describers) describe(targetOrValue, contextOrMethodName);
-            return thrower;
-        }
-
-        installAbstractMethod(targetOrValue, contextOrMethodName);
-        for (const describe of describers) describe(targetOrValue, contextOrMethodName);
-    };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: { parts } });
-    return decorator;
-}
-
-function memberDecorator(namespace, value)
-{
-    const forMethods = methodDecorator(namespace, value);
-    const forFields = fieldDecorator(namespace, value);
-    return describeDecorator(function schemaMemberDecorator(targetOrValue, contextOrMemberName)
-    {
-        if (contextOrMemberName && typeof contextOrMemberName === "object")
-        {
-            if (contextOrMemberName.kind === "class")
-            {
-                classStateMetadata(targetOrValue, namespace, value);
-                return;
-            }
-            return [ "field", "getter", "setter", "accessor" ].includes(contextOrMemberName.kind)
-                ? forFields(targetOrValue, contextOrMemberName)
-                : forMethods(targetOrValue, contextOrMemberName);
-        }
-
-        if (typeof targetOrValue === "function" && contextOrMemberName === undefined)
-        {
-            classStateMetadata(targetOrValue, namespace, value);
-            return;
-        }
-
-        // Legacy (non-2023-11) path: a method target resolves to a function
-        // on the prototype; anything else is treated as a field.
-        return targetOrValue && contextOrMemberName && typeof findPropertyDescriptor(targetOrValue, contextOrMemberName)?.value === "function"
-            ? forMethods(targetOrValue, contextOrMemberName)
-            : forFields(targetOrValue, contextOrMemberName);
-    }, namespace, value);
 }
 
 /** Finds an accessor without evaluating it. */
@@ -1799,12 +1564,6 @@ function refreshLegacyFields(schema)
     schema.fieldsByName = new Map(schema.fields.map(field => [ field.name, field ]));
 }
 
-/** Whether an exposure record is one of Carbon's attribute or property rows. Our own `meta.mapAttribute` flags merge into the Carbon row instead. */
-function isRowExposure(exposure)
-{
-    return Boolean(exposure) && typeof exposure.macro === "string" && /^MAP_(ATTRIBUTE|PROPERTY)/.test(exposure.macro);
-}
-
 /**
  * A second row on a member that already has one registers its own declaration: the same key under its own exposed name, with its own
  * flags and exposure. Type, enum and ui come from the member's first row when the class is sealed. The parts of the row follow its marker.
@@ -1867,6 +1626,7 @@ function defineFieldMetadata(Constructor, fieldName, namespace, value, options =
 {
     RejectAfterRegistration(Constructor, `field "${String(fieldName)}"`);
     const schema = getOrCreateClassSchema(Constructor);
+    recordDeclarationFact(Constructor, { on: "field", key: fieldName, namespace, value, kind: options.kind, sourceOrder: schema.rowsInSourceOrder === true });
     if (namespace === "row")
     {
         schema.rowState = { key: fieldName, remaining: value.count, alias: null, index: Boolean(value.index) };
@@ -2010,9 +1770,10 @@ function defineClassMetadata(Constructor, definition)
 
     // The decorators recorded this class's members, and those of any ancestor
     // that never registers itself, on the classes' decorator metadata.
-    // Consumed here, so the table built below is complete.
-    if (!ClassInfo.hasData(Constructor)) new ClassInfo(Constructor, { classId: definition.name });
+    // Consumed here, so the table built below is complete. The record exists: the define made it first (openClassInfo).
     const lineage = consumeLineageDecoratorMetadata(Constructor);
+    // Bridge B3: the define's own compile reads the definition, here in the order of the class's other facts.
+    recordDeclarationFact(Constructor, { on: "define", definition });
 
     const schema = getOrCreateClassSchema(Constructor);
     if (definition.name)
@@ -2034,20 +1795,24 @@ function defineClassMetadata(Constructor, definition)
     if (definition.capabilities !== undefined) schema.capabilities = definition.capabilities;
     if (definition.unused) installUnusedMethods(Constructor, definition, schema);
 
-    for (const field of definition.fields || [])
+    // The definition's tables are read from the definition itself by the define's compile.
+    replayDeclarationFacts(() =>
     {
-        defineManualMemberMetadata(Constructor, "fields", field);
-    }
+        for (const field of definition.fields || [])
+        {
+            defineManualMemberMetadata(Constructor, "fields", field);
+        }
 
-    for (const member of definition.members || []) defineCanonicalDeclaration(Constructor, member, "member");
-    for (const property of definition.properties || []) defineCanonicalDeclaration(Constructor, property, "property");
+        for (const member of definition.members || []) defineCanonicalDeclaration(Constructor, member, "member");
+        for (const property of definition.properties || []) defineCanonicalDeclaration(Constructor, property, "property");
 
-    for (const method of definition.methods || [])
-    {
-        defineManualMemberMetadata(Constructor, "methods", method);
-        if (method.impl?.status === "abstract") installAbstractMethod(Constructor.prototype, method.name);
-        if (method.impl?.status === "notUsed") unusedMethodDecorator()(Constructor.prototype, method.name);
-    }
+        for (const method of definition.methods || [])
+        {
+            defineManualMemberMetadata(Constructor, "methods", method);
+            if (method.impl?.status === "abstract") installAbstractMethod(Constructor.prototype, method.name);
+            if (method.impl?.status === "notUsed") unusedMethodDecorator()(Constructor.prototype, method.name);
+        }
+    });
 
     // Every declaration is in: the properties among them get their getter,
     // setter and derived flags, here and on unregistered ancestors.
@@ -2058,10 +1823,10 @@ function defineClassMetadata(Constructor, definition)
     claimAbstractMethods(Constructor);
 
     buildStructureDefinition(schema);
-    registerClassMetadata(Constructor, schema);
     sealClassSchema(Constructor, schema);
-    // The one compile of the class's ClassInfo, into the object its registration carries.
-    compileClassInfo(Constructor);
+    // The class's registration and its record, from its bag and its transient facts (graph plan step 5d C12a). The
+    // store above is bridge B3: the read-only view and the old compile, which the dual check runs, read it.
+    defineClassInfo(Constructor);
 }
 
 /**
@@ -2194,6 +1959,7 @@ function defineManualMemberMetadata(Constructor, memberType, definition)
 
 function defineMethodMetadata(Constructor, methodName, namespace, value)
 {
+    recordDeclarationFact(Constructor, { on: "method", name: methodName, namespace, value });
     defineMemberMetadata(Constructor, "methods", "methodsByName", methodName, namespace, value);
 }
 
@@ -2267,6 +2033,7 @@ function defineHiddenInheritedFields(Constructor, fieldNames)
 
     const schema = getOrCreateClassSchema(Constructor);
     for (const key of resolvedKeys) schema.hiddenInherited.add(key);
+    recordDeclarationFact(Constructor, { on: "hide", names: fieldNames });
 }
 
 // Values select a declaration before applying its runtime-only exclusion.
@@ -2456,33 +2223,6 @@ function getSchemaLineage(Constructor)
         current = Object.getPrototypeOf(current);
     }
     return lineage.reverse();
-}
-
-function mergeMemberMetadata(target, source)
-{
-    // New macro rows are complete declarations; legacy decorators still merge. A row above a class (be.map* naming an inherited member) only
-    // adds the subclass's exposure to what the member already is, so it keeps the inherited type, state and flags.
-    if (source.exposure && !source.mapsInherited) for (const key of Object.keys(target)) if (key !== "name") delete target[key];
-    for (const [namespace, value] of Object.entries(source))
-    {
-        if (namespace === "name") continue;
-        const inherited = target[namespace];
-        // The subclass's class-level row is Carbon's complete row for what it defines (edit flags, exposure, declaration): it replaces the
-        // inherited value instead of overlaying it. What the row does not define (type, state) stays inherited.
-        target[namespace] = source.mapsInherited && value !== null && typeof value === "object" && !Array.isArray(value)
-            ? { ...value } : mergeNamespace(target[namespace], value);
-        // A new declared type replaces the inherited one: its class, items, wrapper, count, nullability, ownership,
-        // resource and path facts all belong to the declaration. Two facts of Carbon's exposure row live here too and
-        // stay unless restated: `binary`, and `flags` while the value type is the same. Edit-only overrides continue to
-        // inherit their original type and its markers.
-        if (namespace === "type" && value?.kind)
-        {
-            target[namespace] = { ...value };
-            if (inherited?.binary === true && !Object.hasOwn(value, "binary")) target[namespace].binary = true;
-            if (inherited?.flags === true && inherited.kind === value.kind && !Object.hasOwn(value, "flags")) target[namespace].flags = true;
-        }
-    }
-    return target;
 }
 
 /**
@@ -2731,24 +2471,6 @@ function RejectAfterRegistration(Constructor, what)
     );
 }
 
-function recordStage3MethodMetadata(context, namespace, value)
-{
-    const metadata = context?.metadata;
-    if (!metadata || typeof metadata !== "object") return;
-
-    if (!Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
-    {
-        Object.defineProperty(metadata, STAGE3_METHOD_METADATA, {
-            configurable: false,
-            enumerable: false,
-            value: [],
-            writable: false
-        });
-    }
-
-    metadata[STAGE3_METHOD_METADATA].push({ name: context.name, isStatic: context.static, namespace, value });
-}
-
 /**
  * Consumes the decorator metadata of a class and of every ancestor that has
  * not registered, base first, so a class registering below an unregistered
@@ -2785,20 +2507,25 @@ function registerStage3FieldMetadata(Constructor, metadata)
     if (CONSUMED_DECORATOR_METADATA.has(metadata)) return;
     CONSUMED_DECORATOR_METADATA.add(metadata);
 
-    if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
+    replayDeclarationFacts(() =>
     {
-        for (const method of metadata[STAGE3_METHOD_METADATA])
+        if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
         {
-            defineMethodMetadata(Constructor, method.name, method.namespace, method.value);
+            for (const method of metadata[STAGE3_METHOD_METADATA])
+            {
+                defineMethodMetadata(Constructor, method.name, method.namespace, method.value);
+            }
         }
-    }
 
-    if (!Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA)) return;
+        if (!Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA)) return;
 
-    for (const field of metadata[STAGE3_FIELD_METADATA])
-    {
-        defineFieldMetadata(Constructor, field.name, field.namespace, field.value, { kind: field.kind });
-    }
+        for (const field of metadata[STAGE3_FIELD_METADATA])
+        {
+            defineFieldMetadata(Constructor, field.name, field.namespace, field.value, { kind: field.kind });
+        }
+    });
+    // Bridge B3: the define's own compile reads the same lists from the metadata, in this place among the class's facts.
+    recordDeclarationFact(Constructor, { on: "syntax", metadata });
 }
 
 function normalizeClassDefinition(Constructor, definition)
@@ -3021,23 +2748,6 @@ function normalizeManualMember(name, definition, memberType)
     return member;
 }
 
-function registerClassMetadata(Constructor, schema)
-{
-    if (!Constructor || !schema?.className) return;
-
-    // BLUE_REGISTER_ABSTRACT_CLASS supplies a callable refusal factory, not
-    // a null factory pointer. Flag 1 is DISABLE_PYTHON_CONSTRUCTION; the factory
-    // determines Blue creation. Only this class's own definition selects it.
-    // Identity-only interfaces have no native class factory either. Keep the
-    // shared name lookup, but refuse Blue construction without calling them abstract.
-    const refusesConstruction = schema.abstract === true || schema.interface === true;
-    const createFn = refusesConstruction ? ClassRegistrarNullFactory : undefined;
-    const flags = refusesConstruction ? 1 : 0;
-    // ClassRegistration::mType: the class's ClassInfo, filled once the schema is sealed (defineClassMetadata).
-    const classInfo = classInfoOf(Constructor);
-    registerClassInfo({ name: schema.className, type: Constructor, createFn, flags, classInfo });
-}
-
 function defineEnumMetadata(values, schema)
 {
     if (!values || typeof values !== "object" || !schema?.name) return;
@@ -3103,136 +2813,6 @@ function enrichChooserField(exported)
     const info = blueEnums.GetEnumInfo(enumType);
     if (info.chooser === undefined) throw new TypeError(`Enum ${enumType} registers no chooser.`);
     return { ...exported, chooser: { ...exported.chooser, identity: info.name, entries: info.chooser } };
-}
-
-function normalizeComponentDefinition(definition)
-{
-    if (Array.isArray(definition))
-    {
-        if (definition.length > 4 || definition.some(label => typeof label !== "string"))
-            throw new TypeError("meta.ui.components requires up to four string labels.");
-        definition = Object.fromEntries(definition.map((label, index) => ["xyzw"[index], label]));
-    }
-    if (!isPlainObject(definition))
-    {
-        throw new TypeError("CjsSchema.components requires a plain object definition.");
-    }
-
-    return Object.fromEntries(Object.entries(definition).map(([swizzle, value]) => [
-        normalizeSwizzle(swizzle),
-        normalizeComponentEntry(value)
-    ]));
-}
-
-function normalizeComponentEntry(value)
-{
-    if (typeof value === "string") return { name: value };
-    if (isPlainObject(value)) return cloneSchemaValue(value);
-    return value;
-}
-
-function getComponentValue(value, swizzle)
-{
-    const indices = getComponentIndices(swizzle);
-    if (indices.length === 1) return value?.[indices[0]];
-    return indices.map(index => value?.[index]);
-}
-
-function setComponentValue(target, swizzle, value)
-{
-    if (!target)
-    {
-        throw new TypeError("CjsSchema.components.set requires a target vector.");
-    }
-
-    const indices = getComponentIndices(swizzle);
-    if (indices.length === 1)
-    {
-        target[indices[0]] = value;
-        return target;
-    }
-
-    if (!value || typeof value[Symbol.iterator] !== "function")
-    {
-        throw new TypeError(`CjsSchema.components.set requires an iterable value for '${swizzle}'.`);
-    }
-
-    let offset = 0;
-    for (const item of value)
-    {
-        if (offset >= indices.length) break;
-        target[indices[offset++]] = item;
-    }
-
-    if (offset !== indices.length)
-    {
-        throw new RangeError(`CjsSchema.components.set expected ${indices.length} values for '${swizzle}' but received ${offset}.`);
-    }
-
-    return target;
-}
-
-function getComponentIndices(swizzle)
-{
-    return [...normalizeSwizzle(swizzle)].map(componentIndex);
-}
-
-function normalizeSwizzle(swizzle)
-{
-    const text = String(swizzle || "").trim().toLowerCase();
-    if (!text)
-    {
-        throw new TypeError("Component swizzle cannot be empty.");
-    }
-
-    for (const char of text)
-    {
-        componentIndex(char);
-    }
-
-    return text;
-}
-
-function componentIndex(char)
-{
-    switch (char)
-    {
-        case "x":
-        case "r":
-        case "0":
-            return 0;
-        case "y":
-        case "g":
-        case "1":
-            return 1;
-        case "z":
-        case "b":
-        case "2":
-            return 2;
-        case "w":
-        case "a":
-        case "3":
-            return 3;
-        default:
-            throw new RangeError(`Unsupported component '${char}'.`);
-    }
-}
-
-function mergeNamespace(existing, value)
-{
-    if (isPlainObject(existing) && isPlainObject(value))
-    {
-        // Carbon exposes one function under several names (several MAP_METHOD* lines): the first stays the exposure, the
-        // others are kept as aliases instead of replacing it.
-        if (typeof existing.macro === "string" && typeof value.macro === "string"
-            && existing.macro.startsWith("MAP_METHOD") && value.macro.startsWith("MAP_METHOD"))
-        {
-            if (existing.macro === value.macro && existing.name === value.name) return existing;
-            return { ...existing, aliases: [ ...(existing.aliases ?? []), value ] };
-        }
-        return { ...existing, ...value };
-    }
-    return value;
 }
 
 // Resolves a field's `enum` and `chooser` declarations for export.
@@ -3317,15 +2897,29 @@ function normalizeNamespaces(namespaces)
     return new Set(Array.isArray(namespaces) ? namespaces : [namespaces]);
 }
 
-function cloneSchemaValue(value)
-{
-    if (Array.isArray(value)) return value.map(cloneSchemaValue);
-    if (isPlainObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneSchemaValue(item)]));
-    return value;
-}
-
 // The ClassInfo compile reads the schema; it must have it before the first define below.
 installClassInfoCompile(CjsSchema);
+
+// The meta vocabulary's writers (global/blueexposure/meta.js), bridge B3: what a meta decorator applies outside
+// decorator syntax still reaches the store, and its define is this schema's. Before the first define below.
+installMetaBridge({
+    method: defineMethodMetadata,
+    classState: classStateMetadata,
+    abstractClass: Constructor =>
+    {
+        RejectAfterRegistration(Constructor, "abstract class marker");
+        getOrCreateClassSchema(Constructor).abstract = true;
+        SCHEMA_GENERATION += 1;
+        recordDeclarationFact(Constructor, { on: "abstract" });
+    },
+    structureSize: (Constructor, size) =>
+    {
+        RejectAfterRegistration(Constructor, "structure size");
+        getOrCreateClassSchema(Constructor).structureSize = size;
+        recordDeclarationFact(Constructor, { on: "structSize", size });
+    },
+    define: defineEntry
+});
 
 // Install provenance here, after the schema exists. The registry core cannot
 // import schema: both Blue and schema need its storage during module loading.
@@ -3345,84 +2939,6 @@ CjsSchema.meta.define("CjsSchema")(CjsSchema);
 
 
 
-/** Carbon's EDITFLAGS; masks are included for native table comparisons. */
-function exposureConstants()
-{
-    return { ...EDITFLAGS };
-}
-
-/**
- * The status a pure virtual records: `meta.abstract`, and with `blue` set Carbon's method stamp as well (`be.abstract`).
- *
- * @param {boolean} blue Whether the method is Carbon's.
- * @returns {Array<{namespace: string, value: object}>} The metadata parts.
- */
-function abstractParts(blue)
-{
-    const parts = [ { namespace: "impl", value: { abstract: true, status: "abstract" } } ];
-    if (blue) parts.push({ namespace: "carbon", value: { method: true } });
-    return parts;
-}
-
-/**
- * Row kinds of an exposure bag's `members` (decorator-upgrade.md § 000a), one per Carbon macro family, and the
- * method modes a `METHOD` row takes. Strings, so a row reads in a debugger and never collides with a flag mask.
- *
- * - `[ATTR, name, flags, field?]` - `MAP_ATTRIBUTE`; `field` is the JS member when it differs from the name.
- * - `[ATTR_CHOOSER, name, flags, chooser, field?]` - `MAP_ATTRIBUTE_WITH_CHOOSER`.
- * - `[ATTR_INDEX, name, flags, index, field]` - `MAP_ATTRIBUTE` on one element of an array member.
- * - `[PROP | PROP_RO | PROP_PERSISTED, name, field?]` - `MAP_PROPERTY`, `_READONLY`, `_PERSISTED`; on an accessor when the
- *   class has one under that key, else on the plain field that stores the value.
- * - `[METHOD, name, mode?, method?]` - `MAP_METHOD`, or with `WRAP` or `AS_METHOD` the matching macro;
- *   `method` is the JS method when it differs from the name.
- * - `[METHOD, name, WRAP_OPTIONAL_ARGS, numOptional, method?]` - `MAP_METHOD_AND_WRAP_OPTIONAL_ARGS` with Carbon's
- *   optional-argument count, which is compulsory.
- * - `[ICACHEABLE_METHODS]` - `MAP_ICACHEABLE_METHODS()`.
- *
- * A row's kind says whose it is: `be.ATTR` and the other `be` kinds are Carbon's rows, `meta.ATTR` and the other `meta` kinds
- * ours, in either bag (decorator-upgrade.md § 000a: our rows follow Carbon's in the same bag). The method modes are shared.
- *
- * @param {string} [prefix=""] The kind prefix: empty for Carbon's rows, `oursRowPrefix()` for ours.
- * @returns {object} The constants.
- */
-function exposureRowConstants(prefix = "")
-{
-    return {
-        ATTR: prefix + "attribute", ATTR_CHOOSER: prefix + "attributeWithChooser", ATTR_INDEX: prefix + "attributeIndex",
-        PROP: prefix + "property", PROP_RO: prefix + "propertyReadOnly", PROP_PERSISTED: prefix + "propertyPersisted",
-        METHOD: prefix + "method", WRAP: "wrap", WRAP_OPTIONAL_ARGS: "wrapOptionalArgs", AS_METHOD: "asMethod",
-        ICACHEABLE_METHODS: prefix + "icacheableMethods"
-    };
-}
-
-/**
- * The kind prefix of our rows (`meta.ATTR` and so on). A function, so `CjsSchema.meta`'s static initializer can reach it.
- *
- * @returns {string} The prefix.
- */
-function oursRowPrefix()
-{
-    return "ours.";
-}
-
-const ROW = exposureRowConstants();
-const METHOD_MACROS = { [ROW.WRAP]: "MAP_METHOD_AND_WRAP", [ROW.WRAP_OPTIONAL_ARGS]: "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", [ROW.AS_METHOD]: "MAP_METHOD_AS_METHOD" };
-const PROPERTY_MACROS = { [ROW.PROP]: "MAP_PROPERTY", [ROW.PROP_RO]: "MAP_PROPERTY_READONLY", [ROW.PROP_PERSISTED]: "MAP_PROPERTY_PERSISTED" };
-
-/**
- * Whether a define argument is an exposure bag (`{ name, members: [ [kind, ...], ... ], ... }`) rather than a class name or a
- * definition whose `members` are declaration records. A definition with no `members` reads the same either way: a bag
- * with no rows registers as that definition does.
- *
- * @param {*} definition The define argument.
- * @returns {boolean} Whether it is a bag.
- */
-function isExposureBag(definition)
-{
-    return definition !== null && typeof definition === "object" && !Array.isArray(definition)
-        && Object.hasOwn(definition, "name")
-        && (definition.members === undefined || (Array.isArray(definition.members) && definition.members.every(Array.isArray)));
-}
 
 /**
  * One exposure row of a bag, applied to the class by its JS key with the same metadata the per-member `map*` decorator
@@ -3439,7 +2955,7 @@ function applyExposureRow(Constructor, row, context)
 {
     if (!Array.isArray(row) || typeof row[0] !== "string") throw new TypeError("An exposure row is [ kind, name, ... ].");
     // The row's own kind says whose it is (exposureRowConstants), whichever bag holds it.
-    const prefix = oursRowPrefix();
+    const prefix = OURS_ROW_PREFIX;
     const blue = !row[0].startsWith(prefix);
     const kind = blue ? row[0] : row[0].slice(prefix.length);
     const rawName = row[1];
@@ -3557,17 +3073,21 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
     for (const list of [ inherit, interfaces ])
         if (list !== undefined && !Array.isArray(list)) throw new TypeError(`${className}: inherit and interfaces are arrays of classes.`);
     // Ours come after Carbon's (graph plan § 2.1): a Carbon row after one of ours would move Carbon's member table.
-    const firstOurs = members.findIndex(row => Array.isArray(row) && typeof row[0] === "string" && row[0].startsWith(oursRowPrefix()));
+    const firstOurs = members.findIndex(row => Array.isArray(row) && typeof row[0] === "string" && row[0].startsWith(OURS_ROW_PREFIX));
     if (firstOurs !== -1)
     {
         const late = members.findIndex((row, index) => index > firstOurs && Array.isArray(row) && typeof row[0] === "string"
-            && !row[0].startsWith(oursRowPrefix()));
+            && !row[0].startsWith(OURS_ROW_PREFIX));
         if (late !== -1) throw new TypeError(`${className}: Carbon's row "${members[late][1]}" follows our row "${members[firstOurs][1]}"; ours come after Carbon's.`);
     }
-    const define = classDefinitionDecorator({ name: className, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}), ...rest });
+    const definition = { name: className, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}), ...rest };
+    const define = classDefinitionDecorator(definition, false);
     return function exposureBagClassDecorator(Constructor, context)
     {
         if (context && context.kind !== "class") throw new TypeError("An exposure bag decorates a class.");
+        // The record first, so the chain, the interfaces and the bases below write into it (R14), once the definition is
+        // known to be valid: a refused definition leaves no record. A registered class is refused below, where its rows land.
+        if (!isRegisteredClass(Constructor)) openClassInfo(Constructor, normalizeClassDefinition(Constructor, definition));
         // As a stacked declaration applies them: the chain, the interfaces, the C++ bases, then the identity.
         if (chainTo !== undefined) carbonChainToDecorator(chainTo)(Constructor, context);
         if (interfaces?.length) carbonInterfaceDecorator(interfaces, true)(Constructor, context);
@@ -3587,7 +3107,11 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
         finally { delete schema.rowsInSourceOrder; }
         RejectAfterRegistration(Constructor, "exposure rows");
         // A bag with no rows records none, so it compiles as the same class declared without a bag would.
-        if (rows.length) getOrCreateClassSchema(Constructor).exposureRows = rows;
+        if (rows.length)
+        {
+            getOrCreateClassSchema(Constructor).exposureRows = rows;
+            recordDeclarationFact(Constructor, { on: "rows", names: rows.map(row => row.name) });
+        }
         if (blue && !identityOnly) carbonInterfaceDecorator([])(Constructor, context);
         define(Constructor, context);
     };
@@ -3720,13 +3244,6 @@ function inheritedAware(ns, macroName, role, name, build)
     return decorator;
 }
 
-/** Validates literal identity without depending on Function.name after minification. */
-function exposureName(name)
-{
-    if (typeof name !== "string" || !name.trim()) throw new TypeError("Exposure requires a non-empty literal name.");
-    return name.trim();
-}
-
 /**
  * A class identity by literal name: `meta.interface`, and with `blue` set `be.define` and `be.interface`. Carbon's `EXPOSURE_BEGIN`
  * creates the class's own interface table, including itself and the lazy IRoot entry; an interface identity does not.
@@ -3739,40 +3256,17 @@ function exposureName(name)
 function exposureClassDecorator(name, identityOnly, blue)
 {
     name = exposureName(name);
-    const define = classDefinitionDecorator({ name, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}) });
-    if (!blue) return define;
+    const definition = { name, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}) };
+    if (!blue) return classDefinitionDecorator(definition, true);
+    const define = classDefinitionDecorator(definition, false);
     return function (Constructor, context)
     {
         if (context && context.kind !== "class") throw new TypeError("Exposure identity decorates a class.");
+        // The record first, so the class's own interface table writes into it (R14).
+        if (!isRegisteredClass(Constructor)) openClassInfo(Constructor, normalizeClassDefinition(Constructor, definition));
         if (!identityOnly) carbonInterfaceDecorator([])(Constructor, context);
         define(Constructor, context);
     };
-}
-
-/** Converts explicit native bits to the legacy flags without inferring ENUM/FLAGS from a type. */
-function exposureEditFlags(flags)
-{
-    if (!Number.isInteger(flags) || flags < 0 || flags > 0xFFFFFFFF)
-        throw new TypeError("Attribute flags must be an unsigned 32-bit mask.");
-    const edit = {};
-    for (const [ key, mask ] of Object.entries({ read: 1, write: 2, notify: 4, hidden: 8, persist: 16, rpersist: 32 }))
-        if (flags & mask) edit[key] = true;
-    if ((flags & 24) === 24) edit.persistOnly = true;
-    return edit;
-}
-
-/**
- * The exposure record of one row. Carbon's (`blue` set) names its macro; ours says `origin: "ours"` and carries no macro, so nothing
- * reads it as Carbon's exposure.
- *
- * @param {string} macro Carbon's macro.
- * @param {object} rest The row's flags, and for a chooser row the chooser's enum type.
- * @param {boolean} blue Whether the row is Carbon's exposure.
- * @returns {object} The exposure record.
- */
-function exposureRecord(macro, rest, blue)
-{
-    return blue ? { macro, ...rest } : { origin: "ours", ...rest };
 }
 
 /** One element of an array member under its own exposed name: the `{ key, index }` reroute the readers follow. */
@@ -3837,21 +3331,6 @@ function exposurePropertyDecorator(macro, name, asField, blue)
 }
 
 /**
- * Checks Carbon's optional-argument count of a MAP_METHOD_AND_WRAP_OPTIONAL_ARGS row.
- *
- * @param {*} numOptional The count.
- * @param {string} where The decorator or row, for the message.
- * @returns {number} The count.
- * @throws {TypeError} When the count is missing or not a nonnegative integer.
- */
-function requireOptionalArgCount(numOptional, where)
-{
-    if (!Number.isSafeInteger(numOptional) || numOptional < 0)
-        throw new TypeError(`${where} requires Carbon's optional-argument count (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS numOptional), got ${String(numOptional)}.`);
-    return numOptional;
-}
-
-/**
  * Keeps the native method stamp for old consumers and records the exact exposure macro, alias and, for
  * MAP_METHOD_AND_WRAP_OPTIONAL_ARGS, Carbon's optional-argument count; ours records no stamp.
  *
@@ -3881,46 +3360,4 @@ function classStateMetadata(Constructor, namespace, value)
     const schema = getOrCreateClassSchema(Constructor);
     schema[namespace] = mergeNamespace(schema[namespace], value);
     SCHEMA_GENERATION += 1;
-}
-
-/**
- * Replaces a member a class already holds with the unused-method error, at class definition.
- * @param {Function|Function["prototype"]} target The class, for a static member, or its prototype.
- * @param {string} key The member's name.
- */
-function installUnusedMember(target, key)
-{
-    const descriptor = findPropertyDescriptor(target, key);
-    if (!descriptor) return;
-    const thrower = function unusedCarbonMember()
-    {
-        const Constructor = typeof target === "function" ? target : this.constructor;
-        throw new CjsUnusedMethodError(requireRegisteredClassName(Constructor), String(key));
-    };
-    Object.defineProperty(target, key, descriptor.get || descriptor.set
-        ? { ...descriptor, ...(descriptor.get ? { get: thrower } : {}), ...(descriptor.set ? { set: thrower } : {}) }
-        : { ...descriptor, value: thrower });
-}
-
-/** Installs the existing unused-method error without invoking the original implementation. */
-function unusedMethodDecorator()
-{
-    const status = memberDecorator("impl", { notUsed: true, status: "notUsed" });
-    const decorator = (target, context) =>
-    {
-        status(target, context);
-        if (context && typeof context === "object")
-        {
-            if (context.kind === "class" || context.kind === "field") return;
-            if (![ "method", "getter", "setter" ].includes(context.kind)) throw new TypeError("notUsed requires a method or property.");
-            return function unusedCarbonMember()
-            {
-                const Constructor = context.static ? this : this.constructor;
-                throw new CjsUnusedMethodError(requireRegisteredClassName(Constructor), String(context.name));
-            };
-        }
-        installUnusedMember(target, context);
-    };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(status) });
-    return decorator;
 }

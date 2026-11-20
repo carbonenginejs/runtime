@@ -244,7 +244,7 @@ function pendingFieldContext(Constructor, key)
  * @param {*} value The value it installs.
  * @returns {Function} The decorator.
  */
-function fieldDecorator(namespace, value)
+export function fieldDecorator(namespace, value)
 {
     return describeDecorator(function schemaFieldDecorator(targetOrValue, contextOrFieldName)
     {
