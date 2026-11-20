@@ -3,7 +3,13 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { IInitialize } from "#exposure/IInitialize";
 
-/** Named, node-scoped scalar value for a character GState animation. */
+/**
+ * One parameter of a Tr2GStateAnimation's graph: its parameters node's name, its name and its value. One exists per
+ * graph parameter so that a curve set can drive it: a binding writes `value`, and Tr2GStateAnimation pushes it
+ * into the graph each frame (Tr2GStateParameter.h:9-18).
+ *
+ * Carbon: Tr2GStateParameter (trinity/trinity/Tr2GStateParameter.h:19-44)
+ */
 @be.define({
   name: "Tr2GStateParameter",
   // Tr2GStateParameter_Blue.cpp:13-38, in Carbon's order.
@@ -36,9 +42,10 @@ export class Tr2GStateParameter extends IInitialize
   nodename = "";
 
   /**
-   * Carbon method GetName (MAP_METHOD_AND_WRAP).
+   * Carbon GetName (Tr2GStateParameter.cpp:45-48).
    *
    * @implemented
+   * @returns {string}
    */
   GetName()
   {
@@ -46,9 +53,10 @@ export class Tr2GStateParameter extends IInitialize
   }
 
   /**
-   * Carbon method GetNodeName (MAP_METHOD_AND_WRAP).
+   * Carbon GetNodeName (Tr2GStateParameter.cpp:56-59).
    *
    * @implemented
+   * @returns {string}
    */
   GetNodeName()
   {
@@ -56,9 +64,10 @@ export class Tr2GStateParameter extends IInitialize
   }
 
   /**
-   * Carbon method GetValue (MAP_METHOD_AND_WRAP).
+   * Carbon GetValue (Tr2GStateParameter.cpp:34-37).
    *
    * @implemented
+   * @returns {number}
    */
   GetValue()
   {
@@ -66,9 +75,11 @@ export class Tr2GStateParameter extends IInitialize
   }
 
   /**
-   * Carbon method SetName (MAP_METHOD_AND_WRAP).
+   * Carbon SetName (Tr2GStateParameter.cpp:82-85).
    *
    * @implemented
+   * @param {string} name The parameter's name.
+   * @returns {void}
    */
   SetName(name)
   {
@@ -76,9 +87,11 @@ export class Tr2GStateParameter extends IInitialize
   }
 
   /**
-   * Carbon method SetNodeName (MAP_METHOD_AND_WRAP).
+   * Carbon SetNodeName (Tr2GStateParameter.cpp:95-98).
    *
    * @implemented
+   * @param {string} name The parameters node's name.
+   * @returns {void}
    */
   SetNodeName(name)
   {
@@ -86,9 +99,11 @@ export class Tr2GStateParameter extends IInitialize
   }
 
   /**
-   * Carbon method SetValue (MAP_METHOD_AND_WRAP).
+   * Carbon SetValue (Tr2GStateParameter.cpp:69-72): typically between -1 and 1, but it may be outside (cpp:65).
    *
    * @implemented
+   * @param {number} value The value.
+   * @returns {void}
    */
   SetValue(value)
   {

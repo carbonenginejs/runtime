@@ -9,11 +9,56 @@ import { Tr2GStateParameter } from "./Tr2GStateParameter.js";
 import { Tr2Renderer } from "../../../trinity/core/Tr2Renderer.js";
 
 /**
- * Character GState animation: a Granny state graph that drives a skeleton.
+ * One output of a graph's root-level parameters node, as the catalogue decodes it from the `.gsf`.
  *
- * Advancing the graph by itself (transitions, the per-frame update) needs Granny's proprietary GState runtime and is not
- * supported; loading it, its parameters and its time controls are portable, and the time controls are ported.
- * @adapted No own teardown hook: native destructor/Cleanup (Tr2GStateAnimation.cpp:66-79,1168-1219) release Granny/GState instances, poses, bindings and bone storage and detach resource notifications. This class acquires none of them: path setters only store strings, loading is unimplemented and instantiation is unsupported.
+ * @typedef {object} CjsGStateParameterData
+ * @property {string} name The output's edge name.
+ * @property {number} value Its `DefaultValue`.
+ * @property {number} min Its `MinValue`.
+ * @property {number} max Its `MaxValue`.
+ * @property {number} maxSpeed Its `MaxSpeed`; nothing here reads it.
+ * @property {number} accel Its `Accel`; nothing here reads it.
+ * @property {number} type Its `Type`; nothing here reads it.
+ */
+
+/**
+ * One root-level parameters node of a graph, its outputs in output order.
+ *
+ * @typedef {object} CjsGStateParameterNodeData
+ * @property {string} name The node's name.
+ * @property {CjsGStateParameterData[]} parameters Its outputs.
+ */
+
+/**
+ * The index of the first parameters node of a name, or -1: what Carbon's `m_state_machine->FindChildByName` then
+ * `GSTATE_DYNCAST( ..., parameters )` find (Tr2GStateAnimation.cpp:648-649), over the handed nodes.
+ *
+ * @param {CjsGStateParameterNodeData[]} nodes The parameters nodes.
+ * @param {string} name The node's name.
+ * @returns {number}
+ */
+function FindChildByName(nodes, name)
+{
+  for (let i = 0; i < nodes.length; i++)
+  {
+    if (nodes[i].name === name) return i;
+  }
+  return -1;
+}
+
+/**
+ * Character GState animation: a Granny state graph's parameters, which a curve set can drive.
+ *
+ * Built here is the parameter path: InstantiateCharacter makes one Tr2GStateParameter per output of the graph's
+ * root-level parameters nodes, the parameter doors read and write the graph's values, and PrePhysicsAnimation pushes
+ * every parameter object's value into the graph each frame, in Carbon's order. The graph's own evaluation (its state
+ * machines, transitions, events, sampling and pose) is not built: Carbon's is Granny's closed GState runtime
+ * (Tr2GStateAnimation.h:7-16). Ours keeps the graph's parameter values in this class instead.
+ *
+ * Carbon: Tr2GStateAnimation (trinity/trinity/Tr2GStateAnimation.h:32-194)
+ *
+ * @adapted Not the avatar's pose source: Carbon's instance samples its own graph; ours is handed the decoded parameter nodes, and its owner applies the values to the layer updater (Tr2GrannyAnimation), which samples.
+ * @adapted No own teardown hook: native destructor/Cleanup (Tr2GStateAnimation.cpp:66-79,1168-1219) release Granny/GState instances, poses, bindings and bone storage and detach resource notifications. This class acquires none of them: path setters only store strings, the graph's parameters are plain values and no resource is loaded.
  */
 @be.define({
   name: "Tr2GStateAnimation",
@@ -104,6 +149,53 @@ export class Tr2GStateAnimation extends IRoot
   /** m_debugRenderSkeleton (bool) [READWRITE] */
   @type.boolean
   debugRenderSkeleton = false;
+
+  /**
+   * m_gStateParameterDefaultList (PTr2GStateParameterVector): each parameter object's value when it was made.
+   *
+   * @carbon
+   */
+  _gStateParameterDefaultList = new BlueList(Tr2GStateParameter, { className: "Tr2GStateParameter" });
+
+  /**
+   * m_gStateParameterCachedList (std::map<std::tuple<std::string, std::string>, int>): each parameter's output index,
+   * by node name, then parameter name.
+   *
+   * @adapted A JS Map compares an array key by identity, so the tuple key becomes two levels.
+   * @carbon
+   * @type {Map<string, Map<string, number>>}
+   */
+  _gStateParameterCachedList = new Map();
+
+  /**
+   * m_animationBound (bool): set by InstantiateCharacter.
+   *
+   * @carbon
+   */
+  _animationBound = false;
+
+  /**
+   * m_last_gstate_time (granny_real32): the animation time of the last PrePhysicsAnimation, in seconds.
+   *
+   * @carbon
+   */
+  _last_gstate_time = 0;
+
+  /**
+   * The graph's root-level parameters nodes, as InstantiateCharacter was handed them. They stand for the children
+   * of Carbon's m_state_machine that are parameters nodes; nothing here changes them.
+   *
+   * @type {CjsGStateParameterNodeData[]}
+   */
+  _parameterNodes = [];
+
+  /**
+   * Each of `_parameterNodes`' outputs' requested value, one array per node in node order: the values Carbon's
+   * graph instance holds (`GetRequestedParam`, cpp:640), which the parameter doors read and write.
+   *
+   * @type {Float32Array[]}
+   */
+  _requestedParams = [];
 
   /**
    * Returns the authored Granny animation resource path stored by this graph
@@ -230,51 +322,149 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Carbon ForceChangeToState (Tr2GStateAnimation.cpp:616-619).
    *
-   * @notSupported the state machine changes state at its instance time inside Granny's proprietary GState runtime.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   ForceChangeToState(...args)
   {
-    throw new Error("Tr2GStateAnimation.ForceChangeToState needs Granny's proprietary GState runtime.");
+    throw new Error("Tr2GStateAnimation.ForceChangeToState is not implemented in CarbonEngineJS.");
   }
 
   /**
    * Carbon RequestChangeToState (Tr2GStateAnimation.cpp:621-626).
    *
-   * @notSupported the state machine's requested transition runs inside Granny's proprietary GState runtime.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   RequestChangeToState(...args)
   {
-    throw new Error("Tr2GStateAnimation.RequestChangeToState needs Granny's proprietary GState runtime.");
+    throw new Error("Tr2GStateAnimation.RequestChangeToState is not implemented in CarbonEngineJS.");
   }
 
   /**
    * Carbon StartTransitionByName (Tr2GStateAnimation.cpp:628-631).
    *
-   * @notSupported the transition runs inside Granny's proprietary GState runtime.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   StartTransitionByName(...args)
   {
-    throw new Error("Tr2GStateAnimation.StartTransitionByName needs Granny's proprietary GState runtime.");
+    throw new Error("Tr2GStateAnimation.StartTransitionByName is not implemented in CarbonEngineJS.");
   }
 
   /**
    * Carbon GetActiveMachineElementName (Tr2GStateAnimation.cpp:571-594).
    *
-   * @notSupported the active node or transition is the state of Granny's proprietary GState runtime as it advances the graph.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   GetActiveMachineElementName(...args)
   {
-    throw new Error("Tr2GStateAnimation.GetActiveMachineElementName needs Granny's proprietary GState runtime.");
+    throw new Error("Tr2GStateAnimation.GetActiveMachineElementName is not implemented in CarbonEngineJS.");
   }
 
   /**
-   * Carbon InstantiateCharacter (Tr2GStateAnimation.cpp:401-412).
+   * Carbon InstantiateCharacter (Tr2GStateAnimation.cpp:401-412): makes the graph's instance, its parameters at the
+   * graph's defaults, then the parameter objects (_InitializeParametersFromGState), and marks the animation bound.
    *
-   * @notSupported GStateInstantiateCharacter creates the instance Granny's proprietary GState runtime advances.
+   * A second call makes a new instance at the defaults and keeps the parameter objects that already exist, as
+   * Carbon's does; the next PrePhysicsAnimation pushes their values into it.
+   *
+   * @adapted Takes the graph's root-level parameters nodes, decoded by the catalogue: Carbon's reads its own loaded resource, and the instance it makes is the closed GState runtime's (GStateInstantiateCharacter). No instance time, state machine or pose cache: nothing here advances or samples the graph.
+   * @param {CjsGStateParameterNodeData[]} parameterNodes The graph's root-level parameters nodes, in node order.
+   * @returns {void}
    */
-  InstantiateCharacter(...args)
+  InstantiateCharacter(parameterNodes)
   {
-    throw new Error("Tr2GStateAnimation.InstantiateCharacter needs Granny's proprietary GState runtime.");
+    this._parameterNodes = parameterNodes;
+    this._requestedParams = [];
+    for (let i = 0; i < parameterNodes.length; i++)
+    {
+      const parameters = parameterNodes[i].parameters, values = new Float32Array(parameters.length);
+      for (let j = 0; j < parameters.length; j++) values[j] = parameters[j].value;
+      this._requestedParams.push(values);
+    }
+
+    this._InitializeParametersFromGState();
+    this._animationBound = true;
+  }
+
+  /**
+   * Carbon InitializeParametersFromGState (Tr2GStateAnimation.cpp:151-193): for every output of every root-level
+   * parameters node, makes a parameter object and a default at the graph's value, unless an object with that node
+   * name and name exists (one a loaded `.red` carried), and caches the output's index.
+   *
+   * Quirk, reproduced (cpp:165-183): an object that already exists keeps its own value and gets no default, so the
+   * default list then pairs with the parameter list by position only while every object was made here (see
+   * ResetParamsToDefault).
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   */
+  _InitializeParametersFromGState()
+  {
+    const topNodeNames = this.GetTopLevelParameterNodeNames();
+    for (let i = 0; i < topNodeNames.length; i++)
+    {
+      const nodeName = topNodeNames[i], params = this.GetParameters(nodeName);
+      for (let j = 0; j < params.length; j++)
+      {
+        const paramName = params[j];
+        const param = this._GetParameterObjectByName(nodeName, paramName);
+        const value = this.GetParameterByName(nodeName, paramName);
+        if (!param)
+        {
+          const created = new Tr2GStateParameter();
+          created.SetValue(value);
+          created.SetName(paramName);
+          created.SetNodeName(nodeName);
+          this.parameters.Append(created);
+
+          const defaultParam = new Tr2GStateParameter();
+          defaultParam.SetValue(value);
+          defaultParam.SetName(paramName);
+          defaultParam.SetNodeName(nodeName);
+          this._gStateParameterDefaultList.Append(defaultParam);
+        }
+
+        const index = this.GetParameterIndexByName(nodeName, paramName);
+        if (index > -1)
+        {
+          let byName = this._gStateParameterCachedList.get(nodeName);
+          if (byName === undefined) this._gStateParameterCachedList.set(nodeName, byName = new Map());
+          byName.set(paramName, index);
+        }
+      }
+    }
+  }
+
+  /**
+   * Carbon GetParameterObjectByName (Tr2GStateAnimation.cpp:118-128): the first parameter object with that node name
+   * and name.
+   *
+   * @implemented
+   * @carbon
+   * @param {string} nodeName The parameters node's name.
+   * @param {string} name The parameter's name.
+   * @returns {Tr2GStateParameter|null}
+   */
+  _GetParameterObjectByName(nodeName, name)
+  {
+    for (let i = 0; i < this.parameters.length; i++)
+    {
+      const param = this.parameters[i];
+      if (nodeName === param.GetNodeName() && name === param.GetName()) return param;
+    }
+    return null;
+  }
+
+  /**
+   * Carbon IsInitialized (Tr2GStateAnimation.cpp:1355-1358): whether the animation is bound to a graph instance.
+   *
+   * @adapted True once InstantiateCharacter has run: Carbon also tests its model instance, its loaded graph resource, the closed runtime's character instance and its pose cache, none of which exist here.
+   * @carbon
+   * @returns {boolean}
+   */
+  IsInitialized()
+  {
+    return this._animationBound;
   }
 
   /**
@@ -300,7 +490,7 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Carbon GetTopLevelNodeNames (Tr2GStateAnimation.cpp:468-479).
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   GetTopLevelNodeNames(...args)
   {
@@ -308,19 +498,23 @@ export class Tr2GStateAnimation extends IRoot
   }
 
   /**
-   * Carbon GetTopLevelParameterNodeNames (Tr2GStateAnimation.cpp:482-498).
+   * Carbon GetTopLevelParameterNodeNames (Tr2GStateAnimation.cpp:482-498): the names of the root state machine's
+   * children that are parameters nodes, in child order.
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @adapted Reads the parameters nodes InstantiateCharacter was handed, which are those children in that order; Carbon walks the closed runtime's state machine.
+   * @returns {string[]}
    */
-  GetTopLevelParameterNodeNames(...args)
+  GetTopLevelParameterNodeNames()
   {
-    throw new Error("Tr2GStateAnimation.GetTopLevelParameterNodeNames is not implemented in CarbonEngineJS.");
+    const nameList = [];
+    for (let i = 0; i < this._parameterNodes.length; i++) nameList.push(this._parameterNodes[i].name);
+    return nameList;
   }
 
   /**
    * Carbon GetTopLevelStateNodeNames (Tr2GStateAnimation.cpp:501-517).
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   GetTopLevelStateNodeNames(...args)
   {
@@ -328,19 +522,24 @@ export class Tr2GStateAnimation extends IRoot
   }
 
   /**
-   * Carbon GetParameters (Tr2GStateAnimation.cpp:520-534).
+   * Carbon GetParameters (Tr2GStateAnimation.cpp:520-533): the output names of a parameters node, in output order.
+   * A name that is no parameters node fails, as Carbon's null node does (it asserts nothing here and dereferences).
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @adapted Reads the handed parameters node; Carbon's is the closed runtime's.
+   * @param {string} paramNode The parameters node's name.
+   * @returns {string[]}
    */
-  GetParameters(...args)
+  GetParameters(paramNode)
   {
-    throw new Error("Tr2GStateAnimation.GetParameters is not implemented in CarbonEngineJS.");
+    const nameList = [], params = this._parameterNodes[FindChildByName(this._parameterNodes, paramNode)].parameters;
+    for (let i = 0; i < params.length; i++) nameList.push(params[i].name);
+    return nameList;
   }
 
   /**
    * Carbon GetStartStateIdx (Tr2GStateAnimation.cpp:596-599).
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   GetStartStateIdx(...args)
   {
@@ -350,7 +549,7 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Carbon SetStartStateIdx (Tr2GStateAnimation.cpp:601-604).
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   SetStartStateIdx(...args)
   {
@@ -360,7 +559,7 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Carbon SetStartStateByName (Tr2GStateAnimation.cpp:607-614).
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
    */
   SetStartStateByName(...args)
   {
@@ -368,63 +567,122 @@ export class Tr2GStateAnimation extends IRoot
   }
 
   /**
-   * Carbon GetParameter (Tr2GStateAnimation.cpp:633-645).
+   * Carbon GetParameter (Tr2GStateAnimation.cpp:633-645): a parameter's requested value, by index on a named
+   * parameters node. That is the value the last SetParameter, RequestParameter or PrePhysicsAnimation's push wrote,
+   * not a parameter object's value.
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @adapted Reads this class's requested values; Carbon's GetRequestedParam is the closed runtime's.
+   * @param {string} paramNodeName The parameters node's name.
+   * @param {number} paramIdx The parameter's output index.
+   * @returns {number}
    */
-  GetParameter(...args)
+  GetParameter(paramNodeName, paramIdx)
   {
-    throw new Error("Tr2GStateAnimation.GetParameter is not implemented in CarbonEngineJS.");
+    return this._requestedParams[FindChildByName(this._parameterNodes, paramNodeName)][paramIdx];
   }
 
   /**
-   * Carbon SetParameter (Tr2GStateAnimation.cpp:647-654).
+   * Carbon SetParameter (Tr2GStateAnimation.cpp:647-654): sets a parameter instantly, by index on a named parameters
+   * node. The parameter object keeps its own value.
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @adapted Writes this class's requested value, a float as Carbon's argument is; Carbon's is the closed runtime's.
+   * @param {string} paramNodeName The parameters node's name.
+   * @param {number} paramIdx The parameter's output index.
+   * @param {number} value The value.
+   * @returns {void}
    */
-  SetParameter(...args)
+  SetParameter(paramNodeName, paramIdx, value)
   {
-    throw new Error("Tr2GStateAnimation.SetParameter is not implemented in CarbonEngineJS.");
+    this._requestedParams[FindChildByName(this._parameterNodes, paramNodeName)][paramIdx] = value;
   }
 
   /**
-   * Carbon RequestParameter (Tr2GStateAnimation.cpp:656-668).
+   * Carbon RequestParameter (Tr2GStateAnimation.cpp:656-667): sets a parameter by index on a named parameters node,
+   * "allowing a smooth transition" (Tr2GStateAnimation_Blue.cpp:171).
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * Quirk, reproduced (Tr2GStateAnimation.cpp:663, 1052-1065): the request writes the graph, not the parameter
+   * object, so the next PrePhysicsAnimation pushes the object's value back over it. GetParameter shows the request
+   * until then.
+   *
+   * @adapted Writes the requested value as SetParameter does, with no smoothing: the parameters' MaxSpeed and Accel are not read (none of the four shipped graphs' parameters has them but CloseupToggle and IdleSwitch).
+   * @param {string} paramNodeName The parameters node's name.
+   * @param {number} paramIdx The parameter's output index.
+   * @param {number} value The value.
+   * @returns {void}
    */
-  RequestParameter(...args)
+  RequestParameter(paramNodeName, paramIdx, value)
   {
-    throw new Error("Tr2GStateAnimation.RequestParameter is not implemented in CarbonEngineJS.");
+    this._requestedParams[FindChildByName(this._parameterNodes, paramNodeName)][paramIdx] = value;
   }
 
   /**
-   * Carbon RequestParameterByName (Tr2GStateAnimation.cpp:670-694).
+   * Carbon RequestParameterByName (Tr2GStateAnimation.cpp:670-693): RequestParameter with the index found by name;
+   * nothing for a name the node lacks.
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * Quirk, reproduced (cpp:680-686): the search does not stop at a match, so the LAST output of that name is taken,
+   * where GetParameterIndexByName takes the first (cpp:729-735).
+   * Quirk, reproduced (cpp:689, 1052-1065): as RequestParameter's, the next PrePhysicsAnimation pushes the parameter
+   * object's value back over the request.
+   *
+   * @adapted Writes the requested value with no smoothing, as RequestParameter does.
+   * @param {string} paramNodeName The parameters node's name.
+   * @param {string} paramName The parameter's name.
+   * @param {number} value The value.
+   * @returns {void}
    */
-  RequestParameterByName(...args)
+  RequestParameterByName(paramNodeName, paramName, value)
   {
-    throw new Error("Tr2GStateAnimation.RequestParameterByName is not implemented in CarbonEngineJS.");
+    const node = FindChildByName(this._parameterNodes, paramNodeName), params = this._parameterNodes[node].parameters;
+
+    let paramIdx = -1;
+    for (let count = 0; count < params.length; count++)
+    {
+      if (paramName === params[count].name) paramIdx = count;
+    }
+
+    if (paramIdx !== -1) this._requestedParams[node][paramIdx] = value;
   }
 
   /**
-   * Carbon GetParameterByName (Tr2GStateAnimation.cpp:696-720).
+   * Carbon GetParameterByName (Tr2GStateAnimation.cpp:696-719): GetParameter with the index found by name.
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * Quirk, reproduced (cpp:706-712): the LAST output of that name, as RequestParameterByName's.
+   *
+   * @adapted Reads this class's requested values. For a name the node lacks Carbon passes index -1 to the closed runtime (cpp:714), whose answer is not in Carbon's source; ours reads its own store at -1, which is undefined.
+   * @param {string} paramNodeName The parameters node's name.
+   * @param {string} paramName The parameter's name.
+   * @returns {number}
    */
-  GetParameterByName(...args)
+  GetParameterByName(paramNodeName, paramName)
   {
-    throw new Error("Tr2GStateAnimation.GetParameterByName is not implemented in CarbonEngineJS.");
+    const node = FindChildByName(this._parameterNodes, paramNodeName), params = this._parameterNodes[node].parameters;
+
+    let paramIdx = -1;
+    for (let count = 0; count < params.length; count++)
+    {
+      if (paramName === params[count].name) paramIdx = count;
+    }
+
+    return this._requestedParams[node][paramIdx];
   }
 
   /**
-   * Carbon GetParameterIndexByName (Tr2GStateAnimation.cpp:722-738).
+   * Carbon GetParameterIndexByName (Tr2GStateAnimation.cpp:722-737): the index of the first output of that name on a
+   * named parameters node, or -1.
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @adapted Reads the handed parameters node; Carbon's is the closed runtime's.
+   * @param {string} paramNodeName The parameters node's name.
+   * @param {string} paramName The parameter's name.
+   * @returns {number}
    */
-  GetParameterIndexByName(...args)
+  GetParameterIndexByName(paramNodeName, paramName)
   {
-    throw new Error("Tr2GStateAnimation.GetParameterIndexByName is not implemented in CarbonEngineJS.");
+    const params = this._parameterNodes[FindChildByName(this._parameterNodes, paramNodeName)].parameters;
+    for (let count = 0; count < params.length; count++)
+    {
+      if (paramName === params[count].name) return count;
+    }
+    return -1;
   }
 
   /**
@@ -438,26 +696,66 @@ export class Tr2GStateAnimation extends IRoot
   }
 
   /**
-   * Carbon ResetParamsToDefault (Tr2GStateAnimation.cpp:130-149).
+   * Carbon ResetParamsToDefault (Tr2GStateAnimation.cpp:130-149): copies each default into the parameter object at
+   * the same position, and sets it instantly in the graph where the object's index is cached.
    *
-   * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * Quirk, reproduced (cpp:132-147): objects and defaults pair by position. That holds while every object was made
+   * by _InitializeParametersFromGState; with objects a loaded `.red` carried, defaults go to the wrong objects, and
+   * past the last default Carbon reads beyond its list (here a TypeError).
+   *
+   * @implemented
+   * @returns {void}
    */
-  ResetParamsToDefault(...args)
+  ResetParamsToDefault()
   {
-    throw new Error("Tr2GStateAnimation.ResetParamsToDefault is not implemented in CarbonEngineJS.");
+    for (let i = 0; i < this.parameters.length; i++)
+    {
+      const parameterInstance = this.parameters[i];
+      const parameterNodeName = parameterInstance.GetNodeName(), name = parameterInstance.GetName();
+      const value = this._gStateParameterDefaultList[i].GetValue();
+      parameterInstance.SetValue(value);
+
+      if (parameterNodeName.length !== 0 && name.length !== 0)
+      {
+        const index = this._gStateParameterCachedList.get(parameterNodeName)?.get(name);
+        if (index !== undefined) this.SetParameter(parameterNodeName, index, value);
+      }
+    }
   }
 
   /**
-   * Carbon PrePhysicsAnimation (Tr2GStateAnimation.cpp:1045-1140): pushes the parameters into the state machine,
-   * advances it by the change in the animation time, and samples it (GStateAdvanceTime, GStateSampleAnimation).
+   * Carbon PrePhysicsAnimation (Tr2GStateAnimation.cpp:1045-1140), once bound and while `animationEnabled`:
+   * 1. pushes every parameter object's value into the graph, instantly, where its index is cached (cpp:1050-1065);
+   * 2. reads the animation time (GetAnimationTime) and keeps it for the next frame's change (cpp:1067-1074).
+   * The `time` argument is not read, as in Carbon.
    *
-   * @notSupported Granny's proprietary GState runtime advances and samples the graph. Graphene plays chosen states' clips through
-   *   Tr2GrannyAnimation instead (authoredAnimation.js), without the graph's transitions.
+   * Quirk, reproduced (cpp:1052-1065, 663, 689): step 1 overwrites any RequestParameter or RequestParameterByName
+   * made since the last frame with the parameter object's value; a request survives only until this runs.
+   *
+   * @adapted Step 1 is gated by IsInitialized alone: Carbon also tests IsFullyLoaded, whose resources are not loaded here. Carbon then advances the graph by the time's change and samples, poses and skins it (cpp:1075-1138); none of that is built, since the closed runtime does it, and the avatar's Tr2GrannyAnimation samples its layers instead.
+   * @param {number} _time Blue time in ticks; not read.
+   * @param {mat4} _modelTransform The owner's world transform; not read.
+   * @returns {void}
    * @carbon
    */
-  PrePhysicsAnimation(...args)
+  PrePhysicsAnimation(_time, _modelTransform)
   {
-    throw new Error("Tr2GStateAnimation.PrePhysicsAnimation needs Granny's proprietary GState runtime.");
+    if (!this.IsInitialized() || !this.animationEnabled) return;
+
+    // 1. The parameter objects' values into the graph.
+    for (let i = 0; i < this.parameters.length; i++)
+    {
+      const parameterInstance = this.parameters[i];
+      const parameterNodeName = parameterInstance.GetNodeName(), name = parameterInstance.GetName();
+      if (parameterNodeName.length !== 0 && name.length !== 0)
+      {
+        const index = this._gStateParameterCachedList.get(parameterNodeName)?.get(name);
+        if (index !== undefined) this.SetParameter(parameterNodeName, index, parameterInstance.GetValue());
+      }
+    }
+
+    // 2. The animation time; GStateAdvanceTime would take its change since the last frame.
+    this._last_gstate_time = this.GetAnimationTime();
   }
 
   /**
@@ -472,17 +770,23 @@ export class Tr2GStateAnimation extends IRoot
   PostPhysicsAnimation(_time, _modelTransform) {}
 
   /**
-   * Carbon GetParameterRange (Tr2GStateAnimation.cpp:537-542). Quirk: Carbon looks the node up and returns an
-   * empty list whatever it finds.
+   * Carbon GetParameterRange (Tr2GStateAnimation.cpp:537-561): `[min, max]` of a parameter on a named parameters
+   * node; empty when the node has no output of that name. The search does not stop at a match, so an output name
+   * held twice adds a pair for each (cpp:543-558).
    *
-   * @implemented
-   * @param {string} _paramNode The parameter node's name.
-   * @param {string} _paramName The parameter's name.
-   * @returns {number[]} An empty list.
+   * @adapted Reads the handed outputs' `min` and `max` (their MinValue and MaxValue); Carbon asks the closed runtime's GetScalarOutputRange, whose every parameters output is scalar.
+   * @param {string} paramNode The parameters node's name.
+   * @param {string} paramName The parameter's name.
+   * @returns {number[]}
    */
-  GetParameterRange(_paramNode, _paramName)
+  GetParameterRange(paramNode, paramName)
   {
-    return [];
+    const returnList = [], params = this._parameterNodes[FindChildByName(this._parameterNodes, paramNode)].parameters;
+    for (let currIdx = 0; currIdx < params.length; currIdx++)
+    {
+      if (params[currIdx].name === paramName) returnList.push(params[currIdx].min, params[currIdx].max);
+    }
+    return returnList;
   }
 
   /**
