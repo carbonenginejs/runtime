@@ -12,8 +12,6 @@ import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
-import { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";
-import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -669,7 +667,7 @@ export class CjsAvatarFactory
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
         doll.AddConsumers(data.consumers);
-        doll.build = { rules, options: this._GetOptionFolders(definition), archetype: this._GetArchetypePath(definition, data.sex.root) };
+        doll.build = { rules, failures, options: this._GetOptionFolders(definition), archetype: this._GetArchetypePath(definition, data.sex.root) };
     }
 
     /**
@@ -783,19 +781,21 @@ export class CjsAvatarFactory
      * Updates a doll this factory built to its changed definition, in place, the records and models it names loaded
      * (`LoadRecords`, `LoadModels`). The rules run again (`_ApplyBuildRules`) and their result is compared with the one
      * the doll was built from (`CjsAvatarDoll.build`):
-     * - a part type worn now and not before, or whose option's item changed, or whose part failed, has its old slot taken
-     *   out (`CjsAvatarDoll.RemoveSlot`, which ends its meshes) and is read again and built again by its step's class;
-     *   one worn before and not now has its slot taken out;
+     * - a part type worn now and not before, or whose option's item changed, or whose part newly failed (a failure the
+     *   doll was built with, on the same item, is not built again), has its old slot taken out
+     *   (`CjsAvatarDoll.RemoveSlot`, which ends its meshes) and is read again and built again by its step's class; one
+     *   worn before and not now has its slot taken out;
      * - a part type worn before and now whose part changed (`partTypes`) on the same item is read without its model and
      *   takes new layers in the slot it has, so its meshes stay (a colour, palette or weight edit);
-     * - a mesh dependant whose shown state or version changed is built again, or taken out when hidden;
+     * - a mesh dependant whose shown state or version changed has its slot taken out, where it has one (a version whose
+     *   model did not load has none), and is built again when shown;
      * - a body carrier whose shown state changed is shown or hidden, its meshes staying joined, and so is the brow
      *   carrier (`CjsAvatarBuildBody.update`);
-     * - the morph step takes the model's new sources and drops the ones no mesh draws (`CjsAvatarBuildMorph.update`).
+     * - the morph step takes the model's new sources, drops the ones no mesh draws, and bakes again where the weights
+     *   changed (the rules' fitting, the archetype's part; `CjsAvatarBuildMorph.update`).
      * Each step's class runs its `update`; then the doll's layers are handed to the compositor again, which composes
      * only the outputs whose layers changed (`CjsAvatarBuildLayer.compose`), and the areas built again are bound
-     * (`bind`). A change of the weights the morphs bake with (the rules' fitting, the archetype's part) is a re-bake,
-     * not a slot rebuild (`_UpdateMorphWeights`). An unchanged part type's slot is the same object after.
+     * (`bind`). An unchanged part type's slot is the same object after.
      *
      * Ours: today's in-place update (`CjsPaperDollInstance.Update`, `CjsPaperDollInstance.js:149-212`), which plans per
      * target and applies only the changed ones; no Carbon class updates a paper doll (the client's is Python).
@@ -823,8 +823,11 @@ export class CjsAvatarFactory
             {
                 if (name === archetype) continue;
                 const was = previous.rules.parts.includes(name), is = rules.parts.includes(name);
-                const failed = failures.some(failure => failure.name === name);
-                const rebuild = failed || (is && (!was || !CjsAvatarFactory._SameOption(previous.options.get(name), options.get(name))));
+                const failure = failures.find(value => value.name === name);
+                // A part type with no part, before or now, has no option to compare.
+                const same = (was || failure !== undefined) && CjsAvatarFactory._SameOption(previous.options.get(name) ?? null, options.get(name) ?? null);
+                const failedBefore = failure !== undefined && same && previous.failures.some(value => value.name === name && value.path === failure.path);
+                const rebuild = (failure !== undefined && !failedBefore) || (is && (!was || !same));
                 // The old slot goes first: a beard's new fur reads the head's areas, which must not hold the old fur.
                 if (was && (!is || rebuild)) doll.RemoveSlot(name);
                 if (rebuild) rebuilt.push(name);
@@ -833,13 +836,13 @@ export class CjsAvatarFactory
         }
         this._ReadParts(definition, data, options, [ archetype, ...rebuilt ]);
 
-        // Each dependant shown again or in another version is built again; one now hidden is taken out.
+        // Each dependant hidden, shown again or in another version loses its old slot; one shown is built again.
         const dependants = this._GetDependants(data.sex.name, rules);
         for (let i = 0; i < dependants.length; i++)
         {
-            const before = previous.rules.dependants[i], now = rules.dependants[i];
+            const before = previous.rules.dependants[i], now = rules.dependants[i], path = dependants[i].entry.path;
             if (before.shown === now.shown && (!now.shown || before.state === now.state)) continue;
-            if (before.shown && !now.shown) doll.RemoveSlot(dependants[i].entry.path);
+            if (before.shown && doll.GetSlot(path) !== null) doll.RemoveSlot(path);
             if (now.shown) data.dependants.push(this._CreateDependant(dependants[i]));
         }
         data.body = this._ReadBodyUpdate(data, previous.rules, doll, rebuilt);
@@ -848,25 +851,36 @@ export class CjsAvatarFactory
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
         doll.AddConsumers(data.consumers);
-        if (partTypes.includes(archetype) || !CjsAvatarCompositor.sameValue(previous.rules.fitting.weights, rules.fitting.weights)) this._UpdateMorphWeights(data, doll);
-        doll.build = { rules, options, archetype: archetypePath };
+        doll.build = { rules, failures, options, archetype: archetypePath };
 
         const after = doll.model === null ? [] : doll.model.GetMeshes();
         return after.length !== meshes.length || meshes.some((mesh, i) => after[i] !== mesh);
     }
 
     /**
-     * Bakes a doll's morphs again, in place, after the weights they bake with changed: the rules' fitting, or the
-     * archetype's strength or sculpt (`CjsAvatarPart.sculpt`). The morph step lays the weights a build of the definition
-     * reads over the doll's shared ones and bakes each source a changed weight reaches into the geometry the doll baked
-     * it into (`CjsAvatarBuildMorph.updateWeights`); the doll keeps its slots, meshes and geometry.
-     * @param {CjsAvatarBuildData} data What the factory read for the update, the archetype's part among its parts.
-     * @param {CjsAvatarDoll} doll The doll.
+     * Updates a doll this factory built after an edit of part values the paper doll rules do not read (a part's own
+     * colours, the archetype's sculpt), in place: the rules' result, the failures and the options stay the doll's
+     * (`CjsAvatarDoll.build`), so no record is read again and no slot, mesh or dependant changes. Each flagged part the
+     * rules wear takes new layers in its slot, as `UpdateSlots` gives them; each step's class runs its `update` over
+     * that (the morph step bakes again where the weights changed, `CjsAvatarBuildMorph.update`); and the compositor
+     * composes the outputs whose layers changed, when a part took new layers (`CjsAvatarBuildLayer.compose`).
+     *
+     * Ours: `UpdateSlots` without the reads its edit cannot change, for an edit made per pointer event.
+     * @param {CjsAvatarDefinition} definition The character's definition, changed.
+     * @param {CjsAvatarDoll} doll The doll to update, built by this factory.
+     * @param {string[]} partTypes The part types whose parts changed (their flags, `CjsAvatarPart.IsDirty`).
      * @returns {void}
      */
-    _UpdateMorphWeights(data, doll)
+    UpdateValues(definition, doll, partTypes)
     {
-        CjsAvatarBuildMorph.updateWeights(data, doll);
+        const { rules, failures, options } = doll.build;
+        const data = this._ReadCommonData(definition, rules, failures);
+        for (const name of partTypes) if (rules.parts.includes(name)) data.layered.set(name, this._ReadPartSource(definition, name, data.generic, options, null));
+        this._ReadParts(definition, data, options, [ data.archetype ]);
+        data.body = this._ReadBodyUpdate(data, rules, doll, []);
+
+        for (const step of data.generic.buildOrder) getRegisteredConstructor(step.buildClass).update(data, step, doll);
+        if (data.layered.size > 0) CjsAvatarBuildLayer.compose(data, doll);
     }
 
     /**

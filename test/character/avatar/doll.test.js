@@ -75,8 +75,8 @@ async function Manager(t)
 function Slot(geometry, textures)
 {
     const slot = new CjsAvatarDollSlot();
-    if (geometry !== null) slot.SetGeometry("body", geometry);
-    textures.forEach((path, index) => slot.SetTexture("texture" + index, path));
+    if (geometry !== null) slot.SetGeometry(geometry);
+    textures.forEach(path => slot.SetTexture(path));
     return slot;
 }
 
@@ -118,13 +118,13 @@ test("slots round-trip, link what they hold, and a slot set over a filled one dr
 
     await Promise.all([ texture0, texture1, carrier ].map(resource => manager.Ready(resource)));
     assert.equal(doll.IsGood(), true);
-    assert.equal(doll.GetTexture("body", "texture0"), texture0);
-    assert.equal(doll.GetGeometry("body", "body"), carrier);
+    assert.equal(doll.GetTexture("body", textures[0]), texture0);
+    assert.equal(doll.GetGeometry("body", geometry), carrier);
     assert.deepEqual(new Set(GetResources(doll, [])), new Set([ texture0, texture1, carrier ]), "every held resource is reachable");
 
     // Another part type holds the first texture too; a link is one per owner and resource.
     doll.SetSlot("head", Slot(null, [ textures[0] ]));
-    assert.equal(doll.GetSlot("head").textures.get("texture0").resource, texture0, "one handle per path");
+    assert.equal(doll.GetSlot("head").textures.get(textures[0]).resource, texture0, "one handle per path");
 
     // The body slot is replaced by one holding only the second texture: the geometry's link goes, the first
     // texture's stays for the head, the second's is renewed.
@@ -166,8 +166,8 @@ test("an expired resource empties its slot and keeps its path; the next use requ
     assert.deepEqual(manager.notify.GetByOwner(doll), []);
 
     // A use requests the one entry again, the same handle, linked again.
-    assert.equal(doll.GetTexture("body", "texture1"), held[1]);
-    assert.equal(body.textures.get("texture1").resource, held[1]);
+    assert.equal(doll.GetTexture("body", textures[1]), held[1]);
+    assert.equal(body.textures.get(textures[1]).resource, held[1]);
     assert.deepEqual(Linked(manager, doll), new Set([ held[1] ]));
 
     // IsGood requests the rest again, never throws, and the doll is the same.
@@ -197,7 +197,7 @@ test("a morph-baked geometry is baked again once per reload, and once when reque
 
     const body = Slot(geometry, textures);
     doll.SetSlot("body", body);
-    const carrier = body.geometry.get("body").resource;
+    const carrier = body.geometry.get(geometry).resource;
     await Promise.all(Held(body).map(resource => manager.Ready(resource)));
     assert.equal(bakes.length, 1, "baked once the geometry is good; no texture bakes");
     assert.deepEqual(bakes[0], [ doll, carrier, morphs ]);
@@ -211,13 +211,13 @@ test("a morph-baked geometry is baked again once per reload, and once when reque
 
     bakes.length = 0;
     run.Expire();
-    assert.equal(body.geometry.get("body").resource, null);
-    assert.equal(doll.GetGeometry("body", "body"), carrier);
+    assert.equal(body.geometry.get(geometry).resource, null);
+    assert.equal(doll.GetGeometry("body", geometry), carrier);
     assert.equal(bakes.length, 1, "requested again while prepared: the link's rebuild bakes once");
 
     // Without its key, a geometry is not baked.
     bakes.length = 0;
-    doll.SetMorphBake(geometry, null);
+    doll.RemoveMorphBake(geometry);
     carrier.Reload();
     await manager.Ready(carrier);
     assert.equal(bakes.length, 0);

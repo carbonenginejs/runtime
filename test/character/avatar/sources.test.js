@@ -198,7 +198,7 @@ test("a layer's paths, requested through a doll, reach IsGood", { skip: resource
         if (sex !== "female" || layers.length === 0 || seen.has(partType.name)) continue;
         seen.add(partType.name);
         const slot = new CjsAvatarDollSlot();
-        layers.flatMap(LayerPaths).forEach((path, index) => slot.SetTexture("texture" + index, path));
+        layers.flatMap(LayerPaths).forEach(path => slot.SetTexture(path));
         doll.SetSlot(partType.name, slot);
     }
     assert.ok(seen.size > 10, "every composing part type has an option with layers: " + Array.from(seen).join(", "));

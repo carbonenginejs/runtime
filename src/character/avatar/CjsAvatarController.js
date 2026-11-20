@@ -21,7 +21,8 @@ import { CjsAvatarPart } from "./CjsAvatarPart.js";
  *   (`CjsAvatar.SetLOD`); a back doll still building ends, so the latest edit wins;
  * - a colour edit (`SetPalette`, `SetColorVariation`, `SetColors`) and a sculpt edit (`SetSculpt`) apply in place on
  *   the newest doll, the back doll while one builds and else the shown one: the avatar factory updates the slots of
- *   the parts flagged, or bakes the doll's morphs again (`CjsAvatarFactory.UpdateSlots`);
+ *   the parts flagged (`CjsAvatarFactory.UpdateSlots`), or, for values no rule reads (`SetColors`, `SetSculpt`), gives
+ *   them new layers or bakes the doll's morphs again (`CjsAvatarFactory.UpdateValues`);
  * - a sex switch is a new character: `LoadDefault` with the other sex returns a new avatar, which the host puts in
  *   the scene in place of the old one, and ends the old one.
  * One door at a time: the caller awaits a door before it calls the next. It does not build anything itself.
@@ -124,7 +125,7 @@ export class CjsAvatarController
     {
         const doll = new CjsAvatarDoll();
         this._factory.BuildFromDefinition(this._definition, doll);
-        this._TakeChangedParts();
+        this._ClearChangedParts();
         return doll;
     }
 
@@ -238,108 +239,113 @@ export class CjsAvatarController
 
     /**
      * Sets a part's own colours for its three areas and their specular colours, in place on the newest doll
-     * (`_SetPartValues`): a colour edit. They win over the palette (`customColors` on), as a recipe entry's own colours
-     * do.
-     * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
-     *   loaded, and the shown doll draws meanwhile.
+     * (`_SetPartValues`, through `CjsAvatarFactory.UpdateValues`: no rule reads a part's colours, and they name no
+     * record to load): a colour edit. They win over the palette (`customColors` on), as a recipe entry's own colours do.
      * @param {string} partTypeName The part type's name.
      * @param {ArrayLike<number>[]} colors The three areas' colours, each RGBA.
      * @param {ArrayLike<number>[]} specularColors The three areas' specular colours, each RGB and the gloss.
-     * @returns {Promise<void>}
+     * @returns {void}
      * @throws {Error} For a part type the definition has no part for.
      */
-    async SetColors(partTypeName, colors, specularColors)
+    SetColors(partTypeName, colors, specularColors)
     {
-        await this._factory.LoadRecords(this._definition);
         this._SetPartValues(partTypeName, {
             customColors: true,
             color1: Array.from(colors[0]), color2: Array.from(colors[1]), color3: Array.from(colors[2]),
             specularColor1: Array.from(specularColors[0]), specularColor2: Array.from(specularColors[1]), specularColor3: Array.from(specularColors[2])
-        });
+        }, false);
     }
 
     /**
-     * Sculpts morphs, in place on the newest doll (`_SetPartValues`): the archetype's part takes each weight in its
-     * sculpt (`CjsAvatarPart.sculpt`), and the avatar factory bakes the doll's morphs again into the geometry they baked into
-     * (`CjsAvatarFactory.UpdateSlots`, which keeps every slot and mesh). Each weight is clamped to the archetype's sculpt
-     * limits where they name its morph, compared without case (the files write `FatShape`, the meshes `fatShape`); a
-     * morph they do not name keeps its weight. A weight equal to the morph's current one (its sculpt, else the sex's
-     * default morph, else 0) changes nothing; 0 takes the morph out of the sculpt, unless a default morph names it, which
-     * keeps the 0. An edit that changes nothing bakes nothing.
+     * Sculpts morphs, in place on the newest doll (`_SetPartValues`, through `CjsAvatarFactory.UpdateValues`: no rule
+     * reads the sculpt, and the limits and default morphs were loaded with the archetype): the archetype's part takes
+     * each weight in its sculpt (`CjsAvatarPart.sculpt`), and the doll's morph step bakes its morphs again into the
+     * geometry they baked into, keeping every slot and mesh. A morph is keyed by its name in lower case, as the bake
+     * keys it (`CjsAvatarBuildMorph.namedWeights`): the limits files write `FatShape`, the meshes `fatShape`, and a
+     * caller either; a key of the part's sculpt in another case is folded into it. Each weight is clamped to the
+     * archetype's sculpt limits where they name its morph; a morph they do not name keeps its weight. A weight equal to
+     * the morph's current one (its sculpt, else the sex's default morph, else 0) changes nothing; 0 takes the morph out
+     * of the sculpt, unless a default morph names it, which keeps the 0. An edit that changes nothing bakes nothing.
      *
      * Ours: today's `CjsPaperDollArchetype.SetSculpt` (`CjsPaperDollArchetype.js:172-186`) with Graphene's limit clamp
      * (`TrinityCharacter.js:2578-2582`), for several morphs in one edit (a drag moves several, the Weight control two),
      * so the doll bakes once.
-     * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
-     *   loaded, and the shown doll draws meanwhile.
-     * @param {Object<string, number>} weights Each morph's weight, by its name as the meshes spell it without the
-     *   generic's `morphNameSuffix` (`fatShape`).
-     * @returns {Promise<void>}
+     * @param {Object<string, number>} weights Each morph's weight, by its name without the generic's
+     *   `morphNameSuffix`, in any case (`fatShape`).
+     * @returns {void}
      */
-    async SetSculpt(weights)
+    SetSculpt(weights)
     {
-        await this._factory.LoadRecords(this._definition);
         const archetype = this._factory.GetArchetypeName(), part = this._definition.GetPart(archetype);
         const limits = new Map(this._factory.GetSculptLimitData(this._definition).map(limit => [ limit.name.toLowerCase(), limit ]));
         const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name.toLowerCase(), entry.value ]));
 
-        // The weights clamped and laid over the part's sculpt; a weight it already bakes is no edit.
-        const sculpt = new Map(part.sculpt);
+        // The part's sculpt by key, then the weights clamped and laid over it; a weight it already bakes is no edit.
+        const sculpt = new Map();
+        for (const [ name, weight ] of part.sculpt) sculpt.set(name.toLowerCase(), weight);
         let changed = false;
         for (const name in weights)
         {
             const key = name.toLowerCase(), limit = limits.get(key);
             const weight = Math.fround(limit === undefined ? weights[name] : Math.min(limit.max, Math.max(limit.min, weights[name])));
-            if (weight === (sculpt.get(name) ?? defaults.get(key) ?? 0)) continue;
-            if (weight === 0 && !defaults.has(key)) sculpt.delete(name);
-            else sculpt.set(name, weight);
+            if (weight === (sculpt.get(key) ?? defaults.get(key) ?? 0)) continue;
+            if (weight === 0 && !defaults.has(key)) sculpt.delete(key);
+            else sculpt.set(key, weight);
             changed = true;
         }
         if (!changed) return;
 
-        this._SetPartValues(archetype, { sculpt: Object.fromEntries(sculpt) });
+        this._SetPartValues(archetype, { sculpt: Object.fromEntries(sculpt) }, false);
     }
 
     /**
      * Sets values on one part through the attribute set, which flags it (`CjsAvatarPart.OnModified`), then has the
-     * avatar factory update the newest doll in place for the parts flagged (`CjsAvatarFactory.UpdateSlots`): the back
-     * doll while one builds, so the swap shows the edit, else the shown doll. The shown doll's avatar resets its rig
-     * bindings when the doll gained or lost a mesh (`Tr2SkinnedObject::ResetAnimationBindings`,
-     * `Tr2SkinnedObject.cpp:475-481`); the swap rebinds a back doll's meshes.
+     * avatar factory update the newest doll in place for the parts flagged: the back doll while one builds, so the swap
+     * shows the edit, else the shown doll. An edit of values a rule reads (`rules`: a palette, a colour variation) runs
+     * `CjsAvatarFactory.UpdateSlots`; the shown doll's avatar resets its rig bindings when the doll gained or lost a
+     * mesh (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`); the swap rebinds a back doll's
+     * meshes. Any other runs `CjsAvatarFactory.UpdateValues`, which changes no mesh. The flags are cleared once the
+     * update has run, so an update that throws leaves them for the next.
      * @param {string} partTypeName The part type's name.
      * @param {Object<string, *>} values The part's values to set.
+     * @param {boolean} [rules=true] Whether a paper doll rule or a catalogue record may read the values.
      * @returns {void}
      * @throws {Error} For a part type the definition has no part for.
      */
-    _SetPartValues(partTypeName, values)
+    _SetPartValues(partTypeName, values, rules = true)
     {
         const part = this._definition.GetPart(partTypeName);
         if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
         CjsGraph.set(part, values);
 
-        const back = this._avatar.GetBackDoll();
-        const changedMeshes = this._factory.UpdateSlots(this._definition, back ?? this._avatar.GetFrontDoll(), this._TakeChangedParts());
-        if (changedMeshes && back === null) this._avatar.ResetAnimationBindings();
+        const back = this._avatar.GetBackDoll(), doll = back ?? this._avatar.GetFrontDoll(), changed = this._GetChangedParts();
+        if (!rules) this._factory.UpdateValues(this._definition, doll, changed);
+        else if (this._factory.UpdateSlots(this._definition, doll, changed) && back === null) this._avatar.ResetAnimationBindings();
+        this._ClearChangedParts();
     }
 
     /**
-     * The part types whose parts changed since the last build or update, read from each part's flag; the flags and the
-     * definition's bit are cleared (`CjsAvatarPart.ClearDirty`, `CjsAvatarDefinition.ClearDirty`). A part starts flagged,
-     * so the first build clears every part.
+     * The part types whose parts changed since the last build or update, read from each part's flag. A part starts
+     * flagged, so the first build sees every part.
      * @returns {string[]}
      */
-    _TakeChangedParts()
+    _GetChangedParts()
     {
         const definition = this._definition, changed = [];
-        for (const name of definition.GetPartTypeNames())
-        {
-            const part = definition.GetPart(name);
-            if (!part.IsDirty()) continue;
-            changed.push(name);
-            part.ClearDirty();
-        }
-        definition.ClearDirty();
+        for (const name of definition.GetPartTypeNames()) if (definition.GetPart(name).IsDirty()) changed.push(name);
         return changed;
+    }
+
+    /**
+     * Clears every part's flag and the definition's bit once a build or update has taken them (`CjsAvatarPart.ClearDirty`,
+     * `CjsAvatarDefinition.ClearDirty`).
+     * @returns {void}
+     */
+    _ClearChangedParts()
+    {
+        const definition = this._definition;
+        for (const name of definition.GetPartTypeNames()) definition.GetPart(name).ClearDirty();
+        definition.ClearDirty();
     }
 
     /**

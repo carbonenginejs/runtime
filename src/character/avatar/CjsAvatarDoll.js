@@ -6,7 +6,9 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
+import { TriGeometryRes } from "../../trinity/resources/geometry/TriGeometryRes.js";
 import "./CjsAvatarDollSlot.js";
+import "./CjsAvatarDollLayer.js";
 import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
 
 /**
@@ -15,6 +17,7 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
  * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  * @typedef {import("../../trinity/renderJob/TriRenderJob.js").TriRenderJob} TriRenderJob
  * @typedef {import("./compose/CjsAvatarTattooBake.js").CjsAvatarTattooBake} CjsAvatarTattooBake
+ * @typedef {import("./CjsAvatarDollLayer.js").CjsAvatarDollLayer} CjsAvatarDollLayer
  * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  * @typedef {import("./CjsAvatarDollSlot.js").CjsAvatarDollSlot} CjsAvatarDollSlot
@@ -24,21 +27,16 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesResult} CjsAvatarRulesResult
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarOptionFolder} CjsAvatarOptionFolder
- * @typedef {import("./compose/CjsAvatarStepComposeInputs.js").CjsAvatarComposeLayer} CjsAvatarComposeLayer
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarBuildFailure} CjsAvatarBuildFailure
  */
 
 /**
- * What the avatar factory last built a doll from (`CjsAvatarDoll.build`): the paper doll rules' result, where each
- * part's option was (`CjsAvatarFactory._GetOptionFolders`), and the archetype's `res:` path. The factory compares a
- * definition against it to update the doll in place (`CjsAvatarFactory.UpdateSlots`); the doll never reads it.
- * @typedef {{ rules: CjsAvatarRulesResult, options: Map<string, ?CjsAvatarOptionFolder>, archetype: string }} CjsAvatarDollBuild
- */
-
-/**
- * One layer of a doll's composition (`CjsAvatarDoll.layers`): the output it draws into, the layer, the compositor's
- * work for it (its effect among it), and its tattoo bake's target and step, or null.
- * @typedef {{ output: string, layer: CjsAvatarLayer, composed: CjsAvatarComposeLayer,
- *   bake: ?{ texture: TriTextureRes, step: CjsAvatarTattooBake, clearColor: number[] } }} CjsAvatarDollLayer
+ * What the avatar factory last built a doll from (`CjsAvatarDoll.build`): the paper doll rules' result, the parts left
+ * out because they failed, where each part's option was (`CjsAvatarFactory._GetOptionFolders`), and the archetype's
+ * `res:` path. The factory compares a definition against it to update the doll in place (`CjsAvatarFactory.UpdateSlots`);
+ * the doll never reads it.
+ * @typedef {{ rules: CjsAvatarRulesResult, failures: CjsAvatarBuildFailure[], options: Map<string, ?CjsAvatarOptionFolder>,
+ *   archetype: string }} CjsAvatarDollBuild
  */
 
 /**
@@ -96,26 +94,15 @@ export class CjsAvatarDoll
     @type.map("TriTextureRes")
     targets = new Map();
 
-    /** @type {Tr2Effect[]} The compositing effects of the composition, one per layer (`CjsAvatarCompositor`). */
-    @type.list("Tr2Effect")
-    effects = [];
-
-    /** @type {CjsAvatarTattooBake[]} The composition's tattoo bakes, one per projected layer, in layer order. */
-    @type.list("CjsAvatarTattooBake")
-    bakes = [];
-
-    /** @type {TriTextureRes[]} The composition's bake targets, one per bake. */
-    @type.list("TriTextureRes")
-    bakeTargets = [];
-
     /** @type {Map<string, TriRenderJob>} The composition's render job of each output, by output name. */
     @type.map("TriRenderJob")
     jobs = new Map();
 
     /**
-     * @type {CjsAvatarDollLayer[]} The composition's layers, each with the output it draws into, by output in the
-     *   generic's order, then the full-colour copies'; `effects` and the layers with a bake follow the same order.
+     * @type {CjsAvatarDollLayer[]} The composition's layers (`CjsAvatarCompositor`), each with the output it draws into,
+     *   its effect and its tattoo bake, by output in the generic's order, then the full-colour copies'.
      */
+    @type.list("CjsAvatarDollLayer")
     layers = [];
 
     /** @type {Array<{ name: string, reads: string }>} The outputs whose base is another output, and that output. */
@@ -240,12 +227,14 @@ export class CjsAvatarDoll
      * parameters no full-colour copy binds any more; an area leaves each mesh it is in, for every batch type, as
      * Carbon's loops over `TRIBATCHTYPE_COUNT_OF_BATCH_TYPES`; and every other object it built (an effect, the geometry a
      * morph bake made) ends, and each ended effect leaves its consumer group (`consumers`). Nothing else holds them: the
-     * doll's slots hold what the build classes made.
+     * doll's slots hold what the build classes made. A full-colour copy no parameter samples any more is released
+     * (`_ReleaseExpansion`).
      *
      * A mesh that leaves a model this doll's avatar shows needs its rig bindings reset, which is the caller's
      * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`).
      * @param {CjsAvatarDollSlot} slot The slot.
      * @returns {void}
+     * @throws {Error} For a mesh the slot built that is not in the doll's model.
      */
     _EndSlot(slot)
     {
@@ -255,35 +244,81 @@ export class CjsAvatarDoll
             const mesh = CjsGraph.cast(item, Tr2Mesh);
             if (mesh !== null)
             {
-                this.model.meshes.Remove(this.model.meshes.FindKey(mesh));
+                const index = this.model.meshes.FindKey(mesh);
+                // `Remove(-1)` empties the list (`BlueList.Remove`), so a missing mesh would take every other with it.
+                if (index === -1) throw new Error("Avatar doll: the slot's mesh " + mesh.name + " is not in the doll's model");
+                this.model.meshes.Remove(index);
                 for (const area of mesh.GetAllAreas())
                 {
                     if (area.effect === null) continue;
                     effects.add(area.effect);
                     for (const parameter of area.effect.resources) parameters.add(parameter);
-                    CjsGraph.finalDelete(area.effect);
+                    area.effect.Destruct();
                 }
             }
 
             const area = CjsGraph.cast(item, Tr2MeshArea);
             if (area !== null)
             {
+                if (area.effect !== null) effects.add(area.effect);
                 for (const owner of Array.from(area.GetOwnerMeshes()))
                 {
                     for (let type = 0; type < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; type++) owner.RemoveArea(type, area);
                 }
             }
-            CjsGraph.finalDelete(item);
+
+            // A resource refuses graph Destruct (`BlueAsyncRes.OnDestruct`: resMan ends a shared one); the geometry a
+            // morph bake made is pathless and the doll's alone, so its destructor runs as the last reference dropping.
+            if (CjsGraph.cast(item, TriGeometryRes) !== null) CjsGraph.finalDelete(item);
+            else item.Destruct();
         }
 
         if (effects.size === 0) return;
         for (const [ name, group ] of this.consumers) this.consumers.set(name, group.filter(effect => !effects.has(effect)));
-        for (const expansion of this._materialExpansions.values()) expansion.parameters = expansion.parameters.filter(parameter => !parameters.has(parameter));
+        for (const [ path, expansion ] of this._materialExpansions)
+        {
+            expansion.parameters = expansion.parameters.filter(parameter => !parameters.has(parameter));
+            if (expansion.parameters.length === 0) this._ReleaseExpansion(path);
+        }
+    }
+
+    /**
+     * Releases a full-colour copy no parameter samples any more (`_ExpandMaterial`): its job is disabled, its layer's
+     * effect ends (`CjsAvatarCompositor.releaseOutput`), and its target is released and stops being listened to; the
+     * texture is no longer expanded. A texture that was not composed yet (not good, or full colour) has only its entry.
+     * @param {string} path The texture's res path.
+     * @returns {void}
+     */
+    _ReleaseExpansion(path)
+    {
+        this._materialExpansions.delete(path);
+        if (!this.jobs.has(path)) return;
+
+        const layers = this.layers.filter(entry => entry.output === path);
+        CjsAvatarCompositor.releaseOutput(this, path, layers);
+        for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === path) this.layers.splice(i, 1);
+        this.jobs.delete(path);
+        this.marked.delete(path);
+        this._ReleaseTarget(path);
+    }
+
+    /**
+     * Releases one composed output's target and stops listening to it (`SetTarget`).
+     * @param {string} name The output's name.
+     * @returns {void}
+     */
+    _ReleaseTarget(name)
+    {
+        const texture = this.targets.get(name), listener = this._listeners.get(name);
+        texture.wrappedRenderTarget.OnTextureChange().UnregisterListener(listener, listener.Changed);
+        CjsAvatarCompositor.releaseTarget(texture);
+        this.targets.delete(name);
+        this._listeners.delete(name);
     }
 
     /**
      * Joins a part's meshes to this doll's model, through Carbon's `Tr2Model::AddMesh` (`Tr2Model.cpp:200-203`), and
-     * keeps them in the part's slot with each one's geometry by its path. Each mesh's geometry is requested now
+     * keeps them in the part's slot with each one's geometry, by its path. Each mesh's geometry is requested now
      * (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`): the paper doll's models author
      * `deferGeometryLoad`, and a joined mesh draws, as today's builder requests it (`CjsPaperDollInstance.js:2089-2094`).
      * Called while the doll is built, before its
@@ -301,7 +336,7 @@ export class CjsAvatarDoll
             this.model.AddMesh(mesh);
             mesh.InitializeGeometryResource();
             slot.built.push(mesh);
-            slot.SetGeometry(mesh.geometryResPath, mesh.geometryResPath);
+            slot.SetGeometry(mesh.geometryResPath);
         }
     }
 
@@ -309,24 +344,24 @@ export class CjsAvatarDoll
      * A texture a slot holds, requested again from its path when `RemoveCachedData` emptied it. Renews this doll's
      * link.
      * @param {string} partType The part type's name.
-     * @param {string} name The texture's name.
+     * @param {string} path The texture's res path.
      * @returns {BlueAsyncRes|null} The texture, or null when resMan has no resource for its path.
      */
-    GetTexture(partType, name)
+    GetTexture(partType, path)
     {
-        return this._UseResource(this._slots.get(partType).textures.get(name));
+        return this._UseResource(this._slots.get(partType).textures.get(path));
     }
 
     /**
      * A geometry a slot holds, requested again from its path when `RemoveCachedData` emptied it. Renews this doll's
      * link.
      * @param {string} partType The part type's name.
-     * @param {string} name The geometry's name.
+     * @param {string} path The geometry's res path.
      * @returns {BlueAsyncRes|null} The geometry, or null when resMan has no resource for its path.
      */
-    GetGeometry(partType, name)
+    GetGeometry(partType, path)
     {
-        return this._UseResource(this._slots.get(partType).geometry.get(name));
+        return this._UseResource(this._slots.get(partType).geometry.get(path));
     }
 
     /**
@@ -334,14 +369,23 @@ export class CjsAvatarDoll
      * `RebuildCachedData` bakes it each time that source is good again. Another slot's entry for the same path on
      * another route (a mesh's own geometry) is not the source.
      * @param {string} path The source's res path, as its slot keeps it.
-     * @param {*} morphs What the morph step bakes; null removes the key.
+     * @param {*} morphs What the morph step bakes.
      * @param {string} [ex=""] The route variant the source's slot entry is requested on (`CjsAvatarDollSlotResource.ex`).
      * @returns {void}
      */
     SetMorphBake(path, morphs, ex = "")
     {
-        if (morphs === null) this._morphBakes.delete(path);
-        else this._morphBakes.set(path, { ex, morphs });
+        this._morphBakes.set(path, { ex, morphs });
+    }
+
+    /**
+     * Takes out what the morph step bakes from a source (`SetMorphBake`): the source is no longer baked.
+     * @param {string} path The source's res path.
+     * @returns {void}
+     */
+    RemoveMorphBake(path)
+    {
+        this._morphBakes.delete(path);
     }
 
     /**
@@ -472,20 +516,16 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Drops what a composition built: its jobs (a job still queued is disabled, so it runs no step), its effects, its
-     * bakes and their targets, and its layers, the full-colour copies' among them. The composed outputs and their
-     * targets stay. The compositor drops one output's work itself when it composes it again (`CjsAvatarCompositor.compose`).
+     * Drops what a composition built, output by output as the compositor drops one it composes again
+     * (`CjsAvatarCompositor.releaseOutput`): its jobs (a job still queued is disabled, so it runs no step), its layers'
+     * effects, their bakes and the bakes' targets; then its layers, the full-colour copies' among them. The composed
+     * outputs and their targets stay.
      * @returns {void}
      */
     ReleaseComposition()
     {
-        for (const job of this.jobs.values()) job.enabled = false;
-        for (const effect of this.effects) effect.Destruct();
-        for (const texture of this.bakeTargets) CjsAvatarCompositor.releaseTarget(texture);
+        for (const name of this.jobs.keys()) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
         this.jobs.clear();
-        this.effects.length = 0;
-        this.bakes.length = 0;
-        this.bakeTargets.length = 0;
         this.layers.length = 0;
         this.readers.length = 0;
         this.marked.clear();
@@ -596,7 +636,7 @@ export class CjsAvatarDoll
         for (const { output, layer, bake } of this.layers)
         {
             if (CjsAvatarDoll.readsPath(layer, path)) this.MarkOutput(output);
-            if (bake !== null && CjsAvatarDoll.drawsGeometry(bake.step, resource)) this.MarkOutput(output);
+            if (bake !== null && CjsAvatarDoll.drawsGeometry(bake, resource)) this.MarkOutput(output);
         }
     }
 
@@ -627,7 +667,7 @@ export class CjsAvatarDoll
      */
     _MarkBakesDrawing(geometry)
     {
-        for (const { output, bake } of this.layers) if (bake !== null && CjsAvatarDoll.drawsGeometry(bake.step, geometry)) this.MarkOutput(output);
+        for (const { output, bake } of this.layers) if (bake !== null && CjsAvatarDoll.drawsGeometry(bake, geometry)) this.MarkOutput(output);
     }
 
     /**
@@ -693,14 +733,9 @@ export class CjsAvatarDoll
     OnDestruct(options)
     {
         this.ReleaseComposition();
-        for (const [ name, texture ] of this.targets)
-        {
-            const listener = this._listeners.get(name);
-            texture.wrappedRenderTarget.OnTextureChange().UnregisterListener(listener, listener.Changed);
-            CjsAvatarCompositor.releaseTarget(texture);
-        }
-        this.targets.clear();
-        this._listeners.clear();
+        for (const name of Array.from(this.targets.keys())) this._ReleaseTarget(name);
+        this._materialExpansions.clear();
+        this.consumers.clear();
 
         // What each slot built ends with it (`_EndSlot`): the meshes and their effects, the areas, the geometry a morph
         // bake made. Nothing else holds them, so they end here, as Carbon's last reference dropping would
@@ -711,12 +746,10 @@ export class CjsAvatarDoll
             for (const entry of slot.geometry.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
             this._EndSlot(slot);
         }
-        if (this.model !== null) CjsGraph.finalDelete(this.model);
+        if (this.model !== null) this.model.Destruct();
         this.model = null;
         this._slots.clear();
         this._morphBakes.clear();
-        this._materialExpansions.clear();
-        this.consumers.clear();
         return true;
     }
 

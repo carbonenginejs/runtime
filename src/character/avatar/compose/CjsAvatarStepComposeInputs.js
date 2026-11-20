@@ -6,12 +6,11 @@ import { TriRenderStep } from "../../../trinity/renderJob/step/TriRenderStep.js"
 import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
 
 /**
- * @typedef {import("./CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
- * @typedef {import("../data/CjsAvatarDataOperation.js").CjsAvatarDataOperation} CjsAvatarDataOperation
  * @typedef {import("../data/CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
  * @typedef {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
- * @typedef {import("../../../trinity/core/view/TriViewport.js").TriViewport} TriViewport
  * @typedef {import("../../../trinity/resources/texture/TriTextureRes.js").TriTextureRes} TriTextureRes
+ * @typedef {import("../data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
+ * @typedef {import("../CjsAvatarDollLayer.js").CjsAvatarDollLayer} CjsAvatarDollLayer
  */
 
 /**
@@ -19,15 +18,6 @@ import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
  * texture the compositor hands in (an output or a bake's), that texture. A texture bound by path is the parameter's
  * own, read at use: it loads through resMan and is what this step waits for.
  * @typedef {{ parameter: string, role: string, provider: ?TriTextureRes }} CjsAvatarComposeInput
- */
-
-/**
- * One layer of an output's render job, as this step prepares it: the layer, its operation's row, its effect, the
- * effect's inputs, the viewport its draw uses, the three steps that draw it (viewport, rendering mode, effect), and,
- * for a projected layer, the tattoo bake step that draws its texture.
- * @typedef {{ layer: CjsAvatarLayer, operation: CjsAvatarDataOperation, effect: Tr2Effect,
- *   inputs: CjsAvatarComposeInput[], viewport: TriViewport, steps: TriRenderStep[],
- *   bake: ?import("./CjsAvatarTattooBake.js").CjsAvatarTattooBake }} CjsAvatarComposeLayer
  */
 
 
@@ -61,7 +51,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     /** @type {CjsAvatarDataOutput|null} The output the job composes. */
     output = null;
 
-    /** @type {CjsAvatarComposeLayer[]} The output's layers, base first, in drawing order. */
+    /** @type {CjsAvatarDollLayer[]} The output's layers, base first, in drawing order. */
     layers = [];
 
     /** @type {TriRenderJob[]} The jobs of the outputs this one reads, run before it in the same frame. */
@@ -76,11 +66,8 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      */
     marked = new Set();
 
-    /** @type {Array<{ name: string, value: string }>} The generic's `textureEncodings`. */
-    encodings = [];
-
-    /** The generic's `medianAlphaStride`. */
-    medianAlphaStride = 1;
+    /** @type {CjsAvatarDataGeneric|null} The generic: its `textureEncodings` and `medianAlphaStride`. */
+    generic = null;
 
     /**
      * Waits for the targets and the inputs, then prepares each layer from its loaded textures.
@@ -116,7 +103,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
 
     /**
      * Sets a layer's viewport and the effect values its loaded textures decide.
-     * @param {CjsAvatarComposeLayer} entry The layer.
+     * @param {CjsAvatarDollLayer} entry The layer.
      * @returns {void}
      */
     _PrepareLayer(entry)
@@ -142,8 +129,8 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         for (const entryRow of operation.encodings)
         {
             const texture = this._GetBound(entry, entryRow.value);
-            for (const encoding of this.encodings) effect.SetParameter(entryRow.name + encoding.name, 0);
-            for (const encoding of this.encodings) if (texture.format === PixelFormat[encoding.value]) effect.SetParameter(entryRow.name + encoding.name, 1);
+            for (const encoding of this.generic.textureEncodings) effect.SetParameter(entryRow.name + encoding.name, 0);
+            for (const encoding of this.generic.textureEncodings) if (texture.format === PixelFormat[encoding.value]) effect.SetParameter(entryRow.name + encoding.name, 1);
         }
     }
 
@@ -152,8 +139,8 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      * unless that layer is left out.
      *
      * Ours: today's `CjsPaperDollSkinComposer.medianAlpha` (`:230-236`), its grid step now generic data.
-     * @param {CjsAvatarComposeLayer} base The output's base.
-     * @param {CjsAvatarComposeLayer} over The layer drawn over it.
+     * @param {CjsAvatarDollLayer} base The output's base.
+     * @param {CjsAvatarDollLayer} over The layer drawn over it.
      * @returns {void}
      */
     _PrepareAlpha(base, over)
@@ -161,12 +148,12 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         const input = over.inputs.find(value => value.role === this.output.alphaFrom);
         if (input === undefined || CjsAvatarStepComposeInputs.getFailed(over) !== "") return;
         const texture = CjsAvatarStepComposeInputs.getTexture(over, input);
-        base.effect.SetParameter(base.operation.alpha, CjsAvatarStepComposeInputs.medianAlpha(texture, this.medianAlphaStride));
+        base.effect.SetParameter(base.operation.alpha, CjsAvatarStepComposeInputs.medianAlpha(texture, this.generic.medianAlphaStride));
     }
 
     /**
      * The texture bound to one of a layer's texture parameters.
-     * @param {CjsAvatarComposeLayer} entry The layer.
+     * @param {CjsAvatarDollLayer} entry The layer.
      * @param {string} parameter The texture parameter's name.
      * @returns {TriTextureRes}
      */
@@ -178,7 +165,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     /**
      * What a layer's effect and the textures it loads, its bake's included, came to: null while one is still loading,
      * else the first failed path, or "" when none failed.
-     * @param {CjsAvatarComposeLayer} entry The layer.
+     * @param {CjsAvatarDollLayer} entry The layer.
      * @returns {string|null}
      */
     static getFailed(entry)
@@ -233,7 +220,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
 
     /**
      * The texture an input binds: the composed texture handed in, else its parameter's own.
-     * @param {CjsAvatarComposeLayer} entry The layer.
+     * @param {CjsAvatarDollLayer} entry The layer.
      * @param {CjsAvatarComposeInput} input The input.
      * @returns {TriTextureRes}
      */

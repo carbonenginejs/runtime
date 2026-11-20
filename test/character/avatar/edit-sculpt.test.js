@@ -1,6 +1,6 @@
 // Sculpt edits (character plan, layer 10d; layer 10 brief decision 6): a sculpt edit applies in place on the shown doll.
 // The controller's `SetSculpt` writes the archetype part's sculpt, clamped to the archetype's sculpt limits (data), and
-// the avatar factory bakes the doll's morphs again (`_UpdateMorphWeights`, `CjsAvatarBuildMorph.updateWeights`): only
+// the avatar factory bakes the doll's morphs again (`CjsAvatarFactory.UpdateValues`, `CjsAvatarBuildMorph.update`): only
 // the sources whose meshes carry a changed weight bake, into the geometry the doll already baked them into. The doll,
 // its slots, meshes and geometry stay the same objects; the vertices equal a fresh build's of the same definition, byte
 // for byte; the tattoo output whose bake draws the head is marked; setting the weight back gives the original bytes;
@@ -253,7 +253,7 @@ test("a sculpt edit bakes the shown doll's affected morphs again, in place, equa
 
         // The edit: the part's sculpt holds the weight, the doll is the same, and only the sources carrying it bake.
         await controller.SetSculpt({ [limit.name]: value });
-        assert.deepEqual(Object.fromEntries(archetype.sculpt), { [limit.name]: Math.fround(value) }, sex + ": the part's sculpt");
+        assert.deepEqual(Object.fromEntries(archetype.sculpt), { [key]: Math.fround(value) }, sex + ": the part's sculpt, keyed in lower case");
         assert.equal(definition.IsDirty(), false, "the controller took the flags");
         assert.equal(avatar.GetFrontDoll(), doll, sex + ": the same doll");
         assert.deepEqual(Array.from(doll._slots.keys()), Array.from(slots.keys()), sex + ": the same slots");
@@ -289,16 +289,16 @@ test("a sculpt edit bakes the shown doll's affected morphs again, in place, equa
 
         // Out of the limits: clamped to the data's.
         await controller.SetSculpt({ [limit.name]: limit.max + 1 });
-        assert.equal(archetype.sculpt.get(limit.name), Math.fround(limit.max), sex + ": above the limit clamps to its max");
+        assert.equal(archetype.sculpt.get(key), Math.fround(limit.max), sex + ": above the limit clamps to its max");
         assert.equal(bakes.length, freshCount, sex + ": the clamped weight is the one baked; nothing bakes");
         await controller.SetSculpt({ [limit.name]: limit.min - 1 });
         const least = Math.fround(limit.min);
-        assert.equal(archetype.sculpt.get(limit.name), least === 0 && !defaults.has(key) ? undefined : least, sex + ": below the limit clamps to its min");
+        assert.equal(archetype.sculpt.get(key), least === 0 && !defaults.has(key) ? undefined : least, sex + ": below the limit clamps to its min");
 
         // A morph no limit names keeps its weight, and no source carries it: nothing bakes.
         const count = bakes.length;
         await controller.SetSculpt({ noSuchMorphShape: 3 });
-        assert.equal(archetype.sculpt.get("noSuchMorphShape"), 3, sex + ": a morph no limit names keeps its weight");
+        assert.equal(archetype.sculpt.get("nosuchmorphshape"), 3, sex + ": a morph no limit names keeps its weight");
         assert.equal(bakes.length, count, sex + ": a weight no mesh carries bakes nothing");
 
         // Back to where they were: the sculpt is empty and every mesh has its original bytes.

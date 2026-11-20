@@ -8,8 +8,8 @@ import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 
 
 /**
- * One part type's slot in a doll: the textures and geometry it holds, each by name with its res path, and what the
- * build class made from them. `built` holds no path of its own; the doll requests only what a slot keeps the path of.
+ * One part type's slot in a doll: the textures and geometry it holds, each by its res path, and what the build class
+ * made from them. `built` holds no path of its own; the doll requests only what a slot keeps the path of.
  * Every member is typed, so `GetResources(doll)` reaches what a slot holds.
  *
  * Ours (extensions register): one shape for every part type, so the doll empties a slot in one loop.
@@ -18,11 +18,11 @@ import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 export class CjsAvatarDollSlot
 {
 
-    /** @type {Map<string, CjsAvatarDollSlotResource>} The textures, by name. */
+    /** @type {Map<string, CjsAvatarDollSlotResource>} The textures, by res path. */
     @type.map("CjsAvatarDollSlotResource")
     textures = new Map();
 
-    /** @type {Map<string, CjsAvatarDollSlotResource>} The geometry, by name. */
+    /** @type {Map<string, CjsAvatarDollSlotResource>} The geometry, by res path. */
     @type.map("CjsAvatarDollSlotResource")
     geometry = new Map();
 
@@ -40,20 +40,18 @@ export class CjsAvatarDollSlot
     _effectTextures = new Set();
 
     /**
-     * Names a texture by its res path; the doll requests it when the slot is set. A name it already holds for the same
-     * path keeps its entry, and the resource requested for it.
-     * @param {string} name The texture's name.
-     * @param {string} path Its res path.
+     * Holds a texture by its res path; the doll requests it when the slot is set. A path it already holds keeps its
+     * entry, and the resource requested for it.
+     * @param {string} path The texture's res path.
      * @returns {void}
      */
-    SetTexture(name, path)
+    SetTexture(path)
     {
-        const existing = this.textures.get(name);
-        if (existing !== undefined && existing.path === path) return;
+        if (this.textures.has(path)) return;
 
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;
-        this.textures.set(name, entry);
+        this.textures.set(path, entry);
     }
 
     /**
@@ -69,7 +67,7 @@ export class CjsAvatarDollSlot
         for (const name in textures)
         {
             effect.SetResourceTexture2D(name, textures[name]);
-            this.SetTexture(textures[name], textures[name]);
+            this.SetTexture(textures[name]);
             this._effectTextures.add(textures[name]);
         }
         effect.EndUpdate();
@@ -85,7 +83,7 @@ export class CjsAvatarDollSlot
         for (const layer of layers)
         {
             this.layers.push(layer);
-            for (const path of CjsAvatarDollSlot.layerTextures(layer)) this.SetTexture(path, path);
+            for (const path of CjsAvatarDollSlot.layerTextures(layer)) this.SetTexture(path);
         }
     }
 
@@ -116,18 +114,17 @@ export class CjsAvatarDollSlot
     }
 
     /**
-     * Names a geometry by its res path; the doll requests it on the route variant given when the slot is set.
-     * @param {string} name The geometry's name.
-     * @param {string} path Its res path.
+     * Holds a geometry by its res path; the doll requests it on the route variant given when the slot is set.
+     * @param {string} path The geometry's res path.
      * @param {string} [ex=""] The route variant (`CjsAvatarDollSlotResource.ex`): "raw" for a morph source.
      * @returns {void}
      */
-    SetGeometry(name, path, ex = "")
+    SetGeometry(path, ex = "")
     {
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;
         entry.ex = ex;
-        this.geometry.set(name, entry);
+        this.geometry.set(path, entry);
     }
 
     /**

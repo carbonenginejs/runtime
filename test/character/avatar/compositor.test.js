@@ -221,7 +221,7 @@ function Doll(layers)
     const doll = new CjsAvatarDoll();
     const slot = new CjsAvatarDollSlot();
     const paths = new Set(layers.flatMap(layer => [ ...Object.values(layer.textures), ...(layer.bake === null ? [] : Object.values(layer.bake.textures)) ]));
-    Array.from(paths).forEach((path, index) => slot.SetTexture("texture" + index, path));
+    Array.from(paths).forEach(path => slot.SetTexture(path));
     doll.SetSlot("layers", slot);
     return doll;
 }
@@ -379,7 +379,7 @@ test("each sex's character composes: one draw per layer, one clear per output, e
                 const role = operation.regionRole, path = entry.layer.textures[role];
                 // A path's texture from resMan; a composed one (another output, or a tattoo's bake) as handed in.
                 const texture = path !== undefined ? blue.resMan.GetResource(path) : entry.inputs.find(input => input.role === role).provider;
-                if (path === undefined) assert.ok(entry.layer.reads !== "" ? texture === doll.GetTarget(entry.layer.reads) : doll.bakeTargets.includes(texture));
+                if (path === undefined) assert.ok(entry.layer.reads !== "" ? texture === doll.GetTarget(entry.layer.reads) : doll.layers.some(value => value.bakeTarget === texture));
                 const [ width, height ] = output.size;
                 const x = Math.round(texture.cutoutX * width), y = Math.round(texture.cutoutY * height);
                 assert.deepEqual([ entry.viewport.x, entry.viewport.y, entry.viewport.width, entry.viewport.height ],
@@ -567,10 +567,10 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     assert.ok(tattoo !== undefined, "the character has a tattoo");
     {
         const geometry = { IsGood: () => true, GetPath: () => "res:/head.gr2" };
-        doll.bakes[0].renderable = { GetMeshes: () => [ { name: "meshShape", GetGeometryResource: () => geometry } ] };
+        tattoo.bake.renderable = { GetMeshes: () => [ { name: "meshShape", GetGeometryResource: () => geometry } ] };
         doll.marked.clear();
         doll.RebuildCachedData(geometry);
         assert.ok(doll.marked.has(tattoo.output), "the tattoo's output is marked");
-        doll.bakes[0].renderable = null;
+        tattoo.bake.renderable = null;
     }
 });

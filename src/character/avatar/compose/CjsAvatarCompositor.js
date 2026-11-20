@@ -21,12 +21,11 @@ import { CjsAvatarTattooBake } from "./CjsAvatarTattooBake.js";
 import { CjsAvatarStepComposeInputs } from "./CjsAvatarStepComposeInputs.js";
 import { CjsAvatarSources } from "./CjsAvatarSources.js";
 import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
+import { CjsAvatarDollLayer } from "../CjsAvatarDollLayer.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("./CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
- * @typedef {import("./CjsAvatarStepComposeInputs.js").CjsAvatarComposeLayer} CjsAvatarComposeLayer
- * @typedef {import("./CjsAvatarStepComposeInputs.js").CjsAvatarComposeInput} CjsAvatarComposeInput
  * @typedef {import("../data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("../data/CjsAvatarDataOperation.js").CjsAvatarDataOperation} CjsAvatarDataOperation
  * @typedef {import("../data/CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
@@ -38,9 +37,9 @@ import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
  * textures are named by path on the effects it builds, which request them through resMan as Carbon's texture
  * parameters do.
  *
- * `compose` builds, from the generic's output rows and operation table, one effect per layer, held by the doll as typed
- * members, and one render job per output of Carbon's ported steps: wait for the inputs (`CjsAvatarStepComposeInputs`),
- * then each tattoo bake into its own target, then push the output's render target and no depth stencil, a full
+ * `compose` builds, from the generic's output rows and operation table, one record per layer (`CjsAvatarDollLayer`: its
+ * effect and, for a projected layer, its bake), held in the doll's one typed list, and one render job per output of
+ * Carbon's ported steps: wait for the inputs (`CjsAvatarStepComposeInputs`), then each tattoo bake into its own target, then push the output's render target and no depth stencil, a full
  * viewport and the clear, then per layer its viewport, its rendering mode and its effect quad, then pop, then the
  * mips. Each output is a pathless `TriTextureRes` over its render target, which the doll holds by output name.
  * `schedule` hands the jobs of the outputs marked to compose to the device's one-off render jobs, which run them in
@@ -111,72 +110,45 @@ export class CjsAvatarCompositor
             else
             {
                 CjsAvatarCompositor.releaseOutput(doll, output.name, old);
-                const built = drawn.map(layer => CjsAvatarCompositor.getEntry(doll, output.name, layer, operations.get(layer.operation), bakeMeshes));
-                const waits = reads === "" ? [] : [ doll.jobs.get(reads) ];
-                doll.jobs.set(output.name, CjsAvatarCompositor.getJob(doll, generic, output, built.map(entry => entry.composed),
-                    built.filter(entry => entry.bake !== null).map(entry => entry.bake), waits));
+                const built = drawn.map(layer => CjsAvatarCompositor.getLayer(doll, output.name, layer, operations.get(layer.operation), bakeMeshes));
+                doll.jobs.set(output.name, CjsAvatarCompositor.getJob(doll, generic, output, built, reads === "" ? [] : [ doll.jobs.get(reads) ]));
                 for (const entry of built) entries.push(entry);
                 changed.add(output.name);
             }
             if (reads !== "") doll.readers.push({ name: output.name, reads });
         }
 
-        // The doll's lists in the new order: the outputs' layers, then the copies'.
+        // The doll's layers in the new order: the outputs' layers, then the copies'.
         doll.layers.length = 0;
-        doll.effects.length = 0;
-        doll.bakes.length = 0;
-        doll.bakeTargets.length = 0;
-        for (const list of [ entries, copies ])
-        {
-            for (const entry of list)
-            {
-                doll.layers.push(entry);
-                doll.effects.push(entry.composed.effect);
-                if (entry.bake === null) continue;
-                doll.bakes.push(entry.bake.step);
-                doll.bakeTargets.push(entry.bake.texture);
-            }
-        }
+        for (const entry of entries) doll.layers.push(entry);
+        for (const entry of copies) doll.layers.push(entry);
         for (const name of changed) doll.MarkOutput(name);
     }
 
     /**
-     * One layer of an output, composed: its effect (`getLayer`) and, for a projected layer, its bake (`getBake`).
-     * @param {CjsAvatarDoll} doll The doll.
-     * @param {string} output The output's name.
-     * @param {CjsAvatarLayer} layer The layer.
-     * @param {CjsAvatarDataOperation} operation Its operation's row.
-     * @param {string[]} bakeMeshes The meshes a tattoo bake draws.
-     * @returns {import("../CjsAvatarDoll.js").CjsAvatarDollLayer}
-     */
-    static getEntry(doll, output, layer, operation, bakeMeshes)
-    {
-        const composed = CjsAvatarCompositor.getLayer(doll, layer, operation);
-        const bake = layer.bake === null ? null : CjsAvatarCompositor.getBake(doll, layer, bakeMeshes, composed);
-        return { output, layer, composed, bake };
-    }
-
-    /**
      * Drops what one output's earlier composition built: its job, disabled so a queued one runs no step; each layer's
-     * effect; and each bake's target. Its own target stays.
+     * effect; and each bake, which ends the effect it built (`CjsAvatarTattooBake.OnDestruct`), and the bake's target.
+     * The output's own target stays.
      * @param {CjsAvatarDoll} doll The doll.
      * @param {string} name The output's name.
-     * @param {import("../CjsAvatarDoll.js").CjsAvatarDollLayer[]} entries Its earlier layers.
+     * @param {CjsAvatarDollLayer[]} entries Its earlier layers.
      * @returns {void}
      */
     static releaseOutput(doll, name, entries)
     {
         if (doll.jobs.has(name)) doll.jobs.get(name).enabled = false;
-        for (const { composed, bake } of entries)
+        for (const entry of entries)
         {
-            composed.effect.Destruct();
-            if (bake !== null) CjsAvatarCompositor.releaseTarget(bake.texture);
+            entry.effect.Destruct();
+            if (entry.bake === null) continue;
+            entry.bake.Destruct();
+            CjsAvatarCompositor.releaseTarget(entry.bakeTarget);
         }
     }
 
     /**
      * Whether two lists of layers draw the same: each layer equal by value, in order (`sameValue`).
-     * @param {import("../CjsAvatarDoll.js").CjsAvatarDollLayer[]} entries The layers an output composed.
+     * @param {CjsAvatarDollLayer[]} entries The layers an output composed.
      * @param {CjsAvatarLayer[]} layers The layers handed for it.
      * @returns {boolean}
      */
@@ -239,10 +211,9 @@ export class CjsAvatarCompositor
 
         const layer = CjsAvatarSources.layer("", "", "", output.baseOperation, { texture: path }, null, 1);
         layer.output = path;
-        const composed = CjsAvatarCompositor.getLayer(doll, layer, generic.operations.find(row => row.name === output.baseOperation));
-        doll.layers.push({ output: path, layer, composed, bake: null });
-        doll.effects.push(composed.effect);
-        doll.jobs.set(path, CjsAvatarCompositor.getJob(doll, generic, output, [ composed ], [], []));
+        const entry = CjsAvatarCompositor.getLayer(doll, path, layer, generic.operations.find(row => row.name === output.baseOperation), []);
+        doll.layers.push(entry);
+        doll.jobs.set(path, CjsAvatarCompositor.getJob(doll, generic, output, [ entry ], []));
         doll.MarkOutput(path);
         return doll.targets.get(path);
     }
@@ -296,16 +267,19 @@ export class CjsAvatarCompositor
     }
 
     /**
-     * A layer's effect, built from its operation row, with its fixed values set: its textures by
-     * path, each texture row binding the path it names (`valueType` `path`) or the layer's texture for the role it names
-     * (a composed texture, an output's or a bake's, is handed in once known), its floats, colours, weight, gloss
-     * and pattern. What its loaded textures decide is set before it draws (`CjsAvatarStepComposeInputs`).
+     * One layer of an output, composed: its effect, built from its operation row, with its fixed values set (its
+     * textures by path, each texture row binding the path it names, `valueType` `path`, or the layer's texture for the
+     * role it names, a composed texture, an output's or a bake's, being handed in once known; its floats, colours,
+     * weight, gloss and pattern), and, for a projected layer, its bake (`getBake`). What its loaded textures decide is
+     * set before it draws (`CjsAvatarStepComposeInputs`).
      * @param {CjsAvatarDoll} doll The doll.
+     * @param {string} output The name of the output it draws into.
      * @param {CjsAvatarLayer} layer The layer.
      * @param {CjsAvatarDataOperation} operation Its operation's row.
-     * @returns {CjsAvatarComposeLayer}
+     * @param {string[]} bakeMeshes The meshes a tattoo bake draws.
+     * @returns {CjsAvatarDollLayer}
      */
-    static getLayer(doll, layer, operation)
+    static getLayer(doll, output, layer, operation, bakeMeshes)
     {
         const effect = new Tr2Effect();
         effect.SetEffectPathName(operation.effect);
@@ -351,8 +325,15 @@ export class CjsAvatarCompositor
         }
         if (layer.pattern !== null) CjsAvatarCompositor.setPattern(effect, operation, layer.pattern);
 
-        const viewport = new TriViewport();
-        return { layer, operation, effect, inputs, viewport, steps: [], bake: null };
+        const entry = new CjsAvatarDollLayer();
+        entry.output = output;
+        entry.layer = layer;
+        entry.operation = operation;
+        entry.effect = effect;
+        entry.inputs = inputs;
+        entry.viewport = new TriViewport();
+        if (layer.bake !== null) CjsAvatarCompositor.getBake(doll, entry, bakeMeshes);
+        return entry;
     }
 
     /**
@@ -371,25 +352,23 @@ export class CjsAvatarCompositor
     }
 
     /**
-     * A projected layer's bake: its own target of the bake's size and the bake step drawing the doll's named meshes into
-     * it (`CjsAvatarTattooBake.bake`). The layer's effect binds the bake's output as its `texture`, and the layer holds
-     * the bake step, whose inputs its job waits for.
+     * A projected layer's bake: its own target of the bake's size (`bakeTarget`) and the bake step drawing the doll's
+     * named meshes into it (`bake`, `CjsAvatarTattooBake.bake`). The layer's effect binds the bake's output as its
+     * `texture`; the layer's job waits for the bake's inputs.
      * @param {CjsAvatarDoll} doll The doll.
-     * @param {CjsAvatarLayer} layer The projected layer.
+     * @param {CjsAvatarDollLayer} entry The projected layer, its effect built.
      * @param {string[]} bakeMeshes The meshes it draws.
-     * @param {CjsAvatarComposeLayer} composed The layer's composition, whose `texture` input takes the bake's output.
-     * @returns {{ texture: TriTextureRes, step: CjsAvatarTattooBake, clearColor: number[] }}
+     * @returns {void}
      */
-    static getBake(doll, layer, bakeMeshes, composed)
+    static getBake(doll, entry, bakeMeshes)
     {
-        const texture = CjsAvatarCompositor.createTarget(layer.bake.size[0], layer.bake.size[1], false);
-        const step = CjsAvatarTattooBake.bake(doll, layer, bakeMeshes);
+        const { bake } = entry.layer;
+        entry.bakeTarget = CjsAvatarCompositor.createTarget(bake.size[0], bake.size[1], false);
+        entry.bake = CjsAvatarTattooBake.bake(doll, entry.layer, bakeMeshes);
 
-        const input = composed.inputs.find(value => value.role === "texture");
-        composed.effect.SetParameter__TextureProvider(input.parameter, texture);
-        input.provider = texture;
-        composed.bake = step;
-        return { texture, step, clearColor: layer.bake.clearColor };
+        const input = entry.inputs.find(value => value.role === "texture");
+        entry.effect.SetParameter__TextureProvider(input.parameter, entry.bakeTarget);
+        input.provider = entry.bakeTarget;
     }
 
     /**
@@ -399,12 +378,11 @@ export class CjsAvatarCompositor
      * @param {CjsAvatarDoll} doll The doll.
      * @param {CjsAvatarDataGeneric} generic The generic: the encodings and the alpha grid step.
      * @param {CjsAvatarDataOutput} output The output's row.
-     * @param {CjsAvatarComposeLayer[]} layers Its layers, base first.
-     * @param {Array<{ texture: TriTextureRes, step: CjsAvatarTattooBake, clearColor: number[] }>} bakes Its bakes.
+     * @param {CjsAvatarDollLayer[]} layers Its layers, base first; each projected one's bake draws before them.
      * @param {TriRenderJob[]} waits The jobs of the outputs it reads.
      * @returns {TriRenderJob}
      */
-    static getJob(doll, generic, output, layers, bakes, waits)
+    static getJob(doll, generic, output, layers, waits)
     {
         const job = new TriRenderJob();
         job.name = output.name;
@@ -414,15 +392,16 @@ export class CjsAvatarCompositor
         inputs.layers = layers;
         inputs.waits = waits;
         inputs.marked = doll.marked;
-        inputs.targets = [ doll.targets.get(output.name), ...bakes.map(bake => bake.texture) ];
-        inputs.encodings = generic.textureEncodings;
-        inputs.medianAlphaStride = generic.medianAlphaStride;
+        inputs.generic = generic;
+        inputs.targets = [ doll.targets.get(output.name) ];
+        for (const entry of layers) if (entry.bake !== null) inputs.targets.push(entry.bakeTarget);
         job.steps.push(inputs);
 
-        for (const bake of bakes)
+        for (const entry of layers)
         {
-            CjsAvatarCompositor.pushTarget(job, bake.texture, bake.clearColor);
-            job.steps.push(bake.step);
+            if (entry.bake === null) continue;
+            CjsAvatarCompositor.pushTarget(job, entry.bakeTarget, entry.layer.bake.clearColor);
+            job.steps.push(entry.bake);
             CjsAvatarCompositor.popTarget(job);
         }
 

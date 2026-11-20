@@ -79,12 +79,19 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * Updates the doll's morph step after its meshes changed (`CjsAvatarFactory.UpdateSlots`): a source no mesh of the
-     * model draws any more is taken out, its slot ending the geometry the doll baked from it (`CjsAvatarDoll.RemoveSlot`);
-     * a source whose meshes changed, or that is new, gets a new slot and what the doll bakes from it, with the doll's
-     * shared weights, so it bakes once good, its old slot's geometry ending. A source whose meshes stayed keeps its slot
-     * and its baked geometry. The weights stay as the doll's are: a change of them is a re-bake (`updateWeights`).
-     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * Updates the doll's morph step after its definition changed (`CjsAvatarFactory.UpdateSlots`, `UpdateValues`). The
+     * doll's shared weights take the ones a build of the definition reads (`updateWeights`: the rules' fitting, the
+     * archetype's strength and sculpt). Then a source no mesh of the model draws any more is taken out, its slot ending
+     * the geometry the doll baked from it (`CjsAvatarDoll.RemoveSlot`); a source whose meshes changed, or that is new,
+     * gets a new slot and what the doll bakes from it, so it bakes once, with the new weights, when it is good, its old
+     * slot's geometry ending. A source whose meshes stayed keeps its slot and its baked geometry, and bakes again into
+     * it when its meshes carry a weight that changed (`carriesChange`), as hearing it is good again does
+     * (`CjsAvatarDoll.RebuildCachedData`), which marks the output of each tattoo bake that draws it.
+     *
+     * Ours: today's controller bakes every mesh again when its captured weights change
+     * (`CjsPaperDollMorphController._Bake`, `CjsPaperDollMorphController.js:159-206`); a source no changed weight reaches
+     * would bake the same vertices.
+     * @param {CjsAvatarBuildData} data What the factory read for the update, the archetype's part among its parts.
      * @param {CjsAvatarDataBuildStep} step The morph step.
      * @param {CjsAvatarDoll} doll The doll to update.
      * @returns {void}
@@ -92,20 +99,34 @@ export class CjsAvatarBuildMorph
     static update(data, step, doll)
     {
         if (doll.model === null) return;
-        const sources = CjsAvatarBuildMorph.getSources(doll), paths = doll.GetMorphBakePaths();
-        const weights = paths.length > 0 ? doll.GetMorphBake(paths[0]).weights : CjsAvatarBuildMorph.getWeights(data);
+        const sources = CjsAvatarBuildMorph.getSources(doll), paths = doll.GetMorphBakePaths(), next = CjsAvatarBuildMorph.getWeights(data);
+        const weights = paths.length > 0 ? doll.GetMorphBake(paths[0]).weights : next;
+        const changed = CjsAvatarBuildMorph.updateWeights(weights, next);
 
+        // Sources gone, then sources new or drawn by other meshes, which bake with the new weights.
         for (const path of paths)
         {
             if (sources.has(path)) continue;
             doll.RemoveSlot(path);
-            doll.SetMorphBake(path, null);
+            doll.RemoveMorphBake(path);
         }
+        const fresh = new Set();
         for (const [ path, meshes ] of sources)
         {
             const bake = doll.GetMorphBake(path);
             if (bake !== null && bake.meshes.length === meshes.length && meshes.every(mesh => bake.meshes.includes(mesh))) continue;
             CjsAvatarBuildMorph.setupSource(doll, path, meshes, weights);
+            fresh.add(path);
+        }
+
+        // The sources kept bake again where a changed weight reaches them.
+        if (changed === null) return;
+        for (const path of doll.GetMorphBakePaths())
+        {
+            if (fresh.has(path)) continue;
+            const morphs = doll.GetMorphBake(path), source = morphs.slot.geometry.get(path).resource;
+            if (source === null || !source.IsGood() || !CjsAvatarBuildMorph.carriesChange(morphs, changed.named, changed.strength)) continue;
+            doll.RebuildCachedData(source);
         }
     }
 
@@ -130,39 +151,22 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * Bakes a doll's morphs again after the weights a build of its definition reads changed
-     * (`CjsAvatarFactory._UpdateMorphWeights`): the doll's shared weights take the new strength and named weights
-     * (`getWeights`), so a source not good yet bakes with them when it is; each good source whose meshes carry a changed
-     * weight (`carriesChange`) bakes again into the geometry the doll baked it into, as hearing it is good again does
-     * (`CjsAvatarDoll.RebuildCachedData`), which marks the output of each tattoo bake that draws it. A source no changed
-     * weight reaches keeps its bake, and no slot, mesh or geometry is made.
-     *
-     * Ours: today's controller bakes every mesh again when its captured weights change
-     * (`CjsPaperDollMorphController._Bake`, `CjsPaperDollMorphController.js:159-206`); a source no changed weight reaches
-     * would bake the same vertices.
-     * @param {CjsAvatarBuildData} data What the factory read for the update, the archetype's part among its parts.
-     * @param {CjsAvatarDoll} doll The doll.
-     * @returns {void}
+     * Lays a build's weights (`getWeights`) over the doll's shared record, which every source's bake reads, so a source
+     * not good yet bakes with them when it is.
+     * @param {CjsAvatarMorphWeights} weights The doll's shared weights, written.
+     * @param {CjsAvatarMorphWeights} next The weights a build of the definition reads.
+     * @returns {?{ named: Set<string>, strength: boolean }} The names whose weight changed, as the weights key them, and
+     *   whether the strength changed; null when nothing did.
      */
-    static updateWeights(data, doll)
+    static updateWeights(weights, next)
     {
-        const paths = doll.GetMorphBakePaths();
-        if (paths.length === 0) return;
-
-        // The shared record takes the new weights; the names whose weight changed are what a bake must reach.
-        const weights = doll.GetMorphBake(paths[0]).weights, next = CjsAvatarBuildMorph.getWeights(data), changed = new Set();
-        for (const name of new Set([ ...weights.named.keys(), ...next.named.keys() ])) if (weights.named.get(name) !== next.named.get(name)) changed.add(name);
+        if (weights === next) return null;
+        const named = new Set();
+        for (const name of new Set([ ...weights.named.keys(), ...next.named.keys() ])) if (weights.named.get(name) !== next.named.get(name)) named.add(name);
         const strength = weights.strength !== next.strength;
         weights.strength = next.strength;
         weights.named = next.named;
-        if (changed.size === 0 && !strength) return;
-
-        for (const path of paths)
-        {
-            const morphs = doll.GetMorphBake(path), source = morphs.slot.geometry.get(path).resource;
-            if (source === null || !source.IsGood() || !CjsAvatarBuildMorph.carriesChange(morphs, changed, strength)) continue;
-            doll.RebuildCachedData(source);
-        }
+        return named.size === 0 && !strength ? null : { named, strength };
     }
 
     /**
@@ -219,7 +223,7 @@ export class CjsAvatarBuildMorph
     {
         const replaced = doll.GetMorphBake(path) !== null;
         const slot = new CjsAvatarDollSlot();
-        slot.SetGeometry(path, path, CjsAvatarBuildMorph.sourceEx);
+        slot.SetGeometry(path, CjsAvatarBuildMorph.sourceEx);
         doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map() }, CjsAvatarBuildMorph.sourceEx);
         doll.SetSlot(path, slot);
 

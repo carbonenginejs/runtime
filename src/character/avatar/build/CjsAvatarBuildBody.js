@@ -20,7 +20,8 @@ import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
  * hidden by `display`, so a garment's change flips a flag, `update`), the
  * generic head with its eye-wet borrow and its lashes, and the foundation's brow carrier, all joined into the doll's
  * model, and the foundation's base layers and the lashes' layer. It builds its own kind only, writing into the
- * archetype's slot in the handed doll, with resources held by path, and names each group of areas it builds as a
+ * archetype's slot in the handed doll (the brow carrier's maps into a slot of their own), with resources held by path,
+ * and names each group of areas it builds as a
  * consumer of the binding table (`consumers`). Which part type uses it is data: the build order's step names it.
  *
  * Moved from today's foundation, carrier, head and brow preparation (`CjsPaperDollInstance.js:449-563, 644-673,
@@ -69,7 +70,7 @@ export class CjsAvatarBuildBody
 
         const slot = new CjsAvatarDollSlot();
         doll.model = body.model;
-        slot.SetGeometry(body.skeleton, body.skeleton);
+        slot.SetGeometry(body.skeleton);
 
         for (const { carrier, path, model } of body.carriers) CjsAvatarBuildBody.setupCarrier(data, carrier, path, model, slot, doll);
         const eyes = CjsAvatarBuildBody.setupHead(data, slot, doll);
@@ -86,8 +87,9 @@ export class CjsAvatarBuildBody
      * Updates the body in a built doll in place, the avatar factory's update having read what changed
      * (`CjsAvatarFactory.UpdateSlots`): each body carrier whose shown state changed is shown or hidden (`showCarrier`),
      * its meshes staying joined; and the brow carrier, where it was read again, takes its maps again from the worn carrier
-     * part when that part was built again (`browMaps`), and is shown while a worn part type is the carrier's. The body's
-     * model, head and layers stay as built: a new foundation is a new doll.
+     * part when that part was built again (`setupBrowMaps`, which replaces the maps' slot, so the earlier maps' links
+     * go), and is shown while a worn part type is the carrier's. The body's model, head and layers stay as built: a new
+     * foundation is a new doll.
      *
      * Ours: a garment that shows or hides a carrier changes a flag, not the slot (layer 10 decision 5), as the brow
      * carrier's `display` already did.
@@ -104,12 +106,7 @@ export class CjsAvatarBuildBody
 
         const brow = body.brow;
         if (brow.model === null) return;
-        if (Array.from(data.parts.values()).some(read => read.partType.carrier))
-        {
-            const slot = doll.GetSlot(data.archetype), maps = CjsAvatarBuildBody.browMaps(data);
-            for (const effect of CjsAvatarBuildBody.effectsOf(brow.model.meshes)) slot.SetEffectTextures(effect, maps);
-            doll.SetSlot(data.archetype, slot);
-        }
+        if (Array.from(data.parts.values()).some(read => read.partType.carrier)) CjsAvatarBuildBody.setupBrowMaps(data, CjsAvatarBuildBody.effectsOf(brow.model.meshes), doll);
         for (const mesh of brow.model.meshes) mesh.display = brow.shown;
     }
 
@@ -275,8 +272,8 @@ export class CjsAvatarBuildBody
     /**
      * Joins the foundation's brow carrier's meshes to the doll, shown while a worn part type is the carrier's
      * (`carrier`, the eyebrows): every area takes the brow carrier's support maps, then the worn carrier part's own maps
-     * of the generic's `browMaps` channels, and joins the brow carrier's consumer group, whose diffuse is the composed
-     * brow output.
+     * of the generic's `browMaps` channels (`setupBrowMaps`), and joins the brow carrier's consumer group, whose diffuse
+     * is the composed brow output. Its meshes join the archetype's slot.
      *
      * Moved from `CjsPaperDollInstance.CreateBrowAttachment` (`CjsPaperDollInstance.js:1496, 1552-1600`) and the
      * eyebrows' carrier material (`CjsPaperDollColorizedSource.js:253-259`, bound by Graphene's `headComposition.js:33`).
@@ -293,11 +290,27 @@ export class CjsAvatarBuildBody
             CcpLog.CCP_LOGERR("Avatar build: the brow carrier %s did not load; not drawn", brow.path);
             return;
         }
-        const effects = CjsAvatarBuildBody.effectsOf(brow.model.meshes), maps = CjsAvatarBuildBody.browMaps(data);
-        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        const effects = CjsAvatarBuildBody.effectsOf(brow.model.meshes);
+        CjsAvatarBuildBody.setupBrowMaps(data, effects, doll);
         CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildBody.consumers.brow, effects);
         for (const mesh of brow.model.meshes) mesh.display = brow.shown;
         doll.AddMeshes(slot, brow.model.meshes);
+    }
+
+    /**
+     * Names the brow carrier's maps (`browMaps`) on its effects, held in a slot of their own named by the brow carrier's
+     * path, which builds nothing: setting it again for another eyebrow item replaces it, so the doll drops its links to
+     * the maps no effect samples any more (`CjsAvatarDoll.SetSlot`).
+     * @param {CjsAvatarBuildData} data What the factory read: the brow carrier and the parts.
+     * @param {Tr2Effect[]} effects The brow carrier's effects.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static setupBrowMaps(data, effects, doll)
+    {
+        const slot = new CjsAvatarDollSlot(), maps = CjsAvatarBuildBody.browMaps(data);
+        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        doll.SetSlot(data.body.brow.path, slot);
     }
 
     /**

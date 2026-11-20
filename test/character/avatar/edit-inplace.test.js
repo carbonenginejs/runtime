@@ -176,7 +176,7 @@ function EffectValues(doll)
     {
         if (entry.output.includes(":/")) continue;
         if (!outputs.has(entry.output)) outputs.set(entry.output, []);
-        const effect = entry.composed.effect, values = {};
+        const effect = entry.effect, values = {};
         for (const parameter of effect.parameters) values[parameter.name] = Array.from(parameter.value === undefined ? [] : (typeof parameter.value === "number" ? [ parameter.value ] : parameter.value));
         for (const parameter of effect.resources) values[parameter.name] = parameter.resourcePath;
         outputs.get(entry.output).push({ path: effect.effectFilePath, values });
