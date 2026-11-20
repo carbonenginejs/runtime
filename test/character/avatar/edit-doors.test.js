@@ -16,7 +16,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarFactory, CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -62,7 +62,7 @@ async function Content(t)
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     const mgr = Catalogue();
     const indexed = new Set(lines.map(line => line.slice(0, line.indexOf(","))));
     // Today's library's answers (`fixtures/capture/edit-doors.mjs`, at runtime cbde4be24), by sex.

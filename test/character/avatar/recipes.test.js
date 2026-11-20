@@ -80,7 +80,7 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
 
     const mgr = new CjsAvatarDataMgr();
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
@@ -98,9 +98,9 @@ test("every shipped recipe reads into a definition, and Load resolves with every
 
     // Every recipe that names a sex, by sex; each that names none, read with each sex given.
     const runs = [];
-    for (const sex of Object.keys(generic.defaults)) for (const path of await CjsCharacterFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
+    for (const sex of Object.keys(generic.defaults)) for (const path of await CjsAvatarFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
     const listed = new Set(runs.map(run => run.path));
-    const unnamed = Array.from(blue.paths.Filter(CjsCharacterFactory.recipeConfiguration.match)).filter(path => !listed.has(path)).sort();
+    const unnamed = Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).filter(path => !listed.has(path)).sort();
     for (const path of unnamed)
     {
         await assert.rejects(factory.ReadRecipe(path), /names no sex the catalogue knows/u, path + " names no sex");
@@ -111,7 +111,7 @@ test("every shipped recipe reads into a definition, and Load resolves with every
     for (const { path, sex, given } of runs)
     {
         logs.length = 0;
-        const definition = await factory.ReadRecipe(path, given), recipe = await CjsCharacterFactory.fetchRecipe(path);
+        const definition = await factory.ReadRecipe(path, given), recipe = await CjsAvatarFactory.fetchRecipe(path);
         const root = roots[sex], label = path + " (" + sex + ")";
         if (definition.sex !== sex) failures.push(label + ": sex " + definition.sex);
         const was = todays.get(path + "|" + sex + "|" + given);

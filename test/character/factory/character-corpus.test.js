@@ -12,7 +12,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parse } from "yaml";
-import { CjsCharacterFactory, CjsCharacterLibraryConfiguration, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
+import { CjsAvatarFactory, CjsCharacterFactory, CjsCharacterLibraryConfiguration, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
@@ -151,7 +151,7 @@ test("the character readers and the factory keep every field of a real build", {
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     const files = suffix => index.map(line => line.slice(0, line.indexOf(","))).filter(path => path.endsWith(suffix)).sort();
     const emptyOf = name => CjsGraph.get(new (CjsSchema.getConstructor(name))(), { full: true, persistOnly: false });
     const failures = [];
@@ -182,12 +182,12 @@ test("the character readers and the factory keep every field of a real build", {
     }
 
     // .prs: the recipe reader, then the factory's DNA, which keeps every entry as read.
-    const lists = CjsCharacterFactory.recipeConfiguration.sourceLists.CjsCharacterRecipeModifier;
+    const lists = CjsAvatarFactory.recipeConfiguration.sourceLists.CjsCharacterRecipeModifier;
     const modifierEmpty = emptyOf("CjsCharacterRecipeModifier");
     for (const path of Sample(files(".prs"), RECIPES))
     {
         const raw = (await Raw(path)).filter(item => item !== null && typeof item === "object" && !Array.isArray(item));
-        const recipe = await CjsCharacterFactory.fetchRecipe(path);
+        const recipe = await CjsAvatarFactory.fetchRecipe(path);
         // A recipe holding entries the paper doll does not apply throws, naming them; the DNA it would give keeps every
         // entry as `modifierValues` reads it.
         let dna;

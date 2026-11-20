@@ -1,11 +1,11 @@
 import { meta, type } from "#schema";
 import "../../model/source/CjsCharacterDataNamedValue.js";
-import "../../model/source/CjsCharacterDataParameterFloat.js";
+import "./CjsCharacterDataParameterFloat.js";
 import "./CjsAvatarDataOperationTexture.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
- * @typedef {import("../../model/source/CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
  * @typedef {import("./CjsAvatarDataOperationTexture.js").CjsAvatarDataOperationTexture} CjsAvatarDataOperationTexture
  */
 

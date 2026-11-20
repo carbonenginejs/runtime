@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsCharacterObjectBuilder, CjsCharacterFactory, CjsCharacterLibraryConfiguration, CjsCharacterCamera,
+    CjsCharacterObjectBuilder, CjsAvatarFactory, CjsCharacterLibraryConfiguration, CjsCharacterCamera,
     CjsCharacterPost, CjsCharacterPose, CjsCharacterPoseTransform,
     CjsCharacterRecipeModifier, CjsProjectedDecal, CjsCharacterLightRig, Tr2InteriorLightSource, CjsCharacterType, CjsCharacterColorVariation, CjsCharacterPdpType
 } from "../../../npm/dist/character/index.js";
@@ -14,7 +14,7 @@ InitializeTrinityStub();
 /** A builder with the configuration that owns the kind: the factory's for recipes, the parts library's otherwise. */
 function Builder(source, kind, path = "res:/test/character/source.yaml")
 {
-    const configuration = kind === "recipes" ? CjsCharacterFactory.recipeConfiguration : CjsCharacterLibraryConfiguration;
+    const configuration = kind === "recipes" ? CjsAvatarFactory.recipeConfiguration : CjsCharacterLibraryConfiguration;
     return new CjsCharacterObjectBuilder(source, kind, path, configuration);
 }
 

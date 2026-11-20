@@ -1,17 +1,17 @@
 import { meta, type } from "#schema";
 import { vec4 } from "#math/vec4";
-import "../../model/source/CjsCharacterDataSex.js";
-import "../../model/source/CjsCharacterDataShader.js";
-import "../../model/source/CjsCharacterDataMorphCorrection.js";
+import "./CjsCharacterDataSex.js";
+import "./CjsCharacterDataShader.js";
+import "./CjsCharacterDataMorphCorrection.js";
 import "./CjsAvatarDataBuildStep.js";
 import "./CjsAvatarDataOutput.js";
-import "../../model/source/CjsCharacterDataPartGroup.js";
-import "../../model/source/CjsCharacterDataMeshDependant.js";
-import "../../model/source/CjsCharacterDataBodyCarrier.js";
-import "../../model/source/CjsCharacterDataString.js";
-import "../../model/source/CjsCharacterDataTextureRole.js";
+import "./CjsCharacterDataPartGroup.js";
+import "./CjsCharacterDataMeshDependant.js";
+import "./CjsCharacterDataBodyCarrier.js";
+import "./CjsCharacterDataString.js";
+import "./CjsCharacterDataTextureRole.js";
 import "../../model/source/CjsCharacterDataNamedValue.js";
-import "../../model/source/CjsCharacterDataParameter.js";
+import "./CjsCharacterDataParameter.js";
 import "./CjsAvatarDataTarget.js";
 import "./CjsAvatarDataOperation.js";
 import "./CjsAvatarDataBinding.js";
@@ -25,7 +25,7 @@ import "./CjsAvatarDataSection.js";
 import "./CjsAvatarDataOutfitPart.js";
 
 /**
- * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
+ * @typedef {import("./CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("./CjsAvatarDataTarget.js").CjsAvatarDataTarget} CjsAvatarDataTarget
  * @typedef {import("./CjsAvatarDataOperation.js").CjsAvatarDataOperation} CjsAvatarDataOperation
  * @typedef {import("./CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
@@ -34,24 +34,24 @@ import "./CjsAvatarDataOutfitPart.js";
  * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
  * @typedef {import("./CjsAvatarDataSculptZone.js").CjsAvatarDataSculptZone} CjsAvatarDataSculptZone
  * @typedef {import("./CjsAvatarDataSculptZoneMap.js").CjsAvatarDataSculptZoneMap} CjsAvatarDataSculptZoneMap
- * @typedef {import("../../model/source/CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
- * @typedef {import("../../model/source/CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
- * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
- * @typedef {import("../../model/source/CjsCharacterDataMeshDependant.js").CjsCharacterDataMeshDependant} CjsCharacterDataMeshDependant
- * @typedef {import("../../model/source/CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
- * @typedef {import("../../model/source/CjsCharacterDataString.js").CjsCharacterDataString} CjsCharacterDataString
- * @typedef {import("../../model/source/CjsCharacterDataTextureRole.js").CjsCharacterDataTextureRole} CjsCharacterDataTextureRole
+ * @typedef {import("./CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
+ * @typedef {import("./CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
+ * @typedef {import("./CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
+ * @typedef {import("./CjsCharacterDataMeshDependant.js").CjsCharacterDataMeshDependant} CjsCharacterDataMeshDependant
+ * @typedef {import("./CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
+ * @typedef {import("./CjsCharacterDataString.js").CjsCharacterDataString} CjsCharacterDataString
+ * @typedef {import("./CjsCharacterDataTextureRole.js").CjsCharacterDataTextureRole} CjsCharacterDataTextureRole
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
  * @typedef {import("./CjsAvatarDataSculptControl.js").CjsAvatarDataSculptControl} CjsAvatarDataSculptControl
  * @typedef {import("./CjsAvatarDataSculptGroup.js").CjsAvatarDataSculptGroup} CjsAvatarDataSculptGroup
  * @typedef {import("./CjsAvatarDataValueRange.js").CjsAvatarDataValueRange} CjsAvatarDataValueRange
  * @typedef {import("./CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
  * @typedef {import("./CjsAvatarDataOutfitPart.js").CjsAvatarDataOutfitPart} CjsAvatarDataOutfitPart
- * @typedef {import("../../model/source/CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
+ * @typedef {import("./CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
  */
 
 /**
- * A character DNA: a sex's default paper doll, in today's form (`factory/defaults/default*PaperDoll.json`). Each part
+ * A character DNA: a sex's default paper doll, in today's form (`avatar/data/defaults/default*PaperDoll.json`). Each part
  * named starts in the values given; every other part starts switched off.
  * @typedef {{ sex: string, description?: string, parts: Object<string, object> }} CjsAvatarDataDNA
  */

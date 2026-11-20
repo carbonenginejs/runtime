@@ -8,7 +8,7 @@
 // Needs tools-core (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 // Run from the runtime folder: node test/character/avatar/fixtures/capture/panel-doors.mjs
 import {
-    CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFactory, CjsCharacterLibraryManager, CjsPaperDollDefinition, PaperDollBlend,
+    CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager, CjsPaperDollDefinition, PaperDollBlend,
     PaperDollPaletteKind, PaperDollPalettes
 } from "../../../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../../../npm/dist/blue/index.js";
@@ -33,7 +33,7 @@ await configureResourceManager(resMan);
 const library = new CjsCharacterLibraryManager();
 installBlueServices({ paths, resMan, characterLibrary: library }, false);
 library.Initialize({ resMan });
-CjsCharacterFactory.registerObjectBuilders(resMan);
+CjsAvatarFactory.registerObjectBuilders(resMan);
 
 /** A factory over a new catalogue holding the shipped data, and that catalogue. */
 function Factory()

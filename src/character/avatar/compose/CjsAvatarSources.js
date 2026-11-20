@@ -2,7 +2,7 @@ import { meta } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
 import { CjsAvatarDataPartType } from "../data/CjsAvatarDataPartType.js";
-import { CjsCharacterDataTextureRole } from "../../model/source/CjsCharacterDataTextureRole.js";
+import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole.js";
 
 /**
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart

@@ -37,7 +37,7 @@ import { CjsPaperDollChin } from "./CjsPaperDollChin.js";
 import { CjsPaperDollBrow } from "./CjsPaperDollBrow.js";
 import { CjsPaperDollMask } from "./CjsPaperDollMask.js";
 import { PaperDollTarget } from "./paperDollOrder.js";
-import { CjsCharacterTextureRoles } from "../library/CjsCharacterTextureRoles.js";
+import { CjsCharacterTextureRoles } from "../avatar/data/CjsCharacterTextureRoles.js";
 
 
 /**

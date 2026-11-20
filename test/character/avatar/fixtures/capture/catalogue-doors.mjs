@@ -5,7 +5,7 @@
 // Needs tools-core (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 // Run from the runtime folder: node test/character/avatar/fixtures/capture/catalogue-doors.mjs
 import { readFileSync } from "node:fs";
-import { CjsCharacterFactory, CjsCharacterLibraryManager, CjsCharacterTextureRoles, CjsPaperDollArchetype } from "../../../../../npm/dist/character/index.js";
+import { CjsAvatarFactory, CjsCharacterLibraryManager, CjsCharacterTextureRoles, CjsPaperDollArchetype } from "../../../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../../../npm/dist/blue/blue.js";
 import { TriBatchType } from "../../../../../npm/dist/global/consts/graphics/index.js";
@@ -60,7 +60,7 @@ await configureResourceManager(resMan);
 const library = new CjsCharacterLibraryManager();
 installBlueServices({ paths, resMan, characterLibrary: library }, false);
 library.Initialize({ resMan });
-CjsCharacterFactory.registerObjectBuilders(resMan);
+CjsAvatarFactory.registerObjectBuilders(resMan);
 
 const mgr = new CjsAvatarDataMgr();
 mgr.SetData(CjsAvatarDataMgr.shippedData());

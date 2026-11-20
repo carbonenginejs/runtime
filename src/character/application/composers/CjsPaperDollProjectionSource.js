@@ -4,7 +4,7 @@ import { CjsPaperDollMaterialLayer } from "../compositor/CjsPaperDollMaterialLay
 import { CjsPaperDollDefinition } from "../CjsPaperDollDefinition.js";
 import { PaperDollBlend } from "../paperDollOrder.js";
 import { CjsPaperDollColorizedSource } from "./CjsPaperDollColorizedSource.js";
-import { CjsCharacterTextureRoles } from "../../library/CjsCharacterTextureRoles.js";
+import { CjsCharacterTextureRoles } from "../../avatar/data/CjsCharacterTextureRoles.js";
 import { CjsCharacterLibraryManager } from "../../library/CjsCharacterLibraryManager.js";
 
 /**

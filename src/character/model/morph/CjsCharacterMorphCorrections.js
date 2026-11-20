@@ -2,7 +2,7 @@
  * The engine that applies morph corrections: rules given as data, never held here. A correction is a setting with a
  * default, applied on top of the shipped morph data in memory; the shipped files are never changed.
  * The rules in force come from the character library (`CjsCharacterLibraryManager._MorphCorrections`): the shipped
- * generic's (`factory/defaults/generic.js`) with an installed library's generic over them.
+ * generic's (`avatar/data/defaults/generic.js`) with an installed library's generic over them.
  *
  * A rule names a model (resource path, compared without case), a morph target (a name pattern), and per mesh either
  * `mirror` (regions in which a vertex's offset blends towards its mirror partner's, mirrored across x; a region is a

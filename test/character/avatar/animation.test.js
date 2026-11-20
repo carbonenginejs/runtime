@@ -12,7 +12,7 @@
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
@@ -67,7 +67,7 @@ async function Content(t)
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return resMan;
 }
 

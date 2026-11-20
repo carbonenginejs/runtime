@@ -11,8 +11,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarFactory, CjsAvatarPart,
-    CjsCharacterFactory
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
@@ -52,7 +51,7 @@ async function Content(t)
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return resMan;
 }
 

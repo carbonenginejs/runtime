@@ -9,7 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarDataMgr, CjsCharacterBackdrops, CjsCharacterFactory, CjsCharacterLibraryConfiguration, CjsCharacterLibraryManager,
+    CjsAvatarDataMgr, CjsCharacterBackdrops, CjsAvatarFactory, CjsCharacterLibraryConfiguration, CjsCharacterLibraryManager,
     CjsCharacterLightRig
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
@@ -72,7 +72,7 @@ async function Content(t)
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return { library, mgr: Catalogue() };
 }
 

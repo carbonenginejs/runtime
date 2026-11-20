@@ -526,8 +526,8 @@ export class CjsLibrary
         if (createdCharacterLibrary)
         {
           createdCharacterLibrary.Initialize(blue);
-          const { CjsCharacterFactory } = await import("../character/factory/CjsCharacterFactory.js");
-          CjsCharacterFactory.registerObjectBuilders(blue.resMan);
+          const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
+          CjsAvatarFactory.registerObjectBuilders(blue.resMan);
         }
         const installedPolicy = installedResourcePolicies.get(blue.resMan) || null;
         if (this._configurationOwners?.resMan !== blue.resMan)

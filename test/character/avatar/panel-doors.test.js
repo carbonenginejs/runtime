@@ -20,8 +20,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart,
-    CjsCharacterFactory, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -82,7 +81,7 @@ async function Content(t)
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     if (PANEL.clientBuild !== resources.build) t.diagnostic("today's answers are build " + PANEL.clientBuild + "'s; the content is build " + resources.build + "'s");
     return { resMan };
 }

@@ -33,7 +33,7 @@ const { CjsSchema } = await load("blue/schema/index.js");
 const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { CjsCharacterObjectBuilder } = await load("character/formats/CjsCharacterObjectBuilder.js");
-const { CjsCharacterLibraryConfiguration } = await load("character/library/CjsCharacterLibraryConfiguration.js");
+const { CjsCharacterLibraryConfiguration } = await load("character/avatar/data/CjsCharacterLibraryConfiguration.js");
 
 CjsGraph.setMetadataStore(BeObjectMetadata);
 

@@ -6,7 +6,7 @@
 //
 // Needs tools-core (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 // Run from the runtime folder: node test/character/avatar/fixtures/capture/edit-doors.mjs
-import { CjsAvatarDataMgr, CjsCharacterFactory, CjsCharacterLibraryManager } from "../../../../../npm/dist/character/index.js";
+import { CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager } from "../../../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../../../npm/dist/blue/blue.js";
 import "../../../../../npm/dist/trinity/index.js";
@@ -28,7 +28,7 @@ await configureResourceManager(resMan);
 const library = new CjsCharacterLibraryManager();
 installBlueServices({ paths, resMan, characterLibrary: library }, false);
 library.Initialize({ resMan });
-CjsCharacterFactory.registerObjectBuilders(resMan);
+CjsAvatarFactory.registerObjectBuilders(resMan);
 const mgr = new CjsAvatarDataMgr();
 mgr.SetData(CjsAvatarDataMgr.shippedData());
 const generic = mgr.GetGenericData();

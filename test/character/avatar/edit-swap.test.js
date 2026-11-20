@@ -13,7 +13,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarCompositor, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory,
+    CjsAvatarCompositor, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart,
     Tr2InteriorScene
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
@@ -53,7 +53,7 @@ async function Content(t)
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return resMan;
 }
 

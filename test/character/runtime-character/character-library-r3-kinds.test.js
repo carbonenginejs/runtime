@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CjsCharacterFactory, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
+import { CjsAvatarFactory, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import "../../support/frameLoop.js";
@@ -28,7 +28,7 @@ function Library(t)
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return new CjsCharacterLibraryManager().Initialize(blue);
 }
 
@@ -57,7 +57,7 @@ test("the factory's FetchRecipe answers the modifiers' category, path and weight
     Library(t);
     for (const { path, value } of expected.recipes)
     {
-        const record = await CjsCharacterFactory.fetchRecipe(path);
+        const record = await CjsAvatarFactory.fetchRecipe(path);
         const read = record.modifiers.map(entry => entry === null ? entry : { category: entry.category, path: entry.path, weight: entry.weight });
         if (record.sex) read.unshift(record.sex);
         assert.deepEqual(read, value, path);

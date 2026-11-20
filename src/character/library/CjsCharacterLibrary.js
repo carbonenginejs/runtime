@@ -1,5 +1,5 @@
-import { CjsCharacterLibraryConfiguration } from "./CjsCharacterLibraryConfiguration.js";
-import { CjsCharacterGeneric } from "../model/source/CjsCharacterGeneric.js";
+import { CjsCharacterLibraryConfiguration } from "../avatar/data/CjsCharacterLibraryConfiguration.js";
+import { CjsCharacterGeneric } from "../avatar/data/CjsCharacterGeneric.js";
 import { CjsSchema, meta, type } from "#schema";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";

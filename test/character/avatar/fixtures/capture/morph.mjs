@@ -8,7 +8,7 @@
 // Run from the runtime folder: node test/character/avatar/fixtures/capture/morph.mjs
 import { createHash } from "node:crypto";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFactory, CjsCharacterLibraryManager,
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager,
     CjsPaperDollInstance, CjsPaperDollMorphController
 } from "../../../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../../../npm/dist/blue/index.js";
@@ -35,7 +35,7 @@ const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => 
 await configureResourceManager(resMan);
 resMan.linkExpirySeconds = 1;
 installBlueServices({ paths, resMan, characterLibrary: new CjsCharacterLibraryManager() }, false);
-CjsCharacterFactory.registerObjectBuilders(resMan);
+CjsAvatarFactory.registerObjectBuilders(resMan);
 
 // Carbon's stub backend and a device (the test's `Device`).
 TriDevice._resourcesRegistered = [];

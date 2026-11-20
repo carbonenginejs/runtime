@@ -3,7 +3,7 @@ import { CjsPaperDollCompositor } from "../compositor/CjsPaperDollCompositor.js"
 import { CjsPaperDollMaterialLayer } from "../compositor/CjsPaperDollMaterialLayer.js";
 import { PaperDollTarget } from "../paperDollOrder.js";
 import { CjsPaperDollComposition } from "./CjsPaperDollComposition.js";
-import { CjsCharacterTextureRoles } from "../../library/CjsCharacterTextureRoles.js";
+import { CjsCharacterTextureRoles } from "../../avatar/data/CjsCharacterTextureRoles.js";
 
 /**
  * A paper doll's skin target, the first of `CjsPaperDollInstance.targetOrder`, in the composition: two outputs (head and

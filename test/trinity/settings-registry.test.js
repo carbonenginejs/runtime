@@ -17,7 +17,7 @@ import { meta } from "../../npm/dist/blue/schema/index.js";
 // Import the platform owner so its three explicitly approved settings register.
 import { Tr2PlatformInfo } from "../../npm/dist/core/platform/Tr2PlatformInfo.js";
 // And the paper doll, whose character texture quality is ours.
-import { CjsCharacterTextureRoles } from "../../npm/dist/character/library/CjsCharacterTextureRoles.js";
+import { CjsCharacterTextureRoles } from "../../npm/dist/character/avatar/data/CjsCharacterTextureRoles.js";
 const settings = Tr2Renderer.getSettings();
 
 test("the ported settings are registered under Carbon's names", () =>

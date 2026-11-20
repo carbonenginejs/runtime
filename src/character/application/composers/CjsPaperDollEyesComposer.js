@@ -2,7 +2,7 @@ import { CjsPaperDollCompositor } from "../compositor/CjsPaperDollCompositor.js"
 import { CjsPaperDollMaterialLayer } from "../compositor/CjsPaperDollMaterialLayer.js";
 import { PaperDollTarget } from "../paperDollOrder.js";
 import { CjsPaperDollMakeupCatalog } from "./CjsPaperDollMakeupCatalog.js";
-import { CjsCharacterTextureRoles } from "../../library/CjsCharacterTextureRoles.js";
+import { CjsCharacterTextureRoles } from "../../avatar/data/CjsCharacterTextureRoles.js";
 import { blue } from "#blue";
 
 /** The eye material's channels: the effect properties its outputs feed. */

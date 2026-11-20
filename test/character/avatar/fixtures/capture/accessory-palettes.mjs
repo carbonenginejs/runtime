@@ -5,7 +5,7 @@
 //
 // Needs tools-core (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 // Run from the runtime folder: node test/character/avatar/fixtures/capture/accessory-palettes.mjs
-import { CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFactory, CjsCharacterLibraryManager } from "../../../../../npm/dist/character/index.js";
+import { CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager } from "../../../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../../../npm/dist/blue/blue.js";
 import "../../../../../npm/dist/trinity/index.js";
@@ -27,7 +27,7 @@ await configureResourceManager(resMan);
 const library = new CjsCharacterLibraryManager();
 installBlueServices({ paths, resMan, characterLibrary: library }, false);
 library.Initialize({ resMan });
-CjsCharacterFactory.registerObjectBuilders(resMan);
+CjsAvatarFactory.registerObjectBuilders(resMan);
 const mgr = new CjsAvatarDataMgr();
 mgr.SetData(CjsAvatarDataMgr.shippedData());
 const factory = new CjsAvatarFactory();
@@ -41,9 +41,9 @@ function Plain(colors)
 }
 
 const runs = [];
-for (const sex of Object.keys(generic.defaults)) for (const path of await CjsCharacterFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
+for (const sex of Object.keys(generic.defaults)) for (const path of await CjsAvatarFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
 const listed = new Set(runs.map(run => run.path));
-for (const path of Array.from(blue.paths.Filter(CjsCharacterFactory.recipeConfiguration.match)).filter(value => !listed.has(value)).sort())
+for (const path of Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).filter(value => !listed.has(value)).sort())
 {
     for (const sex of Object.keys(generic.defaults)) runs.push({ path, sex, given: sex });
 }

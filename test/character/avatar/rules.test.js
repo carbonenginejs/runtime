@@ -18,7 +18,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules, CjsCharacterFactory,
+    CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules,
     CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
@@ -166,7 +166,7 @@ async function Content(t)
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
 
     const mgr = new CjsAvatarDataMgr();
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
@@ -284,9 +284,9 @@ test("for every shipped recipe, apply equals today's statics over the same recip
 
     // Every recipe that names a sex, by sex; each that names none, read with each sex given.
     const runs = [];
-    for (const sex of Object.keys(generic.defaults)) for (const path of await CjsCharacterFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
+    for (const sex of Object.keys(generic.defaults)) for (const path of await CjsAvatarFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
     const listed = new Set(runs.map(run => run.path));
-    for (const path of Array.from(blue.paths.Filter(CjsCharacterFactory.recipeConfiguration.match)).filter(path => !listed.has(path)).sort())
+    for (const path of Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).filter(path => !listed.has(path)).sort())
         for (const sex of Object.keys(generic.defaults)) runs.push({ path, sex, given: sex });
 
     const failures = [], report = [], totals = { runs: 0, worn: 0, suppressed: 0, cyclic: 0, hidden: 0, pieces: 0, dependants: 0, weights: 0, fittingErrors: 0 };

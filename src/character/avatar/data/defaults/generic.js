@@ -1,4 +1,4 @@
-import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
+import { CjsCharacterPdpType } from "../../../formats/characterPdpType.js";
 
 /** Raw accessory catalogues in creator order; their types may redirect into any destination location. */
 const accessoryOptionSources = [ "accessories/glasses", "accessories/earslow", "accessories/earshigh", "accessories/nose",

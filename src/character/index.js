@@ -11,7 +11,6 @@ export { CjsCharacterLibraryBuilder } from "./library/CjsCharacterLibraryBuilder
 export { CjsCharacterPartBuilder } from "./library/CjsCharacterPartBuilder.js";
 export { CjsCharacterLibrary } from "./library/CjsCharacterLibrary.js";
 export { CjsCharacterLibraryManager } from "./library/CjsCharacterLibraryManager.js";
-export { CjsCharacterTextureRoles } from "./library/CjsCharacterTextureRoles.js";
 export { CjsCharacterFactory } from "./factory/CjsCharacterFactory.js";
 export * from "./model/index.js";
 export { CjsCharacterRigBinding } from "./controls/CjsCharacterRigBinding.js";
@@ -23,4 +22,3 @@ export * from "./avatar/index.js";
 export { createCharacterYamlTagHandlers, readCharacterYamlObject } from "./formats/yaml.js";
 export { CjsCharacterObjectBuilder } from "./formats/CjsCharacterObjectBuilder.js";
 export { CjsCharacterPdpType } from "./formats/characterPdpType.js";
-export { CjsCharacterLibraryConfiguration } from "./library/CjsCharacterLibraryConfiguration.js";

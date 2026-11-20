@@ -4,7 +4,7 @@ import "./CjsCharacterDataString.js";
 /**
  * One group of paper doll parts that cannot be worn together: definition members of which at most one is worn (on
  * with an option; `CjsPaperDollInstance.exclusiveParts`). The generic holds these in `exclusiveParts`; the shipped
- * defaults are `factory/defaults/generic.js`.
+ * defaults are `avatar/data/defaults/generic.js`.
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */

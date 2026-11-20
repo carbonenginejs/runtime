@@ -1,4 +1,4 @@
-import { CjsCharacterLibraryConfiguration } from "./CjsCharacterLibraryConfiguration.js";
+import { CjsCharacterLibraryConfiguration } from "../avatar/data/CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterPart } from "../model/catalog/CjsCharacterPart.js";
 import { CjsCharacterModifier } from "../model/catalog/CjsCharacterModifier.js";
 import { blue } from "#blue";
@@ -10,10 +10,10 @@ import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
 
 import { CjsCharacterLibrary } from "./CjsCharacterLibrary.js";
 import { normalizeResourcePath } from "#utils/path";
-import { CjsCharacterTextureRoles } from "./CjsCharacterTextureRoles.js";
-import partCategoryDefaults from "../factory/defaults/partCategories.json" with { type: "json" };
-import defaultFemalePaperDoll from "../factory/defaults/defaultFemalePaperDoll.json" with { type: "json" };
-import defaultMalePaperDoll from "../factory/defaults/defaultMalePaperDoll.json" with { type: "json" };
+import { CjsCharacterTextureRoles } from "../avatar/data/CjsCharacterTextureRoles.js";
+import partCategoryDefaults from "../avatar/data/defaults/partCategories.json" with { type: "json" };
+import defaultFemalePaperDoll from "../avatar/data/defaults/defaultFemalePaperDoll.json" with { type: "json" };
+import defaultMalePaperDoll from "../avatar/data/defaults/defaultMalePaperDoll.json" with { type: "json" };
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { CjsCharacterMorphCorrections } from "../model/morph/CjsCharacterMorphCorrections.js";
 import { CjsCharacterAppearanceResolver } from "../model/resolution/CjsCharacterAppearanceResolver.js";
@@ -1999,7 +1999,7 @@ export class CjsCharacterLibraryManager
      * whole (`_TextureRoles`). Accessory and hair target pixel sizes independently use installed nonzero pairs or shipped defaults.
      *
      * Ours (no Carbon counterpart): the client's paper doll is Python.
-     * @returns {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} A copy the caller may change.
+     * @returns {import("../avatar/data/CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} A copy the caller may change.
      * @throws {Error} For an installed set that is not complete (`_TextureRoles`).
      */
     GetTextureRoles()
@@ -2013,7 +2013,7 @@ export class CjsCharacterLibraryManager
      * holds texture roles, else the shipped defaults (in the generic's own shape, built by the graph); one set, never
      * mixed. An installed set must be complete: roles, regions, an atlas, garment names and a tolerance above 0.
      * Accessory, hair and beard pixel dimensions are independent of that set and of source-map sizes.
-     * @returns {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} The tables; not to be changed.
+     * @returns {import("../avatar/data/CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} The tables; not to be changed.
      * @throws {Error} For an incomplete installed role set or invalid accessory, hair or beard target dimensions.
      * @adapted Pixel dimensions preserve the application's configured targets; Carbon has no wardrobe texture-role set.
      */

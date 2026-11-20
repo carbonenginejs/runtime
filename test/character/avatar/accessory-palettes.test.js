@@ -53,7 +53,7 @@ async function Content(t)
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return library;
 }
 
@@ -137,9 +137,9 @@ test("every shipped recipe's built accessories take today's palettes and colours
 
     // Every recipe that names a sex; each that names none, read with each sex given (recipes.test.js).
     const runs = [];
-    for (const sex of Object.keys(generic.defaults)) for (const path of await CjsCharacterFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
+    for (const sex of Object.keys(generic.defaults)) for (const path of await CjsAvatarFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
     const listed = new Set(runs.map(run => run.path));
-    for (const path of Array.from(blue.paths.Filter(CjsCharacterFactory.recipeConfiguration.match)).filter(value => !listed.has(value)).sort())
+    for (const path of Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).filter(value => !listed.has(value)).sort())
     {
         for (const sex of Object.keys(generic.defaults)) runs.push({ path, sex, given: sex });
     }

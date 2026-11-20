@@ -14,12 +14,12 @@ import "../../model/index.js";
 import { CjsCharacterPart } from "../../model/catalog/CjsCharacterPart.js";
 import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
 import { CjsCharacterObjectBuilder } from "../../formats/CjsCharacterObjectBuilder.js";
-import { CjsCharacterLibraryConfiguration } from "../../library/CjsCharacterLibraryConfiguration.js";
-import { genericDefaults } from "../../factory/defaults/generic.js";
-import partCategories from "../../factory/defaults/partCategories.json" with { type: "json" };
-import defaultFemalePaperDoll from "../../factory/defaults/defaultFemalePaperDoll.json" with { type: "json" };
-import defaultMalePaperDoll from "../../factory/defaults/defaultMalePaperDoll.json" with { type: "json" };
-import { CjsCharacterTextureRoles } from "../../library/CjsCharacterTextureRoles.js";
+import { CjsCharacterLibraryConfiguration } from "./CjsCharacterLibraryConfiguration.js";
+import { genericDefaults } from "./defaults/generic.js";
+import partCategories from "./defaults/partCategories.json" with { type: "json" };
+import defaultFemalePaperDoll from "./defaults/defaultFemalePaperDoll.json" with { type: "json" };
+import defaultMalePaperDoll from "./defaults/defaultMalePaperDoll.json" with { type: "json" };
+import { CjsCharacterTextureRoles } from "./CjsCharacterTextureRoles.js";
 import { CjsCharacterTexture } from "../../model/resources/CjsCharacterTexture.js";
 import avatarData from "./avatarData.json" with { type: "json" };
 import { CjsAvatarData } from "./CjsAvatarData.js";
@@ -33,8 +33,8 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * @typedef {import("./CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("../../model/catalog/CjsProjectedDecal.js").CjsProjectedDecal} CjsProjectedDecal
  * @typedef {import("../../model/source/CjsCharacterColorVariation.js").CjsCharacterColorVariation} CjsCharacterColorVariation
- * @typedef {import("../../library/CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} CjsCharacterTextureRoleSet
- * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
+ * @typedef {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} CjsCharacterTextureRoleSet
+ * @typedef {import("./CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("../../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
  * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
  * @typedef {import("../../../trinity/resources/texture/Tr2ImageRes.js").Tr2ImageRes} Tr2ImageRes
@@ -4116,7 +4116,7 @@ export class CjsAvatarDataMgr
      * rules, and each part type's build class, targets and rules (`avatarData.json`); each part type's category path
      * (its row's own, else `partCategories.json`'s) and that category's rules, the sexes, the exclusive part groups, the
      * mesh dependants, the body carriers, the texture tables, the sculpt limits files and the light sets (all from the shipped generic,
-     * `factory/defaults/generic.js`); and each sex's default DNA (`factory/defaults/default*PaperDoll.json`, keyed by the
+     * `avatar/data/defaults/generic.js`); and each sex's default DNA (`avatar/data/defaults/default*PaperDoll.json`, keyed by the
      * sex it names). Built with the graph. No part is listed: parts come through `LoadPartData`.
      * @returns {CjsAvatarData}
      * @throws {Error} For a part type with no category path, or whose category has no single rule row.

@@ -1,9 +1,9 @@
-import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsCharacterGeneric } from "../model/source/CjsCharacterGeneric.js";
-import { genericDefaults } from "../factory/defaults/generic.js";
+import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { CjsCharacterGeneric } from "./CjsCharacterGeneric.js";
+import { genericDefaults } from "./defaults/generic.js";
 
 /** The file-shape values a source type may name. */
 const PDP_TYPES = new Set(Object.values(CjsCharacterPdpType));
@@ -14,7 +14,7 @@ const PDP_TYPES = new Set(Object.values(CjsCharacterPdpType));
  * `sourceListForms`, `sourceTagNames`) into the shapes the builder and the reader use: `roots`, `excludes`, `kinds` (each source type's
  * declaration by name), `rows` (`{ match, kind }`), `blackPatterns`, `staticNames` and `sourceLists` (each record
  * class's list forms by file key, as `normalizeCharacterYamlValues` reads them) and `tagNames`. The statics are the shipped generic's
- * (`factory/defaults/generic.js`); an installed library's generic does not change the indexing yet.
+ * (`avatar/data/defaults/generic.js`); an installed library's generic does not change the indexing yet.
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
@@ -154,7 +154,7 @@ export class CjsCharacterLibraryConfiguration
     static _shipped = null;
 
     /**
-     * The shipped generic (`factory/defaults/generic.js`, in the generic's own values shape), built with the graph once,
+     * The shipped generic (`avatar/data/defaults/generic.js`, in the generic's own values shape), built with the graph once,
      * so a member the generic does not declare fails the build.
      * @returns {CjsCharacterGeneric} The shipped generic; not to be changed.
      */

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
-import { CjsCharacterDataListForm } from "../../npm/dist/character/model/source/CjsCharacterDataListForm.js";
-import { CjsCharacterDataListFormPositional } from "../../npm/dist/character/model/source/CjsCharacterDataListFormPositional.js";
-import { CjsCharacterDataListFormRecords } from "../../npm/dist/character/model/source/CjsCharacterDataListFormRecords.js";
-import { CjsCharacterLibraryConfiguration } from "../../npm/dist/character/library/CjsCharacterLibraryConfiguration.js";
+import { CjsCharacterDataListForm } from "../../npm/dist/character/avatar/data/CjsCharacterDataListForm.js";
+import { CjsCharacterDataListFormPositional } from "../../npm/dist/character/avatar/data/CjsCharacterDataListFormPositional.js";
+import { CjsCharacterDataListFormRecords } from "../../npm/dist/character/avatar/data/CjsCharacterDataListFormRecords.js";
+import { CjsCharacterLibraryConfiguration } from "../../npm/dist/character/avatar/data/CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsCharacterObjectBuilder.js";
 // The shipped configuration validates every character source class, as the public builder entry does.
 import "../../npm/dist/character/index.js";

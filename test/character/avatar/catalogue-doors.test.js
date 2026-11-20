@@ -15,7 +15,7 @@
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarDataMgr, CjsCharacterFactory, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
+import { CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
@@ -148,7 +148,7 @@ async function Content(t)
         resMan.Clear();
     });
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     const mgr = Catalogue();
     return { mgr, generic: mgr.GetGenericData() };
 }

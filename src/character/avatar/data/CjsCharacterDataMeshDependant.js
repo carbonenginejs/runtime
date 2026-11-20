@@ -4,7 +4,7 @@ import { vec2 } from "#math/vec2";
 /**
  * One dependant mesh the paper doll draws with a garment's diffuse (`CjsPaperDollInstance.meshDependantStates`).
  * The generic holds these in a list keyed by `path` (`CjsCharacterGeneric.meshDependants`); the shipped defaults are
- * `factory/defaults/generic.js`. Its areas take the setup the library resolves for its category
+ * `avatar/data/defaults/generic.js`. Its areas take the setup the library resolves for its category
  * (`CjsCharacterLibraryManager.FetchModelAreas`).
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.

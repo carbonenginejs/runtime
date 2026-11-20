@@ -3,10 +3,8 @@ import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsPaperDollDefinition } from "../application/CjsPaperDollDefinition.js";
 import { CjsCharacterLibraryManager } from "../library/CjsCharacterLibraryManager.js";
-import { CjsCharacterObjectBuilder } from "../formats/CjsCharacterObjectBuilder.js";
-import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
+import { CjsAvatarFactory } from "../avatar/CjsAvatarFactory.js";
 import { CjsCharacterRecipeModifier } from "../model/source/CjsCharacterRecipeModifier.js";
-import { normalizeResourcePath } from "#utils/path";
 
 /** The DNA a part may carry, and the type each takes. */
 const PART_FIELDS = {
@@ -28,7 +26,7 @@ const PART_FIELDS = {
  * default paper doll, which the library holds (`CjsCharacterLibraryManager.defaultPaperDoll`).
  * It hydrates a paper doll definition from a DNA (`build`) and puts a part or the whole character back to its defaults
  * (`resetPart`, `reset`). It reads the game's `.prs` recipes, which are DNA, into a DNA (`readRecipe`): their format
- * is its own (`recipeConfiguration`, `registerObjectBuilders`). It holds no content facts: those are the parts
+ * is `CjsAvatarFactory`'s (`recipeConfiguration`, `registerObjectBuilders`). It holds no content facts: those are the parts
  * library's (`blue.characterLibrary`).
  *
  * A DNA is `{ sex, description?, parts: { <part>: { enabled?, option?, palette?, secondaryPalette?, colors?, weight?,
@@ -283,7 +281,7 @@ export class CjsCharacterFactory
      */
     static async readRecipe(path, sex = "")
     {
-        const library = blue.characterLibrary, recipe = await CjsCharacterFactory.fetchRecipe(path);
+        const library = blue.characterLibrary, recipe = await CjsAvatarFactory.fetchRecipe(path);
         const recipeSex = recipe.sex || sex;
         if (recipeSex !== "female" && recipeSex !== "male") throw new Error("The recipe " + path + " names no sex, and none was given");
         const dna = { sex: recipeSex, parts: {}, modifiers: recipe.modifiers.map(entry => CjsCharacterFactory.modifierValues(entry)) };
@@ -350,83 +348,14 @@ export class CjsCharacterFactory
     }
 
     /**
-     * The shipped character recipes for a sex: the `.prs` files under the character root (`recipeConfiguration.match`;
-     * the scenes' recipes are not characters) that name that sex (`sex`; a recipe that names none is left out),
-     * sorted. Each recipe is read once (`fetchRecipe`); one that cannot be read is left out.
+     * The shipped character recipes for a sex (`CjsAvatarFactory.listRecipes`, where the recipe format moved).
+     * Kept for Graphene (`TrinityCharacter.js`), which calls it until the cutover; goes with this class.
      * @param {"female"|"male"} sex The sex.
      * @returns {Promise<string[]>} The recipes' `res:` paths.
      */
-    static async listRecipes(sex)
+    static listRecipes(sex)
     {
-        const found = [];
-        for (const path of Array.from(blue.paths.Filter(CjsCharacterFactory.recipeConfiguration.match)).sort())
-        {
-            let recipe;
-            try { recipe = await CjsCharacterFactory.fetchRecipe(path); }
-            catch { continue; }
-            if (recipe.sex === sex) found.push(path);
-        }
-        return found;
-    }
-
-    /**
-     * The factory's recipe format, as the parts library's configuration declares the files it reads
-     * (`CjsCharacterLibraryConfiguration`): a recipe entry, with its colours and shape weights, is DNA, not part data
-     * (Ruru, 2026-11-09). `kinds`: the `.prs` record, an envelope whose list's leading string is its `sex` and whose
-     * mappings are its `modifiers`, `CjsCharacterRecipeModifier` records (`items`). `sourceLists`: the modifier's
-     * list forms (`normalizeCharacterYamlValues`). A modifier's `colors` (the file writes it as Python repr text, which the character format reads as its list) takes two shapes (every `.prs` under
-     * `res:/graphics/character/` and `res:/animation_gstate/`, build 3670638, 380 recipes): three RGBA tuples, one per
-     * colour area (3990 entries); or, for an entry that names a `pattern`, the pattern's items as a patterned palette
-     * writes them (20 entries, all garments and arms). `match`: the character recipes `listRecipes` lists.
-     * @type {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>>, match: string }}
-     */
-    static recipeConfiguration = {
-        kinds: { recipes: { className: "CjsCharacterRecipe", pdpType: CjsCharacterPdpType.RECIPE, envelope: true, items: "CjsCharacterRecipeModifier", leading: "sex", list: "modifiers" } },
-        sourceLists: {
-            CjsCharacterRecipeModifier: {
-                colorvariation: "colorVariation",
-                decaldata: "decalData",
-                decalweight: "decalWeight",
-                specularcolors: [ "specularColor1", "specularColor2", "specularColor3" ],
-                colors: { list: "colors", pattern: [ "patternColor1", "patternColor2", "patternColor3", "patternAreaColor2", "patternAreaColor3", "patternTransform", "patternRotation" ] }
-            }
-        },
-        tagNames: {},
-        match: "res:/graphics/character/**/*.prs"
-    };
-
-    /**
-     * Registers the recipe reader on a resMan: a `.prs` file (the extension of `recipeConfiguration.match`) builds
-     * through `CjsCharacterObjectBuilder`, which reads it with the character format, with the factory's
-     * `recipeConfiguration`. `CjsLibrary` calls it beside the parts library's `Initialize`.
-     *
-     * Ours (non-carbon-extensions.md § *The shared character library*): as the character formats register
-     * themselves (`CjsCharacterObjectBuilder.registerObjectBuilders`), after Carbon's modules
-     * (`BLUE_REGISTER_RESOURCE_EXTENSION`, `IBlueResMan.h:151`).
-     * @param {object} resMan The resource manager.
-     * @returns {void}
-     */
-    static registerObjectBuilders(resMan)
-    {
-        const extension = CjsCharacterObjectBuilder.getRouteExtension(CjsCharacterFactory.recipeConfiguration.match);
-        resMan.RegisterObjectBuilder(extension, (bytes, context) =>
-            new CjsCharacterObjectBuilder(bytes, "recipes", normalizeResourcePath(context.path), CjsCharacterFactory.recipeConfiguration));
-    }
-
-    /**
-     * A `.prs` recipe, as its typed record (`CjsCharacterRecipe`), read through Blue's resMan
-     * (`registerObjectBuilders`). Each call answers the caller's own record, as every library answer is: the object
-     * builder caches the file's parse, not its records. The record's `_pdpID` is its path, as the library gives one.
-     * @param {string} path The file's canonical `res:` path.
-     * @returns {Promise<import("../model/source/CjsCharacterRecipe.js").CjsCharacterRecipe>} The record; a file that does
-     *   not load rejects.
-     */
-    static async fetchRecipe(path)
-    {
-        const record = await blue.resMan.LoadObject(path);
-        if (!record) throw new Error("Character recipe did not load: " + path);
-        record._pdpID = path;
-        return record;
+        return CjsAvatarFactory.listRecipes(sex);
     }
 
     /**

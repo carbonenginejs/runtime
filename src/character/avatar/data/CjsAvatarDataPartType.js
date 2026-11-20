@@ -2,15 +2,15 @@ import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
 import "../../model/source/CjsCharacterDataNamedValue.js";
-import "../../model/source/CjsCharacterDataParameter.js";
-import "../../model/source/CjsCharacterDataParameterFloat.js";
+import "./CjsCharacterDataParameter.js";
+import "./CjsCharacterDataParameterFloat.js";
 import "./CjsAvatarDataBakeValue.js";
 import "./CjsAvatarDataAreaConsumer.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
- * @typedef {import("../../model/source/CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
- * @typedef {import("../../model/source/CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ * @typedef {import("./CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
+ * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
  * @typedef {import("./CjsAvatarDataBakeValue.js").CjsAvatarDataBakeValue} CjsAvatarDataBakeValue
  * @typedef {import("./CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer} CjsAvatarDataAreaConsumer
  */

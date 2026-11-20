@@ -5,7 +5,7 @@ import "./CjsCharacterDataShader.js";
 import "./CjsCharacterDataSex.js";
 import "./CjsCharacterDataTextureRole.js";
 import "./CjsCharacterDataString.js";
-import "./CjsCharacterDataNamedValue.js";
+import "../../model/source/CjsCharacterDataNamedValue.js";
 import "./CjsCharacterDataParameter.js";
 import "./CjsCharacterDataMorphCorrection.js";
 import "./CjsCharacterDataMeshDependant.js";
@@ -189,21 +189,21 @@ export class CjsCharacterGeneric
 
     /**
      * Paper doll category rules, one per category path `name`, each overriding the shipped default of that name
-     * (`factory/defaults/generic.js`). Empty: the defaults are in force.
+     * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataCategory")
     categories = [];
 
     /**
      * Area shaders' generic data, each overriding the shipped default for the same shader
-     * (`factory/defaults/generic.js`). Empty: the defaults are in force.
+     * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataShader")
     areaShaders = [];
 
     /**
      * Each character sex's resource facts, one per sex `name`, each replacing the shipped default of that sex
-     * (`factory/defaults/generic.js`). Empty: the defaults are in force.
+     * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataSex")
     sexes = [];
@@ -238,14 +238,14 @@ export class CjsCharacterGeneric
 
     /**
      * The name rule that gives an archetype's bloodline from the head that depends on it, replacing the shipped
-     * default (`factory/defaults/generic.js`, which says what each rule does). Empty: the default is in force.
+     * default (`avatar/data/defaults/generic.js`, which says what each rule does). Empty: the default is in force.
      */
     @type.string
     bloodlineRule = "";
 
     /**
      * The name rule that gives the morph target an archetype drives, replacing the shipped default
-     * (`factory/defaults/generic.js`). Empty: the default is in force.
+     * (`avatar/data/defaults/generic.js`). Empty: the default is in force.
      */
     @type.string
     bloodlineMorphTargetRule = "";
@@ -253,7 +253,7 @@ export class CjsCharacterGeneric
     /**
      * The paper doll texture tables (`CjsCharacterTextureRoles`): the five members below are one set. An installed
      * library that holds texture roles (`textureRoles` not empty) replaces the shipped set whole
-     * (`factory/defaults/generic.js`, which says what each value means). Empty: the defaults are in force.
+     * (`avatar/data/defaults/generic.js`, which says what each value means). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataTextureRole")
     textureRoles = [];
@@ -275,7 +275,7 @@ export class CjsCharacterGeneric
     textureGarmentMaps = [];
 
     /**
-     * Morph corrections, one per `name`, each replacing the shipped default of that name (`factory/defaults/generic.js`).
+     * Morph corrections, one per `name`, each replacing the shipped default of that name (`avatar/data/defaults/generic.js`).
      * Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataMorphCorrection")
@@ -283,14 +283,14 @@ export class CjsCharacterGeneric
 
     /**
      * The dependant meshes the paper doll draws, one per `path`, each replacing the shipped default of that path
-     * (`factory/defaults/generic.js`). Empty: the defaults are in force.
+     * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataMeshDependant")
     meshDependants = [];
 
     /**
      * The paper doll parts that cannot be worn together, one group each. An installed library that holds groups replaces
-     * the shipped set whole (`factory/defaults/generic.js`). Empty: the defaults are in force.
+     * the shipped set whole (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataPartGroup")
     exclusiveParts = [];
@@ -298,7 +298,7 @@ export class CjsCharacterGeneric
     /**
      * The body carrier rules (`CjsCharacterLibraryManager.FetchBodyCarriers`): the members from here to
      * `backingCutoutAlpha` are one set. An installed library that holds body carriers (`bodyCarriers` not empty)
-     * replaces the shipped set whole (`factory/defaults/generic.js`). Empty: the defaults are in force.
+     * replaces the shipped set whole (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataBodyCarrier")
     bodyCarriers = [];

@@ -5,7 +5,7 @@
 // through the library's queries, as in a host, and a `.prs` reads through the character factory's recipe reader. A `.type` without its own text names the folder its `types/` folder
 // sits in, the variation its name ends in (`_v1`), and no colour variant. Methods a test needs to answer itself (a
 // recipe, a palette's colours, a decode) are set on the library it returns.
-import { CjsCharacterFactory, CjsCharacterLibraryManager } from "../../npm/dist/character/index.js";
+import { CjsAvatarFactory, CjsCharacterLibraryManager } from "../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../npm/dist/blue/blue.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
@@ -59,6 +59,6 @@ export function installPartsLibrary(t, root, files, { text = {}, overrides = {} 
     // The object files the library builds through LoadObject, registered as the composition root does (core/configuration.js).
     resMan.RegisterObjectBuilder("black", CjsBlackFormat.createBlackObjectBuilder);
     library.Initialize({ resMan });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return { library, paths, reads };
 }

@@ -11,7 +11,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsAvatarSources, CjsCharacterFactory
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsAvatarSources
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -52,7 +52,7 @@ async function Content(t, read = path => resources.Read(path))
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    CjsCharacterFactory.registerObjectBuilders(resMan);
+    CjsAvatarFactory.registerObjectBuilders(resMan);
     return resMan;
 }
 
@@ -242,7 +242,7 @@ test("female/testchar.prs loads through Load to the female default", { skip: res
 {
     await Content(t);
     const device = Device(t);
-    const path = (await CjsCharacterFactory.listRecipes("female")).find(value => value.endsWith("/testchar.prs"));
+    const path = (await CjsAvatarFactory.listRecipes("female")).find(value => value.endsWith("/testchar.prs"));
     assert.ok(path !== undefined, "the client ships female/testchar.prs");
 
     const { controller, mgr } = Controller();
@@ -350,7 +350,7 @@ test("recipes wearing meshed garments, hair, a beard and a drape build, every me
     let replaced = 0;
     for (const sex of [ "male", "female" ])
     {
-        for (const path of await CjsCharacterFactory.listRecipes(sex))
+        for (const path of await CjsAvatarFactory.listRecipes(sex))
         {
             // A recipe whose archetype the catalogue does not offer is a data error (layer 8a decision 8).
             const definition = await factory.ReadRecipe(path, sex);
@@ -432,7 +432,7 @@ test("a recipe's hair takes its palette's colours from the category's shared col
     for (const sex of [ "female", "male" ])
     {
         const root = generic.sexes.find(value => value.name === sex).root;
-        for (const path of await CjsCharacterFactory.listRecipes(sex))
+        for (const path of await CjsAvatarFactory.listRecipes(sex))
         {
             const definition = await factory.ReadRecipe(path, sex), hair = definition.GetPart("hair");
             if (hair === null || !hair.enabled) continue;

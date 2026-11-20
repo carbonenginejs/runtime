@@ -1,4 +1,5 @@
 import { blue } from "#blue";
+import { normalizeResourcePath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -7,7 +8,8 @@ import { TriTextureParameter } from "../../trinity/shader/parameter/TriTexturePa
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
 import { Tr2GrannyAnimation } from "../../trinity/core/animation/Tr2GrannyAnimation.js";
 import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
-import { CjsCharacterFactory } from "../factory/CjsCharacterFactory.js";
+import { CjsCharacterObjectBuilder } from "../formats/CjsCharacterObjectBuilder.js";
+import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
@@ -27,6 +29,7 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
+ * @typedef {import("../model/source/CjsCharacterRecipe.js").CjsCharacterRecipe} CjsCharacterRecipe
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesData} CjsAvatarRulesData
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesResult} CjsAvatarRulesResult
  * @typedef {import("./CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPartSettings
@@ -40,7 +43,7 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAreaValues} CjsAvatarAreaValues
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarEyeWetArea} CjsAvatarEyeWetArea
  * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarSourceData} CjsAvatarSourceData
- * @typedef {import("../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
+ * @typedef {import("./data/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
  * @typedef {import("../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea} Tr2MeshArea
  * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
@@ -565,7 +568,86 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The shipped recipes for a sex, by `res:` path, sorted (`CjsCharacterFactory.listRecipes`).
+     * The recipe format, as the catalogue's configuration declares the files it reads
+     * (`CjsCharacterLibraryConfiguration`): a recipe entry, with its colours and shape weights, is DNA, not part data
+     * (Ruru, 2026-11-09). `kinds`: the `.prs` record, an envelope whose list's leading string is its `sex` and whose
+     * mappings are its `modifiers`, `CjsCharacterRecipeModifier` records (`items`). `sourceLists`: the modifier's
+     * list forms (`normalizeCharacterYamlValues`). A modifier's `colors` (the file writes it as Python repr text, which the character format reads as its list) takes two shapes (every `.prs` under
+     * `res:/graphics/character/` and `res:/animation_gstate/`, build 3670638, 380 recipes): three RGBA tuples, one per
+     * colour area (3990 entries); or, for an entry that names a `pattern`, the pattern's items as a patterned palette
+     * writes them (20 entries, all garments and arms). `match`: the character recipes `listRecipes` lists.
+     * @type {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>>, match: string }}
+     */
+    static recipeConfiguration = {
+        kinds: { recipes: { className: "CjsCharacterRecipe", pdpType: CjsCharacterPdpType.RECIPE, envelope: true, items: "CjsCharacterRecipeModifier", leading: "sex", list: "modifiers" } },
+        sourceLists: {
+            CjsCharacterRecipeModifier: {
+                colorvariation: "colorVariation",
+                decaldata: "decalData",
+                decalweight: "decalWeight",
+                specularcolors: [ "specularColor1", "specularColor2", "specularColor3" ],
+                colors: { list: "colors", pattern: [ "patternColor1", "patternColor2", "patternColor3", "patternAreaColor2", "patternAreaColor3", "patternTransform", "patternRotation" ] }
+            }
+        },
+        tagNames: {},
+        match: "res:/graphics/character/**/*.prs"
+    };
+
+    /**
+     * Registers the recipe reader on a resMan: a `.prs` file (the extension of `recipeConfiguration.match`) builds
+     * through `CjsCharacterObjectBuilder`, which reads it with the character format, with `recipeConfiguration`.
+     * `CjsLibrary` calls it beside the parts library's `Initialize`.
+     *
+     * Ours (non-carbon-extensions.md § *The shared character library*): as the character formats register
+     * themselves (`CjsCharacterObjectBuilder.registerObjectBuilders`), after Carbon's modules
+     * (`BLUE_REGISTER_RESOURCE_EXTENSION`, `IBlueResMan.h:151`).
+     * @param {object} resMan The resource manager.
+     * @returns {void}
+     */
+    static registerObjectBuilders(resMan)
+    {
+        const extension = CjsCharacterObjectBuilder.getRouteExtension(CjsAvatarFactory.recipeConfiguration.match);
+        resMan.RegisterObjectBuilder(extension, (bytes, context) =>
+            new CjsCharacterObjectBuilder(bytes, "recipes", normalizeResourcePath(context.path), CjsAvatarFactory.recipeConfiguration));
+    }
+
+    /**
+     * A `.prs` recipe, as its typed record (`CjsCharacterRecipe`), read through Blue's resMan
+     * (`registerObjectBuilders`). Each call answers the caller's own record, as every library answer is: the object
+     * builder caches the file's parse, not its records. The record's `_pdpID` is its path, as the library gives one.
+     * @param {string} path The file's canonical `res:` path.
+     * @returns {Promise<CjsCharacterRecipe>} The record; a file that does not load rejects.
+     */
+    static async fetchRecipe(path)
+    {
+        const record = await blue.resMan.LoadObject(path);
+        if (!record) throw new Error("Character recipe did not load: " + path);
+        record._pdpID = path;
+        return record;
+    }
+
+    /**
+     * The shipped character recipes for a sex: the `.prs` files under the character root (`recipeConfiguration.match`;
+     * the scenes' recipes are not characters) that name that sex (`sex`; a recipe that names none is left out),
+     * sorted. Each recipe is read once (`fetchRecipe`); one that cannot be read is left out.
+     * @param {"female"|"male"} sex The sex.
+     * @returns {Promise<string[]>} The recipes' `res:` paths.
+     */
+    static async listRecipes(sex)
+    {
+        const found = [];
+        for (const path of Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).sort())
+        {
+            let recipe;
+            try { recipe = await CjsAvatarFactory.fetchRecipe(path); }
+            catch { continue; }
+            if (recipe.sex === sex) found.push(path);
+        }
+        return found;
+    }
+
+    /**
+     * The shipped recipes for a sex, by `res:` path, sorted (`listRecipes`).
      *
      * Ours: Graphene's `ListRecipes` (`TrinityCharacter.js:2734-2738`), asked of the avatar factory, which reads recipes.
      * @adapted the recipes are read through resMan, which answers a promise in the browser.
@@ -574,7 +656,7 @@ export class CjsAvatarFactory
      */
     async ListRecipeNames(sex)
     {
-        return CjsCharacterFactory.listRecipes(sex);
+        return CjsAvatarFactory.listRecipes(sex);
     }
 
     /**
@@ -640,14 +722,14 @@ export class CjsAvatarFactory
      * Modelled on: `EveSOF::CreateDna` (`EveSOF.cpp:576-589`), which reads a DNA against the data manager and logs what
      * it cannot find (`EveSOFDNA.cpp:235-302`).
      * @adapted the recipe and the records its entries name load through resMan, which answers a promise in the browser.
-     * @param {string} path The recipe's `res:` path, read through resMan (`CjsCharacterFactory.fetchRecipe`).
+     * @param {string} path The recipe's `res:` path, read through resMan (`fetchRecipe`).
      * @param {string} [sex=""] The sex, for a recipe that names none.
      * @returns {Promise<CjsAvatarDefinition>}
      * @throws {Error} For a recipe and a call that name no sex the catalogue knows.
      */
     async ReadRecipe(path, sex = "")
     {
-        const recipe = await CjsCharacterFactory.fetchRecipe(path);
+        const recipe = await CjsAvatarFactory.fetchRecipe(path);
         const generic = this._dataMgr.GetGenericData();
         const recipeSex = recipe.sex || sex;
         if (!Object.hasOwn(generic.defaults, recipeSex)) throw new Error("The recipe " + path + " names no sex the catalogue knows, and none was given");

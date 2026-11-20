@@ -8,7 +8,7 @@
 // Needs tools-core (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 // Run from the runtime folder: node test/character/avatar/fixtures/capture/rules.mjs
 import {
-    CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFactory, CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance
+    CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance
 } from "../../../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../../../npm/dist/blue/blue.js";
@@ -37,7 +37,7 @@ const resMan = new BlueResMan({ source: { Read: path => Bytes(path.replace(/\.bl
 const library = new CjsCharacterLibraryManager();
 installBlueServices({ paths, resMan, characterLibrary: library }, false);
 library.Initialize({ resMan });
-CjsCharacterFactory.registerObjectBuilders(resMan);
+CjsAvatarFactory.registerObjectBuilders(resMan);
 const mgr = new CjsAvatarDataMgr();
 mgr.SetData(CjsAvatarDataMgr.shippedData());
 const factory = new CjsAvatarFactory();
@@ -136,9 +136,9 @@ async function Resolve(sex, root, category, component, options, id)
 
 // Every recipe run, as the test lists them.
 const runs = [];
-for (const sex of Object.keys(generic.defaults)) for (const path of await CjsCharacterFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
+for (const sex of Object.keys(generic.defaults)) for (const path of await CjsAvatarFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
 const listed = new Set(runs.map(run => run.path));
-for (const path of Array.from(blue.paths.Filter(CjsCharacterFactory.recipeConfiguration.match)).filter(path => !listed.has(path)).sort())
+for (const path of Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).filter(path => !listed.has(path)).sort())
     for (const sex of Object.keys(generic.defaults)) runs.push({ path, sex, given: sex });
 
 const answers = [];
