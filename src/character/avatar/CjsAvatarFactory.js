@@ -13,6 +13,7 @@ import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
 import { CjsAvatarSculptOverlay } from "./CjsAvatarSculptOverlay.js";
 import { CjsAvatarSculptPick } from "./CjsAvatarSculptPick.js";
+import { CjsAvatarPoseModifier } from "./animation/CjsAvatarPoseModifier.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 import { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";
 import { CjsAvatarSources } from "./compose/CjsAvatarSources.js";
@@ -1133,13 +1134,15 @@ export class CjsAvatarFactory
      * takes the updater as `animationUpdater`, the graph instances as `gStateAnimations`, and the layer rows
      * (`CjsAvatar.SetAnimationLayers`), which pair each row that names a parameter with its object, add the named layers
      * and their masks, play each clip and set each control parameter and base (`SetLayerBaseAnimation`), now and after
-     * every rebuild of the updater's rig.
+     * every rebuild of the updater's rig. It also gives the avatar a `CjsAvatarPoseModifier` as `poseModifier`, with no
+     * producers and not hooked: the avatar hooks it into the updater while it has producers (`AddPoseModifier`).
      *
      * Ours: what Graphene's `createAuthoredAnimation` sets up (`authoredAnimation.js:117-232`), on one updater with
      * Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`) in place of a sampler per clip and a blending pose modifier.
      * Carbon's own factory creates an updater for an animated hull the same way, with no clips
      * (`EveSOF.cpp:403-405`). The graph instances beside the updater, handed their parameters nodes by the catalogue,
-     * are ours too (extensions register: graph parameters give layer weights).
+     * are ours too (extensions register: graph parameters give layer weights), as is the pose modifier the avatar
+     * holds (extensions register: pose-modifier chaining; the avatar's plugin doors).
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatar} avatar The avatar, before it shows a doll (`SetFrontDoll`), so the doll is posed by it.
      * @returns {void}
@@ -1169,6 +1172,7 @@ export class CjsAvatarFactory
 
         avatar.animationUpdater = updater;
         avatar.gStateAnimations = animations;
+        avatar.poseModifier = new CjsAvatarPoseModifier();
         avatar.SetAnimationLayers(data.layers);
     }
 

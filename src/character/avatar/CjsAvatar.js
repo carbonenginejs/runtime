@@ -1,7 +1,9 @@
 import { meta, type } from "#schema";
+import { blue } from "#blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 import "./CjsAvatarSculptOverlay.js";
+import "./animation/CjsAvatarPoseModifier.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -10,6 +12,9 @@ import "./CjsAvatarSculptOverlay.js";
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  * @typedef {import("../trinity/trinityCore/Tr2GStateAnimation.js").Tr2GStateAnimation} Tr2GStateAnimation
  * @typedef {import("../trinity/trinityCore/Tr2GStateParameter.js").Tr2GStateParameter} Tr2GStateParameter
+ * @typedef {import("./animation/CjsAvatarPoseModifier.js").CjsAvatarPoseModifier} CjsAvatarPoseModifier
+ * @typedef {import("../../trinity/core/animation/ITr2PoseModifier.js").ITr2PoseModifier} ITr2PoseModifier
+ * @typedef {import("../../trinity/core/ITr2Updateable.js").ITr2Updateable} ITr2Updateable
  */
 
 /**
@@ -41,6 +46,11 @@ import "./CjsAvatarSculptOverlay.js";
  * give the paired layers their weights each frame (`PrePhysicsUpdate`), and the sculpt zone highlight the controller
  * hands it (`SetSculptOverlay`), which it shows on the front doll and hides before the front doll changes (`SwapDolls`).
  * Holding the graph instances and applying a parameter to a layer weight are ours (extensions register).
+ *
+ * A host's plugins reach the avatar through two lists it does not own: the pose producers its pose modifier runs
+ * (`poseModifier`, filled by `AddPoseModifier`), and the updateables it steps each frame (`RegisterUpdateable`). A
+ * plugin implements Carbon's `ITr2PoseModifier`, `ITr2Updateable` or both, adds itself and removes itself; the avatar
+ * empties both lists when it ends. Holding the pose modifier and stepping updateables are ours (extensions register).
  */
 @meta.define({
     name: "CjsAvatar",
@@ -87,6 +97,23 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {CjsAvatarLayerParameter[]}
      */
     _layerParameters = [];
+
+    /**
+     * The pose modifier that runs the host's pose producers on the updater's sampled pose, which the avatar factory
+     * makes (`CjsAvatarFactory.SetupAnimation`) and the avatar ends; null before. It is the updater's modifier only
+     * while it has producers (`AddPoseModifier`, `RemovePoseModifier`), so an avatar with none samples as an updater
+     * with no modifier does. A described member, so a walk over the avatar reaches it.
+     * @type {CjsAvatarPoseModifier|null}
+     */
+    @type.object.ref("CjsAvatarPoseModifier")
+    poseModifier = null;
+
+    /**
+     * The updateables the avatar steps each frame, in the order they were registered (`RegisterUpdateable`); the
+     * avatar does not own them. Carbon's `Tr2TimelineController::m_updateables` (`Tr2TimelineController.h:104`).
+     * @type {ITr2Updateable[]}
+     */
+    _updateables = [];
 
     /**
      * The sculpt zone highlight, shown on the front doll (`ShowSculptZone`), which the controller hands the avatar
@@ -336,13 +363,85 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
+     * Adds a pose producer to the end of the pose modifier's list, once, and hooks the pose modifier into the
+     * avatar's updater (`CjsAvatarPoseModifier.InitializeAnimation`, nothing when it is hooked already). The producer
+     * runs on the sampled pose each update, after the producers added before it. The avatar does not own it: the
+     * producer removes itself (`RemovePoseModifier`) before it ends.
+     *
+     * Ours (extensions register, the avatar's plugin doors): Carbon's updater holds one modifier
+     * (`Tr2GrannyAnimation.h:99-102`) and Carbon has no door that adds to a list of them; the add-once check is
+     * `Tr2TimelineController::RegisterUpdateable`'s (`Tr2TimelineController.cpp:288-294`).
+     * @param {ITr2PoseModifier} modifier The producer.
+     * @returns {void}
+     */
+    AddPoseModifier(modifier)
+    {
+        const producers = this.poseModifier.producers;
+        if (producers.includes(modifier)) return;
+
+        producers.push(modifier);
+        this.poseModifier.InitializeAnimation(this.animationUpdater);
+    }
+
+    /**
+     * Removes a pose producer from the pose modifier's list, and unhooks the pose modifier from the avatar's updater
+     * once the list is empty (`CjsAvatarPoseModifier.InitializeAnimation(null)`), so the updater samples as with no
+     * modifier. A producer the list does not hold changes nothing.
+     *
+     * Ours (extensions register, the avatar's plugin doors); the removal is
+     * `Tr2TimelineController::UnRegisterUpdateable`'s (`Tr2TimelineController.cpp:297-303`).
+     * @param {ITr2PoseModifier} modifier The producer.
+     * @returns {void}
+     */
+    RemovePoseModifier(modifier)
+    {
+        const producers = this.poseModifier.producers, index = producers.indexOf(modifier);
+        if (index < 0) return;
+
+        producers.splice(index, 1);
+        if (producers.length === 0) this.poseModifier.InitializeAnimation(null);
+    }
+
+    /**
+     * Adds an updateable to the end of the list the avatar steps each frame (`PrePhysicsUpdate`), once. The avatar does
+     * not own it: the updateable unregisters itself before it ends.
+     *
+     * Carbon's `Tr2TimelineController::RegisterUpdateable` (`Tr2TimelineController.cpp:288-294`), whose list keeps
+     * the registration order; the door is `ITr2Controller`'s (`ITr2Controller.h:67`). On the avatar it is ours
+     * (extensions register, the avatar's plugin doors).
+     * @param {ITr2Updateable} updateable The updateable.
+     * @returns {void}
+     */
+    RegisterUpdateable(updateable)
+    {
+        if (!this._updateables.includes(updateable)) this._updateables.push(updateable);
+    }
+
+    /**
+     * Removes an updateable from the list the avatar steps; one the list does not hold changes nothing.
+     *
+     * Carbon's `Tr2TimelineController::UnRegisterUpdateable` (`Tr2TimelineController.cpp:297-303`; `ITr2Controller.h:69`).
+     * @param {ITr2Updateable} updateable The updateable.
+     * @returns {void}
+     */
+    UnRegisterUpdateable(updateable)
+    {
+        const index = this._updateables.indexOf(updateable);
+        if (index >= 0) this._updateables.splice(index, 1);
+    }
+
+    /**
      * Keeps the back doll and the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw them), hands the
-     * frame to each doll, runs each graph instance's `PrePhysicsAnimation` with the avatar's transform, gives each
+     * frame to each doll, steps each registered updateable (`Update(realTime, simTime)`: the wall clock, as
+     * `Tr2Controller.cpp:244` reads it, and the scene's time), so a parameter value one writes is a layer
+     * weight this update, runs each graph instance's `PrePhysicsAnimation` with the avatar's transform, gives each
      * paired layer its parameter's value as its weight (`SetLayerWeight`, unclamped) while that parameter's graph
-     * instance has `animationEnabled`, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples the layers.
-     * A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
+     * instance has `animationEnabled`, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples the layers
+     * and runs the pose modifier. A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
      *
      * @adapted the dolls' work runs first: a building doll has no skeleton, where Carbon returns early (cpp:70-73)
+     * @adapted the registered updateables are stepped here, after the dolls and before the graph instances, as the avatar's (extensions register: the avatar's plugin doors); Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
+     * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
      * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's (extensions register: graph parameters give layer weights); Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
      * @param {number} time Blue time in ticks.
      * @returns {void}
@@ -354,6 +453,13 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
         if (this._front) this._front.Update(time);
         if (this._back) this._back.Update(time);
+
+        const updateables = this._updateables;
+        if (updateables.length > 0)
+        {
+            const realTime = blue.os.GetActualTime();
+            for (let i = 0; i < updateables.length; i++) updateables[i].Update(realTime, time);
+        }
 
         for (let i = 0; i < this.gStateAnimations.length; i++) this.gStateAnimations[i].PrePhysicsAnimation(time, this.transform);
 
@@ -368,7 +474,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the front
-     * doll first, then the dolls it holds, which drops their notify links, and its animation updater, once the avatar is
+     * doll first, then the dolls it holds, which drops their notify links; empties its updateables and its pose
+     * modifier's producers, which are the plugins' and are not ended, and ends the pose modifier, which unhooks it
+     * from the updater (`CjsAvatarPoseModifier.OnDestruct`); then its animation updater, once the avatar is
      * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
      * instances. The avatar holds the only reference to the updater and the graph instances the factory hands it, and Carbon's
      * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar is ours, so its teardown is `OnDestruct`, not a ported
@@ -385,6 +493,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (this._front) this._front.Destruct();
         this._back = null;
         this._front = null;
+
+        // The plugins are not the avatar's: both lists are emptied, and the pose modifier ends, unhooked.
+        this._updateables = [];
+        if (this.poseModifier)
+        {
+            this.poseModifier.producers = [];
+            this.poseModifier.Destruct();
+        }
+        this.poseModifier = null;
 
         if (this.animationUpdater)
         {

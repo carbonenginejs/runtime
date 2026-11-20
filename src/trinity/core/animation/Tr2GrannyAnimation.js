@@ -1303,6 +1303,15 @@ export class Tr2GrannyAnimation extends IRoot
    * runtime bone arrays, so in-place modification lands in the composed
    * pose exactly as Carbon's cmf::SkeletonPose& does. Rebuilt only when the
    * runtime model changes.
+   *
+   * The skeleton holds `cmf::Skeleton`'s `bones`, `parents` and
+   * `restTransforms` (`mesh/include/cmf/v1.h:329-336`): each rest transform is
+   * a `cmf::Transform` (`v1.h:285-290`), `position`, `rotation` and `scale`,
+   * copied from the bone's rest once per rig, so writing one leaves the rig's
+   * rest alone, as Carbon's `const cmf::Skeleton&` does. A gr2 bone's rest
+   * holds a scale/shear matrix where `cmf::Transform` holds a scale: `scale`
+   * is that matrix's diagonal, and a CMF bone's matrix is built from its
+   * scale (`_RebuildFromCMF`), so its diagonal is that scale.
    */
   _GetPoseModifierView()
   {
@@ -1314,7 +1323,12 @@ export class Tr2GrannyAnimation extends IRoot
         model,
         skeleton: {
           bones: bones.map(bone => bone.name),
-          parents: bones.map(bone => bone.parentIndex)
+          parents: bones.map(bone => bone.parentIndex),
+          restTransforms: bones.map(bone => ({
+            position: vec3.clone(bone.restPosition),
+            rotation: quat.clone(bone.restOrientation),
+            scale: vec3.fromValues(bone.restScaleShear[0], bone.restScaleShear[4], bone.restScaleShear[8])
+          }))
         },
         pose: {
           boneTransforms: bones.map(bone => ({

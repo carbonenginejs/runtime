@@ -16,8 +16,9 @@ import { ITr2PoseModifier } from "../../../trinity/core/animation/ITr2PoseModifi
  * several producers (face, leg IK, breast motion, face tracking), so this class takes the slot and runs them. A
  * producer implements `ITr2PoseModifier`: its `ModifyPose(skeleton, pose)` takes the arguments the updater passes.
  *
- * The chain holds no order of its own: `producers` is the caller's list, run first to last. It hooks into an updater
- * and unhooks as the turret does, and unhooks when it is destructed.
+ * The chain holds no order of its own: `producers` is its owner's list, run first to last. It hooks into an updater
+ * and unhooks as the turret does, and unhooks when it is destructed. An avatar holds one and hooks it only while it
+ * has producers (`CjsAvatar.AddPoseModifier`, `RemovePoseModifier`).
  *
  * Modelled on: EveChildTurret (trinity/trinity/Eve/SpaceObject/Children/EveChildTurret.cpp:714-730)
  * The turret is Carbon's one pose modifier: it hooks itself into its updater, and its destructor unhooks it if it is
@@ -33,8 +34,8 @@ export class CjsAvatarPoseModifier
 {
 
     /**
-     * @type {ITr2PoseModifier[]} The producers, in the order they run. The caller hands the list; the chain never
-     *   reorders it and does not own the producers.
+     * @type {ITr2PoseModifier[]} The producers, in the order they run. Its owner fills the list
+     *   (`CjsAvatar.AddPoseModifier`); the chain never reorders it and does not own the producers.
      */
     producers = [];
 
@@ -45,12 +46,13 @@ export class CjsAvatarPoseModifier
     _hookedUpdater = null;
 
     /**
-     * Hooks this modifier into an updater: unhooks it from the updater it hooked before, if it is still that
-     * updater's modifier, then sets it on the new one. Nothing happens when the updater is the one already hooked.
+     * Hooks this modifier into an updater, or into none: unhooks it from the updater it hooked before, if it is still
+     * that updater's modifier, then sets it on the new one, if one is given. Nothing happens when the updater is the
+     * one already hooked.
      *
      * The turret's lines (`EveChildTurret.cpp:722-729`). The turret hooks its own `m_animationUpdater`; the chain has
-     * none, so the updater's owner hands it.
-     * @param {Tr2GrannyAnimation} animationUpdater The updater to run in.
+     * none, so the updater's owner hands it, and hands null to unhook it while it has no producers.
+     * @param {Tr2GrannyAnimation|null} animationUpdater The updater to run in, or null for none.
      * @returns {void}
      */
     InitializeAnimation(animationUpdater)
@@ -61,7 +63,7 @@ export class CjsAvatarPoseModifier
         {
             this._hookedUpdater.SetPoseModifier(null);
         }
-        animationUpdater.SetPoseModifier(this);
+        if (animationUpdater) animationUpdater.SetPoseModifier(this);
         this._hookedUpdater = animationUpdater;
     }
 
