@@ -8,8 +8,8 @@
 // Today's side is computed from today's library's answers (`CjsCharacterLibraryManager`: the option's maps, its area
 // records, its palette, the mesh dependants and the target sizes; and `CjsPaperDollCompositor.clear`), recorded in
 // `fixtures/hair-drape-lens/old-library.json` at runtime cbde4be24 by `fixtures/capture/hair-drape-lens.mjs`, and today's
-// binding rules, restated below from today's code, not from the new data. Today's library stays installed as Blue's
-// character library service until that service goes (cutover step 2); nothing here asks it. The rules:
+// binding rules, restated below from today's code, not from the new data. No character library service is installed.
+// The rules:
 // - hair (`CjsPaperDollHairSource.GetAreaBindings`, `:261-281`; `_PrepareRegion`, `:382-420`; `DrawMaps`, `:319-332`):
 //   an area of the hair, body or acc region takes the three hair maps, each drawing the hair region's map of its channel
 //   (the diffuse the colourise detail, else the baked one, colourised through the zone map where the style has a
@@ -42,7 +42,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -92,8 +92,8 @@ const TODAY = ReadFixture("hair-drape-lens", "old-library");
 let index = null;
 
 /**
- * Installs Blue's services reading the character content from tools-core, with today's library as the service (not
- * asked), for one test; they are put back after it. Today's library's answers for the gate.
+ * Installs Blue's services reading the character content from tools-core, for one test; they are put back after it.
+ * Today's library's answers for the gate.
  * @param {import("node:test").TestContext} t The test.
  * @returns {Promise<object>} Today's answers.
  */
@@ -106,14 +106,12 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const library = new CjsCharacterLibraryManager();
-    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    library.Initialize({ resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
     if (TODAY.clientBuild !== resources.build) t.diagnostic("today's answers are build " + TODAY.clientBuild + "'s; the content is build " + resources.build + "'s");
     return TODAY.answer;

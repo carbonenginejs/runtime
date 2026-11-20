@@ -10,8 +10,7 @@
 // menus and palette colours from `CjsCharacterLibraryManager` (`FetchOptions`, `FetchPalettes`, `FetchPalette`), the
 // menus made by Graphene's rules over today's part classes (`CjsPaperDollDefinition`, `PaperDollPalettes`,
 // `PaperDollBlend`, `PaperDollPaletteKind`), captured at runtime cbde4be24 by `fixtures/capture/panel-doors.mjs`, where
-// those rules now live. Today's library stays installed as Blue's character library service until that service goes
-// (cutover step 2); nothing here asks it.
+// those rules now live. No character library service is installed.
 //
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Graphene's literals are read from its source beside
@@ -20,7 +19,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -61,8 +60,7 @@ function Controller()
 }
 
 /**
- * Blue's services reading the character content from tools-core, with today's library as the service (not asked), for
- * one test; they are put back after it.
+ * Blue's services reading the character content from tools-core, for one test; they are put back after it.
  */
 async function Content(t)
 {
@@ -73,14 +71,12 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const library = new CjsCharacterLibraryManager();
-    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    library.Initialize({ resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
     if (PANEL.clientBuild !== resources.build) t.diagnostic("today's answers are build " + PANEL.clientBuild + "'s; the content is build " + resources.build + "'s");
     return { resMan };

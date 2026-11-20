@@ -2,15 +2,17 @@
 // and the character creator's backdrops (`ListBackdropNames`, `GetBackdropData`) move from today's library and
 // `CjsCharacterBackdrops.list` into `CjsAvatarDataMgr`. While both exist, every rig and backdrop the old side lists is
 // compared with the new door's answer on real content. Neither depends on the sex, so there is one comparison. Each
-// answer is the caller's own: a write to it does not reach the next answer. The comparison goes at the cutover.
+// answer is the caller's own: a write to it does not reach the next answer. Today's answers are a fixture,
+// `fixtures/catalogue-stage/old-stage.json.gz` (`CjsCharacterBackdrops.directory` and `list`,
+// `CjsCharacterLibraryManager.ListLightNames` and `GetLight`), captured by `fixtures/capture/catalogue-stage.mjs`. No
+// character library service is installed.
 //
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarDataMgr, CjsCharacterBackdrops, CjsAvatarFactory, CjsCharacterLibraryConfiguration, CjsCharacterLibraryManager,
-    CjsCharacterLightRig
+    CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryConfiguration, CjsCharacterLightRig
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -19,9 +21,13 @@ import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
+
+/** Today's answers (`fixtures/capture/catalogue-stage.mjs`). */
+const TODAY = ReadFixture("catalogue-stage", "old-stage");
 
 /** A catalogue with the shipped data. */
 function Catalogue()
@@ -50,9 +56,9 @@ function Float32Values(value)
 }
 
 /**
- * Today's library and the catalogue over the build's index below the character source roots, on one resMan.
+ * The catalogue over the build's index below the character source roots, and today's answers.
  * @param {import("node:test").TestContext} t The test.
- * @returns {Promise<{ library: CjsCharacterLibraryManager, mgr: CjsAvatarDataMgr }>}
+ * @returns {Promise<{ today: object, mgr: CjsAvatarDataMgr }>}
  */
 async function Content(t)
 {
@@ -64,37 +70,36 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const library = new CjsCharacterLibraryManager();
-    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    library.Initialize({ resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
-    return { library, mgr: Catalogue() };
+    if (TODAY.clientBuild !== resources.build) t.diagnostic("today's answers are build " + TODAY.clientBuild + "'s; the content is build " + resources.build + "'s");
+    return { today: TODAY.answer, mgr: Catalogue() };
 }
 
 test("the stage literals moved into data equal their old sources", () =>
 {
     const generic = Catalogue().GetGenericData();
-    assert.equal(generic.backdropFolder, CjsCharacterBackdrops.directory);
+    assert.equal(generic.backdropFolder, TODAY.answer.backdropDirectory);
     assert.deepEqual(generic.lightSets.map(Values), CjsCharacterLibraryConfiguration.shippedGeneric().lightSets.map(Values));
 });
 
 test("every light rig and backdrop answers as today's, and each answer is the caller's own, on real content", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
-    const { library, mgr } = await Content(t);
+    const { today: answers, mgr } = await Content(t);
 
     // Every rig, then each light set's rigs.
     const all = mgr.ListLightNames();
-    assert.deepEqual(all, await library.ListLightNames());
+    assert.deepEqual(all, answers.lightNames);
     assert.ok(all.length > 0, "the index lists light rigs");
     for (const set of mgr.GetGenericData().lightSets)
     {
         const names = mgr.ListLightNames(set.name);
-        assert.deepEqual(names, await library.ListLightNames(set.name), set.name);
+        assert.deepEqual(names, answers.lightSetNames[set.name], set.name);
         assert.ok(names.length > 0, set.name + " lists rigs");
     }
     assert.throws(() => mgr.ListLightNames("no such set"), /no light set/);
@@ -103,14 +108,14 @@ test("every light rig and backdrop answers as today's, and each answer is the ca
     assert.equal(await mgr.LoadLightData(all), true);
     for (const name of all)
     {
-        const rig = mgr.GetLightData(name), today = await library.GetLight(name);
+        const rig = mgr.GetLightData(name), today = answers.rigs[name];
         assert.ok(CjsGraph.cast(rig, CjsCharacterLightRig), name);
         assert.equal(rig._pdpID, name);
-        assert.deepEqual(Float32Values(Values(rig)), Float32Values(Values(today)), name);
+        assert.deepEqual(Float32Values(Values(rig)), Float32Values(today), name);
     }
 
     // Every backdrop.
-    const backdrops = CjsCharacterBackdrops.list();
+    const backdrops = answers.backdrops;
     assert.ok(backdrops.length > 0, "the index lists backdrops");
     assert.deepEqual(mgr.ListBackdropNames().map(name => mgr.GetBackdropData(name)), backdrops);
     assert.equal(mgr.GetBackdropData("no such backdrop"), null);

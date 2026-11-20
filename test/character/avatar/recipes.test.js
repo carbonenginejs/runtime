@@ -5,16 +5,14 @@
 // record the definition names. Today's answers are a fixture, `fixtures/recipes/old-reader.json`
 // (`CjsCharacterLibraryManager.ResolveRecipeEntry` per recipe entry, and what `CjsCharacterFactory.readRecipe`, today's
 // paper doll reader, refuses, with its `notAppliedYet`), captured at runtime cbde4be24 by
-// `fixtures/capture/recipes.mjs`. Today's library stays installed as Blue's character library service until that
-// service goes (cutover step 2); nothing here asks it.
+// `fixtures/capture/recipes.mjs`. No character library service is installed.
 //
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory,
-    CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -68,8 +66,7 @@ test("every shipped recipe reads into a definition, and Load resolves with every
     const paths = new BluePaths();
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ source: { Read: path => Bytes(path.replace(/\.black$/u, ".red")) } });
-    const library = new CjsCharacterLibraryManager();
-    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     const logs = [];
     const echo = (channel, type, data, message) => logs.push(message);
     RegisterLogEcho(echo, LogType.LOGTYPE_WARN);
@@ -79,7 +76,6 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    library.Initialize({ resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
 
     const mgr = new CjsAvatarDataMgr();

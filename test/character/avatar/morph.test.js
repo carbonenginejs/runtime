@@ -5,8 +5,8 @@
 // correction switch is the doll's, and the shared source keeps no correction; and the new bake writes the same vertices
 // as today's `CjsPaperDollMorphController` on the same inputs, corrections on and off (B-01: off is the authored bytes).
 // Today's bake is a fixture, `fixtures/morph/old-bake.json` (each baked mesh's upload length and SHA-256, and the inputs
-// it was baked on), captured at runtime cbde4be24 by `fixtures/capture/morph.mjs`. Today's library stays installed as
-// Blue's character library service until that service goes (cutover step 2).
+// it was baked on), captured at runtime cbde4be24 by `fixtures/capture/morph.mjs`. No character library service is
+// installed.
 //
 // Headless on Carbon's stub AL; the vertices compared are the bytes each bake uploads into its geometry's LOD 0
 // allocation. Game files are never committed (org rule): the test reads through tools-core's service and skips when it
@@ -15,7 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, MotherLode, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -38,7 +38,7 @@ let index = null;
 
 /**
  * Installs Blue's services reading the character content from tools-core for one test (build.test's), with a manager
- * on a clock the test moves and today's character library as the service (not asked).
+ * on a clock the test moves.
  * @param {import("node:test").TestContext} t The test.
  * @returns {Promise<{ resMan: BlueResMan, Expire: () => void }>}
  */
@@ -53,7 +53,7 @@ async function Content(t)
     const resMan = new BlueResMan({ motherLode: new MotherLode({ now: () => time }), autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
     resMan.linkExpirySeconds = EXPIRY;
-    const previous = installBlueServices({ paths, resMan, characterLibrary: new CjsCharacterLibraryManager() }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
         installBlueServices(previous, previous.running);

@@ -8,14 +8,13 @@
 //
 // Today's side is a fixture: `fixtures/catalogue-doors/old-literals.json` (the old source literals) and
 // `old-doors.json.gz` (each door of `CjsCharacterLibraryManager`, with `CjsPaperDollArchetype.resolve`, on the same content, both sexes),
-// captured at runtime cbde4be24 by `fixtures/capture/catalogue-doors.mjs`. Today's library stays installed as Blue's
-// character library service until that service goes (cutover step 2); nothing here asks it.
+// captured at runtime cbde4be24 by `fixtures/capture/catalogue-doors.mjs`. No character library service is installed.
 //
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
+import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
@@ -128,8 +127,8 @@ test("the literals moved into data equal their old sources", () =>
 });
 
 /**
- * Installs Blue's services reading the character content from tools-core, today's library (the service, still) and the
- * catalogue, for one test; they are put back after it.
+ * Installs Blue's services reading the character content from tools-core, and the catalogue, for one test; they are
+ * put back after it.
  */
 async function Content(t)
 {
@@ -140,14 +139,12 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const library = new CjsCharacterLibraryManager();
-    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    library.Initialize({ resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
     const mgr = Catalogue();
     return { mgr, generic: mgr.GetGenericData() };

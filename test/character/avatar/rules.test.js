@@ -10,16 +10,14 @@
 // proved the new reader selects what today's library resolves per entry. The comparison goes at the cutover.
 // Today's statics' answers are a fixture, `fixtures/rules/old-statics.json`, one per recipe run, captured at runtime
 // cbde4be24 by `fixtures/capture/rules.mjs`, which holds the old `Today` and `Resolve` over `CjsPaperDollDefinition`,
-// `CjsPaperDollInstance` and `CjsCharacterLibraryManager`. Today's library stays installed as Blue's character library
-// service until that service goes (cutover step 2); nothing here asks it.
+// `CjsPaperDollInstance` and `CjsCharacterLibraryManager`. No character library service is installed.
 //
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules,
-    CjsCharacterLibraryManager
+    CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -147,8 +145,8 @@ test("weighted utility occlusions set their weight; unweighted ones remove; diff
 });
 
 /**
- * Installs Blue's services reading the character content from tools-core, today's library and the catalogue, for one
- * test; they are put back after it.
+ * Installs Blue's services reading the character content from tools-core, and the catalogue, for one test; they are
+ * put back after it.
  */
 async function Content(t)
 {
@@ -158,14 +156,12 @@ async function Content(t)
     const paths = new BluePaths();
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ source: { Read: path => Bytes(path.replace(/\.black$/u, ".red")) } });
-    const library = new CjsCharacterLibraryManager();
-    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    library.Initialize({ resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
 
     const mgr = new CjsAvatarDataMgr();

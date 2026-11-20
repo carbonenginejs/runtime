@@ -10,13 +10,12 @@
 // are a fixture, `fixtures/edit-doors/old-library.json.gz` (`CjsCharacterLibraryManager.FetchSculptingLimits`,
 // `FetchOptions`, `FetchPalettes`, `FetchColorAreas`, and the tuck states Graphene's rule makes over
 // `FetchMeshDependants` and `FetchOptionPart`), captured at runtime cbde4be24 by `fixtures/capture/edit-doors.mjs`.
-// Today's library stays installed as Blue's character library service until that service goes (cutover step 2); nothing
-// here asks it.
+// No character library service is installed.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarFactory, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -42,8 +41,8 @@ function Catalogue()
 }
 
 /**
- * Installs Blue's services reading the character content from tools-core, today's library and the catalogue, for one
- * test; they are put back after it.
+ * Installs Blue's services reading the character content from tools-core, and the catalogue, for one test; they are
+ * put back after it.
  */
 async function Content(t)
 {
@@ -54,14 +53,12 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const library = new CjsCharacterLibraryManager();
-    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    library.Initialize({ resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
     const mgr = Catalogue();
     const indexed = new Set(lines.map(line => line.slice(0, line.indexOf(","))));
