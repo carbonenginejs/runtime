@@ -11,9 +11,10 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
-import { BlueResMan, GetResources, MotherLode, blue } from "../../npm/dist/blue/index.js";
+import { AllReferences, BlueResMan, GetResources, MotherLode, blue } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot } from "../../npm/dist/character/index.js";
 import "../support/frameLoop.js";
@@ -183,4 +184,28 @@ test("effect and curve selections equal the full traversal's matches", { skip },
     assert.ok(total > 0, `the roots hold ${name}`);
     t.diagnostic(`${name}: ${total} over all roots`);
   }
+});
+
+test("AllReferences indexes every resource GetResources reaches through Carbon's exposed members", { skip }, t =>
+{
+  const root = roots.get("a01_cube with the six ships");
+  const index = new AllReferences();
+  index.SetRoot(root);
+  let calls = 1;
+  while (!index.Update(0.005)) calls++;
+
+  // AllReferences walks Carbon's member tables (Find.h:70-91), as CjsGraph.enumerateChildren does by default; a
+  // resource held only through a member Carbon does not expose is not Carbon's to index.
+  const exposed = new Set();
+  CjsGraph.traverse(root, object => { exposed.add(object); }, { edges: EDGES, acceptMember: member => acceptMember(member) && member.origin === ClassInfo.Origin.BLUE });
+
+  const resources = GetResources(root, []);
+  assert.ok(resources.length > 0, "the scene holds resources");
+  const indexed = resource => resource === root || index.GetReferences(resource).length > 0;
+  const wrong = resources.filter(resource => indexed(resource) !== exposed.has(resource));
+  assert.equal(wrong.length, 0, "a resource is indexed exactly when Carbon's members reach it");
+  const hidden = resources.filter(resource => !exposed.has(resource)).length;
+  assert.ok(resources.length - hidden > 0, "the index holds resources");
+  t.diagnostic(`${index._references.size} objects indexed in ${calls} calls; ${resources.length} resources, ${hidden} reached only through members Carbon does not expose`);
+  index.SetRoot(null);
 });

@@ -13,7 +13,8 @@
 //     CjsBlueResFileSystemCallback,
 //     BlueFileUtil, RemoteFileCache), object metadata, placement
 //     observers, the lazy object holder (BlueObjectProxy, IBlueObjectProxy,
-//     IBlueObjectBuilder, IUnloadable), the ITri* curve/function interfaces,
+//     IBlueObjectBuilder, IUnloadable), the time-sliced reference index
+//     (AllReferences), the ITri* curve/function interfaces,
 //     ICurveSetDriver, and the
 //     red/black readers and writers (IRootReader*, IRootWriter, DictReader,
 //     YamlWriter).
@@ -66,6 +67,7 @@ export * from "./interfaces/IUnloadable.js";
 export * from "./interfaces/IBlueObjectBuilder.js";
 export * from "./interfaces/IBlueObjectProxy.js";
 export * from "./services/BlueObjectProxy.js";
+export { AllReferences } from "./services/AllReferences.js";
 export * from "./interfaces/ICurveSetDriver.js";
 export * from "./interfaces/ITriFunction.js";
 export * from "./interfaces/ITriScalarFunction.js";
