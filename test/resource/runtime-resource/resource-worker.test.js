@@ -1,5 +1,5 @@
 import { blue } from "../../../npm/dist/blue/index.js";
-import { getRegisteredClassName } from "../../../npm/dist/blue/compose/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 import { pathToFileURL } from "node:url";

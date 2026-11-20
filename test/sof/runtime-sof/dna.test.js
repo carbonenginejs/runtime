@@ -1,4 +1,4 @@
-import { getRegisteredClassName } from "../../../npm/dist/blue/compose/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { composeStubResMan } from "../../support/stubResMan.js";

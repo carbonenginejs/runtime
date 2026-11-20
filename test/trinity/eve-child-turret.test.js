@@ -1,4 +1,4 @@
-import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import test from "node:test";
 import { ITr2AudEmitter } from "../../npm/dist/audio/trinity/trinityAudioApi/ITr2AudEmitter.js";
 import assert from "node:assert/strict";
