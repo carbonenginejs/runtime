@@ -20,8 +20,8 @@ export class ITr2Updateable extends IRoot
    * THE ONLY METHOD, AND CARBON MAKES IT PURE VIRTUAL: an updateable exists
    * precisely to be updated, so there is no sensible default.
    *
-   * @param {number} _realTime Wall-clock seconds.
-   * @param {number} _simTime Sim-clock seconds.
+   * @param {number} _realTime Wall-clock Blue time in ticks (`Be::Time`, `BlueTypes.h:29`).
+   * @param {number} _simTime Sim-clock Blue time in ticks.
    * @carbon
    */
   Update(_realTime, _simTime)
