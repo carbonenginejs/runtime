@@ -85,7 +85,7 @@ export class CjsAvatarBuildGarment
 
     /**
      * Builds one part into its slot: its meshes shown and joined to the doll's model, each area drawing the generic's
-     * `bodyEffects` replacement of the effect file it authors, where it has one (`CjsAvatarBuildLayer.swapEffects`; a
+     * `garmentEffects` replacement of the effect file it authors, where it has one (`CjsAvatarBuildLayer.swapEffects`; a
      * garment's own skin piece, as the client's baked characters build it), and taking the support maps
      * a fitted part takes (`supportMaps`) and joining its part type's consumer group (`consumer`, where it names one) or,
      * where the part type routes its areas (`areaConsumers`: hair, the accessories), the group its region and batch type
@@ -116,7 +116,7 @@ export class CjsAvatarBuildGarment
         const slot = new CjsAvatarDollSlot();
         if (read.model !== null)
         {
-            CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(read.model.meshes), data.generic.bodyEffects);
+            CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(read.model.meshes), data.generic.garmentEffects);
             CjsAvatarBuildLayer.addModel(data, slot, doll, read.model.meshes, data.supportMaps, read.partType.consumer, true);
             if (read.partType.areaConsumers.length > 0) CjsAvatarBuildLayer.addAreaConsumers(data, read.partType.areaConsumers, read.model.areas);
         }

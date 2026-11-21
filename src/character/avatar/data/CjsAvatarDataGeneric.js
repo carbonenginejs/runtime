@@ -146,6 +146,7 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "cutMaskClipValue", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshDependantEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyEffects", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "garmentEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyeRegion", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardSourceBatches", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardAreaName", meta.READWRITE | meta.PERSIST ],
@@ -670,8 +671,7 @@ export class CjsAvatarDataGeneric
     meshDependantEffects = [];
 
     /**
-     * The effect path a body area (a body carrier's, the generic head's and the brow carrier's) or a meshed part's
-     * area (`CjsAvatarBuildGarment`) draws with (`value`) in
+     * The effect path a body area (a body carrier's, the generic head's and the brow carrier's) draws with (`value`) in
      * place of the one it authors (`name`), compared exactly, both normalised as Carbon normalises a res path
      * (`normalizeResPath`). Ours: the effects the client's baked characters build those areas on (each `unique.black`
      * below `unique/characterselect/`).
@@ -679,6 +679,15 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataNamedValue")
     bodyEffects = [];
+
+    /**
+     * The effect path a meshed part's area (`CjsAvatarBuildGarment`) draws with (`value`) in place of the one it authors
+     * (`name`), compared as `bodyEffects` is. Ours: the bakes swap a garment's DoubleLinear areas as the body's, and
+     * keep its Linear ones.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    garmentEffects = [];
 
     /** The output region whose foundation maps are the eye meshes' own: the base of the composed eyes. */
     @type.string

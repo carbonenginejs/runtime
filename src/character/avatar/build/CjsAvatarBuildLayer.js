@@ -184,7 +184,7 @@ export class CjsAvatarBuildLayer
      * Points each effect at the file a replacement row names for its path, compared in the catalogue's form: as Carbon
      * normalises a res path (`normalizeResPath`), as the rows are authored. An effect no row names keeps its file. Shared
      * by every build class that draws an effect in place of the one its area authors (the drape's
-     * `meshDependantEffects`, the body's `bodyEffects`).
+     * `meshDependantEffects`, the body's `bodyEffects`, a garment's `garmentEffects`).
      *
      * Moved from `CjsAvatarBuildDrape.swapEffect`, the drape's swap.
      * @param {Tr2Effect[]} effects The effects.

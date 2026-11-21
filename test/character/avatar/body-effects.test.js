@@ -1,10 +1,11 @@
-// The body's effect replacement (`generic.bodyEffects`, applied by `CjsAvatarBuildBody` and `CjsAvatarBuildGarment`):
-// the client's baked characters build every DoubleLinear area of the body carriers, the generic head, the brow carrier
-// and the trousers' skin piece on SinglePassSkin_Double, as they build the drape (`generic.meshDependantEffects`). The test reads the 25 baked characters
+// The body's and a garment's effect replacements (`generic.bodyEffects`, applied by `CjsAvatarBuildBody`;
+// `generic.garmentEffects`, by `CjsAvatarBuildGarment`): the client's baked characters build every DoubleLinear area of
+// the body carriers, the generic head, the brow carrier and the trousers' skin piece on SinglePassSkin_Double, as they
+// build the drape (`generic.meshDependantEffects`), and the body's Linear areas on SinglePassSkin_Single; a garment's
+// Linear areas keep their effect. The test reads the 25 baked characters
 // (`res:/graphics/character/unique/characterselect/<name>/unique.black`) through resMan, keys each baked area by its
-// geometry, mesh index and area index, and checks a built doll of each sex against them: an area the bakes draw on
-// SinglePassSkin_Double draws the replacement, and every other body area keeps the effect it authors. The drape and the
-// torso areas it lies on then draw one effect (the drape's seam), and the lashes draw the effect whose Shadow pass clips
+// geometry, mesh index and area index, and checks a built doll of each sex against them: every body area the bakes
+// build on an avatar BRDF effect draws the effect they build it on. The drape and the torso areas it lies on then draw one effect (the drape's seam), and the lashes draw the effect whose Shadow pass clips
 // by the composed lash alpha.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
@@ -43,6 +44,15 @@ const BAKES = /^res:\/graphics\/character\/unique\/characterselect\/[^/]+\/uniqu
 
 /** The baked effect files that are SinglePassSkin_Double (the plain one and its compressed-normal variant). */
 const SKIN_DOUBLE = /^skinnedavatarbrdfsinglepassskin_double(_dxt5n)?\.fx$/u;
+
+/** The avatar BRDF family, whose effect the bakes and the build are compared by. */
+const BRDF = /^skinnedavatarbrdf/u;
+
+/** An effect's file name without the bakes' compressed-normal variant ending. */
+function PlainName(effect)
+{
+    return FileName(effect).replace("_dxt5n.fx", ".fx");
+}
 
 let index = null;
 
@@ -141,10 +151,11 @@ function FileName(effect)
 }
 
 /**
- * The baked characters' areas: by area key, whether every bake that builds the area builds it on SinglePassSkin_Double.
+ * The baked characters' areas: by area key, the effect file every bake that builds the area builds it on, without the
+ * compressed-normal ending (`PlainName`).
  * A key the bakes disagree on (an older bake over another geometry of the same path) is left out and counted.
  * @param {string[]} paths The build's character paths.
- * @returns {Promise<{ areas: Map<string, boolean>, bakes: number, mixed: number }>}
+ * @returns {Promise<{ areas: Map<string, string>, bakes: number, mixed: number }>}
  */
 async function BakedAreas(paths)
 {
@@ -159,7 +170,7 @@ async function BakedAreas(paths)
                 if (area.effect === null) continue;
                 const key = AreaKey(mesh.geometryResPath, mesh.meshIndex, area.index);
                 if (!seen.has(key)) seen.set(key, new Set());
-                seen.get(key).add(SKIN_DOUBLE.test(FileName(area.effect)));
+                seen.get(key).add(PlainName(area.effect));
             }
         }
     }
@@ -167,7 +178,7 @@ async function BakedAreas(paths)
     let mixed = 0;
     for (const [ key, values ] of seen)
     {
-        if (values.size === 1) areas.set(key, values.has(true));
+        if (values.size === 1) areas.set(key, values.values().next().value);
         else mixed++;
     }
     return { areas, bakes: bakes.length, mixed };
@@ -225,7 +236,8 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
         assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
         const factory = new CjsAvatarFactory();
         factory.SetDataMgr(mgr);
-        const generic = mgr.GetGenericData(), rows = generic.bodyEffects, replacement = rows[0].value;
+        const generic = mgr.GetGenericData(), rows = generic.bodyEffects, garmentRows = generic.garmentEffects;
+        const replacement = rows.find(row => SKIN_DOUBLE.test(row.value.slice(row.value.lastIndexOf("/") + 1))).value;
         assert.ok(rows.length > 0, "the generic names a body effect replacement");
         const replaced = path => rows.find(row => row.name === path);
 
@@ -253,9 +265,10 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
             if (row !== undefined) swapped++;
             if (!bakes.areas.has(key)) continue;
             matched++;
-            const skin = SKIN_DOUBLE.test(FileName(area.effect));
-            if (skin) matchedSwapped++;
-            assert.ok(skin === bakes.areas.get(key), sex + " " + slot + " " + mesh.name + " " + area.name + " is on SinglePassSkin_Double as the bakes are: " + bakes.areas.get(key));
+            const baked = bakes.areas.get(key);
+            if (!BRDF.test(baked)) continue;
+            if (SKIN_DOUBLE.test(baked)) matchedSwapped++;
+            assert.ok(PlainName(area.effect) === baked, sex + " " + slot + " " + mesh.name + " " + area.name + " draws " + PlainName(area.effect) + " as the bakes do: " + baked);
         }
         assert.ok(swapped > 0 && matched > 0 && matchedSwapped > 0, sex + " body areas were swapped and checked against the bakes");
         t.diagnostic(sex + ": " + body.length + " body areas, " + swapped + " swapped, " + matched + " built in the bakes, " + matchedSwapped + " of them on SinglePassSkin_Double");
@@ -272,7 +285,7 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
             }
         }
         const carriers = new Set(doll.consumers.get(CjsAvatarBuildBody.consumers.carriers));
-        const seam = body.filter(row => carriers.has(row.area.effect) && replaced(row.authored) !== undefined).map(row => normalizeResPath(row.area.effect.effectFilePath));
+        const seam = body.filter(row => carriers.has(row.area.effect) && replaced(row.authored) !== undefined && replaced(row.authored).value === replacement).map(row => normalizeResPath(row.area.effect.effectFilePath));
         assert.ok(drapes.length > 0 && seam.length > 0, sex + " wears a drape over DoubleLinear carrier areas");
         assert.ok(drapes.every(path => path === seam[0]) && seam.every(path => path === seam[0]), sex + " the drape and the carriers' DoubleLinear areas draw one effect");
 
@@ -297,8 +310,8 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
             {
                 if (area.effect === null) continue;
                 const built = normalizeResPath(area.effect.effectFilePath);
-                assert.ok(replaced(built) === undefined, sex + " trousers " + mesh.name + " " + area.name + " draws " + built + ", which a row replaces");
-                if (rows.some(row => row.value === built)) garmentSwapped++;
+                assert.ok(garmentRows.find(row => row.name === built) === undefined, sex + " trousers " + mesh.name + " " + area.name + " draws " + built + ", which a row replaces");
+                if (garmentRows.some(row => row.value === built)) garmentSwapped++;
             }
         }
         assert.ok(garmentSwapped > 0, sex + " the trousers' skin piece draws the replacement");
