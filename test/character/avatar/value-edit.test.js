@@ -580,7 +580,10 @@ test("a definition's values load back into a controller whose definition gives e
         assert.equal(values.sex, sex);
         assert.ok(Object.keys(values.parts).length > 0 && values.parts[weighted].weight === Math.fround(0.42), sex + ": the values hold the edits");
 
-        const second = Controller(), avatar = await second.controller.LoadValues(values);
+        // A saved character keeps them as JSON (Graphene's CharacterSaves): they come back equal, and load as they are.
+        const stored = JSON.parse(JSON.stringify(values));
+        assert.deepEqual(stored, values, sex + ": the values survive JSON");
+        const second = Controller(), avatar = await second.controller.LoadValues(stored);
         t.after(() => avatar.Destruct());
         assert.deepEqual(second.controller.GetDefinition().GetValues(), values, sex + ": the loaded definition gives equal values");
 
