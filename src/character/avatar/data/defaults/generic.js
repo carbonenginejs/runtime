@@ -283,7 +283,10 @@ export const genericDefaults = {
     // shells; none of the 25 garment models in those categories has such an area in build 3698585, and one that did
     // would clip too). A hair style ships no accessory-region maps, so its accessory-region areas (hair_bun_hp_02
     // glass helmet, the only one) sample the hair maps whole at their own UVs: TransformUV0 the identity, over the
-    // area placement. The drape (a top's lower edge, `dependants/drape`, DoubleLinear decal areas in every model of build
+    // area placement. A glasses item draws its maps whole into its own private outputs (the accessories' acc outputs),
+    // not into a region of an atlas, so its accessory-region frame (BRDF linear) and lens (glass) areas sample them
+    // whole too: TransformUV0 the identity (goggles_01's frame UVs span 0.011-0.997; the area placement read only a
+    // quarter of each map). The drape (a top's lower edge, `dependants/drape`, DoubleLinear decal areas in every model of build
     // 3698585) samples the body atlas whole (TransformUV0 the identity) and clips as a decal (DecalClip 1; it authors
     // none, and the compiled 0 drew the black below the hem). A value is four floats; a float parameter reads the first,
     // and a one-component shader constant (DecalClip) is written [ value, 0, 0, 0 ].
@@ -340,6 +343,12 @@ export const genericDefaults = {
                     batches: [],
                     regions: [ { str: "hair" }, { str: "body" } ],
                     parameters: [ { name: "DecalClip", value: [ 1, 0, 0, 0 ] } ]
+                },
+                {
+                    categories: [ { str: "accessories/glasses" } ],
+                    batches: [],
+                    regions: [ { str: "acc" } ],
+                    parameters: [ { name: "TransformUV0", value: [ 0, 0, 1, 1 ] } ]
                 }
             ]
         },
@@ -395,7 +404,7 @@ export const genericDefaults = {
             defaultParameters: [],
             rules: [
                 {
-                    categories: [ { str: "hair" } ],
+                    categories: [ { str: "hair" }, { str: "accessories/glasses" } ],
                     batches: [],
                     regions: [ { str: "acc" } ],
                     parameters: [ { name: "TransformUV0", value: [ 0, 0, 1, 1 ] } ]
