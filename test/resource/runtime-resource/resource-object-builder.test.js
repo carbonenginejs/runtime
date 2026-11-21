@@ -28,6 +28,7 @@ function objectLoad(resMan, path)
 
 class TestGraphFormat
 {
+  static id = "TestGraphFormat";
   static read()
   {
     return {
@@ -161,6 +162,7 @@ test("values that cannot be copied fail the load by name", async () =>
 {
   class TestFunctionFormat
   {
+    static id = "TestFunctionFormat";
     static read() { return { callback() {} }; }
   }
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });

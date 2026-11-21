@@ -720,7 +720,19 @@ export class CjsFormat
     VIDEO: "video"
   });
 
-  static id = "";
+  /**
+   * The format's identity. Every concrete format declares its own
+   * `static id`, which shadows this getter, so the getter runs only for a
+   * class with no own id anywhere up to CjsFormat: CjsFormat itself, a shared
+   * base such as CjsImageFormat, or a subclass that forgot its id.
+   *
+   * @type {string}
+   * @throws {TypeError} When the class declares no id of its own.
+   */
+  static get id()
+  {
+    throw new TypeError(`${this.name} declares no id of its own.`);
+  }
 
   static extensions = [];
 
@@ -791,8 +803,7 @@ function normalizeSupportReport(Format, rawReport, options)
     || outputs.find(entry => entry.supported)?.output
     || "";
 
-  const format = Format.id || raw.format || Format.className;
-  if (!format) throw new TypeError("Format identity requires an id or static className.");
+  const format = Format.id;
 
   return {
     format,

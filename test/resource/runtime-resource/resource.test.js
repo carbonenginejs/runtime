@@ -283,6 +283,7 @@ test("BlueResMan exposes normalized resource paths to sources, formats and targe
   }
   class TestContextFormat
   {
+    static id = "TestContextFormat";
     static read(_bytes, _options, context)
     {
       formatContext = context;

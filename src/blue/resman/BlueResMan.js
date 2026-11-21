@@ -1976,7 +1976,7 @@ export class BlueResMan
     const context = {
       ...BlueResMan._createResourcePathContext(resource.GetPath(), READ_CONTEXTS.get(options), options.ext),
       Format,
-      format: Format?.id || "",
+      format: Format === null ? "" : Format.id,
       options,
       resMan: this
     };

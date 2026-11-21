@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { CjsFormat } from "../../../src/resource/format/CjsFormat.js";
+import { CjsImageFormat } from "../../../src/resource/format/CjsImageFormat.js";
 import * as formats from "../../../src/resource/formats/index.js";
 
 // ONE CONTRACT, ASSERTED IN ONE PLACE.
@@ -32,6 +33,7 @@ for (const { name, Format } of FORMATS)
 {
     test(`${name} declares the canonical identity`, () =>
     {
+        assert.equal(Object.hasOwn(Format, "id"), true, `${name} declares its own id`);
         assert.equal(typeof Format.id, "string");
         assert.notEqual(Format.id, "", "id is the routing identity and cannot be empty");
 
@@ -166,5 +168,24 @@ test("format ids are unique across the set", () =>
         const previous = seen.get(Format.id);
         assert.equal(previous, undefined, `id "${Format.id}" is claimed by both ${previous} and ${name}`);
         seen.set(Format.id, name);
+    }
+});
+
+test("a format without an id of its own throws when asked to identify", () =>
+{
+    // A base class (CjsFormat, CjsImageFormat) is not a format of its own and
+    // declares no id; a subclass that forgets its id reaches CjsFormat's getter.
+    class UnnamedFormat extends CjsFormat
+    {
+        static extensions = [ ".unnamed" ];
+        static outputs = CjsFormat.defineOutputs({ payload: { default: true } });
+        static inspect() { return {}; }
+    }
+
+    for (const Format of [ CjsFormat, CjsImageFormat, UnnamedFormat ])
+    {
+        const error = { name: "TypeError", message: `${Format.name} declares no id of its own.` };
+        assert.throws(() => Format.id, error);
+        assert.throws(() => Format.getSupport(new Uint8Array([ 1 ])), error);
     }
 });
