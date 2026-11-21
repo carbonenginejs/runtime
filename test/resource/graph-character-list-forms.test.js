@@ -14,7 +14,7 @@ test("real character list forms retain QI facts while their declared record chai
 {
   class Root { forms = []; }
   const base = CjsGraph.getClassInfo(CjsCharacterDataListForm);
-  assert.deepEqual([...base.interfaces], []);
+  assert.deepEqual([...base.compiled.interfaces], []);
   const root = new Root();
   for (const Type of [ CjsCharacterDataListFormPositional, CjsCharacterDataListFormRecords ])
   {
@@ -22,7 +22,7 @@ test("real character list forms retain QI facts while their declared record chai
     assert.equal(info.parentClassInfo, base);
     assert.equal(info._typeDeclaration.chainTo, CjsCharacterDataListForm);
     assert.equal(info.declared.chainTo, base.declared.name);
-    assert.equal(info.interfaces.has(base.declared.name), false);
+    assert.equal(info.compiled.interfaces.has(base.declared.name), false);
     assert.equal(new BlueClasses().QueryThisInterface(value, CjsCharacterDataListForm, Type, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
     root.forms.push(value);
   }

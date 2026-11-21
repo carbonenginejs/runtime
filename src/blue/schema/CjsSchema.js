@@ -312,7 +312,7 @@ export class CjsSchema
     }
 
     /**
-     * The capabilities a class's own definition declares (CjsGraph.Capability names), not its bases'.
+     * The capabilities a class's own definition declares (ClassInfoCompile.Capability names), not its bases'.
      *
      * @param {Function} Constructor The class.
      * @returns {string[]} The declared list, empty when the class declares none or is not defined.
@@ -1513,7 +1513,7 @@ function defineClassMetadata(Constructor, definition)
     if (definition.blue) schema.blue = true;
     if (definition.interface) schema.interface = true;
     if (Object.hasOwn(definition, "abstract")) schema.abstract = definition.abstract;
-    // Ours, not Blue's: what instances can do (CjsGraph.Capability). The compile hands it to the graph, which checks it.
+    // Ours, not Blue's: what instances can do (ClassInfoCompile.Capability), which ClassInfoCompile.registerLifetime checks.
     if (definition.capabilities !== undefined) schema.capabilities = definition.capabilities;
     if (definition.unused) installUnusedMethods(Constructor, definition, schema);
 

@@ -257,10 +257,10 @@ test("flat interface membership inherits an absent own table but stops at an exp
   registerGraphType(Inherited);
   carbonInterfaceDecorator([])(Explicit);
   const inherited = ClassInfo.ready(ClassInfo.getData(Inherited)), explicit = ClassInfo.ready(ClassInfo.getData(Explicit));
-  assert.ok(inherited.interfaces.has("ClosureAbsentContract"));
-  assert.ok(inherited.interfaces.has("ClosureAbsentParent"));
-  assert.equal(inherited.interfaces.has("ClosureAbsentInherited"), false);
-  assert.deepEqual([ ...explicit.interfaces ], [ "IRoot", "ClosureAbsentExplicit" ]);
+  assert.ok(inherited.compiled.interfaces.has("ClosureAbsentContract"));
+  assert.ok(inherited.compiled.interfaces.has("ClosureAbsentParent"));
+  assert.equal(inherited.compiled.interfaces.has("ClosureAbsentInherited"), false);
+  assert.deepEqual([ ...explicit.compiled.interfaces ], [ "IRoot", "ClosureAbsentExplicit" ]);
 });
 
 test("schema compilation publishes names and closures before the values adapter loads", () =>
@@ -277,9 +277,9 @@ test("schema compilation publishes names and closures before the values adapter 
     CjsSchema.exposure.define({ name: "CompileEarlyReceiver", inherit: [Interface], interfaces: [Interface] })(Early);
     const info = ClassInfo.ready(ClassInfo.getData(Early));
     assert.equal(info.declared.name, "CompileEarlyReceiver", "schema compilation publishes values without an adapter");
-    assert.ok(info.bases.includes(Interface));
-    assert.ok(info.interfaces.has("CompileEarlyReceiver"));
-    assert.ok(info.interfaces.has("CompileEarlyInterface"));
+    assert.ok(info.compiled.bases.includes(Interface));
+    assert.ok(info.compiled.interfaces.has("CompileEarlyReceiver"));
+    assert.ok(info.compiled.interfaces.has("CompileEarlyInterface"));
   ` ], { stdio: "pipe" });
 });
 
@@ -290,8 +290,8 @@ test("rejected exposure cycle preserves the own-table distinction and published 
   class Parent { static className = "ClosureCycleParent"; }
   class Child extends Parent {}
   registerGraphType(Parent);
-  const before = ClassInfo.getData(Parent).interfaces;
+  const before = ClassInfo.ready(ClassInfo.getData(Parent)).compiled.interfaces;
   assert.throws(() => carbonChainToDecorator(Child)(Parent), /cycle/i);
   assert.equal(hasOwnInterfaceTable(Parent), false);
-  assert.equal(ClassInfo.getData(Parent).interfaces, before);
+  assert.equal(ClassInfo.ready(ClassInfo.getData(Parent)).compiled.interfaces, before);
 });

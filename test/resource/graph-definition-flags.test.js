@@ -7,6 +7,7 @@ import { meta } from "../../src/blue/schema/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { CjsGraph, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile.js";
 
 class Parent {}
 class Face {}
@@ -67,6 +68,6 @@ test("the base list and the exposure chain are separate facts", () =>
   const { declared } = CjsGraph.getClassInfo(Thing);
   assert.deepEqual(declared.bases, [ Parent, Face ]);
   assert.equal(declared.chainTo, "GraphFlagsChained");
-  assert.deepEqual(ClassInfo._GetExposureChain(CjsGraph.getClassInfo(Thing)), [ CjsGraph.getClassInfo(Thing), CjsGraph.getClassInfo(Chained) ],
+  assert.deepEqual(ClassInfoCompile.getExposureChain(CjsGraph.getClassInfo(Thing)), [ CjsGraph.getClassInfo(Thing), CjsGraph.getClassInfo(Chained) ],
     "member lookup follows the chain, never the base list");
 });

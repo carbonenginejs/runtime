@@ -1,4 +1,5 @@
 import { EDITFLAGS } from "../consts/blue.js";
+import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { VarEntry } from "./VarEntry.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
 // Source: blueexposure/include/BlueExposureMacrosPython.h:20-67 (ExposeToBlue, EXPOSURE_BEGIN_IMP, EXPOSURE_END_IMPL)
@@ -183,29 +184,14 @@ export class ClassInfo
   declared = null;
 
   /**
-   * Compiled traversal rows and operation caches, or null before compilation.
+   * Ours: what the record compiles to for JavaScript (`ClassInfoCompile`): the rows along the exposure chain, the
+   * cast closures and the teardown; null until the record is built.
    *
-   * JavaScript compiles typed member declarations for repeated traversal.
+   * Carbon walks its static tables on each lookup and casts with C++ RTTI.
    *
-   * @type {object|null}
+   * @type {import("./ClassInfoCompile.js").ClassInfoCompile|null}
    */
   compiled = null;
-
-  /**
-   * Every native and declared base, transitively, as constructor identities. Rebuilt at definition.
-   *
-   * JavaScript has no multiple-inheritance RTTI; ClassInfo compiles the declared ancestry once.
-   *
-   * @type {Function[]}
-   */
-  bases = [];
-
-  /**
-   * The registered IIDs reached through this class's exposure table and its declared exposure parents.
-   * @adapted BlueClasses.cpp:388-400 walks static native tables; mutable JavaScript definitions compile that membership once.
-   * @type {Set<string>}
-   */
-  interfaces = new Set();
 
   /**
    * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
@@ -224,13 +210,6 @@ export class ClassInfo
    * @type {{name: (string|null), bases: Array, destructor: (Function|null), capabilities: string[]}|null}
    */
   lifetime = null;
-
-  /**
-   * Ours: the compiled teardown, built with `compiled`, or null for a class with no lifetime.
-   *
-   * @type {object|null}
-   */
-  teardown = null;
 
   /**
    * Ours: each own row's declaration, for the record `meta` builds.
@@ -407,8 +386,7 @@ export class ClassInfo
 
   /**
    * Builds one record: first what it depends on (its exposure parent, and the defined classes of its interface table),
-   * then the parent's methods in its method table, then its compiled tables (`_compile`), its bases, its interfaces and
-   * its teardown.
+   * then the parent's methods in its method table, then what it compiles to (`ClassInfoCompile.compile`).
    *
    * Carbon: EXPOSURE_CHAINTO (blueexposure/include/BlueExposureMacros.h:136-138), whose `_parentclass::ClassType_()`
    *   builds the parent first; BlueRegisterPyMethodDefs (blueexposure/BlueUtil.cpp:323-330), which then appends the
@@ -431,6 +409,7 @@ export class ClassInfo
     const parent = chainTo ? this.getData(chainTo) : info.parentClassInfo;
     if (chainTo && parent === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof chainTo === "string" ? chainTo : "a constructor"}`);
     if (parent !== null) this._build(parent, building);
+    // An interface record appends nothing into this class, so a cycle through interface tables is skipped, not refused.
     for (const name of info.interfaceTable)
     {
       const record = this._byName.get(name) ?? null;
@@ -450,13 +429,11 @@ export class ClassInfo
       }
     }
 
-    this.unbuilt.delete(info);
-    info.compiled = info.declared || info.exposed || info.parentClassInfo || info.memberTable.length ? this._compile(info) : null;
-    info.bases = this._compileBases(info);
-    info.interfaces = this._compileInterfaces(info);
-    info.teardown = info.lifetime ? this._compileTeardown(info) : null;
+    // Built only once the compile succeeds: one that throws leaves the record unbuilt, for the next lookup to report.
+    info.compiled = ClassInfoCompile.compile(info);
     info._entries = null;
     info._entriesWithOurs = null;
+    this.unbuilt.delete(info);
     building.delete(info);
   }
 
@@ -617,126 +594,6 @@ export class ClassInfo
     throw new TypeError("Missing class definition.");
   }
 
-/**
-   * Builds every native and declared base, once, without reading previously compiled closures.
- *
- * JavaScript has no C++ multiple-inheritance RTTI; constructor identities stand for its base types.
- *
-   * @param {ClassInfo} info The class whose bases are built.
-   * @returns {Function[]} Every base, with native ancestry visited first. Lifetime order stays separate.
-   */
-  static _compileBases(info)
-  {
-    const bases = [], visited = new Set(), visiting = new Set();
-    const visit = ctor =>
-    {
-      if (visiting.has(ctor)) throw new TypeError("Graph base ancestry contains a cycle.");
-      if (visited.has(ctor)) return;
-      visiting.add(ctor);
-      const record = this.getData(ctor);
-      const own = record?._typeDeclaration?.bases ?? record?.declared?.bases ?? record?.lifetime?.bases ?? [];
-      const native = Object.getPrototypeOf(ctor);
-      const direct = typeof native === "function" && native !== Function.prototype ? [ native, ...own ] : own;
-      for (const base of direct)
-      {
-        const parent = typeof base === "string" ? this._byName.get(base)?.ctor : base;
-        if (typeof parent !== "function") throw new TypeError(`Missing class definition: ${String(base)}`);
-        if (visiting.has(parent)) throw new TypeError("Graph base ancestry contains a cycle.");
-        if (!visited.has(parent))
-        {
-          bases.push(parent);
-          visit(parent);
-        }
-      }
-      visiting.delete(ctor);
-      visited.add(ctor);
-    };
-    visit(info.ctor);
-    return bases;
-  }
-
-/**
-   * Compiles own IID names and the exposure chain; a class without a table inherits its native parent's table.
-   * Modelled on: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:388-400).
-   * @adapted JavaScript represents every native interface offset with the same object; membership is compiled at definition.
-   * @param {ClassInfo} info The class whose exposed interfaces are built.
-   * @returns {Set<string>} Registered IID names, without importing mapped classes' tables or base ancestry.
-   */
-  static _compileInterfaces(info)
-  {
-    const interfaces = new Set(), visiting = new Set();
-    const visit = ctor =>
-    {
-      if (typeof ctor !== "function" || ctor === Function.prototype) return;
-      if (visiting.has(ctor)) throw new TypeError("Graph exposure chain contains a cycle.");
-      visiting.add(ctor);
-      const record = this.getData(ctor);
-      const own = record?._typeDeclaration;
-      const names = own ? own.interfaces : record?.declared ? [ record.declared.name, ...record.declared.interfaces ] : record?.exposed ? record.interfaceTable : null;
-      if (names === null) visit(record?.parentClassInfo?.ctor ?? Object.getPrototypeOf(ctor));
-      else
-      {
-        for (const item of names)
-        {
-          // A constructor not yet defined adds its IID when it is.
-          const name = typeof item === "string" ? item : this.getData(item)?.iid;
-          if (name) interfaces.add(name);
-        }
-        const parent = own ? own.chainTo : record.declared?.chainTo ?? record.parentClassInfo?.ctor;
-        if (parent)
-        {
-          const target = this.getData(parent);
-          if (target === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof parent === "string" ? parent : "a constructor"}`);
-          visit(target.ctor);
-        }
-      }
-      visiting.delete(ctor);
-    };
-    visit(info.ctor);
-    return interfaces;
-  }
-
-/** Returns the declared exposure chain, rejecting unresolved names and cycles. */
-  static _GetExposureChain(info)
-  {
-    const chain = [];
-    for (let owner = info; owner;)
-    {
-      if (chain.includes(owner)) throw new TypeError("Cyclic class exposure chain.");
-      chain.push(owner);
-      const parent = owner.declared?.chainTo;
-      owner = parent ? this.getData(parent) : owner.parentClassInfo;
-      if (parent && owner === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof parent === "string" ? parent : "a constructor"}`);
-    }
-    return chain;
-  }
-
-/**
-   * Resolves inherited members without reading or constructing any instance.
-   * Modelled on: BlueRttiType::Init (blueexposure/BlueClasses.cpp:82-125).
-   * @adapted JS keys replace native offsets; flags are retained, and read by _getMemberTable.
-   */
-  static _compile(info)
-  {
-    const members = [];
-
-    // Every row in derived-first order, a name as often as the chain declares it. Flags filter BEFORE
-    // resolving a name; e.g. a runtime-only derived declaration must not erase a visible base declaration.
-    // Carbon's FindEntry walks mParentClassInfo, which only EXPOSURE_CHAINTO sets: the declared chainTo,
-    // never the prototype chain, which is the class's bases.
-    const chain = this._GetExposureChain(info);
-    for (const owner of chain)
-    {
-      // The row itself, never a copy: every table lists the same objects.
-      for (const member of (owner.declared?.members ?? owner.memberTable)) members.push(member);
-    }
-
-    // The class's own facts (its name, bases, chain, interfaces and what its instances take) are in `declared`, once.
-    // Stored beside the rows: only the per-operation tables, which measure about twice as fast as deriving them, and
-    // the chain itself, which a walk reads per object to admit a subclass in a slot typed as its chain parent.
-    return { members, chain, tables: [], defaults: null };
-  }
-
   /**
    * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
    * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
@@ -765,31 +622,6 @@ export class ClassInfo
     }
     ci._entries = entries;
     ci._entriesWithOurs = entriesWithOurs;
-  }
-
-  /** Compiles declared destructor order without constructing instances. */
-  static _compileTeardown(info)
-  {
-    const seen = new Set(), active = new Set(), destructors = [];
-    let destruct = false;
-    const visit = owner =>
-    {
-      if (active.has(owner)) throw new TypeError("Cyclic graph ancestry.");
-      if (seen.has(owner)) return;
-      active.add(owner);
-      for (const base of owner.lifetime.bases)
-      {
-        const parent = typeof base === "string" ? this._byName.get(base) : this._byType.get(base);
-        if (typeof base === "string" && !parent) throw new TypeError(`Unknown graph base: ${base}, a base of ${owner.lifetime.name}`);
-        if (parent?.lifetime) visit(parent);
-      }
-      active.delete(owner);
-      seen.add(owner);
-      if (owner.lifetime.capabilities.includes("destruct")) destruct = true;
-      if (owner.lifetime.destructor) destructors.push(owner.lifetime.destructor);
-    };
-    visit(info);
-    return { destruct, onDestruct: "OnDestruct" in info.ctor.prototype, destructors: destructors.reverse() };
   }
 
   /** Stable class identity. */

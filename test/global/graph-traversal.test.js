@@ -56,7 +56,7 @@ test("exact declared records without an IID admit constructor, name and union ta
     assert.equal(CjsGraph.cast(root.child, Record), root.child);
     assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
   }
-  assert.equal(CjsGraph.getClassInfo(Record).interfaces.size, 0, "admission does not invent an IID");
+  assert.equal(CjsGraph.getClassInfo(Record).compiled.interfaces.size, 0, "admission does not invent an IID");
 });
 
 

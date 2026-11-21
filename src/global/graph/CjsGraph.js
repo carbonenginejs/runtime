@@ -1,5 +1,6 @@
 import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../blueexposure/ClassInfoCompile.js";
 import { beMapMemberOffset } from "../blueexposure/blueUtil.js";
 import { BlueVariable } from "../blueexposure/BlueVariable.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
@@ -72,14 +73,6 @@ export class CjsGraph
   /** The store that holds object metadata, supplied by whoever owns one. Null keeps none. */
   static _metadata = null;
 
-  /**
-   * What a class's definition may say its instances can do. The graph gives none of them to a class:
-   * each is declared by the class, and a door checks the declaration.
-   *
-   * Carbon has no such list: an IRoot can be ended by being one.
-   */
-  static Capability = { DESTRUCT: "destruct" };
-
   /** The teardown of an object whose class has no lifetime record: nothing to run. */
   static _noTeardown = { destruct: false, onDestruct: false, destructors: [] };
 
@@ -95,7 +88,7 @@ export class CjsGraph
    * interfaces names classes an instance also counts as without inheriting from them.
    * bases is its C++ base list and chainTo the class its exposure table continues into, or null.
    * destructor is this level's own _Destructor, its C++ destructor body, or null; a base's belongs to the base.
-   * capabilities lists CjsGraph.Capability names; destruct reaches every class below along the base list.
+   * capabilities lists ClassInfoCompile.Capability names; destruct reaches every class below along the base list.
    * OnDestruct is no definition key: it is a method of the class, found by ordinary dispatch.
    * initialize, notify and listNotify say instances take Initialize, OnModified and
    * OnListModified. ownValues says instances hold values that are not members,
@@ -149,7 +142,7 @@ export class CjsGraph
       // A lifetime declared before the definition (defineLifetime) stays.
       const lifetime = info.lifetime ?? {
         name, bases: declared.bases ?? [], destructor: declared.destructor ?? null,
-        capabilities: this.checkCapabilities(declared.capabilities ?? [], name)
+        capabilities: ClassInfoCompile.checkCapabilities(declared.capabilities ?? [], name)
       };
       // A row the record already held has its owner from the class that made it.
       for (let i = 0; i < members.length; i++) if (members[i].owner === null) members[i].owner = info;
@@ -217,7 +210,7 @@ export class CjsGraph
     if (value instanceof Contract) return value;
     const Constructor = value.constructor;
     if (typeof Constructor !== "function") return null;
-    return this._findTypeInfo(Constructor)?.bases.includes(Contract) ? value : null;
+    return this._findTypeInfo(Constructor)?.compiled.bases.includes(Contract) ? value : null;
   }
 
   /**
@@ -341,27 +334,6 @@ export class CjsGraph
   }
 
   /**
-   * Checks a declared capability list: an array of CjsGraph.Capability names, each once.
-   *
-   * The one place the names are checked, for the graph's own definitions and a host's.
-   *
-   * @param {*} capabilities The declared list.
-   * @param {string} name The declaring class, for the message.
-   * @returns {string[]} The same list.
-   */
-  static checkCapabilities(capabilities, name)
-  {
-    if (!Array.isArray(capabilities)) throw new TypeError(`${name}: capabilities is a list of capability names.`);
-    const known = Object.values(this.Capability);
-    for (let i = 0; i < capabilities.length; i++)
-    {
-      if (!known.includes(capabilities[i])) throw new TypeError(`${name}: unknown capability ${String(capabilities[i])}; the names are ${known.join(", ")}.`);
-      if (capabilities.indexOf(capabilities[i]) !== i) throw new TypeError(`${name}: capability ${capabilities[i]} is listed twice.`);
-    }
-    return capabilities;
-  }
-
-  /**
    * Whether a constructor has a lifetime record.
    *
    * A class with nothing to end has none: see defineLifetime's caller.
@@ -392,7 +364,7 @@ export class CjsGraph
     if (destructor !== null && typeof destructor !== "function") throw new TypeError("Graph destructor must be a function or null.");
     if (!Array.isArray(bases) || bases.some(base => typeof base !== "function"))
       throw new TypeError("Graph lifetime bases must be constructors.");
-    this.checkCapabilities(capabilities, name ?? "Graph lifetime");
+    ClassInfoCompile.checkCapabilities(capabilities, name ?? "Graph lifetime");
     const info = this._record(ctor, name);
     const previous = info.lifetime;
     const same = previous && previous.destructor === destructor && previous.name === name
@@ -559,7 +531,7 @@ export class CjsGraph
   static _getTeardown(object)
   {
     const info = this._classes.get(object.constructor);
-    return info ? ClassInfo.ready(info).teardown ?? this._noTeardown : this._noTeardown;
+    return info ? ClassInfo.ready(info).compiled.teardown ?? this._noTeardown : this._noTeardown;
   }
 
   /**
@@ -1198,7 +1170,7 @@ export class CjsGraph
 
     if (options.creating) return false;
     const info = this._getObjectInfo(owner, this._noTypes);
-    return info._typeDeclaration !== null ? info.interfaces.has("IListNotify") : info.declared.listNotify;
+    return info._typeDeclaration !== null ? info.compiled.interfaces.has("IListNotify") : info.declared.listNotify;
   }
 
   /** Whether a value is a _ref. */
@@ -1606,7 +1578,7 @@ export class CjsGraph
   {
     const INotify = this._names.get("INotify")?.ctor;
     const notify = info._typeDeclaration !== null
-      ? info.interfaces.has("INotify") || (INotify !== undefined && info.bases.includes(INotify))
+      ? info.compiled.interfaces.has("INotify") || (INotify !== undefined && info.compiled.bases.includes(INotify))
       : info.declared.notify;
     if (!notify) return;
 
@@ -1823,7 +1795,7 @@ export class CjsGraph
       const completion = options.completions.get(object);
       const found = completion?.info ?? this._classes.get(Object.getPrototypeOf(object)?.constructor);
       const registered = found ? ClassInfo.ready(found) : found;
-      const list = IList && BeClasses && registered?.interfaces.has("IList")
+      const list = IList && BeClasses && registered?.compiled.interfaces.has("IList")
         ? BeClasses.QueryThisInterface(object, IList, object.constructor, BeClasses.constructor.BLUEQIOPT.BEQI_SILENT) : null;
 
       if (list)
@@ -1960,7 +1932,7 @@ export class CjsGraph
     const { object, info } = entry;
 
     // Independently declared exposure owns event eligibility; graph-only definitions keep their explicit flags.
-    const initialize = info._typeDeclaration !== null ? info.interfaces.has("IInitialize") : info.declared.initialize;
+    const initialize = info._typeDeclaration !== null ? info.compiled.interfaces.has("IInitialize") : info.declared.initialize;
     if (entry.initialize && initialize)
     {
       object.Initialize();
@@ -2438,8 +2410,8 @@ export class CjsGraph
       for (let i = 0; i < types.length; i++)
       {
         const declared = this.getClassInfo(types[i]);
-        if (info === declared || info.interfaces.has(declared.declared.name)) return info;
-        if (!declared.interfaces.has(declared.declared.name) && info.compiled.chain.includes(declared)) return info;
+        if (info === declared || info.compiled.interfaces.has(declared.declared.name)) return info;
+        if (!declared.compiled.interfaces.has(declared.declared.name) && info.compiled.chain.includes(declared)) return info;
       }
 
       throw new TypeError(`Graph edge is not assignable to ${this.getClassInfo(types[0]).declared.name}: holds ${info.declared.name}.`);
@@ -2477,11 +2449,11 @@ export class CjsGraph
       const admitted = new Set([ info ]);
       // A chain parent with no graph definition (a Carbon exposure record only) is never an edge's declared type:
       // getClassInfo resolves a type to its nearest defined record, as _getObjectInfo admits it.
-      for (const parent of ClassInfo._GetExposureChain(info))
+      for (const parent of ClassInfoCompile.getExposureChain(info))
       {
-        if (parent.declared && !parent.interfaces.has(parent.declared.name)) admitted.add(parent);
+        if (parent.declared && !ClassInfo.ready(parent).compiled.interfaces.has(parent.declared.name)) admitted.add(parent);
       }
-      for (const name of info.interfaces)
+      for (const name of info.compiled.interfaces)
       {
         const base = this._names.get(name);
         if (base) admitted.add(base);

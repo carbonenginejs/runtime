@@ -13,17 +13,18 @@
 // type table, compose's tables and the transport rule) is installed by CjsSchema at load (installClassInfoCompile),
 // until graph plan step 10 moves _defineType, _record and cast onto ClassInfo.
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
-import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
+import { getRegisteredClassName } from "./className.js";
 import { ClassRegistrarNullFactory, getRegisteredConstructor, registerClass } from "./registry.js";
 import { getSettings, mergeMemberMetadata } from "./meta.js";
 import { isAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
+import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
 import { VarEntry } from "./VarEntry.js";
 
 // The bridge's installed host (installClassInfoCompile), named as the modules above export them.
 
-/** The graph (global/graph/CjsGraph.js): define, compileMember, defineLifetime, hasLifetime, checkCapabilities. */
+/** The graph (global/graph/CjsGraph.js): define and compileMember. */
 let CjsGraph = null;
 /** The graph's type table (global/graph/graphTypes.js). @type {object} */
 let GRAPH_TYPES = null;
@@ -459,7 +460,7 @@ function declaredSchema(type)
 const NO_CAPABILITIES = [];
 
 /**
- * The capabilities a class's own definition declares (CjsGraph.Capability names), not its bases'.
+ * The capabilities a class's own definition declares (ClassInfoCompile.Capability names), not its bases'.
  *
  * @param {Function} Constructor The class.
  * @returns {string[]} The declared list, empty when the class declares none.
@@ -547,7 +548,7 @@ function declaredMemberUI(Constructor, ci)
 function compileRecord(Constructor)
 {
   registerGraphType(Constructor);
-  registerGraphLifetime(Constructor);
+  ClassInfoCompile.registerLifetime(Constructor, baseList, declaredCapabilities);
   const schema = declaredSchema(Constructor);
   const ci = ClassInfo.getData(Constructor);
 
@@ -697,38 +698,6 @@ function graphMember(field)
 }
 
 /**
- * Supplies own teardown facts at class registration, independently of graph value registration:
- * the base list, the class's own _Destructor and its declared capabilities. OnDestruct is found by
- * ordinary dispatch. A class with nothing to end gets no record here (its definition gives the graph one
- * that ends nothing): one that declares no capability,
- * has no _Destructor of its own, and has no base with a record. A class Blue knows only by its
- * JavaScript parent (no definition, no declared base list) keeps the record it gave the graph itself.
- *
- * Constructor identities carry native base lists without loading readers or compiling values.
- *
- * @param {Function} Constructor The class being compiled.
- * @param {Set<Function>} [visited] Current ancestry, including repeated/multiple bases.
- * @returns {void}
- */
-function registerGraphLifetime(Constructor, visited = new Set())
-{
-  if (visited.has(Constructor)) return;
-  visited.add(Constructor);
-  const parent = Object.getPrototypeOf(Constructor);
-  const bases = parent === Function.prototype || parent === Object || parent === null
-    ? baseList(Constructor) : [ parent, ...baseList(Constructor) ];
-  for (const base of bases) registerGraphLifetime(base, visited);
-  // Only the class's own name: an inherited one names its parent. An unnamed class registers when it is defined.
-  if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !Object.hasOwn(Constructor, "className")) return;
-  const name = getRegisteredClassName(Constructor);
-  if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList(Constructor).length && CjsGraph.hasLifetime(Constructor)) return;
-  const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor");
-  const capabilities = CjsGraph.checkCapabilities(declaredCapabilities(Constructor), name);
-  if (!destructor && !capabilities.length && !CjsGraph.hasLifetime(Constructor) && !bases.some(base => CjsGraph.hasLifetime(base))) return;
-  CjsGraph.defineLifetime(Constructor, { name, bases, destructor: destructor ? destructor.value : null, capabilities });
-}
-
-/**
  * A structure list's layout: the item class's `meta.struct` record, each field as
  * an entry the handlers read as a member.
  *
@@ -808,7 +777,7 @@ export function registerClassInfo(registration)
  * until graph plan step 10 moves _defineType, _record and cast onto ClassInfo).
  *
  * @typedef {object} CompileHost
- * @property {object} graph CjsGraph: define, compileMember, defineLifetime, hasLifetime and checkCapabilities.
+ * @property {object} graph CjsGraph: define and compileMember.
  * @property {object} graphTypes The graph's type table, GRAPH_TYPES.
  * @property {object} graphMemberFlags The graph's member flags, GraphMemberFlags.
  * @property {object} compose blue/compose/interface.js: baseList, exposureChainTo, mappedInterfaces,

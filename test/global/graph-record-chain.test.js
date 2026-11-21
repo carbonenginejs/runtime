@@ -23,8 +23,8 @@ for (const late of [ false ])
     const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });
     const baseInfo = CjsGraph.getClassInfo(Base);
     assert.equal(CjsGraph.getClassInfo(Child), childInfo);
-    assert.deepEqual([...baseInfo.interfaces], []);
-    assert.equal(childInfo.interfaces.has(baseName), false);
+    assert.deepEqual([...baseInfo.compiled.interfaces], []);
+    assert.equal(childInfo.compiled.interfaces.has(baseName), false);
     assert.equal(childInfo.declared.chainTo, baseName);
     assert.equal(childInfo.parentClassInfo, baseInfo);
     const root = new Root();
@@ -35,7 +35,7 @@ for (const late of [ false ])
     const read = CjsGraph.from(Root, { items: [ { _type: childName } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.equal(Object.getPrototypeOf(read.items[0]), Child.prototype);
     assert.equal(new BlueClasses().QueryThisInterface(root.items[0], Base, Child, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
-    assert.equal(childInfo.interfaces.has(baseName), false, "record admission does not publish a QI fact");
+    assert.equal(childInfo.compiled.interfaces.has(baseName), false, "record admission does not publish a QI fact");
   });
 }
 

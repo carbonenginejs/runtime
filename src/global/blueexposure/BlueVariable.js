@@ -879,7 +879,7 @@ export class BlueVariable
   {
     if (iid === null || iid === "IRoot") return true;
     const info = ClassInfo.getData(object.constructor) ?? BlueVariable._nearestInfo(object.constructor);
-    return info !== null && ClassInfo.ready(info).interfaces.has(iid);
+    return info !== null && ClassInfo.ready(info).compiled.interfaces.has(iid);
   }
 
   /** The nearest record along the JavaScript chain, or null for a class with none. */

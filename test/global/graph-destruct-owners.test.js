@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
@@ -113,7 +114,7 @@ for (const [name, file] of owners)
     const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor")?.value;
     if (destructor)
     {
-      const { destructors } = ClassInfo._compileTeardown(record);
+      const { destructors } = ClassInfoCompile.compileTeardown(record);
       assert.equal(destructors.filter(value => value === destructor).length, 1, "own destructor appears once in the ancestry");
     }
     // One of ours: its cleanup is its OnDestruct, found by dispatch.

@@ -8,6 +8,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 
 // Every registered class with its own hook (OnDestruct, or _Destructor on a Carbon class): Destruct runs once
 // and a second call answers false; a resource refuses; and the runner may run the destructors again,
@@ -41,7 +42,7 @@ test("every class with an OnDestruct is destruct-capable, and none below a resou
   {
     if (!("OnDestruct" in type.prototype)) continue;
     const record = CjsGraph._classes.get(type);
-    if (!record?.lifetime || !ClassInfo._compileTeardown(record).destruct) lacking.push(name);
+    if (!record?.lifetime || !ClassInfoCompile.compileTeardown(record).destruct) lacking.push(name);
     if (type.prototype instanceof BlueAsyncRes && Object.hasOwn(type.prototype, "OnDestruct")) overriding.push(name);
   }
   assert.deepEqual(lacking, [], "an OnDestruct only Destruct calls needs the destruct capability in its base list");

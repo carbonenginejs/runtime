@@ -80,7 +80,7 @@ for (const { name, type } of [ ...getClassRegistrations() ].sort((x, y) => (x.na
   const label = row => `${row.owner?.classId ?? "?"}.${row.name}`;
 
   const members = info.compiled.members;
-  if (!info.interfaces.has("INotify") && members.some(row => (row.flags & EDITFLAGS.NOTIFY) !== 0)) report.notifyNoINotify.push(id);
+  if (!info.compiled.interfaces.has("INotify") && members.some(row => (row.flags & EDITFLAGS.NOTIFY) !== 0)) report.notifyNoINotify.push(id);
 
   const owners = new Map();
   for (const row of members) owners.set(row.name, [ ...(owners.get(row.name) ?? []), row.owner?.classId ?? "?" ]);

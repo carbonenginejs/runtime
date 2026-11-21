@@ -47,7 +47,7 @@ test("BlueStructureList registers as Carbon's class with its interfaces", () =>
 {
   const info = CjsGraph.getClassInfo(BlueStructureList);
   assert.equal(info.classId, "BlueStructureList");
-  for (const name of [ "IBlueStructureList", "ICopierCustomAssignment" ]) assert.ok(info.interfaces.has(name), name);
+  for (const name of [ "IBlueStructureList", "ICopierCustomAssignment" ]) assert.ok(info.compiled.interfaces.has(name), name);
 });
 
 test("SetStructureDefinition holds the table and counts its members (BlueStructureList.h:77-88)", () =>

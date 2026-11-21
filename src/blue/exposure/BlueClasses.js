@@ -253,7 +253,7 @@ export class BlueClasses extends IBlueClasses
   {
     const iid = ClassInfo.getData(riid)?.classId ?? null;
     if (typeof type === "function" && iid !== null && getClassRegistration(iid)?.type === riid
-      && CjsGraph._findTypeInfo(type)?.interfaces.has(iid)) return self;
+      && CjsGraph._findTypeInfo(type)?.compiled.interfaces.has(iid)) return self;
     if (type && (options & BlueClasses.BLUEQIOPT.BEQI_SILENT) === 0)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Interface %s not found on class %s",
@@ -651,7 +651,7 @@ export class BlueClasses extends IBlueClasses
 
     const interfaces = {};
     // Project the qualified IID names already compiled from the exposure tables and their chain.
-    for (const name of ci.interfaces) interfaces[name] = 0;
+    for (const name of ci.compiled.interfaces) interfaces[name] = 0;
 
     // TypeInfo.cpp:118-148 walks mMemberTable up mParentClassInfo.
     const members = {};

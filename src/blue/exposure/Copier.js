@@ -451,7 +451,7 @@ export class Copier extends ICopier
       if (!identity && hasOwnInterfaceTable(Interface)) continue;
       if (!identity) throw new TypeError("Copier interface mappings require a declared class identity.");
       if (identity === name) return (Required === null || getRegisteredConstructor(name) === Required)
-        && CjsGraph._findTypeInfo(Constructor)?.interfaces.has(name) === true;
+        && CjsGraph._findTypeInfo(Constructor)?.compiled.interfaces.has(name) === true;
     }
     return false;
   }

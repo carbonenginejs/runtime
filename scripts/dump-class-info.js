@@ -59,13 +59,13 @@ for (const info of records)
       flags: info.flags,
       exposed: info.exposed,
       interfaceTable: info.interfaceTable,
-      interfaces: [ ...info.interfaces ].sort(),
-      bases: info.bases,
+      interfaces: [ ...info.compiled.interfaces ].sort(),
+      bases: info.compiled.bases,
       parentClassInfo: info.parentClassInfo?.classId ?? null,
       memberTable: info.memberTable,
       pyMethodTable: info.pyMethodTable,
       lifetime: info.lifetime,
-      teardown: info.teardown,
+      teardown: info.compiled.teardown,
       layout: info.declared?.layout ?? null,
       settings: info.settings,
       ui: info.ui,
@@ -73,7 +73,7 @@ for (const info of records)
       unused: info.unused,
       entries: [ ...info.entries.keys() ],
       entriesWithOurs: [ ...info.entriesWithOurs.keys() ],
-      compiled: info.compiled?.members.map(row => [ row.owner?.classId ?? null, row.name, row.origin ]) ?? null
+      compiled: info.compiled.members.map(row => [ row.owner?.classId ?? null, row.name, row.origin ])
     }, replace);
   });
 }

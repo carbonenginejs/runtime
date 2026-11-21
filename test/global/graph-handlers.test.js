@@ -163,7 +163,7 @@ test("a name's rows are listed derived first, and a class's facts stay in its de
   assert.deepEqual([ declared.proxy, declared.customPersist, declared.list, declared.abstract ], [ true, true, true, true ]);
   assert.equal(declared.layout.size, 4);
   assert.equal(declared.name, "PersistDerived");
-  assert.deepEqual(Object.keys(compiled).sort(), [ "chain", "defaults", "members", "tables" ], "the rows, their exposure chain, and what is built from them when asked");
+  assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "defaults", "interfaces", "members", "tables", "teardown" ], "the rows, their exposure chain, the cast closures, the teardown and what is built from them when asked");
 });
 
 test("floating-point members take NaN and Infinity as numbers or as values' strings, and no other string", () =>

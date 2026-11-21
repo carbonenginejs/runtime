@@ -400,8 +400,8 @@ test("direct composition publishes transitive bases without a values definition 
   installInterface(Middle, Leaf);
   installInterface(Concrete, Middle);
   const info = ClassInfo.ready(ClassInfo.getData(Concrete));
-  assert.ok(info.bases.includes(Middle));
-  assert.ok(info.bases.includes(Leaf));
+  assert.ok(info.compiled.bases.includes(Middle));
+  assert.ok(info.compiled.bases.includes(Leaf));
   assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);
 });
@@ -427,6 +427,6 @@ test("legacy and bag inheritance publish the same transitive base facts", async 
   CjsSchema.exposure.define("ComposeClosureLegacy")(Legacy);
   CjsSchema.exposure.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);
   const legacy = ClassInfo.ready(ClassInfo.getData(Legacy)), bag = ClassInfo.ready(ClassInfo.getData(Bag));
-  assert.deepEqual(legacy.bases, bag.bases);
-  assert.ok(bag.bases.includes(Leaf));
+  assert.deepEqual(legacy.compiled.bases, bag.compiled.bases);
+  assert.ok(bag.compiled.bases.includes(Leaf));
 });

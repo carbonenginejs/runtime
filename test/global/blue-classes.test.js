@@ -49,12 +49,12 @@ test("QI discovers inherited tables without changing an active traversal and obs
   assert.equal(CjsGraph.traverse(new Root(), () => {
     assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   }), 1);
-  const info = ClassInfo.getData(Parent), interfaces = info.interfaces;
+  const info = ClassInfo.getData(Parent), interfaces = info.compiled.interfaces;
   assert.equal(CjsGraph._revision, revision);
   assert.equal(ClassInfo.getData(Child), null, "the undeclared subclass answers with its parent's record and gets none of its own");
   assert.equal(classes.QueryThisInterface(value, Child, Child, silent), null, "an inherited name is not its own IID");
   assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
-  assert.equal(info.interfaces, interfaces, "a warm query reuses the published closure");
+  assert.equal(info.compiled.interfaces, interfaces, "a warm query reuses the published closure");
   assert.equal(classes.QueryThisInterface(explicit, First, Explicit, silent), null);
   assert.equal(CjsGraph.cast(explicit, Parent), explicit);
   assert.equal(classes.QueryThisInterface(explicit, Parent, Explicit, silent), null, "native bases do not bypass the own table");

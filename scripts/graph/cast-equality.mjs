@@ -170,12 +170,12 @@ for (const [ C, name ] of classes)
   const ci = ClassInfo.exposeToBlue(C);
   if (checkClosures)
   {
-    const baseDifference = closureDifference(ci.bases, declaredBaseClosure(C), label);
+    const baseDifference = closureDifference(ci.compiled.bases, declaredBaseClosure(C), label);
     if (baseDifference) closureBases.push({ name, ...baseDifference });
     const interfaces = new Set();
     for (let owner = ci; owner; owner = owner.parentClassInfo)
       for (const iid of owner.interfaceTable) if (typeof iid === "string" && iid) interfaces.add(iid);
-    const interfaceDifference = closureDifference(ci.interfaces, interfaces, name => name);
+    const interfaceDifference = closureDifference(ci.compiled.interfaces, interfaces, name => name);
     if (interfaceDifference) closureInterfaces.push({ name, ...interfaceDifference });
   }
   for (const K of contracts)

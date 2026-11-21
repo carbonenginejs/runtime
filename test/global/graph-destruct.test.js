@@ -1,4 +1,5 @@
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot, CjsGraphState } from "../../src/global/graph/index.js";
@@ -275,7 +276,7 @@ test("destruct is a declared capability: it passes down the base list and nowher
   assert.throws(() => CjsGraph.define(Bad, { name: "CapabilityBad", capabilities: [ "fly" ] }), /unknown capability fly/);
   assert.throws(() => CjsGraph.define(Bad, { name: "CapabilityBad", capabilities: [ "destruct", "destruct" ] }), /listed twice/);
   assert.throws(() => CjsGraph.defineLifetime(Bad, { capabilities: [ "fly" ] }), /unknown capability fly/);
-  assert.deepEqual(Object.values(CjsGraph.Capability), [ "destruct" ], "values and events were read by nothing, and went");
+  assert.deepEqual(Object.values(ClassInfoCompile.Capability), [ "destruct" ], "values and events were read by nothing, and went");
 });
 
 test("hook errors propagate without introducing automatic member release", () =>

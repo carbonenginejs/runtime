@@ -28,11 +28,11 @@ test("graph cast compiles secondary bases on use", () =>
   assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);
   assert.equal(info._typeDeclaration, null);
-  assert.deepEqual(info.bases, [ Intermediate, Parent, First ]);
-  assert.ok(info.interfaces.has("CastInheritedInterface"));
-  const bases = info.bases, revision = CjsGraph._revision;
+  assert.deepEqual(info.compiled.bases, [ Intermediate, Parent, First ]);
+  assert.ok(info.compiled.interfaces.has("CastInheritedInterface"));
+  const bases = info.compiled.bases, revision = CjsGraph._revision;
   assert.equal(CjsGraph.cast(child, First), child);
-  assert.equal(info.bases, bases);
+  assert.equal(info.compiled.bases, bases);
   assert.equal(CjsGraph._revision, revision);
 });
 
@@ -68,19 +68,19 @@ test("type closures are independent of values and lifetime, and distinguish base
   CjsGraph._defineType(Root, { interfaces: [ "GraphTypeRoot" ] });
   const info = CjsGraph._defineType(Derived, { bases: [ Secondary ], interfaces: [ "GraphTypeDerived", "GraphMapped" ] });
   ClassInfo.rebuild();
-  assert.deepEqual(info.bases, [ Root, Secondary ]);
-  assert.deepEqual([ ...info.interfaces ], [ "GraphTypeDerived", "GraphMapped" ]);
-  assert.equal(info.bases.includes(Mapped), false);
+  assert.deepEqual(info.compiled.bases, [ Root, Secondary ]);
+  assert.deepEqual([ ...info.compiled.interfaces ], [ "GraphTypeDerived", "GraphMapped" ]);
+  assert.equal(info.compiled.bases.includes(Mapped), false);
   assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);
-  assert.equal(info.compiled, null);
+  assert.deepEqual(info.compiled.members, []);
   assert.equal(CjsGraph.hasLifetime(Derived), false);
 
   CjsGraph.define(Derived, { name: "GraphTypeDerived", members: [], interfaces: [ "GraphTypeRoot" ] });
   ClassInfo.rebuild();
   assert.equal(ClassInfo.getData(Derived), info);
-  assert.deepEqual([ ...info.interfaces ], [ "GraphTypeDerived", "GraphMapped" ], "value registration preserves explicit exposure facts");
-  assert.deepEqual(info.bases, [ Root, Secondary ]);
+  assert.deepEqual([ ...info.compiled.interfaces ], [ "GraphTypeDerived", "GraphMapped" ], "value registration preserves explicit exposure facts");
+  assert.deepEqual(info.compiled.bases, [ Root, Secondary ]);
 });
 
 test("transitive secondary bases and native intermediates compile without lifetime work", () =>
@@ -100,8 +100,8 @@ test("transitive secondary bases and native intermediates compile without lifeti
   const secondary = CjsGraph._defineType(ViaSecondary, { bases: [ Intermediate ] });
   CjsGraph._defineType(Parent, { bases: [ First ] });
   ClassInfo.rebuild();
-  assert.deepEqual(child.bases, [ Intermediate, Parent, First ]);
-  assert.deepEqual(secondary.bases, [ Intermediate, Parent, First ]);
+  assert.deepEqual(child.compiled.bases, [ Intermediate, Parent, First ]);
+  assert.deepEqual(secondary.compiled.bases, [ Intermediate, Parent, First ]);
 });
 
 test("diamonds flatten once while direct lifetime base order stays intact", () =>
@@ -117,7 +117,7 @@ test("diamonds flatten once while direct lifetime base order stays intact", () =
   CjsGraph.defineLifetime(Diamond, { bases: [ Left, Right ] });
   ClassInfo.rebuild();
   const info = ClassInfo.getData(Diamond);
-  assert.deepEqual(info.bases, [ Left, Shared, Right ]);
+  assert.deepEqual(info.compiled.bases, [ Left, Shared, Right ]);
   assert.deepEqual(info.lifetime.bases, [ Left, Right ]);
 });
 
@@ -132,7 +132,7 @@ test("a table-less class inherits its native parent's exposure", () =>
   CjsGraph._defineType(Parent, { interfaces: [ "GraphInterfaceParent" ] });
   const child = CjsGraph._defineType(Child, {});
   ClassInfo.rebuild();
-  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceParent" ]);
+  assert.deepEqual([ ...child.compiled.interfaces ], [ "GraphInterfaceParent" ]);
 });
 
 

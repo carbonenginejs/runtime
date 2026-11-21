@@ -397,7 +397,7 @@ test("instance-data construction packs rows without initialization or device pub
   source.SetTransformInstances([ [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1 ] ]);
   const values = CjsGraph.get(source, { typeTags: true });
   assert.equal(Constructor.prototype.Initialize, undefined);
-  assert.equal(CjsGraph.getClassInfo(Constructor).interfaces.has("IInitialize"), false);
+  assert.equal(CjsGraph.getClassInfo(Constructor).compiled.interfaces.has("IInitialize"), false);
   t.mock.method(Constructor.prototype, "UpdateData", () => assert.fail("construction must not publish"));
   t.mock.method(Constructor.prototype, "PrepareResources", () => assert.fail("construction must not prepare resources"));
   const quiet = Constructor.from(values, { initialize: false });

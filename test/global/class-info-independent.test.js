@@ -35,11 +35,11 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
   ClassInfo.rebuild();
   assert.deepEqual(parent.compiled.members, [ row ]);
   assert.deepEqual(child.compiled.members, [ row ]);
-  assert.deepEqual(child.bases, [ Parent ]);
-  assert.deepEqual([ ...child.interfaces ], [ "IParent" ]);
+  assert.deepEqual(child.compiled.bases, [ Parent ]);
+  assert.deepEqual([ ...child.compiled.interfaces ], [ "IParent" ]);
   ClassInfo.setData(Child, { interfaceTable: [ "IChild" ] });
   ClassInfo.rebuild();
-  assert.deepEqual([ ...child.interfaces ], [ "IChild", "IParent" ]);
+  assert.deepEqual([ ...child.compiled.interfaces ], [ "IChild", "IParent" ]);
   assert.equal(child.entries.get("amount"), row);
 });
 
@@ -95,7 +95,7 @@ test("an unrecorded native ancestor and a registered interface name pass through
   const info = new ClassInfo(Owner, { name: "PassThroughOwner" });
   ClassInfo.setData(Owner, { interfaceTable: [ "PassThroughInterface" ] });
   ClassInfo.rebuild();
-  assert.deepEqual(info.bases, [ NativeBase ]);
-  assert.deepEqual([ ...info.interfaces ], [ "PassThroughInterface" ]);
+  assert.deepEqual(info.compiled.bases, [ NativeBase ]);
+  assert.deepEqual([ ...info.compiled.interfaces ], [ "PassThroughInterface" ]);
   assert.equal(ClassInfo.getData(NativeBase), null, "compiling makes no record for the ancestor");
 });

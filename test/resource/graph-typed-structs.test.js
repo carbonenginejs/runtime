@@ -27,7 +27,7 @@ for (const [ name, Record ] of records)
     class Root { child = null; }
     const info = CjsGraph.getClassInfo(Record), value = new Record(), root = new Root();
     assert.equal(info.declared.name, name);
-    assert.equal(info.interfaces.has(name), false);
+    assert.equal(info.compiled.interfaces.has(name), false);
     root.child = value;
     for (const type of [ Record, name ])
     {
@@ -46,7 +46,7 @@ for (const [ name, Record ] of records)
       assert.throws(() => Full(root, selection), /not assignable/);
       root.child = value;
     }
-    assert.equal(info.interfaces.has(name), false, "admission does not invent a query interface");
+    assert.equal(info.compiled.interfaces.has(name), false, "admission does not invent a query interface");
   });
 }
 
