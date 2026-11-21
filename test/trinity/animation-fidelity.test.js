@@ -3,6 +3,8 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue } from "../../npm/dist/blue/index.js";
+import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
+import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2ControllerReference, Tr2SyncToAnimation, Tr2TimelineController, Tr2StateMachineTransition, Tr2StateMachineState, Tr2StateMachine, Tr2Controller, Tr2ActionPlayCurveSet, TriCurveSet, TriRigidOrientation, TriTorque } from "../../npm/dist/trinity/index.js";
 
 test("animation finalizer preserves the native remaining-time comparison", () =>
@@ -10,8 +12,13 @@ test("animation finalizer preserves the native remaining-time comparison", () =>
   let remaining = 1;
   const finalizer = new Tr2SyncToAnimation();
   const layer = { GetAnimationRemainingTime: () => remaining };
-  const animation = { GetAnimationLayer: () => layer };
-  const controller = { GetOwner: () => ({ GetAnimationController: () => animation }) };
+  // The finalizer casts its owner to ITr2GrannyAnimationOwner, which EveSpaceObject2 declares in its bag; its updater
+  // answers the test's layer.
+  const animation = new Tr2GrannyAnimation();
+  animation.GetAnimationLayer = () => layer;
+  const owner = new EveSpaceObject2();
+  owner.animationUpdater = animation;
+  const controller = { GetOwner: () => owner };
   for (const value of [NaN, Infinity, 1])
   {
     remaining = value;

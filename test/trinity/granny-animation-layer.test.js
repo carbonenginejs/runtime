@@ -198,7 +198,10 @@ test("EveSpaceObject2.GetAnimationController returns the animation updater (EveS
 test("Tr2SyncToAnimation reads a real Tr2GrannyAnimation layer (Tr2SyncToAnimation.cpp:10-28)", () =>
 {
   const animation = createAnimation();
-  const controller = { GetOwner: () => ({ GetAnimationController: () => animation }) };
+  // The finalizer casts its owner to ITr2GrannyAnimationOwner, which EveSpaceObject2 declares in its bag.
+  const owner = new EveSpaceObject2();
+  owner.animationUpdater = animation;
+  const controller = { GetOwner: () => owner };
   const finalizer = new Tr2SyncToAnimation();
   assert.equal(finalizer.CanTransition(controller), true, "idle base layer");
 
