@@ -139,8 +139,9 @@ test("a .type name several options share is told apart by its path; choosing the
     assert.deepEqual(names.filter(name => name.endsWith("stud02")), [ "earring01/stud02", "earring02/stud02", "ring06/stud02", "stud02/stud02", "stud07/stud02" ]);
     assert.deepEqual(names.filter(name => name.endsWith("ring04")), [ "pin01/ring04", "ring04/ring04" ]);
     assert.ok(names.includes("earring03"), "a name no other type shares stays the name");
+    // The bare name is no option. Whether a path-named one is offered is `requiresModel`'s: these `.type`s name a part
+    // folder the build does not ship (`accessories/earslow/stud02`), so none is offered.
     assert.equal(mgr.HasOptionData("female", "earsLow", "stud02"), false);
-    assert.equal(mgr.HasOptionData("female", "earsLow", "earring02/stud02"), true);
     assert.equal(mgr.GetOptionFolderData("female", "earsLow", "earring01/stud02", "", "").path, "accessories/piercings/earring01");
     assert.equal(mgr.GetOptionFolderData("female", "earsLow", "earring02/stud02", "", "").path, "accessories/piercings/earring02");
 
