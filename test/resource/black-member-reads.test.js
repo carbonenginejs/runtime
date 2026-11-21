@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { carbonInterfaceDecorator } from "../../npm/dist/blue/compose/interface.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
@@ -301,7 +302,7 @@ test("OnModified is called only on a class that maps INotify", () =>
   for (const Type of [ Notified, UnexposedNotify ])
   {
     const f = new Fixture();
-    const owner = readBlack(f.Finish(f.Object(1, CjsSchema.getClassName(Type), [ [ "value", i32(9) ] ])));
+    const owner = readBlack(f.Finish(f.Object(1, getRegisteredClassName(Type), [ [ "value", i32(9) ] ])));
     assert.equal(owner.value, 9);
     assert.deepEqual(owner.notifications, Type === Notified ? [ [ "value", 9 ] ] : []);
     const exposed = new BlueClasses().QueryThisInterface(owner, INotify, Type, BlueClasses.BLUEQIOPT.BEQI_SILENT);

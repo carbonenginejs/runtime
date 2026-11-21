@@ -40,11 +40,16 @@ import {
   Vec3TransformByViewport
 } from "../../npm/dist/trinity/index.js";
 
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function assertClose(actual, expected, message)
 {
@@ -277,8 +282,8 @@ test("schema decorators: constant parameters persist", () =>
   // Field metadata registers via decorator initializers on first construction.
   void new Tr2SamplerOverride();
   void new Tr2ConstantEffectParameter();
-  assert.equal(CjsSchema.getField(Tr2ConstantEffectParameter, "name")?.edit?.persist, true);
-  assert.equal(CjsSchema.getField(Tr2ConstantEffectParameter, "value")?.edit?.persist, true);
+  assert.equal(((fieldRow(Tr2ConstantEffectParameter, "name")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((fieldRow(Tr2ConstantEffectParameter, "value")?.flags & EDITFLAGS.PERSIST) !== 0), true);
 });
 
 test("Eve particle force aliases hydrate as their Tr2 bases", () =>
@@ -286,7 +291,7 @@ test("Eve particle force aliases hydrate as their Tr2 bases", () =>
   assert.ok(new EveParticleDirectForce() instanceof Tr2ParticleDirectForce);
   assert.ok(new EveParticleDragForce() instanceof Tr2ParticleDragForce);
   assert.ok(new EveParticleSpring() instanceof Tr2ParticleSpring);
-  assert.equal(CjsSchema.getConstructor("EveParticleDirectForce"), EveParticleDirectForce);
+  assert.equal(getRegisteredConstructor("EveParticleDirectForce"), EveParticleDirectForce);
 });
 
 test("typed socket parameters bind, default, and reset like Carbon", () =>

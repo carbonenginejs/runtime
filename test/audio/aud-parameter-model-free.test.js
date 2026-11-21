@@ -12,8 +12,13 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -42,7 +47,7 @@ test("AudParameter has exactly its native INotify base and exposure without mode
   assert.strictEqual(CjsGraph.cast(parameter, INotify), parameter);
   assert.strictEqual(CjsGraph.cast(parameter, AudParameter), parameter);
   assert.equal(CjsGraph.cast(parameter, IInitialize), null);
-  assert.strictEqual(CjsSchema.getConstructor("AudParameter"), AudParameter);
+  assert.strictEqual(getRegisteredConstructor("AudParameter"), AudParameter);
   assert.equal(AudParameter.from, undefined);
   for (const name of ["__state", "SetValues", "GetValues", "UpdateValues", "Traverse", "Initialize", "Dispose"])
   {
@@ -56,21 +61,20 @@ test("AudParameter has exactly its native INotify base and exposure without mode
 test("native parameter fields retain wide strings, float32, notification and nonpersistence", () =>
 {
   new AudParameter();
-  const schema = CjsSchema.getSchema(AudParameter);
-  assert.deepEqual(schema.members.map(field => field.name), ["name", "value"]);
-  assert.deepEqual(schema.properties, []);
-  const [name, value] = schema.members;
-  assert.equal(name.type.kind, "wstring");
-  assert.equal(value.type.kind, "float32");
-  for (const field of schema.members)
+    assert.deepEqual(memberRows(AudParameter).map(field => field.name), ["name", "value"]);
+  assert.deepEqual(propertyRows(AudParameter), []);
+  const [name, value] = memberRows(AudParameter);
+  assert.equal(carbonTypeOfEntry(name).kind, "wstring");
+  assert.equal(carbonTypeOfEntry(value).kind, "float32");
+  for (const field of memberRows(AudParameter))
   {
-    assert.equal(field.edit.read, true);
-    assert.equal(field.edit.write, true);
-    assert.notEqual(field.edit.persist, true);
-    assert.notEqual(field.edit.rpersist, true);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.RPERSIST) !== 0), true);
   }
-  assert.notEqual(name.edit.notify, true);
-  assert.equal(value.edit.notify, true);
+  assert.notEqual(((name.flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.equal(((value.flags & EDITFLAGS.NOTIFY) !== 0), true);
 });
 
 test("real BlueList admits the parameter through its native exposure and rejects lookalikes", () =>

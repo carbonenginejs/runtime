@@ -6,6 +6,11 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ITr2DebugRenderable, ITr2DebugRenderer2 } from "@carbonenginejs/runtime/interfaces";
 import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { vec4 } from "@carbonenginejs/runtime/math/vec4";
 import { mat4 } from "@carbonenginejs/runtime/math/mat4";
@@ -15,20 +20,21 @@ import { Tr2DebugColor } from "../../src/global/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../src/global/interfaces/Tr2DebugObjectReference.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
 test("ITr2DebugRenderable has one registered identity and its two native abstract methods", () =>
 {
   assert.equal(ITr2DebugRenderable, DirectDebugRenderable);
-  assert.equal(CjsSchema.getClassName(ITr2DebugRenderable), "ITr2DebugRenderable");
-  assert.equal(CjsSchema.getConstructor("ITr2DebugRenderable"), ITr2DebugRenderable);
+  assert.equal(getRegisteredClassName(ITr2DebugRenderable), "ITr2DebugRenderable");
+  assert.equal(getRegisteredConstructor("ITr2DebugRenderable"), ITr2DebugRenderable);
   for (const method of ["GetDebugOptions", "RenderDebugInfo"])
   {
     assert.equal(MarkerTag("ITr2DebugRenderable", method), "abstract");
   }
-  assert.deepEqual(CjsSchema.getSchema(ITr2DebugRenderable).members, []);
-  assert.deepEqual(CjsSchema.getSchema(ITr2DebugRenderable).properties, []);
+  assert.deepEqual(memberRows(ITr2DebugRenderable), []);
+  assert.deepEqual(propertyRows(ITr2DebugRenderable), []);
   assert.deepEqual(Object.getOwnPropertyNames(ITr2DebugRenderable.prototype), [
     "constructor", "GetDebugOptions", "RenderDebugInfo"
   ]);
@@ -145,11 +151,11 @@ test("ITr2DebugRenderer2 declares every unique native operation as an abstract o
     "DrawText", "GetColorForOption", "SetColorForOption", "DrawAudioSpeaker"
   ];
   assert.equal(ITr2DebugRenderer2, DirectDebugRenderer);
-  assert.equal(CjsSchema.getConstructor("ITr2DebugRenderer2"), ITr2DebugRenderer2);
+  assert.equal(getRegisteredConstructor("ITr2DebugRenderer2"), ITr2DebugRenderer2);
   assert.deepEqual(Object.getOwnPropertyNames(ITr2DebugRenderer2.prototype), ["constructor", ...methods]);
   assert.equal(Object.getPrototypeOf(ITr2DebugRenderer2.prototype), ExposureRoot.prototype);
-  assert.deepEqual(CjsSchema.getSchema(ITr2DebugRenderer2).members, []);
-  assert.deepEqual(CjsSchema.getSchema(ITr2DebugRenderer2).properties, []);
+  assert.deepEqual(memberRows(ITr2DebugRenderer2), []);
+  assert.deepEqual(propertyRows(ITr2DebugRenderer2), []);
   assert.deepEqual(Array.from(mappedInterfaces(ITr2DebugRenderer2)), [ExposureRoot]);
   class MissingRenderer extends ITr2DebugRenderer2 {}
   for (const renderer of [new ITr2DebugRenderer2(), new MissingRenderer()])
@@ -306,6 +312,6 @@ test("Tr2DebugObjectReference compares object and area as Carbon's operators do"
   assert.equal(new Tr2DebugObjectReference().IsValid(), false);
   assert.equal(whole.Equals(Tr2DebugObjectReference.create__Object(object)), true);
   assert.equal(whole.NotEquals(area), true);
-  assert.equal(CjsSchema.getClassName(Tr2DebugColor), "Tr2DebugColor");
-  assert.equal(CjsSchema.getClassName(Tr2DebugObjectReference), "Tr2DebugObjectReference");
+  assert.equal(getRegisteredClassName(Tr2DebugColor), "Tr2DebugColor");
+  assert.equal(getRegisteredClassName(Tr2DebugObjectReference), "Tr2DebugObjectReference");
 });

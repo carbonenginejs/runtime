@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import {
@@ -9,6 +11,7 @@ import {
   ProcessPriority,
   Wander,
 } from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 test("behavior leaf priorities retain their shared enum metadata", () =>
@@ -28,7 +31,7 @@ test("behavior leaf priorities retain their shared enum metadata", () =>
     instance.behaviorPriority = ProcessPriority.MORE_PRIORITY;
     assert.equal(instance.GetProcessPriority(), ProcessPriority.MORE_PRIORITY);
     assert.equal(
-      CjsSchema.getField(Type, "behaviorPriority")?.enum?.enumType,
+      fieldRow(Type, "behaviorPriority")?.enumType,
       "trinity.IBehavior.ProcessPriority"
     );
   }

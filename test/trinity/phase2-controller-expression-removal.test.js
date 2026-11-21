@@ -1,11 +1,15 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2ControllerFloatVariable, Tr2ControllerExpression, Tr2BindingPoint, Tr2Controller, Tr2StateMachine } from "../../npm/dist/trinity/controllers/index.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("float variable is a native Blue class while expression and binding are plain helpers", () =>
 {
@@ -23,15 +27,15 @@ test("float variable is a native Blue class while expression and binding are pla
 
 test("float declarations retain native member order and nonpersistent notified value", () =>
 {
-  const members = CjsSchema.getSchema(Tr2ControllerFloatVariable).members;
+  const members = memberRows(Tr2ControllerFloatVariable);
   assert.deepEqual(members.map(field => field.name), ["name", "variableType", "value", "defaultValue", "enumValues"]);
   const value = members[2];
-  assert.equal(value.type.kind, "float32");
-  assert.equal(value.edit.notify, true);
-  assert.notEqual(value.edit.persist, true);
-  for (const field of members.filter(field => field.name !== "value")) assert.equal(field.edit.persist, true);
+  assert.equal(carbonTypeOfEntry(value).kind, "float32");
+  assert.equal(((value.flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.notEqual(((value.flags & EDITFLAGS.PERSIST) !== 0), true);
+  for (const field of members.filter(field => field.name !== "value")) assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   // Tr2BindingPoint.h: only the authored path, object and attribute are members; the rest is private.
-  assert.deepEqual(CjsSchema.getSchema(Tr2BindingPoint).members.map(field => field.name), ["path", "object", "attribute"]);
+  assert.deepEqual(memberRows(Tr2BindingPoint).map(field => field.name), ["path", "object", "attribute"]);
 });
 
 test("native Initialize changes value silently while equal SetValue writes publish and dirty", () =>

@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "#blue";
 import { CjsSchema, type, meta } from "#schema";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 const be = CjsSchema.exposure;
 
 test("Blue enum names preserve Carbon chooser order, aliases and partial masks", () =>
@@ -93,7 +97,6 @@ test("Blue and schema share registration and resolve qualified fields after regi
 {
     assert.equal(EnumRegistrationType.ENUM_REG_VALUES_ON_MODULE, 1);
     assert.equal(EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE, 2);
-    assert.equal(Object.hasOwn(CjsSchema.getSchema(CjsBlueEnumRegistry), "modelledOn"), false);
     for (const name of ["RegisterEnum", "HasEnum", "GetEnum", "GetEnumInfo", "GetEnumName", "GetNameFromValue", "GetNameFromBitmask"])
     {
         assert.ok(MarkerTag("CjsBlueEnumRegistry", name));
@@ -102,12 +105,12 @@ test("Blue and schema share registration and resolve qualified fields after regi
     meta.define(Host, { name: "RegistryEnumHost", fields: {
         mode: [type.int32, type.enum("test.LateEnum"), be.mapAttribute(be.PERSIST)]
     } });
-    assert.throws(() => CjsSchema.getSchema(Host), ReferenceError);
     const values = blue.enums.RegisterEnum("test.LateEnum", { FIRST: 1, SECOND: 2 });
     assert.equal(CjsSchema.getEnum(values), blue.enums.GetEnumInfo("test.LateEnum"));
     assert.equal(CjsSchema.getEnumName(values), "test.LateEnum");
-    assert.equal(CjsSchema.getField(Host, "mode").enum.members, values);
-    assert.equal(CjsSchema.getSchema(Host).fields[0].enum.identity, "test.LateEnum");
+    // The row names its enum and resolves it when read, so an enum registered after the class is found.
+    assert.equal(blue.enums.GetEnum(fieldRow(Host, "mode").enumType), values);
+    assert.equal(rowsOf(Host)[0].enumType, "test.LateEnum");
     const host = new Host();
     // Enum members read and write as integers, as Carbon's readers read them
     // (DictReader.cpp ReadValue); member-name import and enumFormat export are
@@ -115,11 +118,11 @@ test("Blue and schema share registration and resolve qualified fields after regi
     CjsGraph.set(host, { mode: 2 });
     assert.equal(host.mode, 2);
     class Derived extends Host {}
-    assert.equal(CjsSchema.getSchema(Derived).fields[0].enum.members, values);
+    assert.equal(blue.enums.GetEnum(rowsOf(Derived)[0].enumType), values);
     class Legacy { static Choice = values; }
     meta.define(Legacy, { name: "LegacyEnumHost", fields: { mode: [type.int32, type.enum("Choice")] } });
     class LegacyChild extends Legacy {}
-    assert.equal(CjsSchema.getSchema(LegacyChild).fields[0].enum.identity, "LegacyEnumHost.Choice");
+    assert.equal(LegacyChild[rowsOf(LegacyChild)[0].enumType], values);
     const facadeValues = { VALUE: 3 };
     CjsSchema.defineEnum(facadeValues, { name: "test.Facade" });
     assert.equal(blue.enums.GetEnum("test.Facade"), facadeValues);

@@ -2,13 +2,16 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { Tr2ActionPlayMeshAnimation } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlayMeshAnimation.js";
 import { Tr2ActionSpawnParticles } from "../../npm/dist/trinity/controllers/action/Tr2ActionSpawnParticles.js";
 import { Tr2ActionOverlay } from "../../npm/dist/trinity/controllers/action/Tr2ActionOverlay.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [Type, values, extra] of [
   [Tr2ActionPlayMeshAnimation, { animation: "warp", mask: "body", loops: 2, speed: 2, destination: null }, [INotify]],
@@ -42,7 +45,7 @@ for (const [Type, values, extra] of [
 test("Mesh native declarations retain stored order and cached live validity", () =>
 {
   const Type = Tr2ActionPlayMeshAnimation, action = new Type();
-  assert.deepEqual(CjsSchema.getSchema(Type).members.map(field => field.name),
+  assert.deepEqual(memberRows(Type).map(field => field.name),
     ["animation", "mask", "playAction", "stopAction", "loops", "delay", "speed", "destinationType", "path", "destination", "delayBinding"]);
   assert.equal(action.isBindingValid, true);
   action.destinationType = Type.DestinationType.CHILD;

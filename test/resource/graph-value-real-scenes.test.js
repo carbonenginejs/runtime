@@ -4,7 +4,10 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph as DistGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -14,6 +17,7 @@ import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2ConstantEffectParameter } from "../../npm/dist/trinity/shader/parameter/Tr2ConstantEffectParameter.js";
 import { TriTextureParameter } from "../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // The graph the family's own defines describe: the one the built runtime walks.
 const CjsGraph = DistGraph;
@@ -37,8 +41,8 @@ const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true
 /** Actual persistent declaration rows, kept outside the independent graph package. */
 function persisted(ctor)
 {
-  return CjsSchema.getSchema(ctor).members.filter(member =>
-    !member.type?.runtimeOnly && (member.edit?.persist || member.edit?.persistOnly));
+  return memberRows(ctor).filter(member =>
+    !((member.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) && (((member.flags & EDITFLAGS.PERSIST) !== 0) || ((member.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY)));
 }
 
 function read(name, hash)
@@ -72,7 +76,7 @@ function assertSameGraph(actual, expected)
       const at = `${path}.${member.name}`;
       const left = member.index === undefined ? a[member.key] : a[member.key][member.index];
       const right = member.index === undefined ? b[member.key] : b[member.key][member.index];
-      const kind = member.type.kind;
+      const kind = carbonTypeOfEntry(member).kind;
 
       if (kind === "list" || kind === "structList")
       {
@@ -80,7 +84,7 @@ function assertSameGraph(actual, expected)
         assert.equal(left.length, right.length, at);
         for (let i = 0; i < right.length; i++) stack.push([ left[i], right[i], `${at}[${i}]` ]);
       }
-      else if (member.type.className || kind === "rootRef") stack.push([ left, right, at ]);
+      else if (carbonTypeOfEntry(member).className || kind === "rootRef") stack.push([ left, right, at ]);
       else if (ArrayBuffer.isView(right))
       {
         assert.equal(left.constructor, right.constructor, `${at}: typed storage`);

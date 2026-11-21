@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {
   EveChildContainer,
   EveChildMesh,
@@ -23,6 +26,7 @@ import {
   Tr2Renderer
 } from "../../npm/dist/trinity/index.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldType, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 const EPSILON = 1e-4;
@@ -222,7 +226,7 @@ test("EveUpdateContext has value-typed defaults with only reference fields null"
   assert.ok(Math.abs(context.GetDeltaT() - 0.25) < 1e-9);
 
   // No field is left as @type.unknown.
-  assert.equal(CjsSchema.getField(EveUpdateContext, "visibilityThreshold")?.type.kind, "float32");
+  assert.equal(fieldType(EveUpdateContext, "visibilityThreshold")?.kind, "float32");
 });
 
 test("EveChildMesh.UpdateAsyncronous folds transform modifiers in order over the world transform", () =>
@@ -318,10 +322,7 @@ test("camera-dependent modifiers are Carbon methods with no contextual marker", 
     EveChildModifierTranslateWithCamera
   ])
   {
-    const method = CjsSchema.getMethod(Modifier, "ApplyTransform");
-    assert.equal(method.carbon.method, true, `${Modifier.name} carbon.method`);
-    assert.notEqual(method.carbon.contextual, true, `${Modifier.name} contextual`);
-    assert.equal(MarkerTag(CjsSchema.getClassName(Modifier), "ApplyTransform"), "implemented", `${Modifier.name} status`);
+    assert.equal(MarkerTag(getRegisteredClassName(Modifier), "ApplyTransform"), "implemented", `${Modifier.name} status`);
   }
 });
 

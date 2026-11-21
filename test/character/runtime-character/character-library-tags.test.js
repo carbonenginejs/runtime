@@ -1,9 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../../npm/dist/blue/schema/CjsSchema.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
 import { CjsAvatarPartMetaData, CjsCharacterLibraryConfiguration, CjsProjectedDecal, Tr2InteriorLightSource } from "../../../npm/dist/character/index.js";
 import { createCharacterYamlTagHandlers, readCharacterYamlObject } from "../../../npm/dist/character/formats/yaml.js";
+const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const prefix = "tag:yaml.org,2002:python/object:";
 
@@ -21,9 +25,9 @@ function Read(source)
 
 test("the Python class names are the registered names, and the older decal module path reads through the generic's tag names", () =>
 {
-    assert.equal(CjsSchema.getConstructor("paperDoll.AvatarPartMetaData"), CjsAvatarPartMetaData);
-    assert.equal(CjsSchema.getConstructor("paperDoll.ProjectedDecal"), CjsProjectedDecal);
-    assert.equal(CjsSchema.getConstructor("eve.client.script.paperDoll.projectedDecals.ProjectedDecal"), null, "a content tag is not a class name");
+    assert.equal(getRegisteredConstructor("paperDoll.AvatarPartMetaData"), CjsAvatarPartMetaData);
+    assert.equal(getRegisteredConstructor("paperDoll.ProjectedDecal"), CjsProjectedDecal);
+    assert.equal(getRegisteredConstructor("eve.client.script.paperDoll.projectedDecals.ProjectedDecal"), null, "a content tag is not a class name");
     for (const name of [ "paperDoll.ProjectedDecal", "eve.client.script.paperDoll.projectedDecals.ProjectedDecal" ])
     {
         const decal = Read(`!!python/object:${name}\nlabel: authored\nlayer: 3\ntexturePath: res:/Original/Decal.dds\n`);
@@ -84,5 +88,5 @@ test("only the two reviewed light YAML flags accept numeric boolean normalizatio
     assert.equal(Object.getPrototypeOf(light), Tr2InteriorLightSource.prototype);
     assert.equal(light.primaryLighting, false);
     assert.equal(light.useKelvinColor, true);
-    assert.equal(CjsSchema.getSchema(Tr2InteriorLightSource).fields.find(field => field.name === "primaryLighting").type.kind, "boolean");
+    assert.equal(carbonTypeOfEntry(rowsOf(Tr2InteriorLightSource).find(field => field.name === "primaryLighting")).kind, "boolean");
 });

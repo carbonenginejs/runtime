@@ -9,7 +9,7 @@ import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { ITr2BoundingBox } from "../../npm/dist/global/interfaces/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import {
   EveChildContainer,
@@ -746,7 +746,7 @@ test("EveChildCloud participates in the owned child contract", () =>
 test("Carbon bounding-box providers publish local, world, mesh, and planet bounds", () =>
 {
   const contract = new ITr2BoundingBox();
-  assert.equal(CjsSchema.getConstructor("ITr2BoundingBox"), ITr2BoundingBox);
+  assert.equal(getRegisteredConstructor("ITr2BoundingBox"), ITr2BoundingBox);
   assert.throws(() => contract.GetWorldBoundingBox([], []), /must be implemented/);
   assert.throws(() => contract.IsBoundingBoxReady(), /must be implemented/);
 

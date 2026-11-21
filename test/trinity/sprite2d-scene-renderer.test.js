@@ -5,8 +5,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2Sprite2dScene, Tr2Sprite2dD3DVertex, Tr2Sprite2dVertexBase } from "../../npm/dist/trinity/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
+const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-5, `${label}: ${actual} vs ${expected}`);
 
@@ -320,7 +323,7 @@ test("colour-space Blue properties set the ubershader options and sRGB writes ar
   const scene = new Tr2Sprite2dScene();
 
   // Tr2Sprite2dScene_Blue.cpp:229-239: two MAP_PROPERTY pairs; defaults false and true (cpp:121-122).
-  assert.deepEqual(CjsSchema.getSchema(Tr2Sprite2dScene).properties.map(p => p.name), ["useLinearColorSpace", "gammaCorrectText"]);
+  assert.deepEqual(propertyRows(Tr2Sprite2dScene).map(p => p.name), ["useLinearColorSpace", "gammaCorrectText"]);
   assert.equal(scene.useLinearColorSpace, false);
   assert.equal(scene.gammaCorrectText, true);
 

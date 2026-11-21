@@ -9,6 +9,11 @@ import {
   ITriColorFunction, ITriCurveLength, blue
 } from "@carbonenginejs/runtime/blue";
 import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { ITriFunction as DirectFunction } from "../../src/blue/interfaces/ITriFunction.js";
 import { ITriScalarFunction as DirectScalar } from "../../src/blue/interfaces/ITriScalarFunction.js";
 import { ITriVectorFunction as DirectVector } from "../../src/blue/interfaces/ITriVectorFunction.js";
@@ -19,6 +24,8 @@ import { ITriDuration } from "../../src/trinity/curves/ITriDuration.js";
 import { ITr2ValueBinding } from "../../src/trinity/curves/ITr2ValueBinding.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -74,17 +81,17 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
   test(`${name} registers its exact native method inventory and empty data schema`, () =>
   {
     if (direct) assert.equal(Contract, direct);
-    assert.equal(CjsSchema.getClassName(Contract), name);
-    assert.equal(CjsSchema.getConstructor(name), Contract);
+    assert.equal(getRegisteredClassName(Contract), name);
+    assert.equal(getRegisteredConstructor(name), Contract);
     assert.equal(blue.classes.GetClassRegistration(name).type, Contract);
     assert.deepEqual(Object.getOwnPropertyNames(Contract.prototype), [ "constructor", ...own ]);
     assert.equal(Object.getPrototypeOf(Contract.prototype), base ? base.prototype : ExposureRoot.prototype);
-    assert.deepEqual(CjsSchema.getSchema(Contract).members, []);
-    assert.deepEqual(CjsSchema.getSchema(Contract).properties, []);
+    assert.deepEqual(memberRows(Contract), []);
+    assert.deepEqual(propertyRows(Contract), []);
     assert.deepEqual(Array.from(mappedInterfaces(Contract)), [ExposureRoot]);
     for (const method of required)
     {
-      assert.equal(CjsSchema.getMethod(Contract, method).impl.status, "abstract", `${name}.${method}`);
+      assert.equal(isAbstractMethod(Contract.prototype[method]), true, `${name}.${method}`);
     }
     if (hasReset) assert.equal(MarkerTag(name, "Reset"), "adapted");
     // Carbon's Be::Time overloads: one shared TimeAsDouble forward per interface, overridden where Carbon differs.
@@ -131,7 +138,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     }
     for (const method of required)
     {
-      assert.equal(CjsSchema.getMethod(Composed, method).impl.status, "abstract");
+      assert.equal(isAbstractMethod(Composed.prototype[method]), true);
     }
     // Reset's state is the interface's JSDoc tag; a composed consumer carries no status for it.
     if (hasReset) assert.equal(MarkerTag(name, "Reset"), "adapted");

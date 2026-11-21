@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import {
   ITr2AttributeGenerator,
@@ -21,6 +25,7 @@ import {
   Tr2ParticleVortexForce,
   Tr2SphereConstraint
 } from "../../npm/dist/trinity/index.js";
+const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function assertVector(actual, expected)
@@ -62,7 +67,7 @@ test("particle direct and drag forces follow Carbon CPU formulas", () =>
   const dragOut = vec3.create();
   assertVector(drag.GetForce(null, vec3.fromValues(4, -8, 2), 5, 7, dragOut), [-1, 2, -0.5]);
   drag.Update(1);
-  if (CjsSchema.getConstructor("Tr2ParticleDragForce") !== Tr2ParticleDragForce)
+  if (getRegisteredConstructor("Tr2ParticleDragForce") !== Tr2ParticleDragForce)
   {
     throw new Error("drag force should be schema-registered");
   }
@@ -121,16 +126,16 @@ test("GPU emitter graph descriptors preserve Carbon CPU types and defaults", () 
   }
   for (const [name, kind] of [["angle", "float32"], ["sizes", "vec3"], ["color0", "color"], ["textureIndex", "uint32"], ["turbulenceFrequency", "uint32"]])
   {
-    const field = CjsSchema.getField(Tr2GpuSharedEmitter, name);
-    if (field?.type?.kind !== kind || field?.enum)
+    const field = fieldRow(Tr2GpuSharedEmitter, name);
+    if ((field && carbonTypeOfEntry(field).kind) !== kind || field?.enum)
     {
       throw new Error(`${name} should be ${kind} without a false emitter enum`);
     }
   }
 
   const unique = new Tr2GpuUniqueEmitter();
-  const strength = CjsSchema.getField(Tr2GpuUniqueEmitter, "attractorStrength");
-  if (strength?.type?.kind !== "float32" || !strength?.edit?.persist || !strength?.edit?.notify)
+  const strength = fieldRow(Tr2GpuUniqueEmitter, "attractorStrength");
+  if ((strength && carbonTypeOfEntry(strength).kind) !== "float32" || !((strength.flags & EDITFLAGS.PERSIST) !== 0) || !((strength.flags & EDITFLAGS.NOTIFY) !== 0))
   {
     throw new Error("unique emitter attractorStrength metadata is incomplete");
   }
@@ -224,7 +229,7 @@ test("particle Invalid returns independent native sentinel descriptors", () =>
   first.offset = 7;
   assert.equal(second.offset, 0);
   assert.equal(Object.hasOwn(first, "none"), false);
-  assert.equal(CjsSchema.getSchema(Tr2ParticleElementData).fields.some(field => field.name === "none"), false);
+  assert.equal(rowsOf(Tr2ParticleElementData).some(field => field.name === "none"), false);
 });
 
 test("particle GetSize preserves custom dimensions through CPU buffer layout", () =>

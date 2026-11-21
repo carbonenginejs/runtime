@@ -11,7 +11,13 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function withManager(manager, run)
 {
@@ -31,7 +37,7 @@ test("native driver bases and mappings require no model or values instance machi
         assert.equal(CjsGraph.cast(driver, ICurveSetDriver), driver);
         assert.equal(CjsGraph.cast(driver, IInitialize), driver);
         assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
-        assert.equal(CjsSchema.getConstructor("AudioCurveSetDriver"), AudioCurveSetDriver);
+        assert.equal(getRegisteredConstructor("AudioCurveSetDriver"), AudioCurveSetDriver);
         assert.equal(AudioCurveSetDriver.from, undefined);
         for (const member of ["__state", "GetValues", "SetValues", "UpdateValues", "Traverse"])
         {
@@ -54,25 +60,24 @@ test("native driver bases and mappings require no model or values instance machi
 test("Blue declarations retain native stored/live roles and wide-string types", () =>
 {
     new AudioCurveSetDriver();
-    const schema = CjsSchema.getSchema(AudioCurveSetDriver);
-    assert.deepEqual(schema.members.map(field => field.name), [
+        assert.deepEqual(memberRows(AudioCurveSetDriver).map(field => field.name), [
         "name", "audioParameterName", "audioParameterValue", "fallbackCurve",
     ]);
-    const stored = schema.members.find(field => field.name === "audioParameterName");
-    const live = schema.properties.find(field => field.name === "audioParameterName");
+    const stored = memberRows(AudioCurveSetDriver).find(field => field.name === "audioParameterName");
+    const live = propertyRows(AudioCurveSetDriver).find(field => field.name === "audioParameterName");
     assert.equal(stored.key, "_audioParameterName");
-    assert.equal(stored.type.kind, "wstring");
-    assert.equal(stored.edit.persistOnly, true);
+    assert.equal(carbonTypeOfEntry(stored).kind, "wstring");
+    assert.equal(((stored.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
     assert.equal(live.key, "audioParameterName");
-    assert.equal(live.type.kind, "wstring");
-    assert.equal(live.edit.write, true);
-    assert.equal(schema.members[0].type.kind, "wstring");
-    assert.equal(schema.members[2].type.kind, "float32");
-    assert.equal(schema.members[3].type.className, "ITriScalarFunction");
-    const valid = schema.properties.find(field => field.name === "isValid");
-    assert.equal(valid.type.kind, "boolean");
-    assert.equal(valid.edit.read, true);
-    assert.notEqual(valid.edit.write, true);
+    assert.equal(carbonTypeOfEntry(live).kind, "wstring");
+    assert.equal(((live.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(carbonTypeOfEntry(memberRows(AudioCurveSetDriver)[0]).kind, "wstring");
+    assert.equal(carbonTypeOfEntry(memberRows(AudioCurveSetDriver)[2]).kind, "float32");
+    assert.equal(carbonTypeOfEntry(memberRows(AudioCurveSetDriver)[3]).className, "ITriScalarFunction");
+    const valid = propertyRows(AudioCurveSetDriver).find(field => field.name === "isValid");
+    assert.equal(carbonTypeOfEntry(valid).kind, "boolean");
+    assert.equal(((valid.flags & EDITFLAGS.READ) !== 0), true);
+    assert.notEqual(((valid.flags & EDITFLAGS.WRITE) !== 0), true);
 });
 
 test("existing dictionary construction fills stored names before one initialization", () =>

@@ -10,7 +10,7 @@ composeStubResMan();
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { DictReader, IInitialize, INotify, IListNotify, ICopierCustomAssignment } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Tr2Effect, Tr2Material, TriTextureParameter, Tr2Matrix4Parameter, Tr2Vector4Parameter, Tr2TextureReference } from "../../npm/dist/trinity/index.js";
@@ -33,7 +33,7 @@ test("real Crisis shader records hydrate and retain detached storage without the
   for (const values of records)
   {
     const parameter = CjsGraph.from(values._type, structuredClone(values));
-    assert.equal(CjsSchema.getClassName(parameter.constructor), values._type);
+    assert.equal(getRegisteredClassName(parameter.constructor), values._type);
     assert.equal(parameter.GetParameterName(), values.name);
     assert.equal("SetValues" in parameter, false);
     if (values.value)

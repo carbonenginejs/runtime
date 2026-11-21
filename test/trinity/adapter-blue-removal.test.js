@@ -2,7 +2,10 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction } from "../../npm/dist/blue/index.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
@@ -16,6 +19,7 @@ import { Tr2CurveConstant } from "../../npm/dist/trinity/curves/curve/Tr2CurveCo
 import { TriValueBinding } from "../../npm/dist/trinity/core/binding/TriValueBinding.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const cases = [
     ["Tr2TranslationAdapter",Tr2TranslationAdapter,ITriVectorFunction,[Tr2TranslationAdapter,ITriVectorFunction]],
@@ -49,7 +53,7 @@ for (const [name,Class,Base,table] of cases)
 
 for (const [Class,size] of [[Tr2TranslationAdapter,3],[Tr2RotationAdapter,4]])
 {
-    test(`${CjsSchema.getClassName(Class)} forwards scaled seconds and retains native UpdateValue cache behavior`, () =>
+    test(`${getRegisteredClassName(Class)} forwards scaled seconds and retains native UpdateValue cache behavior`, () =>
     {
         const adapter = new Class();
         const other = new Class();
@@ -155,7 +159,7 @@ test("modifier rotates a view-space offset by the renderer's inverse view",()=>
 test("modifier fields use native order and remain transient through shared copy and persistence",()=>
 {
     const names=["clientBall","offsetPosition","scaleModifier","useViewSpace","useSystemCoordinates"];
-    assert.deepEqual(CjsSchema.getSchema(Tr2VectorFunctionModifier).members.map(f=>f.name),names);
+    assert.deepEqual(memberRows(Tr2VectorFunctionModifier).map(f=>f.name),names);
     const child=new Tr2TranslationAdapter();
     const source=new Tr2VectorFunctionModifier();
     CjsGraph.set(source, {clientBall:child,offsetPosition:[1,2,3],scaleModifier:4,useViewSpace:true,useSystemCoordinates:true});

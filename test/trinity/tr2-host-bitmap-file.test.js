@@ -8,10 +8,13 @@ import { CjsBmpFormat } from "../../npm/dist/resource/formats/bmp/index.js";
 import { ImageIO } from "../../npm/dist/resource/imageio/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem } from "../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../npm/dist/blue/blue.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { PixelFormat as F, TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
 import { ALResult } from "../../npm/dist/trinityal/ALResult.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A 32-bit BMP: pixel (x, y) is b = 10 + x, g = 20 + y, r = 30, a = 200 (top-left origin). */
 function bmp(width, height)
@@ -127,9 +130,9 @@ test("the script CreateFromFile answers a description or None, and rejects a non
   assert.equal(await bitmap._PyCreateFromFile("res:/missing.bmp"), null);
   await assert.rejects(bitmap._PyCreateFromFile(7), /Expected a filepath string/u);
 
-  const row = CjsSchema.getMethod(Tr2HostBitmap, "_PyCreateFromFile");
-  assert.equal(row.exposure.macro, "MAP_METHOD_AS_METHOD");
-  assert.equal(row.exposure.name, "CreateFromFile");
+  const row = methodRow(Tr2HostBitmap, "_PyCreateFromFile");
+  assert.equal(row.macro, "MAP_METHOD_AS_METHOD");
+  assert.equal(row.name, "CreateFromFile");
   assert.equal(MarkerTag("Tr2HostBitmap", "CreateFromFile"), "adapted");
 });
 
@@ -189,10 +192,10 @@ test("the script SetPixel/GetPixel take one tuple or one sequence of tuples (cpp
   assert.throws(() => bitmap._PySetPixel(7), /Expected sequence of tuples/u);
   assert.throws(() => bitmap._PyGetPixel(7), /Expected sequence of tuples/u);
 
-  const row = CjsSchema.getMethod(Tr2HostBitmap, "_PySetPixel");
-  assert.equal(row.exposure.macro, "MAP_METHOD_AS_METHOD");
-  assert.equal(row.exposure.name, "SetPixel");
-  assert.equal(CjsSchema.getMethod(Tr2HostBitmap, "_PyGetPixel").exposure.name, "GetPixel");
+  const row = methodRow(Tr2HostBitmap, "_PySetPixel");
+  assert.equal(row.macro, "MAP_METHOD_AS_METHOD");
+  assert.equal(row.name, "SetPixel");
+  assert.equal(methodRow(Tr2HostBitmap, "_PyGetPixel").name, "GetPixel");
 });
 
 test("PySetPixels fills a background, sets listed pixels and skips the ones outside (cpp:773-821)", () =>
@@ -251,9 +254,9 @@ test("ChangeFormatFromScript answers an ALResult and carries the ChangeFormat ro
   assert.equal(bitmap.ChangeFormatFromScript(F.PIXEL_FORMAT_BC1_UNORM), ALResult.E_FAIL);
   assert.equal(new Tr2HostBitmap().ChangeFormatFromScript(F.PIXEL_FORMAT_R8G8B8A8_UNORM), ALResult.E_FAIL);
 
-  const row = CjsSchema.getMethod(Tr2HostBitmap, "ChangeFormatFromScript");
-  assert.equal(row.exposure.macro, "MAP_METHOD_AND_WRAP");
-  assert.equal(row.exposure.name, "ChangeFormat");
+  const row = methodRow(Tr2HostBitmap, "ChangeFormatFromScript");
+  assert.equal(row.macro, "MAP_METHOD_AND_WRAP");
+  assert.equal(row.name, "ChangeFormat");
   assert.equal(MarkerTag("Tr2HostBitmap", "ChangeFormatFromScript"), "implemented");
 });
 
@@ -280,9 +283,9 @@ test("the script raw-data accessors hand out views of the bytes (Blue.cpp:70-154
   assert.throws(() => mipped._PySetMipRawData(9, new Uint8Array(64)), /mip level out of range/u);
   assert.throws(() => new Tr2HostBitmap()._PySetMipRawData(0, new Uint8Array(4)), /invalid bitmap/u);
 
-  assert.equal(CjsSchema.getMethod(Tr2HostBitmap, "_PyGetRawData").exposure.name, "GetRawData");
-  assert.equal(CjsSchema.getMethod(Tr2HostBitmap, "_PyGetMipRawData").exposure.name, "GetMipRawData");
-  assert.equal(CjsSchema.getMethod(Tr2HostBitmap, "_PySetMipRawData").exposure.name, "SetMipRawData");
+  assert.equal(methodRow(Tr2HostBitmap, "_PyGetRawData").name, "GetRawData");
+  assert.equal(methodRow(Tr2HostBitmap, "_PyGetMipRawData").name, "GetMipRawData");
+  assert.equal(methodRow(Tr2HostBitmap, "_PySetMipRawData").name, "SetMipRawData");
 });
 
 test("the base ImageIO operations Carbon exposes through Tr2HostBitmap are not shadowed by stubs", () =>

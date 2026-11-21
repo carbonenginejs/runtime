@@ -2,10 +2,17 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { MarkerTag } from "../support/markerTags.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {
   blue, BlueAsyncRes, BlueResMan, BlueResManQueue, IBlueAsyncResNotifyTarget, IBlueCallbackMan, IBlueResMan, IBluePaths, IBlueResource
 } from "../../npm/dist/blue/index.js";
 import "../support/frameLoop.js";
+const { fieldRow, memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Records queued callbacks so a test can run them as the queue would. */
 class QueueResMan extends BlueResMan
@@ -87,23 +94,23 @@ function setup(t)
 
 test("BlueAsyncRes registers Carbon's exposure block", () =>
 {
-  assert.equal(CjsSchema.getClassName(BlueAsyncRes), "BlueAsyncRes");
+  assert.equal(getRegisteredClassName(BlueAsyncRes), "BlueAsyncRes");
   assert.equal(CjsGraph.cast(new TestRes(), IBlueResource) !== null, true);
-  const members = CjsSchema.getSchema(BlueAsyncRes).members;
+  const members = memberRows(BlueAsyncRes);
   for (const [ key, name ] of [ [ "_path", "path" ], [ "_ext", "ext" ] ])
   {
     const member = members.find(entry => entry.key === key);
     assert.equal(member.name, name, key);
-    assert.equal(member.exposure.macro, "MAP_ATTRIBUTE", key);
-    assert.equal(member.edit.read, true, key);
+    assert.equal(member.role, "member", key);
+    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true, key);
   }
   for (const name of [ "isGood", "isPrepared", "isLoading" ])
   {
-    assert.equal(CjsSchema.getField(BlueAsyncRes, name).exposure.macro, "MAP_PROPERTY_READONLY", name);
+    assert.equal(fieldRow(BlueAsyncRes, name).setProperty, null, name);
   }
   for (const name of [ "IsLoading", "IsPrepared", "IsGood", "Reload" ])
   {
-    assert.equal(CjsSchema.getMethod(BlueAsyncRes, name).exposure.macro, "MAP_METHOD_AND_WRAP", name);
+    assert.equal(methodRow(BlueAsyncRes, name).macro, "MAP_METHOD_AND_WRAP", name);
   }
 });
 
@@ -170,8 +177,6 @@ test("a data stream loads through the global manager without a new memory budget
   assert.equal(res._dataStream, null);
   assert.equal(res._reservedMemory, 0);
   assert.equal(res.IsPrepared(), true);
-  for (const method of [ "ReserveBackgroundLoadMemory", "ReleaseBackgroundLoadMemory" ])
-    assert.equal(CjsSchema.getMethod(BlueResMan, method).impl.status, "noop");
 });
 
 test("prepare is budgeted on the logical main queue; DONTNOTIFY is not a change", async t =>

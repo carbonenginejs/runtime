@@ -2,6 +2,10 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier, blue } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataBlink } from "../../npm/dist/sof/shared/EveSOFDataBlink.js";
@@ -9,6 +13,7 @@ import { EveSOFDataBlinkType } from "../../npm/dist/sof/shared/EveSOFDataBlinkTy
 import { EveSOFDataHull } from "../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { EveSOFDataHullPlaneSet } from "../../npm/dist/sof/hull/EveSOFDataHullPlaneSet.js";
 import { EveSOFDataHullPlaneSetItem } from "../../npm/dist/sof/hull/EveSOFDataHullPlaneSetItem.js";
+const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const Type of [EveSOFDataBlink, EveSOFDataBlinkType])
 test(`${Type.name} is an IRoot-shaped record with only its native self query`, () =>
@@ -25,7 +30,7 @@ test(`${Type.name} is an IRoot-shaped record with only its native self query`, (
 test("blink declarations name the ordered nullable persistent slots of m_blinkType", () =>
 {
   const { BlinkType } = EveSOFDataBlinkType;
-  const fields = CjsSchema.getSchema(EveSOFDataBlinkType).members;
+  const fields = memberRows(EveSOFDataBlinkType);
   assert.deepEqual(fields.map(f => [ f.name, f.key, f.index ]), [
     [ "Blink", "blinkType", BlinkType.TYPE_BLINK ],
     [ "FadeIn", "blinkType", BlinkType.TYPE_FADE_IN ],
@@ -38,12 +43,12 @@ test("blink declarations name the ordered nullable persistent slots of m_blinkTy
   assert.deepEqual(value.blinkType, [ null, null, null, null, null ]);
   for (const field of fields)
   {
-    assert.equal(field.edit.read, true);
-    assert.equal(field.edit.write, true);
-    assert.equal(field.edit.persist, true);
-    assert.notEqual(field.edit.notify, true);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
   }
-  assert.equal(CjsSchema.getSchema(EveSOFDataBlink).members.length, 0);
+  assert.equal(memberRows(EveSOFDataBlink).length, 0);
   assert.equal(new EveSOFDataBlink().IsEmpty(), true);
 });
 
@@ -82,7 +87,7 @@ test("actual hull plane owner hydration and copy preserve the shared blink enum 
   const nativeEnum = EveSOFDataBlinkType.BlinkType;
   assert.equal(EveSOFDataHullPlaneSetItem.BlinkType, nativeEnum);
   assert.equal(blue.enums.GetEnum("trinity.EveSOFDataBlinkType.BlinkType"), nativeEnum);
-  assert.equal(CjsSchema.getField(EveSOFDataHullPlaneSetItem, "blinkMode").enum.members, nativeEnum);
+  assert.equal(blue.enums.GetEnum(fieldRow(EveSOFDataHullPlaneSetItem, "blinkMode").enumType), nativeEnum);
   assert.equal(Object.isFrozen(nativeEnum), true);
   const hull = new DictReader({ declarations: true }).CreateObject({
     _type: "EveSOFDataHull", name: "authored-blink-owner", planeSets: [{

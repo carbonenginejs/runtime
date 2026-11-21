@@ -3,6 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, GetResources } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { exposureChainTo, mappedInterfaces, ownMappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
@@ -12,6 +17,7 @@ import { Tr2Sprite2dContainerBase } from "../../npm/dist/trinity/sprite2d/Tr2Spr
 import { Tr2Sprite2dRenderJob } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dRenderJob.js";
 import { Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/Tr2ImageRes.js";
 import { composeStubResMan } from "../support/stubResMan.js";
+const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const image = new Tr2ImageRes();
 const stub = composeStubResMan(() => image);
@@ -28,14 +34,13 @@ test("PickingMask is an independent native IRoot record with only its own query"
 });
 
 test("PickingMask declarations preserve native property order, chooser and held resource",()=>{
- const schema=CjsSchema.getSchema(Tr2Sprite2dPickingMask);
- const members=[...schema.properties,...schema.members];
- assert.equal(schema.properties[0].role,"property");
+  const members=[...propertyRows(Tr2Sprite2dPickingMask),...memberRows(Tr2Sprite2dPickingMask)];
+ assert.equal(propertyRows(Tr2Sprite2dPickingMask)[0].role,"property");
  assert.deepEqual(members.map(m=>m.name),["maskPath","channel","threshold","leftEdge","topEdge","rightEdge","bottomEdge","mask"]);
- const path=CjsSchema.getField(Tr2Sprite2dPickingMask,"maskPath");assert.equal(path.type.kind,"wstring");assert.equal(path.edit.write,true);
- const channel=CjsSchema.getField(Tr2Sprite2dPickingMask,"channel");assert.equal(channel.enum.enumType,"trinity.Tr2Sprite2dPickingMask.Channel_Chooser");assert.deepEqual(CjsSchema.getEnum(channel.enum.enumType).type,{Red:2,Green:1,Blue:0,Alpha:3});assert.equal(channel.type.kind,"uint32");
- const resource=CjsSchema.getField(Tr2Sprite2dPickingMask,"mask");assert.equal(resource.type.runtimeOnly,true);assert.equal(resource.type.className,"Tr2ImageRes");assert.equal(resource.edit.read,true);
- for(const member of members)assert.notEqual(member.edit?.persist,true);
+ const path=fieldRow(Tr2Sprite2dPickingMask,"maskPath");assert.equal(carbonTypeOfEntry(path).kind,"wstring");assert.equal(((path.flags & EDITFLAGS.WRITE) !== 0),true);
+ const channel=fieldRow(Tr2Sprite2dPickingMask,"channel");assert.equal(channel.enumType,"trinity.Tr2Sprite2dPickingMask.Channel_Chooser");assert.deepEqual(CjsSchema.getEnum(channel.enumType).type,{Red:2,Green:1,Blue:0,Alpha:3});assert.equal(carbonTypeOfEntry(channel).kind,"uint32");
+ const resource=fieldRow(Tr2Sprite2dPickingMask,"mask");assert.equal(((resource.flags & GraphMemberFlags.RUNTIMEONLY) !== 0),true);assert.equal(resource.edgeType[0],"Tr2ImageRes");assert.equal(((resource.flags & EDITFLAGS.READ) !== 0),true);
+ for(const member of members)assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0),true);
 });
 
 test("direct writes run the live resource acquisition property, which the dictionary does not carry",()=>{
@@ -67,8 +72,8 @@ test("Transform retains its native base, ordered notifications and IRoot plus it
  assert.deepEqual([...ownMappedInterfaces(Tr2Sprite2dTransform)],[ExposureRoot, Tr2Sprite2dTransform]);assert.equal(exposureChainTo(Tr2Sprite2dTransform),Tr2Sprite2dContainerBase);
  assert.deepEqual([...mappedInterfaces(Tr2Sprite2dTransform)],[...new Set([ExposureRoot, Tr2Sprite2dTransform, ...mappedInterfaces(Tr2Sprite2dContainerBase)])]);
  const names=["rotationCenter","rotation","scalingCenter","scalingRotation","scale"];
- const own=CjsSchema.getSchema(Tr2Sprite2dTransform).fields.filter(f=>names.includes(f.name));assert.deepEqual(own.map(f=>f.name),names);
- for(const field of own){assert.equal(field.edit.notify,true);assert.equal(field.edit.write,true);assert.notEqual(field.edit.persist,true);}
+ const own=rowsOf(Tr2Sprite2dTransform).filter(f=>names.includes(f.name));assert.deepEqual(own.map(f=>f.name),names);
+ for(const field of own){assert.equal(((field.flags & EDITFLAGS.NOTIFY) !== 0),true);assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0),true);assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0),true);}
  const a=new Tr2Sprite2dTransform(),b=new Tr2Sprite2dTransform();assert.deepEqual([...a.scale],[1,1]);assert.notEqual(a.scale,b.scale);assert.notEqual(a.rotationCenter,b.rotationCenter);assert.notEqual(a.scalingCenter,b.scalingCenter);
 });
 

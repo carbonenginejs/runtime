@@ -2,13 +2,17 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
 import { TriCurveSet, ITr2ValueBinding } from "../../npm/dist/trinity/curves/index.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("binding records expose exact native nominal bases and query order", () =>
 {
@@ -26,24 +30,24 @@ test("binding records expose exact native nominal bases and query order", () =>
 
 test("binding declarations preserve native order and Python endpoints do not persist", () =>
 {
-  const members = CjsSchema.getSchema(Tr2PyValueBinding).members;
+  const members = memberRows(Tr2PyValueBinding);
   assert.deepEqual(members.map(field => field.name), ["name", "isValid", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"]);
   for (const field of members)
   {
-    assert.equal(field.edit.read, true, field.name);
-    assert.equal(field.edit.write === true, field.name !== "isValid", field.name);
-    assert.equal(field.edit.persist === true, ["name", "sourceAttribute", "destinationAttribute"].includes(field.name), field.name);
-    assert.equal(field.edit.notify === true, ["sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"].includes(field.name), field.name);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true, field.name);
+    assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0) === true, field.name !== "isValid", field.name);
+    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0) === true, ["name", "sourceAttribute", "destinationAttribute"].includes(field.name), field.name);
+    assert.equal(((field.flags & EDITFLAGS.NOTIFY) !== 0) === true, ["sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"].includes(field.name), field.name);
   }
-  const external = CjsSchema.getSchema(Tr2ExternalParameter).members;
+  const external = memberRows(Tr2ExternalParameter);
   assert.deepEqual(external.map(field => field.name), ["name", "destinationObject", "destinationAttribute", "valid"]);
-  assert.equal(external[1].type.kind, "rootRef");
-  assert.equal(external[1].edit.persist, true);
-  assert.equal(external[1].edit.notify, true);
-  const vector = CjsSchema.getSchema(Tr2BindingVector3).members;
+  assert.equal(carbonTypeOfEntry(external[1]).kind, "rootRef");
+  assert.equal(((external[1].flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((external[1].flags & EDITFLAGS.NOTIFY) !== 0), true);
+  const vector = memberRows(Tr2BindingVector3);
   assert.deepEqual(vector.map(field => field.name), ["value"]);
-  assert.equal(vector[0].type.kind, "vec3");
-  assert.equal(vector[0].edit.persist, true);
+  assert.equal(carbonTypeOfEntry(vector[0]).kind, "vec3");
+  assert.equal(((vector[0].flags & EDITFLAGS.PERSIST) !== 0), true);
 });
 
 test("declared reader and Copier preserve independent vector storage", () =>

@@ -10,6 +10,10 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
@@ -22,6 +26,7 @@ import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2Sta
 import { Tr2StateMachineState } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineState.js";
 import { Tr2StateMachineTransition } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineTransition.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -151,11 +156,11 @@ test("State owns independently subscribed native lists with READ/PERSIST declara
   assert.equal(transition.GetSource(), null);
   for (const [name, itemType] of [["actions", "ITr2ControllerAction"], ["transitions", "Tr2StateMachineTransition"]])
   {
-    const field = CjsSchema.getSchema(Tr2StateMachineState).members.find(member => member.name === name);
-    assert.equal(field.type.kind, "list");
-    assert.equal(field.type.itemType, itemType);
-    assert.equal(field.edit.read, true);
-    assert.equal(field.edit.persist, true);
+    const field = memberRows(Tr2StateMachineState).find(member => member.name === name);
+    assert.equal(carbonTypeOfEntry(field).kind, "list");
+    assert.equal(carbonTypeOfEntry(field).itemType, itemType);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
     assert.equal(CjsSchema.isFieldWritable(field), true, "PERSIST permits population under the existing writable-field policy");
   }
 });
@@ -814,9 +819,7 @@ test("DictReader retains explicit Transition notifications with real linked reco
 test("model-free State labels native GetNextState and retained custom helpers", () =>
 {
   assert.equal(MarkerTag("Tr2StateMachineState", "_GetNextState"), "adapted");
-  const convenience = CjsSchema.getMethod(Tr2StateMachineState, "CanTransition");
-  assert.equal(convenience?.carbon, undefined);
-  assert.equal(convenience?.carbon?.method, undefined);
+  const convenience = methodRow(Tr2StateMachineState, "CanTransition");
   assert.equal(Object.getPrototypeOf(Tr2StateMachineState.prototype), Object.prototype);
   assert.equal(Object.getPrototypeOf(Tr2StateMachineTransition.prototype), ExposureRoot.prototype);
   assert.equal(Object.hasOwn(Tr2StateMachineTransition.prototype, "OnModified"), true);

@@ -7,6 +7,7 @@ import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { EveChildTurret, EveTurretSet, EveTurretFiringFX, EveStretch3, EveLocalPositionCurve, EveUpdateContext, EveComponentRegistry, EveComponentType, TriFrustum, Tr2ControllerEventHandler, Tr2ActionSetValue, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js"; // The published FX owns AudEventCurve/AudEmitter objects.
@@ -14,6 +15,11 @@ import { StubResMan } from "../support/stubResMan.js";
 import { Tr2QuadRenderer } from "../../npm/dist/trinity/core/Tr2QuadRenderer/Tr2QuadRenderer.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { clientResources } from "../support/clientResources.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 // Real client files through BePaths (test/support/clientResources.js).
 const client=await clientResources();
 const skip=client.skip ?? false;
@@ -53,9 +59,9 @@ test("synthetic child turrets load separate real pulse FX graphs; real set accep
   {
     const effect=child.GetFiringEffect();
     assert.ok(effect,"EveChildTurret.cpp:56 directly loads its firing module");
-    assert.equal(CjsSchema.getClassName(effect.constructor),"EveTurretFiringFX");
+    assert.equal(getRegisteredClassName(effect.constructor),"EveTurretFiringFX");
     assert.equal(effect.stretch.length,1);
-    assert.equal(CjsSchema.getClassName(effect.stretch[0].constructor),"EveStretch2");
+    assert.equal(getRegisteredClassName(effect.stretch[0].constructor),"EveStretch2");
     assert.equal(effect.GetFiringDuration(),Math.fround(1.45));
   }
   assert.notEqual(children[0].firingEffect,children[1].firingEffect);
@@ -115,7 +121,7 @@ test("real Breacher quad reaches the CPU renderer through displayed Stretch3", {
 }, async t=>
 {
   const stretch=(await realBreacher(t)).stretch[0], quad=stretch.sourceObject.objects[1];
-  assert.equal(CjsSchema.getClassName(quad.constructor),"EveChildQuad");
+  assert.equal(getRegisteredClassName(quad.constructor),"EveChildQuad");
   assert.equal(quad.name,"FlareQuad_01");
   assert.equal(quad.brightness,0,"authored zero brightness is not a submission gate");
   const renderer=new Tr2QuadRenderer(),{context,frustum}=quadView();
@@ -264,7 +270,7 @@ test("real pulse cleanup stops a started muzzle and creates a fresh context on e
   const context=phases[1].context;
   assert.notEqual(context,firingContext);
   assert.equal(phases[2].context,context);
-  assert.equal(CjsSchema.getClassName(context.constructor),"EveUpdateContext");
+  assert.equal(getRegisteredClassName(context.constructor),"EveUpdateContext");
   assert.equal(context.GetTime(),25_000_000,"cleanup preserves the raw Blue tick timestamp");
   assert.equal(context.GetDeltaT(),0);
   assert.equal(context.lodFactor,1);assert.equal(context.invLodFactor,1);
@@ -276,7 +282,7 @@ test("real pulse cleanup stops a started muzzle and creates a fresh context on e
   const nextContext=phases[4].context;
   assert.notEqual(nextContext,context,"each cleanup call constructs its own context");
   assert.equal(phases[5].context,nextContext);
-  assert.equal(CjsSchema.getClassName(nextContext.constructor),"EveUpdateContext");
+  assert.equal(getRegisteredClassName(nextContext.constructor),"EveUpdateContext");
   assert.equal(nextContext.GetTime(),50_000_000,"the next cleanup also preserves raw Blue ticks");
   assert.equal(nextContext.GetDeltaT(),0);
   assert.equal(nextContext.lodFactor,1);assert.equal(nextContext.invLodFactor,1);
@@ -288,7 +294,7 @@ test("real pulse cleanup stops a started muzzle and creates a fresh context on e
 test("real pulse target scaling and impact switches reach its authored audio emitter", {skip}, async t =>
 {
   const effect=await realPulse(t), emitter=effect.destinationObserver.GetObserver();
-  assert.equal(CjsSchema.getClassName(emitter.constructor),"AudEmitter");
+  assert.equal(getRegisteredClassName(emitter.constructor),"AudEmitter");
   const attenuation=t.mock.method(emitter,"SetAttenuationScalingFactor");
   effect.scaleEffectTarget=true;effect.minRadius=100;effect.maxRadius=100;
   effect.minScale=1;effect.maxScale=10;
@@ -343,7 +349,7 @@ for (const [method, args] of [
     const bytes=await fixture("pulse_mega_fx.black",2483,"ec84e9ee2b9d9af295dff3ad7ad79551e8785027fd30a5121d4d92eaa31a1eb2");
     const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
     const effect=CjsGraph.from("EveTurretFiringFX", CjsBlackFormat.readPayload(bytes).object);
-    assert.equal(CjsSchema.getClassName(effect.stretch[0].constructor),"EveStretch2");
+    assert.equal(getRegisteredClassName(effect.stretch[0].constructor),"EveStretch2");
     assert.doesNotThrow(()=>effect[method](...args));
     assert.equal(method in effect.stretch[0],false,"do not invent controller methods on the authored Stretch2");
   });
@@ -355,20 +361,20 @@ test("real Breacher hydration keeps stored/live child declarations separate", {s
 {
   for (const role of ["sourceObject","destObject","stretchObject","moveObject"])
   {
-    const schema=CjsSchema.getSchema(EveStretch3);
-    const members=schema.members.filter(field=>field.name===role), properties=schema.properties.filter(field=>field.name===role);
+        const members=memberRows(EveStretch3).filter(field=>field.name===role), properties=propertyRows(EveStretch3).filter(field=>field.name===role);
     assert.equal(members.length,1);assert.equal(properties.length,1);
     assert.equal(members[0].key,`_${role}`);
-    assert.deepEqual(members[0].edit,{persist:true,persistOnly:true,hidden:true});
-    assert.deepEqual(properties[0].edit,{read:true,write:true});
-    assert.deepEqual(members[0].type,{kind:"rootRef",className:"EveSpaceObjectChild"});
-    assert.deepEqual(properties[0].type,members[0].type);
+    assert.equal(members[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);
+    assert.equal(properties[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE);
+    const typeOf=row=>[carbonTypeOfEntry(row).kind,carbonTypeOfEntry(row).className];
+    assert.deepEqual(typeOf(members[0]),["rootRef","EveSpaceObjectChild"]);
+    assert.deepEqual(typeOf(properties[0]),typeOf(members[0]));
   }
   const setter=t.mock.method(EveStretch3.prototype,"SetSourceObject",()=>assert.fail("persistence must write the backing member"));
   const effect=await realBreacher(t), stretch=effect.stretch[0];
   assert.equal(setter.mock.callCount(),0);
   assert.equal(stretch.sourceObject,stretch._sourceObject);
-  assert.equal(CjsSchema.getClassName(stretch.sourceObject.constructor),"EveChildContainer");
+  assert.equal(getRegisteredClassName(stretch.sourceObject.constructor),"EveChildContainer");
   assert.equal(stretch.controllers[0].GetOwner(),stretch,"initialization sees the populated backing storage");
 });
 
@@ -388,7 +394,7 @@ for (const role of ["source","dest","stretch","move"])
     assert.ok(original.GetComponentRegistry()===null,"expected component registry membership");
     assert.ok(replacement.GetComponentRegistry()===registry,"expected component registry membership");
     assert.ok(registry.GetComponents(EveComponentType.LightOwner).includes(replacement));
-    if (role==="stretch") assert.equal(CjsSchema.getClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");
+    if (role==="stretch") assert.equal(getRegisteredClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");
     CjsGraph.set(stretch, {display:false});
     assert.ok(replacement.GetComponentRegistry()===null,"expected component registry membership");
     stretch[`${role}Object`]=original;
@@ -438,7 +444,7 @@ test("controlled destination changes on real Breacher maintain its native stretc
   CjsGraph.set(stretch, {dest:null});
   assert.equal(stretch._stretchModifier,null);
   stretch.stretchObject=stretch.sourceObject;
-  assert.equal(CjsSchema.getClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");
+  assert.equal(getRegisteredClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");
   stretch.dest=destination;stretch.Initialize();
   assert.equal(stretch._stretchModifier.dest,destination);
 });
@@ -454,9 +460,9 @@ test("controlled persisted stretch-child placement initializes a modifier on the
   const effect=CjsGraph.from("EveTurretFiringFX", payload),stretch=effect.stretch[0];
   assert.equal(setter.mock.callCount(),0);
   assert.equal(stretch.sourceObject,null);
-  assert.equal(CjsSchema.getClassName(stretch.stretchObject.constructor),"EveChildContainer");
+  assert.equal(getRegisteredClassName(stretch.stretchObject.constructor),"EveChildContainer");
   assert.ok(stretch._stretchModifier,"Initialize creates the modifier after persisted storage is populated");
-  assert.equal(CjsSchema.getClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");
+  assert.equal(getRegisteredClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");
 });
 
 // Independent scalar transcription of Carbon's -Z arc, then its row-vector
@@ -559,7 +565,7 @@ test("real Breacher FX forwards variable writes and start to its authored Stretc
   const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
   const effect=CjsGraph.from("EveTurretFiringFX", CjsBlackFormat.readPayload(bytes).object);
   const stretch=effect.stretch[0];
-  assert.equal(CjsSchema.getClassName(stretch.constructor),"EveStretch3");
+  assert.equal(getRegisteredClassName(stretch.constructor),"EveStretch3");
   assert.equal(stretch.controllers.length,1);
   const controller=stretch.controllers[0], machine=controller.stateMachines[0];
   assert.equal(controller.name,"CTRL_BreacherHeavy");

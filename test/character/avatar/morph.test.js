@@ -19,7 +19,7 @@ import {
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, MotherLode, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { Tr2SuballocatedBufferAllocation } from "../../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
@@ -212,7 +212,7 @@ test("each doll bakes its own geometry from the shared raw source; one doll's we
     {
         const other = sourcesB[i];
         assert.equal(source.entry.ex, "raw");
-        assert.equal(CjsSchema.getClassName(source.entry.resource.constructor), "TriGrannyRes");
+        assert.equal(getRegisteredClassName(source.entry.resource.constructor), "TriGrannyRes");
         assert.equal(source.entry.resource, other.entry.resource, "one shared source per path");
         assert.equal(source.entry.resource.IsGood(), true);
         for (const mesh of source.morphs.meshes) assert.equal(mesh.geometryResPath, source.path, "a mesh keeps its own path");

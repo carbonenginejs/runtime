@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwner.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -18,7 +18,7 @@ for (const [Type, values, interfaces] of [
   [Tr2ActionSetValue, { path: "", destination: null, attribute: "value", value: "7", delayBinding: true }, [INotify]]
 ])
 {
-  test(`${CjsSchema.getClassName(Type)} constructs and copies through Blue without model state`, () =>
+  test(`${getRegisteredClassName(Type)} constructs and copies through Blue without model state`, () =>
   {
     const instance = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
@@ -28,7 +28,7 @@ for (const [Type, values, interfaces] of [
     assert.equal(Type.from, undefined);
     for (const method of ["Initialize", "SetValues", "GetValues", "UpdateValues", "Dispose"])
       assert.equal(instance[method], undefined, method);
-    const object = new DictReader().CreateObject({ _type: CjsSchema.getClassName(Type), ...values });
+    const object = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(object);
     assert.ok(clone instanceof Type);
     assert.notEqual(clone, object);

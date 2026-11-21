@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
@@ -49,7 +49,7 @@ test("the build order's rows name registered build classes, every part type once
 
     for (const step of generic.buildOrder)
     {
-        assert.notEqual(CjsSchema.getConstructor(step.buildClass), null, "no registered build class " + step.buildClass);
+        assert.notEqual(getRegisteredConstructor(step.buildClass), null, "no registered build class " + step.buildClass);
         for (const name of step.partTypes)
         {
             const partType = mgr.GetPartTypeData(name);

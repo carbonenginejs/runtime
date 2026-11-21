@@ -7,29 +7,32 @@ import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { EveBoosterSet2, EveComponentRegistry, EveComponentType, EveShip2, TriDevice, trinity, Tr2Renderer } from "../../npm/dist/trinity/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("EveShip2 preserves distinct native stored and live booster declarations", () =>
 {
   // EveShip2_Blue.cpp:21-22: PERSISTONLY backing member and READWRITE property.
-  const schema = CjsSchema.getSchema(EveShip2);
-  const members = schema.members.filter(member => member.name === "boosters");
-  const properties = schema.properties.filter(property => property.name === "boosters");
+    const members = memberRows(EveShip2).filter(member => member.name === "boosters");
+  const properties = propertyRows(EveShip2).filter(property => property.name === "boosters");
   assert.equal(members.length, 1);
   assert.equal(properties.length, 1);
   const member = members[0], property = properties[0];
   assert.equal(member.key, "_boosters");
-  assert.equal(member.declaringClass, EveShip2);
+  assert.equal(member.owner.ctor, EveShip2);
   assert.equal(member.role, "member");
-  assert.deepEqual(member.edit, { persist: true, persistOnly: true, hidden: true });
-  assert.deepEqual(member.type, { kind: "rootRef", className: "EveBoosterSet2" });
+  assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY | EDITFLAGS.HIDDEN);
+  assert.deepEqual([ carbonTypeOfEntry(member).kind, carbonTypeOfEntry(member).className ], [ "rootRef", "EveBoosterSet2" ]);
   assert.equal(property.key, "boosters");
-  assert.equal(property.declaringClass, EveShip2);
+  assert.equal(property.owner.ctor, EveShip2);
   assert.equal(property.role, "property");
-  assert.deepEqual(property.edit, { read: true, write: true });
+  assert.equal(property.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
   assert.deepEqual(property.type, member.type);
   const ship = new EveShip2();
   assert.equal(Object.hasOwn(ship, "boosters"), false);

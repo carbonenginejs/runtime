@@ -1,7 +1,11 @@
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import {
   EveSOFDataParameter,
@@ -76,20 +80,21 @@ import {
 } from "../../../npm/dist/sof/pattern/index.js";
 import * as packageRoot from "../../../npm/dist/index.js";
 import * as generatedQueue from "../../../npm/dist/sof/generated/index.js";
+const { fieldRow, fieldType, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("EveSOFDataParameter: faithful defaults + schema registration", () => {
   const p = new EveSOFDataParameter();
   assert.equal(p.name, "");
   assert.deepEqual([...p.value], [0, 0, 0, 0]);
   // Class registered under its Carbon name in the generated Eve schema family.
-  assert.equal(CjsSchema.getConstructor("EveSOFDataParameter"), EveSOFDataParameter);
+  assert.equal(getRegisteredConstructor("EveSOFDataParameter"), EveSOFDataParameter);
   // field types mapped from carbon m_name (BlueSharedString) / m_value (Vector4)
   assert.equal(
-    CjsSchema.getField(EveSOFDataParameter, "name").type.kind,
+    fieldType(EveSOFDataParameter, "name").kind,
     "string",
   );
   assert.equal(
-    CjsSchema.getField(EveSOFDataParameter, "value").type.kind,
+    fieldType(EveSOFDataParameter, "value").kind,
     "vec4",
   );
 });
@@ -109,7 +114,7 @@ test("SOF blink data exposes Carbon enum values and lookup behavior", () => {
   assert.equal(blinkTypes.blinkType[EveSOFDataBlinkType.Type.STATIC], null);
   blinkTypes.blinkType[EveSOFDataBlinkType.Type.BLINK] = blink;
   assert.equal(blinkTypes.blinkType[EveSOFDataBlinkType.BlinkType.TYPE_BLINK], blink);
-  assert.equal(CjsSchema.getConstructor("EveSOFDataBlink"), EveSOFDataBlink);
+  assert.equal(getRegisteredConstructor("EveSOFDataBlink"), EveSOFDataBlink);
   assert.deepEqual(EveSOFDataBlinkType.BlinkType, {
     TYPE_STATIC: 0,
     TYPE_BLINK: 1,
@@ -148,13 +153,15 @@ test("SOF enum fields expose their shared chooser values through schema metadata
     const { [name]: Constructor } = await import(`../../../npm/dist/sof/${folder}/${name}.js`);
     assert.equal(Constructor[enumName], members, `${name}.${enumName} shares the canonical object`);
     new Constructor();
-    const field = CjsSchema.getSchema(Constructor).fields.find(value => value.name === fieldName);
-    assert.deepEqual(field.enum.members, members, `${name}.${fieldName} exposes its chooser`);
+    const field = rowsOf(Constructor).find(value => value.name === fieldName);
+    // The row names its enum: a registered enum by qualified name, else a static of the class.
+    const declared = field.enumType.includes(".") ? blue.enums.GetEnum(field.enumType) : Constructor[field.enumType];
+    assert.deepEqual(declared, members, `${name}.${fieldName} exposes its chooser`);
     const registered = blue.enums.GetEnumName(members);
-    if (registered)
+    if (registered && field.chooserTable !== null)
     {
-      assert.equal(field.enum.identity, registered, `${name}.${fieldName} uses its native owner's registration`);
-      assert.equal(field.enum.chooser, blue.enums.GetEnumInfo(registered).chooser);
+      assert.deepEqual(field.chooserTable.map(([ entry ]) => entry), blue.enums.GetEnumInfo(registered).chooser.map(entry => entry.name),
+        `${name}.${fieldName} uses its native owner's registration`);
     }
   }
   assert.equal(blue.enums.GetEnumName(EveSOFDataFactionColorSet.ColorType), "trinity.SOFDataFactionColorChooser.ColorType");
@@ -167,8 +174,8 @@ test("EveSOFDataTexture: faithful defaults + schema registration", () => {
   const t = new EveSOFDataTexture();
   assert.equal(t.resFilePath, "");
   assert.equal(t.name, "");
-  assert.equal(CjsSchema.getConstructor("EveSOFDataTexture"), EveSOFDataTexture);
-  assert.equal(CjsSchema.getField(EveSOFDataTexture, "resFilePath").type.kind, "path");
+  assert.equal(getRegisteredConstructor("EveSOFDataTexture"), EveSOFDataTexture);
+  assert.equal(fieldType(EveSOFDataTexture, "resFilePath").kind, "path");
 });
 
 test("EveSOFDataTransform: identity defaults + schema registration", () => {
@@ -177,15 +184,15 @@ test("EveSOFDataTransform: identity defaults + schema registration", () => {
   assert.deepEqual([...x.rotation], [0, 0, 0, 1]);
   assert.deepEqual([...x.scaling], [1, 1, 1]);
   assert.equal(
-    CjsSchema.getField(EveSOFDataTransform, "position").type.kind,
+    fieldType(EveSOFDataTransform, "position").kind,
     "vec3",
   );
   assert.equal(
-    CjsSchema.getField(EveSOFDataTransform, "rotation").type.kind,
+    fieldType(EveSOFDataTransform, "rotation").kind,
     "quat",
   );
   assert.equal(
-    CjsSchema.getField(EveSOFDataTransform, "boneIndex").type.kind,
+    fieldType(EveSOFDataTransform, "boneIndex").kind,
     "int32",
   );
 
@@ -231,8 +238,8 @@ test("SOF shared and race models preserve Carbon defaults and source-enum projec
   );
   assert.equal(race.booster, null);
   assert.equal(race.damage, null);
-  assert.equal(CjsSchema.getField(EveSOFDataBooster, "shape0").type.kind, "rootRef");
-  assert.equal(CjsSchema.getField(EveSOFDataRace, "damage").type.kind, "rootRef");
+  assert.equal(fieldType(EveSOFDataBooster, "shape0").kind, "rootRef");
+  assert.equal(fieldType(EveSOFDataRace, "damage").kind, "rootRef");
 });
 
 test("SOF logo lookup and authoring helpers produce detached configuration", () => {
@@ -463,8 +470,8 @@ test("SOF generic records expose the seven Carbon decal usages and embedded bann
     assert.equal(generic["decalMinScreenSize" + usage], 0, usage);
   }
   assert.equal("decalMinScreenSize" in generic, false);
-  assert.equal(CjsSchema.getField(EveSOFDataGeneric, "decalMinScreenSize"), null);
-  assert.equal(CjsSchema.getField(EveSOFDataGeneric, "bannerShader").type.kind, "root");
+  assert.equal(fieldRow(EveSOFDataGeneric, "decalMinScreenSize"), null);
+  assert.equal(fieldType(EveSOFDataGeneric, "bannerShader").kind, "root");
   assert.ok(generic.bannerShader instanceof EveSOFDataGenericShader);
   assert.notEqual(generic.bannerShader, next.bannerShader);
   assert.equal(generic.bannerShader.doGenerateDepthArea, true);
@@ -516,8 +523,8 @@ test("SOF generic swarm preserves Carbon BehaviorProperties floats and defaults"
   for (const [name, value] of Object.entries(expected))
   {
     assert.equal(swarm[name], value, name);
-    const field = CjsSchema.getField(EveSOFDataGenericSwarm, name);
-    assert.equal(field.type.kind, "float32", name);
+    const field = fieldRow(EveSOFDataGenericSwarm, name);
+    assert.equal(carbonTypeOfEntry(field).kind, "float32", name);
     assert.equal(field.enum, undefined, name);
   }
   assert.equal(packageRoot.EveSOFDataGenericSwarm, EveSOFDataGenericSwarm);
@@ -535,14 +542,14 @@ test("SOF attachment records and runtime-only Carbon helpers are fully promoted"
   {
     assert.ok(condition instanceof IEveSOFDataHullExtensionPlacementDistribution);
     assert.equal(condition.name, "");
-    assert.equal(CjsSchema.getField(condition.constructor, "name").edit.persist, true);
+    assert.equal(((fieldRow(condition.constructor, "name").flags & EDITFLAGS.PERSIST) !== 0), true);
   }
   // Carbon derives DistributionPlacement directly from IRoot with its own
   // m_name (EveSOFData.h:1999-2021) - it is not a distribution condition.
   const placementRecord = new EveSOFDataHullExtensionPlacementDistributionPlacement();
   assert.equal(placementRecord instanceof IEveSOFDataHullExtensionPlacementDistribution, false);
   assert.equal(placementRecord.name, "");
-  assert.equal(CjsSchema.getField(placementRecord.constructor, "name").edit.persist, true);
+  assert.equal(((fieldRow(placementRecord.constructor, "name").flags & EDITFLAGS.PERSIST) !== 0), true);
 
   const bucket = new EveSOFDataHullExtensionBucket();
   const nextBucket = new EveSOFDataHullExtensionBucket();
@@ -553,8 +560,8 @@ test("SOF attachment records and runtime-only Carbon helpers are fully promoted"
 
   const plane = new EveSOFDataHullPlaneSetItem();
   assert.equal(plane.dutyCycle, 1);
-  assert.equal(CjsSchema.getField(EveSOFDataHullPlaneSetItem, "dutyCycle"), null);
-  assert.equal(CjsSchema.getField(EveSOFDataHullPlaneSetItem, "blinkMode").enum.enumType, "trinity.EveSOFDataBlinkType.BlinkType");
+  assert.equal(fieldRow(EveSOFDataHullPlaneSetItem, "dutyCycle"), null);
+  assert.equal(fieldRow(EveSOFDataHullPlaneSetItem, "blinkMode").enumType, "trinity.EveSOFDataBlinkType.BlinkType");
   assert.deepEqual([...plane.color], [1, 1, 1, 1]);
 
   const decal = new EveSOFDataHullDecalSetItem();
@@ -1065,12 +1072,12 @@ test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   assert.equal(bucket instanceof EveSOFDataHullExtensionPlacement, true);
   for (const name of ["name", "depletionCounters", "placements"])
   {
-    assert.ok(CjsSchema.getField(EveSOFDataHullExtensionBucket, name), name);
+    assert.ok(fieldRow(EveSOFDataHullExtensionBucket, name), name);
   }
   for (const name of hidden)
   {
     // The parent class keeps its own full surface.
-    assert.ok(CjsSchema.getField(EveSOFDataHullExtensionPlacement, name), `parent ${name}`);
+    assert.ok(fieldRow(EveSOFDataHullExtensionPlacement, name), `parent ${name}`);
   }
 
   // GetValues carries only the Blue-mapped surface.
@@ -1109,8 +1116,8 @@ test("SOF light-set records carry Carbon nominal identity with per-type Blue sur
 
   // Textured point: no lightColor in its record, texturePath added;
   // the JavaScript property itself remains usable.
-  assert.ok(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "texturePath"));
-  assert.ok(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "brightness"));
+  assert.ok(fieldRow(EveSOFDataHullLightSetTexturedPointLight, "texturePath"));
+  assert.ok(fieldRow(EveSOFDataHullLightSetTexturedPointLight, "brightness"));
   assert.equal("lightColor" in CjsGraph.get(textured, { full: true, persistOnly: false }), false);
   textured.lightColor = 3;
   assert.equal(textured.lightColor, 3);
@@ -1118,6 +1125,6 @@ test("SOF light-set records carry Carbon nominal identity with per-type Blue sur
   // Spot: full base surface including lightColor, plus its own three fields.
   for (const name of ["lightColor", "rotation", "innerAngle", "outerAngle", "noiseOctaves"])
   {
-    assert.ok(CjsSchema.getField(EveSOFDataHullLightSetSpotLight, name), name);
+    assert.ok(fieldRow(EveSOFDataHullLightSetSpotLight, name), name);
   }
 });

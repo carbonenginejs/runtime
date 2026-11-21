@@ -9,8 +9,11 @@ import { CjsBmpFormat } from "../../../npm/dist/resource/formats/bmp/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A 32-bit BMP: pixel (x, y) is b = 10 + x, g = 20 + y, r = 30, a = 200 (top-left origin). */
 function bmp(width, height)
@@ -98,9 +101,9 @@ test("ExecuteFromScript loads each dependency, runs the pipeline and returns the
   pipeline.steps.push(load, limit);
   assert.equal((await pipeline.ExecuteFromScript()).width, 1);
 
-  const row = CjsSchema.getMethod(Tr2TexturePipeline, "ExecuteFromScript");
-  assert.equal(row.exposure.macro, "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS");
-  assert.equal(row.exposure.name, "Execute");
+  const row = methodRow(Tr2TexturePipeline, "ExecuteFromScript");
+  assert.equal(row.macro, "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS");
+  assert.equal(row.name, "Execute");
   assert.equal(MarkerTag("Tr2TexturePipeline", "ExecuteFromScript"), "adapted");
 });
 

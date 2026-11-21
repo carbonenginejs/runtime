@@ -7,13 +7,14 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.js";
 import { readBlack } from "../support/blackReader.js";
 
-const EveSpaceScene = CjsSchema.getConstructor("EveSpaceScene");
-const Tr2Effect = CjsSchema.getConstructor("Tr2Effect");
-const TriTextureParameter = CjsSchema.getConstructor("TriTextureParameter");
+const EveSpaceScene = getRegisteredConstructor("EveSpaceScene");
+const Tr2Effect = getRegisteredConstructor("Tr2Effect");
+const TriTextureParameter = getRegisteredConstructor("TriTextureParameter");
 
 /** No production object initializes during these reads, apart from the volumetrics effects Carbon's constructor loads. */
 function forbidInitialization(context)
@@ -127,7 +128,7 @@ function firstListOf(root, className)
     const value = stack.pop();
     if (value === null || typeof value !== "object" || seen.has(value) || ArrayBuffer.isView(value)) continue;
     seen.add(value);
-    if (Array.isArray(value) && value.length && value.every(item => item && CjsSchema.getClassName(item.constructor) === className)) return value;
+    if (Array.isArray(value) && value.length && value.every(item => item && getRegisteredClassName(item.constructor) === className)) return value;
     for (const key of Object.keys(value)) stack.push(value[key]);
   }
   return null;

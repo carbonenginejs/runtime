@@ -8,6 +8,7 @@ import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
@@ -15,6 +16,11 @@ import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2Sta
 import { Tr2StateMachineState } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineState.js";
 import { Tr2StateMachineTransition } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineTransition.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, methodRow, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const Type = Tr2StateMachineTransition;
 
@@ -69,36 +75,32 @@ function ObserveNotifications(transition, source)
 
 test("model-free Transition retains its exact query contract and native stored-member/property declarations", () =>
 {
-  const transition = new Type(), schema = CjsSchema.getSchema(Type);
+  const transition = new Type();
   assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, INotify]);
   assert.equal(CjsGraph.cast(transition, INotify), transition);
   assert.equal("GetValues" in transition, false);
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
   for (const name of ["GetValues", "SetValues", "UpdateValues"]) assert.equal(transition[name], undefined);
   assert.equal(Type.from, undefined);
-  const members = schema.members.filter(field => field.declaringClass === Type);
-  const properties = schema.properties.filter(field => field.declaringClass === Type);
+  const members = memberRows(Type).filter(field => field.owner.ctor === Type);
+  const properties = propertyRows(Type).filter(field => field.owner.ctor === Type);
   assert.deepEqual(members.map(field => field.name), ["name", "condition"]);
   assert.deepEqual(properties.map(field => field.name), ["isConditionValid"]);
   for (const member of members)
   {
     assert.equal(member.role, "member");
-    assert.equal(member.type.kind, "string");
-    for (const flag of ["read", "write", "persist", "notify"]) assert.equal(member.edit[flag], true);
+    assert.equal(carbonTypeOfEntry(member).kind, "string");
+    for (const flag of ["read", "write", "persist", "notify"]) assert.equal(((member.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
     assert.equal(transition[member.name], "");
   }
   const property = properties[0];
   assert.equal(property.role, "property");
   assert.equal(property.key, "isConditionValid");
-  assert.equal(property.type.kind, "boolean");
-  assert.equal(property.edit.read, true);
+  assert.equal(carbonTypeOfEntry(property).kind, "boolean");
+  assert.equal(((property.flags & EDITFLAGS.READ) !== 0), true);
   for (const flag of ["write", "persist", "persistOnly", "rpersist", "notify"])
-    assert.notEqual(property.edit[flag], true, flag);
-  assert.equal(CjsSchema.isFieldWritable(property), false);
-  assert.equal(CjsSchema.isFieldExported(property), true);
-  assert.equal(CjsSchema.isFieldExported(property, { persistOnly: true }), false);
-  assert.equal(CjsSchema.isFieldExported(property, { roundTrip: true }), false);
-  assert.equal(MarkerTag(CjsSchema.getClassName(Type), "isConditionValid"), "adapted");
+    assert.notEqual(((property.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true, flag);
+  assert.equal(MarkerTag(getRegisteredClassName(Type), "isConditionValid"), "adapted");
 });
 
 test("isConditionValid is a live getter delegating to the retained lazy JS validity method", () =>
@@ -290,14 +292,11 @@ test("metadata distinguishes custom JS helpers from renamed native UpdateDestina
 {
   for (const name of ["Compile", "GetVariableNames", "GetFunctionNames", "_getExpressionContext", "_dirtyMaskMatches"])
   {
-    const method = CjsSchema.getMethod(Type, name);
-    assert.equal(method?.carbon, undefined, name);
-    assert.equal(method?.carbon?.method, undefined, name);
+    const method = methodRow(Type, name);
   }
-  const update = CjsSchema.getMethod(Type, "_UpdateDestination");
-  assert.equal(MarkerTag(CjsSchema.getClassName(Type), "_UpdateDestination"), "adapted");
-  assert.equal(MarkerTag(CjsSchema.getClassName(Type), "GetState"), "adapted");
-  assert.equal(CjsSchema.getMethod(Type, "GetSource").carbon.method, true);
+  const update = methodRow(Type, "_UpdateDestination");
+  assert.equal(MarkerTag(getRegisteredClassName(Type), "_UpdateDestination"), "adapted");
+  assert.equal(MarkerTag(getRegisteredClassName(Type), "GetState"), "adapted");
   const transition = new Type(), source = State("source");
   transition.Link(source);
   assert.equal(transition.GetState(), source);

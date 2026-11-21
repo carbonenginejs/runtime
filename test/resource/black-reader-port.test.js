@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -18,6 +22,7 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 
 
 import { Fixture, bytesOf, concat, u8, u16, i32, u32, f32, i64, floats } from "../support/blackFixture.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const field = (type, notify = false) => ({ type, exposure: { macro: "MAP_ATTRIBUTE", flags: notify ? 20 : 16 }, edit: { persist: true, notify } });
 
@@ -365,14 +370,15 @@ be.define("BlackPortEither")(Either);
 
 test("every object kind takes a list of accepted classes: the first is className, and accepts holds them all", () =>
 {
-    const types = new Map(CjsSchema.getSchema(Either).members.map(member => [ member.name, member.type ]));
+    // The row's edge: the classes it accepts, the declared one first, and how it holds them.
+    const rows = new Map(memberRows(Either).map(member => [ member.name, member ]));
     for (const name of [ "held", "weakHeld", "spare" ])
     {
-        assert.equal(types.get(name).className, "BlackPortLeaf");
-        assert.deepEqual(types.get(name).accepts, [ "BlackPortLeaf", "BlackPortInner" ]);
+        assert.equal(rows.get(name).edgeType[0], "BlackPortLeaf");
+        assert.deepEqual(rows.get(name).edgeType, [ "BlackPortLeaf", "BlackPortInner" ]);
     }
-    assert.equal(types.get("spare").owned, false);
-    assert.equal(types.get("inner").className, "BlackPortInner");
+    assert.equal(rows.get("spare").edgeKind, "refWeak");
+    assert.equal(rows.get("inner").edgeType[0], "BlackPortInner");
     assert.throws(() => type.object.ref([]), /at least one class/);
     assert.throws(() => type.object.ref([ 1 ]), /a class or its name/);
 });
@@ -384,7 +390,7 @@ test("Carbon's type check accepts any listed class and still refuses the rest", 
         for (const className of [ "BlackPortLeaf", "BlackPortInner" ])
         {
             const f = new Fixture();
-            assert.equal(CjsSchema.getClassName(read(f.Finish(f.Object(1, "BlackPortEither", [ [ member, f.Object(2, className) ] ])))[member].constructor), className);
+            assert.equal(getRegisteredClassName(read(f.Finish(f.Object(1, "BlackPortEither", [ [ member, f.Object(2, className) ] ])))[member].constructor), className);
         }
         const f = new Fixture();
         assert.equal(failure(f.Finish(f.Object(1, "BlackPortEither", [ [ member, f.Object(2, "BlackPortOther") ] ]))), `${member}: Incorrect type for member`);
@@ -581,9 +587,9 @@ function queryInterface(object, Interface)
 
 for (const Interface of [ IInitialize, INotify, IBlueObjectProxy, ICustomPersist ])
 {
-    test(`${CjsSchema.getClassName(Interface)} requires the registered exposed interface`, () =>
+    test(`${getRegisteredClassName(Interface)} requires the registered exposed interface`, () =>
     {
-        const name = CjsSchema.getClassName(Interface);
+        const name = getRegisteredClassName(Interface);
         class Registered {}
         CjsSchema.exposure.mapInterface(Interface)(Registered);
         be.define(`BlackPortRegistered${name}`)(Registered);
@@ -706,7 +712,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         {
             assert.ok(read(data).held instanceof Value);
             classes.UnregisterClasses([ { name: canonicalName } ]);
-            assert.equal(CjsSchema.getConstructor(aliasName), Contract);
+            assert.equal(getRegisteredConstructor(aliasName), Contract);
             assert.equal(classes.QueryThisInterface(new Value(), Contract, Value, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
             assert.equal(failure(data), "held: Incorrect type for member");
             classes.RegisterClasses([ registration ]);

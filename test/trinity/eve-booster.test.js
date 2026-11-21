@@ -5,7 +5,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { sph3 } from "../../npm/dist/global/math/sph3.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import {
@@ -22,6 +25,7 @@ import {
   TriFrustum
 } from "../../npm/dist/trinity/index.js";
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+const { fieldType, memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 const assertVecNear = (actual, expected, epsilon = 1e-6) =>
@@ -95,8 +99,8 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   transform[12] = 999;
 
   // Carbon: std::vector<SingleBoosterData> m_singleBoosters (EveBoosterSet2.h:284), held by value.
-  assert.deepEqual(CjsSchema.getField(EveBoosterSet2, "_singleBoosters")?.type.itemType, { kind: "root", className: "EveBoosterSet2::SingleBoosterData" });
-  assert.deepEqual(CjsSchema.getField(EveTrailsSet, "trailData")?.type.itemType, { kind: "root", className: "EveTrailsSet::SingleTrailData" });
+  assert.deepEqual(fieldType(EveBoosterSet2, "_singleBoosters")?.itemType, { kind: "root", className: "EveBoosterSet2::SingleBoosterData" });
+  assert.deepEqual(fieldType(EveTrailsSet, "trailData")?.itemType, { kind: "root", className: "EveTrailsSet::SingleTrailData" });
   assert.equal(boosters._singleBoosters[0] instanceof EveBoosterSet2SingleBoosterData, true);
   assert.equal(trails.trailData[0] instanceof EveTrailsSetSingleTrailData, true);
 
@@ -134,12 +138,11 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   assert.deepEqual(EveBoosterSet2.Shape, { STAR: 0, BOX: 1, SHAPE_COUNT: 2 });
   // Carbon exposes the centre as the sphere's first three floats (MAPFLOATARRAYSIZE, EveBoosterSet2_Blue.cpp:50), a read-only
   // property over the same floats here, and the radius as w (:53).
-  const schema = CjsSchema.getSchema(EveBoosterSet2);
-  const center = schema.properties.find(property => property.name === "boosterBoundingSphereCenter");
-  assert.equal(center.exposure.macro, "MAP_PROPERTY_READONLY");
-  assert.equal(center.edit?.persist, undefined, "not persisted");
-  const radius = schema.members.find(member => member.name === "boosterBoundingSphereRadius");
-  assert.deepEqual([ radius.key, radius.index, radius.type.kind ], [ "_boosterBoundingSphere", 3, "float32" ]);
+    const center = propertyRows(EveBoosterSet2).find(property => property.name === "boosterBoundingSphereCenter");
+  assert.equal(center.setProperty, null);
+  assert.equal(((center.flags & EDITFLAGS.PERSIST) !== 0), false, "not persisted");
+  const radius = memberRows(EveBoosterSet2).find(member => member.name === "boosterBoundingSphereRadius");
+  assert.deepEqual([ radius.key, radius.index, carbonTypeOfEntry(radius).kind ], [ "_boosterBoundingSphere", 3, "float32" ]);
   const savedSphere = boosters._boosterBoundingSphere.slice();
   boosters._boosterBoundingSphere.set([ 1, 2, 3, 4 ]);
   assert.deepEqual(Array.from(boosters.boosterBoundingSphereCenter), [ 1, 2, 3 ]);

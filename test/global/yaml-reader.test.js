@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
@@ -14,6 +18,7 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Importing Blue (blue/index.js) installs Blue's metadata store on the graph; this test loads Blue's modules one by one.
 CjsGraph.setMetadataStore(BeObjectMetadata);
@@ -31,7 +36,7 @@ function register(Constructor, fields, extra = {})
     })),
     ...extra
   });
-  return CjsSchema.getClassName(Constructor);
+  return getRegisteredClassName(Constructor);
 }
 const read = text => new YamlReader().CreateObjectFromString(text);
 const stream = text => {
@@ -44,16 +49,16 @@ const stream = text => {
 };
 
 test("Blue exposes native reader settings without persisting them", () => {
-  assert.equal(CjsSchema.getClassName(YamlReader), "YamlReader");
+  assert.equal(getRegisteredClassName(YamlReader), "YamlReader");
   const reader = new YamlReader();
   assert.equal(reader._isStrict, false);
   assert.equal(reader._doInitialize, true);
-  const members = CjsSchema.getSchema(YamlReader).members;
+  const members = memberRows(YamlReader);
   const strict = members.find(field => field.name === "isStrict");
   const initialize = members.find(field => field.name === "doInitialize");
   assert.equal(strict.key, "_isStrict");
   assert.equal(initialize.key, "_doInitialize");
-  assert.equal(strict.type.kind, "boolean");
+  assert.equal(carbonTypeOfEntry(strict).kind, "boolean");
   assert.equal(CjsSchema.isFieldExported(strict, { persistOnly: true }), false);
 });
 

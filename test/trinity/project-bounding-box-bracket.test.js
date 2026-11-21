@@ -4,12 +4,16 @@ import { test } from "node:test";
 
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, TriViewport } from "../../npm/dist/trinity/core/index.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/index.js";
 import { Tr2ProjectBoundingBoxBracket } from "../../npm/dist/trinity/ui/index.js";
 import { Tr2SpriteObjectBase } from "../../npm/dist/trinity/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function almostEqual(actual, expected, epsilon = 1e-4)
@@ -65,8 +69,8 @@ test("Tr2ProjectBoundingBoxBracket is maintained with the rewritten Carbon defau
   assert.equal(bracket.coversViewport, false);
   for (const field of [ "isProjectionValid", "containsCamera", "extendsOffscreen", "coversViewport" ])
   {
-    assert.equal(CjsSchema.getField(Tr2ProjectBoundingBoxBracket, field)?.edit?.read, true);
-    assert.equal(CjsSchema.getField(Tr2ProjectBoundingBoxBracket, field)?.edit?.write, undefined);
+    assert.equal(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.WRITE) !== 0), false);
   }
   assert.equal(
     existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2ProjectBoundingBoxBracket.js", import.meta.url)),

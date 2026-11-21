@@ -3,7 +3,7 @@ import test from "node:test";
 import { EveSOF, EveSOFDNA } from "../../../npm/dist/sof/index.js";
 import { EveSOFDataHullLightSetSpotLight } from "../../../npm/dist/sof/hull/EveSOFDataHullLightSetSpotLight.js";
 import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2PointLight, Tr2TexturedPointLight, Tr2SpotLight } from "../../../npm/dist/trinity/index.js";
 import { SofValuesBuilder } from "../../../src/sof/SofValuesBuilder.js";
@@ -72,7 +72,7 @@ test("real cl1_t1 retains its eight SPOT and eight POINT lights through projecti
   {
     if (raw[index]._type === "EveSOFDataHullLightSetSpotLight")
     {
-      assert.equal(CjsSchema.getClassName(live[index].constructor), "Tr2SpotLight");
+      assert.equal(getRegisteredClassName(live[index].constructor), "Tr2SpotLight");
       assert.equal(live[index].innerAngle, raw[index].innerAngle);
       assert.equal(live[index].outerAngle, raw[index].outerAngle);
     }

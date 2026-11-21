@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/trinity/index.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 // decorator-upgrade.md § 000a: a class declared with an exposure bag writes, copies and lists its members in Carbon's order.
 
@@ -17,16 +19,18 @@ function ownOrder(Class)
 
 test("EveShip2 writes its members in EveShip2_Blue.cpp's order", () =>
 {
-    const EveShip2 = CjsSchema.getConstructor("EveShip2");
+    const EveShip2 = getRegisteredConstructor("EveShip2");
     // EveShip2_Blue.cpp:16-21: speed, maxSpeed, displayKillCounterValue, (audioSpeedParameter, not persisted), boosters.
     assert.deepEqual(ownOrder(EveShip2), [ "speed", "maxSpeed", "displayKillCounterValue", "boosters" ]);
-    assert.deepEqual(CjsSchema.getSchema(EveShip2).exposureRows.map(row => row.name),
-        [ "speed", "maxSpeed", "displayKillCounterValue", "audioSpeedParameter", "boosters", "boosters", "RebuildBoosterSet" ]);
+    // The member table holds the attribute and property rows in the bag's order; the method row is in the method table.
+    assert.deepEqual(ClassInfo.exposeToBlue(EveShip2).memberTable.map(row => row.name),
+        [ "speed", "maxSpeed", "displayKillCounterValue", "audioSpeedParameter", "boosters", "boosters" ]);
+    assert.equal(ClassInfo.exposeToBlue(EveShip2).pyMethodTable[0].name, "RebuildBoosterSet");
 });
 
 test("EveEllipsoidVolume writes shape before innerShape, so a re-read keeps innerShape", () =>
 {
-    const Volume = CjsSchema.getConstructor("EveEllipsoidVolume");
+    const Volume = getRegisteredConstructor("EveEllipsoidVolume");
     // EveEllipsoidVolume_Blue.cpp:15-21.
     assert.deepEqual(ownOrder(Volume), [ "name", "position", "shape", "innerShape", "rotation", "debugShowIntersection" ]);
 

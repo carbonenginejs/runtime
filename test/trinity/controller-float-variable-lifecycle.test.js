@@ -3,17 +3,21 @@ import test from "node:test";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { Tr2TimelineController } from "../../npm/dist/trinity/controllers/timeline/Tr2TimelineController.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("controller float variable declares its native lifecycle interfaces", () =>
 {
   const interfaces = mappedInterfaces(Tr2ControllerFloatVariable);
   assert.ok(interfaces.has(IInitialize));
   assert.ok(interfaces.has(INotify));
-  assert.equal(CjsSchema.getField(Tr2ControllerFloatVariable, "value").type.kind, "float32");
+  assert.equal(fieldType(Tr2ControllerFloatVariable, "value").kind, "float32");
 });
 
 test("controller float variable lifecycle does not call values helpers or emit events", () =>
@@ -53,7 +57,7 @@ test("controller float variable lifecycle does not call values helpers or emit e
 
 for (const Constructor of [Tr2Controller, Tr2TimelineController])
 {
-  test(`${CjsSchema.getClassName(Constructor)} links an initialized variable into its expression buffer`, () =>
+  test(`${getRegisteredClassName(Constructor)} links an initialized variable into its expression buffer`, () =>
   {
     const variable = new Tr2ControllerFloatVariable();
     variable.name = "speed";

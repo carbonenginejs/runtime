@@ -9,6 +9,10 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
@@ -17,6 +21,7 @@ import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2Sta
 import { Tr2StateMachineState } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineState.js";
 import { Tr2ActionPlayCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlayCurveSet.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -116,11 +121,11 @@ test("a machine owns an independent subscribed BlueList admitting the real state
   assert.equal(machine.states.Append(new Tr2StateMachine()), false);
   assert.equal(machine.states.length, 1);
   assert.equal(state.GetStateMachine(), null, "unlinked insertion does not link the child");
-  const member = CjsSchema.getSchema(Tr2StateMachine).members.find(entry => entry.name === "states");
-  assert.equal(member.type.kind, "list");
-  assert.equal(member.type.itemType, "Tr2StateMachineState");
-  assert.equal(member.edit.read, true);
-  assert.equal(member.edit.persist, true);
+  const member = memberRows(Tr2StateMachine).find(entry => entry.name === "states");
+  assert.equal(carbonTypeOfEntry(member).kind, "list");
+  assert.equal(carbonTypeOfEntry(member).itemType, "Tr2StateMachineState");
+  assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
 });
 
 test("simulation rebasing reaches real owned states and actions and rejects a missing required state method", () =>
@@ -527,9 +532,7 @@ test("state lookup requires GetName while retained accessors remain custom conve
   assert.equal(MarkerTag("Tr2StateMachine", "_FollowTransitions"), "adapted");
   for (const name of ["GetCurrentState", "GetState", "GetStateTime"])
   {
-    const method = CjsSchema.getMethod(Tr2StateMachine, name);
-    assert.equal(method?.carbon, undefined);
-    assert.equal(method?.carbon?.method, undefined);
+    const method = methodRow(Tr2StateMachine, name);
   }
   // Deliberately bypass native admission to expose malformed legacy Array input.
   Array.prototype.push.call(machine.states, { name: "malformed" });

@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -37,7 +37,7 @@ async function realExplosion(t)
   const root = CjsGraph.from("EveEffectRoot2", CjsBlackFormat.readPayload(bytes).object);
   assert.equal(root.effectChildren.length, 1);
   const explosion = root.effectChildren[0];
-  assert.equal(CjsSchema.getClassName(explosion.constructor), "EveChildExplosion");
+  assert.equal(getRegisteredClassName(explosion.constructor), "EveChildExplosion");
   // Authored shape: two local variants, a shared part, one global explosion, 15 s each.
   same(explosion.localExplosion, null, "no singular local explosion");
   assert.equal(explosion.localExplosions.length, 2);

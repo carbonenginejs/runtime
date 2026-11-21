@@ -2,7 +2,8 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -72,7 +73,7 @@ test("real SOF generic and decal data retain concrete nested records through the
   assert.equal(catalog.constructor, EveSOFData);
   assert.equal(catalog.generic.constructor, EveSOFDataGeneric);
   assert.ok(catalog.generic.areaShaders.length > 0);
-  assert.equal(CjsSchema.getClassName(catalog.generic.areaShaders[0].constructor), "EveSOFDataGenericShader");
+  assert.equal(getRegisteredClassName(catalog.generic.areaShaders[0].constructor), "EveSOFDataGenericShader");
   let count = 0;
   hulls: for (const hull of raw.hull)
   {
@@ -84,7 +85,7 @@ test("real SOF generic and decal data retain concrete nested records through the
       const values = payload;
       const decal = CjsGraph.from("EveSOFDataHullDecalSetItem", values);
       assert.equal(decal.constructor, EveSOFDataHullDecalSetItem);
-      assert.equal(CjsSchema.getClassName(decal.indexBuffers[0].constructor), "EveSOFDataDecalIndexBuffer");
+      assert.equal(getRegisteredClassName(decal.indexBuffers[0].constructor), "EveSOFDataDecalIndexBuffer");
       assert.notEqual(decal.indexBuffers[0], values.indexBuffers[0]);
       count++;
       if (count >= 3) break hulls;
@@ -132,7 +133,7 @@ test("dynamic emitters and throttle owners expose only their native lifecycle id
   for (const Type of [Tr2Controller, Tr2TimelineController])
   {
     assert.equal(mappedInterfaces(Type).has(IInitialize), false);
-    const value = CjsGraph.from(CjsSchema.getClassName(Type), {});
+    const value = CjsGraph.from(getRegisteredClassName(Type), {});
     assert.equal("SetValues" in value, false);
   }
   const values = structuredClone(host);

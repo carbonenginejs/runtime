@@ -5,6 +5,7 @@ import { CjsSchema, meta } from "#schema";
 import { cast, composedContracts, installInterface, mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
 
 test("live cast follows secondary bases transitively while interface mappings stay distinct", () =>
 {
@@ -376,7 +377,7 @@ test("an installed member keeps what the interface declared about it", () =>
   CjsSchema.exposure.inherit(IThing)(Impl, { kind: "class" });
 
   assert.equal(CjsSchema.getMethod(Impl, "Noopy").impl.status, "noop");
-  assert.equal(CjsSchema.getMethod(Impl, "Pure").impl.status, "abstract");
+  assert.equal(isAbstractMethod(Impl.prototype["Pure"]), true);
   assert.equal(CjsSchema.getMethod(Impl, "Undeclared")?.impl?.status, undefined, "an empty body Carbon implements is not abstract");
 });
 

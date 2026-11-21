@@ -3,6 +3,10 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
@@ -17,19 +21,19 @@ import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const classes = [Tr2CurveConstant,Tr2CurveScalar,Tr2CurveQuaternion,Tr2CurveScalarKey,Tr2CurveQuaternionKey];
 test("native private methods and JavaScript curve helpers have explicit provenance", () =>
 {
     for(const [Class,name] of [[Tr2CurveScalar,"GetLocalTime"],[Tr2CurveQuaternion,"GetLocalTime"],[Tr2CurveQuaternion,"GetSegmentValue"]])
     {
-        const method=CjsSchema.getMethod(Class,name);
-        assert.equal(CjsSchema.getSchema(Class).blue,true);
-        assert.equal(method?.carbon?.cjs,undefined);
-        assert.equal(MarkerTag(CjsSchema.getClassName(Class),name),"adapted");
+        assert.equal(ClassInfo.exposeToBlue(Class).blue,true);
+        assert.equal(MarkerTag(getRegisteredClassName(Class),name),"adapted");
     }
     for(const [Class,name] of [[Tr2CurveScalar,"FindSegment"],[Tr2CurveQuaternion,"Evaluate"],[Tr2CurveQuaternion,"SetName"],[Tr2CurveConstant,"_copyValue"]])
-        assert.equal(CjsSchema.getMethod(Class,name)?.carbon,undefined);
+        assert.equal(methodRow(Class,name),null,"a JavaScript helper is not in the method table");
 });
 test("five curve classes construct through Blue without model state or convenience methods", () =>
 {
@@ -37,7 +41,7 @@ test("five curve classes construct through Blue without model state or convenien
     {
         const base=Class===Tr2CurveConstant||Class===Tr2CurveScalar?ITriScalarFunction:Class===Tr2CurveQuaternion?ITriQuaternionFunction:null;
         assert.equal(Object.getPrototypeOf(Class.prototype),base?.prototype??Object.prototype);
-        const value = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+        const value = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
         assert.equal(value.constructor,Class);
         for (const name of ["SetValues","GetValues","OnEvent","Clone","Copy","__state"])
             assert.equal(name in value,false,`${Class.name}.${name}`);
@@ -135,11 +139,11 @@ test("the actual curve-set owner updates removed scalar and quaternion classes b
 
 test("constant declarations expose the same native storage in native order", () =>
 {
-    const fields=CjsSchema.getSchema(Tr2CurveConstant).members;
+    const fields=memberRows(Tr2CurveConstant);
     assert.deepEqual(fields.map(field=>[field.name,field.key]),[
         ["name","name"],["currentValue","value"],["value","value"]
     ]);
-    assert.deepEqual(fields[1].edit,{read:true});
+    assert.equal(fields[1].flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     const curve=new Tr2CurveConstant();
     curve.value=new Float32Array([7,8,9,10]);
     assert.equal(curve.currentValue,curve.value);

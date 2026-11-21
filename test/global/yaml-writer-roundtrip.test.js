@@ -3,7 +3,7 @@ import test from "node:test";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
 import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
@@ -56,11 +56,11 @@ function compareGraphs(before, after)
       for (let i = 0; i < left.length; ++i) visit(left[i], right[i], path + "[]");
       return;
     }
-    const className = CjsSchema.getClassName(left.constructor);
+    const className = getRegisteredClassName(left.constructor);
     if (className)
     {
       ++result.objects;
-      if (className !== CjsSchema.getClassName(right.constructor)) changed(path, "class");
+      if (className !== getRegisteredClassName(right.constructor)) changed(path, "class");
       for (const field of IRootReaderBase.getEntries(left.constructor).entries)
       {
         if (!IRootReaderBase.isExportedEntry(field, { persistOnly: true })) continue;

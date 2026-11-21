@@ -7,7 +7,10 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { Tr2GrannyAnimationLayer } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimationLayer.js";
@@ -20,6 +23,8 @@ import { Tr2StateMachineState } from "../../npm/dist/trinity/controllers/state/T
 import { Tr2StateMachineTransition } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineTransition.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const Type = Tr2SyncToAnimation;
 
@@ -91,14 +96,14 @@ test("Sync is model-free with nominal finalizer composition, native empty defaul
   assert.equal(finalizer.Link(controller), undefined);
   assert.equal(finalizer.Unlink(), undefined);
   assert.equal(finalizer.mask, "");
-  const members = CjsSchema.getSchema(Type).members.filter(field => field.declaringClass === Type);
+  const members = memberRows(Type).filter(field => field.owner.ctor === Type);
   assert.deepEqual(members.map(field => field.name), ["mask"]);
-  assert.equal(members[0].type.kind, "string");
-  for (const flag of ["read", "write", "persist"]) assert.equal(members[0].edit[flag], true);
-  assert.notEqual(members[0].edit.notify, true);
+  assert.equal(carbonTypeOfEntry(members[0]).kind, "string");
+  for (const flag of ["read", "write", "persist"]) assert.equal(((members[0].flags & EDITFLAGS[flag.toUpperCase()]) !== 0), true);
+  assert.notEqual(((members[0].flags & EDITFLAGS.NOTIFY) !== 0), true);
   assert.equal(Object.hasOwn(Type.prototype, "CanTransition"), true);
   assert.notEqual(Type.prototype.CanTransition, ITr2StateMachineStateFinalizer.prototype.CanTransition);
-  assert.equal(MarkerTag(CjsSchema.getClassName(Type), "CanTransition"), "adapted");
+  assert.equal(MarkerTag(getRegisteredClassName(Type), "CanTransition"), "adapted");
 });
 
 test("Sync retains exact exposure and composition in a fresh process", () =>

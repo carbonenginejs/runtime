@@ -5,21 +5,27 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ICurveSetDriver, blue } from "@carbonenginejs/runtime/blue";
 import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { ICurveSetDriver as DirectDriver } from "../../src/blue/interfaces/ICurveSetDriver.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
 test("ICurveSetDriver has one registered identity and an abstract native method", () =>
 {
   assert.equal(ICurveSetDriver, DirectDriver);
-  assert.equal(CjsSchema.getClassName(ICurveSetDriver), "ICurveSetDriver");
-  assert.equal(CjsSchema.getConstructor("ICurveSetDriver"), ICurveSetDriver);
+  assert.equal(getRegisteredClassName(ICurveSetDriver), "ICurveSetDriver");
+  assert.equal(getRegisteredConstructor("ICurveSetDriver"), ICurveSetDriver);
   assert.equal(blue.classes.GetClassRegistration("ICurveSetDriver").type, ICurveSetDriver);
   assert.equal(MarkerTag("ICurveSetDriver", "GetCurveSetTime"), "abstract");
-  assert.deepEqual(CjsSchema.getSchema(ICurveSetDriver).members, []);
-  assert.deepEqual(CjsSchema.getSchema(ICurveSetDriver).properties, []);
+  assert.deepEqual(memberRows(ICurveSetDriver), []);
+  assert.deepEqual(propertyRows(ICurveSetDriver), []);
   assert.deepEqual(Object.getOwnPropertyNames(ICurveSetDriver.prototype), [ "constructor", "GetCurveSetTime" ]);
 });
 

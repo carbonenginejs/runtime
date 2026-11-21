@@ -1,7 +1,11 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader, IInitialize, IRoot } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -9,6 +13,7 @@ import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandle
 import { Tr2ExpressionTermInfo, TriFloat, TriVariable, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { ITr2EffectValue, ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
+const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("variable records remove model behavior and retain exact native base/query distinctions", () =>
 {
@@ -30,7 +35,7 @@ test("variable records remove model behavior and retain exact native base/query 
 test("canonical effect-value interface preserves native inert defaults and resource flags", () =>
 {
   const value = new ITr2EffectValue(), bytes = [1, 2], resources = {};
-  assert.equal(CjsSchema.getConstructor("ITr2EffectValue"), ITr2EffectValue);
+  assert.equal(getRegisteredConstructor("ITr2EffectValue"), ITr2EffectValue);
   assert.equal(value.CopyValueToEffect(0, bytes, 8, {}), undefined);
   assert.deepEqual(bytes, [1, 2]);
   assert.equal(value.CopyToResourceSet(resources, 0, 1, 0), false);
@@ -42,16 +47,16 @@ test("canonical effect-value interface preserves native inert defaults and resou
 
 test("term and float declarations retain native order and persistence flags", () =>
 {
-  const members = CjsSchema.getSchema(Tr2ExpressionTermInfo).members;
+  const members = memberRows(Tr2ExpressionTermInfo);
   assert.deepEqual(members.map(field => field.name), ["type", "category", "name", "description"]);
   for (const member of members)
   {
-    assert.equal(member.edit.read, true);
-    assert.equal(member.edit.write, true);
-    assert.notEqual(member.edit.persist, true);
+    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((member.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
-  assert.equal(CjsSchema.getField(TriFloat, "value").type.kind, "float32");
-  assert.equal(CjsSchema.getField(TriFloat, "value").edit.persist, true);
+  assert.equal(fieldType(TriFloat, "value").kind, "float32");
+  assert.equal(((fieldRow(TriFloat, "value").flags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(new TriFloat().value, 0);
   assert.deepEqual(Tr2ExpressionTermInfo.TermType, { VARIABLE: 0, FUNCTION: 1, STRING_FUNCTION: 2 });
 });

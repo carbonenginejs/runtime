@@ -9,6 +9,7 @@ import { EveEffectRoot2, EveSpaceScene, Tr2QuadRenderer, Tr2ShLightingManager } 
 import { EffectKeyGenerator, TriRenderBatchAccumulator } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { StubContext } from "../support/stubContext.js";
 
 /** A real manager whose register/unregister calls are counted. */
@@ -128,5 +129,5 @@ test("PerThreadAccumulator is an effect-sorted accumulator over the pool allocat
   assert.ok(accumulator instanceof TriRenderBatchAccumulator);
   assert.equal(accumulator.keyGenerator, EffectKeyGenerator);
   assert.equal(accumulator.GetTriPoolAllocator(), Tr2RenderContext_GetMainThreadRenderContext().GetTriPoolAllocator());
-  assert.equal(CjsSchema.getClassName(EveSpaceScene.PerThreadAccumulator), "EveSpaceScene::PerThreadAccumulator");
+  assert.equal(getRegisteredClassName(EveSpaceScene.PerThreadAccumulator), "EveSpaceScene::PerThreadAccumulator");
 });

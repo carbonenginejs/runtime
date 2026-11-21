@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { BeClasses, unregisterClass } from "../../src/global/blueexposure/registry.js";
 
@@ -44,7 +45,7 @@ test("Copier creates through the source constructor's canonical registration", (
         assert.throws(() => copier.CopyTo(source), error => error === failure);
 
         class Child extends Source {}
-        assert.equal(CjsSchema.getClassName(Child), name);
+        assert.equal(getRegisteredClassName(Child), name);
         assert.equal(copier.CopyTo(new Child()), null);
 
         let replacementCalls = 0;

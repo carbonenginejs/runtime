@@ -7,7 +7,7 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import {
@@ -115,7 +115,7 @@ test("stretch and turret classes are maintained in their Carbon families", () =>
     EveTurretTarget
   ])
   {
-    assert.equal(CjsSchema.getConstructor(getRegisteredClassName(constructor)), constructor);
+    assert.equal(getRegisteredConstructor(getRegisteredClassName(constructor)), constructor);
   }
 
   assert.equal(existsSync(new URL("../../src/trinity/eve/renderable/stretch/EveRemotePositionCurve.js", import.meta.url)), true);

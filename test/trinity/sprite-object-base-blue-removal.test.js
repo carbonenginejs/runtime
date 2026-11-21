@@ -4,6 +4,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, INotify, IListNotify, BlueList, ClassInfo } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
@@ -15,6 +19,7 @@ import { Tr2Sprite2dRenderJob } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2
 import { Tr2SpriteObject } from "../../npm/dist/trinity/sprite2d/Tr2SpriteObject.js";
 import { Tr2Sprite2dContainer } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dContainer.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldRow, fieldType, memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const descendants=[Tr2SpriteObjectBase,Tr2Sprite2dContainerBase,Tr2Sprite2dTransform,Tr2Sprite2dRenderJob,Tr2SpriteObject,Tr2Sprite2dContainer];
 
@@ -44,7 +49,7 @@ test("native six-verb sprite interface stays abstract and model-free",()=>{
  assert.deepEqual(Object.getOwnPropertyNames(ITr2SpriteObject.prototype).filter(n=>n!=="constructor"),nativeVerbs);
  for (const name of ["ClassType","QueryInterface","GetRootObject"]) assert.equal(ITr2SpriteObject.prototype[name],ExposureRoot.prototype[name]);
  const base=new ITr2SpriteObject();assert.equal(base.GetRootObject(),base);assert.equal(base.ClassType(),ClassInfo.exposeToBlue(ITr2SpriteObject));for(const name of nativeVerbs){assert.throws(()=>base[name](),/must be implemented/);assert.equal(MarkerTag("ITr2SpriteObject", name),"abstract");}
- assert.equal(CjsSchema.getConstructor("ITr2SpriteObject"),ITr2SpriteObject);
+ assert.equal(getRegisteredConstructor("ITr2SpriteObject"),ITr2SpriteObject);
  assert.equal(blue.classes.CreateInstanceFromName("ITr2SpriteObject"),null);assert.equal(blue.classes.CreateInstanceFromName("Tr2SpriteObjectBase"),null);
 });
 
@@ -55,12 +60,11 @@ test("base and real descendants lose inherited model machinery while retaining e
 });
 
 test("base native members and live display retain defaults, order, types and flags",()=>{
- const schema=CjsSchema.getSchema(Tr2SpriteObjectBase);
- assert.deepEqual(schema.members.map(f=>f.name),["name","auxMouseover","isDirty","displayX","displayY","displayWidth","displayHeight","pickState","pickingMask"]);
- assert.deepEqual(schema.properties.map(f=>f.name),["display"]);assert.equal(schema.properties[0].role,"property");assert.equal(schema.properties[0].type.kind,"boolean");
- assert.equal(CjsSchema.getField(Tr2SpriteObjectBase,"name").type.kind,"wstring");
- for(const name of ["displayX","displayY","displayWidth","displayHeight"]){const field=CjsSchema.getField(Tr2SpriteObjectBase,name);assert.equal(field.edit.notify,true);assert.equal(field.edit.read,true);assert.equal(field.edit.write,true);assert.equal(field.type.kind,"float32");}
- const persist=schema.members.filter(f=>f.edit?.persist).map(f=>f.name);assert.deepEqual(persist,["pickState"]);
+  assert.deepEqual(memberRows(Tr2SpriteObjectBase).map(f=>f.name),["name","auxMouseover","isDirty","displayX","displayY","displayWidth","displayHeight","pickState","pickingMask"]);
+ assert.deepEqual(propertyRows(Tr2SpriteObjectBase).map(f=>f.name),["display"]);assert.equal(propertyRows(Tr2SpriteObjectBase)[0].role,"property");assert.equal(carbonTypeOfEntry(propertyRows(Tr2SpriteObjectBase)[0]).kind,"boolean");
+ assert.equal(fieldType(Tr2SpriteObjectBase,"name").kind,"wstring");
+ for(const name of ["displayX","displayY","displayWidth","displayHeight"]){const field=fieldRow(Tr2SpriteObjectBase,name);assert.equal(((field.flags & EDITFLAGS.NOTIFY) !== 0),true);assert.equal(((field.flags & EDITFLAGS.READ) !== 0),true);assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0),true);assert.equal(carbonTypeOfEntry(field).kind,"float32");}
+ const persist=memberRows(Tr2SpriteObjectBase).filter(f=>((f.flags & EDITFLAGS.PERSIST) !== 0)).map(f=>f.name);assert.deepEqual(persist,["pickState"]);
  const value=new Tr2SpriteObjectBase();assert.deepEqual([value.name,value.auxMouseover,value.display,value.isDirty,value.displayX,value.displayY,value.displayWidth,value.displayHeight,value.pickState,value.pickingMask],["",null,true,true,0,0,0,0,1,null]);assert.equal(value.IsAuxMouseover(),false);
 });
 
@@ -97,5 +101,5 @@ test("actual RenderJob gathers and picks using inherited display state without m
 test("dictionary copy persists only pickState and declared traversal excludes the parent link",()=>{
  const parent=new Tr2Sprite2dContainerBase(),value=new Tr2Sprite2dRenderJob();value.SetParent(parent);value.auxMouseover=parent;value.name="authored";value.pickState=2;value.display=false;
  const clone=new Tr2Sprite2dRenderJob();blue.classes.CopyTo(value,clone);assert.equal(clone.pickState,2);assert.equal(clone.name,"");assert.equal(clone.display,true);
- const written=new DictWriter().WriteObject(value,{}, {persistOnly:true});assert.deepEqual(written,{pickState:2});assert.equal(CjsSchema.getField(Tr2SpriteObjectBase,"auxMouseover").type.kind,"rootWeak");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(parent),false);assert.equal(nodes.includes(value),true);
+ const written=new DictWriter().WriteObject(value,{}, {persistOnly:true});assert.deepEqual(written,{pickState:2});assert.equal(fieldType(Tr2SpriteObjectBase,"auxMouseover").kind,"rootWeak");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(parent),false);assert.equal(nodes.includes(value),true);
 });

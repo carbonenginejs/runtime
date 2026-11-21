@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4, quat, vec3 } from "../../npm/dist/global/math/index.js";
 import { RenderingMode, TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
@@ -13,6 +15,7 @@ import { Tr2RenderContextALStub, Tr2ConstantBufferAL, ALResult } from "../../npm
 import { CjsPerObjectLayouts } from "../../npm/dist/trinity/core/rawData/CjsPerObjectLayouts.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // The renderer clock and the device size read trinity.device.
 InitializeTrinityStub();
@@ -85,7 +88,7 @@ test("native staggered grid retains alternating winding and LODs above sixteen",
   assert.equal(cloud._indexBuffers.length, 2);
   const definition = Tr2EffectStateManager.getVertexDeclarationElements(cloud._declaration);
   assert.equal(definition.items[0].type, "FLOAT32_2");
-  assert.equal(CjsSchema.getField(EveChildCloud, "preTesselationLevel").type.kind, "uint32");
+  assert.equal(fieldType(EveChildCloud, "preTesselationLevel").kind, "uint32");
 });
 
 test("notified tessellation edits and device release rebuild owned storage", t =>

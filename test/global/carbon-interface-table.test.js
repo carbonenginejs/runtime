@@ -6,12 +6,16 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
 import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { classRows } from "../support/classRows.js";
 import { composedContracts, mappedInterfaces, ownMappedInterfaces } from "../../src/blue/compose/interface.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { applyReaderMember, finalizeReaderObject } from "../../src/blue/schema/hydration.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("the own table holds IRoot, the class, then explicit interfaces in Carbon order", () =>
 {

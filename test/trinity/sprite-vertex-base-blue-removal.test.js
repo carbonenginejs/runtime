@@ -2,7 +2,10 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
@@ -11,6 +14,7 @@ import { Tr2Sprite2dVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dVe
 import { Tr2Sprite2dD3DVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dD3DVertex.js";
 import { Tr2Sprite2dPolygon } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dPolygon.js";
 import { Tr2Sprite2dClipRect } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dClipRect.js";
+const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for(const Class of [Tr2Sprite2dVertexBase,Tr2Sprite2dVertex,Tr2Sprite2dD3DVertex])test(getRegisteredClassName(Class)+" loses inherited model helpers while retaining independent typed vertex storage",()=>{
  const a=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class)),b=new Class();assert.equal(a.constructor,Class);assert.equal(Object.getPrototypeOf(Tr2Sprite2dVertexBase.prototype),Object.prototype);
@@ -21,8 +25,8 @@ for(const Class of [Tr2Sprite2dVertexBase,Tr2Sprite2dVertex,Tr2Sprite2dD3DVertex
 });
 
 test("plain base has no native query and preserves its existing declaration adapter",()=>{
- assert.deepEqual([...mappedInterfaces(Tr2Sprite2dVertexBase)],[]);const fields=CjsSchema.getSchema(Tr2Sprite2dVertexBase).fields;assert.deepEqual(fields.map(field=>field.name),["position","color","texCoord"]);assert.deepEqual(fields.map(field=>field.type.kind),["vec3","color","array"]);
- assert.equal(CjsSchema.getField(Tr2Sprite2dVertexBase,"position").edit.persist,true);
+ assert.deepEqual([...mappedInterfaces(Tr2Sprite2dVertexBase)],[]);const fields=rowsOf(Tr2Sprite2dVertexBase);assert.deepEqual(fields.map(field=>field.name),["position","color","texCoord"]);assert.deepEqual(fields.map(field=>carbonTypeOfEntry(field).kind),["vec3","color","array"]);
+ assert.equal(((fieldRow(Tr2Sprite2dVertexBase,"position").flags & EDITFLAGS.PERSIST) !== 0),true);
 });
 
 test("D3D derived vertex dictionary transport retains base and derived typed values",()=>{

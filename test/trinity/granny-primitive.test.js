@@ -3,7 +3,9 @@ import { prepareResourceFixture, purgeResourceFixture, failResourceFixture, pend
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync,existsSync} from 'node:fs';
-import {CjsSchema} from '../../npm/dist/blue/schema/index.js';
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import {blue,IInitialize,INotify,NotifyModified} from '../../npm/dist/blue/index.js';
 import {finalizeReaderObject} from '../../npm/dist/blue/schema/hydration.js';
 import {Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,Tr2LineSet,Tr2SolidSet,TriDevice,trinity,Tr2EffectStateManager,
@@ -18,6 +20,7 @@ import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {vec4} from '../../npm/dist/global/math/vec4.js';
 import {Tr2Renderer} from '../../npm/dist/trinity/index.js';
 import {StubResMan} from '../support/stubResMan.js';
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const OPAQUE=TriBatchType.TRIBATCHTYPE_OPAQUE,PICKING=TriBatchType.TRIBATCHTYPE_PICKING;
 function near(actual,expected,epsilon=1e-5){assert.equal(actual.length,expected.length);actual.forEach((v,i)=>assert.ok(Math.abs(v-expected[i])<epsilon,`${i}: ${v} != ${expected[i]}`));}
@@ -152,8 +155,8 @@ test('real Granny asset produces initialized vertices and a submitted draw', {sk
 test('promotion leaves one maintained class and retains registered schema fields',()=>{
  assert.equal(existsSync('src/trinity/generated/trinityCore/Tr2GrannyPrimitiveSet.js'),false);
  assert.ok(readFileSync('src/trinity/generated/summary.json','utf8').includes('Tr2GrannyPrimitiveSet'));
- assert.equal(CjsSchema.getField(Tr2GrannyPrimitiveSet,'grannyResPath').type.kind,'path');
- assert.equal(CjsSchema.getField(Tr2GrannyPrimitiveSet,'renderSolid').type.kind,'boolean');
+ assert.equal(fieldType(Tr2GrannyPrimitiveSet,'grannyResPath').kind,'path');
+ assert.equal(fieldType(Tr2GrannyPrimitiveSet,'renderSolid').kind,'boolean');
 });
 
 

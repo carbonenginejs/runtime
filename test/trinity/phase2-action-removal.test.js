@@ -2,7 +2,10 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
@@ -17,6 +20,7 @@ import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpace
 import { Tr2ActionSetShaderOption } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetShaderOption.js";
 import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { ResetBehavior } from "../../npm/dist/trinity/controllers/enums.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const cases = [
   [Tr2ActionCallback, { callbackName: "finished" }],
@@ -28,9 +32,9 @@ const cases = [
 
 for (const [Type, values] of cases)
 {
-  test(`${CjsSchema.getClassName(Type)} uses shared Blue construction and copying without model machinery`, () =>
+  test(`${getRegisteredClassName(Type)} uses shared Blue construction and copying without model machinery`, () =>
   {
-    const action = new DictReader().CreateObject({ _type: CjsSchema.getClassName(Type), ...values });
+    const action = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
     assert.equal("GetValues" in action, false);
     assert.equal(CjsGraph.cast(action, ITr2ControllerAction), action);
@@ -94,7 +98,7 @@ test("prefix requires a nominal sound owner and calls the emitter contract direc
   action.Start({ GetOwner: () => SoundOwner(null) });
   assert.throws(() => action.Start({ GetOwner: () => SoundOwner({}) }), TypeError);
   assert.throws(() => action.StartWithController(null), TypeError);
-  assert.equal(CjsSchema.getField(Tr2ActionSetAudioEmitterPrefix, "prefix").type.kind, "wstring");
+  assert.equal(fieldType(Tr2ActionSetAudioEmitterPrefix, "prefix").kind, "wstring");
 });
 
 test("attenuation uses Link for its variable source and Start only for the target", () =>

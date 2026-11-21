@@ -4,6 +4,7 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -31,7 +32,7 @@ test("type first, persisted members only, defaults omitted with native tolerance
   root.a = 0.0000005;
   root.b = 0.0000000000005;
   root.integer = 8;
-  assert.equal(write(root), `type: ${CjsSchema.getClassName(Root)}\ninteger: 8\n`);
+  assert.equal(write(root), `type: ${getRegisteredClassName(Root)}\ninteger: 8\n`);
   const bag = new DictWriter().WriteObject(root, {});
   assert.equal(bag.a, root.a, "DictWriter keeps its full-value default policy");
   assert.equal(bag.b, root.b);
@@ -42,7 +43,7 @@ test("registered factory defaults preserve YAML values and are not initialized",
   class Root { value = 1; Initialize() { initialized++; } }
   CjsSchema.exposure.mapInterface(IInitialize)(Root);
   register(Root, { value: "int32" });
-  const name = CjsSchema.getClassName(Root), saved = blue.classes.GetClassRegistration(name);
+  const name = getRegisteredClassName(Root), saved = blue.classes.GetClassRegistration(name);
   const root = new Root();
   try
   {
@@ -71,7 +72,7 @@ test("registered factory defaults preserve YAML values and are not initialized",
 test("supplied defaults and disabled comparison do not call the registered factory", () => {
   class Root { value = 1; }
   register(Root, { value: "int32" });
-  const name = CjsSchema.getClassName(Root), saved = blue.classes.GetClassRegistration(name);
+  const name = getRegisteredClassName(Root), saved = blue.classes.GetClassRegistration(name);
   const root = new Root(), defaults = new Root();
   try
   {
@@ -328,9 +329,9 @@ test("embedded defaults use the parent's instance; DictWriter retains declared t
   class Child { value = 0; }
   register(Child, { value: "int32" });
   class Root { child = Object.assign(new Child(), { value: 3 }); }
-  register(Root, { child: { kind: "root", className: CjsSchema.getClassName(Child) } });
+  register(Root, { child: { kind: "root", className: getRegisteredClassName(Child) } });
   const root = new Root();
-  assert.deepEqual(parse(write(root)).child, { type: CjsSchema.getClassName(Child) });
+  assert.deepEqual(parse(write(root)).child, { type: getRegisteredClassName(Child) });
   assert.deepEqual(new DictWriter().WriteObject(root, {}, { typeTags: true }).child, { value: 3 });
 });
 

@@ -1,7 +1,7 @@
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsFormatStore } from "../../npm/dist/blue/resman/CjsFormatStore.js";
 import { getArrayBufferViewName } from "../../npm/dist/global/utils/bytes.js";
 import { carbonValueToJsExpression } from "../../npm/dist/blue/schema/types/carbonTypes.js";
@@ -27,7 +27,7 @@ test("render texture dispatch follows Carbon casts even for renamed subclasses",
         const step = new TriStepRenderTexture();
         step.__init__(source);
         assert.equal(step[field], source);
-        assert.equal(CjsSchema.getClassName(source.constructor), field === "renderTarget" ? "Tr2RenderTarget" : "Tr2DepthStencil");
+        assert.equal(getRegisteredClassName(source.constructor), field === "renderTarget" ? "Tr2RenderTarget" : "Tr2DepthStencil");
     }
 });
 

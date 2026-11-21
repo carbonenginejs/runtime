@@ -3,10 +3,13 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { EveCamera } from "../../npm/dist/trinity/eve/camera/EveCamera.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function closeArray(actual, expected, epsilon = 1e-6)
@@ -26,7 +29,7 @@ test("EveCamera owns Carbon's scalar Blue distance and maintained tree", () =>
 {
   const camera = new EveCamera();
   assert.equal(camera.translationFromParent, 20);
-  assert.equal(CjsSchema.getField(EveCamera, "translationFromParent")?.type?.kind, "float32");
+  assert.equal(fieldType(EveCamera, "translationFromParent")?.kind, "float32");
   assert.equal(existsSync(new URL("../../src/trinity/eve/camera/EveCamera.js", import.meta.url)), true);
   assert.equal(existsSync(new URL("../../src/trinity/generated/eve/EveCamera.js", import.meta.url)), false);
 });

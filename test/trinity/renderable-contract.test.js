@@ -1,7 +1,7 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {
   ITr2Renderable,
   Tr2Transform,
@@ -22,7 +22,7 @@ import { MarkerTag } from "../support/markerTags.js";
 test("ITr2Renderable publishes Carbon's default and throwing required surface", () =>
 {
   const renderable = new ITr2Renderable();
-  assert.equal(CjsSchema.getConstructor("ITr2Renderable"), ITr2Renderable);
+  assert.equal(getRegisteredConstructor("ITr2Renderable"), ITr2Renderable);
   assert.equal(renderable.IsVisible({}), true);
   assert.throws(() => renderable.GetBatches(), /ITr2Renderable\.GetBatches/u);
   assert.throws(() => renderable.HasTransparentBatches(), /ITr2Renderable\.HasTransparentBatches/u);

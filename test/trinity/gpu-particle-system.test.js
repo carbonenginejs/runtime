@@ -3,11 +3,14 @@
 // Tr2Renderer's compute helpers replaced by recorders. No GPU.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
 import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { Tr2GpuParticleSystem, Tr2GpuSharedEmitter, Tr2Effect } from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A shader-state stand-in: usable, with `passes` passes. */
 function effect(name, passes = 1)
@@ -107,7 +110,7 @@ test("the schema carries Carbon's fields and the constructor's capacity", () =>
 {
   const ps = new Tr2GpuParticleSystem();
 
-  assert.ok(CjsSchema.getField(Tr2GpuParticleSystem, "maxParticles"), "schema canary");
+  assert.ok(fieldRow(Tr2GpuParticleSystem, "maxParticles"), "schema canary");
   assert.equal(ps.maxParticles, 1024 * 1024, "DEFAULT_MAX_PARTICLES (cpp:19, :81)");
   assert.equal(ps.display, true);
 

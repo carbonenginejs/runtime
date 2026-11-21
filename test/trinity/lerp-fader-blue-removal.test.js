@@ -2,7 +2,9 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -15,6 +17,7 @@ import { Tr2ScalarFader } from "../../npm/dist/trinity/curves/curve/Tr2ScalarFad
 import { Tr2CurveConstant } from "../../npm/dist/trinity/curves/curve/Tr2CurveConstant.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { EveUpdateContext } from "../../npm/dist/trinity/eve/EveUpdateContext.js";
+const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [name, Class, Base, table] of [
     ["Tr2CurveVector3Lerp", Tr2CurveVector3Lerp, ITriVectorFunction, [Tr2CurveVector3Lerp, ITriFunction, ITriVectorFunction]],
@@ -49,9 +52,9 @@ for (const [name, Class, Base, table] of [
 
 test("vector lerp declarations preserve native order, signed enum, and persistence", () =>
 {
-    const fields = CjsSchema.getSchema(Tr2CurveVector3Lerp).members;
+    const fields = memberRows(Tr2CurveVector3Lerp);
     assert.deepEqual(fields.map(field => field.name), ["name", "initialValue", "startInterpolation", "curve", "curveStartTime", "currentValue"]);
-    assert.equal(CjsSchema.getField(Tr2CurveVector3Lerp, "startInterpolation").type.kind, "int32");
+    assert.equal(fieldType(Tr2CurveVector3Lerp, "startInterpolation").kind, "int32");
     const curve = new Tr2CurveVector3Lerp();
     new DictReader({declarations:true, initialize:false}).ReadInto(curve, {name:"blend", initialValue:[1,2,3], startInterpolation:1, curveStartTime:4});
     assert.equal(curve.name, "blend");
@@ -208,7 +211,7 @@ test("fader dictionary reads exposed state while Copier and persistence omit tra
     assert.equal(copy.fading, -0.1);
     assert.equal(copy.fadeTime, 0.5);
     assert.equal(copy.kickInLength, 5);
-    assert.equal(CjsSchema.getField(Tr2ScalarFader,"kickInLength"), null);
+    assert.equal(fieldRow(Tr2ScalarFader,"kickInLength"), null);
     const persisted = new DictWriter().WriteObject(fader, {}, {persistOnly:true});
     for (const key of ["value","fading","fadeTime","kickInLength"])
         assert.equal(Object.hasOwn(persisted,key), false);

@@ -3,6 +3,11 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataMaterial as Material } from "../../../npm/dist/sof/shared/EveSOFDataMaterial.js";
@@ -15,6 +20,7 @@ import { EveSOFDataFaction } from "../../../npm/dist/sof/faction/EveSOFDataFacti
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const areaNames = ["Primary", "Glass", "Sails", "Reactor", "Darkhull", "Rock", "Monument", "Ornament", "SimplePrimary", "Turret"];
 const areaIndices = {Primary: 0, Glass: 1, Sails: 2, Reactor: 3, Darkhull: 4, Rock: 6, Monument: 7, Ornament: 8, SimplePrimary: 9, Turret: 10};
@@ -42,7 +48,7 @@ test("SOF material and area containers expose native self-only tables without mo
 {
   for (const Class of [Material, Area])
   {
-    const record = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor, Class); assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     assert.deepEqual([...mappedInterfaces(Class)], [ExposureRoot, Class]); assert.equal(CjsGraph.cast(record, Class), record);
     assert.equal(CjsGraph.cast(record, IInitialize), null); assert.equal(CjsGraph.cast(record, INotify), null);
@@ -53,20 +59,20 @@ test("SOF material and area containers expose native self-only tables without mo
 
 test("native declaration order and area chooser preserve omitted Wreck slot and no-overwrite alias", () =>
 {
-  assert.deepEqual(CjsSchema.getSchema(Material).members.map(field => field.name), ["name", "parameters"]);
-  assert.deepEqual(CjsSchema.getField(Material, "name").edit, {read: true, write: true, persist: true});
-  assert.equal(CjsSchema.getField(Material, "parameters").edit.read, true);
-  assert.equal(CjsSchema.getField(Material, "parameters").edit.write === true, false);
-  assert.equal(CjsSchema.getField(Material, "parameters").edit.persist, true);
+  assert.deepEqual(memberRows(Material).map(field => field.name), ["name", "parameters"]);
+  assert.equal(fieldRow(Material, "name").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READWRITE | EDITFLAGS.PERSIST);
+  assert.equal(((fieldRow(Material, "parameters").flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((fieldRow(Material, "parameters").flags & EDITFLAGS.WRITE) !== 0) === true, false);
+  assert.equal(((fieldRow(Material, "parameters").flags & EDITFLAGS.PERSIST) !== 0), true);
   assert.notEqual(new Material().parameters, new Material().parameters); assert.equal(new Material().name, "");
-  assert.deepEqual(CjsSchema.getSchema(Area).members.map(field => field.name), areaNames);
-  for (const field of CjsSchema.getSchema(Area).members)
+  assert.deepEqual(memberRows(Area).map(field => field.name), areaNames);
+  for (const field of memberRows(Area))
   {
-    assert.deepEqual(field.edit, {read: true, write: true, persist: true});
+    assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
     assert.equal(field.key, "materials"); assert.equal(field.index, areaIndices[field.name]);
   }
   assert.deepEqual(new Area().materials, new Array(Area.AreaType.TYPE_MAX).fill(null));
-  assert.equal(CjsSchema.getSchema(Area).members.some(field => field.index === Area.AreaType.TYPE_WRECK), false);
+  assert.equal(memberRows(Area).some(field => field.index === Area.AreaType.TYPE_WRECK), false);
   assert.equal(Area.AreaType.TYPE_WRECK, 5); assert.equal(Area.AreaType.TYPE_NO_OVERWRITE, 11); assert.equal(Area.AreaType.TYPE_MAX, 11);
   const info = blue.enums.GetEnumInfo("trinity.EveSOFDataArea.AreaType");
   assert.equal(blue.enums.GetEnum("trinity.EveSOFDataArea.AreaType"), Area.AreaType);
@@ -123,7 +129,7 @@ test("Blue copy and persisted roundtrip preserve material parameter types and ar
         assert.equal(copy.materials[1], null);
       }
       // Empty area slots are not persisted; every other member is.
-      for (const field of CjsSchema.getSchema(record.constructor).members)
+      for (const field of memberRows(record.constructor))
       {
         const empty = field.index !== undefined && record[field.key][field.index] === null;
         assert.equal(Object.hasOwn(values, field.name), !empty, field.name + (empty ? " is omitted" : " is persisted"));

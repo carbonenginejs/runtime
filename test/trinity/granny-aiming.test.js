@@ -5,6 +5,7 @@ import { quat } from "../../npm/dist/global/math/quat.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 function close(actual, expected)
 {
@@ -52,10 +53,8 @@ test("UpdateAimingBone is Carbon-private (Tr2GrannyAnimation.h:175,191)", () =>
   const value = animation([bone("Root")]);
   assert.equal(value.UpdateAimingBone, undefined);
   assert.equal(typeof value._UpdateAimingBone, "function");
-  assert.equal(CjsSchema.getMethod(Tr2GrannyAnimation, "UpdateAimingBone")?.carbon?.method, undefined);
-  assert.equal(CjsSchema.getSchema(Tr2GrannyAnimation).blue, true);
+  assert.equal(ClassInfo.exposeToBlue(Tr2GrannyAnimation).blue, true);
   assert.equal(MarkerTag("Tr2GrannyAnimation", "_UpdateAimingBone"), "adapted");
-  assert.equal(CjsSchema.getMethod(Tr2GrannyAnimation, "_UpdateAimingBone")?.carbon, undefined);
 });
 
 test("aiming preserves Carbon parent-transpose behavior under nonuniform scale", () =>

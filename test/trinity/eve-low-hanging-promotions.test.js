@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import {
   EveEffectRoot2,
@@ -12,6 +14,7 @@ import {
   EveTurretFiringFX,
   EveTurretSet,
 } from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 test("EvePickingContext retains Carbon's latest result", () => {
@@ -92,7 +95,7 @@ test("turret enums live on their Carbon owner classes", () => {
   assert.equal(EveTurretSet.SystemBones.SYSBONE_MAX, 15);
   assert.deepEqual(EveTurretFiringFX.MaxMuzzleCount, { MUZZLECOUNT_MAX: 12 });
   assert.equal(EveTurretFiringFX.MUZZLE_COUNT_MAX, 12);
-  assert.equal(CjsSchema.getField(EveTurretSet, "lodLevel")?.enum?.enumType, "trinity.EveTurretSet.LOD");
+  assert.equal(fieldRow(EveTurretSet, "lodLevel")?.enumType, "trinity.EveTurretSet.LOD");
 });
 
 test("completed low-hanging classes and turret enums are absent from generated", () => {

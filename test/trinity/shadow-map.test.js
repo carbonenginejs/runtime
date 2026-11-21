@@ -5,7 +5,9 @@ import { test } from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import * as core from "../../npm/dist/trinity/core/index.js";
 import * as generatedCore from "../../npm/dist/trinity/generated/trinityCore/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
@@ -13,6 +15,7 @@ import * as alStub from "../../npm/dist/trinityal/index.js";
 import * as consts from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // The renderer clock reads trinity.device.
 InitializeTrinityStub();
@@ -59,7 +62,7 @@ test("Tr2ShadowMap is one maintained CPU producer with Carbon defaults", () =>
     "res:/graphics/effect/managed/space/system/ShadowDepth.fx");
   assert.ok(shadowMap.cascadeEffect.GetResourceByName("EveSpaceSceneCascadedShadowMap"));
   assert.ok(shadowMap.cascadeEffect.GetResourceByName("DepthMap"));
-  assert.equal(CjsSchema.getField(core.Tr2ShadowMap, "size")?.type.kind, "uint32");
+  assert.equal(fieldType(core.Tr2ShadowMap, "size")?.kind, "uint32");
   const globalStore = core.Tr2VariableStore.globalStore();
   assert.ok(globalStore.FindLocalVariable("EveSpaceSceneShadowMap"));
   assert.ok(globalStore.FindLocalVariable("EveSpaceSceneCascadedShadowMap"));

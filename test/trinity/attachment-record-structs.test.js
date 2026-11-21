@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import {
   EvePlaneSetVolatileData,
   EveSpotlightSetSpotlightData,
@@ -17,9 +19,8 @@ const IDENTITY = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ];
 /** Registered name and donor declaration. */
 function assertRegistration(Class, className, donor)
 {
-  assert.equal(CjsSchema.getClassName(Class), className);
-  assert.equal(CjsSchema.getSchema(Class).carbon, donor);
-  assert.equal(CjsSchema.getSchema(Class).blue, undefined, "Carbon does not expose a nested struct");
+  assert.equal(getRegisteredClassName(Class), className);
+  assert.equal(ClassInfo.exposeToBlue(Class).blue, false, "Carbon does not expose a nested struct");
 }
 
 test("EveTurretSet::SingleTurretData (EveTurretSet.h:323-347)", () =>

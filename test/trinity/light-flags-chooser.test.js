@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import {
   Tr2LightManager,
@@ -10,6 +14,7 @@ import {
   Tr2SpotLight,
   Tr2TexturedPointLight
 } from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const EDIT_FLAGS = 0x100;
 const EDIT_ENUM = 0x200;
@@ -44,7 +49,7 @@ test("trinity.Tr2LightFlags registers Carbon's chooser keys (Tr2Light_Blue.cpp:1
 // the member from Tr2PointLight.
 for (const Light of [ Tr2FactionLight, Tr2PointLight, Tr2SpotLight, Tr2TexturedPointLight ])
 {
-  const className = CjsSchema.getClassName(Light);
+  const className = getRegisteredClassName(Light);
 
   test(`${className}.flags reports Tr2LightFlagChooser with no ENUM or FLAGS bit`, () =>
   {
@@ -58,10 +63,10 @@ for (const Light of [ Tr2FactionLight, Tr2PointLight, Tr2SpotLight, Tr2TexturedP
     assert.equal(members.castsShadows.editflags & EDIT_ENUM, EDIT_ENUM);
     assert.equal(members.castsShadows.choosers.length, 3);
 
-    const field = CjsSchema.getField(Light, "flags");
-    assert.equal(field.enum, undefined);
-    assert.equal(field.chooser.identity, "trinity.Tr2LightFlags");
-    assert.equal(field.carbon.member, true);
+    const field = fieldRow(Light, "flags");
+    assert.equal(field.enumType, null);
+    assert.deepEqual(field.chooserTable, TR2_LIGHT_FLAG_CHOOSER);
+    assert.equal(field.origin, ClassInfo.Origin.BLUE);
   });
 }
 
@@ -89,6 +94,6 @@ test("meta.chooser declares a chooser without the ENUM bit; a missing chooser th
     name: "NoChooserProbe",
     fields: { bits: [ type.uint16, meta.chooser("test.ChooserProbeNoChooser") ] }
   });
-  assert.throws(() => CjsSchema.getField(NoChooserProbe, "bits"), /registers no chooser/);
+  assert.throws(() => fieldRow(NoChooserProbe, "bits").chooserTable, /registers no chooser/);
   assert.throws(() => meta.chooser("Unqualified"), /qualified name/);
 });

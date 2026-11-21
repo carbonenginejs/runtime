@@ -4,7 +4,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import {
   EveEntity,
@@ -33,6 +38,7 @@ import {
 import { EveChildLineSet } from "../../npm/dist/trinity/eve/child/EveChildLineSet.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 test("generated Eve children inherit maintained local-transform rebuilding", () =>
@@ -63,7 +69,7 @@ test("generated Eve children inherit maintained local-transform rebuilding", () 
       Child.name
     );
     assert.equal(
-      MarkerTag(CjsSchema.getClassName(Child), "RebuildLocalTransform"),
+      MarkerTag(getRegisteredClassName(Child), "RebuildLocalTransform"),
       "implemented",
       Child.name
     );
@@ -90,7 +96,7 @@ test("EveChildMesh owns Carbon child transforms and detached instance matrices",
 {
   const child = new EveChildMesh();
   assert.equal(child instanceof EveChildTransform, true);
-  assert.equal(CjsSchema.getConstructor("EveChildMesh"), EveChildMesh);
+  assert.equal(getRegisteredConstructor("EveChildMesh"), EveChildMesh);
   assert.equal(child.reflectionMode, 3);
   assert.equal(child.display, true);
   assert.equal(child.castShadow, false);
@@ -120,7 +126,7 @@ test("EveChildContainer owns Carbon quality defaults and effect-child recursion"
 {
   const container = new EveChildContainer();
   assert.equal(container instanceof EveChildTransform, true);
-  assert.equal(CjsSchema.getConstructor("EveChildContainer"), EveChildContainer);
+  assert.equal(getRegisteredConstructor("EveChildContainer"), EveChildContainer);
   assert.equal(container.isRendering, container.IsRendering());
   assert.equal(container.isUpdating, container.IsUpdating());
   assert.equal(container.displayFilter, EveChildContainer.DisplayQualityModifier.SHADER_ALL);
@@ -268,9 +274,9 @@ test("EveSpaceObjectChild owns Carbon's child identity and hierarchy state", () 
   assert.equal(parent.GetParent(), null);
   assert.equal(parent.GetBoundingSphere(null, null), false);
   assert.equal(parent.IsAlwaysOn(), false);
-  assert.equal(CjsSchema.getField(EveSpaceObjectChild, "partTag")?.type?.kind, "uint32");
-  assert.equal(CjsSchema.getField(EveSpaceObjectChild, "partTag")?.edit?.read, true);
-  assert.equal(CjsSchema.getField(Locator, "partTag")?.type?.kind, "uint32");
+  assert.equal(fieldType(EveSpaceObjectChild, "partTag")?.kind, "uint32");
+  assert.equal(((fieldRow(EveSpaceObjectChild, "partTag")?.flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(fieldType(Locator, "partTag")?.kind, "uint32");
   assert.equal(CjsGraph.from("Locator", { partTag: 29 }).partTag, 29);
 
   child.SetPartTag(17);
@@ -295,7 +301,7 @@ test("EveSpaceObjectChild owns Carbon's child identity and hierarchy state", () 
 
   assert.deepEqual(EveSpaceObjectChild.Origin, { SPACE: 0, SOF: 1 });
   assert.equal(IEveSpaceObjectChild.Origin, EveSpaceObjectChild.Origin);
-  assert.equal(CjsSchema.getField(IEveSpaceObjectChild, "false"), null);
+  assert.equal(fieldRow(IEveSpaceObjectChild, "false"), null);
 });
 
 test("EveChildPartData owns persistent modular part state", () =>
@@ -315,13 +321,13 @@ test("EveChildPartData owns persistent modular part state", () =>
   data.parts.push(first, second);
 
   assert.equal(data instanceof EveSpaceObjectChild, true);
-  assert.equal(CjsSchema.getConstructor("EveChildPartData"), EveChildPartData);
+  assert.equal(getRegisteredConstructor("EveChildPartData"), EveChildPartData);
   assert.equal(
-    CjsSchema.getConstructor("EveChildPartData::PartData"),
+    getRegisteredConstructor("EveChildPartData::PartData"),
     EveChildPartDataPartData
   );
   assert.deepEqual(
-    CjsSchema.getField(EveChildPartData, "parts")?.type?.itemType,
+    fieldType(EveChildPartData, "parts")?.itemType,
     { kind: "root", className: "EveChildPartData::PartData" }
   );
   assert.equal(data.GetUnusedPartID(), 10);
@@ -371,7 +377,7 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   child.SetOrigin(IEveSpaceObjectChild.Origin.SOF);
   assert.equal(child.GetName(), "SharedInstancedMeshes");
   assert.equal(child.IsAlwaysOn(), false);
-  assert.deepEqual(CjsSchema.getField(EveChildInstancedMeshes, "meshes")?.type.itemType, { kind: "root", className: "EveChildInstancedMeshes::Mesh" });
+  assert.deepEqual(fieldType(EveChildInstancedMeshes, "meshes")?.itemType, { kind: "root", className: "EveChildInstancedMeshes::Mesh" });
   assert.equal(child.AddMesh("res:/empty.gr2", false, 3, 0, [], [first]), false);
   assert.equal(child.AddMesh(
     "res:/extension.gr2",
@@ -390,7 +396,7 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   assert.equal(child.GetMeshCount(), 1);
   assert.ok(child.meshes[0] instanceof EveChildInstancedMesh);
   assert.ok(child.meshes[0].areas[0] instanceof EveChildInstancedMeshArea);
-  assert.equal(CjsSchema.getField(EveChildInstancedMeshArea, "effectHash")?.type?.kind, "uint64");
+  assert.equal(fieldType(EveChildInstancedMeshArea, "effectHash")?.kind, "uint64");
   assert.ok(child.meshes[0].instances[0] instanceof EveChildInstancedMeshInstance);
   assert.deepEqual(child.GetMeshInfo(0), ["res:/extension.gr2", null, 0, true, 2, 1, 2]);
   assert.deepEqual(child.GetAreaInfo(0, 0), [effect, 0, 4, 2]);

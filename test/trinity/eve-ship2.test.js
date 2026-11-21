@@ -2,13 +2,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { EveShip2, EveUpdateContext } from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("EveShip2 derives speed and drives boosters from the position curve", () =>
 {
   const ship = new EveShip2();
-  assert.equal(CjsSchema.getField(EveShip2, "audioSpeedParameter")?.edit?.write, true);
-  assert.equal(CjsSchema.getDefaults(EveShip2).audioSpeedParameter, null);
+  assert.equal(((fieldRow(EveShip2, "audioSpeedParameter")?.flags & EDITFLAGS.WRITE) !== 0), true);
+  assert.equal(new EveShip2().audioSpeedParameter, null);
   ship.update = true;
   ship.maxSpeed = 100;
   ship.audioSpeedParameter = { value: -1 };

@@ -10,7 +10,10 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { DictReader, blue } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import {
@@ -38,6 +41,7 @@ import {
 } from "../../npm/dist/trinity/index.js";
 import { UpdateContext } from "../support/eveUpdateContext.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function closeArray(actual, expected, epsilon = 1e-6)
@@ -473,13 +477,13 @@ test("dynamic graph classes live only in maintained human-readable trees", () =>
   }
   assert.equal(MarkerTag("Tr2DynamicBinding", "Link"), "adapted");
   assert.equal(MarkerTag("EveMultiEffect", "UpdateAsyncronous"), "adapted");
-  const sourceProperty = CjsSchema.getSchema(TriValueBinding).properties.find(field => field.name === "sourceObject");
-  const sourceMember = CjsSchema.getSchema(TriValueBinding).members.find(field => field.name === "sourceObject");
-  assert.notEqual(sourceProperty.edit.persist, true);
-  assert.equal(sourceProperty.edit.read, true);
-  assert.equal(sourceProperty.edit.write, true);
-  assert.equal(sourceMember.edit.persistOnly, true);
-  assert.equal(sourceMember.type.kind, "rootRef");
+  const sourceProperty = propertyRows(TriValueBinding).find(field => field.name === "sourceObject");
+  const sourceMember = memberRows(TriValueBinding).find(field => field.name === "sourceObject");
+  assert.notEqual(((sourceProperty.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((sourceProperty.flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((sourceProperty.flags & EDITFLAGS.WRITE) !== 0), true);
+  assert.equal(((sourceMember.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assert.equal(carbonTypeOfEntry(sourceMember).kind, "rootRef");
   assert.equal(sourceMember.key, "_sourceObject");
 });
 

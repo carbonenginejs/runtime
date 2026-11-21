@@ -24,11 +24,17 @@ import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2Controller, TriObserverLocal, IEveSpaceObject2ParentData } from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A hull record carrying only a transform, as EveMobile publishes it to its turret sets. */
 function hull(transform)
@@ -46,8 +52,8 @@ test("real turret geometry remains READ-accessible and collected but is excluded
 {
   const {set,resource}=await assets(t);
   set.Initialize();
-  const declaration=CjsSchema.getField(EveTurretSet,"geometryResource");
-  assert.equal(declaration.edit.read,true,"native READ accessibility is retained");
+  const declaration=fieldRow(EveTurretSet,"geometryResource");
+  assert.equal(((declaration.flags & EDITFLAGS.READ) !== 0),true,"native READ accessibility is retained");
   assert.ok(set.geometryResource===resource,"initialized turret owns the requested real geometry");
   assert.ok(GetResources(set, []).includes(resource),"the held resource remains a dependency edge");
   const values=CjsGraph.get(set, { full: true, persistOnly: false });
@@ -68,7 +74,7 @@ test("real turret geometry remains READ-accessible and collected but is excluded
   assert.equal(clone.geometryResource,null,"READ-only LOD is not copied, so the constructor's initial LOD has no loaded handle");
   clone.lodLevel=EveTurretSet.LOD.LOD_HIGHEST;clone.Initialize();
   assert.ok(clone.geometryResource===resource,"destination Initialize independently reacquires the resource by its authored path");
-  assert.equal(declaration.type.runtimeOnly,true);
+  assert.equal(((declaration.flags & GraphMemberFlags.RUNTIMEONLY) !== 0),true);
 });
 
 function updateContext({deltaTime=0,currentTime=10,...fields}={})
@@ -849,7 +855,7 @@ test("movement audio respects native gates and nominal emitter while preserving 
 {
   const { set, effect } = await pulseStateAssets(t);
   const emitter = effect.destinationObserver.GetObserver();
-  assert.equal(CjsSchema.getClassName(emitter.constructor), "AudEmitter");
+  assert.equal(getRegisteredClassName(emitter.constructor), "AudEmitter");
   set.turretMovementObserver = effect.destinationObserver; // Controlled role reuse.
   const send = t.mock.method(emitter, "SendEvent");
   const enter = (enabled, name) =>

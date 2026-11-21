@@ -10,9 +10,15 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { ISimTimeRebaseNotify } from "../../npm/dist/blue/interfaces/ISimTimeRebaseNotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2StateMachine.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { Tr2ControllerEventHandler } from "../../npm/dist/trinity/controllers/Tr2ControllerEventHandler.js";
+import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const cases = [
   {
@@ -81,7 +87,7 @@ test("child declarations preserve their own concrete notification and initializa
   {
     assert.equal(Object.hasOwn(Type.prototype, method), true);
     assert.notEqual(Type.prototype[method], Interface.prototype[method]);
-    assert.notEqual(CjsSchema.getMethod(Type, method)?.impl?.status, "abstract");
+    assert.equal(isAbstractMethod(Type.prototype[method]), false);
   }
 
   const state = new Tr2StateMachine();
@@ -119,11 +125,11 @@ test("child declarations retain independent storage and state-machine list owner
       assert.equal(Object.getPrototypeOf(first[field]), Array.prototype);
     }
     assert.notEqual(first[field], second[field]);
-    const member = CjsSchema.getSchema(Type).members.find(entry => entry.name === field);
-    assert.equal(member.type.kind, "list");
-    assert.equal(member.type.itemType, itemType);
-    assert.equal(member.edit.read, true);
-    assert.equal(member.edit.persist, true);
+    const member = memberRows(Type).find(entry => entry.name === field);
+    assert.equal(carbonTypeOfEntry(member).kind, "list");
+    assert.equal(carbonTypeOfEntry(member).itemType, itemType);
+    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
 });
 

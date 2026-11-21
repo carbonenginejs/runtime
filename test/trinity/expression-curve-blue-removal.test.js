@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, ITriFunction, ITriScalarFunction, ITriColorFunction, ITriVectorFunction, IInitialize } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -13,12 +13,17 @@ import { Tr2CurveVector3Expression as Vector } from "../../npm/dist/trinity/curv
 import { CjsControllerExpressionProgram as Program } from "../../npm/dist/trinity/controllers/expression/CjsControllerExpressionProgram.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("expression curves construct without inherited model APIs", () =>
 {
   for (const [Class, Base] of [[Scalar, ITriScalarFunction], [Vector, ITriColorFunction]])
   {
-    const curve = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const curve = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(curve.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), Base.prototype);
     for (const key of ["SetValues", "UpdateValues", "GetValues", "Clone", "OnEvent", "__state"]) assert.equal(key in curve, false);
@@ -41,16 +46,15 @@ test("expression backing members and live properties are independent native decl
 {
   for (const [Class, expressions] of [[Scalar,["expression"]], [Vector,["expressionX","expressionY","expressionZ"]]])
   {
-    const schema = CjsSchema.getSchema(Class);
-    assert.deepEqual(schema.members.map(field => field.name), ["name",...expressions,"currentValue","inputs","input1","input2","input3","input4"]);
-    assert.deepEqual(schema.properties.map(field => field.name), expressions);
+        assert.deepEqual(memberRows(Class).map(field => field.name), ["name",...expressions,"currentValue","inputs","input1","input2","input3","input4"]);
+    assert.deepEqual(propertyRows(Class).map(field => field.name), expressions);
     for (const name of expressions)
     {
-      const stored = schema.members.find(field => field.name === name), live = schema.properties.find(field => field.name === name);
+      const stored = memberRows(Class).find(field => field.name === name), live = propertyRows(Class).find(field => field.name === name);
       assert.equal(stored.key, "_"+name);
-      assert.deepEqual(stored.edit, {hidden:true,persist:true,persistOnly:true});
+      assert.equal(stored.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY);
       assert.equal(live.key, name);
-      assert.deepEqual(live.edit, {read:true,write:true});
+      assert.equal(live.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
     }
   }
 });

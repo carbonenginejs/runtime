@@ -2,7 +2,10 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
@@ -11,6 +14,7 @@ import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2ActionAnimateValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateValue.js";
 import { Tr2ActionAnimateCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateCurveSet.js";
 import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetExternalControllerVariable.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const cases = [
   [Tr2ActionAnimateValue, { value: "2", path: "", attribute: "value", destination: null, curve: null, delayBinding: false }, [ITr2Updateable, INotify]],
@@ -20,7 +24,7 @@ const cases = [
 
 for (const [Type, values, extra] of cases)
 {
-  test(`${CjsSchema.getClassName(Type)} retains Blue construction, copy and admission without model state`, () =>
+  test(`${getRegisteredClassName(Type)} retains Blue construction, copy and admission without model state`, () =>
   {
     const instance = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
@@ -30,7 +34,7 @@ for (const [Type, values, extra] of cases)
     assert.equal(Type.from, undefined);
     for (const name of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
       assert.equal(instance[name], undefined, name);
-    const created = new DictReader({ declarations: true }).CreateObject({ _type: CjsSchema.getClassName(Type), ...values });
+    const created = new DictReader({ declarations: true }).CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
     assert.notEqual(clone, created);
@@ -87,7 +91,7 @@ function AnimationFixture(Type)
 
 for (const Type of [Tr2ActionAnimateValue, Tr2ActionAnimateCurveSet])
 {
-  test(`${CjsSchema.getClassName(Type)} updates retained expressions until a Blue notification`, t =>
+  test(`${getRegisteredClassName(Type)} updates retained expressions until a Blue notification`, t =>
   {
     t.mock.method(blue.os, "GetCurrentFrameTime", () => 100000000);
     const { action, controller, output, updates } = AnimationFixture(Type);
@@ -119,7 +123,7 @@ for (const Type of [Tr2ActionAnimateValue, Tr2ActionAnimateCurveSet])
     assert.throws(() => { action.isExpressionValid = true; }, TypeError);
   });
 
-  test(`${CjsSchema.getClassName(Type)} skips evaluator failure but preserves nonfinite results and target errors`, () =>
+  test(`${getRegisteredClassName(Type)} skips evaluator failure but preserves nonfinite results and target errors`, () =>
   {
     const { action, controller, output, setWrite } = AnimationFixture(Type);
     action.value = "input";
@@ -167,7 +171,7 @@ test("External preserves destination cache until notified and excludes its weak 
   assert.equal(clone.destinationIsValid, false);
   new DictReader({ declarations: true }).ReadInto(action, { destinationOwner: "child" });
   assert.equal(action.destination, second, "NOTIFY must run even when authored name is equal");
-  assert.equal(CjsSchema.getField(Tr2ActionSetExternalControllerVariable, "destination").type.kind, "rootWeak");
+  assert.equal(fieldType(Tr2ActionSetExternalControllerVariable, "destination").kind, "rootWeak");
   assert.throws(() => { action.destinationIsValid = false; }, TypeError);
   action.Unlink();
   assert.equal(action.destinationIsValid, false);

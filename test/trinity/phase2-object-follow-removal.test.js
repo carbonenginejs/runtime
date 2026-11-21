@@ -1,7 +1,11 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BlueList, DictReader, DictWriter, Copier, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -16,6 +20,7 @@ import { EveRootTransform } from "../../npm/dist/trinity/eve/spaceObject/EveRoot
 import { Tr2FollowCurve } from "../../npm/dist/trinity/curves/curve/Tr2FollowCurve.js";
 import { ITr2ShLightingReceiver } from "../../npm/dist/trinity/core/lighting/ITr2ShLightingReceiver.js";
 import { ITr2SecondaryLightSource } from "../../npm/dist/trinity/core/lighting/ITr2SecondaryLightSource.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function Near(actual, expected)
 {
@@ -46,16 +51,16 @@ test("ObjectFollow exposes only native contracts and separates authored from run
   assert.equal(mappedInterfaces(Tr2ObjectFollowCurveKey).has(Tr2ObjectFollowCurveKey), true);
   assert.equal(Tr2ObjectFollowCurveKey.from, undefined);
   for (const name of ["SetValues", "GetValues", "UpdateValues", "Dispose"]) assert.equal(key[name], undefined);
-  const fields = CjsSchema.getSchema(Tr2ObjectFollowCurveKey).members;
+  const fields = memberRows(Tr2ObjectFollowCurveKey);
   assert.deepEqual(fields.map(field => field.name), ["name", "object", "time", "interpolation", "leftTangent", "rightTangent", "rotatedLeftTangent", "rotatedRightTangent", "offsetLocatorName", "offset", "rotationSetting"]);
-  for (const name of ["object", "offsetLocatorName"]) assert.equal(fields.find(field => field.name === name).edit.notify, true);
-  assert.notEqual(fields.find(field => field.name === "object").edit.persist, true);
+  for (const name of ["object", "offsetLocatorName"]) assert.equal(((fields.find(field => field.name === name).flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.notEqual(((fields.find(field => field.name === "object").flags & EDITFLAGS.PERSIST) !== 0), true);
   for (const name of ["rotatedLeftTangent", "rotatedRightTangent"])
   {
     const field = fields.find(field => field.name === name);
-    assert.equal(field.edit.read, true);
-    assert.notEqual(field.edit.write, true);
-    assert.notEqual(field.edit.persist, true);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
   const keys = new BlueList(ITr2FollowCurveKey, { className: null, listOps: 0 });
   assert.equal(keys.Append(key), true);
@@ -74,7 +79,7 @@ test("ObjectFollow exposes only native contracts and separates authored from run
 
 test("real world-position owners map the contract while RootTransform bypasses EveTransform exposure", () =>
 {
-  assert.deepEqual([...mappedInterfaces(EveSpaceObject2)].map(Type => CjsSchema.getClassName(Type)), ["IRoot", "EveSpaceObject2", "EveEntity", "IEveShadowCaster", "IInitialize", "ITr2Pickable", "ITr2BoundingBox", "ITriTargetable", "IWorldPosition", "ITr2ShLightingReceiver", "INotify", "ITr2SecondaryLightSource", "ITr2ImpostorSource", "ITr2CurveSetOwner", "IEveEffectChildrenOwner", "IShaderConfigurer", "ITr2SoundEmitterOwner", "ITr2ControllerOwner", "ITr2GrannyAnimationOwner", "IEveInheritPropertiesOwner", "IEveSpaceObjectDecalOwner", "ITr2LightOwner", "IEveSpaceObjectAttachmentOwner"]);
+  assert.deepEqual([...mappedInterfaces(EveSpaceObject2)].map(Type => getRegisteredClassName(Type)), ["IRoot", "EveSpaceObject2", "EveEntity", "IEveShadowCaster", "IInitialize", "ITr2Pickable", "ITr2BoundingBox", "ITriTargetable", "IWorldPosition", "ITr2ShLightingReceiver", "INotify", "ITr2SecondaryLightSource", "ITr2ImpostorSource", "ITr2CurveSetOwner", "IEveEffectChildrenOwner", "IShaderConfigurer", "ITr2SoundEmitterOwner", "ITr2ControllerOwner", "ITr2GrannyAnimationOwner", "IEveInheritPropertiesOwner", "IEveSpaceObjectDecalOwner", "ITr2LightOwner", "IEveSpaceObjectAttachmentOwner"]);
   for (const Type of [EveSpaceObject2, EveTransform, EveRootTransform])
   {
     assert.equal(mappedInterfaces(Type).has(IWorldPosition), true);

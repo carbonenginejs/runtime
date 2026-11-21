@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
@@ -79,7 +79,7 @@ test("the mdeha01 hangar exports each object once and reloads with its sharing i
     assert.ok(bytes < 4 * JSON.stringify(values).length, `export is ${bytes} bytes`);
 
     // (b) The reload has the same objects and the same sharing.
-    const back = CjsGraph.from(CjsSchema.getClassName(root.constructor), out);
+    const back = CjsGraph.from(getRegisteredClassName(root.constructor), out);
     const after = census(back);
     assert.equal(after.distinct, before.distinct, "no object was split into copies");
     assert.equal(after.shared, before.shared, "every shared object is still shared");

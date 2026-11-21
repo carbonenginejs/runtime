@@ -8,7 +8,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
@@ -21,6 +25,7 @@ import { EveMissile, EveMissileWarhead, EveSpaceObject2, EveTransform, EveRootTr
   ITriTargetable, EveEffectRoot2, Tr2DataTextureManager, Tr2ScalarFader } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const fixturePath = process.env.MISSILE_BLACK_CORPUS_FILE;
 const skip = !fixturePath && "set MISSILE_BLACK_CORPUS_FILE to the indexed light_missile.black";
@@ -721,12 +726,12 @@ test("real Svipul is the missile's mapped ITriTargetable and keeps Carbon's last
   // EveSpaceObject2_Blue.cpp:193, EveEffectRoot2_Blue.cpp:15, EveRootTransform_Blue.cpp:13 map ITriTargetable.
   for (const Type of [ship.constructor, EveSpaceObject2, EveEffectRoot2, EveRootTransform])
   {
-    assert.equal(mappedInterfaces(Type).has(ITriTargetable), true, CjsSchema.getClassName(Type));
+    assert.equal(mappedInterfaces(Type).has(ITriTargetable), true, getRegisteredClassName(Type));
   }
   assert.equal(mappedInterfaces(EveTransform).has(ITriTargetable), false, "plain EveTransform is not targetable");
-  const declaration = CjsSchema.getSchema(EveMissile).members.find(member => member.name === "target");
-  assert.equal(declaration.type.className, "ITriTargetable");
-  assert.equal(CjsSchema.getConstructor(declaration.type.className), ITriTargetable, "the declared target type now resolves to a registered class");
+  const declaration = memberRows(EveMissile).find(member => member.name === "target");
+  assert.equal(carbonTypeOfEntry(declaration).className, "ITriTargetable");
+  assert.equal(getRegisteredConstructor(carbonTypeOfEntry(declaration).className), ITriTargetable, "the declared target type now resolves to a registered class");
   missile.target = ship;
   assert.ok(missile.target === ship, "the real ship is the missile's target");
 
@@ -910,8 +915,8 @@ test("real Svipul impact overlay exposes its armour/hull names as live propertie
 {
   const ship = await realSvipulTarget(t), overlay = ship.impactOverlay, damage = overlay.GetDamageOverlay();
   // EveImpactOverlay_Blue.cpp:33-48. The SOF hull authors the two persisted properties.
-  assert.equal(CjsSchema.getClassName(overlay.armorDamageShader.constructor), "Tr2Effect");
-  assert.equal(CjsSchema.getClassName(overlay.hullDamageFlickerCurve.constructor), "TriPerlinCurve");
+  assert.equal(getRegisteredClassName(overlay.armorDamageShader.constructor), "Tr2Effect");
+  assert.equal(getRegisteredClassName(overlay.hullDamageFlickerCurve.constructor), "TriPerlinCurve");
   assert.ok(overlay.armorDamageShader === damage.GetArmorDamageShaderEffect(), "hydration wrote through to the damage overlay");
   assert.ok(overlay.hullDamageFlickerCurve === damage.GetHullDamageFlickerCurve(), "hydration wrote through to the damage overlay");
   const persisted = CjsGraph.get(overlay, { full: true, persistOnly: true });

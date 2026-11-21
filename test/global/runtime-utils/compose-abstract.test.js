@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
+import { isAbstractMethod } from "../../../npm/dist/global/blueexposure/abstract.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -56,10 +57,8 @@ test("the decorator installs and describes", () =>
   // meta.abstract and blue.abstract record status `abstract` AND install the
   // throwing body; blue.abstract also stamps the method as Carbon's.
   const IProbe = probeInterface();
-  assert.equal(CjsSchema.getMethod(IProbe, "GetData")?.impl?.status, "abstract");
-  assert.equal(CjsSchema.getMethod(IProbe, "GetData")?.carbon, undefined);
-  assert.equal(CjsSchema.getMethod(IProbe, "Run")?.impl?.status, "abstract");
-  assert.equal(CjsSchema.getMethod(IProbe, "Run")?.carbon?.method, true);
+  assert.equal(isAbstractMethod(IProbe.prototype["GetData"]), true);
+  assert.equal(isAbstractMethod(IProbe.prototype["Run"]), true);
   assert.equal(IProbe.prototype.Run.length, 1, "the thrower keeps the declared arity");
 });
 

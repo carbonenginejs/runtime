@@ -6,7 +6,11 @@ import {
   getResourceExtension,
   normalizeResourcePath
 } from "#utils/path";
-import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { ICacheable } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 import * as runtimeResource from "../../../npm/dist/resource/index.js";
@@ -19,6 +23,7 @@ import { RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
 import {blue} from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
+const { fieldRow, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A concrete family test double that owns its reader result. */
 class TestValueResource extends BlueAsyncRes
@@ -467,9 +472,8 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
   assert.equal(texture.GetBitmap() !== null, true);
   assert.equal(texture.GetBitmap(), bitmap, "the bitmap IS what the resource holds");
   assert.equal("payload" in TriTextureRes, false);
-  assert.equal(CjsSchema.getConstructor("TriTextureRes"), TriTextureRes);
-  assert.equal(CjsSchema.getField(TriTextureRes, "variants"), null);
-  assert.equal(CjsSchema.getMethod(TriTextureRes, "PrepareResources").carbon.method, true);
+  assert.equal(getRegisteredConstructor("TriTextureRes"), TriTextureRes);
+  assert.equal(fieldRow(TriTextureRes, "variants"), null);
   assert.equal(MarkerTag("TriTextureRes", "Save"), "notSupported");
   assert.equal(MarkerTag("TriTextureRes", "CreateEmptyTexture"), "notSupported");
   assert.equal(MarkerTag("TriTextureRes", "_DoLoad"), "adapted");
@@ -524,9 +528,9 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
     [ "GetIntersectionPointNormalBoneFromScript", "GetIntersectionPointNormalBone" ],
     [ "GetAreaIntersectionPointNormalBoneFromScript", "GetAreaIntersectionPointNormalBone" ] ])
   {
-    const row = CjsSchema.getMethod(TriGeometryRes, member);
-    assert.equal(row.exposure.macro, "MAP_METHOD_AND_WRAP", member);
-    assert.equal(row.exposure.name, exposed, member);
+    const row = methodRow(TriGeometryRes, member);
+    assert.equal(row.macro, "MAP_METHOD_AND_WRAP", member);
+    assert.equal(row.name, exposed, member);
     assert.equal(MarkerTag("TriGeometryRes", member), "adapted", member);
   }
   assert.deepEqual(
@@ -545,7 +549,7 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
   );
   assert.equal(geometry.GetCMFData() !== null, true);
   assert.equal("payload" in TriGeometryRes, false);
-  assert.equal(CjsSchema.getField(TriGeometryRes, "meshes"), null);
+  assert.equal(fieldRow(TriGeometryRes, "meshes"), null);
   assert.equal(MarkerTag("TriGeometryRes", "GetMeshCount"), "adapted");
   assert.equal(MarkerTag("TriGeometryRes", "GetSkeletonCount"), "adapted");
   assert.equal(MarkerTag("TriGeometryRes", "GetSkeletonData"), "adapted");

@@ -4,10 +4,17 @@ import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { EveSOFDataHullSoundEmitter } from "../../npm/dist/sof/hull/EveSOFDataHullSoundEmitter.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const members = [ "name", "prefix", "position", "rotation", "attenuationScalingFactor" ];
 
@@ -16,14 +23,14 @@ test("the production sound emitter has only native stored members and constructo
   // EveSOFData.h:1505-1522, EveSOFData_Blue.cpp:915-929 and EveSOFData.cpp:1062-1067.
   const emitter = new EveSOFDataHullSoundEmitter();
   const other = new EveSOFDataHullSoundEmitter();
-  const schema = CjsSchema.getSchema(EveSOFDataHullSoundEmitter);
-  assert.equal(CjsSchema.getConstructor("EveSOFDataHullSoundEmitter"), EveSOFDataHullSoundEmitter);
-  assert.equal(schema.className, "EveSOFDataHullSoundEmitter");
-  assert.deepEqual(schema.members.map(member => member.name), members);
-  assert.deepEqual(schema.members.map(member => member.key), members);
-  assert.deepEqual(schema.members.map(member => member.type.kind), [ "string", "wstring", "vec3", "quat", "float32" ]);
-  assert.ok(schema.members.every(member => member.edit.read && member.edit.write && member.edit.persist));
-  assert.deepEqual(schema.properties, []);
+  const rows = memberRows(EveSOFDataHullSoundEmitter);
+  assert.equal(getRegisteredConstructor("EveSOFDataHullSoundEmitter"), EveSOFDataHullSoundEmitter);
+  assert.equal(getRegisteredClassName(EveSOFDataHullSoundEmitter), "EveSOFDataHullSoundEmitter");
+  assert.deepEqual(rows.map(member => member.name), members);
+  assert.deepEqual(rows.map(member => member.key), members);
+  assert.deepEqual(rows.map(member => carbonTypeOfEntry(member).kind), [ "string", "wstring", "vec3", "quat", "float32" ]);
+  assert.ok(rows.every(member => (member.flags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)) === (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)));
+  assert.deepEqual(propertyRows(EveSOFDataHullSoundEmitter), []);
   assert.deepEqual([...mappedInterfaces(EveSOFDataHullSoundEmitter)], [ExposureRoot, EveSOFDataHullSoundEmitter]);
   assert.equal(emitter.name, "");
   assert.equal(emitter.prefix, "");

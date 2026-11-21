@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
@@ -65,7 +66,7 @@ test("Copy copies through the existing Copier and reports failures as Carbon doe
   const source = make("original");
   const copy = blue.classes.Copy(source);
   assert.notEqual(copy, source);
-  assert.equal(CjsSchema.getClassName(copy.constructor), "BlueClassesManagerEffect");
+  assert.equal(getRegisteredClassName(copy.constructor), "BlueClassesManagerEffect");
   assert.equal(copy.name, "original");
   assert.throws(() => blue.classes.Copy(null), /Value is not a Blue object/);
 });

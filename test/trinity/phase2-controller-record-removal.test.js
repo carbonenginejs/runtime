@@ -2,6 +2,9 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { BlueList, Copier, DictReader, IInitialize, INotify, IListNotify, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -13,6 +16,8 @@ import { Tr2TimelineController } from "../../npm/dist/trinity/controllers/timeli
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { ITr2Controller } from "../../npm/dist/trinity/controllers/index.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -43,14 +48,14 @@ test("three records have native bases without model conveniences or invented str
 
 test("reference declarations preserve stored path and runtime loaded controller order", () =>
 {
-  const members = CjsSchema.getSchema(Tr2ControllerReference).members;
+  const members = memberRows(Tr2ControllerReference);
   assert.deepEqual(members.map(member => member.name), ["path", "controller"]);
-  assert.equal(members[0].type.kind, "path");
-  assert.equal(members[0].edit.notify, true);
-  assert.equal(members[0].edit.persist, true);
-  assert.equal(members[1].edit.read, true);
-  assert.notEqual(members[1].edit.persist, true);
-  assert.deepEqual(CjsSchema.getSchema(Tr2ControllerEventHandler).members.map(member => member.name), ["name", "actions"]);
+  assert.equal(carbonTypeOfEntry(members[0]).kind, "path");
+  assert.equal(((members[0].flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.equal(((members[0].flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((members[1].flags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((members[1].flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.deepEqual(memberRows(Tr2ControllerEventHandler).map(member => member.name), ["name", "actions"]);
 });
 
 test("declared reference initialization loads once and replays pending owner intent", async t =>
@@ -197,9 +202,9 @@ test("timeline owner constructs and edits the plain three-field entry", () =>
 {
   const entry = new Tr2TimelineEntry();
   assert.deepEqual([entry.startTime, entry.endTime, entry.trackID], [0, 0, 0]);
-  const fields = CjsSchema.getSchema(Tr2TimelineEntry).members;
+  const fields = memberRows(Tr2TimelineEntry);
   assert.deepEqual(fields.map(field => field.name), ["startTime", "endTime", "trackID"]);
-  assert.deepEqual(fields.map(field => field.type.kind), ["float32", "float32", "uint32"]);
+  assert.deepEqual(fields.map(field => carbonTypeOfEntry(field).kind), ["float32", "float32", "uint32"]);
   const owner = new Tr2TimelineController();
   owner.AddAction(new Action(), 2, 5, 3);
   assert.equal(owner.entries[0].constructor, Tr2TimelineEntry);

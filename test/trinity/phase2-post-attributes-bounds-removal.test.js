@@ -1,7 +1,10 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Tr2PostProcessAttributes } from "../../npm/dist/trinity/postProcess/Tr2PostProcessAttributes.js";
@@ -10,6 +13,7 @@ import { EveChildPostProcessVolume } from "../../npm/dist/trinity/eve/child/EveC
 import { Tr2MaterialBoundsAdjustment } from "../../npm/dist/trinity/utilities/Tr2MaterialBoundsAdjustment.js";
 import { Tr2MeshBase } from "../../npm/dist/trinity/core/mesh/Tr2MeshBase.js";
 import { box3 } from "../../npm/dist/global/math/box3.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [Type, interfaces] of [[Tr2PostProcessAttributes, [Tr2PostProcessAttributes]], [Tr2MaterialBoundsAdjustment, []]])
 test(`${Type.name} has supported native queries and no model services`, () =>
@@ -24,16 +28,16 @@ test(`${Type.name} has supported native queries and no model services`, () =>
 
 test("post-process pairs expose native RW persistence while runtime state stays unpersisted", () =>
 {
-  const fields = CjsSchema.getSchema(Tr2PostProcessAttributes).members;
+  const fields = memberRows(Tr2PostProcessAttributes);
   const names = ["priority", "intensity", ...Tr2PostProcessAttributes.AttributeNames.flatMap(name=>[name+"Enabled",name])];
   assert.equal(names.length, 114);
   assert.deepEqual(fields.map(f=>f.name), names);
   for (const field of fields)
   {
-    assert.equal(field.edit.read, true, field.name);
-    assert.equal(!!field.edit.write, field.name !== "intensity", field.name);
-    assert.equal(!!field.edit.persist, field.name !== "intensity", field.name);
-    assert.notEqual(field.edit.notify, true);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true, field.name);
+    assert.equal(!!((field.flags & EDITFLAGS.WRITE) !== 0), field.name !== "intensity", field.name);
+    assert.equal(!!((field.flags & EDITFLAGS.PERSIST) !== 0), field.name !== "intensity", field.name);
+    assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
   }
   const value = new DictReader({declarations:true}).CreateObject({_type:"Tr2PostProcessAttributes",bloomBrightnessEnabled:true,bloomBrightness:4,colorGain:[1,2,3],intensity:0.5});
   value.prioritizedLuts.add("runtime");
@@ -73,12 +77,12 @@ test("plain attributes retain actual volume ownership and graph extraction/blend
 
 test("material struct dictionary transport is distinct from persist-only copying", () =>
 {
-  const fields = CjsSchema.getSchema(Tr2MaterialBoundsAdjustment).members;
+  const fields = memberRows(Tr2MaterialBoundsAdjustment);
   assert.deepEqual(fields.map(f=>f.name),["maxLocalScale","maxLocalDisplacement","rotatesVertices"]);
-  assert.deepEqual(fields.map(f=>f.type.kind),["float32","float32","boolean"]);
+  assert.deepEqual(fields.map(f=>carbonTypeOfEntry(f).kind),["float32","float32","boolean"]);
   for (const field of fields)
   {
-    assert.notEqual(field.edit?.read,true); assert.notEqual(field.edit?.write,true); assert.notEqual(field.edit?.persist,true);
+    assert.notEqual(((field.flags & EDITFLAGS.READ) !== 0),true); assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0),true); assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0),true);
   }
   const value = new DictReader({declarations:true}).CreateObject({_type:"Tr2MaterialBoundsAdjustment",maxLocalScale:2,maxLocalDisplacement:3,rotatesVertices:true});
   const bag = new DictWriter().WriteObject(value,{}, {persistOnly:false});

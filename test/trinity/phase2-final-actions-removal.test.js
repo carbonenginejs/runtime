@@ -2,7 +2,9 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { blue, DictReader, DictWriter, Copier, INotify, IInitialize, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -12,6 +14,7 @@ import { Tr2ActionChildEffect } from "../../npm/dist/trinity/controllers/action/
 import { Tr2ActionPython } from "../../npm/dist/trinity/controllers/action/Tr2ActionPython.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { EveChildContainer } from "../../npm/dist/trinity/index.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [Type, values, extra] of [
   [Tr2ActionChildEffect, { childName: "spark", path: "res:/child.red", addOnStart: false }, []],
@@ -36,7 +39,7 @@ for (const [Type, values, extra] of [
 
 test("ChildEffect retains native declaration order and forwards prefetch with a required controller", t =>
 {
-  assert.deepEqual(CjsSchema.getSchema(Tr2ActionChildEffect).members.map(field => field.name),
+  assert.deepEqual(memberRows(Tr2ActionChildEffect).map(field => field.name),
     ["path", "childName", "targetAnotherOwner", "addOnStart", "removeOnStop"]);
   const calls = [], owner = {}, action = new Tr2ActionChildEffect();
   const previous = Tr2ActionChildEffect.registerResourcePrefetcher((...args) => calls.push(args));

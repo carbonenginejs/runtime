@@ -8,8 +8,11 @@ import {
     Tr2VideoAdapters,
     Tr2VideoDriver
 } from "../../../npm/dist/core/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
 import { MarkerTag } from "../../support/markerTags.js";
+const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function fakeAdapter()
 {
@@ -134,8 +137,8 @@ test("Tr2PlatformInfo's properties are accessors over Carbon's getters (Tr2Platf
 
     for (const [ name, row ] of [ [ "platformName", "MAP_PROPERTY_READONLY" ], [ "platformID", "MAP_PROPERTY_READONLY" ], [ "isLowPerformance", "MAP_PROPERTY_READONLY" ] ])
     {
-        const property = CjsSchema.getSchema(Tr2PlatformInfo).properties.find(entry => entry.name === name);
-        assert.equal(property.exposure.macro, row, name);
+        const property = propertyRows(Tr2PlatformInfo).find(entry => entry.name === name);
+        assert.equal(property.role === "property" && property.getProperty !== null && property.setProperty === null, row === "MAP_PROPERTY_READONLY", name);
     }
     for (const method of [ "GetPlatformName", "GetPlatformID", "IsLowPerformance" ])
     {

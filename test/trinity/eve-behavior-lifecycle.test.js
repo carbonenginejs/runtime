@@ -7,7 +7,9 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import { Fixture, u32 } from "../support/blackFixture.js";
 import { readBlack } from "../support/blackReader.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
@@ -24,6 +26,7 @@ import {
   SplineTunnelPoint,
   TunnelGroupType
 } from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function createLinearCurve(length = 3)
@@ -60,9 +63,9 @@ test("lifecycle and tunnel records own Carbon defaults, enums, and maintained pa
   const point = new SplineTunnelPoint();
   assert.equal(ProcessLifetime.ProcessPriority, ProcessPriority);
   assert.equal(SplineTunnelGroup.TunnelGroupType, TunnelGroupType);
-  assert.equal(CjsSchema.getField(ProcessLifetime, "behaviorPriority")?.enum?.enumType, "trinity.IBehavior.ProcessPriority");
-  assert.equal(CjsSchema.getField(SplineTunnelGroup, "tunnelGroupType")?.enum?.enumType, "trinity.SplineTunnelGroup.TunnelGroupType");
-  assert.equal(CjsSchema.getField(SplineTunnelGroup, "tunnels"), null);
+  assert.equal(fieldRow(ProcessLifetime, "behaviorPriority")?.enumType, "trinity.IBehavior.ProcessPriority");
+  assert.equal(fieldRow(SplineTunnelGroup, "tunnelGroupType")?.enumType, "trinity.SplineTunnelGroup.TunnelGroupType");
+  assert.equal(fieldRow(SplineTunnelGroup, "tunnels"), null);
   assert.equal(tunnel.tunnelID, -1);
   assert.equal(tunnel.cylWidth, 20);
   assert.equal(tunnel.pullSize, 50);

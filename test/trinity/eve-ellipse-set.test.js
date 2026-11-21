@@ -7,7 +7,7 @@ import test from "node:test";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { Tr2PickType } from "../../npm/dist/global/consts/graphics/tr2PickType.js";
 import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {
   EveChildUpdateParams, EveEllipseDefinition, EveEllipseSet, EveUpdateContext, Tr2Effect, Tr2EffectStateManager, Tr2Lod,
   TriSettingsRegistrar, Tr2RenderContext_GetMainThreadRenderContext
@@ -105,7 +105,7 @@ test("the ellipse vertex is Carbon's 28-byte EllipseVertex record, aliased on th
 {
   assert.equal(EveEllipseSet.EllipseVertex.byteSize, 28, "static_assert, EveEllipseSet.cpp:23");
   assert.equal(EveEllipseSet.EllipseVertex.floatCount, FLOATS);
-  assert.equal(CjsSchema.getClassName(EveEllipseSet.EllipseVertex), "EveEllipseSetEllipseVertex");
+  assert.equal(getRegisteredClassName(EveEllipseSet.EllipseVertex), "EveEllipseSetEllipseVertex");
   const vertex = new EveEllipseSet.EllipseVertex();
   assert.equal(vertex.centerPos.length, 3);
   assert.equal(vertex.tangentSide.length, 4);

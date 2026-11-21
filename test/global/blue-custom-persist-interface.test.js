@@ -6,9 +6,16 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ICustomPersist, blue } from "@carbonenginejs/runtime/blue";
 import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { ICustomPersist as DirectPersist } from "../../src/blue/exposure/ICustomPersist.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -17,13 +24,13 @@ const methods = [ "GetWriteBufferAndSize", "ReleaseWriteBuffer", "AllocateReadBu
 test("ICustomPersist registers one identity with exactly its four native abstract methods", () =>
 {
   assert.equal(ICustomPersist, DirectPersist);
-  assert.equal(CjsSchema.getClassName(ICustomPersist), "ICustomPersist");
-  assert.equal(CjsSchema.getConstructor("ICustomPersist"), ICustomPersist);
+  assert.equal(getRegisteredClassName(ICustomPersist), "ICustomPersist");
+  assert.equal(getRegisteredConstructor("ICustomPersist"), ICustomPersist);
   assert.equal(blue.classes.GetClassRegistration("ICustomPersist").type, ICustomPersist);
   assert.deepEqual(Object.getOwnPropertyNames(ICustomPersist.prototype), [ "constructor", ...methods ]);
   assert.equal(Object.getPrototypeOf(ICustomPersist.prototype), ExposureRoot.prototype);
-  assert.deepEqual(CjsSchema.getSchema(ICustomPersist).members, []);
-  assert.deepEqual(CjsSchema.getSchema(ICustomPersist).properties, []);
+  assert.deepEqual(memberRows(ICustomPersist), []);
+  assert.deepEqual(propertyRows(ICustomPersist), []);
   assert.deepEqual(Array.from(mappedInterfaces(ICustomPersist)), [ExposureRoot]);
   for (const method of methods)
   {
@@ -55,7 +62,7 @@ test("ICustomPersist composition installs missing obligations without inventing 
   assert.equal(mappedInterfaces(MissingPersist).has(ICustomPersist), false);
   for (const method of methods)
   {
-    assert.equal(CjsSchema.getMethod(MissingPersist, method).impl.status, "abstract");
+    assert.equal(isAbstractMethod(MissingPersist.prototype[method]), true);
     assert.throws(() => instance[method](), /must be implemented|does not implement/u);
   }
   for (const method of [ "Initialize", "OnModified", "AssignTo", "SetValues" ])

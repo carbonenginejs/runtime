@@ -1,7 +1,10 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -10,6 +13,7 @@ import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitt
 import { Tr2ActionPlaySound } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlaySound.js";
 import { Tr2ActionSetAudioSwitch } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAudioSwitch.js";
 import { Tr2ActionBindRTPC } from "../../npm/dist/trinity/controllers/action/Tr2ActionBindRTPC.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [Type, values, extra] of [
   [Tr2ActionPlaySound, { emitter: "main", event: "start", target: "", bypassPrefix: true }, []],
@@ -17,7 +21,7 @@ for (const [Type, values, extra] of [
   [Tr2ActionBindRTPC, { value: "2", emitter: "main", rtpcName: "推力", curve: null }, [ITr2Updateable, INotify]]
 ])
 {
-  test(`${CjsSchema.getClassName(Type)} uses Blue construction and copy without model state`, () =>
+  test(`${getRegisteredClassName(Type)} uses Blue construction and copy without model state`, () =>
   {
     const instance = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
@@ -26,7 +30,7 @@ for (const [Type, values, extra] of [
     assert.equal(Type.from, undefined);
     for (const key of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
       assert.equal(instance[key], undefined);
-    const created = new DictReader({ declarations: true }).CreateObject({ _type: CjsSchema.getClassName(Type), ...values });
+    const created = new DictReader({ declarations: true }).CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
     const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
@@ -61,7 +65,7 @@ test("Switch uses nominal owners, wide strings and required emitter methods with
   assert.throws(() => action.Start({ GetOwner: () => SoundOwner({}) }), TypeError);
   assert.throws(() => action.StartWithController(null), TypeError);
   for (const name of ["switchGroup", "switchState"])
-    assert.equal(CjsSchema.getField(Tr2ActionSetAudioSwitch, name).type.kind, "wstring");
+    assert.equal(fieldType(Tr2ActionSetAudioSwitch, name).kind, "wstring");
 });
 
 test("PlaySound preserves target adapters while requiring SendEvent on a returned emitter", () =>
@@ -111,7 +115,7 @@ test("BindRTPC retains expressions and cached targets, with Blue notification an
   action.Update(0, 150000000);
   assert.equal(action._runtime.lastTime, 150000000);
   assert.equal(action.isExpressionValid, false);
-  assert.equal(CjsSchema.getField(Tr2ActionBindRTPC, "rtpcName").type.kind, "wstring");
+  assert.equal(fieldType(Tr2ActionBindRTPC, "rtpcName").kind, "wstring");
   assert.throws(() => action.StartWithController(null), TypeError);
   assert.throws(() => action.StopWithController(null), TypeError);
 });

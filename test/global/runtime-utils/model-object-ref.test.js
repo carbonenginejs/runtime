@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta } from "../../../src/blue/schema/index.js";
+import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 
 /*
@@ -116,8 +117,8 @@ test("a class name survives the package-copy boundary", () =>
         configurable: true
     });
 
-    assert.equal(CjsSchema.getClassName(foreignClass), "ForeignDeclaredClass");
-    assert.equal(CjsSchema.getClassName(class {}), null);
+    assert.equal(getRegisteredClassName(foreignClass), "ForeignDeclaredClass");
+    assert.equal(getRegisteredClassName(class {}), null);
 });
 
 test("the model brand is not exported as a field value", () =>

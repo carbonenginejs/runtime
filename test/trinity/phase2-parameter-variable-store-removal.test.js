@@ -2,7 +2,10 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, BlueResMan, Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { Tr2MaterialParameterStore, Tr2VariableStore, TriVariable } from "../../npm/dist/trinity/core/index.js";
@@ -11,6 +14,7 @@ import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2MaterialArea } from "../../npm/dist/trinity/shader/Tr2MaterialArea.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import "../support/frameLoop.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -31,14 +35,14 @@ test("store classes retain exact native nominal and query contracts", () =>
 
 test("material declarations retain native member order and persistence flags", () =>
 {
-  const members = CjsSchema.getSchema(Tr2MaterialParameterStore).members;
+  const members = memberRows(Tr2MaterialParameterStore);
   assert.deepEqual(members.map(field => field.name), ["name", "parentPath", "parent", "parameters"]);
-  assert.deepEqual(members.map(field => field.type.kind), ["string", "path", "rootRef", "map"]);
-  assert.deepEqual(members.map(field => field.edit.persist === true), [true, true, false, true]);
-  assert.equal(members[1].edit.notify, true);
-  assert.equal(members[2].edit.read, true);
-  assert.notEqual(members[2].edit.write, true);
-  assert.notEqual(members[3].edit.write, true);
+  assert.deepEqual(members.map(field => carbonTypeOfEntry(field).kind), ["string", "path", "rootRef", "map"]);
+  assert.deepEqual(members.map(field => ((field.flags & EDITFLAGS.PERSIST) !== 0) === true), [true, true, false, true]);
+  assert.equal(((members[1].flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.equal(((members[2].flags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((members[2].flags & EDITFLAGS.WRITE) !== 0), true);
+  assert.notEqual(((members[3].flags & EDITFLAGS.WRITE) !== 0), true);
 });
 
 test("declared material initialization loads once instead of per-member notification", async t =>
@@ -140,12 +144,11 @@ test("real manager builder hydrates independent material parents through shared 
 
 test("variable store exposes native parent property without persisting runtime backing", () =>
 {
-  const schema = CjsSchema.getSchema(Tr2VariableStore);
-  assert.deepEqual(schema.members, []);
-  assert.deepEqual(schema.properties.map(field => field.name), ["parentStore"]);
-  assert.equal(schema.properties[0].edit.read, true);
-  assert.equal(schema.properties[0].edit.write, true);
-  assert.notEqual(schema.properties[0].edit.persist, true);
+    assert.deepEqual(memberRows(Tr2VariableStore), []);
+  assert.deepEqual(propertyRows(Tr2VariableStore).map(field => field.name), ["parentStore"]);
+  assert.equal(((propertyRows(Tr2VariableStore)[0].flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((propertyRows(Tr2VariableStore)[0].flags & EDITFLAGS.WRITE) !== 0), true);
+  assert.notEqual(((propertyRows(Tr2VariableStore)[0].flags & EDITFLAGS.PERSIST) !== 0), true);
   const root = Tr2VariableStore.globalStore(), store = new Tr2VariableStore(), parent = new Tr2VariableStore();
   assert.equal(store.parentStore, root);
   store.parentStore = parent;

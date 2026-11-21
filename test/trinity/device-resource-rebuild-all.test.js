@@ -8,6 +8,7 @@ import { Tr2DeviceResource, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderCon
 import { Tr2BaseDeviceResourceAL, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 // The idle sweep releases TRISTORAGE_ALL (device-resource-registration.md, 2026-11-12), so everything it can
 // reach must rebuild after ALL: OnPrepareResources creates what is missing (Tr2DeviceResource.h:47-62).
@@ -44,7 +45,7 @@ function onStub(t, body)
 
 const candidates = getClassRegistrations().filter(({ type }) =>
   (type.prototype instanceof Tr2DeviceResource || type.prototype.PrepareResources === prepare) &&
-  !CjsSchema.getSchema(type)?.abstract);
+  !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
 
 test("discovery finds sweepable device resources, and every skip names one", () =>
 {

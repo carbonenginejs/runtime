@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import * as schema from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import "../../npm/dist/trinity/index.js";
 
@@ -10,7 +12,7 @@ test("the deleted model class, state, brand and registration cannot leak through
 {
   for (const name of ["CjsModel", "CjsModelState"])
   {
-    assert.equal(schema.CjsSchema.getConstructor(name), null);
+    assert.equal(getRegisteredConstructor(name), null);
     for (const prefix of ["src", "npm/dist"])
       assert.equal(existsSync(new URL("../../" + prefix + ["", "global", "model", ""].join("/") + name + ".js", import.meta.url)), false);
   }
@@ -100,8 +102,8 @@ test("native notification exposure survives removal of the implicit model callba
 {
   for (const [name, expected] of Object.entries(tables))
   {
-    const Constructor = schema.CjsSchema.getConstructor(name);
+    const Constructor = getRegisteredConstructor(name);
     assert.ok(Constructor, name);
-    assert.deepEqual([...mappedInterfaces(Constructor)].map(Type => schema.CjsSchema.getClassName(Type)), expected.length ? ["IRoot", ...expected] : [], name);
+    assert.deepEqual([...mappedInterfaces(Constructor)].map(Type => getRegisteredClassName(Type)), expected.length ? ["IRoot", ...expected] : [], name);
   }
 });

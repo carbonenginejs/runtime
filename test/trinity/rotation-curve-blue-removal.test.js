@@ -3,6 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, ITriQuaternionFunction, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -14,6 +15,11 @@ import { Tr2CurveRandomAxisRotation } from "../../npm/dist/trinity/curves/curve/
 import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
 import { Tr2RotationAdapter } from "../../npm/dist/trinity/curves/curve/Tr2RotationAdapter.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const close = (actual, expected) => {
   assert.equal(actual.length, expected.length);
@@ -24,7 +30,7 @@ test("both rotation curves construct through Blue without model conveniences", (
 {
   for (const Class of [Tr2CurveEulerRotation, Tr2CurveRandomAxisRotation])
   {
-    const curve = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const curve = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(curve.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), ITriQuaternionFunction.prototype);
     for (const name of ["SetValues", "UpdateValues", "GetValues", "OnEvent", "Clone", "__state"]) assert.equal(name in curve, false, name);
@@ -54,24 +60,22 @@ test("query tables follow native exposure, including RandomAxis's omitted IIniti
 
 test("native declarations keep seed persistence separate from the live property", () =>
 {
-  const euler = CjsSchema.getSchema(Tr2CurveEulerRotation);
-  assert.deepEqual(euler.members.map(field => field.name), ["name", "yaw", "pitch", "roll", "currentValue"]);
+    assert.deepEqual(memberRows(Tr2CurveEulerRotation).map(field => field.name), ["name", "yaw", "pitch", "roll", "currentValue"]);
   for (const name of ["yaw", "pitch", "roll"])
   {
-    const field = euler.members.find(field => field.name === name);
-    assert.deepEqual(field.edit, { read: true, persist: true });
-    assert.equal(field.type.className, "Tr2CurveScalar");
+    const field = memberRows(Tr2CurveEulerRotation).find(field => field.name === name);
+    assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.PERSIST);
+    assert.equal(carbonTypeOfEntry(field).className, "Tr2CurveScalar");
   }
-  const random = CjsSchema.getSchema(Tr2CurveRandomAxisRotation);
-  assert.deepEqual(random.members.map(field => field.name), ["name", "period", "seed", "currentValue"]);
-  const stored = random.members.find(field => field.name === "seed");
-  const live = random.properties.find(field => field.name === "seed");
+  assert.deepEqual(memberRows(Tr2CurveRandomAxisRotation).map(field => field.name), ["name", "period", "seed", "currentValue"]);
+  const stored = memberRows(Tr2CurveRandomAxisRotation).find(field => field.name === "seed");
+  const live = propertyRows(Tr2CurveRandomAxisRotation).find(field => field.name === "seed");
   assert.equal(stored.key, "_seed");
-  assert.equal(stored.type.kind, "uint32");
-  assert.deepEqual(stored.edit, { hidden: true, persist: true, persistOnly: true });
+  assert.equal(carbonTypeOfEntry(stored).kind, "uint32");
+  assert.equal(stored.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY);
   assert.equal(live.key, "seed");
-  assert.deepEqual(live.edit, { read: true, write: true });
-  assert.deepEqual(random.members.find(field => field.name === "currentValue").edit, { read: true });
+  assert.equal(live.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+  assert.equal(memberRows(Tr2CurveRandomAxisRotation).find(field => field.name === "currentValue").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
 });
 
 test("random constructor seeds rotations and initializes its cached value", t =>

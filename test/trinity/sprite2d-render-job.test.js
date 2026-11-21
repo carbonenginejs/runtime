@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import {
   Tr2Sprite2dRenderJob,
   Tr2SpriteObjectBase,
   Tr2SpriteObjectPickState
 } from "../../npm/dist/trinity/index.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 test("Sprite2D bases start pickable and fail incomplete traversal contracts loudly", () =>
@@ -98,7 +101,7 @@ test("Tr2Sprite2dRenderJob is maintained and generator-protected", () =>
   assert.equal(MarkerTag("Tr2Sprite2dRenderJob", "GatherSprites"), "implemented");
   assert.equal(MarkerTag("Tr2Sprite2dRenderJob", "PickPoint"), "implemented");
   assert.equal(MarkerTag("Tr2Sprite2dRenderJob", "GetVertexCount"), "implemented");
-  assert.equal(CjsSchema.getField(Tr2Sprite2dRenderJob, "renderJob")?.type?.kind, "rootRef");
+  assert.equal(fieldType(Tr2Sprite2dRenderJob, "renderJob")?.kind, "rootRef");
   assert.equal(disposition?.reason, "hand-maintained source exists");
   assert.equal(existsSync(new URL(
     "../../src/trinity/generated/sprite2d/Tr2Sprite2dRenderJob.js",

@@ -32,21 +32,26 @@ import {
   EveSOFDataHullChildSet,
   EveSOFDataHullController
 } from "../../npm/dist/sof/hull/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** The class's property declaration for an exposed name. */
 function Property(Constructor, name)
 {
-  const entry = CjsSchema.getSchema(Constructor).properties.find(value => value.name === name);
-  assert.ok(entry, `${CjsSchema.getClassName(Constructor)}.${name} is a declared property`);
+  const entry = propertyRows(Constructor).find(value => value.name === name);
+  assert.ok(entry, `${getRegisteredClassName(Constructor)}.${name} is a declared property`);
   return entry;
 }
 
 /** The class's stored-member declaration for an exposed name, or undefined. */
 function Member(Constructor, name)
 {
-  return CjsSchema.getSchema(Constructor).members.find(value => value.name === name);
+  return memberRows(Constructor).find(value => value.name === name);
 }
 
 /** Asserts MAP_PROPERTY's READWRITE (no PERSIST) flags. */
@@ -54,18 +59,18 @@ function AssertReadWrite(Constructor, name)
 {
   const entry = Property(Constructor, name);
   assert.equal(entry.key, name);
-  assert.equal(entry.edit.read, true, `${name} is READ`);
-  assert.equal(entry.edit.write, true, `${name} is WRITE`);
-  assert.notEqual(entry.edit.persist, true, `${name} is MAP_PROPERTY, not MAP_PROPERTY_PERSISTED`);
+  assert.equal(((entry.flags & EDITFLAGS.READ) !== 0), true, `${name} is READ`);
+  assert.equal(((entry.flags & EDITFLAGS.WRITE) !== 0), true, `${name} is WRITE`);
+  assert.notEqual(((entry.flags & EDITFLAGS.PERSIST) !== 0), true, `${name} is MAP_PROPERTY, not MAP_PROPERTY_PERSISTED`);
 }
 
 /** Asserts MAP_PROPERTY_READONLY's READ flag and that assignment throws. */
 function AssertReadOnly(instance, name)
 {
   const entry = Property(instance.constructor, name);
-  assert.equal(entry.edit.read, true, `${name} is READ`);
-  assert.notEqual(entry.edit.write, true, `${name} has no setter`);
-  assert.notEqual(entry.edit.persist, true, `${name} is not persisted`);
+  assert.equal(((entry.flags & EDITFLAGS.READ) !== 0), true, `${name} is READ`);
+  assert.notEqual(((entry.flags & EDITFLAGS.WRITE) !== 0), true, `${name} has no setter`);
+  assert.notEqual(((entry.flags & EDITFLAGS.PERSIST) !== 0), true, `${name} is not persisted`);
   assert.throws(() => { instance[name] = null; }, TypeError, `${name} has no setter`);
 }
 
@@ -75,8 +80,8 @@ function AssertPersistOnlyMember(Constructor, name)
   const member = Member(Constructor, name);
   assert.ok(member, `${name} keeps its backing member`);
   assert.equal(member.key, `_${name}`);
-  assert.equal(member.edit.persistOnly, true);
-  assert.notEqual(member.edit.read, true);
+  assert.equal(((member.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assert.notEqual(((member.flags & EDITFLAGS.READ) !== 0), true);
 }
 
 test("EveChildCloud2.lightmapDirty routes through IsLightmapDirty/MarkLightmapDirty (Blue.cpp:38)", t =>
@@ -132,7 +137,7 @@ test("EveChildEffectPropagator.effect routes through SetEffect/GetEffect over a 
 
   AssertReadWrite(EveChildEffectPropagator, "effect");
   AssertPersistOnlyMember(EveChildEffectPropagator, "effect");
-  assert.equal(Member(EveChildEffectPropagator, "effect").edit.notify, true);
+  assert.equal(((Member(EveChildEffectPropagator, "effect").flags & EDITFLAGS.NOTIFY) !== 0), true);
 });
 
 test("EveChildInstanceContainer.source routes through SetSource/GetSource over a PERSISTONLY m_source (Blue.cpp:58-59)", t =>
@@ -177,7 +182,7 @@ test("EveChildTurret.firingEffect and targetObject route through Carbon's access
   AssertReadWrite(EveChildTurret, "targetObject");
   const member = Member(EveChildTurret, "firingEffect");
   assert.equal(member.key, "_firingEffect", "HIDDEN m_firingEffect keeps the exposed name");
-  assert.equal(member.edit.hidden, true);
+  assert.equal(((member.flags & EDITFLAGS.HIDDEN) !== 0), true);
 });
 
 test("EveSmartLightAttributeModifierExpressionBucket.expression compiles through SetExpression (Blue.cpp:20-21)", t =>

@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2SamplerOverride } from "../../npm/dist/trinity/shader/sampler/Tr2SamplerOverride.js";
 import { Fixture, concat, i32, u16, u32 } from "../support/blackFixture.js";
@@ -73,7 +74,7 @@ function optionBytes(stride = 16)
 test("shader options read their string slots and ignore the padding", () =>
 {
   const effect = readBlack(optionBytes(), { initialize: false });
-  assert.ok(effect.options.every(option => CjsSchema.getClassName(option.constructor) === "Tr2ShaderOption"));
+  assert.ok(effect.options.every(option => getRegisteredClassName(option.constructor) === "Tr2ShaderOption"));
   assert.deepEqual(effect.options.map(option => ({ ...option })), [ { name: "QUALITY", value: "HIGH" }, { name: "MODE", value: "" } ]);
   assert.equal(effect.effectFilePath, "res:/authored/options.fx");
   readFails(optionBytes(7), /options: Structure is not compatible/);
@@ -129,7 +130,7 @@ function scalarCurveBytes(stride = 20)
 
 test("scalar curve keys read mixed-width members without settling the curve", context =>
 {
-  const curveClass = CjsSchema.getConstructor("Tr2CurveScalar");
+  const curveClass = getRegisteredConstructor("Tr2CurveScalar");
   const changed = context.mock.method(curveClass.prototype, "OnKeysChanged", () => assert.fail("reading does not settle keys"));
   const curve = readBlack(scalarCurveBytes(), { initialize: false });
   assert.deepEqual(curve.keys.map(plainRecord), scalarKeys);

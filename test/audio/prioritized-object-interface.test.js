@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IPrioritizedObject } from "../../npm/dist/audio/trinity/audio/IPrioritizedObject.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -22,7 +23,7 @@ test("IPrioritizedObject requires all eight native operations without adding mod
   }
   assert.equal("SetValues" in instance, false);
   assert.equal("Initialize" in instance, false);
-  assert.equal(CjsSchema.getConstructor("IPrioritizedObject"), null);
+  assert.equal(getRegisteredConstructor("IPrioritizedObject"), null);
   assert.equal(mappedInterfaces(IPrioritizedObject).size, 0);
 });
 

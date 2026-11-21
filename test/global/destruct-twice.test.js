@@ -27,7 +27,7 @@ const SKIP = new Map([
 ]);
 
 const owners = getClassRegistrations().filter(({ type }) =>
-  (Object.hasOwn(type.prototype, "OnDestruct") || Object.hasOwn(type.prototype, "_Destructor")) && !CjsSchema.getSchema(type)?.abstract);
+  (Object.hasOwn(type.prototype, "OnDestruct") || Object.hasOwn(type.prototype, "_Destructor")) && !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
 
 test("discovery finds teardown hooks, and every skip names one", () =>
 {

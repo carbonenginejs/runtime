@@ -7,7 +7,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 // EveChildBehaviorSystem declarations Carbon never defines.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
@@ -144,7 +144,7 @@ test("EveChildCloud2 takes ITr2VolumetricRenderable as a base", () =>
 {
   const cloud = new EveChildCloud2();
   assert.equal(CjsGraph.cast(cloud, ITr2VolumetricRenderable), cloud, "EveChildCloud2.h:31");
-  assert.equal(CjsSchema.getClassName(ITr2VolumetricRenderable), "ITr2VolumetricRenderable");
+  assert.equal(getRegisteredClassName(ITr2VolumetricRenderable), "ITr2VolumetricRenderable");
 
   // The interface's pure virtuals throw on the interface itself (ITr2VolumetricRenderable.h:45-52).
   const bare = new ITr2VolumetricRenderable();
@@ -161,7 +161,7 @@ test("EveChildPostProcessVolume takes ITr2PostProcessOwner and unregisters its c
 {
   const volume = new EveChildPostProcessVolume();
   assert.equal(CjsGraph.cast(volume, ITr2PostProcessOwner), volume, "EveChildPostProcessVolume.h:24");
-  assert.equal(CjsSchema.getClassName(ITr2PostProcessOwner), "ITr2PostProcessOwner");
+  assert.equal(getRegisteredClassName(ITr2PostProcessOwner), "ITr2PostProcessOwner");
   assert.throws(() => new ITr2PostProcessOwner().GetPostProcessAttributes());
 
   const registry = new EveComponentRegistry();

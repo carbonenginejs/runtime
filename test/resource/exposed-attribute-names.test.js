@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { EveVirtualCameraBehaviourVector3Damping } from "../../npm/dist/trinity/index.js";
 import { TriStepToggleCubemap } from "../../npm/dist/trinity/renderJob/index.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Carbon exposes these two members under their C++ names, prefix included:
 // MAP_ATTRIBUTE( "m_dampingRatio", m_dampingRatio, ..., Be::READWRITE | Be::PERSIST )
@@ -24,13 +28,13 @@ function readRed(text) {
 
 test("the schema declares Carbon's exposed name apart from the JS key", () =>
 {
-    const damping = CjsSchema.getSchema(EveVirtualCameraBehaviourVector3Damping).members.find(member => member.key === "dampingRatio");
+    const damping = memberRows(EveVirtualCameraBehaviourVector3Damping).find(member => member.key === "dampingRatio");
     assert.equal(damping.name, "m_dampingRatio");
-    assert.equal(damping.carbon.member, true);
-    assert.equal(damping.edit.persist, true);
-    const toggle = CjsSchema.getSchema(TriStepToggleCubemap).members.find(member => member.key === "showCubemap");
+    assert.equal(damping.origin, ClassInfo.Origin.BLUE);
+    assert.equal(((damping.flags & EDITFLAGS.PERSIST) !== 0), true);
+    const toggle = memberRows(TriStepToggleCubemap).find(member => member.key === "showCubemap");
     assert.equal(toggle.name, "m_showCubemap");
-    assert.equal(toggle.edit.persist, undefined, "Carbon exposes m_showCubemap READWRITE, not PERSIST");
+    assert.equal(((toggle.flags & EDITFLAGS.PERSIST) !== 0), false, "Carbon exposes m_showCubemap READWRITE, not PERSIST");
     assert.equal(Object.hasOwn(new EveVirtualCameraBehaviourVector3Damping(), "m_dampingRatio"), false);
     assert.equal(Object.hasOwn(new TriStepToggleCubemap(), "m_showCubemap"), false);
 });

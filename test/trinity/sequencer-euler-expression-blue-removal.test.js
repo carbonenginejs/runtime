@@ -3,6 +3,9 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriQuaternionFunction, ITriScalarFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
@@ -19,6 +22,7 @@ import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { quat, fromYawPitchRollCarbon } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -65,7 +69,7 @@ for(const [Class,field,Child]of [[TriVectorSequencer,"functions",Tr2CurveVector3
  new DictReader({declarations:true}).ReadInto(curve,{[field]:[{_type:getRegisteredClassName(Child),name:"child"}]});assert.equal(curve[field],list);assert.equal(list[0].constructor,Child);
  const copy=new Class(),copyList=copy[field];blue.classes.CopyTo(curve,copy);assert.equal(copy[field],copyList);assert.notEqual(copyList[0],list[0]);assert.equal(copyList[0].name,"child");
  assert.equal(new DictWriter().WriteObject(curve,{}, {persistOnly:true})[field][0].name,"child");
- if(Class!==Tr2CurveEulerRotationExpression){assert.equal(CjsSchema.getField(Class,"name").type.kind,"wstring");assert.equal(CjsSchema.getField(Class,"start").type.kind,"int64");}
+ if(Class!==Tr2CurveEulerRotationExpression){assert.equal(fieldType(Class,"name").kind,"wstring");assert.equal(fieldType(Class,"start").kind,"int64");}
 });
 
 test("Euler native setter cache survives empty and invalid text while same text recompiles",()=>{

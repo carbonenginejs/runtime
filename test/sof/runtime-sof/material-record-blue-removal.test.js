@@ -3,6 +3,10 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataParameter as Parameter } from "../../../npm/dist/sof/shared/EveSOFDataParameter.js";
@@ -18,6 +22,8 @@ import { EveSOFDataArea } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const cases = [
   [Parameter, "vec4", [1, 2, 3, 4], [1, 2, 3, 4]],
@@ -48,7 +54,7 @@ test("plain SOF bases and all typed parameters retain exact native self and base
 {
   for (const Class of [Parameter, AreaMaterial, ...cases.slice(1).map(item => item[0])])
   {
-    const record = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     const typed = Class !== Parameter && Class !== AreaMaterial;
     assert.equal(Object.getPrototypeOf(Class.prototype), typed ? Parameter.prototype : ExposureRoot.prototype);
     assert.deepEqual([...mappedInterfaces(Class)], typed ? [ExposureRoot, Class, Parameter] : [ExposureRoot, Class]);
@@ -62,22 +68,22 @@ test("plain SOF bases and all typed parameters retain exact native self and base
 
 test("native declarations and independent defaults preserve typed values and material chooser", () =>
 {
-  assert.deepEqual(CjsSchema.getSchema(Parameter).members.map(field => field.name), ["name", "value"]);
+  assert.deepEqual(memberRows(Parameter).map(field => field.name), ["name", "value"]);
   for (const [Class, kind] of cases)
   {
     const a = new Class(), b = new Class(); assert.equal(a.name, "");
-    assert.equal(CjsSchema.getField(Class, "value").type.kind, kind);
+    assert.equal(fieldType(Class, "value").kind, kind);
     assert.deepEqual(Array.from(a.GetValue()), [0, 0, 0, 0]);
     if (ArrayBuffer.isView(a.value)) assert.notEqual(a.value, b.value);
-    const fields = CjsSchema.getSchema(Class).members;
+    const fields = memberRows(Class);
     assert.deepEqual([...new Set(fields.map(field => field.name))].sort(), ["name", "value"]);
-    for (const field of fields) assert.deepEqual(field.edit, {read: true, write: true, persist: true});
+    for (const field of fields) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   }
-  assert.deepEqual(CjsSchema.getSchema(AreaMaterial).members.map(field => field.name), ["material1", "material2", "material3", "material4", "colorType"]);
+  assert.deepEqual(memberRows(AreaMaterial).map(field => field.name), ["material1", "material2", "material3", "material4", "colorType"]);
   const area = new AreaMaterial(); assert.equal(area.colorType, 12);
   for (const name of ["material1", "material2", "material3", "material4"]) assert.equal(area[name], "");
-  assert.equal(CjsSchema.getField(AreaMaterial, "colorType").enum.identity, "trinity.SOFDataFactionColorChooser.ColorType");
-  assert.equal(CjsSchema.getField(AreaMaterial, "colorType").enum.members, AreaMaterial.ColorType);
+  assert.equal(fieldRow(AreaMaterial, "colorType").enumType, "trinity.SOFDataFactionColorChooser.ColorType");
+  assert.equal(blue.enums.GetEnum(fieldRow(AreaMaterial, "colorType").enumType), AreaMaterial.ColorType);
   assert.deepEqual(AreaMaterial.MaterialType, {MATERIAL1: 0, MATERIAL2: 1, MATERIAL3: 2, MATERIAL4: 3, MATERIAL_MAX: 4});
 });
 
@@ -103,7 +109,7 @@ test("Blue roundtrip and copier retain concrete typed payloads and independent b
     {
       assert.equal(copy.constructor, record.constructor); assert.deepEqual(copy.Assign(), record.Assign());
       if (ArrayBuffer.isView(record.value)) assert.notEqual(copy.value, record.value);
-      for (const field of CjsSchema.getSchema(record.constructor).members)
+      for (const field of memberRows(record.constructor))
       {
         assert.ok(Object.hasOwn(values, field.name), field.name + " is persisted");
         assert.deepEqual(copy[field.name], record[field.name]);

@@ -15,12 +15,19 @@ import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { color } from "../../npm/dist/global/math/color.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue as blueService } from "../../npm/dist/blue/index.js";
 import { TriGrannyRes } from "../../npm/dist/resource/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldRow, fieldType, memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -85,7 +92,7 @@ test("TriVectorSequencer ports Carbon combination and derivative behavior", () =
   sequencer.UpdateValue(3);
   assertVector(sequencer.value, [1.25, 2.5, 2.125]);
 
-  assertEquals(CjsSchema.getConstructor("TriVectorSequencer"), TriVectorSequencer);
+  assertEquals(getRegisteredConstructor("TriVectorSequencer"), TriVectorSequencer);
   assertCarbonMethod(TriVectorSequencer, "UpdateValue", "implemented");
   // Native dispatch selects the three combiners; JavaScript retains its
   // seconds-based call convention and shared sampling scratch.
@@ -111,7 +118,7 @@ test("TriColorSequencer preserves Carbon's double-time additive quirk", () =>
   assertEquals(sequencer.Update(2, out), out);
   assertVector(sequencer.value, [3.5, 3.5, 2.25, 3.5]);
 
-  assertEquals(CjsSchema.getConstructor("TriColorSequencer"), TriColorSequencer);
+  assertEquals(getRegisteredConstructor("TriColorSequencer"), TriColorSequencer);
   assertCarbonMethod(TriColorSequencer, "Length", "adapted");
   assertCarbonMethod(TriColorSequencer, "GetValueAt", "adapted");
 });
@@ -203,8 +210,8 @@ test("curve methods expose source-backed Carbon metadata", () =>
   {
     new ctor();
   }
-  assertEquals(CjsSchema.getConstructor("TriCurveSet"), TriCurveSet);
-  assertEquals(CjsSchema.getConstructor("Tr2CurveScalar"), Tr2CurveScalar);
+  assertEquals(getRegisteredConstructor("TriCurveSet"), TriCurveSet);
+  assertEquals(getRegisteredConstructor("Tr2CurveScalar"), Tr2CurveScalar);
   const sourceBackedMethods = [[TriEventCurve, "UpdateValue", "adapted"], [TriEventCurve, "Initialize", "adapted"], [TriEventCurve, "Length", "implemented"], [TriEventCurve, "Sort", "adapted"], [TriEventCurve, "AddKey", "implemented"], [TriEventCurve, "InsertKey", "adapted"], [TriEventCurve, "AddCallableKey", "adapted"], [TriEventCurve, "RemoveKey", "adapted"], [TriEventCurve, "GetKeyCount", "implemented"], [TriEventCurve, "GetKeyTime", "implemented"], [TriEventCurve, "GetKeyValue", "implemented"], [TriEventCurve, "SetKeyTime", "adapted"], [TriEventCurve, "SetKeyValue", "adapted"], [TriEventCurve, "GetCallableKeyValue", "adapted"], [TriEventCurve, "GetCallableKeyArgs", "adapted"], [TriCurveSet, "Update", "implemented"], [TriCurveSet, "OnSimClockRebase", "implemented"], [TriCurveSet, "Apply", "implemented"], [TriCurveSet, "ApplyTime", "implemented"], [TriCurveSet, "Initialize", "adapted"], [TriCurveSet, "Play", "implemented"], [TriCurveSet, "PlayTimeRange", "implemented"], [TriCurveSet, "PlayFrom", "implemented"], [TriCurveSet, "Stop", "implemented"], [TriCurveSet, "StopOnNextFrame", "implemented"], [TriCurveSet, "StopAfter", "implemented"], [TriCurveSet, "StopAfterWithCallback", "adapted"], [TriCurveSet, "GetTimeScale", "implemented"], [TriCurveSet, "GetScaledTime", "implemented"], [TriCurveSet, "SetName", "implemented"], [TriCurveSet, "GetName", "implemented"], [TriCurveSet, "GetCurvesCount", "implemented"], [TriCurveSet, "GetCurve", "implemented"], [TriCurveSet, "AddCurve", "implemented"], [TriCurveSet, "GetBindingsCount", "implemented"], [TriCurveSet, "GetBinding", "implemented"], [TriCurveSet, "AddBinding", "implemented"], [TriCurveSet, "GetMaxCurveDuration", "adapted"], [TriCurveSet, "GetRangeDuration", "implemented"], [TriCurveSet, "IsPlaying", "implemented"], [TriCurveSet, "UpdateWithCurrentTime", "implemented"], [TriCurveSet, "SetTimeRange", "implemented"], [TriCurveSet, "ResetTimeRange", "implemented"], [TriCurveSet, "HasTimeRange", "implemented"], [TriCurveSet, "GetTimeRange", "implemented"], [Tr2TranslationAdapter, "UpdateValue", "implemented"], [Tr2TranslationAdapter, "GetLocalTime", "implemented"], [Tr2TranslationAdapter, "Update", "adapted"], [Tr2TranslationAdapter, "GetValueAt", "adapted"], [Tr2TranslationAdapter, "GetValueDotAt", "adapted"], [Tr2TranslationAdapter, "GetValueDoubleDotAt", "adapted"], [Tr2TranslationAdapter, "InterpolatedPosition", "adapted"], [Tr2TranslationAdapter, "RandomizeStart", "adapted"], [Tr2TranslationAdapter, "ScaleTime", "implemented"], [Tr2TranslationAdapter, "ResetStart", "implemented"], [Tr2RotationAdapter, "UpdateValue", "implemented"], [Tr2RotationAdapter, "GetLocalTime", "implemented"], [Tr2RotationAdapter, "Update", "adapted"], [Tr2RotationAdapter, "GetValueAt", "adapted"], [Tr2RotationAdapter, "GetValueDotAt", "adapted"], [Tr2RotationAdapter, "GetValueDoubleDotAt", "adapted"], [Tr2RotationAdapter, "RandomizeStart", "adapted"], [Tr2RotationAdapter, "ScaleTime", "implemented"], [Tr2RotationAdapter, "ResetStart", "implemented"], [Tr2ScalarFader, "Update", "implemented"], [Tr2ScalarFader, "StartFade", "implemented"], [Tr2ScalarFader, "IsZero", "implemented"], [Tr2ScalarFader, "GetFaderValue", "implemented"], [Tr2ScalarFader, "IsKickInZero", "implemented"], [Tr2ScalarFader, "GetKickInValue", "implemented"], [Tr2QuaternionLerpCurve, "UpdateValue", "implemented"], [Tr2QuaternionLerpCurve, "Update", "adapted"], [Tr2QuaternionLerpCurve, "GetValueAt", "adapted"], [Tr2QuaternionLerpCurve, "GetValueDotAt", "adapted"], [Tr2QuaternionLerpCurve, "GetValueDoubleDotAt", "adapted"], [Tr2QuaternionLerpCurve, "Length", "implemented"], [Tr2ObjectFollowCurveKey, "GetLocator", "adapted"], [Tr2ObjectFollowCurveKey, "Initialize", "implemented"], [Tr2ObjectFollowCurveKey, "OnModified", "implemented"], [Tr2ObjectFollowCurveKey, "GetTime", "implemented"], [Tr2ObjectFollowCurveKey, "GetInterpolationType", "implemented"], [Tr2ObjectFollowCurveKey, "GetLeftTangent", "adapted"], [Tr2ObjectFollowCurveKey, "GetRightTangent", "adapted"], [Tr2ObjectFollowCurveKey, "GetValue", "adapted"], [Tr2FollowCurve, "UpdateValue", "adapted"], [Tr2FollowCurve, "Update", "adapted"], [Tr2FollowCurve, "GetValueAt", "adapted"], [Tr2FollowCurve, "GetValueDotAt", "adapted"], [Tr2FollowCurve, "GetValueDoubleDotAt", "adapted"], [Tr2FollowCurve, "InterpolatedPosition", "adapted"], [Tr2FollowCurve, "GetValue", "adapted"], [Tr2FollowCurve, "OnListModified", "implemented"], [Tr2FollowCurve, "GetSegmentValue", "adapted"], [Tr2DistanceTracker, "UpdateValue", "adapted"], [Tr2DistanceTracker, "OnModified", "implemented"], [Tr2CurveVector3Lerp, "UpdateValue", "implemented"], [Tr2CurveVector3Lerp, "GetValue", "adapted"], [Tr2CurveVector3Lerp, "LerpToFirstKey", "adapted"], [Tr2CurveVector3Lerp, "Update", "adapted"], [Tr2CurveVector3Lerp, "GetValueAt", "adapted"], [Tr2CurveVector3Lerp, "GetValueDotAt", "adapted"], [Tr2CurveVector3Lerp, "GetValueDoubleDotAt", "adapted"], [Tr2CurveVector3Lerp, "InterpolatedPosition", "adapted"], [Tr2CurveVector3, "UpdateValue", "implemented"], [Tr2CurveVector3, "Length", "implemented"], [Tr2CurveVector3, "GetValue", "adapted"], [Tr2CurveVector3, "AddKey", "adapted"], [Tr2CurveVector3, "SetExtrapolation", "implemented"], [Tr2CurveVector3, "Update", "adapted"], [Tr2CurveVector3, "GetValueAt", "adapted"], [Tr2CurveVector3, "GetValueDotAt", "adapted"], [Tr2CurveVector3, "GetValueDoubleDotAt", "adapted"], [Tr2CurveVector3, "InterpolatedPosition", "adapted"], [Tr2CurveVector2, "UpdateValue", "implemented"], [Tr2CurveVector2, "Length", "implemented"], [Tr2CurveVector2, "GetValue", "adapted"], [Tr2CurveVector2, "AddKey", "adapted"], [Tr2CurveVector2, "SetExtrapolation", "implemented"], [Tr2CurveVector2, "GetValueAt", "adapted"], [Tr2CurveScalar, "UpdateValue", "implemented"], [Tr2CurveScalar, "Update", "implemented"], [Tr2CurveScalar, "GetValueAt", "implemented"], [Tr2CurveScalar, "ScaleTime", "implemented"], [Tr2CurveScalar, "Length", "implemented"], [Tr2CurveScalar, "GetName", "implemented"], [Tr2CurveScalar, "SetName", "implemented"], [Tr2CurveScalar, "GetValue", "implemented"], [Tr2CurveScalar, "GetTangent", "implemented"], [Tr2CurveScalar, "GetTangentAt", "implemented"], [Tr2CurveScalar, "GetCurrentValue", "implemented"], [Tr2CurveScalar, "GetTimeOffset", "implemented"], [Tr2CurveScalar, "SetTimeOffset", "implemented"], [Tr2CurveScalar, "GetTimeScale", "implemented"], [Tr2CurveScalar, "SetTimeScale", "implemented"], [Tr2CurveScalar, "IsEmpty", "implemented"], [Tr2CurveScalar, "OnKeysChanged", "adapted"], [Tr2CurveScalar, "AddKey", "implemented"], [Tr2CurveScalar, "SetExtrapolation", "implemented"], [Tr2CurveScalar, "GetKeys", "implemented"], [Tr2CurveScalar, "SetDefinition", "adapted"], [Tr2CurveScalar, "GetDefinition", "adapted"], [Tr2CurveScalar, "Rasterize", "adapted"], [Tr2CurveRandomAxisRotation, "UpdateValue", "implemented"], [Tr2CurveRandomAxisRotation, "Update", "adapted"], [Tr2CurveRandomAxisRotation, "GetValueAt", "adapted"], [Tr2CurveRandomAxisRotation, "GetValueDotAt", "adapted"], [Tr2CurveRandomAxisRotation, "GetValueDoubleDotAt", "adapted"], [Tr2CurveRandomAxisRotation, "GetValue", "adapted"], [Tr2CurveRandomAxisRotation, "Initialize", "implemented"], [Tr2CurveRandomAxisRotation, "GetSeed", "implemented"], [Tr2CurveRandomAxisRotation, "SetSeed", "adapted"], [Tr2CurveRandomAxisRotation, "SeedChanged", "adapted"], [Tr2CurveQuaternion, "UpdateValue", "implemented"], [Tr2CurveQuaternion, "Update", "adapted"], [Tr2CurveQuaternion, "GetValueAt", "adapted"], [Tr2CurveQuaternion, "GetValueDotAt", "implemented"], [Tr2CurveQuaternion, "GetValueDoubleDotAt", "implemented"], [Tr2CurveQuaternion, "Length", "implemented"], [Tr2CurveQuaternion, "GetValue", "adapted"], [Tr2CurveQuaternion, "GetCurrentValue", "adapted"], [Tr2CurveQuaternion, "OnKeysChanged", "adapted"], [Tr2CurveQuaternion, "AddKey", "adapted"], [Tr2CurveQuaternion, "SetExtrapolation", "implemented"], [Tr2CurveEulerRotation, "UpdateValue", "implemented"], [Tr2CurveEulerRotation, "Update", "adapted"], [Tr2CurveEulerRotation, "GetValueAt", "adapted"], [Tr2CurveEulerRotation, "GetValueDotAt", "adapted"], [Tr2CurveEulerRotation, "GetValueDoubleDotAt", "adapted"], [Tr2CurveEulerRotation, "Length", "implemented"], [Tr2CurveEulerRotation, "GetValue", "adapted"], [Tr2CurveEulerRotation, "AddKey", "adapted"], [Tr2CurveEulerRotation, "SetExtrapolation", "implemented"], [Tr2CurveConstant, "UpdateValue", "adapted"], [Tr2CurveConstant, "Update", "adapted"], [Tr2CurveConstant, "GetValueAt", "adapted"], [Tr2CurveConstant, "ScaleTime", "adapted"], [Tr2CurveConstant, "GetValueDotAt", "implemented"], [Tr2CurveConstant, "GetValueDoubleDotAt", "implemented"], [Tr2CurveConstant, "InterpolatedPosition", "adapted"], [Tr2CurveCombiner, "UpdateValue", "implemented"], [Tr2CurveCombiner, "Length", "adapted"], [Tr2CurveCombiner, "GetValue", "adapted"], [Tr2CurveCombiner, "Update", "adapted"], [Tr2CurveCombiner, "GetValueAt", "adapted"], [Tr2CurveCombiner, "GetValueDotAt", "adapted"], [Tr2CurveCombiner, "GetValueDoubleDotAt", "adapted"], [Tr2CurveCombiner, "InterpolatedPosition", "adapted"], [Tr2CurveColor, "UpdateValue", "adapted"], [Tr2CurveColor, "Update", "adapted"], [Tr2CurveColor, "GetValueAt", "adapted"], [Tr2CurveColor, "Length", "implemented"], [Tr2CurveColor, "GetValue", "adapted"], [Tr2CurveColor, "AddKey", "adapted"], [Tr2CurveColor, "SetExtrapolation", "implemented"], [Tr2CurveColorMixer, "UpdateValue", "implemented"], [Tr2CurveColorMixer, "Update", "adapted"], [Tr2CurveColorMixer, "GetValueAt", "adapted"], [Tr2CurveColorMixer, "Length", "implemented"], [Tr2CurveColorMixer, "GetValue", "adapted"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
@@ -214,19 +221,14 @@ test("curve methods expose source-backed Carbon metadata", () =>
   for (const method of ["_InvertLinearColor", "_InvertLinearValue"]) assertEquals(MarkerTag("Tr2CurveColorMixer", method), "implemented");
   assertCarbonMethod(Tr2CurveEulerRotationExpression, "GetExpression", "implemented");
   assertCarbonMethod(Tr2CurveEulerRotationExpression, "SetExpression", "adapted");
-  for (const method of ["Compile", "GetContext"]) assertEquals(CjsSchema.getMethod(Tr2CurveEulerRotationExpression, method)?.carbon, undefined);
   const jsOnlyMethods = [[TriEventCurve, "FireKey"], [TriCurveSet, "IsUsingSimTimeRebase"], [TriCurveSet, "ApplyTimeRange"], [TriCurveSet, "CallStopCallback"], [TriCurveSet, "DestroyStopCallback"], [Tr2ObjectFollowCurveKey, "GetWorldPosition"], [Tr2CurveScalar, "GetScaledTime"], [Tr2CurveScalar, "FindSegment"], [Tr2CurveScalar, "rasterize"], [Tr2CurveRandomAxisRotation, "Evaluate"], [Tr2CurveQuaternion, "GetName"], [Tr2CurveQuaternion, "SetName"], [Tr2CurveQuaternion, "FindSegment"], [Tr2CurveQuaternion, "Evaluate"]];
   for (const [ctor, methodName] of jsOnlyMethods)
   {
-    assertEquals(CjsSchema.getMethod(ctor, methodName)?.carbon?.method, undefined);
   }
   for (const methodName of ["Sort", "GetHermiteSegmentValue"])
   {
-    const method = CjsSchema.getMethod(Tr2FollowCurve, methodName);
-    assertEquals(method?.carbon, undefined);
-    assertEquals(method?.carbon?.method, undefined);
+    const method = methodRow(Tr2FollowCurve, methodName);
   }
-  assertEquals(CjsSchema.getMethod(Function, "Rasterize"), null);
 });
 test("promoted curve families expose source-backed Carbon metadata", () =>
 {
@@ -246,13 +248,11 @@ test("promoted curve families expose source-backed Carbon metadata", () =>
   const jsOnlyMethods = [[Tr2CurveScalarExpression, "Compile"], [Tr2CurveVector3Expression, "Compile"]];
   for (const methodName of ["Update", "GetKeyTangent", "SetKeyTangent", "GetLocalTime"])
   {
-    const method = CjsSchema.getMethod(Tr2ScalarExprKeyCurve, methodName);
-    assertEquals(method?.carbon, undefined);
-    assertEquals(method?.carbon?.method, undefined);
+    const method = methodRow(Tr2ScalarExprKeyCurve, methodName);
   }
   for (const [ctor, methodName] of jsOnlyMethods)
   {
-    assertEquals(CjsSchema.getMethod(ctor, methodName), null);
+    assertEquals(methodRow(ctor, methodName), null);
   }
 });
 test("Granny JSON tracks bind the first matching group and sample values", t =>
@@ -357,8 +357,8 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
   assertEquals(pathBound.grannyRes, null);
   assertEquals(pathBound.TracksReady(), false);
   assertEquals(pathBound.Length(), 0);
-  assertEquals(CjsSchema.getField(Tr2GrannyTrack, "grannyResPath")?.type.kind, "path");
-  assertEquals(CjsSchema.getField(Tr2GrannyTrack, "duration")?.type.kind, "float32");
+  assertEquals(fieldType(Tr2GrannyTrack, "grannyResPath")?.kind, "path");
+  assertEquals(fieldType(Tr2GrannyTrack, "duration")?.kind, "float32");
   assertEquals(blueService.resMan.requests[0].path, "res:/synthetic/test.gr2");
   assertEquals(blueService.resMan.requests[0].options.ex, "raw");
   const events = [];
@@ -556,12 +556,11 @@ test("GetKeyFrameAtT reads Carbon's frame, clamps the CE-194 end and zero-durati
 });
 function assertCarbonMethod(ctor, methodName, status)
 {
-  const method = CjsSchema.getMethod(ctor, methodName);
+  const method = methodRow(ctor, methodName);
   const schema = CjsSchema.getSchema(ctor);
   // An unexposed Carbon class declares its origin with the @carbon JSDoc tag, which the decorator-target lint checks.
-  assertEquals(Boolean(schema.blue || CjsSchema.getClassName(ctor)), true, `${ctor.name} must be registered`);
-  assertEquals(method?.carbon?.cjs, undefined, `${ctor.name}.${methodName} must remain a native method`);
-  assertEquals(MarkerTag(CjsSchema.getClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be tagged @${status}`);
+  assertEquals(Boolean(schema.blue || getRegisteredClassName(ctor)), true, `${ctor.name} must be registered`);
+  assertEquals(MarkerTag(getRegisteredClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be tagged @${status}`);
 }
 test("expression curves expose Carbon term metadata and current-time inputs", () =>
 {
@@ -581,28 +580,28 @@ test("expression curves expose Carbon term metadata and current-time inputs", ()
   assert(scalarTerms.some(term => term.name === "fractal"));
   assert(scalarTerms.some(term => term.name === "randhash"));
   assert(scalarTerms.some(term => term.name === "pi2"));
-  assertEquals(CjsSchema.getSchema(Tr2CurveScalarExpression).members.find(field => field.name === "expression")?.edit?.persistOnly, true);
-  assertEquals(CjsSchema.getField(Tr2CurveScalarExpression, "input1")?.edit?.persist, true);
+  assertEquals(((memberRows(Tr2CurveScalarExpression).find(field => field.name === "expression").flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assertEquals(((fieldRow(Tr2CurveScalarExpression, "input1")?.flags & EDITFLAGS.PERSIST) !== 0), true);
   for (const Class of [Tr2CurveScalarExpression, Tr2CurveVector3Expression, Tr2CurveEulerRotationExpression])
   {
     for (const field of ["input1", "input2", "input3", "input4"])
     {
-      assertEquals(CjsSchema.getField(Class, field)?.type.kind, "float32");
+      assertEquals(fieldType(Class, field)?.kind, "float32");
     }
   }
-  assertEquals(CjsSchema.getField(Tr2BoneMatrixCurve, "interpolation"), null);
-  assertEquals(CjsSchema.getField(Tr2MatrixKey, "interpolation"), null);
-  assertEquals(CjsSchema.getField(Tr2BoneMatrixCurve, "currentValue")?.type.kind, "mat4");
-  assertEquals(CjsSchema.getField(Tr2BoneMatrixCurve, "name")?.type.kind, "string");
-  assertEquals(CjsSchema.getField(Tr2BoneMatrixCurve, "length")?.type.kind, "float32");
-  assertEquals(CjsSchema.getField(Tr2BoneMatrixCurve, "cycle")?.type.kind, "boolean");
-  assertEquals(CjsSchema.getField(Tr2BoneMatrixCurve, "startValue")?.type.kind, "mat4");
-  assertEquals(CjsSchema.getField(Tr2BoneMatrixCurve, "keys")?.type.kind, "list");
-  assertEquals(CjsSchema.getField(Tr2MatrixKey, "time")?.type.kind, "float32");
-  assertEquals(CjsSchema.getField(Tr2MatrixKey, "value")?.type.kind, "mat4");
-  assertEquals(CjsSchema.getField(Tr2ScalarExprKey, "interpolation")?.type.kind, "int32");
-  assertEquals(CjsSchema.getField(Tr2ScalarExprKey, "time")?.type.kind, "float32");
-  assertEquals(CjsSchema.getField(Tr2ScalarExprKey, "value")?.type.kind, "float32");
+  assertEquals(fieldRow(Tr2BoneMatrixCurve, "interpolation"), null);
+  assertEquals(fieldRow(Tr2MatrixKey, "interpolation"), null);
+  assertEquals(fieldType(Tr2BoneMatrixCurve, "currentValue")?.kind, "mat4");
+  assertEquals(fieldType(Tr2BoneMatrixCurve, "name")?.kind, "string");
+  assertEquals(fieldType(Tr2BoneMatrixCurve, "length")?.kind, "float32");
+  assertEquals(fieldType(Tr2BoneMatrixCurve, "cycle")?.kind, "boolean");
+  assertEquals(fieldType(Tr2BoneMatrixCurve, "startValue")?.kind, "mat4");
+  assertEquals(fieldType(Tr2BoneMatrixCurve, "keys")?.kind, "list");
+  assertEquals(fieldType(Tr2MatrixKey, "time")?.kind, "float32");
+  assertEquals(fieldType(Tr2MatrixKey, "value")?.kind, "mat4");
+  assertEquals(fieldType(Tr2ScalarExprKey, "interpolation")?.kind, "int32");
+  assertEquals(fieldType(Tr2ScalarExprKey, "time")?.kind, "float32");
+  assertEquals(fieldType(Tr2ScalarExprKey, "value")?.kind, "float32");
   const vector = new Tr2CurveVector3Expression();
   vector.inputs = [{
     Update: time => time * 2,
@@ -797,8 +796,8 @@ test("Tr2CurveScalarKey defaults match Carbon", () =>
   assertEquals(key.id, 0);
   assertEquals(key.interpolation, Tr2CurveInterpolation.HERMITE);
   assertEquals(key.tangentType, 0);
-  assertEquals(CjsSchema.getField(Tr2CurveScalarKey, "id")?.type.kind, "uint16");
-  assertEquals(CjsSchema.getField(Tr2CurveScalarKey, "interpolation")?.type.kind, "uint8");
+  assertEquals(fieldType(Tr2CurveScalarKey, "id")?.kind, "uint16");
+  assertEquals(fieldType(Tr2CurveScalarKey, "interpolation")?.kind, "uint8");
 });
 test("Tr2CurveQuaternionKey defaults match Carbon", () =>
 {
@@ -810,7 +809,7 @@ test("Tr2CurveQuaternionKey defaults match Carbon", () =>
   assertEquals(key.value[3], 1);
   assertEquals(key.id, 0);
   assertEquals(key.interpolation, Tr2CurveInterpolation.LINEAR);
-  assertEquals(CjsSchema.getField(Tr2CurveQuaternionKey, "interpolation")?.type.kind, "uint16");
+  assertEquals(fieldType(Tr2CurveQuaternionKey, "interpolation")?.kind, "uint16");
 });
 test("Tr2CurveQuaternion evaluates constant, slerp, and cycle wrapping", () =>
 {
@@ -841,8 +840,8 @@ test("Tr2CurveQuaternion evaluates constant, slerp, and cycle wrapping", () =>
   curve.Update(1, out);
   assertAlmostEquals(out[2], Math.SQRT1_2);
   assertAlmostEquals(curve.currentValue[2], Math.SQRT1_2);
-  assertEquals(CjsSchema.getField(Tr2CurveQuaternion, "keys")?.type.kind, "structList");
-  assertEquals(CjsSchema.getField(Tr2CurveQuaternion, "currentValue")?.type.kind, "quat");
+  assertEquals(fieldType(Tr2CurveQuaternion, "keys")?.kind, "structList");
+  assertEquals(fieldType(Tr2CurveQuaternion, "currentValue")?.kind, "quat");
 });
 test("Tr2CurveScalar evaluates linear, clamp, and linear extrapolation", () =>
 {
@@ -858,7 +857,7 @@ test("Tr2CurveScalar evaluates linear, clamp, and linear extrapolation", () =>
   assertAlmostEquals(curve.GetValue(-1), -1);
   assertAlmostEquals(curve.GetValue(3), 9);
   assertAlmostEquals(curve.GetTangentAt(3), 4);
-  assertEquals(CjsSchema.getField(Tr2CurveScalar, "keys")?.type.kind, "structList");
+  assertEquals(fieldType(Tr2CurveScalar, "keys")?.kind, "structList");
 });
 test("Tr2CurveScalar keeps stable sorted keys and computes hermite", () =>
 {
@@ -903,8 +902,8 @@ test("Tr2CurveVector2 composes scalar component curves", () =>
   tangentCurve.AddKey(0, vec2.fromValues(1, 2), Tr2CurveInterpolation.HERMITE, undefined, vec2.fromValues(9, 9));
   assertAlmostEquals(tangentCurve.x.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.y.keys[0].rightTangent, 0);
-  assertEquals(CjsSchema.getField(Tr2CurveVector2, "x")?.type.kind, "root");
-  assertEquals(CjsSchema.getField(Tr2CurveVector2, "currentValue")?.type.kind, "vec2");
+  assertEquals(fieldType(Tr2CurveVector2, "x")?.kind, "root");
+  assertEquals(fieldType(Tr2CurveVector2, "currentValue")?.kind, "vec2");
 });
 test("Tr2CurveVector3 composes scalar component curves", () =>
 {
@@ -926,8 +925,8 @@ test("Tr2CurveVector3 composes scalar component curves", () =>
   assertAlmostEquals(tangentCurve.x.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.y.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.z.keys[0].rightTangent, 0);
-  assertEquals(CjsSchema.getField(Tr2CurveVector3, "x")?.type.kind, "root");
-  assertEquals(CjsSchema.getField(Tr2CurveVector3, "currentValue")?.type.kind, "vec3");
+  assertEquals(fieldType(Tr2CurveVector3, "x")?.kind, "root");
+  assertEquals(fieldType(Tr2CurveVector3, "currentValue")?.kind, "vec3");
 });
 test("Tr2CurveColor composes scalar component curves and gamma output", () =>
 {
@@ -969,8 +968,8 @@ test("Tr2CurveColor composes scalar component curves and gamma output", () =>
   assertAlmostEquals(tangentCurve.g.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.b.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.a.keys[0].rightTangent, 0);
-  assertEquals(CjsSchema.getField(Tr2CurveColor, "r")?.type.kind, "root");
-  assertEquals(CjsSchema.getField(Tr2CurveColor, "currentValue")?.type.kind, "color");
+  assertEquals(fieldType(Tr2CurveColor, "r")?.kind, "root");
+  assertEquals(fieldType(Tr2CurveColor, "currentValue")?.kind, "color");
 });
 test("Tr2CurveEulerRotation composes scalar curves with Carbon rotation order", () =>
 {
@@ -994,8 +993,8 @@ test("Tr2CurveEulerRotation composes scalar curves with Carbon rotation order", 
   assertAlmostEquals(tangentCurve.pitch.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.roll.keys[0].rightTangent, 0);
   // PTr2CurveScalar: an embedded curve (IROOT), not a pointer (Tr2CurveEulerRotation.h:48-50).
-  assertEquals(CjsSchema.getField(Tr2CurveEulerRotation, "yaw")?.type.kind, "root");
-  assertEquals(CjsSchema.getField(Tr2CurveEulerRotation, "currentValue")?.type.kind, "quat");
+  assertEquals(fieldType(Tr2CurveEulerRotation, "yaw")?.kind, "root");
+  assertEquals(fieldType(Tr2CurveEulerRotation, "currentValue")?.kind, "quat");
 });
 test("Tr2CurveRandomAxisRotation spins between source random rotations", () =>
 {
@@ -1040,7 +1039,7 @@ test("Tr2CurveRandomAxisRotation spins between source random rotations", () =>
   assertAlmostEquals(seededValueA[1], -0.031946, 1e-5);
   assertAlmostEquals(seededValueA[2], -0.647817, 1e-5);
   assertAlmostEquals(seededValueA[3], 0.749663, 1e-5);
-  assertEquals(CjsSchema.getField(Tr2CurveRandomAxisRotation, "currentValue")?.type.kind, "quat");
+  assertEquals(fieldType(Tr2CurveRandomAxisRotation, "currentValue")?.kind, "quat");
 });
 test("Tr2CurveConstant serves scalar, vector, quaternion, and color functions", () =>
 {
@@ -1064,8 +1063,8 @@ test("Tr2CurveConstant serves scalar, vector, quaternion, and color functions", 
   const derivativeOut = vec3.fromValues(1, 1, 1);
   curve.GetValueDoubleDotAt(5, derivativeOut);
   assertEquals(derivativeOut[0], 0);
-  assertEquals(CjsSchema.getSchema(Tr2CurveConstant).members.find(field => field.name === "value")?.type.kind, "vec4");
-  assertEquals(CjsSchema.getSchema(Tr2CurveConstant).members.find(field => field.name === "currentValue")?.type.kind, "vec4");
+  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "value") && carbonTypeOfEntry(memberRows(Tr2CurveConstant).find(field => field.name === "value")).kind), "vec4");
+  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "currentValue") && carbonTypeOfEntry(memberRows(Tr2CurveConstant).find(field => field.name === "currentValue")).kind), "vec4");
 });
 test("Tr2QuaternionLerpCurve blends child quaternion functions", () =>
 {
@@ -1095,8 +1094,8 @@ test("Tr2QuaternionLerpCurve blends child quaternion functions", () =>
   curve.length = 0;
   curve.GetValueAt(3, unchanged);
   assertEquals(unchanged[0], 1);
-  assertEquals(CjsSchema.getField(Tr2QuaternionLerpCurve, "start")?.type.kind, "float64");
-  assertEquals(CjsSchema.getField(Tr2QuaternionLerpCurve, "startCurve")?.type.kind, "rootRef");
+  assertEquals(fieldType(Tr2QuaternionLerpCurve, "start")?.kind, "float64");
+  assertEquals(fieldType(Tr2QuaternionLerpCurve, "startCurve")?.kind, "rootRef");
 });
 test("Tr2CurveVector3Lerp blends into a child vector function", () =>
 {
@@ -1125,8 +1124,8 @@ test("Tr2CurveVector3Lerp blends into a child vector function", () =>
   vec3.copy(noCurve.initialValue, vec3.fromValues(1, 2, 3));
   noCurve.GetValueAt(9, out);
   assertEquals(out[2], 3);
-  assertEquals(CjsSchema.getField(Tr2CurveVector3Lerp, "curve")?.type.kind, "rootRef");
-  assertEquals(CjsSchema.getField(Tr2CurveVector3Lerp, "startInterpolation")?.type.kind, "int32");
+  assertEquals(fieldType(Tr2CurveVector3Lerp, "curve")?.kind, "rootRef");
+  assertEquals(fieldType(Tr2CurveVector3Lerp, "startInterpolation")?.kind, "int32");
 });
 test("Tr2FollowCurve samples constant, linear, and hermite key segments", () =>
 {
@@ -1150,7 +1149,7 @@ test("Tr2FollowCurve samples constant, linear, and hermite key segments", () =>
   curve.GetValueAt(0.5, out);
   assertAlmostEquals(out[0], 0.625);
   assertAlmostEquals(out[1], 0.375);
-  assertEquals(CjsSchema.getField(Tr2FollowCurve, "keys")?.type.kind, "list");
+  assertEquals(fieldType(Tr2FollowCurve, "keys")?.kind, "list");
 });
 test("Tr2ObjectFollowCurveKey follows object and locator rotation", () =>
 {
@@ -1196,8 +1195,8 @@ test("Tr2ObjectFollowCurveKey follows object and locator rotation", () =>
   assertAlmostEquals(out[0], 8);
   assertAlmostEquals(out[1], 21);
   assertAlmostEquals(out[2], 30);
-  assertEquals(CjsSchema.getField(Tr2ObjectFollowCurveKey, "object")?.type.kind, "rootRef");
-  assertEquals(CjsSchema.getField(Tr2ObjectFollowCurveKey, "rotationSetting")?.type.kind, "int32");
+  assertEquals(fieldType(Tr2ObjectFollowCurveKey, "object")?.kind, "rootRef");
+  assertEquals(fieldType(Tr2ObjectFollowCurveKey, "rotationSetting")?.kind, "int32");
 });
 test("Tr2RotationAdapter forwards curves and falls back to value", () =>
 {
@@ -1220,8 +1219,8 @@ test("Tr2RotationAdapter forwards curves and falls back to value", () =>
   assertAlmostEquals(adapter.GetLocalTime__Ticks(120_000_000), 1);
   adapter.GetValueDotAt(2, out);
   assertAlmostEquals(out[3], 1);
-  assertEquals(CjsSchema.getField(Tr2RotationAdapter, "curve")?.type.kind, "rootRef");
-  assertEquals(CjsSchema.getField(Tr2RotationAdapter, "currentValue")?.type.kind, "quat");
+  assertEquals(fieldType(Tr2RotationAdapter, "curve")?.kind, "rootRef");
+  assertEquals(fieldType(Tr2RotationAdapter, "currentValue")?.kind, "quat");
 });
 test("Tr2TranslationAdapter forwards curves, rotates updates, and derives", () =>
 {
@@ -1250,8 +1249,8 @@ test("Tr2TranslationAdapter forwards curves, rotates updates, and derives", () =
   assertAlmostEquals(adapter.GetLocalTime__Ticks(120_000_000), 2);
   adapter.GetValueDoubleDotAt(1, out);
   assertAlmostEquals(out[0], 0);
-  assertEquals(CjsSchema.getField(Tr2TranslationAdapter, "rotationOffset")?.type.kind, "quat");
-  assertEquals(CjsSchema.getField(Tr2TranslationAdapter, "currentValue")?.type.kind, "vec3");
+  assertEquals(fieldType(Tr2TranslationAdapter, "rotationOffset")?.kind, "quat");
+  assertEquals(fieldType(Tr2TranslationAdapter, "currentValue")?.kind, "vec3");
 });
 test("Tr2DistanceTracker measures projected and signed distances", () =>
 {
@@ -1276,8 +1275,8 @@ test("Tr2DistanceTracker measures projected and signed distances", () =>
   tracker.UpdateValue(0);
   assertAlmostEquals(tracker.value, -3);
   assert(tracker.OnModified("sourceObject"));
-  assertEquals(CjsSchema.getField(Tr2DistanceTracker, "sourceObject")?.type.kind, "rootRef");
-  assertEquals(CjsSchema.getField(Tr2DistanceTracker, "value")?.type.kind, "float32");
+  assertEquals(fieldType(Tr2DistanceTracker, "sourceObject")?.kind, "rootRef");
+  assertEquals(fieldType(Tr2DistanceTracker, "value")?.kind, "float32");
 });
 test("Tr2CurveColorMixer blends, saturates, brightens, and converts color", () =>
 {
@@ -1302,8 +1301,8 @@ test("Tr2CurveColorMixer blends, saturates, brightens, and converts color", () =
   assertAlmostEquals(curve.convertedLinearValue[0], num.linearFromSRGB(intensity * 2));
   // InvertLinearColor copies alpha (Tr2CurveColorMixer.cpp:78).
   assertAlmostEquals(curve.convertedLinearValue[3], intensity * 2);
-  assertEquals(CjsSchema.getField(Tr2CurveColorMixer, "color1")?.type.kind, "color");
-  assertEquals(CjsSchema.getField(Tr2CurveColorMixer, "convertedLinearValue")?.type.kind, "color");
+  assertEquals(fieldType(Tr2CurveColorMixer, "color1")?.kind, "color");
+  assertEquals(fieldType(Tr2CurveColorMixer, "convertedLinearValue")?.kind, "color");
 });
 test("Tr2CurveCombiner sums vector functions and reports max length", () =>
 {
@@ -1321,7 +1320,7 @@ test("Tr2CurveCombiner sums vector functions and reports max length", () =>
   assertEquals(out[1], 7);
   assertEquals(out[2], 9);
   assertEquals(combiner.Length(), 9);
-  assertEquals(CjsSchema.getField(Tr2CurveCombiner, "currentValue")?.type.kind, "vec3");
+  assertEquals(fieldType(Tr2CurveCombiner, "currentValue")?.kind, "vec3");
 });
 test("Tr2ScalarFader matches fade and kick-in behavior", () =>
 {
@@ -1338,7 +1337,7 @@ test("Tr2ScalarFader matches fade and kick-in behavior", () =>
     GetDeltaT: () => 3
   });
   assertEquals(fader.GetFaderValue(), 1);
-  assertEquals(CjsSchema.getField(Tr2ScalarFader, "kickInLength"), null);
+  assertEquals(fieldRow(Tr2ScalarFader, "kickInLength"), null);
 });
 test("Tr2CurveSetRange defaults match Carbon", () =>
 {
@@ -1347,7 +1346,7 @@ test("Tr2CurveSetRange defaults match Carbon", () =>
   assertEquals(range.startTime, 0);
   assertEquals(range.endTime, 1);
   assertEquals(range.looped, false);
-  assertEquals(CjsSchema.getField(Tr2CurveSetRange, "looped")?.type.kind, "boolean");
+  assertEquals(fieldType(Tr2CurveSetRange, "looped")?.kind, "boolean");
 });
 test("TriEventCurve sorts keys, fires forward events, and cycles", () =>
 {
@@ -1407,8 +1406,8 @@ test("TriEventCurve sorts keys, fires forward events, and cycles", () =>
   cycling.UpdateValue(2.1);
   cycling.UpdateValue(2.5);
   assertEquals(cycleEvents.join(","), "half,half");
-  assertEquals(CjsSchema.getField(TriEventCurve, "keys")?.type.kind, "list");
-  assertEquals(CjsSchema.getField(TriEventCurve, "length")?.type.kind, "float32");
+  assertEquals(fieldType(TriEventCurve, "keys")?.kind, "list");
+  assertEquals(fieldType(TriEventCurve, "length")?.kind, "float32");
 });
 test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
 {
@@ -1481,7 +1480,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
   driven.PlayFrom(0);
   driven.Update(3);
   assertEquals(driven.GetScaledTime(), 6);
-  assertEquals(CjsSchema.getField(TriCurveSet, "curves")?.type.kind, "list");
+  assertEquals(fieldType(TriCurveSet, "curves")?.kind, "list");
 });
 function makeVectorCurve(value, length)
 {

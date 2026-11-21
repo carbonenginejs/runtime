@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { Obb, Range } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 
@@ -33,7 +33,7 @@ test("Range follows Carbon setup, center, and uniform behavior", () =>
   range.SetMaxRangePoint(18);
   assertEquals(range.minRangePoint, 0);
   assertEquals(range.maxRangePoint, 18);
-  assertEquals(CjsSchema.getConstructor("Range"), Range);
+  assertEquals(getRegisteredConstructor("Range"), Range);
 });
 
 test("Range preserves Carbon slider and uniformity edge behavior", () =>
@@ -145,5 +145,5 @@ test("Obb is maintained utility source and remains generator-protected", () =>
   const disposition = summary.skipped.find(entry => entry.className === "Obb");
   assert.equal(disposition?.family, "utilities");
   assert.equal(disposition?.reason, "hand-maintained source exists");
-  assert.equal(CjsSchema.getConstructor("Obb"), Obb);
+  assert.equal(getRegisteredConstructor("Obb"), Obb);
 });

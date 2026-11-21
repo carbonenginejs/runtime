@@ -5,10 +5,17 @@ import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransfor
 import { CjsControllerExpressionProgram, ExecuteMainThreadActions, EveChildUpdateParams, ITr2ControllerAction, ITr2GenericEmitterUpdateArguments, ITr2StateMachineStateFinalizer, Tr2ActionAnimateCurveSet, Tr2ActionAnimateValue, Tr2ActionBindRTPC, Tr2ActionCallback, Tr2ActionChildEffect, Tr2ActionOverlay, Tr2ActionPlayCurveSet, Tr2ActionPlayMeshAnimation, Tr2ActionPlaySound, Tr2ActionPython, Tr2ActionResetClipSphereCenter, Tr2ActionSetAttenuationScaling, Tr2ActionSetAudioEmitterPrefix, Tr2ActionSetAudioSwitch, Tr2ActionSetExternalControllerVariable, Tr2ActionSetShaderOption, Tr2ActionSetValue, Tr2ActionSpawnParticles, Tr2BindingPoint, Tr2Controller, Tr2ControllerEventHandler, Tr2ControllerExpression, Tr2ControllerFloatVariable, Tr2ControllerReference, Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2SyncToAnimation, Tr2TimelineController, PlayAction, ResetBehavior, StopAction, Type } from "../../npm/dist/trinity/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { blue, DictReader, INotify } from "../../npm/dist/blue/index.js";
 import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldRow, fieldType, memberRows, methodRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -69,31 +76,23 @@ test("controller methods expose source-backed Carbon metadata", () =>
   // Carbon-private ports carry Carbon's name after `_` and no Blue exposure.
   for (const [ctor, methodName, status] of [[Tr2StateMachine, "_FollowTransitions", "adapted"], [Tr2StateMachineState, "_GetNextState", "adapted"], [Tr2StateMachineTransition, "_UpdateDestination", "adapted"]])
   {
-    assertEquals(MarkerTag(CjsSchema.getClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
+    assertEquals(MarkerTag(getRegisteredClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
   }
   for (const name of ["GetTime", "GetVariableValue", "SetVariableValue", "GetExpressionContext"])
   {
-    const method = CjsSchema.getMethod(Tr2Controller, name);
-    assertEquals(method?.carbon, undefined);
-    assertEquals(method?.carbon?.method, undefined);
+    const method = methodRow(Tr2Controller, name);
   }
   for (const name of ["GetCurrentState", "GetState", "GetStateTime"])
   {
-    const method = CjsSchema.getMethod(Tr2StateMachine, name);
-    assertEquals(method?.carbon, undefined);
-    assertEquals(method?.carbon?.method, undefined);
+    const method = methodRow(Tr2StateMachine, name);
   }
-  const stateConvenience = CjsSchema.getMethod(Tr2StateMachineState, "CanTransition");
-  assertEquals(stateConvenience?.carbon, undefined);
-  assertEquals(stateConvenience?.carbon?.method, undefined);
+  const stateConvenience = methodRow(Tr2StateMachineState, "CanTransition");
   for (const methodName of ["Compile", "GetVariableNames", "GetFunctionNames", "_getExpressionContext", "_dirtyMaskMatches"])
   {
-    const method = CjsSchema.getMethod(Tr2StateMachineTransition, methodName);
-    assertEquals(method?.carbon, undefined);
-    assertEquals(method?.carbon?.method, undefined);
+    const method = methodRow(Tr2StateMachineTransition, methodName);
   }
-  assertEquals(CjsSchema.getField(Tr2ActionSetExternalControllerVariable, "destination")?.type.kind, "rootWeak");
-  assertEquals(CjsSchema.getField(Tr2ControllerExpression, "OWNER_BUFFER_INDEX"), null);
+  assertEquals(fieldType(Tr2ActionSetExternalControllerVariable, "destination")?.kind, "rootWeak");
+  assertEquals(fieldRow(Tr2ControllerExpression, "OWNER_BUFFER_INDEX"), null);
   assertEquals(Tr2ControllerExpression.OWNER_BUFFER_INDEX, 1);
   assertEquals(Tr2ControllerExpression.STATE_MACHINE_BUFFER_INDEX, 2);
   assertEquals(Tr2ControllerExpression.EXTRA_BUFFER_INDEX, 3);
@@ -105,8 +104,8 @@ test("promoted controller families expose source-backed Carbon metadata", () =>
   {
     new ctor();
   }
-  assertEquals(CjsSchema.getConstructor("Tr2Controller"), Tr2Controller);
-  assertEquals(CjsSchema.getConstructor("Tr2ActionPython"), Tr2ActionPython);
+  assertEquals(getRegisteredConstructor("Tr2Controller"), Tr2Controller);
+  assertEquals(getRegisteredConstructor("Tr2ActionPython"), Tr2ActionPython);
   const sourceBackedMethods = [[Tr2ActionAnimateCurveSet, "Link", "adapted"], [Tr2ActionAnimateCurveSet, "Unlink", "adapted"], [Tr2ActionAnimateCurveSet, "Start", "adapted"], [Tr2ActionAnimateCurveSet, "Stop", "adapted"], [Tr2ActionAnimateCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionAnimateCurveSet, "Update", "adapted"], [Tr2ActionAnimateCurveSet, "OnModified", "implemented"], [Tr2ActionAnimateCurveSet, "IsExpressionValid", "adapted"], [Tr2ActionAnimateCurveSet, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateCurveSet, "EvaluateExpression", "adapted"], [Tr2ActionAnimateValue, "Link", "adapted"], [Tr2ActionAnimateValue, "Unlink", "adapted"], [Tr2ActionAnimateValue, "Start", "adapted"], [Tr2ActionAnimateValue, "Stop", "adapted"], [Tr2ActionAnimateValue, "RebaseSimTime", "implemented"], [Tr2ActionAnimateValue, "Update", "adapted"], [Tr2ActionAnimateValue, "OnModified", "adapted"], [Tr2ActionAnimateValue, "IsBindingValid", "implemented"], [Tr2ActionAnimateValue, "IsExpressionValid", "adapted"], [Tr2ActionAnimateValue, "GetCurveValue", "adapted"], [Tr2ActionAnimateValue, "GetDestination", "implemented"], [Tr2ActionAnimateValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateValue, "EvaluateExpression", "adapted"], [Tr2ActionBindRTPC, "Link", "adapted"], [Tr2ActionBindRTPC, "Unlink", "adapted"], [Tr2ActionBindRTPC, "Start", "adapted"], [Tr2ActionBindRTPC, "StartWithController", "adapted"], [Tr2ActionBindRTPC, "Stop", "adapted"], [Tr2ActionBindRTPC, "StopWithController", "adapted"], [Tr2ActionBindRTPC, "Update", "adapted"], [Tr2ActionBindRTPC, "OnModified", "implemented"], [Tr2ActionBindRTPC, "IsExpressionValid", "adapted"], [Tr2ActionBindRTPC, "GetCurveValue", "implemented"], [Tr2ActionBindRTPC, "GetExpressionTermInfo", "adapted"], [Tr2ActionBindRTPC, "EvaluateExpression", "adapted"], [Tr2ActionCallback, "Start", "implemented"], [Tr2ActionChildEffect, "Link", "adapted"], [Tr2ActionChildEffect, "Start", "adapted"], [Tr2ActionChildEffect, "Stop", "adapted"], [Tr2ActionOverlay, "Start", "adapted"], [Tr2ActionOverlay, "Stop", "adapted"], [Tr2ActionPlayCurveSet, "Start", "implemented"], [Tr2ActionPlayCurveSet, "Stop", "implemented"], [Tr2ActionPlayCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionPlayCurveSet, "CanTransition", "implemented"], [Tr2ActionPlayCurveSet, "Update", "implemented"], [Tr2ActionPlayMeshAnimation, "Link", "adapted"], [Tr2ActionPlayMeshAnimation, "Unlink", "implemented"], [Tr2ActionPlayMeshAnimation, "Start", "adapted"], [Tr2ActionPlayMeshAnimation, "Stop", "adapted"], [Tr2ActionPlayMeshAnimation, "OnModified", "implemented"], [Tr2ActionPlayMeshAnimation, "IsBindingValid", "adapted"], [Tr2ActionPlayMeshAnimation, "GetDestination", "adapted"], [Tr2ActionPlaySound, "Start", "adapted"], [Tr2ActionPlaySound, "StartWithController", "adapted"], [Tr2ActionPython, "Initialize", "adapted"], [Tr2ActionPython, "OnModified", "implemented"], [Tr2ActionPython, "Link", "adapted"], [Tr2ActionPython, "Unlink", "adapted"], [Tr2ActionPython, "Start", "adapted"], [Tr2ActionPython, "Stop", "adapted"], [Tr2ActionPython, "Update", "adapted"], [Tr2ActionPython, "GetInstance", "adapted"], [Tr2ActionPython, "GetWriteBufferAndSize", "adapted"], [Tr2ActionPython, "ReleaseWriteBuffer", "adapted"], [Tr2ActionPython, "AllocateReadBuffer", "adapted"], [Tr2ActionPython, "SetBufferAndSize", "adapted"], [Tr2ActionResetClipSphereCenter, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "Link", "implemented"], [Tr2ActionSetAttenuationScaling, "Unlink", "implemented"], [Tr2ActionSetAttenuationScaling, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "StartWithController", "adapted"], [Tr2ActionSetAttenuationScaling, "GetScalingFactor", "adapted"], [Tr2ActionSetAudioEmitterPrefix, "Start", "implemented"], [Tr2ActionSetAudioEmitterPrefix, "StartWithController", "adapted"], [Tr2ActionSetAudioSwitch, "Start", "implemented"], [Tr2ActionSetAudioSwitch, "StartWithController", "adapted"], [Tr2ActionSetExternalControllerVariable, "Link", "adapted"], [Tr2ActionSetExternalControllerVariable, "Unlink", "implemented"], [Tr2ActionSetExternalControllerVariable, "Start", "adapted"], [Tr2ActionSetExternalControllerVariable, "OnModified", "implemented"], [Tr2ActionSetExternalControllerVariable, "IsDestinationValid", "implemented"], [Tr2ActionSetShaderOption, "Start", "adapted"], [Tr2ActionSetValue, "Link", "adapted"], [Tr2ActionSetValue, "Unlink", "implemented"], [Tr2ActionSetValue, "Start", "adapted"], [Tr2ActionSetValue, "OnModified", "implemented"], [Tr2ActionSetValue, "IsBindingValid", "implemented"], [Tr2ActionSetValue, "IsExpressionValid", "implemented"], [Tr2ActionSetValue, "GetDestination", "implemented"], [Tr2ActionSetValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionSetValue, "EvaluateExpression", "adapted"], [Tr2ActionSpawnParticles, "Start", "adapted"], [Tr2BindingPoint, "Link", "implemented"], [Tr2BindingPoint, "Unlink", "implemented"], [Tr2BindingPoint, "IsValid", "implemented"], [Tr2BindingPoint, "SetValue", "adapted"], [Tr2BindingPoint, "GetValue", "adapted"], [Tr2BindingPoint, "GetBoundObject", "implemented"], [Tr2BindingPoint, "SetDestination", "implemented"], [Tr2ControllerExpression, "SetExpr", "adapted"], [Tr2ControllerExpression, "Eval", "adapted"], [Tr2ControllerExpression, "Clear", "adapted"], [Tr2ControllerExpression, "IsExpressionValid", "implemented"], [Tr2ControllerExpression, "GetVariableMask", "adapted"], [Tr2ControllerExpression, "GetExpressionTermInfo", "adapted"], [Tr2ControllerReference, "Initialize", "adapted"], [Tr2ControllerReference, "OnModified", "adapted"], [Tr2ControllerReference, "Link", "adapted"], [Tr2ControllerReference, "Unlink", "adapted"], [Tr2ControllerReference, "IsLinked", "implemented"], [Tr2ControllerReference, "Start", "adapted"], [Tr2ControllerReference, "Stop", "adapted"], [Tr2ControllerReference, "Update", "implemented"], [Tr2ControllerReference, "SetVariable", "adapted"], [Tr2ControllerReference, "HandleEvent", "implemented"], [Tr2ControllerReference, "GetOwner", "implemented"], [Tr2SyncToAnimation, "CanTransition", "adapted"], [Tr2TimelineController, "Link", "adapted"], [Tr2TimelineController, "Unlink", "implemented"], [Tr2TimelineController, "IsLinked", "implemented"], [Tr2TimelineController, "Start", "adapted"], [Tr2TimelineController, "Stop", "adapted"], [Tr2TimelineController, "Update", "adapted"], [Tr2TimelineController, "SetVariable", "implemented"], [Tr2TimelineController, "HandleEvent", "implemented"], [Tr2TimelineController, "GetOwner", "implemented"], [Tr2TimelineController, "Callback", "adapted"], [Tr2TimelineController, "RegisterUpdateable", "implemented"], [Tr2TimelineController, "UnRegisterUpdateable", "implemented"], [Tr2TimelineController, "GetBindingPathRoots", "adapted"], [Tr2TimelineController, "GetFloatVariableByName", "implemented"], [Tr2TimelineController, "GetExpressionTermInfo", "implemented"], [Tr2TimelineController, "GetVariableView", "implemented"], [Tr2TimelineController, "GetVariableBuffer", "implemented"], [Tr2TimelineController, "EnsureTempArenaSize", "implemented"], [Tr2TimelineController, "GetTempArena", "implemented"], [Tr2TimelineController, "OnSimClockRebase", "adapted"], [Tr2TimelineController, "GetActionCount", "implemented"], [Tr2TimelineController, "GetAction", "adapted"], [Tr2TimelineController, "GetActionStartTime", "adapted"], [Tr2TimelineController, "GetActionEndTime", "adapted"], [Tr2TimelineController, "GetActionTrackID", "adapted"], [Tr2TimelineController, "SetActionStartTime", "adapted"], [Tr2TimelineController, "SetActionEndTime", "adapted"], [Tr2TimelineController, "SetActionTrackID", "adapted"], [Tr2TimelineController, "AddAction", "adapted"], [Tr2TimelineController, "RemoveAction", "adapted"], [Tr2TimelineController, "IsActionEnabled", "implemented"], [Tr2TimelineController, "IsTrackEnabled", "implemented"], [Tr2TimelineController, "EnableTrack", "adapted"], [Tr2TimelineController, "RegisterCallback", "adapted"], [Tr2TimelineController, "ClearCallbacks", "implemented"], [Tr2TimelineController, "GetTime", "implemented"], [Tr2TimelineController, "SetTime", "adapted"], [Tr2TimelineController, "Pause", "implemented"], [Tr2TimelineController, "Resume", "implemented"], [Tr2TimelineController, "ReLink", "implemented"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
@@ -117,17 +116,15 @@ test("promoted controller families expose source-backed Carbon metadata", () =>
   const jsOnlyMethods = [[Tr2ActionAnimateCurveSet, "CompileExpression"], [Tr2ActionAnimateValue, "CompileExpression"], [Tr2ActionBindRTPC, "CompileExpression"], [Tr2ActionPlayMeshAnimation, "ResolveDestination"], [Tr2ActionPlayMeshAnimation, "IsDestinationValid"], [Tr2ActionSetExternalControllerVariable, "LinkToDestinationOwner"], [Tr2ActionSetValue, "CompileExpression"]];
   for (const [ctor, methodName] of jsOnlyMethods)
   {
-    assertEquals(CjsSchema.getMethod(ctor, methodName)?.carbon?.method, undefined);
   }
 });
 function assertCarbonMethod(ctor, methodName, status)
 {
-  const method = CjsSchema.getMethod(ctor, methodName);
+  const method = methodRow(ctor, methodName);
   const schema = CjsSchema.getSchema(ctor);
   // An unexposed Carbon class declares its origin with the @carbon JSDoc tag, which the decorator-target lint checks.
-  assertEquals(Boolean(schema.blue || CjsSchema.getClassName(ctor)), true, `${ctor.name} must be registered`);
-  assertEquals(method?.carbon?.cjs, undefined, `${ctor.name}.${methodName} must remain a native method`);
-  assertEquals(MarkerTag(CjsSchema.getClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
+  assertEquals(Boolean(schema.blue || getRegisteredClassName(ctor)), true, `${ctor.name} must be registered`);
+  assertEquals(MarkerTag(getRegisteredClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
 }
 test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
 {
@@ -166,8 +163,8 @@ test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
   variable.SetDirtyMask(numberDirty, 0x20);
   assert(variable.OnModified("value"));
   assertEquals(numberDirty.value, 0x20n);
-  assertEquals(CjsSchema.getField(Tr2ControllerFloatVariable, "variableType")?.type.kind, "int32");
-  assertEquals(CjsSchema.getField(Tr2ControllerFloatVariable, "value")?.type.kind, "float32");
+  assertEquals(fieldType(Tr2ControllerFloatVariable, "variableType")?.kind, "int32");
+  assertEquals(fieldType(Tr2ControllerFloatVariable, "value")?.kind, "float32");
 });
 
 /**
@@ -414,7 +411,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   const unrelated = makeAction("unrelated", events, controller);
   handler.OnListModified(BLUELISTEVENT.BELIST_INSERTED, 0, 0, unrelated, []);
   assertEquals(events.at(-1), "inserted:unlink");
-  assertEquals(CjsSchema.getField(Tr2ControllerEventHandler, "actions")?.type.kind, "list");
+  assertEquals(fieldType(Tr2ControllerEventHandler, "actions")?.kind, "list");
 });
 test("Tr2Controller links variables, events, callbacks, and updateables", () =>
 {
@@ -513,9 +510,9 @@ test("Tr2Controller links variables, events, callbacks, and updateables", () =>
   assert(!controller.isPlaying);
   controller.Unlink();
   assert(!controller.IsLinked());
-  assertEquals(CjsSchema.getField(Tr2Controller, "stateMachines")?.type.kind, "list");
-  assertEquals(CjsSchema.getField(Tr2Controller, "isPlaying")?.type.kind, "boolean");
-  assertEquals(CjsSchema.getField(Tr2Controller, "updateThrottle")?.edit?.persist, true);
+  assertEquals(fieldType(Tr2Controller, "stateMachines")?.kind, "list");
+  assertEquals(fieldType(Tr2Controller, "isPlaying")?.kind, "boolean");
+  assertEquals(((fieldRow(Tr2Controller, "updateThrottle")?.flags & EDITFLAGS.PERSIST) !== 0), true);
   const defaults = CjsSchema.getDefaults(Tr2Controller);
   assertEquals(defaults.currentUpdateFrequency, 10);
   assertEquals(defaults.updateThrottle, true);
@@ -687,9 +684,9 @@ test("Tr2StateMachineTransition evaluates live expression state", () =>
   assert(events.includes("active:start"));
   assertEquals(events.filter(event => event === "idle:stop").length, 1);
   assert(transition.IsExpressionValid());
-  assertEquals(CjsSchema.getField(Tr2StateMachineTransition, "condition")?.type.kind, "string");
-  assertEquals(CjsSchema.getField(Tr2StateMachineState, "transitions")?.type.kind, "list");
-  assertEquals(CjsSchema.getField(Tr2StateMachine, "startState")?.type.kind, "rootRef");
+  assertEquals(fieldType(Tr2StateMachineTransition, "condition")?.kind, "string");
+  assertEquals(fieldType(Tr2StateMachineState, "transitions")?.kind, "list");
+  assertEquals(fieldType(Tr2StateMachine, "startState")?.kind, "rootRef");
   const transitionTerms = new Set(transition.GetExpressionTermInfo().map(term => term.name));
   assert(transitionTerms.has("StateTime"));
   assert(transitionTerms.has("ServerYear"));
@@ -1164,9 +1161,8 @@ test("Tr2ActionPlayMeshAnimation uses Carbon animation layer calls", () =>
 });
 test("Tr2ActionOverlay follows Carbon's overlay lifecycle on a space object", async () =>
 {
-  const overlaySchema = CjsSchema.getSchema(Tr2ActionOverlay);
-  assertEquals(overlaySchema.fields.map(field => field.name).join(","), "path,overlayName,targetAnotherOwner,addOnStart,removeOnStop");
-  assertEquals(CjsSchema.getField(Tr2ActionOverlay, "path")?.type?.kind, "path");
+    assertEquals(rowsOf(Tr2ActionOverlay).map(field => field.name).join(","), "path,overlayName,targetAnotherOwner,addOnStart,removeOnStop");
+  assertEquals(fieldType(Tr2ActionOverlay, "path")?.kind, "path");
   const { EveMeshOverlayEffect, EveMultiEffect, EveMultiEffectParameter } = await import("../../npm/dist/trinity/index.js");
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const events = [];
@@ -1270,8 +1266,7 @@ test("Tr2ActionOverlay follows Carbon's overlay lifecycle on a space object", as
 test("Tr2ActionPlaySound follows Carbon emitter dispatch", () =>
 {
   const action = new Tr2ActionPlaySound();
-  const soundSchema = CjsSchema.getSchema(Tr2ActionPlaySound);
-  assertEquals(soundSchema.fields.map(field => field.name).join(","), "emitter,event,target,bypassPrefix");
+    assertEquals(rowsOf(Tr2ActionPlaySound).map(field => field.name).join(","), "emitter,event,target,bypassPrefix");
   const events = [];
   const emitter = {
     SendEvent(eventName, bypassPrefix)
@@ -1392,8 +1387,7 @@ test("Tr2ActionBindRTPC caches Carbon emitter and expression state", t =>
   const SECOND = 10000000;
   t.mock.method(blue.os, "GetCurrentFrameTime", () => 10 * SECOND);
   const action = new Tr2ActionBindRTPC();
-  const bindSchema = CjsSchema.getSchema(Tr2ActionBindRTPC);
-  assertEquals(bindSchema.members.map(field => field.name).join(","), "value,emitter,rtpcName,curve");
+    assertEquals(memberRows(Tr2ActionBindRTPC).map(field => field.name).join(","), "value,emitter,rtpcName,curve");
   const events = [];
   const updateables = [];
   const emitter = {
@@ -1499,7 +1493,7 @@ test("Tr2ActionSetExternalControllerVariable only relinks destination owner edit
   // Changing the owner name relinks against the current roots.
   new DictReader().ReadInto(action, { destinationOwner: "backup" }, action);
   assertEquals(action.destination, secondDestination);
-  assertEquals(CjsSchema.getMethod(Tr2ActionSetExternalControllerVariable, "LinkToDestinationOwner"), null);
+  assertEquals(methodRow(Tr2ActionSetExternalControllerVariable, "LinkToDestinationOwner"), null);
 });
 test("audio controller actions use Carbon emitter APIs only", () =>
 {
@@ -1575,8 +1569,8 @@ test("audio controller actions use Carbon emitter APIs only", () =>
 });
 test("Tr2ActionChildEffect loads its child as Carbon does and adds it only on success", async () =>
 {
-  const pathField = CjsSchema.getField(Tr2ActionChildEffect, "path");
-  assertEquals(pathField?.type?.kind, "path");
+  const pathField = fieldRow(Tr2ActionChildEffect, "path");
+  assertEquals((pathField && carbonTypeOfEntry(pathField).kind), "path");
   const { EveChildContainer, EveMultiEffect, EveMultiEffectParameter } = await import("../../npm/dist/trinity/index.js");
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const events = [];

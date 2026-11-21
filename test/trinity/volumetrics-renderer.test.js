@@ -6,12 +6,16 @@ import { test } from "node:test";
 
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import * as core from "../../npm/dist/trinity/core/index.js";
 import * as eve from "../../npm/dist/trinity/eve/index.js";
 import * as generatedCore from "../../npm/dist/trinity/generated/trinityCore/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function assertArrayNear(actual, expected, message, epsilon = 1e-5)
@@ -57,7 +61,7 @@ test("Tr2VolumetricsRenderer is maintained with Carbon defaults and scene owners
   assert.equal("ITr2FroxelFogSettings" in generatedCore, false);
   assert.ok(new eve.EveChildFogVolume() instanceof eve.ITr2FroxelFogSettings);
   const fogContract = new eve.ITr2FroxelFogSettings();
-  assert.equal(CjsSchema.getMethod(eve.ITr2FroxelFogSettings, "GetFroxelFogSettings")?.impl?.status, "abstract");
+  assert.equal(isAbstractMethod(eve.ITr2FroxelFogSettings.prototype["GetFroxelFogSettings"]), true);
   assert.throws(() => fogContract.GetFroxelFogSettings(), /must be implemented/u);
   assert.equal("Tr2VolumetricsRenderer" in generatedCore, false);
   assert.equal(
@@ -82,8 +86,8 @@ test("Tr2VolumetricsRenderer is maintained with Carbon defaults and scene owners
   {
     assert.ok(core.Tr2VariableStore.globalStore().FindLocalVariable(name), `${name} reserved`);
   }
-  assert.equal(CjsSchema.getField(core.Tr2VolumetricsRenderer, "fogColor")?.type.kind, "color");
-  assert.equal(CjsSchema.getField(core.Tr2VolumetricsRenderer, "fogNoiseMovementSpeed")?.type.kind, "vec3");
+  assert.equal(fieldType(core.Tr2VolumetricsRenderer, "fogColor")?.kind, "color");
+  assert.equal(fieldType(core.Tr2VolumetricsRenderer, "fogNoiseMovementSpeed")?.kind, "vec3");
 
   const scene = new eve.EveSpaceScene();
   assert.ok(scene.volumetricsRenderer instanceof core.Tr2VolumetricsRenderer);

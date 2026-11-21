@@ -13,8 +13,11 @@ import {
   CjsBlueResFileSystemFetch,
   IBlueResFileSystem
 } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const { BYTES, TEXT, STREAM, VALUE } = BlueResFileSystemForm;
 const encode = text => new TextEncoder().encode(text);
@@ -94,9 +97,9 @@ test("BlueResFileSystemLocal exposes the W members under Carbon's names (BlueRes
   const exposed = { SetSearchPathW: "SetSearchPath", GetSearchPathW: "GetSearchPath", ResolvePathForWritingW: "ResolvePathForWriting", ResolvePathToRootW: "ResolvePathToRoot" };
   for (const [ member, name ] of Object.entries(exposed))
   {
-    const row = CjsSchema.getMethod(BlueResFileSystemLocal, member);
-    assert.equal(row.exposure.macro, "MAP_METHOD_AND_WRAP", member);
-    assert.equal(row.exposure.name, name, member);
+    const row = methodRow(BlueResFileSystemLocal, member);
+    assert.equal(row.macro, "MAP_METHOD_AND_WRAP", member);
+    assert.equal(row.name, name, member);
     assert.equal(MarkerTag("BlueResFileSystemLocal", member), "notSupported", member);
     assert.equal(MarkerTag("BlueResFileSystemLocal", name), "notSupported", name);
   }

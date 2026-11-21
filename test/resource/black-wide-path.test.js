@@ -3,21 +3,23 @@
 // 2-byte index reads (STDWSTRING reads the wide one).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { EveSOFDataHullLightSetTexturedPointLight } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const sofData = await clientResources();
 
 test("wpath maps to STDWSTRING and keeps its path meaning", () =>
 {
   // EveSOFData_Blue.cpp:1094 maps m_data.texturePath, a std::wstring.
-  const field = CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "texturePath");
-  assert.deepEqual(field.type, { kind: "wpath", accepts: [ "TriTextureRes" ] });
+  const field = fieldRow(EveSOFDataHullLightSetTexturedPointLight, "texturePath");
+  assert.deepEqual([ carbonTypeOfEntry(field).kind, field.options.accepts ], [ "wpath", [ "TriTextureRes" ] ]);
   assert.equal(ClassInfo.exposeToBlue(EveSOFDataHullLightSetTexturedPointLight).entries.get("texturePath").type, VARTYPE.STDWSTRING);
   assert.equal(VarEntry.declaredMemberType({ kind: "path", accepts: [] }).type, VARTYPE.STDSTRING);
 });

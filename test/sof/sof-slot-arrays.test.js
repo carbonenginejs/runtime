@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader, DictWriter } from "../../npm/dist/blue/index.js";
 import { EveSOFDataArea } from "../../npm/dist/sof/shared/EveSOFDataArea.js";
@@ -10,6 +13,7 @@ import { EveSOFDataLogo } from "../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataBlinkType } from "../../npm/dist/sof/shared/EveSOFDataBlinkType.js";
 import { EveSOFDataBlink } from "../../npm/dist/sof/shared/EveSOFDataBlink.js";
 import { EveSOFDataFactionColorSet } from "../../npm/dist/sof/faction/EveSOFDataFactionColorSet.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Carbon stores these slots as one array indexed by a type enum and exposes
 // each slot under its chooser name. Every export must carry those names, never
@@ -40,7 +44,7 @@ const CASES = [
   {
     Class: EveSOFDataFactionColorSet, key: "colors",
     // EveSOFData_Blue.cpp:153-198: every ColorType slot is exposed.
-    names: Object.fromEntries(CjsSchema.getSchema(EveSOFDataFactionColorSet).members.map(field => [ field.name, field.index ])),
+    names: Object.fromEntries(memberRows(EveSOFDataFactionColorSet).map(field => [ field.name, field.index ])),
     make: () => new Float32Array([ 0.5, 0.25, 0.125, 1 ]),
     bag: () => [ 0.5, 0.25, 0.125, 1 ]
   }
@@ -64,7 +68,7 @@ test("colour slot names are the 44 chooser names, one per ColorType", () =>
 });
 
 for (const { Class, key, names, make } of CASES)
-test(`${CjsSchema.getClassName(Class)} exports exactly Carbon's slot names, never "${key}"`, () =>
+test(`${getRegisteredClassName(Class)} exports exactly Carbon's slot names, never "${key}"`, () =>
 {
   const instance = new Class();
   for (const index of Object.values(names)) instance[key][index] = make();
@@ -78,7 +82,7 @@ test(`${CjsSchema.getClassName(Class)} exports exactly Carbon's slot names, neve
 for (const { Class, key, names, make } of CASES)
 {
   if (Class === EveSOFDataFactionColorSet) continue; // every colour slot always holds a colour
-  test(`${CjsSchema.getClassName(Class)} leaves empty slots out of every export`, () =>
+  test(`${getRegisteredClassName(Class)} leaves empty slots out of every export`, () =>
   {
     const [ name, index ] = Object.entries(names)[1];
     const instance = new Class();
@@ -89,9 +93,9 @@ for (const { Class, key, names, make } of CASES)
 }
 
 for (const { Class, key, names, bag } of CASES)
-test(`${CjsSchema.getClassName(Class)} reads each slot name back to its index`, () =>
+test(`${getRegisteredClassName(Class)} reads each slot name back to its index`, () =>
 {
-  const className = CjsSchema.getClassName(Class);
+  const className = getRegisteredClassName(Class);
   for (const [ name, index ] of Object.entries(names))
   {
     const viaReader = new DictReader({ declarations: true }).CreateObject({ _type: className, [name]: bag() });

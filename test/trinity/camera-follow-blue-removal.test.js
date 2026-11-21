@@ -2,7 +2,6 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { blue, INotify, IInitialize } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -14,6 +13,11 @@ import { Tr2FollowCurve } from "../../npm/dist/trinity/curves/curve/Tr2FollowCur
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Sets the renderer's camera: identity view, a 90-degree square projection with front clip 1. */
 function camera(_t)
@@ -46,10 +50,9 @@ test("camera key maps itself first, then exactly the native interfaces, without 
 
 test("camera declarations preserve native exposure order, flags, defaults and independent buffers", () =>
 {
-  const schema = CjsSchema.getSchema(Tr2CameraFollowCurveKey);
-  assert.deepEqual(schema.members.map(field => field.name), ["name", "time", "interpolation", "leftTangent", "rightTangent", "rotatedLeftTangent", "rotatedRightTangent", "objectBounds", "angle", "angleZero", "fovMultiplication", "offset", "boxPosition", "enabled"]);
+    assert.deepEqual(memberRows(Tr2CameraFollowCurveKey).map(field => field.name), ["name", "time", "interpolation", "leftTangent", "rightTangent", "rotatedLeftTangent", "rotatedRightTangent", "objectBounds", "angle", "angleZero", "fovMultiplication", "offset", "boxPosition", "enabled"]);
   const key = new Tr2CameraFollowCurveKey(), other = new Tr2CameraFollowCurveKey();
-  for (const field of schema.members)
+  for (const field of memberRows(Tr2CameraFollowCurveKey))
   {
     const readonly = ["rotatedLeftTangent", "rotatedRightTangent", "boxPosition"].includes(field.name);
     const runtime = readonly || ["objectBounds", "enabled"].includes(field.name);
@@ -57,8 +60,8 @@ test("camera declarations preserve native exposure order, flags, defaults and in
     if (!readonly) expected.write = true;
     if (!runtime) expected.persist = true;
     if (["fovMultiplication", "enabled"].includes(field.name)) expected.notify = true;
-    assert.deepEqual(field.edit, expected, field.name);
-    if (field.type.kind === "vec3")
+    assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), Object.keys(expected).reduce((bits, flag) => bits | EDITFLAGS[flag.toUpperCase()], 0), field.name);
+    if (carbonTypeOfEntry(field).kind === "vec3")
     {
       assert.deepEqual(Array.from(key[field.name]), [0,0,0]);
       assert.notEqual(key[field.name], other[field.name]);

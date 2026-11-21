@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 
 import { CjsCarbonEffectWriter } from "../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
 import { CARBON_ANNOTATION_TYPE } from "../../../npm/dist/resource/format/carbonEffect/carbonEffectRecords.js";
@@ -271,7 +271,7 @@ test("Tr2EffectRes rejects malformed binary containers through its native load h
 test("Tr2Shader retains its native Blue exposure", () =>
 {
   assert.equal(
-    CjsSchema.getConstructor("Tr2Shader"),
+    getRegisteredConstructor("Tr2Shader"),
     Tr2Shader
   );
   // Origin comes from the class registered above; the method keeps its state.

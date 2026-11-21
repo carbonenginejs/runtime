@@ -11,6 +11,11 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { UpdateContext, FixedFrustum } from "../support/eveUpdateContext.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
@@ -35,6 +40,7 @@ import { IEveInheritPropertiesOwner } from "../../npm/dist/trinity/eve/IEveInher
 import { EveChildMesh } from "../../npm/dist/trinity/eve/child/EveChildMesh.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
+const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Test fixture standing in for `@carbon.inherit(X)` as a base-class
 // expression, because these files are plain scripts and carry no decorators.
@@ -70,7 +76,7 @@ test("EveRootTransform returns its authored Carbon bounding radius", () =>
   assert.equal(root.GetBoundingSphereRadius(), -1);
   root.boundingSphereRadius = 42.5;
   assert.equal(root.GetBoundingSphereRadius(), 42.5);
-  assert.equal(CjsSchema.getConstructor("EveRootTransform"), EveRootTransform);
+  assert.equal(getRegisteredConstructor("EveRootTransform"), EveRootTransform);
   assert.equal(existsSync(new URL("../../src/trinity/generated/eve/spaceObject/EveRootTransform.js", import.meta.url)), false);
 });
 
@@ -344,10 +350,10 @@ test("EveEffectRoot2 owns Carbon effect transforms, lifecycle, LOD, and target s
   assert.equal(calls.some(call => call[0] === "child-event" && call[1] === "explode"), true);
   assert.equal(calls.some(call => call[0] === "child-procedural" && call[1] === "seed" && call[2] === 7), true);
 
-  assert.equal(CjsSchema.getConstructor("EveEffectRoot2"), EveEffectRoot2);
-  assert.equal(CjsSchema.getField(EveEffectRoot2, "boundingSphereCenter")?.type.kind, "vec3");
-  const radiusRow = CjsSchema.getSchema(EveEffectRoot2).members.find(member => member.name === "boundingSphereRadius");
-  assert.deepEqual([ radiusRow.key, radiusRow.index, radiusRow.type.kind, radiusRow.edit.persist ], [ "_boundingSphere", 3, "float32", true ], "the radius is the sphere's w (EveEffectRoot2_Blue.cpp:91)");
+  assert.equal(getRegisteredConstructor("EveEffectRoot2"), EveEffectRoot2);
+  assert.equal(fieldType(EveEffectRoot2, "boundingSphereCenter")?.kind, "vec3");
+  const radiusRow = memberRows(EveEffectRoot2).find(member => member.name === "boundingSphereRadius");
+  assert.deepEqual([ radiusRow.key, radiusRow.index, carbonTypeOfEntry(radiusRow).kind, ((radiusRow.flags & EDITFLAGS.PERSIST) !== 0) ], [ "_boundingSphere", 3, "float32", true ], "the radius is the sphere's w (EveEffectRoot2_Blue.cpp:91)");
   assert.equal(existsSync(new URL("../../src/trinity/generated/eve/spaceObject/EveEffectRoot2.js", import.meta.url)), false);
   assert.equal(new EvePlanet() instanceof EveEffectRoot2, true);
 });
@@ -366,9 +372,9 @@ test("EveChildInheritProperties owns Carbon's 44 enum-ordered color copies", () 
   const inheritProperties = new EveChildInheritProperties();
   for (const name of blueFields)
   {
-    assert.equal(CjsSchema.getField(EveChildInheritProperties, name)?.type.kind, "color", name);
+    assert.equal(fieldType(EveChildInheritProperties, name)?.kind, "color", name);
   }
-  assert.equal(CjsSchema.getField(EveChildInheritProperties, "colorSet"), null);
+  assert.equal(fieldRow(EveChildInheritProperties, "colorSet"), null);
 
   const stored = inheritProperties.GetProperties();
   assert.equal(stored.length, 44);
@@ -560,14 +566,14 @@ test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", () =>
   };
 
   assert.equal(object instanceof EveEntity, true);
-  assert.equal(CjsSchema.getConstructor("EveSpaceObject2"), EveSpaceObject2);
+  assert.equal(getRegisteredConstructor("EveSpaceObject2"), EveSpaceObject2);
   object.SetMesh(mesh);
   assert.equal(object.GetMesh(), mesh);
   // "meshLod" is m_mesh's second Blue name, reached through the schema.
-  const meshLod = CjsSchema.getSchema(EveSpaceObject2).members.find(member => member.name === "meshLod");
+  const meshLod = memberRows(EveSpaceObject2).find(member => member.name === "meshLod");
   assert.equal(meshLod.key, "mesh");
-  assert.equal(meshLod.edit.persist, true);
-  assert.equal(CjsSchema.getDefaults(EveSpaceObject2).mesh, null);
+  assert.equal(((meshLod.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(new EveSpaceObject2().mesh, null);
   CjsGraph.set(object, { meshLod: null });
   assert.equal(object.mesh, null);
 

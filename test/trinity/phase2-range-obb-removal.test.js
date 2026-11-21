@@ -1,12 +1,16 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Range } from "../../npm/dist/trinity/utilities/Range.js";
 import { Obb } from "../../npm/dist/trinity/utilities/Obb.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [Type, interfaces] of [[Range, [Range]], [Obb, []]])
 test(`${Type.name} has only supported native queries and no model services`, () =>
@@ -22,13 +26,12 @@ test(`${Type.name} has only supported native queries and no model services`, () 
 
 test("Range exposes native readonly property order without persisting runtime caches", () =>
 {
-  const schema = CjsSchema.getSchema(Range);
-  assert.deepEqual(schema.members.map(f => [f.name, f.type.kind]), [ ["centerPoint", "float32"], ["isUniform", "boolean"] ]);
-  assert.deepEqual(schema.properties.map(p => p.name), ["minRangePoint", "maxRangePoint"]);
-  for (const field of [...schema.members, ...schema.properties])
+    assert.deepEqual(memberRows(Range).map(f => [f.name, carbonTypeOfEntry(f).kind]), [ ["centerPoint", "float32"], ["isUniform", "boolean"] ]);
+  assert.deepEqual(propertyRows(Range).map(p => p.name), ["minRangePoint", "maxRangePoint"]);
+  for (const field of [...memberRows(Range), ...propertyRows(Range)])
   {
-    assert.equal(field.edit.read, true);
-    for (const flag of ["write", "persist", "notify"]) assert.notEqual(field.edit[flag], true);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+    for (const flag of ["write", "persist", "notify"]) assert.notEqual(((field.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
   }
   const value = new Range();
   value.Setup(10, 6, 5, 14);
@@ -49,10 +52,10 @@ test("Range exposes native readonly property order without persisting runtime ca
 
 test("Obb retains unflagged dictionary vectors and independent buffers without persistence", () =>
 {
-  const fields = CjsSchema.getSchema(Obb).members;
-  assert.deepEqual(fields.map(f => [f.name, f.type.kind]), ["x", "y", "z", "center", "sizes"].map(n => [n, "vec3"]));
+  const fields = memberRows(Obb);
+  assert.deepEqual(fields.map(f => [f.name, carbonTypeOfEntry(f).kind]), ["x", "y", "z", "center", "sizes"].map(n => [n, "vec3"]));
   for (const field of fields)
-    for (const flag of ["read", "write", "persist", "notify"]) assert.notEqual(field.edit?.[flag], true);
+    for (const flag of ["read", "write", "persist", "notify"]) assert.notEqual(((field.flags & EDITFLAGS[flag.toUpperCase()]) !== 0), true);
   const value = new DictReader({ declarations: true }).CreateObject({
     _type: "Obb", x: [0, 2, 0], y: [-3, 0, 0], z: [0, 0, 4], center: [7, 22, 34], sizes: [2, 3, 4]
   });

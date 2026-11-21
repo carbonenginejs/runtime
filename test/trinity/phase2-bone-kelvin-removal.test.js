@@ -1,7 +1,10 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { IInitialize, DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -11,6 +14,7 @@ import { GrannyBoneOffset } from "../../npm/dist/trinity/core/animation/GrannyBo
 import { Tr2KelvinColor } from "../../npm/dist/trinity/core/lighting/Tr2KelvinColor.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [Type, className] of [[GrannyBoneOffset, "GrannyBoneOffset"], [Tr2KelvinColor, "Tr2KelvinColor"]])
 test(`${className} has exact initialization exposure and no model services`, t =>
@@ -33,7 +37,7 @@ test(`${className} has exact initialization exposure and no model services`, t =
 test("bone caches stay runtime-only and retain binding invalidation and omission adapters", () =>
 {
   const offsets = new GrannyBoneOffset();
-  assert.deepEqual(CjsSchema.getSchema(GrannyBoneOffset).members, []);
+  assert.deepEqual(memberRows(GrannyBoneOffset), []);
   offsets.SetOffset("Head", 1, 2, 3);
   offsets.BindToRig(["Head"]);
   assert.equal(offsets.NeedRebind(1), false);
@@ -87,13 +91,13 @@ test("bone offset composes before animation with a rotating scaled parent", () =
 
 test("Kelvin authored member order roundtrips while existing RGB adapters are retained", () =>
 {
-  const fields = CjsSchema.getSchema(Tr2KelvinColor).members;
+  const fields = memberRows(Tr2KelvinColor);
   assert.deepEqual(fields.map(f=>f.name), ["temperature", "tint", "whiteBalance"]);
-  assert.deepEqual(fields.map(f=>f.type.kind), ["float32", "float32", "int32"]);
+  assert.deepEqual(fields.map(f=>carbonTypeOfEntry(f).kind), ["float32", "float32", "int32"]);
   for (const field of fields)
   {
-    assert.equal(field.edit.read, true); assert.equal(field.edit.write, true); assert.equal(field.edit.persist, true);
-    assert.notEqual(field.edit.notify, true);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true); assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true); assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
   }
   const value = new DictReader({declarations:true}).CreateObject({_type:"Tr2KelvinColor",temperature:5000,tint:0.25,whiteBalance:3});
   const copy = new Copier().CloneTo(value), written = new DictWriter().WriteObject(copy, {}, {persistOnly:true});

@@ -2,7 +2,9 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { blue, DictReader, DictWriter, Copier, BlueList, ITriFunction, ITriScalarFunction, ITriCurveLength, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -11,6 +13,7 @@ import { Tr2DistanceTracker } from "../../npm/dist/trinity/curves/curve/Tr2Dista
 import { Tr2BoneMatrixCurve } from "../../npm/dist/trinity/curves/curve/Tr2BoneMatrixCurve.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2SkinnedObject } from "../../npm/dist/character/index.js";
+const { fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const [Type, values, query] of [
   [TriPerlinCurve, { name: "船", N: 4, offset: 2 }, [TriPerlinCurve, ITriFunction, ITriScalarFunction]],
@@ -36,7 +39,7 @@ for (const [Type, values, query] of [
 
 test("Perlin canonical N roundtrips through n storage while phase and cache remain private", () =>
 {
-  assert.deepEqual(CjsSchema.getSchema(TriPerlinCurve).members.map(field => field.name),
+  assert.deepEqual(memberRows(TriPerlinCurve).map(field => field.name),
     ["name", "value", "offset", "scale", "alpha", "speed", "beta", "N"]);
   const curve = new DictReader({ declarations: true }).CreateObject({ _type: "TriPerlinCurve", N: 5 });
   assert.equal(curve.n, 5);
@@ -79,7 +82,7 @@ test("Distance native notification uses frame seconds and required vector calls"
   assert.equal(curve.value, -3);
   const output = new DictWriter().WriteObject(curve, {}, { persistOnly: true });
   assert.equal(Object.hasOwn(output, "value"), false);
-  assert.equal(CjsSchema.getField(Tr2DistanceTracker, "name").type.kind, "wstring");
+  assert.equal(fieldType(Tr2DistanceTracker, "name").kind, "wstring");
 });
 
 test("Bone native time gates precede Carbon's Interpolate on a skinned object", () =>

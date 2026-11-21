@@ -10,8 +10,12 @@ import { clientResources } from "../../support/clientResources.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
+const { fieldRow, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Our own generated GR2, made for the racing demo: not a client asset, and the
 // only GR2 we have generated that loads correctly.
@@ -331,21 +335,21 @@ test("RayIntersection against the real track.gr2 hits a triangle through its cen
 
 test("rows and states: Carbon's exposure names and what the projection cannot answer", () =>
 {
-  const row = (name, field = false) => (field ? CjsSchema.getField(TriGrannyRes, name) : CjsSchema.getMethod(TriGrannyRes, name));
+  const row = (name, field = false) => (field ? fieldRow(TriGrannyRes, name) : methodRow(TriGrannyRes, name));
 
-  assert.equal(row("Load").exposure.name, "LoadForTools");
-  assert.equal(row("BakeBlendshapeFromScript").exposure.name, "BakeBlendshape");
+  assert.equal(row("Load").name, "LoadForTools");
+  assert.equal(row("BakeBlendshapeFromScript").name, "BakeBlendshape");
 
   for (const name of [ "GetModelName", "GetMeshCount", "GetMeshAreaCount", "GetMeshName", "GetMeshBoneBindings", "GetMeshTriangleCount",
     "GetMeshMorphCount", "GetMeshMorphName", "GetAllMeshMorphNamesNoDigits", "GetAnimationName", "GetAnimationDuration", "RayIntersection" ])
   {
-    assert.equal(row(name).exposure.macro, "MAP_METHOD_AND_WRAP", name);
+    assert.equal(row(name).macro, "MAP_METHOD_AND_WRAP", name);
     assert.equal(MarkerTag("TriGrannyRes", name), "adapted", name);
   }
 
   for (const name of [ "modelCount", "meshCount", "animationCount" ])
   {
-    assert.equal(row(name, true).exposure.macro, "MAP_PROPERTY_READONLY", name);
+    assert.equal(row(name, true).setProperty, null, name);
   }
 
   for (const name of [ "GetGrannySkeleton", "GetGrannyVertexType", "GetVertexSize", "GetVertexComponentOffset", "GetMeshVertexElements",

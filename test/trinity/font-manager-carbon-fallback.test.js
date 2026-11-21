@@ -4,8 +4,12 @@ import { Tr2FontManager, Tr2FontMeasurer, Tr2SBitWrapper, TR2_FONT_FALLBACK } fr
 import * as fontModule from '../../npm/dist/trinity/font/Tr2FontManager.js';
 import { trinity } from "../../npm/dist/trinity/CjsTrinity.js";
 import { blue } from '../../npm/dist/blue/index.js';
-import { CjsSchema } from '../../npm/dist/blue/schema/index.js';
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // The renderer clock and the device size read trinity.device.
 InitializeTrinityStub();
@@ -251,9 +255,9 @@ test('Tr2SBitWrapper exposes Carbon\'s six read-only Blue properties (Tr2Sbit_Bl
 
   for (const name of [ 'xOffset', 'yOffset', 'width', 'height', 'xadvance', 'yadvance' ])
   {
-    const field = CjsSchema.getField(Tr2SBitWrapper, name);
+    const field = fieldRow(Tr2SBitWrapper, name);
     assert.ok(field, name);
-    assert.equal(field.edit.read, true, name);
-    assert.notEqual(field.edit.write, true, name);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true, name);
+    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true, name);
   }
 });

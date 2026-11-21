@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "@carbonenginejs/runtime/blue";
 import { CjsSchema, type, meta } from "@carbonenginejs/runtime/schema";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -71,9 +72,9 @@ function Events(observer)
 
 test("IList exposes abstract operations while BlueList keeps its generic template unregistered", () =>
 {
-  assert.equal(CjsSchema.getConstructor("IList"), IList);
+  assert.equal(getRegisteredConstructor("IList"), IList);
   assert.equal(blue.classes.GetClassRegistration("IList").type, IList);
-  assert.equal(CjsSchema.getConstructor("BlueList"), null);
+  assert.equal(getRegisteredConstructor("BlueList"), null);
   for (const name of [ "GetSize", "GetInfo", "Insert", "Remove", "Append", "GetAt", "FindKey", "Swap", "Sort", "SetNotify", "Move", "GetAllItems" ])
   {
     assert.equal(MarkerTag("IList", name), "abstract");

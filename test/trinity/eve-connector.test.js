@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import * as eve from "../../npm/dist/trinity/eve/index.js";
 import * as generatedEve from "../../npm/dist/trinity/generated/eve/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function assertArrayNear(actual, expected, message, epsilon = 1e-5)
@@ -54,7 +57,7 @@ test("EveConnector is maintained with one canonical ConnectorType enum", () =>
   assert.equal(connector.animationSpeed, 0);
   assert.equal(connector.isAnimated, false);
   assert.equal(connector.autoScaleAnimation, false);
-  assert.equal(CjsSchema.getField(eve.EveConnector, "type")?.enum?.enumType, "trinity.EveConnector.ConnectorType");
+  assert.equal(fieldRow(eve.EveConnector, "type")?.enumType, "trinity.EveConnector.ConnectorType");
   assert.deepEqual(eve.ConnectorType, {
     PointToPoint: 0,
     XZ_CircleStraight: 1,

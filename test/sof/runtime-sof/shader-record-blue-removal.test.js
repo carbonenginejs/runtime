@@ -2,7 +2,11 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataGenericShader as Shader } from "../../../npm/dist/sof/generic/EveSOFDataGenericShader.js";
@@ -13,6 +17,7 @@ import { EveSOFDataParameter } from "../../../npm/dist/sof/shared/EveSOFDataPara
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function records()
 {
@@ -38,18 +43,18 @@ test("shader records retain exact native tables, exposure order, flags and indep
     [Decal, ["shader", "parameters", "defaultTextures", "parentTextures", "additive"], ["shader"]]
   ])
   {
-    const a = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class)), b = new Class();
+    const a = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class)), b = new Class();
     assert.equal(a.constructor, Class); assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in a, false);
     assert.equal("from" in Class, false); assert.deepEqual([...mappedInterfaces(Class)], [ExposureRoot, Class]);
     assert.equal(CjsGraph.cast(a, Class), a); assert.equal(CjsGraph.cast(a, IInitialize), null); assert.equal(CjsGraph.cast(a, INotify), null);
     assert.deepEqual(GetResources(a, []), []);
-    assert.deepEqual(CjsSchema.getSchema(Class).members.map(field => field.name), names);
-    assert.deepEqual(CjsSchema.getSchema(Class).properties, []);
-    for (const field of CjsSchema.getSchema(Class).members)
+    assert.deepEqual(memberRows(Class).map(field => field.name), names);
+    assert.deepEqual(propertyRows(Class), []);
+    for (const field of memberRows(Class))
     {
-      assert.equal(field.edit.read, true); assert.equal(field.edit.persist, true);
-      assert.equal(field.edit.write === true, writable.includes(field.name));
+      assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true); assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+      assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0) === true, writable.includes(field.name));
       if (Array.isArray(a[field.name])) { assert.deepEqual(Array.from(a[field.name]), []); assert.notEqual(a[field.name], b[field.name]); }
     }
     assert.equal(a.shader, "");
@@ -159,6 +164,6 @@ test("Blue roundtrip and clone retain shader helper behavior and detached declar
       assert.notEqual(copy.parameters[0], record.parameters[0]); assert.notEqual(copy.defaultTextures[0], record.defaultTextures[0]);
       assert.equal(copy.defaultTextures[0].constructor, EveSOFDataTexture);
     }
-    for (const field of CjsSchema.getSchema(record.constructor).members) assert.ok(Object.hasOwn(values, field.name), field.name + " is persisted");
+    for (const field of memberRows(record.constructor)) assert.ok(Object.hasOwn(values, field.name), field.name + " is persisted");
   }
 });

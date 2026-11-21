@@ -3,7 +3,11 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader, IInitialize } from "../../../npm/dist/blue/index.js";
 import { blue } from "../../../npm/dist/blue/index.js";
@@ -14,6 +18,7 @@ import {
   EveSOFDataHullPlaneSetItem, EveSOFDataHullHazeSetItem,
   EveSOFDataHullBannerSetItem, EveSOFDataHullSpriteLineSetItem,
 } from "../../../npm/dist/sof/index.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const classes = [EveSOFDataPointLightAttachment, EveSOFDataSpotLightAttachment];
 const declarations = [
@@ -30,7 +35,7 @@ test("light attachments retain self-only queries without model or lifecycle beha
     assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type]);
     assert.equal(CjsGraph.cast(value, Type), value);
     assert.equal(CjsGraph.cast(value, IInitialize), null);
-    assert.equal(CjsSchema.getConstructor(getRegisteredClassName(Type)), Type);
+    assert.equal(getRegisteredConstructor(getRegisteredClassName(Type)), Type);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources", "Initialize", "OnModified", "Destroy"])
       assert.equal(method in value, false, getRegisteredClassName(Type) + "." + method);
   }
@@ -41,16 +46,16 @@ test("light attachment declarations preserve native order types flags and defaul
   for (const [index, Type] of classes.entries())
   {
     const value = new Type(), defaults = declarations[index];
-    const members = CjsSchema.getSchema(Type).members;
+    const members = memberRows(Type);
     assert.deepEqual(members.map(member => member.name), Object.keys(defaults));
     for (const member of members)
     {
       const name = member.name;
       assert.equal(member.role, "member");
-      assert.equal(member.edit.read, true);
-      assert.equal(member.edit.write, true);
-      assert.equal(member.edit.persist, true);
-      assert.equal(member.type.kind, name === "translation" ? "vec3" : name === "rotation" ? "quat" : name === "noiseOctaves" ? "int32" : name === "lightProfilePath" ? "wpath" : "float32");
+      assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
+      assert.equal(((member.flags & EDITFLAGS.WRITE) !== 0), true);
+      assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+      assert.equal(carbonTypeOfEntry(member).kind, name === "translation" ? "vec3" : name === "rotation" ? "quat" : name === "noiseOctaves" ? "int32" : name === "lightProfilePath" ? "wpath" : "float32");
       assert.deepEqual(ArrayBuffer.isView(value[name]) ? Array.from(value[name]) : value[name], defaults[name]);
     }
     assert.notEqual(value.translation, new Type().translation);

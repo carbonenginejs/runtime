@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { CjsLoadingObject } from "../../npm/dist/resource/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { Tr2Controller, Tr2ControllerReference, UnlinkReason } from "../../npm/dist/trinity/index.js";
 import "../support/frameLoop.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function installLoader(t, load)
 {
@@ -46,7 +49,7 @@ test("reference loads through Blue and replays the latest variables before pendi
   assert.equal(reference.controller, controller);
   assert.deepEqual(events, [ [ "link", owner ], [ "variable", "IsWarping", 1 ], [ "start" ] ]);
   assert.equal(Tr2ControllerReference.registerResourceResolver, undefined, "no optional production resolver remains");
-  assert.equal(CjsSchema.getField(Tr2ControllerReference, "path").type.kind, "path");
+  assert.equal(fieldType(Tr2ControllerReference, "path").kind, "path");
 });
 
 test("Stop and Unlink cancel pending start intent; detached owners receive no late variables", async t =>

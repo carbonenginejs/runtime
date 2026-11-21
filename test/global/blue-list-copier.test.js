@@ -8,6 +8,8 @@ import { ICopier } from "../../src/blue/exposure/ICopier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 
@@ -134,7 +136,7 @@ test("empty explicitly configured lists dispatch before the object-content heuri
   const old = MakeLeaf(1), originalList = destination.items;
   Array.prototype.push.call(destination.items, old); // Raw storage deliberately bypasses item admission.
   const observer = Observe(destination.items);
-  assert.equal(CjsSchema.getClassName(UnregisteredItem), null);
+  assert.equal(getRegisteredClassName(UnregisteredItem), null);
   assert.equal(new Copier().CopyTo(source, destination), destination);
   assert.equal(destination.items, originalList);
   assert.equal(originalList.length, 0);
@@ -216,7 +218,7 @@ test("generic root and embedded struct copies need no fabricated registered list
 {
   const source = new BlueList(ItemContract), destination = new BlueList(ItemContract);
   source.push(MakeLeaf(8));
-  assert.equal(CjsSchema.getConstructor("BlueList"), null);
+  assert.equal(getRegisteredConstructor("BlueList"), null);
   assert.equal(new Copier().CopyTo(source), null, "no constructor configuration is guessed");
   assert.equal(new Copier().CopyTo(source, destination), destination);
   assert.equal(destination[0].value, 8);

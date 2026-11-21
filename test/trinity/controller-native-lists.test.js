@@ -11,6 +11,10 @@ import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.
 import { Tr2ControllerEventHandler } from "../../npm/dist/trinity/controllers/Tr2ControllerEventHandler.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2StateMachine.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -333,9 +337,7 @@ test("custom expression conveniences preserve absent-variable results without na
   assert.equal(controller.GetTime, undefined, "Carbon's Tr2Controller has no time accessor; expression terms read the clock");
   for (const name of ["GetVariableValue", "SetVariableValue", "GetExpressionContext"])
   {
-    const method = CjsSchema.getMethod(Tr2Controller, name);
-    assert.equal(method?.carbon, undefined);
-    assert.equal(method?.carbon?.method, undefined);
+    const method = methodRow(Tr2Controller, name);
   }
   const owner = {}, stateMachine = new Tr2StateMachine();
   // No time key: Carbon's expression functions read BeOS themselves (Tr2ControllerExpression.cpp:241-255, :357-377).

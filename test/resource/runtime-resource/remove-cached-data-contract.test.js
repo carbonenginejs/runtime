@@ -6,9 +6,13 @@ import "../../../npm/dist/character/index.js";
 import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
 import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { TriGrannyRes } from "../../../npm/dist/resource/index.js";
+const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function manager(t)
 {
@@ -42,13 +46,13 @@ function assertRemoved(notify, owner, resource, slots)
 
 const discovered = getClassRegistrations().filter(({ type }) =>
   type !== IBlueAsyncResNotifyTarget && typeof type.prototype.RemoveCachedData === "function");
-const owners = discovered.filter(({ type }) => !CjsSchema.getSchema(type).abstract);
+const owners = discovered.filter(({ type }) => !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
 
 test("resource-owner discovery has concrete registered classes", () =>
 {
   assert.ok(owners.length > 0);
   assert.ok(owners.some(({ type }) => !Object.hasOwn(type.prototype, "RemoveCachedData")), "include inherited handlers");
-  for (const { name, type } of discovered.filter(({ type }) => CjsSchema.getSchema(type).abstract))
+  for (const { name, type } of discovered.filter(({ type }) => (((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0)))
   {
     // Tr2GrannyTrack's ResetTracks is pure virtual. Exercise its real callback
     // on registered concrete subclasses, without replacing the abstract method.
@@ -70,9 +74,9 @@ for (const { name, type: Owner } of owners)
   {
     const { notify } = manager(t);
     const owner = new Owner();
-    const slots = CjsSchema.getSchema(Owner).fields.flatMap(field =>
+    const slots = rowsOf(Owner).flatMap(field =>
     {
-      const Resource = getRegisteredConstructor(field.type?.className);
+      const Resource = getRegisteredConstructor(field.edgeType?.[0] ?? null);
       return Resource && (Resource === BlueAsyncRes || Resource.prototype instanceof BlueAsyncRes)
         ? [{ key: field.name, Resource }] : [];
     });

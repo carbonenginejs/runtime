@@ -4,6 +4,12 @@ import assert from "node:assert/strict";
 // blue/blue is raw source (no decorators), so its own tests import src.
 import { blue, BlueObjectProxy, CcpTime, IBlueObjectBuilder, IBlueObjectProxy, IUnloadable } from "../../src/blue/index.js";
 import { CjsSchema } from "../../src/blue/schema/index.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -57,19 +63,18 @@ test("BlueObjectProxy is registered as Carbon's Blue class with its exposure", (
 {
   assert.equal(blue.classes.FindClsid("BlueObjectProxy"), "BlueObjectProxy");
   const proxy = blue.classes.CreateInstance("BlueObjectProxy");
-  assert.equal(CjsSchema.getClassName(proxy.constructor), "BlueObjectProxy");
+  assert.equal(getRegisteredClassName(proxy.constructor), "BlueObjectProxy");
   assert.equal(CjsGraph.cast(proxy, IBlueObjectProxy), proxy);
-  assert.equal(CjsSchema.getSchema(BlueObjectProxy).blue, true);
+  assert.equal(ClassInfo.exposeToBlue(BlueObjectProxy).blue, true);
   // BlueObjectProxy_Blue.cpp:17-59: object/builder/objectMarker/temporary read-write, isResident read-only.
-  const info = CjsSchema.getSchema(BlueObjectProxy);
-  const edit = name => [ ...info.properties, ...info.members ].find(field => field.name === name).edit;
-  for (const name of [ "object", "builder", "objectMarker", "temporary" ]) assert.deepEqual([ edit(name).read, edit(name).write ], [ true, true ], name);
-  const storedObject = info.members.find(field => field.name === "object");
+    const edit = name => [ ...propertyRows(BlueObjectProxy), ...memberRows(BlueObjectProxy) ].find(field => field.name === name).flags;
+  for (const name of [ "object", "builder", "objectMarker", "temporary" ]) assert.deepEqual([ (edit(name) & EDITFLAGS.READ) !== 0, (edit(name) & EDITFLAGS.WRITE) !== 0 ], [ true, true ], name);
+  const storedObject = memberRows(BlueObjectProxy).find(field => field.name === "object");
   assert.equal(storedObject.key, "_object");
-  assert.equal(storedObject.edit.persistOnly, true);
-  assert.equal(storedObject.edit.read, undefined);
-  assert.equal(edit("isResident").read, true);
-  assert.notEqual(edit("isResident").write, true);
+  assert.equal(((storedObject.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assert.equal(((storedObject.flags & EDITFLAGS.READ) !== 0), false);
+  assert.equal((edit("isResident") & EDITFLAGS.READ) !== 0, true);
+  assert.notEqual((edit("isResident") & EDITFLAGS.WRITE) !== 0, true);
 });
 
 test("GetObject builds once from the builder and stamps real time (BlueObjectProxy.cpp:38-60)", t =>
@@ -182,7 +187,7 @@ test("Tr2SkinnedObjectLod creates real proxies for its models (Tr2SkinnedObjectL
   lod.SetHighDetailModel(high);
   lod.SetMediumDetailModel(medium);
   lod.SetLowDetailModel(low);
-  for (const proxy of [ lod.highDetailProxy, lod.mediumDetailProxy, lod.lowDetailProxy ]) assert.equal(CjsSchema.getClassName(proxy.constructor), "BlueObjectProxy");
+  for (const proxy of [ lod.highDetailProxy, lod.mediumDetailProxy, lod.lowDetailProxy ]) assert.equal(getRegisteredClassName(proxy.constructor), "BlueObjectProxy");
   assert.equal(lod.highDetailProxy.GetObject(), high);
 
   const proxy = lod.highDetailProxy;

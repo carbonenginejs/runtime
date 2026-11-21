@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { GaussianData } from "../../npm/dist/trinity/postProcess/GaussianData.js";
 import { Float4x3 } from "../../npm/dist/trinity/utilities/Float4x3.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const Type of [GaussianData, Float4x3]) test(`${Type.name} is a plain typed record without Blue queries or model services`, () =>
 {
@@ -15,17 +19,17 @@ for (const Type of [GaussianData, Float4x3]) test(`${Type.name} is a plain typed
   assert.deepEqual([...mappedInterfaces(Type)],[]);
   for (const name of ["GetValues","SetValues","UpdateValues","Initialize","Dispose"]) assert.equal(record[name],undefined);
   assert.equal(Type.from,undefined);
-  for (const member of CjsSchema.getSchema(Type).members)
+  for (const member of memberRows(Type))
   {
-    for (const flag of ["read","write","persist","notify"]) assert.notEqual(member.edit?.[flag],true);
+    for (const flag of ["read","write","persist","notify"]) assert.notEqual(((member.flags & EDITFLAGS[flag.toUpperCase()]) !== 0),true);
   }
 });
 
 test("Float4x3 dictionary arrays retain twelve values while persist-only copying retains defaults", () =>
 {
-  const field = CjsSchema.getField(Float4x3,"elements");
-  assert.equal(field.type.kind,"typedArray");
-  assert.equal(field.type.arrayType,"Float32Array");
+  const field = fieldRow(Float4x3,"elements");
+  assert.equal(carbonTypeOfEntry(field).kind,"typedArray");
+  assert.equal(carbonTypeOfEntry(field).arrayType,"Float32Array");
   const values=Array.from({length:12},(_,i)=>i+1);
   const record=new DictReader({declarations:true}).CreateObject({_type:"Float4x3",elements:values});
   assert.deepEqual(Array.from(record.elements),values);
@@ -52,7 +56,7 @@ test("Float4x3 packs exact column strides and restores the affine fourth column"
 
 test("Gaussian dictionary values and packed layout survive plain construction without persistence", () =>
 {
-  assert.deepEqual(CjsSchema.getSchema(GaussianData).members.map(f=>[f.name,f.type.kind]),[["overallWeight","vec3"],["count","uint32"],["weightOffset","array"]]);
+  assert.deepEqual(memberRows(GaussianData).map(f=>[f.name,carbonTypeOfEntry(f).kind]),[["overallWeight","vec3"],["count","uint32"],["weightOffset","array"]]);
   const source=GaussianData.calculateGaussianPassParameters(40,0,1/512,[1,1,1],[1,0], new GaussianData());
   const bag=new DictWriter().WriteObject(source,{}, {persistOnly:false});
   const decoded=new DictReader({declarations:true}).CreateObject({_type:"GaussianData",...bag});

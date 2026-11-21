@@ -1,7 +1,7 @@
 import test from "node:test";
 import { EveSprite2dBracket } from "../../npm/dist/trinity/index.js";
 import { vec2 } from "../../npm/dist/global/math/vec2.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { MarkerTag } from "../support/markerTags.js";
 
 
@@ -29,7 +29,7 @@ test("EveSprite2dBracket ports Carbon's CPU-side UI contract", () =>
   {
     throw new Error("display state was not updated");
   }
-  if (CjsSchema.getConstructor("EveSprite2dBracket") !== EveSprite2dBracket)
+  if (getRegisteredConstructor("EveSprite2dBracket") !== EveSprite2dBracket)
   {
     throw new Error("EveSprite2dBracket was not registered");
   }

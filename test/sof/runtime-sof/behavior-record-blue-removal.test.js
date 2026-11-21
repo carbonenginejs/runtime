@@ -2,7 +2,10 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataGenericSwarm as Swarm } from "../../../npm/dist/sof/generic/EveSOFDataGenericSwarm.js";
@@ -12,6 +15,8 @@ import { EveSOFDataHullArea } from "../../../npm/dist/sof/hull/EveSOFDataHullAre
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+const { fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Native exposed behavior order and defaults, including the authored alias
 // weightDeceleration for BehaviorProperties::m_weightDecelerate.
@@ -50,7 +55,7 @@ test("SOF behavior records construct without model APIs and expose self-only nat
 {
   for (const Class of [Swarm, Variant, Damage])
   {
-    const record = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     for (const name of ["GetValues", "SetValues", "Copy", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
@@ -65,18 +70,18 @@ test("SOF behavior records construct without model APIs and expose self-only nat
 
 test("native exposure order and persistence retain flat swarm fields, variant references and authored paths", () =>
 {
-  const names = Class => CjsSchema.getSchema(Class).members.map(field => field.name);
+  const names = Class => memberRows(Class).map(field => field.name);
   assert.deepEqual(names(Swarm), Object.keys(swarmDefaults));
   assert.deepEqual(names(Variant), ["name", "isTransparent", "hullArea"]);
   assert.deepEqual(names(Damage), Object.keys(damageValues));
   for (const Class of [Swarm, Variant, Damage])
-    for (const field of CjsSchema.getSchema(Class).members) assert.deepEqual(field.edit, {read: true, write: true, persist: true});
-  for (const name of Object.keys(swarmDefaults)) assert.equal(CjsSchema.getField(Swarm, name).type.kind, "float32");
+    for (const field of memberRows(Class)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+  for (const name of Object.keys(swarmDefaults)) assert.equal(fieldType(Swarm, name).kind, "float32");
   for (const name of ["armorShader", "shieldShaderEllipsoid", "shieldShaderHull"])
-    assert.equal(CjsSchema.getField(Damage, name).type.kind, "string");
-  assert.equal(CjsSchema.getField(Damage, "shieldGeometryResFilePath").type.kind, "path");
-  assert.equal(CjsSchema.getField(Damage, "flickerPerlinN").type.kind, "int32");
-  assert.equal(CjsSchema.getField(Damage, "armorParticleTurbulenceFrequency").type.kind, "uint32");
+    assert.equal(fieldType(Damage, name).kind, "string");
+  assert.equal(fieldType(Damage, "shieldGeometryResFilePath").kind, "path");
+  assert.equal(fieldType(Damage, "flickerPerlinN").kind, "int32");
+  assert.equal(fieldType(Damage, "armorParticleTurbulenceFrequency").kind, "uint32");
 });
 
 test("native defaults preserve swarm behavior, empty variant and independent zero-alpha damage storage", () =>
@@ -117,7 +122,7 @@ test("Blue persisted roundtrip and copier preserve nested area and independent v
     for (const copy of [roundtrip, clone])
     {
       assert.equal(copy.constructor, record.constructor);
-      for (const field of CjsSchema.getSchema(record.constructor).members)
+      for (const field of memberRows(record.constructor))
       {
         const name = field.name;
         assert.ok(Object.hasOwn(values, name), name + " is persisted");

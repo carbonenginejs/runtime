@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { Tr2SamplerOverrideData, Tr2SamplerOverride, Tr2Effect } from "../../npm/dist/trinity/index.js";
 import { Tr2SamplerStateAL } from "../../npm/dist/trinityal/index.js";
+const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("sampler records are plain native structs without query or model behavior", () =>
 {
@@ -19,22 +24,22 @@ test("sampler records are plain native structs without query or model behavior",
 
 test("sampler override record follows unsigned native structure fields and defaults", () =>
 {
-  const info = CjsSchema.getSchema(Tr2SamplerOverride), row = new Tr2SamplerOverride();
+  const row = new Tr2SamplerOverride();
   const names = ["name", "addressU", "addressV", "addressW", "filter", "mipFilter", "lodBias", "maxMipLevel", "maxAnisotropy"];
-  assert.deepEqual(info.members.map(field => field.name), names);
-  for (const field of info.members)
+  assert.deepEqual(memberRows(Tr2SamplerOverride).map(field => field.name), names);
+  for (const field of memberRows(Tr2SamplerOverride))
   {
-    assert.equal(field.type.kind, field.name === "name" ? "string" : field.name === "lodBias" ? "float32" : "uint32");
-    assert.equal(field.edit.persist, true);
+    assert.equal(carbonTypeOfEntry(field).kind, field.name === "name" ? "string" : field.name === "lodBias" ? "float32" : "uint32");
+    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
   assert.deepEqual(names.map(name => row[name]), ["", 1, 1, 1, 2, 2, 0, 0, 4]);
-  assert.equal(CjsSchema.getField(Tr2SamplerOverride, "sampler"), null);
+  assert.equal(fieldRow(Tr2SamplerOverride, "sampler"), null);
   assert.equal(CjsSchema.getSchema(Tr2SamplerOverride).structureDefinition.size, 56);
 });
 
 test("sampler data holds its AL sampler state as a plain field", () =>
 {
-  const row = new Tr2SamplerOverrideData(), members = CjsSchema.getSchema(Tr2SamplerOverrideData).members;
+  const row = new Tr2SamplerOverrideData(), members = memberRows(Tr2SamplerOverrideData);
   // Carbon exposes no member of this struct (Shader/Tr2Material.h:30-34), so sampler is a plain field, not a graph
   // member (graph plan § 5 item 17).
   assert.equal(members.some(field => field.name === "sampler"), false);

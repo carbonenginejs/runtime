@@ -7,6 +7,7 @@ import test from "node:test";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { structureLayout } from "../../npm/dist/global/blueexposure/compileRecord.js";
@@ -16,7 +17,7 @@ import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 const entry = (className, name) =>
 {
-  const found = ClassInfo.exposeToBlue(CjsSchema.getConstructor(className)).entries.get(name);
+  const found = ClassInfo.exposeToBlue(getRegisteredConstructor(className)).entries.get(name);
   assert.ok(found, `${className}.${name} is persisted`);
   return found;
 };

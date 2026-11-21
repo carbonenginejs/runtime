@@ -17,11 +17,14 @@ import {
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -52,7 +55,7 @@ test("a definition holds one part per part type, each pointing back at it", () =
     assert.equal(part._definition, definition);
     assert.deepEqual(definition.GetPartTypeNames(), [ "hair" ]);
 
-    const members = CjsSchema.getSchema(CjsAvatarPart).members.map(member => member.key);
+    const members = memberRows(CjsAvatarPart).map(member => member.key);
     for (const name of [ "enabled", "option", "weight", "palette", "secondaryPalette", "colorVariation", "customColors", "color1", "color2", "color3",
         "specularColor1", "specularColor2", "specularColor3", "overridable", "recipePath", "recipeVariation" ])
         assert.ok(members.includes(name), "CjsAvatarPart has no member " + name);

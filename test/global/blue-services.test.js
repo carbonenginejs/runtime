@@ -6,6 +6,8 @@ import test from "node:test";
 import { blue, CjsBlue, BlueOS, BlueResMan, BlueClasses, BluePaths } from "../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
 import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
@@ -31,9 +33,8 @@ test("Blue composition owns the resource manager and the holder keeps inert shar
   assert.equal(blue.resMan.GetPendingLoads(), 0);
   for (const [Class, name, donor] of [[BlueResMan, "BlueResMan", "BlueResMan"], [BlueClasses, "BlueClasses", "BlueClasses"]])
   {
-    assert.equal(CjsSchema.getClassName(Class), name);
-    assert.equal(CjsSchema.getConstructor(name), Class);
-    assert.equal(Object.hasOwn(CjsSchema.getSchema(Class), "carbon"), false);
+    assert.equal(getRegisteredClassName(Class), name);
+    assert.equal(getRegisteredConstructor(name), Class);
     const source = readFileSync(new URL(`../../src/blue/${SOURCE_FOLDER[name]}/${name}.js`, import.meta.url), "utf8");
     const declared = classDonorComments(source).find(c => c.name === name);
     assert.deepEqual(declared.entries.map(e => [e.kind, e.name]), [["Carbon", donor]]);
@@ -112,7 +113,7 @@ test("CjsLibrary initializes once, rejects a second root and restores borrowed p
   await assert.rejects(second.Initialize(), /already active/);
   assert.equal(os.IsRegisteredForTicks(blue.resMan), true);
   const built = await library.Fetch("a:b:c");
-  assert.equal(CjsSchema.getClassName(built.constructor), "Tr2FloatParameter");
+  assert.equal(getRegisteredClassName(built.constructor), "Tr2FloatParameter");
   assert.equal(built.value, 7);
   assert.equal(await library.Initialize(), library);
   await library.Shutdown();
@@ -171,7 +172,7 @@ test("default SOF installation is deferred and does not fetch its catalog", asyn
   const before = blue.sof;
   t.mock.method(blue.resMan, "Fetch", () => assert.fail("startup must not fetch"));
   await library.Initialize();
-  assert.equal(CjsSchema.getClassName(blue.sof.constructor), "EveSOF");
+  assert.equal(getRegisteredClassName(blue.sof.constructor), "EveSOF");
   assert.equal(typeof blue.sof.Fetch, "function");
   await library.Shutdown();
   assert.equal(blue.sof, before);

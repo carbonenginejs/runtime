@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {
   EveLocator2,
   EveLocatorSets,
@@ -34,7 +34,7 @@ test("missile, transform, and mobile classes are maintained Carbon graph owners"
 {
   for (const constructor of [EveTransform, EveMissileWarhead, EveMissile, EveMobile])
   {
-    assert.equal(CjsSchema.getConstructor(getRegisteredClassName(constructor)), constructor);
+    assert.equal(getRegisteredConstructor(getRegisteredClassName(constructor)), constructor);
   }
   assert.ok(CjsGraph.cast(new EveMissileWarhead(), EveTransform));
   for (const name of ["EveTransform", "EveMissileWarhead", "EveMissile", "EveMobile"])

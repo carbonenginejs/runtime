@@ -20,9 +20,13 @@ import {
   Tr2PostProcessRenderer,
   Tr2SSAO
 } from "../../npm/dist/trinity/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 function assert(condition, message = "assertion failed")
@@ -50,7 +54,7 @@ test("Tr2PostProcess owns Carbon's legacy stage graph", () =>
   postProcess.stages.push({ name: "stage" });
   assertEquals(postProcess.Initialize(), true);
   assertEquals(postProcess.stages.length, 1);
-  assertEquals(CjsSchema.getConstructor("Tr2PostProcess"), Tr2PostProcess);
+  assertEquals(getRegisteredConstructor("Tr2PostProcess"), Tr2PostProcess);
   assertEquals(MarkerTag("Tr2PostProcess", "Initialize"), "implemented");
 });
 
@@ -62,10 +66,10 @@ test("post-process attributes expand Carbon's complete 114-field Blue surface", 
   assertEquals(expected.length, 114);
   for (const name of expected)
   {
-    assert(CjsSchema.getField(Tr2PostProcessAttributes, name), `missing schema field ${name}`);
+    assert(fieldRow(Tr2PostProcessAttributes, name), `missing schema field ${name}`);
   }
-  assertEquals(CjsSchema.getField(Tr2PostProcessAttributes, "#NAME"), null);
-  assertEquals(CjsSchema.getField(Tr2PostProcessAttributes, "Enabled"), null);
+  assertEquals(fieldRow(Tr2PostProcessAttributes, "#NAME"), null);
+  assertEquals(fieldRow(Tr2PostProcessAttributes, "Enabled"), null);
   assertEquals(attributes.priority, Tr2PostProcessAttributes.MEDIUM_PRIORITY);
   assert(attributes.prioritizedLuts instanceof Set);
   assertEquals(attributes.bloomSizeScale, 4);
@@ -94,7 +98,7 @@ test("Reset preserves Carbon's distinct color-correction enable policy", () =>
 test("post-process graph applies Carbon activity, quality, LUT, and mip-bias rules", () =>
 {
   const graph = new Tr2PostProcess2();
-  assertEquals(CjsSchema.getField(Tr2PostProcess2, "exposureAdjustment"), null);
+  assertEquals(fieldRow(Tr2PostProcess2, "exposureAdjustment"), null);
   const bloom = new Tr2PPBloomEffect();
   graph.SetBloom(bloom);
   assertEquals(graph.GetBloomIfAvailable(Tr2PostProcess2.LOW), null);
@@ -253,7 +257,7 @@ test("maintained post-process defaults match Carbon constructors", () =>
   assertEquals(tonemapping.useSweeteners, true);
   assertAlmostEquals(tonemapping.shoulderStrength, 0.125);
   assertAlmostEquals(tonemapping.whiteScale, 2.5);
-  assertEquals(CjsSchema.getField(Tr2PPTonemappingEffect, "method")?.enum?.enumType, "trinity.TonemappingEffectMethodChooser");
+  assertEquals(fieldRow(Tr2PPTonemappingEffect, "method")?.enumType, "trinity.TonemappingEffectMethodChooser");
   const depthOfField = new Tr2PPDepthOfFieldEffect();
   assertEquals(depthOfField.bokehShape, Tr2PPDepthOfFieldEffect.Disk);
   assertEquals(depthOfField.GetBokehShapeString(), "BOKEH_SHAPE_DISK");
@@ -280,7 +284,7 @@ test("maintained SSAO owns Carbon quality state and leaves filtering explicit", 
   assertEquals(ssao.radius, 6);
   assertEquals(ssao.shadowPower, 2.6);
   assertEquals(ssao.cortaoMipBias, -4);
-  assertEquals(CjsSchema.getField(Tr2SSAO, "shadowClamp")?.type.kind, "float32");
+  assertEquals(fieldType(Tr2SSAO, "shadowClamp")?.kind, "float32");
 
   ssao.Enable(false);
   assertEquals(ssao.enabled, false);

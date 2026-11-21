@@ -2,7 +2,10 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { ReflectionMode } from "../../../npm/dist/global/consts/graphics/index.js";
@@ -12,6 +15,8 @@ import { EveSOFDataGenericHullDamage as Damage } from "../../../npm/dist/sof/gen
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const damageValues = {
   hullParticleRate: 7, hullParticleAngle: 2, hullParticleColorMidpoint: 0.75,
@@ -37,7 +42,7 @@ test("generic SOF records construct without model APIs and expose self-only nati
 {
   for (const Class of [Visibility, Category, Damage])
   {
-    const record = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     for (const name of ["GetValues", "SetValues", "Copy", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
@@ -52,18 +57,18 @@ test("generic SOF records construct without model APIs and expose self-only nati
 
 test("native exposure order, persistence flags and reflection chooser survive model removal", () =>
 {
-  const names = Class => CjsSchema.getSchema(Class).members.map(field => field.name);
+  const names = Class => memberRows(Class).map(field => field.name);
   assert.deepEqual(names(Visibility), ["name", "description"]);
   assert.deepEqual(names(Category), ["name", "reflectionMode"]);
   assert.deepEqual(names(Damage), Object.keys(damageValues));
   for (const Class of [Visibility, Category, Damage])
-    for (const field of CjsSchema.getSchema(Class).members)
-      assert.deepEqual(field.edit, {read: true, write: true, persist: true});
-  const field = CjsSchema.getField(Category, "reflectionMode");
-  assert.equal(field.enum.identity, "trinity.EntityComponents.ReflectionMode");
-  assert.equal(field.enum.members, ReflectionMode);
+    for (const field of memberRows(Class))
+      assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+  const field = fieldRow(Category, "reflectionMode");
+  assert.equal(field.enumType, "trinity.EntityComponents.ReflectionMode");
+  assert.equal(blue.enums.GetEnum(field.enumType), ReflectionMode);
   assert.equal(Category.ReflectionMode, ReflectionMode);
-  assert.deepEqual(field.enum.chooser.map(entry => entry.name), ["Never", "LowMediumAndHigh", "MediumAndHigh", "High"]);
+  assert.deepEqual(field.chooserTable.map(([ entry ]) => entry), ["Never", "LowMediumAndHigh", "MediumAndHigh", "High"]);
 });
 
 test("native construction defaults include zero alpha, midpoint and frequency with independent storage", () =>
@@ -106,7 +111,7 @@ test("Blue writer, reader and copier roundtrip persisted records and independent
     const clone = new Copier().CloneTo(record);
     assert.equal(roundtrip.constructor, record.constructor);
     assert.equal(clone.constructor, record.constructor);
-    for (const field of CjsSchema.getSchema(record.constructor).members)
+    for (const field of memberRows(record.constructor))
     {
       assert.ok(Object.hasOwn(values, field.name), field.name + " is persisted");
       assert.deepEqual(roundtrip[field.name], record[field.name]);

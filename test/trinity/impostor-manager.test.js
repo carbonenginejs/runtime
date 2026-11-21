@@ -2,12 +2,15 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {blue,IInitialize,INotify} from '../../npm/dist/blue/index.js';
-import {CjsSchema} from '../../npm/dist/blue/schema/index.js';
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import {Tr2ImpostorManager,Tr2QuadRenderer,Tr2Renderer,TriDevice,trinity,Tr2VariableStore,Tr2RenderTarget,TriRenderBatchAccumulator,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {PixelFormat} from '../../npm/dist/global/consts/renderContext/index.js';
 import {TR2SHADERMODEL,TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {StubResMan} from '../support/stubResMan.js';
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function setup(t) {
   const context=Tr2RenderContext_GetMainThreadRenderContext(),oldAL=context.GetRenderContextAL(),oldRes=blue.resMan;
@@ -24,7 +27,7 @@ function object(priority=1) {
 test('impostor constructor registers distinct effects, native globals and interfaces without allocating an atlas',t=>{
   const {manager,quad}=setup(t),m=manager(),other=manager();
   assert.equal(CjsGraph.cast(m,IInitialize),m);assert.equal(CjsGraph.cast(m,INotify),m);
-  assert.equal(CjsSchema.getField(Tr2ImpostorManager,'width').type.kind,'uint32');
+  assert.equal(fieldType(Tr2ImpostorManager,'width').kind,'uint32');
   assert.equal(m.itemWidth,32);assert.equal(m.itemHeight,32);assert.equal(m.atlas.IsValid(),false);assert.equal(m.Add(object(),hash()),false);
   assert.notEqual(m._effectKey,other._effectKey);assert.equal(quad.GetEffectRecords().size,2);
   const record=quad.GetEffectRecords().get(m._effectKey);assert.equal(record.instanceSize,36);assert.equal(record.quadCount,1);

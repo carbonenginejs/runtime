@@ -3,6 +3,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, ICustomPersist, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataGenericString as StringRecord } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
@@ -14,12 +15,18 @@ import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EveSOFDataLogo } from "../../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataHullDecalSetItem } from "../../../npm/dist/sof/hull/EveSOFDataHullDecalSetItem.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { GraphMemberFlags } from "../../../npm/dist/global/blueexposure/graphTypes.js";
+import { classRows } from "../../support/classRows.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("SOF records construct without model APIs and expose only their native query tables", () =>
 {
   for(const [Class,Base,table] of [[StringRecord,ExposureRoot,[StringRecord]],[Texture,ExposureRoot,[Texture]],[Indices,ICustomPersist,[Indices,ICustomPersist]]])
   {
-    const record=blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const record=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor,Class);
     assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
     for(const name of ["GetValues","SetValues","Copy","Clone","OnEvent","__state"])assert.equal(name in record,false);
@@ -33,13 +40,14 @@ test("SOF records construct without model APIs and expose only their native quer
 
 test("native stored member order and flags retain existing typed index transport", () =>
 {
-  const string=CjsSchema.getSchema(StringRecord),texture=CjsSchema.getSchema(Texture),indices=CjsSchema.getSchema(Indices);
-  assert.deepEqual(string.members.map(field=>[field.name,field.type.kind]),[["str","string"]]);
-  assert.deepEqual(texture.members.map(field=>[field.name,field.type.kind]),[["resFilePath","path"],["name","string"]]);
-  for(const field of [...string.members,...texture.members])assert.deepEqual(field.edit,{read:true,write:true,persist:true});
-  assert.deepEqual(indices.members.map(field=>field.name),["indexBuffer"]);
-  assert.deepEqual(indices.members[0].edit,{hidden:true,persist:true,persistOnly:true});
-  assert.equal(indices.members[0].type.kind,"typedArray");
+  const string=memberRows(StringRecord),texture=memberRows(Texture),indices=memberRows(Indices);
+  assert.deepEqual(string.map(field=>[field.name,carbonTypeOfEntry(field).kind]),[["str","string"]]);
+  assert.deepEqual(texture.map(field=>[field.name,carbonTypeOfEntry(field).kind]),[["resFilePath","path"],["name","string"]]);
+  for(const field of [...string,...texture])assert.equal(field.flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);
+  assert.deepEqual(indices.map(field=>field.name),["indexBuffer"]);
+  assert.equal(indices[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);
+  // A binary block (BINARYBLOCK) of its typed array.
+  assert.equal((indices[0].flags&GraphMemberFlags.BINARY)!==0,true);assert.equal(indices[0].ctor,Uint32Array);
   assert.equal(new StringRecord().str,"");assert.equal(new Texture().resFilePath,"");
   assert.notEqual(new Indices().indexBuffer,new Indices().indexBuffer);
 });

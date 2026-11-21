@@ -6,6 +6,7 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsSchema, type, meta } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { EveBoosterSet2, EveEntity, EveMobile, EveShip2, EveSpaceObject2, TriDevice, trinity, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { ITr2ShLightingReceiver } from "../../npm/dist/trinity/core/lighting/ITr2ShLightingReceiver.js";
@@ -18,8 +19,8 @@ test("native lifecycle mappings belong to space objects and boosters and reach d
   // EveSpaceObject2_Blue.cpp:190,196; EveBoosterSet2_Blue.cpp:35-36.
   for (const Constructor of [ EveSpaceObject2, EveMobile, EveShip2, EveBoosterSet2 ])
   {
-    assert.ok(mappedInterfaces(Constructor).has(IInitialize), `${CjsSchema.getClassName(Constructor)} maps IInitialize`);
-    assert.ok(mappedInterfaces(Constructor).has(INotify), `${CjsSchema.getClassName(Constructor)} maps INotify`);
+    assert.ok(mappedInterfaces(Constructor).has(IInitialize), `${getRegisteredClassName(Constructor)} maps IInitialize`);
+    assert.ok(mappedInterfaces(Constructor).has(INotify), `${getRegisteredClassName(Constructor)} maps INotify`);
   }
   assert.ok(mappedInterfaces(EveSpaceObject2).has(ITr2ShLightingReceiver));
   assert.ok(mappedInterfaces(EveSpaceObject2).has(ITr2SecondaryLightSource));
@@ -119,7 +120,7 @@ function observeProductionLifecycle(t)
   {
     t.mock.method(Constructor.prototype, "OnModified", function ()
     {
-      assert.fail(`${CjsSchema.getClassName(Constructor)} must initialize instead of notifying members`);
+      assert.fail(`${getRegisteredClassName(Constructor)} must initialize instead of notifying members`);
     });
   }
   return calls;

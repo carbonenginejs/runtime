@@ -2,7 +2,6 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader, INotify, IInitialize } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -10,6 +9,11 @@ import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandle
 import { Tr2TextureReference, ITr2TextureProvider, Tr2Event } from "../../npm/dist/trinity/core/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2TextureAL } from "../../npm/dist/trinityal/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Real AL value ownership against a small CPU-only implementation. No context,
 // device, resource acquisition or network is started by this fixture.
@@ -46,23 +50,22 @@ test("provider prerequisite declares only its two native abstract methods", () =
 
 test("texture reference declarations expose live readonly properties in native order", () =>
 {
-  const info = CjsSchema.getSchema(Tr2TextureReference);
-  // The Tr2TextureAL it holds is a plain field: nothing of the abstraction layer is declared to the graph.
+    // The Tr2TextureAL it holds is a plain field: nothing of the abstraction layer is declared to the graph.
   // Carbon holds the event by value (Tr2TextureReference.h:41): an embedded Tr2Event.
-  assert.deepEqual(info.members.map(field => [field.name, field.type.kind, field.type.className]), [["onTextureChange", "root", "Tr2Event"]]);
-  assert.deepEqual(info.properties.map(field => field.name), ["width", "height", "depth", "type", "mipCount", "format", "arraySize", "name"]);
-  for (const field of info.properties)
+  assert.deepEqual(memberRows(Tr2TextureReference).map(field => [field.name, carbonTypeOfEntry(field).kind, carbonTypeOfEntry(field).className]), [["onTextureChange", "root", "Tr2Event"]]);
+  assert.deepEqual(propertyRows(Tr2TextureReference).map(field => field.name), ["width", "height", "depth", "type", "mipCount", "format", "arraySize", "name"]);
+  for (const field of propertyRows(Tr2TextureReference))
   {
-    assert.equal(field.edit.read, true);
-    assert.notEqual(field.edit.write, true);
-    assert.notEqual(field.edit.persist, true);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
-  for (const field of info.members) assert.notEqual(field.edit?.persist, true);
+  for (const field of memberRows(Tr2TextureReference)) assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   const reference = new Tr2TextureReference();
-  assert.deepEqual(info.properties.map(field => reference[field.name]), [0, 0, 0, 17, 0, 0, 1, ""]);
+  assert.deepEqual(propertyRows(Tr2TextureReference).map(field => reference[field.name]), [0, 0, 0, 17, 0, 0, 1, ""]);
   const { value } = textureValue();
   reference.SetTexture(value);
-  assert.deepEqual(info.properties.map(field => reference[field.name]), [8, 4, 2, 3, 2, 87, 6, "fixture"]);
+  assert.deepEqual(propertyRows(Tr2TextureReference).map(field => reference[field.name]), [8, 4, 2, 3, 2, 87, 6, "fixture"]);
   assert.throws(() => { reference.width = 32; }, TypeError);
   reference.SetTexture(null);
   value.Destroy();

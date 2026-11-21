@@ -4,18 +4,22 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { Tr2PostProcessAttributes } from "../../npm/dist/trinity/index.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("Tr2PostProcessAttributes persists Carbon's 56 attribute pairs", () =>
 {
-  const persisted = new Map(CjsSchema.getSchema(Tr2PostProcessAttributes).members
-    .filter(member => member.edit?.persist)
+  const persisted = new Map(memberRows(Tr2PostProcessAttributes)
+    .filter(member => ((member.flags & EDITFLAGS.PERSIST) !== 0))
     .map(member => [ member.name, member ]));
   assert.equal(persisted.size, 113, "Tr2PostProcessAttributes_Blue.cpp:41-117: 56 pairs plus priority");
   for (const name of [ ...persisted.keys() ].filter(name => name.endsWith("Enabled")))
   {
-    assert.equal(persisted.get(name).type.kind, "boolean");
+    assert.equal(carbonTypeOfEntry(persisted.get(name)).kind, "boolean");
     assert.ok(persisted.has(name.slice(0, -7)));
   }
   assert.equal(persisted.has("intensity"), false, "Carbon exposes intensity without PERSIST");

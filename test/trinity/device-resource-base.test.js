@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import {
   EveBannerSet,
@@ -65,6 +65,6 @@ test("the classes Carbon derives from Tr2DeviceResource take its PrepareResource
 {
   for (const Class of [ EveBannerSet, EveTrailsSet, EveChildCloud, EveChildCloud2, EveChildLineSet ])
   {
-    assert.equal(Class.prototype.PrepareResources, Tr2DeviceResource.prototype.PrepareResources, CjsSchema.getClassName(Class));
+    assert.equal(Class.prototype.PrepareResources, Tr2DeviceResource.prototype.PrepareResources, getRegisteredClassName(Class));
   }
 });

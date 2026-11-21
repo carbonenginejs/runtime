@@ -3,10 +3,13 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 
 import { BlueResFileSystemRemote, BluePaths, RemoteFileCache } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { normalizeResPath } from "../../npm/dist/global/utils/index.js";
 import { localFileSystem } from "../support/localFileSystem.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Carbon blue/src/RemoteFileCache.cpp, BlueResFileSystemRemote.cpp and
 // BluePaths.cpp: an index says a file CAN be had; the cache folder says its
@@ -215,8 +218,8 @@ test("GetStreamFromPathW is Carbon's method, exposed as GetStreamFromPath (Remot
   assert.deepEqual(await cache.GetStreamFromPathW("res:/model/ship/hull.gr2"), HULL, "W returns the non-W call");
   await assert.rejects(cache.GetStreamFromPathW("res:/unlisted.gr2"), /^Error: File does not exist on remote server$/u);
 
-  const row = CjsSchema.getMethod(RemoteFileCache, "GetStreamFromPathW");
-  assert.equal(row.exposure.macro, "MAP_METHOD_AND_WRAP");
-  assert.equal(row.exposure.name, "GetStreamFromPath");
-  assert.equal(MarkerTag("RemoteFileCache", row.name), "adapted");
+  const row = methodRow(RemoteFileCache, "GetStreamFromPathW");
+  assert.equal(row.macro, "MAP_METHOD_AND_WRAP");
+  assert.equal(row.name, "GetStreamFromPath");
+  assert.equal(MarkerTag("RemoteFileCache", row.key), "adapted");
 });

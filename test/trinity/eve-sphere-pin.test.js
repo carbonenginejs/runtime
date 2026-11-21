@@ -5,7 +5,7 @@ import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {blue,NotifyModified,IInitialize,INotify} from '../../npm/dist/blue/index.js';
-import {CjsSchema} from '../../npm/dist/blue/schema/index.js';
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {TriGeometryRes} from '../../npm/dist/resource/index.js';
@@ -56,7 +56,7 @@ test('spherical index waits for geometry without changing caller outputs',()=>{
   assert.equal(index.Initialize(),0);assert.equal(index.GetIndices([1,0,0],0.2,out),0);assert.deepEqual(out,{primitives:9,indices:[7]});
   g.ReadCMFFile(geometry().GetCMFData());prepareResourceFixture(g);assert.equal(index.Initialize(),1);assert.equal(index.IsInitialized(),1);
   // Every class registers its name (class-ownership.md, Class-shape rules), native helpers included.
-  assert.equal(CjsSchema.getConstructor('EveSpherePinIndexTree'),EveSpherePinIndexTree);
+  assert.equal(getRegisteredConstructor('EveSpherePinIndexTree'),EveSpherePinIndexTree);
 });
 
 test('native tree traversal orders faces left first and deduplicates overlapping leaves',()=>{

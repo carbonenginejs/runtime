@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { num } from "../../npm/dist/global/math/num.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
@@ -91,8 +91,8 @@ test("real Apocalypse skin-change bindings fade ship constants and authored spri
       near(ship._vsData.Get("shipData")[1],expected,"VS activation");
       if(controllerValues[index].length)near(controllerValues[index].at(-1),expected,"controller activation");
       const quads=[];ship.AddQuadsToQuadRenderer(null,{AddQuads(_key,bytes,count){quads.push({bytes:bytes.slice(),count});}});
-      const sprites=ship.attachments.find(a=>CjsSchema.getClassName(a.constructor)==="EveSpriteSet");
-      const spots=ship.attachments.find(a=>CjsSchema.getClassName(a.constructor)==="EveSpotlightSet");
+      const sprites=ship.attachments.find(a=>getRegisteredClassName(a.constructor)==="EveSpriteSet");
+      const spots=ship.attachments.find(a=>getRegisteredClassName(a.constructor)==="EveSpotlightSet");
       assert.equal(sprites.sprites.length,11);assert.equal(spots._spotlightData.length,7);
       for(const [size,offset,count,intensity] of [[32,12,11,sprites.intensity],[60,54,7,spots.intensity],[72,54,7,spots.intensity]])
       {
@@ -113,7 +113,7 @@ test("real Abaddon sprite and Archon spotlight light records follow root async a
   for(const [dna,type,count] of [["ab3_t1:amarrbase:amarr","EveSpriteSet",6],["aca1_t1:amarrbase:amarr","EveSpotlightSet",7]])
   {
     const ship=CjsGraph.from("EveShip2", await sof.BuildValuesFromDNAAsync(dna));
-    const attachment=ship.attachments.find(a=>CjsSchema.getClassName(a.constructor)===type && a.lights.length>0);
+    const attachment=ship.attachments.find(a=>getRegisteredClassName(a.constructor)===type && a.lights.length>0);
     assert.ok(attachment,`${dna} must have real authored ${type} light records`);
     assert.equal(attachment.lights.length,count);
     const context=new EveUpdateContext();

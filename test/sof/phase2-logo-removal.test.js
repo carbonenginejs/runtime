@@ -1,13 +1,17 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier, blue } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataLogo } from "../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataLogoSet } from "../../npm/dist/sof/shared/EveSOFDataLogoSet.js";
 import { EveSOFDataTexture } from "../../npm/dist/sof/shared/EveSOFDataTexture.js";
 import { EveSOFDataFaction } from "../../npm/dist/sof/faction/EveSOFDataFaction.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const Type of [EveSOFDataLogo, EveSOFDataLogoSet])
 test(`${Type.name} retains only native self queries without model helpers`, () =>
@@ -25,21 +29,21 @@ test("native fields and enum identity retain null slots and persistence", () =>
 {
   const { LogoType } = EveSOFDataLogoSet;
   const names = ["Primary", "Secondary", "Tertiary", "Marking_01", "Marking_02"];
-  assert.deepEqual(CjsSchema.getSchema(EveSOFDataLogoSet).members.map(f => [ f.name, f.key, f.index ]), [
+  assert.deepEqual(memberRows(EveSOFDataLogoSet).map(f => [ f.name, f.key, f.index ]), [
     [ "Primary", "logos", LogoType.TYPE_PRIMARY ],
     [ "Secondary", "logos", LogoType.TYPE_SECONDARY ],
     [ "Tertiary", "logos", LogoType.TYPE_TERTIARY ],
     [ "Marking_01", "logos", LogoType.TYPE_MARKING_01 ],
     [ "Marking_02", "logos", LogoType.TYPE_MARKING_02 ]
   ]);
-  assert.deepEqual(CjsSchema.getSchema(EveSOFDataLogo).members.map(f => f.name), ["textures"]);
+  assert.deepEqual(memberRows(EveSOFDataLogo).map(f => f.name), ["textures"]);
   for (const Type of [EveSOFDataLogo, EveSOFDataLogoSet])
-    for (const field of CjsSchema.getSchema(Type).members)
+    for (const field of memberRows(Type))
     {
-      assert.equal(field.edit.read, true);
-      assert.equal(field.edit.persist, true);
-      assert.equal(!!field.edit.write, field.name !== "textures");
-      assert.notEqual(field.edit.notify, true);
+      assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+      assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+      assert.equal(!!((field.flags & EDITFLAGS.WRITE) !== 0), field.name !== "textures");
+      assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
     }
   const set = new EveSOFDataLogoSet();
   assert.deepEqual(set.logos, new Array(LogoType.TYPE_MAX).fill(null));

@@ -3,7 +3,10 @@ import { ClassInfoUI } from "../../../npm/dist/global/graph/index.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataTransform as Transform } from "../../../npm/dist/sof/shared/EveSOFDataTransform.js";
@@ -14,6 +17,8 @@ import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const rotation = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
 const position = [5, 7, 11], scaling = [2, 3, 4];
@@ -60,7 +65,7 @@ test("SOF transform exposes its native self table while the packed instance rema
 {
   for (const Class of [Transform, Instance])
   {
-    const record = blue.classes.CreateInstanceFromName(CjsSchema.getClassName(Class));
+    const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), Class === Transform ? ExposureRoot.prototype : Object.prototype);
     assert.deepEqual([...mappedInterfaces(Class)], Class === Transform ? [ExposureRoot, Transform] : []);
@@ -74,14 +79,14 @@ test("SOF transform exposes its native self table while the packed instance rema
 
 test("transform native declaration order and editor flags stay distinct from struct transport declarations", () =>
 {
-  const transformFields = CjsSchema.getSchema(Transform).members;
+  const transformFields = memberRows(Transform);
   assert.deepEqual(transformFields.map(field => field.name), ["position", "rotation", "scaling", "boneIndex"]);
-  for (const field of transformFields) assert.deepEqual(field.edit, {read: true, write: true, persist: true});
+  for (const field of transformFields) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   assert.equal(ClassInfoUI.getData(Transform).members.find(member => member.name === "boneIndex").ui.widget, "boneindex");
-  assert.deepEqual(CjsSchema.getSchema(Instance).members.map(field => field.name), ["rotation", "scaling", "translation", "boneIndex"]);
-  for (const field of CjsSchema.getSchema(Instance).members) assert.deepEqual(field.edit, {persist: true});
+  assert.deepEqual(memberRows(Instance).map(field => field.name), ["rotation", "scaling", "translation", "boneIndex"]);
+  for (const field of memberRows(Instance)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.PERSIST);
   // GetTransform is ours: it carries no blue stamp, so the schema records nothing for it.
-  assert.equal(CjsSchema.getMethod(Transform, "GetTransform"), null);
+  assert.equal(methodRow(Transform, "GetTransform"), null);
 });
 
 test("native transform defaults and retained JavaScript struct defaults own independent buffers", () =>
@@ -124,7 +129,7 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
   for (const record of Object.values(records()))
   {
     const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
-    for (const field of CjsSchema.getSchema(record.constructor).members) assert.ok(Object.hasOwn(values, field.name), field.name);
+    for (const field of memberRows(record.constructor)) assert.ok(Object.hasOwn(values, field.name), field.name);
     for (const copy of [new DictReader({declarations: true}).CreateObject(values), new Copier().CloneTo(record)])
     {
       assert.equal(copy.constructor, record.constructor); assert.equal(copy.boneIndex, record.boneIndex);

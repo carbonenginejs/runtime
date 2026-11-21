@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import {
   EveHazeSet,
   EveHazeSetItem,
@@ -9,6 +12,7 @@ import {
   LightData,
   Tr2Effect,
 } from "../../npm/dist/trinity/index.js";
+const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 test("EveHazeSet maintains Carbon haze setup without renderer resources", () => {
@@ -47,11 +51,11 @@ test("EveHazeSet exposes authored haze and light state as persisted graph fields
   assert.deepEqual(set.lights, []);
   for (const name of ["effect", "display", "name", "hazes", "lights"])
   {
-    assert.equal(CjsSchema.getField(EveHazeSet, name)?.edit.persist, true, name);
+    assert.equal(((fieldRow(EveHazeSet, name)?.flags & EDITFLAGS.PERSIST) !== 0), true, name);
   }
-  assert.deepEqual(CjsSchema.getField(EveHazeSet, "lights")?.type.itemType, { kind: "root", className: "EveHazeSetLight" });
-  assert.equal(CjsSchema.getField(EveHazeSet, "rebuildRevision"), null);
-  assert.equal(CjsSchema.getField(EveHazeSetLight, "lightProfilePath")?.type.kind, "wpath");
+  assert.deepEqual(fieldType(EveHazeSet, "lights")?.itemType, { kind: "root", className: "EveHazeSetLight" });
+  assert.equal(fieldRow(EveHazeSet, "rebuildRevision"), null);
+  assert.equal(fieldType(EveHazeSetLight, "lightProfilePath")?.kind, "wpath");
   assert.equal(set.Initialize(), true);
 });
 

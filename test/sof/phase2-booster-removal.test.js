@@ -1,13 +1,17 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { EveSOFDataBooster } from "../../npm/dist/sof/shared/EveSOFDataBooster.js";
 import { EveSOFDataBoosterShape } from "../../npm/dist/sof/shared/EveSOFDataBoosterShape.js";
 import { EveSOFDataRace } from "../../npm/dist/sof/race/EveSOFDataRace.js";
 import { EveSOFDataMgr } from "../../npm/dist/sof/EveSOFDataMgr.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for (const Type of [EveSOFDataBooster, EveSOFDataBoosterShape])
 test(`${Type.name} retains native self-only queries and no model services`, () =>
@@ -29,12 +33,12 @@ test("all native fields retain ordered RW persistence and four independent defau
   ];
   for (const [Type, names] of expected)
   {
-    const fields = CjsSchema.getSchema(Type).members;
+    const fields = memberRows(Type);
     assert.deepEqual(fields.map(f => f.name), names);
     for (const field of fields)
     {
-      for (const flag of ["read", "write", "persist"]) assert.equal(field.edit[flag], true);
-      assert.notEqual(field.edit.notify, true);
+      for (const flag of ["read", "write", "persist"]) assert.equal(((field.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
+      assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
     }
   }
   const value = new EveSOFDataBooster();

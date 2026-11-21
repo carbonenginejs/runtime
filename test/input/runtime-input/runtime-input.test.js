@@ -8,9 +8,13 @@ import {
     Tr2MouseCursor,
     UIScancode
 } from "../../../npm/dist/input/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { classRows } from "../../support/classRows.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../../npm/dist/blue/index.js";
+const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 class FakeTarget
 {
@@ -73,16 +77,20 @@ test("Tr2MainWindowState retains Carbon defaults and reset comparison", () =>
 test("Tr2MainWindowState exposes Carbon's eight attributes with Blue-registered enums", () =>
 {
     // Tr2MainWindow_Blue.cpp:59-76; the choosers at :9-51 and Tr2RenderContext_Blue.cpp:277-288.
-    const fields = CjsSchema.getSchema(Tr2MainWindowState).fields;
+    const fields = rowsOf(Tr2MainWindowState);
     assert.deepEqual(fields.map(field => field.name),
         [ "windowMode", "adapter", "width", "height", "presentInterval", "left", "top", "showState" ]);
-    for (const field of fields) assert.ok(field.edit.read && field.edit.write && field.edit.persist, field.name);
+    for (const field of fields) assert.ok(((field.flags & EDITFLAGS.READ) !== 0) && ((field.flags & EDITFLAGS.WRITE) !== 0) && ((field.flags & EDITFLAGS.PERSIST) !== 0), field.name);
 
     const byName = Object.fromEntries(fields.map(field => [ field.name, field ]));
-    assert.equal(byName.windowMode.enum.members, Tr2MainWindowState.Tr2WindowMode);
-    assert.equal(byName.showState.enum.members, Tr2MainWindowState.Tr2WindowShowState);
-    assert.equal(byName.presentInterval.enum.members, Tr2MainWindowState.PresentInterval);
-    assert.deepEqual(byName.windowMode.enum.chooser.map(entry => entry.name), [ "FULL_SCREEN", "WINDOWED", "FIXED_WINDOW" ],
+    // A row names its enum; a qualified name is a registered enum, else a static of the class.
+    const enumOf = row => row.enumType.includes(".") ? blue.enums.GetEnum(row.enumType) : Tr2MainWindowState[row.enumType];
+    assert.equal(enumOf(byName.windowMode), Tr2MainWindowState.Tr2WindowMode);
+    assert.equal(enumOf(byName.showState), Tr2MainWindowState.Tr2WindowShowState);
+    assert.equal(enumOf(byName.presentInterval), Tr2MainWindowState.PresentInterval);
+    // MAP_ATTRIBUTE_WITH_CHOOSER fills the row's chooser table; a plain enum row's chooser is its enum's registration.
+    const chooserNames = row => row.chooserTable !== null ? row.chooserTable.map(([ name ]) => name) : blue.enums.GetEnumInfo(row.enumType).chooser.map(entry => entry.name);
+    assert.deepEqual(chooserNames(byName.windowMode), [ "FULL_SCREEN", "WINDOWED", "FIXED_WINDOW" ],
         "the chooser omits _COUNT");
     assert.deepEqual(blue.enums.GetEnumInfo("trinity.Tr2RenderContextEnum.PresentInterval").exposedName, "PRESENT_INTERVAL");
 });

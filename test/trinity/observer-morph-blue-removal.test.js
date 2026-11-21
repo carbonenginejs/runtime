@@ -5,6 +5,10 @@ import assert from "node:assert/strict";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { Tr2SerializedMorphAnimation } from "../../npm/dist/trinity/core/mesh/Tr2SerializedMorphAnimation.js";
@@ -15,10 +19,11 @@ import { TriObserverLocal, SendEventToAudEmitter } from "../../npm/dist/trinity/
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
+const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("local observer has its native base, exact query and live mute declaration",()=>{
  const observer=new TriObserverLocal();assert.equal(Object.getPrototypeOf(TriObserverLocal.prototype),ITriObserverLocal.prototype);assert.deepEqual([...mappedInterfaces(TriObserverLocal)],[ExposureRoot, TriObserverLocal, ITriObserverLocal]);
- const schema=CjsSchema.getSchema(TriObserverLocal);assert.deepEqual(schema.members.map(field=>field.name),["name","position","front","observer"]);assert.deepEqual(schema.properties.map(field=>field.name),["mute"]);assert.equal(schema.properties[0].role,"property");
+ assert.deepEqual(memberRows(TriObserverLocal).map(field=>field.name),["name","position","front","observer"]);assert.deepEqual(propertyRows(TriObserverLocal).map(field=>field.name),["mute"]);assert.equal(propertyRows(TriObserverLocal)[0].role,"property");
  for(const method of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(method in observer,false);
  const list=new BlueList(ITriObserverLocal);assert.equal(list.Append(observer),true);assert.equal(list.Append({GetObserver(){},SetObserver(){}}),false);
  assert.equal(observer.Update(mat4.create()),false);observer.observer={};assert.throws(()=>observer.Update(mat4.create()),TypeError);
@@ -59,8 +64,8 @@ test("observer dictionary hydration and copying preserve value storage without s
 
 test("morph record retains exact native identity and persistent-only declarations",()=>{
  const value=blue.classes.CreateInstanceFromName("Tr2SerializedMorphAnimation");assert.equal(Object.getPrototypeOf(Tr2SerializedMorphAnimation.prototype),ExposureRoot.prototype);assert.deepEqual([...mappedInterfaces(Tr2SerializedMorphAnimation)],[ExposureRoot, Tr2SerializedMorphAnimation]);assert.deepEqual([value.name,value.weight],["",0]);
- assert.deepEqual(CjsSchema.getSchema(Tr2SerializedMorphAnimation).fields.map(field=>field.name),["name","weight"]);
- for(const key of ["name","weight"])assert.equal(CjsSchema.getField(Tr2SerializedMorphAnimation,key).edit.persistOnly,true);
+ assert.deepEqual(rowsOf(Tr2SerializedMorphAnimation).map(field=>field.name),["name","weight"]);
+ for(const key of ["name","weight"])assert.equal(((fieldRow(Tr2SerializedMorphAnimation,key).flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY),true);
  for(const name of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(name in value,false);
  const list=new BlueList(Tr2SerializedMorphAnimation);assert.equal(list.Append(value),true);assert.equal(list.Append({name:"x",weight:1}),false);
 });

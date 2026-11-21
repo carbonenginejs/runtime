@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
 import { CjsSchema, meta } from "../../src/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -81,5 +84,5 @@ test("IRoot's reference-counting half is present and refused, and adds no serial
   assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false }), before);
   CjsGraph.set(value, { value: 12 });
   assert.equal(value.value, 12);
-  assert.equal(CjsSchema.getField(RootTestObject, "value").name, "value");
+  assert.equal(fieldRow(RootTestObject, "value").name, "value");
 });

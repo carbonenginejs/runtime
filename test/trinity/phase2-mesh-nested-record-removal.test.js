@@ -2,19 +2,24 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { ITr2InstanceDataInstanceData, ITr2ImpostorSourceImpostorHash, ITr2InstanceData, ITr2ImpostorSource, Tr2RuntimeInstanceData } from "../../npm/dist/trinity/core/index.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("nested mesh records retain flattened identities without inheriting their enclosing interfaces", () =>
 {
   for (const [Type, Owner] of [[ITr2InstanceDataInstanceData, ITr2InstanceData], [ITr2ImpostorSourceImpostorHash, ITr2ImpostorSource]])
   {
     assert.equal(Object.getPrototypeOf(Type.prototype), Object.prototype);
-    assert.equal(CjsSchema.getConstructor(getRegisteredClassName(Type)), Type);
+    assert.equal(getRegisteredConstructor(getRegisteredClassName(Type)), Type);
     assert.deepEqual([...mappedInterfaces(Type)], []);
     assert.equal(CjsGraph.cast(new Type(), Owner), null);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Initialize", "Traverse", "GetResources"])
@@ -24,15 +29,15 @@ test("nested mesh records retain flattened identities without inheriting their e
 
 test("nested record fields preserve native order and remain nonpersistent", () =>
 {
-  const instance = CjsSchema.getSchema(ITr2InstanceDataInstanceData).members;
+  const instance = memberRows(ITr2InstanceDataInstanceData);
   // The borrowed Tr2BufferAL is a plain field: nothing of the abstraction layer is declared to the graph.
-  assert.deepEqual(instance.map(field => [field.name, field.type.kind]), [["offset", "uint32"], ["stride", "uint32"], ["count", "uint32"]]);
-  const hash = CjsSchema.getSchema(ITr2ImpostorSourceImpostorHash).members;
-  assert.deepEqual(hash.map(field => [field.name, field.type.kind]), [["viewDir", "vec3"], ["upDir", "vec3"]]);
+  assert.deepEqual(instance.map(field => [field.name, carbonTypeOfEntry(field).kind]), [["offset", "uint32"], ["stride", "uint32"], ["count", "uint32"]]);
+  const hash = memberRows(ITr2ImpostorSourceImpostorHash);
+  assert.deepEqual(hash.map(field => [field.name, carbonTypeOfEntry(field).kind]), [["viewDir", "vec3"], ["upDir", "vec3"]]);
   for (const member of [...instance, ...hash])
   {
-    assert.notEqual(member.edit?.persist, true);
-    assert.notEqual(member.edit?.notify, true);
+    assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((member.flags & EDITFLAGS.NOTIFY) !== 0), true);
   }
 });
 

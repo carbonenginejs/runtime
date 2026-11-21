@@ -11,6 +11,7 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -32,6 +33,7 @@ import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/c
 import { Tr2ActionSetShaderOption } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetShaderOption.js";
 import { Tr2ActionSetValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetValue.js";
 import { Tr2ActionSpawnParticles } from "../../npm/dist/trinity/controllers/action/Tr2ActionSpawnParticles.js";
+import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -127,7 +129,7 @@ for (const { name, Type, nominal, query, modelFree = false } of cases)
   {
     const item = new Type();
     assert.deepEqual([...mappedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
-    assert.equal(CjsSchema.getConstructor(name), Type);
+    assert.equal(getRegisteredConstructor(name), Type);
     assert.equal(CjsGraph.cast(item, Type), item);
     assert.equal("GetValues" in item, false);
     for (const Interface of [A, U, N, I, P])
@@ -212,7 +214,7 @@ test("native nominal additions preserve every existing concrete contract overrid
     {
       const descriptor = Object.getOwnPropertyDescriptor(Type.prototype, method);
       assert.equal(typeof descriptor?.value, "function", `${name}.${method} remains its own method`);
-      assert.notEqual(CjsSchema.getMethod(Type, method)?.impl?.status, "abstract", `${name}.${method}`);
+      assert.equal(isAbstractMethod(Type.prototype[method]), false, `${name}.${method}`);
       for (const Interface of nominal)
       {
         if (Object.hasOwn(Interface.prototype, method))

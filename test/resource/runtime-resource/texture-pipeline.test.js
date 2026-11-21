@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { PixelFormat } from "#consts/render-context";
 import { HostBitmap } from "../../../npm/dist/global/imageio/index.js";
 // ExecuteFromScript makes its bitmaps through Blue's class registry (Carbon's CreateInstance), so the class must be defined.
@@ -19,6 +18,10 @@ import {
 import { MarkerTag } from "../../support/markerTags.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "../../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("Tr2TextureLodManager mirrors Carbon registration and removal order", async () =>
 {
@@ -225,15 +228,15 @@ test("Tr2TexturePipeline exposes its FromScript members under Carbon's names (Tr
 
   assert.deepEqual(pipeline.GetResourceDependenciesFromScript(), [ "res:/a.png", "res:/z.png" ], "the sorted std::vector copy of the std::set");
 
-  const dependencies = CjsSchema.getMethod(Tr2TexturePipeline, "GetResourceDependenciesFromScript");
-  assert.equal(dependencies.exposure.macro, "MAP_METHOD_AND_WRAP");
-  assert.equal(dependencies.exposure.name, "GetResourceDependencies");
-  assert.equal(MarkerTag("Tr2TexturePipeline", dependencies.name), "adapted");
+  const dependencies = methodRow(Tr2TexturePipeline, "GetResourceDependenciesFromScript");
+  assert.equal(dependencies.macro, "MAP_METHOD_AND_WRAP");
+  assert.equal(dependencies.name, "GetResourceDependencies");
+  assert.equal(MarkerTag("Tr2TexturePipeline", dependencies.key), "adapted");
 
-  const execute = CjsSchema.getMethod(Tr2TexturePipeline, "ExecuteFromScript");
-  assert.equal(execute.exposure.macro, "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS");
-  assert.equal(execute.exposure.name, "Execute");
-  assert.equal(MarkerTag("Tr2TexturePipeline", execute.name), "adapted");
+  const execute = methodRow(Tr2TexturePipeline, "ExecuteFromScript");
+  assert.equal(execute.macro, "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS");
+  assert.equal(execute.name, "Execute");
+  assert.equal(MarkerTag("Tr2TexturePipeline", execute.key), "adapted");
   // It reads files, so it is asynchronous; no file system is installed here, so the first
   // dependency (res:/a.png, sorted before res:/z.png) cannot be opened.
   const executing = pipeline.ExecuteFromScript(0, 0);

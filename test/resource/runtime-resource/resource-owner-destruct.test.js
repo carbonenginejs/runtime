@@ -5,7 +5,11 @@ import "../../../npm/dist/character/index.js";
 import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
 import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A class's teardown hook: _Destructor on a Carbon class, OnDestruct on one of ours. */
 const hookOf = type => type.prototype._Destructor ?? type.prototype.OnDestruct;
@@ -17,7 +21,7 @@ function checkOwner(name)
   {
     assert.equal(typeof hookOf(Base), "function");
     const owners = getClassRegistrations().filter(({ type }) =>
-      hookOf(type) === hookOf(Base) && !CjsSchema.getSchema(type).abstract);
+      hookOf(type) === hookOf(Base) && !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
     assert.ok(owners.length);
     for (const { name: ownerName, type: Owner } of owners)
     {
@@ -28,9 +32,9 @@ function checkOwner(name)
         try
         {
           const owner = new Owner(), peer = new Owner();
-          const slots = CjsSchema.getSchema(Owner).fields.flatMap(field =>
+          const slots = rowsOf(Owner).flatMap(field =>
           {
-            const Resource = getRegisteredConstructor(field.type?.className);
+            const Resource = getRegisteredConstructor(field.edgeType?.[0] ?? null);
             return Resource && Resource.prototype instanceof BlueAsyncRes
               ? [{ key: field.name, resource: new Resource() }] : [];
           });

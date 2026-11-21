@@ -1,5 +1,6 @@
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { unregisterClass } from "../../../npm/dist/global/blueexposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
@@ -6495,7 +6496,7 @@ test("typed EveSOFDataParameter subclasses flatten with Carbon's GetValue rules"
     "EveSOFDataParameterVector2", "EveSOFDataParameterVector3", "EveSOFDataParameterColor",
   ])
   {
-    assert.equal(typeof CjsSchema.getConstructor(name), "function", name);
+    assert.equal(typeof getRegisteredConstructor(name), "function", name);
   }
 });
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { EveShip2 } from "../../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 
 test("library routes DNA itself, hydrates its emitted type and preserves resource requests", async t =>
@@ -20,7 +20,7 @@ test("library routes DNA itself, hydrates its emitted type and preserves resourc
   for (const dna of ["h:f:r", "h:f:r:layout?test"])
   {
     const object = await library.Fetch(dna, options);
-    assert.equal(CjsSchema.getClassName(object.constructor), "Tr2FloatParameter");
+    assert.equal(getRegisteredClassName(object.constructor), "Tr2FloatParameter");
     assert.equal(object.value, 7);
     assert.deepEqual(calls.pop(), [dna, options]);
   }

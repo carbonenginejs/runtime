@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarDataMgr } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
@@ -68,7 +68,7 @@ test("the shipped part types are whole, and the bake order names every part type
     for (const name of names)
     {
         const partType = mgr.GetPartTypeData(name);
-        assert.notEqual(CjsSchema.getConstructor(partType.buildClass), null, name + " names no registered build class: " + partType.buildClass);
+        assert.notEqual(getRegisteredConstructor(partType.buildClass), null, name + " names no registered build class: " + partType.buildClass);
         assert.ok(partType.options !== "" && partType.category !== "" && partType.partCategory !== "", name + " has no options rule or category");
     }
     for (const name of generic.bakeOrder) assert.notEqual(mgr.GetPartTypeData(name), null, "the bake order names " + name);

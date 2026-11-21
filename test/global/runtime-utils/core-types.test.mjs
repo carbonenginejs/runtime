@@ -25,10 +25,16 @@ import { ensureRuntimeState, getRuntimeState } from "../../../src/blue/compose/r
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as schema from "../../../src/blue/schema/index.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../../src/global/blueexposure/registry.js";
 import * as types from "../../../src/blue/schema/types/index.js";
 import { exposure as be } from "#be";
 import { ClassInfoUI } from "../../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../../src/global/blueexposure/VarEntryUI.js";
+import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../src/blue/schema/types/index.js";
+const { fieldRow, fieldType, methodRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const coreTypes = { ...schema, ...types };
 const {
@@ -68,12 +74,12 @@ test("objects nested in declared records keep their identity through a values ro
     meta.define(NestedHolder, { name: "NestedHolder" });
 
     const holder = new NestedHolder();
-    const a = CjsGraph.from(CjsSchema.getClassName(NestedParam), { name: "a" });
-    const b = CjsGraph.from(CjsSchema.getClassName(NestedParam), { name: "b" });
+    const a = CjsGraph.from(getRegisteredClassName(NestedParam), { name: "a" });
+    const b = CjsGraph.from(getRegisteredClassName(NestedParam), { name: "b" });
     holder.records = [ { textures: [ { sourceValue: a } ] }, { textures: [ { sourceValue: b } ] } ];
     holder.params = [ b, a ];
 
-    const clone = CjsGraph.from(CjsSchema.getClassName(NestedHolder), CjsGraph.get(holder, { full: true, persistOnly: false, refs: true, typeTags: true, roundTrip: true }));
+    const clone = CjsGraph.from(getRegisteredClassName(NestedHolder), CjsGraph.get(holder, { full: true, persistOnly: false, refs: true, typeTags: true, roundTrip: true }));
     const [ ca, cb ] = [ clone.records[0].textures[0].sourceValue, clone.records[1].textures[0].sourceValue ];
     assert.equal(ca instanceof NestedParam, true);
     assert.equal(ca.name, "a");
@@ -82,7 +88,7 @@ test("objects nested in declared records keep their identity through a values ro
     assert.equal(clone.params[1], ca);
 
     // A forward alias inside a record fills in at the end of the read.
-    const forward = CjsGraph.from(CjsSchema.getClassName(NestedHolder), {
+    const forward = CjsGraph.from(getRegisteredClassName(NestedHolder), {
         records: [ { textures: [ { sourceValue: { _ref: 7 } } ] } ],
         params: [ { _type: "NestedParam", _id: 7, name: "late" } ]
     });
@@ -116,7 +122,7 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
     meta.define(Owner, { name: "CloneOwner" });
 
     const owner = new Owner();
-    owner.item = CjsGraph.from(CjsSchema.getClassName(DerivedItem), { name: "a", extra: "b" });
+    owner.item = CjsGraph.from(getRegisteredClassName(DerivedItem), { name: "a", extra: "b" });
     owner.view = owner.item;
 
     const clone = new Copier().CloneTo(owner);
@@ -241,8 +247,8 @@ test("registers classes, structs, schema metadata, and enums", () => {
         members: [{ name: "A", value: 1 }]
     });
 
-    assert.equal(CjsSchema.getConstructor("DemoNode"), DemoNode);
-    assert.equal(CjsSchema.getField(DemoNode, "name").type.kind, "string");
+    assert.equal(getRegisteredConstructor("DemoNode"), DemoNode);
+    assert.equal(carbonTypeOfEntry(fieldRow(DemoNode, "name")).kind, "string");
     assert.equal(CjsSchema.getEnum(DemoEnum).name, "DemoEnum");
 
     class InvalidPurpose {}
@@ -268,12 +274,12 @@ test("schema constructor registration keeps the first name", () => {
     class FirstConstructor {}
     class ReplacementConstructor {}
 
-    assert.equal(CjsSchema.getConstructor("DirectConstructorMapTest"), null);
+    assert.equal(getRegisteredConstructor("DirectConstructorMapTest"), null);
     assert.equal(CjsSchema.setConstructor(" DirectConstructorMapTest ", FirstConstructor), CjsSchema);
-    assert.equal(CjsSchema.getConstructor("DirectConstructorMapTest"), FirstConstructor);
+    assert.equal(getRegisteredConstructor("DirectConstructorMapTest"), FirstConstructor);
 
     CjsSchema.setConstructor("DirectConstructorMapTest", ReplacementConstructor);
-    assert.equal(CjsSchema.getConstructor("DirectConstructorMapTest"), FirstConstructor);
+    assert.equal(getRegisteredConstructor("DirectConstructorMapTest"), FirstConstructor);
     assert.equal(Object.hasOwn(CjsSchema, "deleteConstructor"), false, "deleting a name is the registry's unregisterClass");
     assert.throws(() => CjsSchema.setConstructor("", FirstConstructor), /non-empty name/);
     assert.throws(() => CjsSchema.setConstructor("InvalidConstructorMapTest", {}), /must be a function/);
@@ -336,11 +342,11 @@ test("exposes canonical model descriptors", () => {
     assert.equal(CARBON_TYPE.ROOT_REF, "rootRef");
     assert.equal(CARBON_TYPE.MODEL, undefined);
     assert.equal(CARBON_TYPE.OBJECT_REF, undefined);
-    assert.deepEqual(CjsSchema.getField(DescriptorNode, "child").type, {
+    assert.deepEqual(fieldType(DescriptorNode, "child"), {
         kind: "rootRef",
         className: "DescriptorChild"
     });
-    assert.deepEqual(CjsSchema.getField(DescriptorNode, "payload").type, {
+    assert.deepEqual(fieldType(DescriptorNode, "payload"), {
         kind: "rawStruct",
         className: "NativePayload"
     });
@@ -396,10 +402,10 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
         }]
     });
 
-    const node = CjsGraph.from(CjsSchema.getClassName(ManualSchemaNode), { value: 1.25 });
+    const node = CjsGraph.from(getRegisteredClassName(ManualSchemaNode), { value: 1.25 });
     const schema = CjsSchema.getSchema(ManualSchemaNode);
 
-    assert.equal(CjsSchema.getConstructor("ManualSchemaNode"), ManualSchemaNode);
+    assert.equal(getRegisteredConstructor("ManualSchemaNode"), ManualSchemaNode);
     assert.equal(schema.className, "ManualSchemaNode");
     assert.deepEqual(schema.fields, [{
         name: "value",
@@ -514,19 +520,19 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
     CjsSchema.defineField(CanonicalParent, "reference", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     meta.define(CanonicalParent, { name: "CanonicalParent" });
 
-    const parent = CjsGraph.from(CjsSchema.getClassName(CanonicalParent), {
+    const parent = CjsGraph.from(getRegisteredClassName(CanonicalParent), {
         child: { label: "one" },
         children: [{ label: "two" }],
         payload: { native: 7 }
     });
     // A typed member does not keep a plain object: it builds its class, and a
     // key that class does not declare is rejected.
-    assert.throws(() => CjsGraph.from(CjsSchema.getClassName(CanonicalParent), { reference: { name: "root" } }), /Unknown graph member: IRoot.name/);
-    const unknownReference = CjsGraph.from(CjsSchema.getClassName(CanonicalParent), { reference: {} }).reference;
+    assert.throws(() => CjsGraph.from(getRegisteredClassName(CanonicalParent), { reference: { name: "root" } }), /Unknown graph member: IRoot.name/);
+    const unknownReference = CjsGraph.from(getRegisteredClassName(CanonicalParent), { reference: {} }).reference;
     assert.notEqual(Object.getPrototypeOf(unknownReference), Object.prototype, "the reference is built, not kept plain");
     assert.equal(Object.hasOwn(unknownReference, "name"), false);
-    const existingChild = CjsGraph.from(CjsSchema.getClassName(CanonicalChild), { label: "existing" });
-    const referencingParent = CjsGraph.from(CjsSchema.getClassName(CanonicalParent), {
+    const existingChild = CjsGraph.from(getRegisteredClassName(CanonicalChild), { label: "existing" });
+    const referencingParent = CjsGraph.from(getRegisteredClassName(CanonicalParent), {
         child: existingChild,
         children: [existingChild]
     });
@@ -538,7 +544,7 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
     assert.equal(parent.payload instanceof NativePayload, true);
     assert.equal(parent.payload.native, 7);
     assert.equal(parent.reference, null);
-    assert.equal(CjsSchema.getClassName(parent.payload.constructor), "NativePayload");
+    assert.equal(getRegisteredClassName(parent.payload.constructor), "NativePayload");
     assert.deepEqual(CjsGraph.get(parent, { full: true, persistOnly: false }), {
         child: { label: "one" },
         children: [{ label: "two" }],
@@ -571,7 +577,7 @@ test("registered struct fields copy values into their constructor-owned instance
     const owner = new StructOwner();
     const data = owner.data;
     const position = data.position;
-    const incoming = CjsGraph.from(CjsSchema.getClassName(ValueStruct), { position: [1, 2, 3], radius: 4 });
+    const incoming = CjsGraph.from(getRegisteredClassName(ValueStruct), { position: [1, 2, 3], radius: 4 });
 
     CjsGraph.set(owner, { data: incoming });
 
@@ -611,7 +617,7 @@ test("hydrates list schema items as registered model classes", () => {
     CjsSchema.defineField(ListedParent, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     meta.define(ListedParent, { name: "ListedParent" });
 
-    const parent = CjsGraph.from(CjsSchema.getClassName(ListedParent), { children: [{ label: "nested" }] });
+    const parent = CjsGraph.from(getRegisteredClassName(ListedParent), { children: [{ label: "nested" }] });
     assert.equal(parent.children[0] instanceof ListedChild, true);
     assert.deepEqual(CjsGraph.get(parent, { full: true, persistOnly: false }), { children: [{ label: "nested" }] });
 });
@@ -625,7 +631,7 @@ test("construction ignores typed-only lists without exposure", () => {
     CjsSchema.defineField(UnknownListNode, "items", "type", { kind: "list", itemType: "unknown" });
     meta.define(UnknownListNode, { name: "UnknownListNode" });
 
-    const node = CjsGraph.from(CjsSchema.getClassName(UnknownListNode), { items: [{ value: 7 }] });
+    const node = CjsGraph.from(getRegisteredClassName(UnknownListNode), { items: [{ value: 7 }] });
     assert.deepEqual(node.items, []);
 });
 
@@ -672,8 +678,8 @@ test("GetValues export options control persistence, type tags and refs", () => {
         ]
     })(ExportRoot);
 
-    const shared = CjsGraph.from(CjsSchema.getClassName(ExportChild), { name: "shared", value: 1 });
-    const special = CjsGraph.from(CjsSchema.getClassName(ExportChildSpecial), { name: "special", value: 2 });
+    const shared = CjsGraph.from(getRegisteredClassName(ExportChild), { name: "shared", value: 1 });
+    const special = CjsGraph.from(getRegisteredClassName(ExportChildSpecial), { name: "special", value: 2 });
     const root = new ExportRoot();
     root.name = "root";
     root.runtimeFlag = true;
@@ -744,14 +750,14 @@ test("imports _ref identity: shared children, cycles, self and forward reference
     })(RefNode);
 
     // Shared child identity survives a JSON round trip without duplication.
-    const shared = CjsGraph.from(CjsSchema.getClassName(RefNode), { name: "shared" });
+    const shared = CjsGraph.from(getRegisteredClassName(RefNode), { name: "shared" });
     const root = new RefNode();
     root.name = "root";
     root.next = shared;
-    root.items = [shared, CjsGraph.from(CjsSchema.getClassName(RefNode), { name: "solo" })];
+    root.items = [shared, CjsGraph.from(getRegisteredClassName(RefNode), { name: "solo" })];
 
     const values = JSON.parse(JSON.stringify(CjsGraph.get(root, { full: true, persistOnly: false, refs: true, typeTags: true })));
-    const hydrated = CjsGraph.from(CjsSchema.getClassName(RefNode), values);
+    const hydrated = CjsGraph.from(getRegisteredClassName(RefNode), values);
     assert.equal(hydrated.next instanceof RefNode, true);
     assert.equal(hydrated.next.name, "shared");
     assert.equal(hydrated.items[0], hydrated.next);
@@ -762,11 +768,11 @@ test("imports _ref identity: shared children, cycles, self and forward reference
     const cyclic = new RefNode();
     cyclic.name = "cycle";
     cyclic.next = cyclic;
-    const cycled = CjsGraph.from(CjsSchema.getClassName(RefNode), JSON.parse(JSON.stringify(CjsGraph.get(cyclic, { full: true, persistOnly: false, refs: true }))));
+    const cycled = CjsGraph.from(getRegisteredClassName(RefNode), JSON.parse(JSON.stringify(CjsGraph.get(cyclic, { full: true, persistOnly: false, refs: true }))));
     assert.equal(cycled.next, cycled);
 
     // Forward references resolve during the owning operation's finalize pass.
-    const forward = CjsGraph.from(CjsSchema.getClassName(RefNode), {
+    const forward = CjsGraph.from(getRegisteredClassName(RefNode), {
         name: "root",
         items: [{ _ref: 7 }, { _id: 7, name: "late" }]
     });
@@ -816,16 +822,16 @@ test("from and singular imports honor polymorphic _type", () => {
     })(PolyHost);
 
     // A singular field constructs the concrete subtype named by _type.
-    const host = CjsGraph.from(CjsSchema.getClassName(PolyHost), { child: { _type: "PolySpecial", name: "s", extra: 2 } });
+    const host = CjsGraph.from(getRegisteredClassName(PolyHost), { child: { _type: "PolySpecial", name: "s", extra: 2 } });
     assert.equal(host.child instanceof PolySpecial, true);
     assert.equal(host.child.extra, 2);
 
     // Root dispatch constructs the concrete subclass.
-    const dispatched = CjsGraph.from(CjsSchema.getClassName(PolyBase), { _type: "PolySpecial", name: "d" });
+    const dispatched = CjsGraph.from(getRegisteredClassName(PolyBase), { _type: "PolySpecial", name: "d" });
     assert.equal(dispatched instanceof PolySpecial, true);
 
     // A typeTags export reimports concretely (no base-type downgrade).
-    const round = CjsGraph.from(CjsSchema.getClassName(PolyHost), JSON.parse(JSON.stringify(CjsGraph.get(host, { full: true, persistOnly: false, typeTags: true }))));
+    const round = CjsGraph.from(getRegisteredClassName(PolyHost), JSON.parse(JSON.stringify(CjsGraph.get(host, { full: true, persistOnly: false, typeTags: true }))));
     assert.equal(round.child instanceof PolySpecial, true);
     assert.equal(round.child.extra, 2);
 
@@ -834,7 +840,7 @@ test("from and singular imports honor polymorphic _type", () => {
 
     // The shared factory dispatches the authored root type, including an unrelated class.
     assert.equal(CjsGraph.from(null, { _type: "PolyHost" }) instanceof PolyHost, true);
-    assert.throws(() => CjsGraph.from(CjsSchema.getClassName(PolyBase), { _type: "NoSuchRegisteredClass" }), TypeError);
+    assert.throws(() => CjsGraph.from(getRegisteredClassName(PolyBase), { _type: "NoSuchRegisteredClass" }), TypeError);
     assert.throws(() => CjsGraph.set(new PolySpecial(), { _type: "PolyHost" }), TypeError);
 });
 
@@ -877,19 +883,19 @@ test("reference import errors are loud and specific", () => {
     })(StrictRefHost);
 
     // An unresolved reference names the missing id.
-    assert.throws(() => CjsGraph.from(CjsSchema.getClassName(StrictRefHost), { nodes: [{ _ref: 99 }] }), /Unresolved _ref: 99/);
+    assert.throws(() => CjsGraph.from(getRegisteredClassName(StrictRefHost), { nodes: [{ _ref: 99 }] }), /Unresolved _ref: 99/);
 
     // Duplicate ids never silently rebind identity.
     assert.throws(
-        () => CjsGraph.from(CjsSchema.getClassName(StrictRefHost), { nodes: [{ _id: 1, name: "a" }, { _id: 1, name: "b" }] }),
+        () => CjsGraph.from(getRegisteredClassName(StrictRefHost), { nodes: [{ _id: 1, name: "a" }, { _id: 1, name: "b" }] }),
         /Duplicate _id.*1/
     );
 
     // A root cannot be constructed from a bare reference.
-    assert.throws(() => CjsGraph.from(CjsSchema.getClassName(StrictRefHost), { _ref: 1 }), TypeError);
+    assert.throws(() => CjsGraph.from(getRegisteredClassName(StrictRefHost), { _ref: 1 }), TypeError);
 
     // A reference assigns like a direct instance, so it must answer the member's class.
-    assert.throws(() => CjsGraph.from(CjsSchema.getClassName(StrictRefHost), {
+    assert.throws(() => CjsGraph.from(getRegisteredClassName(StrictRefHost), {
         others: [{ _id: 4, name: "o" }],
         node: { _ref: 4 }
     }), /not assignable to StrictRefNode: holds StrictOther/);
@@ -1041,12 +1047,11 @@ test("type.enum is the same decorator as its schema.* spelling", () => {
     meta.define(EnumViaSchema, { name: "EnumViaSchema" });
     meta.define(EnumViaType, { name: "EnumViaType" });
 
-    const viaSchema = CjsSchema.getSchema(EnumViaSchema).fields.find(field => field.name === "mode");
-    const viaType = CjsSchema.getSchema(EnumViaType).fields.find(field => field.name === "mode");
+    const viaSchema = rowsOf(EnumViaSchema).find(field => field.name === "mode");
+    const viaType = rowsOf(EnumViaType).find(field => field.name === "mode");
 
-    assert.equal(viaType.enum.enumType, "EnumMode");
-    assert.deepEqual(viaType.enum.members, viaSchema.enum.members);
-    assert.equal(viaType.enum.enumType, viaSchema.enum.enumType);
+    assert.equal(viaType.enumType, "EnumMode");
+    assert.equal(viaType.enumType, viaSchema.enumType);
 });
 
 test("the legacy dictionary writer retains its size warning until it is retired", async () => {

@@ -1,7 +1,7 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {CjsSchema} from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {IInitialize} from "../../npm/dist/blue/index.js";
 import {finalizeReaderObject} from "../../npm/dist/blue/schema/hydration.js";
 import {Tr2LineSet,Tr2SolidSet,Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,TriDevice, trinity,Tr2EffectStateManager,
@@ -103,7 +103,7 @@ test("primitive picking methods are exposed on concrete classes without an undec
   for(const Type of [Tr2LineSet,Tr2SolidSet,Tr2GrannyPrimitiveSet]){
     const s=new Type();assert.equal(s.GetID(127),s);
     for(const method of ["GetID","GetPickingBatches"]){
-      assert.equal(typeof s[method],"function");assert.ok(MarkerTag(CjsSchema.getClassName(Type),method));
+      assert.equal(typeof s[method],"function");assert.ok(MarkerTag(getRegisteredClassName(Type),method));
     }
     assert.equal(s.GetPickingBatches,Tr2PrimitiveSet.prototype.GetPickingBatches);
   }

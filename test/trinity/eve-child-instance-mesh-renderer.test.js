@@ -5,7 +5,9 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import {
@@ -38,6 +40,7 @@ import * as generatedChildren from "../../npm/dist/trinity/generated/eve/child/i
 import * as generatedSmartLights from "../../npm/dist/trinity/generated/eve/smartLights/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // The renderer clock reads trinity.device.
 InitializeTrinityStub();
@@ -262,8 +265,8 @@ test("instance-mesh and smart-light promotions expose maintained exact schemas",
   assert.equal(smart.castShadow, true);
   smart.castShadow = false;
   assert.equal(smart.castShadows, false);
-  assert.equal(CjsSchema.getField(EveSmartLightMesh, "castShadows")?.type?.kind, "boolean");
-  assert.equal(CjsSchema.getField(EveSmartLightMesh, "currentScreenSize")?.type?.kind, "float32");
+  assert.equal(fieldType(EveSmartLightMesh, "castShadows")?.kind, "boolean");
+  assert.equal(fieldType(EveSmartLightMesh, "currentScreenSize")?.kind, "float32");
   assert.deepEqual(EveChildInstanceMeshRenderer.RotationalConstraints, {
     NONE: 0,
     BILLBOARD: 1,

@@ -8,12 +8,19 @@ import {
   IBlueEventListener, IBluePlacementObserver, IBlueMultiPlacementObserver, PositionDescription, blue
 } from "@carbonenginejs/runtime/blue";
 import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { IBlueEventListener as DirectListener } from "../../src/blue/interfaces/IBlueEventListener.js";
 import { IBluePlacementObserver as DirectObserver } from "../../src/blue/interfaces/IBluePlacementObserver.js";
 import { IBlueMultiPlacementObserver as DirectMultiObserver } from "../../src/blue/interfaces/IBlueMultiPlacementObserver.js";
 import { PositionDescription as DirectPosition } from "../../src/blue/interfaces/PositionDescription.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -26,12 +33,12 @@ test("Blue observer interfaces register one identity and only their native abstr
   ])
   {
     assert.equal(Type, direct);
-    assert.equal(CjsSchema.getClassName(Type), name);
-    assert.equal(CjsSchema.getConstructor(name), Type);
+    assert.equal(getRegisteredClassName(Type), name);
+    assert.equal(getRegisteredConstructor(name), Type);
     assert.equal(blue.classes.GetClassRegistration(name).type, Type);
-    assert.equal(CjsSchema.getMethod(Type, method).impl.status, "abstract");
-    assert.deepEqual(CjsSchema.getSchema(Type).members, []);
-    assert.deepEqual(CjsSchema.getSchema(Type).properties, []);
+    assert.equal(isAbstractMethod(Type.prototype[method]), true);
+    assert.deepEqual(memberRows(Type), []);
+    assert.deepEqual(propertyRows(Type), []);
     assert.deepEqual(Object.getOwnPropertyNames(Type.prototype), ["constructor", method]);
     assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
     assert.deepEqual(Array.from(mappedInterfaces(Type)), [ExposureRoot]);
@@ -65,8 +72,8 @@ test("PositionDescription is an unregistered native-shaped aggregate value recor
   assert.deepEqual(Object.values(position), [0, 0, 0, 0, 0, 0]);
   assert.deepEqual(Object.getOwnPropertyNames(PositionDescription.prototype), ["constructor"]);
   assert.equal(Object.getPrototypeOf(PositionDescription.prototype), Object.prototype);
-  assert.equal(CjsSchema.getClassName(PositionDescription), null);
-  assert.equal(CjsSchema.getConstructor("PositionDescription"), null);
+  assert.equal(getRegisteredClassName(PositionDescription), null);
+  assert.equal(getRegisteredConstructor("PositionDescription"), null);
   assert.equal(blue.classes.GetClassRegistration("PositionDescription"), null);
   position.front_z = 1;
   position.pos_x = 3.5;

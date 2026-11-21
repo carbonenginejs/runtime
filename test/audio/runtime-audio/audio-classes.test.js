@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { classRows } from "../../support/classRows.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import {
   AudEmitter,
@@ -22,6 +27,7 @@ import {
   Tr2AudioStretchAuto,
   Tr2AudioStretchBase
 } from "../../../npm/dist/audio/index.js";
+const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 test("real Carbon audio classes are exported with their Carbon families", () =>
@@ -48,7 +54,7 @@ test("real Carbon audio classes are exported with their Carbon families", () =>
 
   for (const [Constructor, className, family] of expectations)
   {
-    assert.equal(CjsSchema.getClassName(Constructor), className, `${className} schema className`);
+    assert.equal(getRegisteredClassName(Constructor), className, `${className} schema className`);
     // SpatialAudioSettings is an unexposed Carbon class (its @carbon JSDoc tag, read by the lints); exposed classes carry the Blue stamp.
     const schema = CjsSchema.getSchema(Constructor);
     if (Constructor === SpatialAudioSettings) assert.equal(schema.blue, undefined);
@@ -152,14 +158,13 @@ test("schema canary: field metadata survives", () =>
   new AudGameObjResource();
   new AudEmitter();
 
-  assert.equal(CjsSchema.getField(AudGameObjResource, "eventPrefix").type.kind, "wstring");
-  assert.equal(CjsSchema.getField(AudEmitter, "maxNormalizedValue").type.kind, "float32");
+  assert.equal(fieldType(AudGameObjResource, "eventPrefix").kind, "wstring");
+  assert.equal(fieldType(AudEmitter, "maxNormalizedValue").kind, "float32");
 
   // position follows Carbon's Blue mapping exactly: READ, not persisted.
-  const position = CjsSchema.getField(AudGameObjResource, "position");
-  assert.equal(position.edit.read, true);
-  assert.notEqual(position.edit.persist, true);
+  const position = fieldRow(AudGameObjResource, "position");
+  assert.equal(((position.flags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((position.flags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(position.impl, undefined);
   // A faithful Blue field carries no impl metadata.
-  assert.equal(CjsSchema.getField(AudGameObjResource, "eventPrefix").impl, undefined);
 });

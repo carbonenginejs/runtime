@@ -2,7 +2,9 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { BlueList, DictReader, DictWriter, Copier, ITriFunction, ITriVectorFunction, IListNotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
@@ -10,6 +12,7 @@ import { ITr2FollowCurveKey } from "../../npm/dist/trinity/curves/ITr2FollowCurv
 import { Tr2FollowCurve } from "../../npm/dist/trinity/curves/curve/Tr2FollowCurve.js";
 import { Tr2CameraFollowCurveKey } from "../../npm/dist/trinity/curves/key/Tr2CameraFollowCurveKey.js";
 import { Tr2FollowCurveKeyInterpolation } from "../../npm/dist/trinity/curves/enums.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 function Info(list) { const info = {}; list.GetInfo(info); return info; }
 function Key(time, x = 0)
@@ -31,7 +34,7 @@ test("Follow uses exact vector query exposure and nominal list observer without 
   assert.equal(Tr2FollowCurve.from, undefined);
   for (const method of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
     assert.equal(curve[method], undefined);
-  assert.deepEqual(CjsSchema.getSchema(Tr2FollowCurve).members.map(field => field.name), ["name", "keys", "currentValue"]);
+  assert.deepEqual(memberRows(Tr2FollowCurve).map(field => field.name), ["name", "keys", "currentValue"]);
   assert.equal(Object.getPrototypeOf(curve.keys), BlueList.prototype);
   assert.deepEqual(Info(curve.keys), { iid: ITr2FollowCurveKey, clsid: null, listOps: 0, notify: curve });
   assert.notEqual(new Tr2FollowCurve().keys, curve.keys);

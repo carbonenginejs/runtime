@@ -9,7 +9,7 @@ import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveChildSocket, EveChildContainer } from "../../npm/dist/trinity/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { StubResMan } from "../support/stubResMan.js";
@@ -55,7 +55,7 @@ test("synthetic sockets load independent published shipcaster plugs and bind the
   for(const socket of sockets)
   {
     assert.ok(socket.plug,"EveChildSocket.cpp:486 loads the typed plug without an optional hook");
-    assert.equal(CjsSchema.getClassName(socket.plug.constructor),"EveChildPlug");
+    assert.equal(getRegisteredClassName(socket.plug.constructor),"EveChildPlug");
     assert.equal(socket.plug.GetParent(),socket);
     assert.equal(socket.parameters[0].GetName(),"Geo_Res_Path");
     assert.equal(socket.parameters[0].value,socket.plug.externalParameters[0].GetValue());

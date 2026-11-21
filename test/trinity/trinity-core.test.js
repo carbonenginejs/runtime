@@ -19,6 +19,11 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
@@ -45,6 +50,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trin
 import { TriLineSet } from "../../npm/dist/trinity/core/line/TriLineSet.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { MarkerTag } from "../support/markerTags.js";
+const { fieldRow, fieldType, memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 const { TermType } = Tr2ExpressionTermInfo;
@@ -81,7 +87,7 @@ test("generated Trinity value records use source-backed types, defaults, and acc
   assertEquals(bitmap.width, 0);
   assertEquals(bitmap.height, 0);
   assertEquals(bitmap.imageType, Tr2HostBitmap.TextureType.TEX_TYPE_INVALID);
-  assertEquals(CjsSchema.getSchema(Tr2HostBitmap).members.find(member => member.name === "format")?.type.kind, "int32");
+  assertEquals((memberRows(Tr2HostBitmap).find(member => member.name === "format") && carbonTypeOfEntry(memberRows(Tr2HostBitmap).find(member => member.name === "format")).kind), "int32");
 
   const bracket = new Tr2ProjectBoundingBoxBracket();
   assertEquals(bracket.screenMargin, 0);
@@ -91,8 +97,8 @@ test("generated Trinity value records use source-backed types, defaults, and acc
   assertEquals(bracket.coversViewport, false);
   for (const field of ["isProjectionValid", "containsCamera", "extendsOffscreen", "coversViewport"])
   {
-    assertEquals(CjsSchema.getField(Tr2ProjectBoundingBoxBracket, field)?.edit?.read, true);
-    assertEquals(CjsSchema.getField(Tr2ProjectBoundingBoxBracket, field)?.edit?.write, undefined);
+    assertEquals(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.READ) !== 0), true);
+    assertEquals(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.WRITE) !== 0), false);
   }
 });
 
@@ -252,7 +258,7 @@ test("Carbon device graph descriptions remain canonical runtime-trinity classes"
   for (const Class of graphClasses)
   {
     new Class();
-    assertEquals(CjsSchema.getConstructor(getRegisteredClassName(Class)), Class);
+    assertEquals(getRegisteredConstructor(getRegisteredClassName(Class)), Class);
   }
 });
 
@@ -270,9 +276,9 @@ test("TriSettings adapts Carbon's registered native pointers to typed JavaScript
   assert.throws(() => settings.SetValue("quality", "high"), TypeError);
   assert.throws(() => settings.GetValue("missing"), RangeError);
   assertEquals(settings.__repr__(), "{'effectPath':'res:/effect.fx', 'enabled':True, 'quality':3, }");
-  assertEquals(CjsSchema.getConstructor("TriSettings"), TriSettings);
-  assertEquals(CjsSchema.getField(TriSettings, "entry"), null);
-  assertEquals(CjsSchema.getField(TriSettings, "map"), null);
+  assertEquals(getRegisteredConstructor("TriSettings"), TriSettings);
+  assertEquals(fieldRow(TriSettings, "entry"), null);
+  assertEquals(fieldRow(TriSettings, "map"), null);
 });
 
 test("GrannyBoneOffset stores, binds, and applies Carbon bone corrections", () =>
@@ -297,7 +303,7 @@ test("GrannyBoneOffset stores, binds, and applies Carbon bone corrections", () =
   assertEquals(offsets.NeedRebind(1), true);
   offsets.ClearTransforms();
   assertEquals(offsets.HaveTransforms(), false);
-  assertEquals(CjsSchema.getField(GrannyBoneOffset, "riggedTransforms"), null);
+  assertEquals(fieldRow(GrannyBoneOffset, "riggedTransforms"), null);
 });
 
 test("device graph descriptions keep Carbon defaults without realizing a backend", () =>
@@ -306,7 +312,7 @@ test("device graph descriptions keep Carbon defaults without realizing a backend
   assertEquals(device.presentationInterval, 1);
   assertEquals(device.multiSampleType, 0);
   assertEquals(device.upscalingSetting, 1);
-  assertEquals(CjsSchema.getField(TriDevice, "adapterWidth")?.type.kind, "uint32");
+  assertEquals(fieldType(TriDevice, "adapterWidth")?.kind, "uint32");
 
   const target = new Tr2RenderTarget();
   assertEquals(target.type, Tr2RenderTarget.TextureType.TEX_TYPE_INVALID);
@@ -316,12 +322,12 @@ test("device graph descriptions keep Carbon defaults without realizing a backend
   const buffer = new Tr2GpuBuffer();
   assertEquals(buffer.creationFlags, 0);
   assertEquals(buffer.isValid, false);
-  assertEquals(CjsSchema.getField(Tr2GpuBuffer, "creationFlags")?.type.kind, "uint32");
+  assertEquals(fieldType(Tr2GpuBuffer, "creationFlags")?.kind, "uint32");
 
   const present = new Tr2PresentParameters();
   assertEquals(present.backBufferWidth, 0);
   assertEquals(present.windowed, false);
-  assertEquals(CjsSchema.getField(Tr2PresentParameters, "windowed")?.type.kind, "boolean");
+  assertEquals(fieldType(Tr2PresentParameters, "windowed")?.kind, "boolean");
 
   assertEquals(TriDevice.ThrottlingReason.WINDOW_HIDDEN, 2);
   assertEquals(TriDevice.ThrottlingReason.THERMAL_STATE, 4);
@@ -372,8 +378,8 @@ test("SOF shield mesh construction stays a CPU object graph", () =>
   assertEquals(area.GetCount(), 7);
   assertEquals(area.GetIndex(), 2);
   assertEquals(area.count, 7);
-  assertEquals(CjsSchema.getField(Tr2MeshArea, "effect")?.edit?.persist, true);
-  assertEquals(CjsSchema.getField(Tr2MeshArea, "display")?.edit?.persist, undefined);
+  assertEquals(((fieldRow(Tr2MeshArea, "effect")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(Tr2MeshArea, "display")?.flags & EDITFLAGS.PERSIST) !== 0), false);
 
   const mesh = new Tr2Mesh();
   mesh.SetMeshResPath("res:/shield.gr2");
@@ -407,8 +413,8 @@ test("mesh bounds adjustment is corrected source-backed graph data", () =>
   assertEquals(mesh.maxVertexScale, 1);
   assertEquals(mesh.maxVertexDisplacement, 0);
   assertEquals(mesh.rotatesVertices, false);
-  assertEquals(CjsSchema.getField(Tr2MeshBase, "maxVertexScale")?.type?.kind, "float32");
-  assertEquals(CjsSchema.getField(Tr2MeshBase, "rotatesVertices")?.type?.kind, "boolean");
+  assertEquals(fieldType(Tr2MeshBase, "maxVertexScale")?.kind, "float32");
+  assertEquals(fieldType(Tr2MeshBase, "rotatesVertices")?.kind, "boolean");
   const input = { maxLocalScale: 3, maxLocalDisplacement: 4, rotatesVertices: true };
   mesh.SetMaterialBoundsAdjustment(input);
   const output = mesh.GetMaterialBoundsAdjustment();
@@ -428,9 +434,9 @@ test("instanced meshes retain the Tr2Mesh CPU graph and distinct resource paths"
   assertEquals(mesh.instanceGeometryResource, null);
   assertEquals(mesh.instanceMeshIndex, 0);
   assertEquals(mesh.maxInstanceSize, 0);
-  assertEquals(CjsSchema.getField(Tr2InstancedMesh, "geometryResPath")?.type.kind, "path");
-  assertEquals(CjsSchema.getSchema(Tr2InstancedMesh).members.find(m => m.name === "instanceGeometryResource")?.edit?.persistOnly, true);
-  assertEquals(CjsSchema.getSchema(Tr2InstancedMesh).properties.some(p => p.name === "instanceGeometryResource"), true);
+  assertEquals(fieldType(Tr2InstancedMesh, "geometryResPath")?.kind, "path");
+  assertEquals(((memberRows(Tr2InstancedMesh).find(m => m.name === "instanceGeometryResource").flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assertEquals(propertyRows(Tr2InstancedMesh).some(p => p.name === "instanceGeometryResource"), true);
 
   mesh.SetMeshResPath("res:/mesh/base.gr2");
   mesh.SetInstanceMeshResPath("res:/mesh/instances.gr2");
@@ -567,11 +573,11 @@ test("runtime instance data builds the standard transform stream", () =>
 test("runtime instance data preserves explicit bounds and computes position bounds", () =>
 {
   const data = new Tr2RuntimeInstanceData();
-  assertEquals(CjsSchema.getField(Tr2RuntimeInstanceData, "count")?.type.kind, "uint32");
-  assertEquals(CjsSchema.getField(Tr2RuntimeInstanceData, "layout"), null);
-  assertEquals(CjsSchema.getField(Tr2RuntimeInstanceData, "rows"), null);
-  assertEquals(CjsSchema.getField(Tr2RuntimeInstanceData, "aabbMin")?.type.kind, "vec3");
-  assertEquals(CjsSchema.getField(Tr2RuntimeInstanceData, "aabbMax")?.type.kind, "vec3");
+  assertEquals(fieldType(Tr2RuntimeInstanceData, "count")?.kind, "uint32");
+  assertEquals(fieldRow(Tr2RuntimeInstanceData, "layout"), null);
+  assertEquals(fieldRow(Tr2RuntimeInstanceData, "rows"), null);
+  assertEquals(fieldType(Tr2RuntimeInstanceData, "aabbMin")?.kind, "vec3");
+  assertEquals(fieldType(Tr2RuntimeInstanceData, "aabbMax")?.kind, "vec3");
   assertEquals(data.aabbMin.join(","), "0,0,0");
   assertEquals(data.aabbMax.join(","), "0,0,0");
 
@@ -704,10 +710,10 @@ test("TriObserverLocal maintains Carbon placement and mute state without creatin
   assertEquals(observer.GetMute(), true);
   assertEquals(observer.SetMute(false), true);
   assertEquals(calls.slice(1).map(call => call[0]).join(","), "mute,unmute");
-  assertEquals(CjsSchema.getField(TriObserverLocal, "observer")?.edit?.persist, true);
-  assertEquals(CjsSchema.getField(TriObserverLocal, "mute")?.edit?.write, true);
-  assertEquals(CjsSchema.getField(TriObserverLocal, "mute")?.edit?.persist, undefined);
-  assertEquals(CjsSchema.getDefaults(TriObserverLocal).mute, false);
+  assertEquals(((fieldRow(TriObserverLocal, "observer")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(TriObserverLocal, "mute")?.flags & EDITFLAGS.WRITE) !== 0), true);
+  assertEquals(((fieldRow(TriObserverLocal, "mute")?.flags & EDITFLAGS.PERSIST) !== 0), false);
+  assertEquals(new TriObserverLocal().mute, false);
 });
 
 test("TriObserverLocal preserves Carbon's degenerate-front fallback", () =>
@@ -729,9 +735,9 @@ test("TriObserverLocal preserves Carbon's degenerate-front fallback", () =>
 test("TriProjection exposes its source-backed schema and identity default", () =>
 {
   const projection = new TriProjection();
-  assertEquals(CjsSchema.getConstructor("TriProjection"), TriProjection);
-  assertEquals(CjsSchema.getField(TriProjection, "transform")?.type.kind, "mat4");
-  assertEquals(CjsSchema.getField(TriProjection, "transform")?.edit?.read, true);
+  assertEquals(getRegisteredConstructor("TriProjection"), TriProjection);
+  assertEquals(fieldType(TriProjection, "transform")?.kind, "mat4");
+  assertEquals(((fieldRow(TriProjection, "transform")?.flags & EDITFLAGS.READ) !== 0), true);
   for (const privateField of [
     "projectionType",
     "fov",
@@ -753,20 +759,21 @@ test("TriProjection exposes its source-backed schema and identity default", () =
 
 test("TriProjection keeps explicit exposure order and its cached transform adaptation", () =>
 {
-  const rows = CjsSchema.getSchema(TriProjection).exposureRows;
-  assert.deepEqual(rows.map(row => [row.name, row.macro]), [
+  // The bag's method rows are the method table's, in its order; its attribute row is the member table's.
+  const info = ClassInfo.exposeToBlue(TriProjection);
+  assert.deepEqual(info.pyMethodTable.map(row => [row.name, row.macro]), [
     ["PerspectiveFov", "MAP_METHOD_AND_WRAP"],
     ["PerspectiveOffCenter", "MAP_METHOD_AND_WRAP"],
     ["PerspectiveOrthographic", "MAP_METHOD_AND_WRAP"],
     ["GetProjectionType", "MAP_METHOD_AND_WRAP"],
-    ["CustomProjection", "MAP_METHOD_AND_WRAP"],
-    ["transform", "MAP_ATTRIBUTE"]
+    ["CustomProjection", "MAP_METHOD_AND_WRAP"]
   ]);
+  assert.deepEqual(info.memberTable.map(row => [row.name, row.role]), [["transform", "member"]]);
   assert.deepEqual([...mappedInterfaces(TriProjection)], [ExposureRoot, TriProjection]);
-  const field = CjsSchema.getField(TriProjection, "transform");
-  assert.equal(field.edit.read, true);
-  assert.notEqual(field.edit.write, true);
-  assert.notEqual(field.edit.persist, true);
+  const field = fieldRow(TriProjection, "transform");
+  assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
+  assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
 
   const projection = new TriProjection();
   const cached = projection.transform;
@@ -889,7 +896,7 @@ test("Tr2VisibilityResults keeps native events transient", () =>
   assertEquals(results.GetNumVisibilityEvents(), 1);
   results.Clear();
   assertEquals(results.GetNumVisibilityEvents(), 0);
-  assertEquals(CjsSchema.getField(Tr2VisibilityResults, "events"), null);
+  assertEquals(fieldRow(Tr2VisibilityResults, "events"), null);
   assertEquals(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2VisibilityResults.js", import.meta.url)), false);
 });
 
@@ -903,8 +910,8 @@ test("TriViewport preserves Carbon defaults, initialization, and aspect ratios",
   assertEquals(viewport.minZ, 0);
   assertEquals(viewport.maxZ, 1);
   assertEquals(viewport.GetAspectRatio(), 1);
-  assertEquals(CjsSchema.getField(TriViewport, "width")?.type.kind, "int32");
-  assertEquals(CjsSchema.getField(TriViewport, "maxZ")?.type.kind, "float32");
+  assertEquals(fieldType(TriViewport, "width")?.kind, "int32");
+  assertEquals(fieldType(TriViewport, "maxZ")?.kind, "float32");
 
   viewport.__init__(10, 20, 1920, 1080, 0.25);
   assertEquals(viewport.x, 10);
@@ -923,8 +930,8 @@ test("TriViewport preserves Carbon defaults, initialization, and aspect ratios",
 test("TriRect uses int32 fields and preserves omitted SetRect components", () =>
 {
   const rect = new TriRect();
-  assertEquals(CjsSchema.getConstructor("TriRect"), TriRect);
-  assertEquals(CjsSchema.getField(TriRect, "left")?.type.kind, "int32");
+  assertEquals(getRegisteredConstructor("TriRect"), TriRect);
+  assertEquals(fieldType(TriRect, "left")?.kind, "int32");
   assertEquals(rect.left, 0);
   assertEquals(rect.top, 0);
   assertEquals(rect.right, 0);
@@ -960,7 +967,7 @@ test("Tr2ExpressionTermInfo factories preserve Carbon term types and isolate arg
   const stringFn = Tr2ExpressionTermInfo.stringFunction("Object", "Find", "name", "Finds by name");
   assertEquals(stringFn.type, TermType.STRING_FUNCTION);
   assertEquals(stringFn.GetArguments().join(","), "name");
-  assertEquals(CjsSchema.getField(Tr2ExpressionTermInfo, "type")?.type.kind, "int32");
+  assertEquals(fieldType(Tr2ExpressionTermInfo, "type")?.kind, "int32");
   assertEquals(MarkerTag("Tr2ExpressionTermInfo", "GetArguments"), "implemented");
 });
 
@@ -1029,8 +1036,8 @@ test("Tr2VariableStore forms a global-rooted graph with Carbon lookup rules", ()
   assertEquals(child.UnregisterLocalVariable("vsTestGlobal"), false);
 
   globalStore.UnregisterLocalVariable("vsTestGlobal");
-  assertEquals(CjsSchema.getConstructor("Tr2VariableStore"), Tr2VariableStore);
-  assertEquals(CjsSchema.getConstructor("TriVariable"), TriVariable);
+  assertEquals(getRegisteredConstructor("Tr2VariableStore"), Tr2VariableStore);
+  assertEquals(getRegisteredConstructor("TriVariable"), TriVariable);
 });
 
 test("dropped Blue and native scanner shapes stay quarantined", () =>
@@ -1064,7 +1071,7 @@ test("dropped Blue and native scanner shapes stay quarantined", () =>
     for (const name of names)
     {
       assert.equal(barrels[family].includes(`${name}.js"`), false, name);
-      assert.equal(CjsSchema.getConstructor(name), null, name);
+      assert.equal(getRegisteredConstructor(name), null, name);
     }
   }
   // The copied generator summary is provenance for its accepted upstream
@@ -1082,11 +1089,11 @@ test("dropped Blue and native scanner shapes stay quarantined", () =>
     {
       const skip = summary.generation.skipped.find(entry => entry.className === name && entry.reason === `owned by ${owner}`);
       assert.ok(skip, `${name} must remain owned by ${owner}`);
-      assert.equal(CjsSchema.getConstructor(name), null, name);
+      assert.equal(getRegisteredConstructor(name), null, name);
     }
   }
   assert.equal(existsSync(new URL("../../src/trinity/generated/trinityCore/TriMatrix.js", import.meta.url)), false);
-  assert.equal(CjsSchema.getConstructor("TriMatrix"), null);
+  assert.equal(getRegisteredConstructor("TriMatrix"), null);
   assert.equal(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2GStateAnimation.js", import.meta.url)), false);
   assert.equal(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2GStateParameter.js", import.meta.url)), false);
   assert.equal(existsSync(new URL("../../src/trinity/generated/eve/socket/_className.js", import.meta.url)), false);

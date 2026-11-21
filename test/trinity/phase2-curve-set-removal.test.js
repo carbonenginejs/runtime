@@ -6,6 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -27,6 +32,7 @@ import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 import { EveMeshOverlayEffect } from "../../npm/dist/trinity/eve/overlays/EveMeshOverlayEffect.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -65,14 +71,14 @@ test("curve-set and range have native bases and exact exposure without model con
       assert.equal(value[name], undefined, name);
   assert.equal(TriCurveSet.from, undefined);
   assert.equal(Tr2CurveSetRange.from, undefined);
-  assert.equal(CjsSchema.getConstructor("TriCurveSet"), TriCurveSet);
-  assert.equal(CjsSchema.getConstructor("Tr2CurveSetRange"), Tr2CurveSetRange);
+  assert.equal(getRegisteredConstructor("TriCurveSet"), TriCurveSet);
+  assert.equal(getRegisteredConstructor("Tr2CurveSetRange"), Tr2CurveSetRange);
 });
 
 test("stored declaration order and constructor-owned native lists retain exact element facts", () =>
 {
   const set = new TriCurveSet();
-  assert.deepEqual(CjsSchema.getSchema(TriCurveSet).members.map(field => field.name),
+  assert.deepEqual(memberRows(TriCurveSet).map(field => field.name),
     ["name", "curves", "bindings", "driver", "ranges", "scale", "playOnLoad", "isPlaying", "scaledTime", "useSimTimeRebase", "useRealTime"]);
   for (const [name, type, clsid] of [["curves", ITriFunction, null], ["bindings", ITr2ValueBinding, null], ["ranges", Tr2CurveSetRange, "Tr2CurveSetRange"]])
   {
@@ -85,10 +91,10 @@ test("stored declaration order and constructor-owned native lists retain exact e
     assert.equal(set[name].Append({}), false);
     assert.equal(set[name].Append(null), false);
     assert.equal(set[name].length, 0);
-    const field = CjsSchema.getField(TriCurveSet, name);
-    assert.equal(field.edit.read, true);
-    assert.equal(field.edit.persist, true);
-    assert.notEqual(field.edit.write, true);
+    const field = fieldRow(TriCurveSet, name);
+    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
   }
   assert.notEqual(set.curves, new TriCurveSet().curves);
   assert.equal(set.ranges.Append(new Tr2CurveSetRange()), true);
@@ -266,19 +272,18 @@ test("real TriValueBinding exposes native admission and copies through a model-f
 
 test("binding persisted endpoint storage is separate from live setters during copying", () =>
 {
-  const info = CjsSchema.getSchema(TriValueBinding);
-  for (const name of ["sourceObject", "destinationObject"])
+    for (const name of ["sourceObject", "destinationObject"])
   {
-    const stored = info.members.find(field => field.name === name);
-    const property = info.properties.find(field => field.name === name);
+    const stored = memberRows(TriValueBinding).find(field => field.name === name);
+    const property = propertyRows(TriValueBinding).find(field => field.name === name);
     assert.equal(stored.key, "_" + name);
-    assert.equal(stored.type.kind, "rootRef");
-    assert.equal(stored.edit.persist, true);
-    assert.equal(stored.edit.hidden, true);
+    assert.equal(carbonTypeOfEntry(stored).kind, "rootRef");
+    assert.equal(((stored.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((stored.flags & EDITFLAGS.HIDDEN) !== 0), true);
     assert.equal(property.key, name);
-    assert.equal(property.edit.read, true);
-    assert.equal(property.edit.write, true);
-    assert.notEqual(property.edit.persist, true);
+    assert.equal(((property.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((property.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((property.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
   const source = new TriValueBinding(), destination = new TriValueBinding(), endpoint = new Tr2CurveSetRange();
   source._sourceObject = endpoint;
@@ -321,7 +326,7 @@ for (const route of ["declared dictionary", "canonical Black runtime", "default 
     const previous = blue.resMan;
     blue.resMan = new StubResMan();
     t.after(() => { blue.resMan = previous; });
-    assert.equal(CjsSchema.getConstructor("EveMeshOverlayEffect"), EveMeshOverlayEffect);
+    assert.equal(getRegisteredConstructor("EveMeshOverlayEffect"), EveMeshOverlayEffect);
     const overlay = route === "declared dictionary"
       ? new DictReader({ declarations: true }).CreateObject(CjsBlackFormat.readPayload(bytes).object)
       : CjsBlackFormat.read(bytes, { emit: "runtime" }).root;
