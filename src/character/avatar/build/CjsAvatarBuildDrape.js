@@ -15,8 +15,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * drape and its tuck versions. Each shown one's version joins the doll's model in a slot named by its path. No part
  * type uses it: its build order step names the generic's `meshDependants`.
  *
- * Moved from `CjsPaperDollInstance.CreateDrapeAttachment` (`CjsPaperDollInstance.js:1148-1440`), its lazy versions,
- * waits and retirement gone: the doll is one look, so only the shown version is built.
+ * No lazy versions, waits or retirement: the doll is one look, so only the shown version is built.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class (extensions register).
@@ -33,17 +32,12 @@ export class CjsAvatarBuildDrape
 
     /**
      * Builds each shown mesh dependant the factory read to build (`build`) into the slot named by its path: its version's meshes, shown, each area drawing
-     * with the generic's `meshDependantEffects` replacement of its effect file where it has one (today's Graphene drape
-     * swap, a library default by the plan; Graphene's swap reaches a drape whose garment is worn later too, its update
-     * applying it to each model loaded since, `TrinityCharacter.js:1129-1130`) and taking every support map a fitted part
+     * with the generic's `meshDependantEffects` replacement of its effect file where it has one (a library default by
+     * the plan) and taking every support map a fitted part
      * takes, as a garment's do (`CjsAvatarBuildGarment.setupPart`), joined to the doll's model
      * (`CjsAvatarBuildLayer.addModel`), its areas joining the consumer group named by the dependant's path, which the
      * binding table gives the composed body surface and the dependant's own diffuse (an output row drawn from its
      * diffuse owner's diffuse). A version whose model did not load is logged and not drawn.
-     *
-     * Moved from the drape's version load (`CjsPaperDollInstance.js:1257-1315`), its diffuse binding
-     * (`CjsPaperDollInstance.js:1163-1166, 1301`; Graphene `bodyComposition.js:78-81`) and Graphene's effect swap
-     * (`TrinityCharacter.js:566-584`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDataBuildStep} step The step.
      * @param {CjsAvatarDoll} doll The doll to write into.

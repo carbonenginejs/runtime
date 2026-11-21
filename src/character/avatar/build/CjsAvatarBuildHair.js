@@ -16,9 +16,6 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * the head and, alone, the scalp (the generic's output rows). A baked-only style has no mesh. Which part types use it is
  * data: the build order's step names them.
  *
- * Moved from `CjsPaperDollInstance.CreateHair` (`CjsPaperDollInstance.js:1652-1700`) and
- * `CjsPaperDollHairSource.GetAreaBindings` and `DrawMaps` (`CjsPaperDollHairSource.js:261-332`).
- *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class (extensions register).
  */

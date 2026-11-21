@@ -149,8 +149,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
      * identity, then puts each mesh's display back. The per-object data is the interior skinned object's
      * (`Tr2IntSkinnedObject::GetPerObjectDataGpuSkinning`, Tr2IntSkinnedObject.cpp:315-349) with an identity world,
      * mirror and palette and no lights; the model takes it as `Tr2SkinnedObject` hands it (`Tr2SkinnedObject.cpp:592-601`).
-     * Ours (both additions), moved from Graphene's `tattoos.js:95-114`, which held the head in bind pose by giving it
-     * identity joints and showed only the face-skin meshes.
+     * Ours (both additions): the head is held in bind pose by identity joints, and only the face-skin meshes show.
      * @returns {void}
      */
     _CollectBatches()

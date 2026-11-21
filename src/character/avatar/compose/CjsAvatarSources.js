@@ -57,11 +57,9 @@ import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole
  * the catalogue and never resolves a path: the avatar factory hands it what the catalogue answered. Called by the
  * baked-layer build class (layer 8), which writes the layers' paths into the doll's slots.
  *
- * Ours (extensions register): Carbon ships no paper doll; the client's is Python. The old layer sources moved here as
- * data in, data out: `CjsPaperDollMapDecalSource` (decals), `CjsPaperDollColorizedSource` and the skin and eyes
- * composers (colourised parts), `CjsPaperDollMaterialSource` (garments), the head halves of `CjsPaperDollHairSource`
- * and `CjsPaperDollBeardSource`, and `CjsPaperDollProjectionSource` with Graphene's `tattoos.js` parameter packing
- * (projected parts). The old sources built effects; here the compositor builds them from the layers (layer 7).
+ * Ours (extensions register): Carbon ships no paper doll; the client's is Python. Data in, data out: decals,
+ * colourised parts, garments, hair and beard heads and projected parts give layers, and the compositor builds the
+ * effects from the layers (layer 7).
  */
 export class CjsAvatarSources
 {
@@ -114,11 +112,6 @@ export class CjsAvatarSources
      * (`paletteSpecular`) draws its listed operations through the zone map inside the coverage's alpha, in those
      * colours. A part type that clears under its coverage (`coverageClear`) first draws each of the generic's clears
      * into its channel (`coverageClearOperation`, whose region is the coverage's).
-     *
-     * Ours: the old `CjsPaperDollMapDecalSource.Prepare` (`:116-144`), `CjsPaperDollColorizedSource._Resolve` and
-     * `GetLayers` (`:171-200, 281-304`), `CjsPaperDollMaterialSource.GetLayers` and `_LoadMaps` (`:325-382`), the eyes
-     * composer (`:168-198`), the skin composer (`:84-121`), the hair source's `_PrepareRegion` (`:380-404`) and an
-     * accessory's private material layers (`CjsPaperDollInstance.js:1848-1860`), read as data.
      * @param {CjsAvatarPart} partData The part's settings.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarSourceData} mapData The catalogue's answers and the generic's targets.
@@ -136,8 +129,7 @@ export class CjsAvatarSources
         {
             const inRegion = roles.filter(role => role.region === maps);
             const zone = CjsAvatarSources.one(inRegion, role => role.inputOf !== "");
-            // The coverage: the colourised detail, else the coverage channel's map drawn as it is (the hair source's
-            // `detail ?? baked`, `CjsPaperDollHairSource.js:396`).
+            // The coverage: the colourised detail, else the coverage channel's map drawn as it is.
             const diffuse = CjsAvatarSources.one(inRegion, role => role.property === mapData.coverageChannel && role.operation === mapData.colorizedOperation)
                 ?? CjsAvatarSources.one(inRegion, role => role.property === mapData.coverageChannel && role.operation !== "");
             const coverage = diffuse === null ? "" : diffuse.path;
@@ -151,7 +143,7 @@ export class CjsAvatarSources
                 }
             }
 
-            // Replacements before additions (`CjsPaperDollMapDecalSource.js:127`); a stable sort keeps the roles' order.
+            // Replacements before additions; a stable sort keeps the roles' order.
             const add = CjsCharacterDataTextureRole.Plan.add;
             const ordered = inRegion.filter(role => role.operation !== "").sort((a, b) => (a.plan === add) - (b.plan === add));
             for (const role of ordered)
@@ -171,7 +163,7 @@ export class CjsAvatarSources
                         {
                             textures.zone = zone.path;
                             layerColours = colours.colors;
-                            // A patterned palette draws through its pattern instead (`CjsPaperDollMaterialLayer.DiffuseFor`, :47-53).
+                            // A patterned palette draws through its pattern instead.
                             pattern = mapData.palettes.pattern;
                             if (pattern !== null)
                             {
@@ -183,8 +175,8 @@ export class CjsAvatarSources
                     }
                     else if (listed.length > 0 && partType.paletteSpecular && zone !== null && diffuse !== null)
                     {
-                        // A palette's specular, the one channel such a part type lists (`CjsPaperDollColorizedSource.js:
-                        // 189-196`): the map through the zone map, inside the detail's alpha, in the specular colours.
+                        // A palette's specular, the one channel such a part type lists: the map through the zone
+                        // map, inside the detail's alpha, in the specular colours.
                         textures.zone = zone.path;
                         textures.mask = diffuse.path;
                         layerColours = colours === null ? null : colours.specularColors;
@@ -207,12 +199,6 @@ export class CjsAvatarSources
      * `base` names (`path`). A foundation base the foundation has no map for is logged and left out. An output with no
      * base (`none`) or whose base is a part type (`partType`) has none here: its first layer is drawn first
      * (`getOutputLayer`, `getPartBaseLayers`).
-     *
-     * Ours: the old composers' bases, read as data: the skin's copy of the foundation diffuse
-     * (`CjsPaperDollSkinComposer.js:110`), the surface's of its normal and specular (`CjsPaperDollSurfaceComposer.js:
-     * 108-112`), the eyes' of the consumers' maps (`CjsPaperDollEyesComposer.js:91-96`), the head's and body's of the
-     * skin output (`CjsPaperDollHeadComposer.js:63-67`, `CjsPaperDollBodyComposer.js:77-81`) and the body's white cut
-     * mask (`CjsPaperDollBodyComposer.js:74, 86`).
      * @param {CjsAvatarSourceData} mapData The generic's targets and the foundation's maps.
      * @returns {CjsAvatarLayer[]}
      */
@@ -262,13 +248,6 @@ export class CjsAvatarSources
      * `baseOperation` (with its own where that is ""), then, where the output's `laterParts` says so, every later part's
      * layers for the same target, region and channel. Each is a copy of the part's layer naming the output. An output
      * whose part is not worn has only the later parts' layers.
-     *
-     * Ours: the old brow row (`CjsPaperDollHeadComposer.js:72-74`): its base is the eyebrows' carrier
-     * (`CjsPaperDollColorizedSource.GetCarrier`, `:315-322`) and its layers the head's ready list after the eyebrows
-     * (`CjsPaperDollInstance.js:978-980`); and the old targets drawn from one part's own diffuse: a mesh dependant's
-     * (`CjsPaperDollBodyComposer.ApplyDependantDiffuse`, `:114-123`, its supplier's `CjsPaperDollMaterialSource.GetDiffuse`,
-     * `:391-396`), the hair's scalp (`CjsPaperDollHairSource.DrawMaps`, `:329-330`) and the beard's fur length
-     * (`CjsPaperDollBeardSource.DrawLength`, `:62-73`), read as data.
      * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
      * @param {Array<{ name: string, layers: CjsAvatarLayer[] }>} parts Each worn part type's layers, in bake order.
      * @returns {CjsAvatarLayer[]}
@@ -305,12 +284,6 @@ export class CjsAvatarSources
      * part has no map for its channel): the generic's `neutralLayers` texture for the output's channel, drawn with
      * `neutralOperation` over the whole output (the operation's region is the texture's, a flat colour's whole), naming
      * the output. An output a layer draws into takes that layer over its clear, and no neutral.
-     *
-     * Ours: the old hair maps, scalp and private accessory targets, which drew the part's layer for the channel, else
-     * the neutral one (`hair?.[key] || this._neutral[key]` and `head ? head.DiffuseMap : this._neutral.DiffuseMap`,
-     * `CjsPaperDollHairSource.js:326, 329`; `layer?.[channel] || next.material.neutral[channel]`,
-     * `CjsPaperDollInstance.js:2327`), each over the old clear (`CjsPaperDollCompositor.clear`, `:844`), the neutral
-     * layers being `CjsPaperDollCompositor.NeutralLayers` (`CjsPaperDollCompositor.js:723-730`), read as data.
      * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
      * @param {Array<{ name: string, value: string }>} neutralLayers The neutral texture by channel.
      * @param {string} operation The operation a neutral layer draws with.
@@ -361,7 +334,7 @@ export class CjsAvatarSources
      * The first layer of an output with no base (`baseType` `none`), drawn with its `baseOperation` from the textures and
      * colours given: the eyelashes' composed map.
      *
-     * Ours: the old `CjsPaperDollHeadComposer.composeLashes` (`:126-140`), its target an output row.
+     * Ours: its target is an output row.
      * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
      * @param {string} name The output's name.
      * @param {Object<string, string>} textures The textures by role.
@@ -392,8 +365,7 @@ export class CjsAvatarSources
      * part type's own (`bakeTextures`), and its parameters: the part type's `bakeVectors` and `bakeFloats`, then the
      * projection's values packed as the part type's rows say (`getBake`).
      *
-     * Ours: the old `CjsPaperDollProjectionSource` (`:110-145, 187-194`) and Graphene's `tattoos.js` (`:46-76`), whose
-     * packing is derived from the shipped shader's DXBC (`character-graphene-demo.md:2830-2832`).
+     * Ours: the packing is derived from the shipped shader's DXBC (`character-graphene-demo.md:2830-2832`).
      * @param {CjsAvatarPart} partData The part's settings.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarSourceData} mapData The catalogue's answers and the generic's targets.
@@ -462,9 +434,7 @@ export class CjsAvatarSources
      * sets, the part type's default colours standing for the rest; else its part type's default colours; else none.
      * Specular colours follow the same order.
      *
-     * Ours: the old `CjsCharacterLibraryManager.ResolveColors` (`CjsCharacterLibraryManager.js:552-579`), with the
-     * neutral grey the colourised sources start from (`CjsPaperDollColorizedSource.js:65-68`,
-     * `CjsPaperDollEyesComposer.js:12`) now the part type's default colours.
+     * Ours: the neutral grey a colourised part starts from is the part type's default colours.
      * @param {CjsAvatarPart} partData The part's settings.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarPaletteData} palettes The catalogue's palette answer for the part's item.

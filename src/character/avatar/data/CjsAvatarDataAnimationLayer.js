@@ -21,8 +21,8 @@ import { meta, type } from "#schema";
  * `clips`, `clip`, `parameters`, `amount`, `mask` and `base`, and its `layer` is a printf format given the blend's index
  * in that order, so the names sort in it.
  *
- * Ours (extensions register): Graphene's authored-animation literals (`authoredAnimation.js:95-201`), moved into data.
- * Carbon has no catalogue for a character's animation; its gstate runtime is closed Granny SDK (`StdAfx.h:126-130`).
+ * Ours (extensions register): Carbon has no catalogue for a character's animation; its gstate runtime is closed
+ * Granny SDK (`StdAfx.h:126-130`).
  */
 @meta.define({
     name: "CjsAvatarDataAnimationLayer",
@@ -64,7 +64,7 @@ export class CjsAvatarDataAnimationLayer
 
     /**
      * The layer's title, as an animation panel shows it (`Idle`, `Expression`); for a `blends` row, the title its layers
-     * share. Ours: Graphene's animation section labels (`TrinityCharacter.js:2038-2043`), moved into data.
+     * share.
      */
     @type.string
     title = "";
@@ -73,9 +73,7 @@ export class CjsAvatarDataAnimationLayer
      * The layer's class, as an animation panel groups layers, shown as given: a full-body pose, whose clip is the whole
      * pose (Carbon's base layer, sampled straight into the pose, `Tr2GrannyAnimationLayer.cpp:663-680`), or a layer
      * blended over whatever pose plays (a named layer, additive under the updater's one `m_additiveMode`,
-     * `Tr2GrannyAnimationLayer.cpp:682-735`); for a `blends` row, the class its layers share. Ours: the pre-cutover
-     * ccpwgl character editor's split of base pose families from additive families (`_dev/character-common/
-     * animation.mjs:316-340`), moved into data.
+     * `Tr2GrannyAnimationLayer.cpp:682-735`); for a `blends` row, the class its layers share.
      */
     @type.string
     layerClass = "";

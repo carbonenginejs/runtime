@@ -386,9 +386,6 @@ export class CjsAvatarFactory
      * catalogue in the bake's spelling (`CjsAvatarDataMgr.GetSculptMorphData`), where it is among the body morphs the
      * doll's morph step baked (`_GetMorphNames`), a key `CjsAvatarController.SetSculpt` takes; "" for a direction the
      * body carries no morph for.
-     *
-     * Ours: Graphene's `LocationMorphs` over `morphs.names('body')` (`sculptPicking.js:129-134`,
-     * `TrinityCharacter.js:944`), moved here over the doll's own bake.
      * @param {CjsAvatarDefinition} definition The definition the doll was built from.
      * @param {CjsAvatarDoll} doll The doll.
      * @param {string} location The sculpt location (`NoseTip`).
@@ -455,8 +452,7 @@ export class CjsAvatarFactory
      * for a part type with a colour areas rule, the areas each option paints (`LoadOptionColorAreaData`); for the
      * archetype, the bloodline heads its offered foundations are found by (`CjsAvatarDataMgr._IsOfferedFoundation`).
      *
-     * Ours: what Graphene's panel had the old components resolve per option (`characterComponentEditing.js:107-112`,
-     * `ResolveOption`), loaded per part type ahead of the synchronous doors, as `LoadRecords` loads a definition's.
+     * Ours: loaded per part type ahead of the synchronous doors, as `LoadRecords` loads a definition's.
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
@@ -559,8 +555,7 @@ export class CjsAvatarFactory
      * secondary over the first), its part type's default colours standing for the areas they do not set; null for a
      * part type with neither. A part with no option has no palettes. The records must be loaded (`LoadRecords`).
      *
-     * Ours: the colours Graphene's panel shows and starts custom colours from (`TrinityCharacter.js:2046`;
-     * `characterComponentEditing.js:91, 102, 146`), the old component values after its palette edit wrote them.
+     * Ours: the colours an editor shows and starts custom colours from.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} partTypeName The part type's name.
      * @returns {?{ colors: Array<?Float32Array>, specularColors: Array<?Float32Array> }} New arrays.
@@ -578,8 +573,7 @@ export class CjsAvatarFactory
      * archetype. A path as the palette menus list it (`GetPaletteListData`), so the menu entry whose `paths` hold it is
      * the one the part draws. The records must be loaded (`LoadRecords`).
      *
-     * Ours: the palette Graphene's panel showed as chosen (graphene 3bcd4b0 `TrinityCharacter.js:2128`); the old
-     * components held it explicitly, where a part may hold only a recipe's colour variation.
+     * Ours: the palette an editor shows as chosen; a part may hold only a recipe's colour variation.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} partTypeName The part type's name.
      * @returns {string} The palette's `res:` path, or "".
@@ -615,10 +609,6 @@ export class CjsAvatarFactory
      * (`GetSculptControlData`) is in the first of the generic's `sculptGroups` whose pattern its name matches and whose
      * exclusion it does not. Names are in the bake's spelling, lower case (`CjsAvatarBuildMorph.namedWeights`), in the
      * order of their names as the meshes spell them.
-     *
-     * Ours: Graphene's `morphs.names('body' | 'fitting')` (`archetypeMorphs.js:41-46`, over
-     * `CjsPaperDollMorphController.GetCatalogue`, `CjsPaperDollMorphController.js:98-109, 282`) and its grouping
-     * (`TrinityCharacter.js:2527-2558`, `SCULPT_GROUPS` :203-208), moved here over the doll's own bake.
      * @param {CjsAvatarDefinition} definition The definition the doll was built from.
      * @param {CjsAvatarDoll} doll The doll.
      * @param {string} group The group's name: one of `sculptGroups`, or `sculptFittingGroup`.
@@ -634,9 +624,6 @@ export class CjsAvatarFactory
      * the first group of the generic's `sculptMorphLabelPattern` in its name as the meshes spell it, its words split at
      * `sculptMorphLabelSeparator` and joined by `sculptMorphLabelJoin`; a name the pattern does not match is its own
      * label.
-     *
-     * Ours: Graphene's morph slider labels (`TrinityCharacter.js:3004, 3013`: the name without its `Shape` ending, its
-     * underscores spaces), moved here as generic data.
      * @param {CjsAvatarDefinition} definition The definition the doll was built from.
      * @param {CjsAvatarDoll} doll The doll.
      * @param {string} group The group's name: one of `sculptGroups`, or `sculptFittingGroup`.
@@ -683,9 +670,6 @@ export class CjsAvatarFactory
     /**
      * The groups an editor lists a doll's morphs in, in order (the generic's `sculptGroups`, then its
      * `sculptFittingGroup` with `sculptFittingGroupTitle`), each its name and title. New objects.
-     *
-     * Ours: Graphene's Morphs separators (`SCULPT_GROUPS`'s titles, `TrinityCharacter.js:204-209`, and its Fitting
-     * separator, :3011), moved here as generic data.
      * @returns {CjsAvatarSculptGroupData[]}
      */
     GetSculptGroupData()
@@ -699,9 +683,6 @@ export class CjsAvatarFactory
     /**
      * The whole-body sculpt controls a doll offers (the generic's `sculptControls`): each whose morphs its body carries
      * (`ListMorphNames`), as data rows. New objects.
-     *
-     * Ours: Graphene's Shape controls, offered while the body carries all their morphs (`ShapeMorphs`,
-     * `TrinityCharacter.js:2609-2616`).
      * @param {CjsAvatarDefinition} definition The definition the doll was built from.
      * @param {CjsAvatarDoll} doll The doll.
      * @returns {CjsAvatarSculptControlData[]}
@@ -764,8 +745,7 @@ export class CjsAvatarFactory
      * The fitting weights a doll was built or last updated with (`CjsAvatarDoll.build`, the rules' fitting): each fitting
      * morph the worn items weight, by its name in the bake's spelling, and its weight. New objects.
      *
-     * Ours: Graphene's `morphs.fitting(name)` (`archetypeMorphs.js:47`, `CjsPaperDollMorphController.GetFitting`), shown as
-     * a fitting slider's value where the sculpt names none (`TrinityCharacter.js:2562`).
+     * Ours: shown as a fitting slider's value where the sculpt names none.
      * @param {CjsAvatarDoll} doll The doll, built.
      * @returns {Array<{ name: string, weight: number }>}
      */
@@ -857,7 +837,7 @@ export class CjsAvatarFactory
     /**
      * The shipped recipes for a sex, by `res:` path, sorted (`listRecipes`).
      *
-     * Ours: Graphene's `ListRecipes` (`TrinityCharacter.js:2734-2738`), asked of the avatar factory, which reads recipes.
+     * Ours: asked of the avatar factory, which reads recipes.
      * @adapted the recipes are read through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
      * @returns {Promise<string[]>}
@@ -872,7 +852,7 @@ export class CjsAvatarFactory
      * takes) and its label: the first group of the generic's `recipeLabelPattern` in its path; a path the pattern does
      * not match is its own label.
      *
-     * Ours: Graphene's game recipe list labels (`CharacterSaveControls.js:106`), moved here as generic data.
+     * Ours: the labels are generic data.
      * @adapted the recipes are read through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
      * @returns {Promise<CjsAvatarListEntry[]>} New objects.
@@ -934,9 +914,6 @@ export class CjsAvatarFactory
      * has options must be loaded (`LoadOptionData`), else it lists none; so must every part type's whose Item field
      * counts its options (`GetSectionFieldData`), else it counts only the items the definition's records loaded. New
      * objects.
-     *
-     * Ours: Graphene's section list and the fields its `Describe` walked per section (`TrinityCharacter.js:1932-1946`,
-     * over the old part class's schema), and the avatar panel's offer rule (graphene d2e7ebd `TrinityCharacter.js:2638`).
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {CjsAvatarSectionData[]}
      */
@@ -995,8 +972,7 @@ export class CjsAvatarFactory
      * and a field with choices only while it shows (`_IsFieldShown`). A field that counts a part type's options counts
      * those loaded (`LoadOptionData`), else the items the definition's records loaded. New objects.
      *
-     * Ours: the fields Graphene's `Describe` walked per section (`TrinityCharacter.js:1932-1946`) and the palette and
-     * colour fields of its `DescribeColours` (graphene 3bcd4b0 `TrinityCharacter.js:2111-2149`), read from data.
+     * Ours: the fields are read from data.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} partTypeName The section's part type.
      * @returns {CjsAvatarSectionFieldData[]}
@@ -1297,9 +1273,8 @@ export class CjsAvatarFactory
      * DNA keys are the sexes it knows. Each entry is resolved through the catalogue (`_ReadRecipeEntry`): the part type
      * whose category holds its path, and the option it selects. A part type takes the last entry for it. Then each
      * part type the sex's default DNA or the recipe names gets a part: its default's values with its entry's values
-     * over them, unless the default is not overridable, as the old `CjsCharacterFactory.merge` did
-     * (`CjsCharacterFactory.js:100-118`). An entry no part applies is kept in the definition's `modifiers` and logged;
-     * the rest of the recipe reads. A kept entry below the utility-shape folder that names no utility shape is not
+     * over them, unless the default is not overridable. An entry no part applies is kept in the definition's
+     * `modifiers` and logged; the rest of the recipe reads. A kept entry below the utility-shape folder that names no utility shape is not
      * checked here: the fitting throws for it, as it does for a metadata entry (`CjsAvatarRules.fitting`).
      *
      * Modelled on: `EveSOF::CreateDna` (`EveSOF.cpp:576-589`), which reads a DNA against the data manager and logs what
@@ -1360,11 +1335,9 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Resolves one recipe entry through the catalogue, as the old reader did (`CjsCharacterFactory.readRecipe`,
-     * `CjsCharacterFactory.js:291-347`, with `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`,
-     * `CjsCharacterLibraryManager.js:1734-1777`). Its part type is the one whose category holds its folder. Its option:
-     * for the archetype, its folder below the root, when that is a foundation the sex is offered
-     * (`CjsAvatarDataMgr.HasOptionData`, as `SetOption` checks one), where the old reader took any item, so an archetype
+     * Resolves one recipe entry through the catalogue. Its part type is the one whose category holds its folder. Its
+     * option: for the archetype, its folder below the root, when that is a foundation the sex is offered
+     * (`CjsAvatarDataMgr.HasOptionData`, as `SetOption` checks one), so an archetype
      * the foundation refuses is kept and the sex's default archetype stays; otherwise among the part type's options
      * (`CjsAvatarDataMgr.GetOptionData`): for a part type whose options are `.type`s, the first (by path) that names
      * the entry's folder and variation and, where it names a colour variant, the entry's colour variation; otherwise
@@ -1555,7 +1528,7 @@ export class CjsAvatarFactory
 
     /**
      * The body pieces a garment can ask for: the model folders of each of the generic's garment dependant categories,
-     * in category order (`CjsCharacterLibraryManager.FetchBodyCarriers`, `CjsCharacterLibraryManager.js:413-421`).
+     * in category order.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @param {string} root The sex's paper doll root.
      * @returns {string[]} The folders' names.
@@ -1798,8 +1771,7 @@ export class CjsAvatarFactory
      * clips. The records must be loaded (`LoadRecords`). A movement that cannot be read is logged by the catalogue and
      * left out, and the character animates without it.
      *
-     * Ours: Graphene's clip and skeleton waits (`authoredAnimation.js:107-123`), moved ahead of the synchronous build as
-     * `LoadModels` moves the models.
+     * Ours: loaded ahead of the synchronous build, as `LoadModels` loads the models.
      * @adapted resMan answers a promise in the browser, so this does too.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether the layers were read and each resource loaded; one that did not is logged.
@@ -1874,8 +1846,8 @@ export class CjsAvatarFactory
      * hooked until a producer joins, and, where the sex's movement was read (`GetMovementData`), its movement on
      * Carbon's controllers (`CjsAvatarBuildMovement`).
      *
-     * Ours: what Graphene's `createAuthoredAnimation` sets up (`authoredAnimation.js:117-232`), on one updater with
-     * Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`) in place of a sampler per clip and a blending pose modifier.
+     * Ours: one updater with Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`), no sampler per clip or blending
+     * pose modifier.
      * Carbon's own factory creates an updater for an animated hull the same way, with no clips
      * (`EveSOF.cpp:403-405`). The graph instances beside the updater, handed their parameters nodes by the catalogue,
      * are ours too (extensions register: graph parameters give layer weights), as is the pose modifier the avatar
@@ -1966,10 +1938,8 @@ export class CjsAvatarFactory
      * built again are bound (`bind`) to the composed targets the doll keeps. An unchanged part type's slot is the same
      * object after.
      *
-     * Ours: the old in-place update (`CjsPaperDollInstance.Update`, `:149-212`), which planned per target
-     * from captured reads and applied only the changed ones; no Carbon class updates a paper doll (the client's is
-     * Python). Carbon's per-part edit of a built object is `EveModularObjectModifier` (`EveModularObjectModifier.cpp:94-176`),
-     * the slot standing for its part tag.
+     * Ours: no Carbon class updates a paper doll (the client's is Python). Carbon's per-part edit of a built object is
+     * `EveModularObjectModifier` (`EveModularObjectModifier.cpp:94-176`), the slot standing for its part tag.
      * @param {CjsAvatarDefinition} definition The character's definition, changed.
      * @param {CjsAvatarDoll} doll The doll to update, built by this factory.
      * @param {string[]} partTypes The part types whose parts changed (their flags, `CjsAvatarPart.IsDirty`).
@@ -2106,8 +2076,6 @@ export class CjsAvatarFactory
      * maps, support maps, models), the archetype's morph target (`morphTarget`) and its strength and sculpt
      * (`archetype`), and each part type's worn item (`parts.<part type>`: its option folder, null when the rules do not
      * wear it).
-     *
-     * Ours: the old per-target captured reads (`CjsPaperDollInstance.targetOrder`'s `reads`), as named data.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarBuildData} data What the factory read: the rules, the foundation and the morph target.
      * @param {Map<string, ?CjsAvatarOptionFolder>} options Where each part's option is (`_GetOptionFolders`).
@@ -2314,8 +2282,7 @@ export class CjsAvatarFactory
      * changed (`CjsAvatarBuildBody.roles`), or the brow carrier's path did (another foundation's carrier, a slot of
      * another name; the old one is named no more, `_TakeOutUnnamed`).
      *
-     * Ours: the old foundation, carriers, head and brow preparation's loads (`CjsPaperDollInstance.js:464-563,
-     * 614-627, 1552-1600`; Graphene `TrinityCharacter.js:1438-1466`), read from the catalogue.
+     * Ours: read from the catalogue.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarBuildData} data What the factory read: the sex, generic, foundation, rules, parts and changed reads.
      * @param {?CjsAvatarDollBuild} previous What the doll was built from, in an update; null in a build.
@@ -2509,7 +2476,7 @@ export class CjsAvatarFactory
      * Each mesh dependant the build draws, in the generic's order: its entry (`GetMeshDependantData`), whether the
      * rules show it, and the shown one's version for its state, made real for its category (`_CreateModel`).
      *
-     * Ours: the old drape's loads per tuck state (`CjsPaperDollInstance.js:1257-1310`), read from the catalogue.
+     * Ours: read from the catalogue.
      * @param {CjsCharacterDataSex} sex The sex's facts.
      * @param {CjsAvatarFoundation} foundation The foundation.
      * @param {CjsAvatarRulesResult} rules The rules' result.
@@ -2600,8 +2567,7 @@ export class CjsAvatarFactory
      * The parts in the rules' outfit that cannot build, with what failed: a model or effect the catalogue could not
      * load, or no model for a part whose step requires one (`partModelRequired`; its path "").
      *
-     * Ours: the old failed optional part (`CjsPaperDollInstance._CreatePart`, `CjsPaperDollInstance.js:2077-2081`), found
-     * before the build, as the build is synchronous.
+     * Ours: found before the build, as the build is synchronous.
      * @param {CjsAvatarDefinition} definition The definition, its models loaded.
      * @param {CjsAvatarRulesResult} rules The rules' result.
      * @returns {CjsAvatarBuildFailure[]}
@@ -2623,10 +2589,6 @@ export class CjsAvatarFactory
      * category (`GetModelAreaData`), written into the model's authored fields (`setupEffect`), then each mesh is
      * copied, which initializes it, its areas and their effects, so each requests what it names through resMan. The
      * model itself stays the catalogue's copy: its meshes join a doll's. Null for a path "" or a model that did not load.
-     *
-     * Ours: the old `CjsCharacterPartBuilder.Build` and the copy that makes its model real
-     * (`CjsCharacterPartBuilder.js:25-47`; `CjsPaperDollInstance.js:2084-2086`), and the pairing of the catalogue's
-     * area records with a model's areas (`CjsPaperDollInstance.ResolveModelAreas`, `CjsPaperDollInstance.js:594-611`).
      * @param {string} path The model's `res:` path, or "".
      * @param {string} category The category path of the part it belongs to.
      * @returns {?CjsAvatarBuildModel}
@@ -2655,8 +2617,7 @@ export class CjsAvatarFactory
      * (`GetEffectSetup`) written into its fields, then copied, which initializes it. Null for a path "" or an effect that
      * did not load.
      *
-     * Ours: the old beard effect preparation (`CjsPaperDollBeardSource.PrepareEffect`, `CjsPaperDollBeardSource.js:85-102`),
-     * its loads left to resMan.
+     * Ours: its loads are resMan's.
      * @param {string} path The effect's `res:` path, or "".
      * @param {string} category The category path of the part it belongs to.
      * @param {number} batchType The `TriBatchType` it draws in.
@@ -2719,7 +2680,6 @@ export class CjsAvatarFactory
      * the copy that makes the effect real does that.
      *
      * Modelled on: the per-area half of EveSOF::FillMeshAreaVector (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:816-883)
-     * Moved from `CjsCharacterPartBuilder._ApplyAreaSetup` (`CjsCharacterPartBuilder.js:69-99`).
      * @adapted a parameter is a dynamic Vector4 that replaces the authored one: Carbon adds a constant parameter
      *   (`AddParameterVector4`, Tr2Effect.cpp:484-497) beside an authored dynamic one, and a paper doll area's `.black`
      *   authors its `TransformUV0`, which must take the area's placement.

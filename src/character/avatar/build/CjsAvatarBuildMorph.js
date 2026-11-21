@@ -58,8 +58,7 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  * (`TriGrannyRes_Blue.cpp:36-48`), so one character's bake never deforms another's through the shared path. It builds
  * its own kind only, writing into the handed doll; no part type uses it: its build order step has none.
  *
- * Moved from the old `CjsPaperDollMorphController` (its own loader is not carried) and the morph corrections of
- * `CjsCharacterMorphCorrections`, which are this class's helper statics.
+ * The morph corrections are this class's helper statics.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class (extensions register). No Carbon class selects paper doll morph
@@ -128,9 +127,7 @@ export class CjsAvatarBuildMorph
      * (`carriesChange`), as hearing it is good again does (`CjsAvatarDoll.RebuildCachedData`), which marks the output of
      * each tattoo bake that draws it.
      *
-     * Ours: the old controller rebaked every mesh when its captured weights changed
-     * (`CjsPaperDollMorphController._Bake`, `CjsPaperDollMorphController.js:159-206`); a source no changed weight reaches
-     * would bake the same vertices.
+     * Ours: a source no changed weight reaches would bake the same vertices.
      * @param {CjsAvatarBuildData} data What the factory read for the update, the archetype's part among its parts.
      * @param {CjsAvatarDataBuildStep} step The morph step.
      * @param {CjsAvatarDoll} doll The doll, its update in.
@@ -202,8 +199,7 @@ export class CjsAvatarBuildMorph
 
     /**
      * The weights a doll's sources bake with (`CjsAvatarMorphWeights`): the archetype's strength on its morph target,
-     * and the sex's default morphs with the rules' fitting over them and the archetype's sculpt over both, as the old
-     * bake did (`CjsPaperDollMorphController.js:159-165`).
+     * and the sex's default morphs with the rules' fitting over them and the archetype's sculpt over both.
      * @param {CjsAvatarBuildData} data What the factory read, the archetype's part among its parts.
      * @returns {CjsAvatarMorphWeights}
      */
@@ -337,8 +333,6 @@ export class CjsAvatarBuildMorph
      * The doll's morph step (`CjsAvatarDoll.morphBake`): bakes a good source into the doll's geometry for it, made on
      * first use (`TriGrannyRes::CreateGeometryRes`, `TriGrannyRes.cpp:1737-1752`) and kept in the source slot's `built`,
      * then bakes each mesh that draws the source (`bakeMesh`).
-     *
-     * Moved from `CjsPaperDollMorphController._PrepareModel` and `_Bake` (`CjsPaperDollMorphController.js:70-206`).
      * @param {CjsAvatarDoll} doll The doll.
      * @param {TriGrannyRes} source The good source.
      * @param {CjsAvatarMorphBake} morphs What the doll bakes from it.
@@ -360,8 +354,6 @@ export class CjsAvatarBuildMorph
      * target its weight; the source bakes those weights into the doll's geometry (`TriGrannyRes::BakeBlendshape`,
      * `TriGrannyRes.cpp:1754-1798`); and each weighted target is set on the mesh and marked baked
      * (`Tr2Mesh::SetMorphTargetWeight`, `SetBakedMorphTarget`, `Tr2Mesh.cpp:261-312`).
-     *
-     * Moved from `CjsPaperDollMorphController.js:83-115, 168-200`.
      * @adapted the doll's correction, where its switch is on, is set on the shared source for this bake only and cleared
      *   after it: the source's offset overrides are the bake's only input for them (`TriGrannyRes.SetMorphTargetOffsets`).
      * @param {CjsAvatarDoll} doll The doll.
@@ -376,7 +368,7 @@ export class CjsAvatarBuildMorph
     static bakeMesh(doll, source, geometry, mesh, morphs, context)
     {
         const meshIndex = mesh.meshIndex, weights = morphs.weights;
-        // A mesh index the file does not hold has no morphs (the old `CjsPaperDollMorphController.js:84`), and neither
+        // A mesh index the file does not hold has no morphs, and neither
         // has a mesh with no targets: each keeps its own geometry, requested again where expiry emptied it, as the
         // paper doll's meshes defer their load (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`).
         const targets = geometry.GetMeshData(meshIndex) === null ? [] : geometry.GetCMFData().meshes[meshIndex].morphTargets.targets;
@@ -430,7 +422,7 @@ export class CjsAvatarBuildMorph
 
     /**
      * Each target's weight by lower-case name: the sex's default morphs, then the rules' fitting over them, then the
-     * archetype's sculpt over both (`CjsPaperDollMorphController.js:162-165`). Each comes keyed in lower case: the
+     * archetype's sculpt over both. Each comes keyed in lower case: the
      * default morphs and the fitting as the catalogue decodes them (`CjsAvatarDataMgr.GetDefaultMorphData`,
      * `decodeModifier`), the sculpt as `CjsAvatarController.SetSculpt` writes it.
      * @param {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs.
@@ -448,8 +440,7 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * The archetype's target among a mesh's: the one whose name the weights' `archetypePattern` matches; -1 for none
-     * (`CjsPaperDollMorphController.js:90-96`).
+     * The archetype's target among a mesh's: the one whose name the weights' `archetypePattern` matches; -1 for none.
      * @param {Array<{ name: string }>} targets The mesh's targets, in source order.
      * @param {CjsAvatarMorphWeights} weights The doll's weights.
      * @param {Tr2Mesh} mesh The mesh, named when the archetype is ambiguous.
@@ -470,7 +461,7 @@ export class CjsAvatarBuildMorph
 
     /**
      * Each target's key, in source order: its name without the generic's `morphNameSuffix`, in lower case, the
-     * spelling the weights key by (`fatShape2` is `fatshape`; `CjsPaperDollMorphController.js:101-109`). The geometry's
+     * spelling the weights key by (`fatShape2` is `fatshape`). The geometry's
      * names are read in lower case here, once per mesh (`getTargetIndices`).
      * @param {Array<{ name: string }>} targets The mesh's targets, in source order.
      * @param {CjsAvatarMorphWeights} weights The doll's weights.
@@ -485,8 +476,7 @@ export class CjsAvatarBuildMorph
 
     /**
      * Each target a name weights, by its key (`targetKeys`; a later target of the same key wins); the archetype's
-     * targets, keyed as its morph target (`CjsAvatarMorphWeights.archetype`), are not named
-     * (`CjsPaperDollMorphController.js:101-109`).
+     * targets, keyed as its morph target (`CjsAvatarMorphWeights.archetype`), are not named.
      * @param {string[]} keys The mesh's target keys, in source order (`targetKeys`).
      * @param {CjsAvatarMorphWeights} weights The doll's weights.
      * @returns {Map<string, number>} Target index by name.
@@ -500,7 +490,7 @@ export class CjsAvatarBuildMorph
 
     /**
      * A mesh's correction: the first of its targets a correction covers, with that target's corrected offsets
-     * (`offsetsFor`), or null when none does (`CjsPaperDollMorphController._CreateCorrection`, `:129-137`).
+     * (`offsetsFor`), or null when none does.
      * @param {TriGrannyRes} source The source.
      * @param {Tr2Mesh} mesh The mesh.
      * @param {number} count Its target count.
@@ -526,7 +516,7 @@ export class CjsAvatarBuildMorph
      * `center`/`inner`/`outer`, or `right`: `inner`/`outer` from the midline, the character's right being -x) or `carry`
      * (the mirrored mesh whose smoothed change a riding mesh takes). The shipped data is never changed.
      *
-     * Moved from `CjsCharacterMorphCorrections.offsetsFor`. Ours: Carbon bakes shipped morph data as it is.
+     * Ours: Carbon bakes shipped morph data as it is.
      * @param {TriGrannyRes} source The source (mesh and morph names, `GetMorphTargetOffsets`).
      * @param {string} path The model's resource path, normalised (`normalizeResPath`).
      * @param {number} meshIndex The mesh.
@@ -559,7 +549,7 @@ export class CjsAvatarBuildMorph
 
     /**
      * 1 inside `inner`, 0 beyond `outer`, a smooth step between: distances from `center`, or, for a `right` region, how
-     * far a vertex lies on the character's right of the midline (-x). Moved from `CjsCharacterMorphCorrections`.
+     * far a vertex lies on the character's right of the midline (-x).
      * @param {object} region The region.
      * @param {number} x Position.
      * @param {number} y Position.
@@ -577,7 +567,7 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * Finds each vertex's mirror partner. Moved from `CjsCharacterMorphCorrections`.
+     * Finds each vertex's mirror partner.
      * @param {Float32Array} base Base positions.
      * @param {{ mirrorTolerance: number, cell: number }} parameters The correction's parameters.
      * @returns {Int32Array} The partner of each vertex, or -1 when none is within tolerance.
@@ -619,8 +609,7 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * A mesh's corrected offsets: inside its regions each vertex takes its mirror partner's offset, mirrored. Moved from
-     * `CjsCharacterMorphCorrections`.
+     * A mesh's corrected offsets: inside its regions each vertex takes its mirror partner's offset, mirrored.
      * @param {{base: Float32Array, position: Float32Array, normal: ?Float32Array}} offsets The shipped data.
      * @param {object[]} regions The mesh's regions.
      * @param {{ mirrorTolerance: number, seamPrecision: number, cell: number }} parameters The correction's parameters.
@@ -663,8 +652,7 @@ export class CjsAvatarBuildMorph
 
     /**
      * Carries a skin's correction onto a mesh that rides it: each vertex takes a distance-weighted average of the skin's
-     * change, so neighbouring lash points move together and the mesh keeps its shape. Moved from
-     * `CjsCharacterMorphCorrections`.
+     * change, so neighbouring lash points move together and the mesh keeps its shape.
      * @param {{base: Float32Array, position: Float32Array}} skin The skin's shipped data.
      * @param {Float32Array} corrected The skin's corrected position offsets.
      * @param {{base: Float32Array, position: Float32Array}} attached The mesh's shipped data.

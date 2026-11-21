@@ -7,11 +7,7 @@ import { meta, type } from "#schema";
  * section shows (`CjsAvatarDataPartType.sectionFields`, else the generic's `defaultSectionFields`); the generic holds one
  * row per field (`CjsAvatarDataGeneric.sectionFields`), and `CjsAvatarFactory.GetSectionData` reads both.
  *
- * Ours (extensions register): the fields Graphene's `Describe` walked per section over the old part classes' schemas
- * (`TrinityCharacter.js:1932-1946`), their labels (each class's `@meta.ui` description), its sex field
- * (`TrinityCharacter.js:2015`), its palette and colour fields (`DescribeColours`, graphene 3bcd4b0
- * `TrinityCharacter.js:2111-2149`) and the avatar panel's tuck rule (graphene d2e7ebd `TrinityCharacter.js:2668-2669`),
- * moved into data. The paper doll is ours; the client's is Python.
+ * Ours (extensions register): the paper doll is ours; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSectionField",

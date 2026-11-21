@@ -204,7 +204,7 @@ export class CjsAvatarDoll
 
     /**
      * Whether this doll's morph bake applies the catalogue's morph corrections. Per doll, so one character's switch never
-     * reaches another's bake or the shared source. On by default, as the old `CjsPaperDollMorphController._corrected`.
+     * reaches another's bake or the shared source. On by default.
      */
     morphCorrection = true;
 
@@ -730,7 +730,7 @@ export class CjsAvatarDoll
      * Joins a part's meshes to this doll's model, through Carbon's `Tr2Model::AddMesh` (`Tr2Model.cpp:200-203`), and
      * keeps them in the part's slot with each one's geometry, by its path. Each mesh's geometry is requested now
      * (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`): the paper doll's models author
-     * `deferGeometryLoad`, and a joined mesh draws, as the old builder asked (`CjsPaperDollInstance.js:2089-2094`).
+     * `deferGeometryLoad`, and a joined mesh draws.
      * Called while the doll is built, before its
      * model is first bound to a rig, so every mesh binds then: Carbon's model hears of no inserted mesh, since nothing
      * sets its mesh list's notify (`Tr2SkinnedModel::OnListModified`, `Tr2SkinnedModel.cpp:274-281`, is never reached
@@ -915,8 +915,7 @@ export class CjsAvatarDoll
      * the effect's file, and each of `debugTextures` to its path. Back at `DEBUG_NONE`, each parameter takes back what it
      * held (`_EndDebugMode`). Nothing is built in either direction.
      *
-     * Ours (extensions register: the avatar's debug draw): Graphene's coverage colours (graphene `ad4de82`,
-     * `TrinityCharacter.js` `SetCoverage`, `ApplyCoverage`), moved and fed by data. Carbon's debug draws replace every
+     * Ours (extensions register: the avatar's debug draw), fed by data. Carbon's debug draws replace every
      * batch's pixel shader at draw with one override, which reads each batch's own material
      * (`Tr2RenderContextBase::RenderBatchesWithOverride`, `Tr2RenderContext.cpp:805-880`; `Tr2Shader::ApplyShaderOverride`,
      * `Tr2Shader.cpp:173-181`; called by `Tr2InteriorScene::RenderGeometry`, `Tr2InteriorScene.cpp:835-849`, and
@@ -1169,8 +1168,8 @@ export class CjsAvatarDoll
      * its part type, and what reads it is not drawn (the compositor leaves out a layer whose texture failed; a mesh with
      * no geometry draws nothing), so the rest of the character shows (character plan, Rules: Failure).
      *
-     * The model's part is moved from `CjsPaperDoll.IsGood` (`CjsPaperDoll.js:244-256`); its geometry is requested
-     * again as `Tr2SkinnedModel.GetBatches` does. An update's pending slots are asked too (`IsUpdateGood`).
+     * A model's geometry is requested again as `Tr2SkinnedModel.GetBatches` does. An update's pending slots are asked
+     * too (`IsUpdateGood`).
      *
      * In a debug mode its flat textures are asked as its slots' are, and each original the debug draw keeps to put back
      * is asked too, as drawing would ask it (`TriTextureParameter.KeepAlive`), since its parameter draws a flat texture
@@ -1433,8 +1432,7 @@ export class CjsAvatarDoll
      * copy is never put back to the linear target. A full-colour texture stays bound. A copy whose job a composition
      * dropped is composed again.
      *
-     * Ours: the old `CjsPaperDollCompositor.PrepareMaterialParameters` (`CjsPaperDollCompositor.js:536-547`), run when
-     * the texture is good instead of awaited.
+     * Ours: run when the texture is good, not awaited.
      * @param {TriTextureRes} texture The good texture.
      * @param {CjsAvatarDollMaterialExpansion} expansion Its parameters and generic.
      * @returns {void}

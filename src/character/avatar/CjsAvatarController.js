@@ -122,7 +122,7 @@ export class CjsAvatarController
 
     /**
      * Whether a sculpt edit holds each morph to the archetype's sculpt limits (`GetSculptLimitData`) where they name it.
-     * Off, as Graphene's "Restrict by bloodline" starts (`TrinityCharacter.js:1899`): every morph's weight lies in
+     * Off: every morph's weight lies in
      * minus to plus the generic's `sculptRange` (data, 1 as shipped), which a limit-less morph keeps on too. Ours
      * (extensions register): the client's creator is Python.
      * @type {boolean}
@@ -313,7 +313,7 @@ export class CjsAvatarController
     }
 
     /**
-     * Wears or takes off a part, keeping its option, as the old switch kept it (`CjsPaperDollComponent.SwitchOn`). A
+     * Wears or takes off a part, keeping its option. A
      * part the sex's default makes not overridable (`CjsAvatarPart.overridable`) is not taken off. A part worn with no
      * option takes the option its part type's section gives a part with none (`CjsAvatarFactory.GetWornOptionData`):
      * a section whose part type offers too few options to choose from has only its switch, which wears the one it
@@ -364,8 +364,7 @@ export class CjsAvatarController
      * (`CjsAvatarFactory.ReadDefault`), else a part of the class defaults (not worn), in place of the part the
      * definition has, flagged as every new part is. An edit (`_Apply`), the archetype's too.
      *
-     * Ours: Graphene's section reset (`TrinityCharacter.js:2452-2462`, `CjsCharacterFactory.resetPart`), which sets the
-     * part's default and its default palette's colours.
+     * Ours: it sets the part's default and its default palette's colours.
      * @adapted the records and models load through resMan, which answers a promise in the browser; the edit builds once
      *   they have loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -381,8 +380,6 @@ export class CjsAvatarController
     /**
      * Puts the sculpt back to the sex's default: the archetype's part takes the sculpt its default part has (none), as
      * `SetSculpt` writes it (`_SetPartValues`).
-     *
-     * Ours: Graphene's Morphs section reset (`TrinityCharacter.js:2475`, `ClearSculpts`).
      * @returns {void}
      */
     ResetSculpt()
@@ -397,7 +394,7 @@ export class CjsAvatarController
      * chance and, when worn, a random option and a random palette of those offered (`GetPaletteListData`); its own
      * colours give way to the palette. One edit (`_ApplyPartChanges`).
      *
-     * Ours: Graphene's `RandomizeOutfit` (`TrinityCharacter.js:366-386`), its `OUTFIT` chances now data.
+     * Ours: its outfit chances are data.
      * @adapted the records and models load through resMan, which answers a promise in the browser; the edit builds once
      *   they have loaded, and the shown doll draws meanwhile.
      * @param {function(): number} [random=Math.random] The source of numbers in [0, 1).
@@ -521,7 +518,7 @@ export class CjsAvatarController
      * new option's. Its secondary palette is the one the new option gives it (`_GetSecondaryPalette`). The new option's
      * records must be loaded (`LoadRecords`).
      *
-     * Ours: Graphene's option-change rule (`characterComponentEditing.js:115-135`), its switches now part type data.
+     * Ours: its switches are part type data.
      * @param {CjsAvatarDefinition} definition The definition the part is in: the controller's, or a copy of it (`_Apply`).
      * @param {string} partTypeName The part type's name.
      * @returns {void}
@@ -553,8 +550,7 @@ export class CjsAvatarController
      * (`CjsAvatarCompositor.setValues` writes no colour for an area no palette sets). The option's records must be loaded
      * (`LoadRecords`).
      *
-     * Ours: Graphene's default secondary palette (`paletteMenus.js:139-143`, the hair source's `defaultSecondaryPalette`,
-     * `CjsPaperDollHairSource.js:76-85`), its rule now part type data.
+     * Ours: its rule is part type data.
      * @param {string} partTypeName The part type's name.
      * @param {string} option The part's option.
      * @param {string} secondary The secondary palette the part holds, or "".
@@ -594,8 +590,8 @@ export class CjsAvatarController
      * one the catalogue holds once the definition's records are loaded (`HasPaletteData`); "" chooses none (the neutral
      * entry of a section's menu, `GetPaletteListData`) and drops the recipe's colour variation with it, which would
      * otherwise choose by name, so the part draws what its part type's rule gives with none chosen
-     * (`CjsAvatarDataMgr.GetPartPaletteData`). The part's own colours give way to the palette (`customColors` off), as
-     * today's palette edit resets them (Graphene `characterComponentEditing.js:100-106`), and are kept for
+     * (`CjsAvatarDataMgr.GetPartPaletteData`). The part's own colours give way to the palette (`customColors` off),
+     * and are kept for
      * `SetCustomColors` (`_KeepCustomColors`). A part with no secondary palette takes the one its option gives it
      * (`_AddSecondaryPalette`), as an option change gives it.
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
@@ -636,9 +632,8 @@ export class CjsAvatarController
     /**
      * Sets a part's secondary palette, the colours of the areas it sets over the palette's (eye shadow's and hair's
      * areas 2 and 3; `CjsAvatarDataMgr.GetPartPaletteData`) (`_SetPartValues`): a colour edit. The palette's record must be one the catalogue holds once the definition's records are loaded
-     * (`HasPaletteData`); "" chooses none. The part's own colours give way (`customColors` off), as today's secondary
-     * edit resets them (Graphene `characterComponentEditing.js:100-106`), and are kept for `SetCustomColors`
-     * (`_KeepCustomColors`).
+     * (`HasPaletteData`); "" chooses none. The part's own colours give way (`customColors` off), and are kept for
+     * `SetCustomColors` (`_KeepCustomColors`).
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
      *   loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -702,10 +697,6 @@ export class CjsAvatarController
      * an area neither colours takes the part's stored colour (that area drew its operation's own value before; and a
      * part neither colours at all draws through the colourised operation from then on, `CjsAvatarSources.getMapLayers`).
      * As `SetColors` writes them.
-     *
-     * Ours: Graphene's custom colour choice (`characterComponentEditing.js:2-15, 88-104`), which kept a part's custom
-     * colours while a palette was chosen and gave them back when custom colours were chosen again, and otherwise started
-     * from the colours the part showed.
      * @param {string} partTypeName The part type's name.
      * @returns {void}
      * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), for a part type the catalogue does not hold, or for
@@ -719,8 +710,6 @@ export class CjsAvatarController
     /**
      * Sets one colour area of a part's own colours, the part's own colours turning on as `SetCustomColors` turns them on
      * where they were off, with the other areas and every specular colour as that gives them, as `SetColors` writes them.
-     *
-     * Ours: Graphene's colour slot edit (`TrinityCharacter.js:2112-2121`), which set one area of the old component.
      * @param {string} partTypeName The part type's name.
      * @param {number} area The area, 1 to 3 (`GetOptionColorAreaData`).
      * @param {ArrayLike<number>} color The area's colour, RGBA.
@@ -801,9 +790,7 @@ export class CjsAvatarController
      * the morph's current one (its sculpt, else the sex's default morph, else 0) changes nothing; 0 takes the morph out
      * of the sculpt, unless a default morph names it, which keeps the 0. An edit that changes nothing bakes nothing.
      *
-     * Ours: the old `CjsPaperDollArchetype.SetSculpt` (`CjsPaperDollArchetype.js:172-186`) with Graphene's clamp
-     * (`TrinityCharacter.js:2576-2582, 2593`), for several morphs in one edit (a drag moves several, the Weight control
-     * two), so the doll bakes once.
+     * Ours: several morphs in one edit (a drag moves several, the Weight control two), so the doll bakes once.
      * @param {Object<string, number>} weights Each morph's weight, by its name without the generic's
      *   `morphNameSuffix`, in any case (`fatShape`).
      * @returns {void}
@@ -836,8 +823,6 @@ export class CjsAvatarController
      * The range a sculpt edit holds one morph's weight to (`SetSculpt`), for the panel's sliders: the archetype's sculpt
      * limits where the `characterSculptRestricted` setting is on and they name the morph; else minus to plus the
      * generic's `sculptRange`.
-     *
-     * Ours: Graphene's slider bounds and clamp (`TrinityCharacter.js:2552, 2576-2582`).
      * @param {string} name The morph's name, in any case.
      * @returns {{ min: number, max: number }} A new object.
      */
@@ -901,8 +886,7 @@ export class CjsAvatarController
      * (`SetSculptControl`); each weight is then held to its morph's range (`GetSculptRangeData`), as `SetSculpt` holds
      * it, so it is the weight the edit keeps.
      *
-     * Ours (extensions register): Graphene's `DragWeights` and `DRAG_SCALE` (graphene 017e43f
-     * `sculptPicking.js:74, 135-159`), its axes, one-mode rule and scale moved into data, with `SetSculpt`'s range.
+     * Ours (extensions register): its axes, one-mode rule and scale are data, with `SetSculpt`'s range.
      * Carbon has no sculpting code; the client's creator is Python.
      * @param {Object<string, string>} morphs The location's morph for each drag direction, "" for none
      *   (`GetSculptMorphData`, `PickSculptZone`).
@@ -940,7 +924,7 @@ export class CjsAvatarController
      * value above 0 and its negative morph the value's size below 0, each other 0; one without gives its morph the
      * value. One sculpt edit (`SetSculpt`), each weight held to its morph's range.
      *
-     * Ours: Graphene's Weight and Muscularity controls (`TrinityCharacter.js:2594-2603`), their split now data.
+     * Ours: the controls' split is data.
      * @param {string} name The control's name (`weight`, `muscularity`).
      * @param {number} value The control's value.
      * @returns {void}
@@ -959,8 +943,6 @@ export class CjsAvatarController
      * its title, its value (its morph's weight less its negative morph's, each its current weight, `_GetSculptWeight`)
      * and its range (its morph's greatest weight; below 0, its negative morph's greatest weight negated, else its
      * morph's least), for the panel's Shape step.
-     *
-     * Ours: Graphene's Shape fields (`TrinityCharacter.js:2531-2545`).
      * @returns {CjsAvatarSculptControlEntry[]}
      */
     GetSculptControlData()
@@ -1181,8 +1163,7 @@ export class CjsAvatarController
      * its morphs (`GetSculptMorphData`), each with its weight now (the one a sculpt edit compares with, as
      * `GetMorphListData` gives it), the start a drag passes to `GetSculptDragWeightData`.
      *
-     * Ours (extensions register): Graphene's `Zone` and `SamePoint` (graphene 017e43f `sculptPicking.js:180-190,
-     * 229-248`), and its press's start weights (:258-271), moved. Carbon has no sculpting code, and its area pick cannot
+     * Ours (extensions register): Carbon has no sculpting code, and its area pick cannot
      * name a skinned area (`CjsAvatarSculptPick`).
      * @adapted the scene's pick reads back from the device, which answers a promise in the browser.
      * @param {Tr2InteriorScene} scene The scene the avatar is in.
@@ -1386,8 +1367,6 @@ export class CjsAvatarController
      * The doll's morphs of one group (`ListMorphNames`), for the panel's Morphs sliders, each its name in the
      * bake's spelling (a key `SetSculpt` takes), its label (`CjsAvatarFactory.GetMorphListData`), its current weight
      * (`_GetSculptWeight`, the weight a sculpt edit compares with) and its range (`GetSculptRangeData`).
-     *
-     * Ours: Graphene's Morphs sliders (`TrinityCharacter.js:2996-3015`): their labels, values and bounds.
      * @param {string} group The group's name (`GetSculptGroupData`).
      * @returns {CjsAvatarMorphListEntry[]} New objects.
      * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), or for a group `GetSculptGroupData` does not list.
@@ -1920,8 +1899,6 @@ export class CjsAvatarController
      * One part's values, for the panel's section: a plain copy of the definition's part (`CjsGraph.get`, every
      * persisted member, defaults included), which the caller owns; null for a part type the definition has no part for.
      * The panel reads a part through this, never the live definition (`GetDefinition`).
-     *
-     * Ours: the part values Graphene's `Describe` read from the old components (`TrinityCharacter.js:1938-1946`).
      * @param {string} partTypeName The part type's name.
      * @returns {?Object<string, *>} A new object; null for a part type the catalogue holds that the definition has no
      *   part for.

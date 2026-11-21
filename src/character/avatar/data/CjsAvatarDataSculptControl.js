@@ -6,9 +6,8 @@ import { meta, type } from "#schema";
  * morph's weight and the negative morph's is 0; below 0 the negative morph takes its size and the morph's is 0. A control
  * with none is the morph's weight. The generic holds them in order (`CjsAvatarDataGeneric.sculptControls`).
  *
- * Ours (extensions register): Graphene's Shape controls (`TrinityCharacter.js:2531-2545`, set at :2594-2603, their
- * morphs found by `ShapeMorphs` at :2609-2616): the creator names the Weight and Muscularity controls, and how the
- * weight bar splits into thin and fat is Graphene's, moved into data. The client's creator is Python.
+ * Ours (extensions register): the creator names the Weight and Muscularity controls; how the weight bar splits into
+ * thin and fat is ours, as data. The client's creator is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSculptControl",
@@ -26,7 +25,7 @@ export class CjsAvatarDataSculptControl
     @type.string
     name = "";
 
-    /** The control's title, as the panel shows it (`Weight`; Graphene's Shape fields, `TrinityCharacter.js:2988-2991`). */
+    /** The control's title, as the panel shows it (`Weight`). */
     @type.string
     title = "";
 

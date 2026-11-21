@@ -12,8 +12,7 @@ import "../../model/source/CjsCharacterDataNamedValue.js";
  * colour controls. The generic holds one per part type (`CjsAvatarDataGeneric.sections`); where the editor lists it is
  * the generic's `sectionMap`, and the bake order is separate (`bakeOrder`).
  *
- * Ours (extensions register): Graphene's `SECTIONS` (`TrinityCharacter.js:104-148`, read by `Describe` at :1928-1946
- * and `DescribeColours` at :2014), moved into data. The paper doll is ours; the client's is Python.
+ * Ours (extensions register): the paper doll is ours; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSection",

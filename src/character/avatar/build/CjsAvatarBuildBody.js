@@ -27,9 +27,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * areas it builds is named as a consumer of the binding table (`consumers`). Which part type uses it is data: the build
  * order's step names it, and what else its head and brow carrier are built from is the step's `reads` (`roles`).
  *
- * Moved from the old foundation, carrier, head and brow preparation (`CjsPaperDollInstance.js:449-563, 644-673,
- * 797-804, 1552-1600`; Graphene `TrinityCharacter.js:1438-1505`, `bodyCarriers.js`), its waits gone: every map is named
- * by path, and resMan loads it.
+ * It does not wait: every map is named by path, and resMan loads it.
  *
  * Modelled on: EveSOF::SetupMesh (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:698-737)
  * One `Setup*` section, split into its own class (extensions register).
@@ -97,8 +95,7 @@ export class CjsAvatarBuildBody
      * (`baseLayers`), over the foundation's maps the update read, in place: the compositor composes only the outputs whose
      * layers changed. The body's model stays: another sex is a new avatar.
      *
-     * Ours: the old in-place update (`CjsPaperDollInstance.Update`) by slot; a carrier's change is a new slot, not a flag
-     * on a drawn mesh.
+     * Ours: a carrier's change is a new slot, not a flag on a drawn mesh.
      * @param {CjsAvatarBuildData} data What the factory read for the update: each carrier, the head and the brow carrier,
      *   with whether to build it (`build`) and, then, its model.
      * @param {CjsAvatarDataBuildStep} step The body's step.
@@ -179,8 +176,6 @@ export class CjsAvatarBuildBody
      * The lashes' layer: the sex's eyelash detail colourised through its zone map in the eyelash colours, the first
      * layer of the generic's `eyelashOutput`, drawn with its `baseOperation` (`CjsAvatarSources.getOutputLayer`). The
      * lash meshes take that output and the eyelash maps of the generic's `lashMaps` (`setupHead`).
-     *
-     * Moved from `CjsPaperDollHeadComposer.composeLashes` (`CjsPaperDollHeadComposer.js:126-140`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @returns {CjsAvatarLayer}
      */
@@ -198,13 +193,9 @@ export class CjsAvatarBuildBody
      * the client's baked characters draw every DoubleLinear area; every area takes the foundation's body
      * maps and the generic's `bodyMaps` over them, but those the binding table binds over for the group
      * (`CjsAvatarBuildLayer.unboundMaps`), and joins the body carriers' consumer group (`consumers`); and a nude
-     * carrier's areas the composed cut mask clips take the generic's `cutMaskClipValue` (`cutMaskClipEffects`), the clip
-     * today's Graphene switch turned on (`TrinityCharacter.js:601-626`).
-     *
-     * Moved from `CjsPaperDollInstance.PrepareBodyCarrierAssembly` (`CjsPaperDollInstance.js:485-507`) and Graphene's
-     * body bindings (`TrinityCharacter.js:1443-1454`).
+     * carrier's areas the composed cut mask clips take the generic's `cutMaskClipValue` (`cutMaskClipEffects`).
      * @adapted a garment's body piece that replaces a nude carrier whole, and a nude carrier's mesh a shown garment carries
-     *   its own copy of, are compared by vertex positions (`CjsPaperDollInstance.js:729-738, 769-784`), which the
+     *   its own copy of, are not compared by vertex positions, which the
      *   synchronous build cannot read; both draw here.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {import("../CjsAvatarRules.js").CjsAvatarCarrier} carrier The carrier.
@@ -247,9 +238,6 @@ export class CjsAvatarBuildBody
      * support maps, a lash mesh (the sex's `headLashMeshes`) with the generic's `lashMaps` over them, each parameter the
      * eyelash map of its use (`headMaps`). Each mesh's areas join their consumer group (`consumers`): skin, eyes, lashes,
      * or the head's others, and take no map the binding table binds over for it (`CjsAvatarBuildLayer.unboundMaps`).
-     *
-     * Moved from Graphene's head build (`TrinityCharacter.js:1459-1505`) and `CjsPaperDollInstance.ResolveHeadMeshes`
-     * and `PrepareEyeWetMaterial` (`CjsPaperDollInstance.js:553-583`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDoll} doll The doll.
      * @returns {Array<*>} What the head's slot built (`eyeMaps` reads its eye meshes); empty when the head did not load.
@@ -322,7 +310,7 @@ export class CjsAvatarBuildBody
 
     /**
      * The eye meshes' own maps by channel, for each channel of the generic's `eyeRegion` outputs: the base of the
-     * composed eyes (`CjsPaperDollEyesComposer.js:83-96`): the map an eye mesh is handed for the channel (`headMaps`),
+     * composed eyes: the map an eye mesh is handed for the channel (`headMaps`),
      * else the one the first eye mesh (the sex's `headEyeMeshes`) among what the head's slot built authors. The eye
      * meshes do not take the maps the binding table binds over (`CjsAvatarBuildLayer.unboundMaps`), so these are read
      * from the maps handed, not the effect. Empty where the head built no eye mesh.
@@ -362,9 +350,6 @@ export class CjsAvatarBuildBody
      * consumer group, whose diffuse is the composed brow output. Its meshes and maps are one slot, named by its model's
      * path, so another eyebrow item builds the brow carrier again and the doll drops its links to the maps no effect
      * samples any more (`CjsAvatarDoll.SetSlot`).
-     *
-     * Moved from `CjsPaperDollInstance.CreateBrowAttachment` (`CjsPaperDollInstance.js:1496, 1552-1600`) and the
-     * eyebrows' carrier material (`CjsPaperDollColorizedSource.js:253-259`, bound by Graphene's `headComposition.js:33`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDoll} doll The doll.
      * @returns {void}
@@ -403,8 +388,6 @@ export class CjsAvatarBuildBody
      * A nude carrier's cut-mask shells, by the generic's cut clip rule: the meshes whose every area is transparent with
      * the rule's influence parameter (`cutMaskClipInfluence`) above its threshold (`cutMaskClipAbove`). An area without an
      * effect (`CjsAvatarBuildLayer.effectsOf`) has no influence.
-     *
-     * Moved from `CjsPaperDollInstance.carrierShells` (`CjsPaperDollInstance.js:644-652`).
      * @param {Tr2Mesh[]} meshes The carrier's meshes.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {Tr2Mesh[]}
@@ -424,8 +407,6 @@ export class CjsAvatarBuildBody
      * Sets the backing areas' cutout weight by the generic's rule: each opaque and decal area whose cutout colour
      * parameter (`backingCutoutParameter`) has a weight above `backingCutoutAlpha` keeps its colour with that weight. An
      * area without an effect (`CjsAvatarBuildLayer.effectsOf`) has none to set.
-     *
-     * Moved from `CjsPaperDollInstance.clearBackingCutout` (`CjsPaperDollInstance.js:664-673`).
      * @param {Tr2Mesh[]} meshes A carrier's meshes.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {void}
@@ -451,8 +432,6 @@ export class CjsAvatarBuildBody
     /**
      * The nude carrier effects the composed cut mask clips, by the generic's rule: those holding its mask resource
      * (`cutMaskClipResource`) whose influence parameter is above its threshold.
-     *
-     * Moved from `CjsPaperDollInstance.cutMaskClipEffects` (`CjsPaperDollInstance.js:797-804`).
      * @param {Tr2Effect[]} effects A nude carrier's effects.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {Tr2Effect[]}

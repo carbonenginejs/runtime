@@ -38,9 +38,7 @@ import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
  * alpha of the `alphaFrom` texture of the layer drawn over it, on the generic's `medianAlphaStride` grid.
  *
  * Ours (extensions register): Carbon has no compositor; a step answering RS_IN_PROGRESS is Carbon's resume shape
- * (`TriRenderJob.cpp:33-41, 115-117`; `TriStepTestBlocking.cpp:15-26`). The old compositor read the same values in
- * `CjsPaperDollCompositor.crop`, `_Flags`, `viewport` (`:132-153, 851-883`) and the skin composer's `medianAlpha`
- * (`CjsPaperDollSkinComposer.js:230-236`).
+ * (`TriRenderJob.cpp:33-41, 115-117`; `TriStepTestBlocking.cpp:15-26`).
  */
 @meta.define({
     name: "CjsAvatarStepComposeInputs",
@@ -145,7 +143,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      * Sets the base's alpha parameter to the median alpha of the output's `alphaFrom` texture of the layer drawn over it,
      * unless that layer is left out.
      *
-     * Ours: the old `CjsPaperDollSkinComposer.medianAlpha` (`:230-236`), its grid step now generic data.
+     * Ours: its grid step is generic data.
      * @param {CjsAvatarDollLayer} base The output's base.
      * @param {CjsAvatarDollLayer} over The layer drawn over it.
      * @returns {void}
@@ -290,8 +288,6 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
 
     /**
      * A loaded texture's alpha as one value: the median of its texels' alpha on a grid of the given step, from 0 to 1.
-     *
-     * Ours: the old `CjsPaperDollSkinComposer.medianAlpha` (`:230-236`), unchanged but for the step.
      * @param {TriTextureRes} texture A good texture with its CPU bitmap.
      * @param {number} stride The grid step, in texels.
      * @returns {number}

@@ -37,9 +37,6 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * (`addModel`), naming their effects as a consumer group (`effectsOf`, `addConsumers`) and drawing an area with a
  * replacement effect file and its setup (`swapEffects`).
  *
- * Moved from the old sources' wiring (Graphene `TrinityCharacter.js:1520-1573`), whose sources are
- * `CjsAvatarSources` since layer 6.
- *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class (extensions register).
  */
@@ -197,8 +194,6 @@ export class CjsAvatarBuildLayer
      * by path, held by the slot (`CjsAvatarDollSlot.SetEffectTextures`), and its Vector4 parameters, over what the area
      * authors. Shared by every build class that draws an effect in place of the one its area authors (the drape's
      * `meshDependantEffects`, the body's `bodyEffects`, a garment's `garmentEffects`).
-     *
-     * Moved from `CjsAvatarBuildDrape.swapEffect`, the drape's swap.
      * @param {CjsAvatarBuildData} data What the factory read for the build: the generic's `swapEffectSetups`.
      * @param {CjsAvatarDollSlot} slot The slot that holds the effects' meshes and maps.
      * @param {Tr2Effect[]} effects The effects.
@@ -250,9 +245,7 @@ export class CjsAvatarBuildLayer
      * names one, is the batch type the area is drawn in (`drawBatchType`, `drawAreas`); an area no row matches is not
      * drawn.
      *
-     * Ours: the old per-area binding of a hair style's and an accessory's areas by region
-     * (`CjsPaperDollHairSource.GetAreaBindings`, `CjsPaperDollHairSource.js:261-281`; `CjsPaperDollInstance.js:2129-2156`),
-     * its region lists and batch split now data.
+     * Ours: its region lists and batch split are data.
      * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
      * @param {import("../data/CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer[]} rows The part type's rows.
      * @param {Array<{ area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { region: string }, drawBatchType: number }>} areas
@@ -293,7 +286,7 @@ export class CjsAvatarBuildLayer
      * composes the outputs an area of the doll samples (each output a binding row names for a consumer group the doll
      * holds an effect of, `CjsAvatarDoll.consumers`), and of those only the ones whose layers changed.
      *
-     * Ours: the old composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
+     * Ours: the composition order (bases, then parts by rank) is read from the slots.
      * @param {CjsAvatarComposeData} data What the factory read for the build or a value edit: the generic, the sex and
      *   the archetype's name.
      * @param {CjsAvatarDoll} doll The doll, its slots built and its consumer groups added.
@@ -367,12 +360,9 @@ export class CjsAvatarBuildLayer
      * (`CjsAvatarDoll.SetMaterialExpansion`). The outputs and the full-colour copies are kept across compositions, so
      * each area binds once: an update binds only the areas it built, its consumer groups holding only theirs.
      *
-     * Ours: the old consumer lists, each handed to its composer in code and bound after each draw (Graphene
-     * `TrinityCharacter.js:1474-1517, 1548-1600, 1659`; `CjsPaperDollSkinComposer.js:120`,
-     * `CjsPaperDollSurfaceComposer.js:81`, `CjsPaperDollEyesComposer.js:95`), and the compact specular expansion over the
-     * body's and head's areas (`TrinityCharacter.js:1508-1514`), now data.
+     * Ours: the consumer lists and the compact specular expansion over the body's and head's areas are data.
      * @adapted the outputs bind when the doll is built, before they are first composed, so an area samples its output's
-     *   cleared target until the output composes; the old composers bound each after its draw.
+     *   cleared target until the output composes.
      * @param {CjsAvatarBuildData} data What the factory read for the build: its consumer groups.
      * @param {CjsAvatarDoll} doll The doll, composed.
      * @returns {void}

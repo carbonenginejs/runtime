@@ -6,8 +6,8 @@ import { meta, type } from "#schema";
  * layer names a path for; or `path`, a texture path the operation always binds. The compositor switches on the type
  * and never reads the value to tell them apart (`CjsAvatarCompositor.getLayer`).
  *
- * Ours (extensions register): the texture rows of the old `CjsPaperDollCompositor` methods, moved into data
- * (`CjsAvatarDataOperation.textures`). Carbon ships no paper doll compositor; the client's is Python.
+ * Ours (extensions register): the operations' texture rows are data (`CjsAvatarDataOperation.textures`). Carbon ships
+ * no paper doll compositor; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataOperationTexture",

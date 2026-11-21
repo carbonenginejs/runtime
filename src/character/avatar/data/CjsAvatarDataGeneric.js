@@ -316,7 +316,7 @@ export class CjsAvatarDataGeneric
 
     /**
      * The variation a recipe entry or a `.type` means when it names none: the two match when their variations, this
-     * one standing for an empty one, are equal without case (`CjsCharacterLibraryManager.js:1741`).
+     * one standing for an empty one, are equal without case.
      */
     @type.string
     defaultVariation = "";
@@ -430,14 +430,13 @@ export class CjsAvatarDataGeneric
 
     /**
      * What an output marked `neutral` draws, over the whole output, when no layer draws into it: the texture by channel
-     * name (the old `CjsPaperDollCompositor.NeutralLayers`, `CjsPaperDollCompositor.js:723-730`: transparent diffuse and
-     * specular, and a flat normal).
+     * name.
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")
     neutralLayers = [];
 
-    /** The operation a neutral layer (`neutralLayers`) draws with (the old `Simple` of the colour, `:727`). */
+    /** The operation a neutral layer (`neutralLayers`) draws with. */
     @type.string
     neutralOperation = "";
 
@@ -844,8 +843,7 @@ export class CjsAvatarDataGeneric
      * `CjsAvatarDataMgr.GetSculptData`. It is the vein atlas `facesetup/<sex>_<region>_fx.png`, mapped once across the
      * region's texture coordinates (`sculptOverlayParameters` gives `SculptingTexture` tiling 1, shift 0). The effect's
      * `HexGridMap` (`sculptPatternParameter`) takes it despite that parameter's name: the shipped hex tile
-     * `facesetup/sculptgrid.png` is not the highlight's pattern (decided 2026-11-22). Ours: the pre-cutover Graphene
-     * editor's binding (graphene fe8b5cd `sculptPicking.js:291-292`), moved into data.
+     * `facesetup/sculptgrid.png` is not the highlight's pattern (decided 2026-11-22).
      */
     @type.string
     sculptPattern = "";
@@ -899,16 +897,14 @@ export class CjsAvatarDataGeneric
     /**
      * How far a sculpt weight may go either way while the sculpt is not held to the sculpt limits
      * (`CjsAvatarController.characterSculptRestricted`): every morph's weight lies in -range to range. The shipped data
-     * says 1; it is configured by changing the data. Graphene's `SCULPT_RANGE`
-     * (`TrinityCharacter.js:196`) is 2, which was for testing.
+     * says 1; it is configured by changing the data.
      */
     @type.float32
     sculptRange = 0;
 
     /**
      * The morph weight one canvas pixel of sculpt drag moves a drag axis's value by (`sculptDragAxes`;
-     * `CjsAvatarController.GetSculptDragWeightData`). Ours: Graphene's `DRAG_SCALE`, 1/150 (graphene 017e43f
-     * `sculptPicking.js:74`), moved into data; the creator's rate is not known.
+     * `CjsAvatarController.GetSculptDragWeightData`). Ours: the creator's rate is not known.
      */
     @type.float64
     sculptDragScale = 0;
@@ -940,15 +936,14 @@ export class CjsAvatarDataGeneric
     @type.string
     sculptFittingGroup = "";
 
-    /** The fitting group's title (`CjsAvatarFactory.GetSculptGroupData`). Ours: Graphene's Fitting separator, moved. */
+    /** The fitting group's title (`CjsAvatarFactory.GetSculptGroupData`). */
     @type.string
     sculptFittingGroupTitle = "";
 
     /**
      * The pattern a morph's name, as the meshes spell it with `morphNameSuffix` cut, matches; its first group, its words
      * split at `sculptMorphLabelSeparator` and joined by `sculptMorphLabelJoin`, is the morph's label; a name the
-     * pattern does not match is its own label (`CjsAvatarFactory.GetMorphListData`). Ours: Graphene's morph slider
-     * labels (`TrinityCharacter.js:3004`), moved into data.
+     * pattern does not match is its own label (`CjsAvatarFactory.GetMorphListData`).
      */
     @type.string
     sculptMorphLabelPattern = "";
@@ -990,8 +985,7 @@ export class CjsAvatarDataGeneric
     /**
      * Every field an editor's section can show, each its name, label and choices (`CjsAvatarDataSectionField`). A part
      * type lists the ones its section shows (`CjsAvatarDataPartType.sectionFields`), each a name of these
-     * (`CjsAvatarDataMgr.checkVocabulary`). Ours: Graphene's sex field and the old part classes' field labels, moved
-     * into data.
+     * (`CjsAvatarDataMgr.checkVocabulary`).
      * @type {CjsAvatarDataSectionField[]}
      */
     @type.list("CjsAvatarDataSectionField")
@@ -999,14 +993,13 @@ export class CjsAvatarDataGeneric
 
     /**
      * The fields, in order, the section of a part type that lists none shows (`sectionFields` names): its switch and its
-     * option. Ours: the avatar panel's section (graphene d2e7ebd `TrinityCharacter.js:2663-2671`), moved into data.
+     * option.
      */
     @type.string.array()
     defaultSectionFields = [];
 
     /**
-     * Each sex's label (`CjsAvatarDataMgr.GetSexListData`); a sex they do not label is its own. Ours: Graphene's sex
-     * field (`TrinityCharacter.js:2015`), moved into data.
+     * Each sex's label (`CjsAvatarDataMgr.GetSexListData`); a sex they do not label is its own.
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")
@@ -1014,8 +1007,7 @@ export class CjsAvatarDataGeneric
 
     /**
      * The pattern a recipe's `res:` path matches; its first group is the recipe's label, and a path it does not match is
-     * its own label (`CjsAvatarFactory.GetRecipeListData`). Ours: Graphene's game recipe labels, the path below the
-     * character root without its extension (`CharacterSaveControls.js:106`), moved into data.
+     * its own label (`CjsAvatarFactory.GetRecipeListData`).
      */
     @type.string
     recipeLabelPattern = "";
@@ -1086,31 +1078,27 @@ export class CjsAvatarDataGeneric
     backdropThumbnailSuffix = "";
 
     /**
-     * The light set a stage lists its rigs from (`lightSets`; `CjsAvatarDataMgr.GetLightListData`). Ours: the set
-     * Graphene's stage names (graphene 73257b5, `TrinityCharacter.BuildStage`), moved into data.
+     * The light set a stage lists its rigs from (`lightSets`; `CjsAvatarDataMgr.GetLightListData`).
      */
     @type.string
     defaultLightSet = "";
 
     /**
-     * The rig a stage starts with and its reset puts back, by `res:` path (`CjsAvatarDataMgr.GetLightData`). Ours: the
-     * rig Graphene's stage picks (graphene 73257b5, `TrinityCharacter.BuildStage` and `ResetSection`), moved into data.
+     * The rig a stage starts with and its reset puts back, by `res:` path (`CjsAvatarDataMgr.GetLightData`).
      */
     @type.path
     defaultLightRig = "";
 
     /**
      * The pattern a light rig's `res:` path matches; its first group is the rig's label
-     * (`CjsAvatarDataMgr.GetLightListData`). Ours: Graphene's rig names, the path cut to its file name without its
-     * extension (graphene 73257b5, `TrinityCharacter.BuildStage`), moved into data.
+     * (`CjsAvatarDataMgr.GetLightListData`).
      */
     @type.string
     lightLabelPattern = "";
 
     /**
      * The stage's ambient colour, RGBA, which the host gives its `Tr2InteriorScene` (`ambientColor`) and its environment
-     * reset puts back (`CjsAvatarFactory.GetDefaultLightData`). Ours: Graphene's stage (`TrinityCharacter.js:1461,
-     * 2736`), moved into data, as are the four below (:1458-1460, 1470).
+     * reset puts back (`CjsAvatarFactory.GetDefaultLightData`).
      */
     @type.color
     stageAmbientColor = vec4.create();
@@ -1160,8 +1148,7 @@ export class CjsAvatarDataGeneric
 
     /**
      * The reflection maps the stage offers first, each its `res:` path (`name`) and label (`value`), before those
-     * listed from `stageReflectionMapFolder` (`CjsAvatarDataMgr.GetReflectionListData`). Ours: Graphene's reflection
-     * control (graphene d2e7ebd~1, `TrinityCharacter.ReflectionCubeOptions`), moved into data, with the default first.
+     * listed from `stageReflectionMapFolder` (`CjsAvatarDataMgr.GetReflectionListData`), the default first.
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")
@@ -1179,25 +1166,21 @@ export class CjsAvatarDataGeneric
 
     /**
      * The pattern a backdrop's name matches when it is a number: such names list first, in number order, and take
-     * `backdropNumberedLabel` (`CjsAvatarDataMgr.ListBackdropNames`, `GetBackdropListData`). Ours: the old
-     * `CjsCharacterBackdrops.list` order and Graphene's backdrop labels (graphene 73257b5,
-     * `TrinityCharacter.BackdropOptions`), moved into data.
+     * `backdropNumberedLabel` (`CjsAvatarDataMgr.ListBackdropNames`, `GetBackdropListData`).
      */
     @type.string
     backdropNumberPattern = "";
 
     /**
      * The label of a backdrop whose name is a number (`backdropNumberPattern`), `{name}` standing for the name
-     * (`CjsAvatarDataMgr.GetBackdropListData`). Ours: Graphene's backdrop labels (graphene 73257b5,
-     * `TrinityCharacter.BackdropOptions`), moved into data.
+     * (`CjsAvatarDataMgr.GetBackdropListData`).
      */
     @type.string
     backdropNumberedLabel = "";
 
     /**
      * What separates the words of any other backdrop's name; its label is the words joined by `backdropLabelJoin`
-     * (`CjsAvatarDataMgr.GetBackdropListData`). Ours: Graphene's backdrop labels (graphene 73257b5,
-     * `TrinityCharacter.BackdropOptions`), moved into data.
+     * (`CjsAvatarDataMgr.GetBackdropListData`).
      */
     @type.string
     backdropLabelSeparator = "";
@@ -1214,9 +1197,7 @@ export class CjsAvatarDataGeneric
      * The pattern an animation clip's name matches; its first group, its words split at `animationClipLabelSeparator`
      * and joined by `animationClipLabelJoin`, is the clip's label; a name the pattern does not match is its own label
      * (`CjsAvatarDataMgr.GetAnimationListData`). It cuts the sex and the additive, face and viseme prefixes, so a
-     * mouth layer is labelled by its clip (`_Viseme_I` is "I"), not its parameter (`l`). Ours: Graphene's animation
-     * labels (graphene 73257b5, `TrinityCharacter.Describe`, and `authoredAnimation.js` for the visemes), moved into
-     * data.
+     * mouth layer is labelled by its clip (`_Viseme_I` is "I"), not its parameter (`l`).
      */
     @type.string
     animationClipLabelPattern = "";
@@ -1350,14 +1331,12 @@ export class CjsAvatarDataGeneric
 
     /**
      * The effect a backdrop draws with, as the interior scene's `backgroundEffect` (`CjsAvatarBackdrop`): a `res:` path.
-     * Ours: the old `CjsCharacterBackdrops.effectPath` (`application/CjsCharacterBackdrops.js:22`), moved into data.
      */
     @type.path
     backdropEffect = "";
 
     /**
-     * The Vector4 parameters a backdrop's effect is given as it is made, in order (`BackgroundTint`, white). Ours:
-     * the old `CjsCharacterBackdrops.apply` (`application/CjsCharacterBackdrops.js:80`), moved into data.
+     * The Vector4 parameters a backdrop's effect is given as it is made, in order (`BackgroundTint`, white).
      * @type {CjsCharacterDataParameter[]}
      */
     @type.list("CjsCharacterDataParameter")
@@ -1380,8 +1359,7 @@ export class CjsAvatarDataGeneric
     backdropColorParameter = "";
 
     /**
-     * The fit modes a backdrop's placement names, each with the value the effect takes for it. Ours: the old
-     * `CjsCharacterBackdrops.fits` (`application/CjsCharacterBackdrops.js:25`), moved into data.
+     * The fit modes a backdrop's placement names, each with the value the effect takes for it.
      * @type {CjsCharacterDataParameterFloat[]}
      */
     @type.list("CjsCharacterDataParameterFloat")
@@ -1389,31 +1367,27 @@ export class CjsAvatarDataGeneric
 
     /**
      * The wrap modes outside the image a backdrop's placement names, each with the value the effect takes for it.
-     * Ours: the old `CjsCharacterBackdrops.wraps` (`application/CjsCharacterBackdrops.js:28`), moved into data.
      * @type {CjsCharacterDataParameterFloat[]}
      */
     @type.list("CjsCharacterDataParameterFloat")
     backdropWraps = [];
 
     /**
-     * Each fit mode's label, by its name (`backdropFits`; `CjsAvatarFactory.GetBackdropPlacementData`). Ours:
-     * Graphene's background menu (graphene d2e7ebd `SceneLoader.js:226`), moved into data.
+     * Each fit mode's label, by its name (`backdropFits`; `CjsAvatarFactory.GetBackdropPlacementData`).
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")
     backdropFitLabels = [];
 
     /**
-     * Each wrap mode's label, by its name (`backdropWraps`). Ours: Graphene's background menu (graphene d2e7ebd
-     * `SceneLoader.js:243`), moved into data.
+     * Each wrap mode's label, by its name (`backdropWraps`).
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")
     backdropWrapLabels = [];
 
     /**
-     * The fit a placement that names none takes (`backdropFits`). Ours: the old `CjsCharacterBackdrops._check`
-     * defaults (`application/CjsCharacterBackdrops.js:121`), as are the four below, moved into data.
+     * The fit a placement that names none takes (`backdropFits`).
      */
     @type.string
     backdropFit = "";

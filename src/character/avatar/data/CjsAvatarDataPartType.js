@@ -20,11 +20,10 @@ import "./CjsAvatarDataAreaBatch.js";
 
 /**
  * One part type's rules, as data: the paper doll part it serves, where its items are and how the catalogue finds their
- * options, maps, palettes and colour areas, the build class that makes it, and the targets it bakes into. It is
- * `CjsCharacterDataCategory` moved beside the catalogue, with the paper doll part's name and category path
- * (`partCategories.json`), its build class and its targets added, and the rules the old paper doll part classes stamped
- * as statics (blend, palettes, weight, carrier, shape dependence, palette hints) and the old recipe reader held as
- * code (the archetype, the recipe option, the bare state). An empty rule is no rule.
+ * options, maps, palettes and colour areas, the build class that makes it, and the targets it bakes into: a
+ * `CjsCharacterDataCategory`'s rules with the part's name and category path (`partCategories.json`), its build class
+ * and targets, and its part rules (blend, palettes, weight, carrier, shape dependence, palette hints, the archetype,
+ * the recipe option, the bare state). An empty rule is no rule.
  *
  * Modelled on: EveSOFDataGenericHullCategory (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2317-2334)
  * The category rules Carbon holds as data in
@@ -207,11 +206,8 @@ export class CjsAvatarDataPartType
     /**
      * The order an item's palette is chosen in where none is chosen by path (`PaletteOrder`;
      * `CjsAvatarDataMgr._ChoosePalette`): each entry in turn, the first that finds one winning, none if none does; the
-     * generic's `defaultPalettes` and the `paletteFallback` are not read. Empty for the default choice. The old library's
-     * accessory rule (`CjsCharacterLibraryManager.ResolveColors`, `CjsCharacterLibraryManager.js:1199-1207`), which it
-     * applied only to location-routed options (`destinationCategory`, the accessories it built through their locations,
-     * `CjsPaperDollInstance.js:1774`); here it applies to every option of a part type that lists it, the same answer
-     * for the shipped accessories, which are all location-routed.
+     * generic's `defaultPalettes` and the `paletteFallback` are not read. Empty for the default choice. It
+     * applies to every option of a part type that lists it.
      */
     @type.string.array()
     paletteOrder = [];
@@ -356,8 +352,7 @@ export class CjsAvatarDataPartType
 
     /**
      * Whether its maps all draw as they are, none through its diffuse coverage, whatever their texture role says (the
-     * meshed accessories: the old private material layers drew their normal and specular uncovered,
-     * `CjsPaperDollInstance.js:1856-1858`).
+     * meshed accessories, whose normal and specular draw uncovered).
      */
     @type.boolean
     uncovered = false;
@@ -457,8 +452,6 @@ export class CjsAvatarDataPartType
 
     /**
      * What the part's chosen palettes do when its option changes (`OptionPalette`); empty for no rule, as `keep`.
-     * Ours: Graphene's option-change rule (`characterComponentEditing.js:115-135`), its switches the paper doll
-     * part's `optionNamesPalette` and `palettes` statics, moved into data.
      */
     @type.enum("OptionPalette")
     @type.string
@@ -466,34 +459,29 @@ export class CjsAvatarDataPartType
 
     /**
      * The secondary palette the part takes when its option changes, or a palette edit turns its own colours off, and it
-     * has none, or one the option does not offer (`SecondaryPaletteFallback`); empty for none. Ours: the old hair default secondary palette, the style's first
-     * palette that does not set area 1 (`CjsPaperDollHairSource.js:76-85`), which Graphene's option change applies
-     * (`characterComponentEditing.js:124-130`, `paletteMenus.js:139-143`), moved into data.
+     * has none, or one the option does not offer (`SecondaryPaletteFallback`); empty for none. Ours: for hair, the style's first
+     * palette that does not set area 1.
      */
     @type.enum("SecondaryPaletteFallback")
     @type.string
     secondaryPaletteFallback = "";
 
     /**
-     * Which of an option's palettes an editor offers (`PaletteMenu`); empty for none. Ours: Graphene's palette menus
-     * (`paletteMenus.js:36-89, 108-113`), their per-class branches moved into data.
+     * Which of an option's palettes an editor offers (`PaletteMenu`); empty for none.
      */
     @type.enum("PaletteMenu")
     @type.string
     paletteMenu = "";
 
     /**
-     * How an editor labels the part type's palettes (`PaletteLabel`); empty for `name`. Ours: Graphene's palette labels
-     * (`paletteMenus.js:21, 52, 79, 83, 91-98, 112`; `hairSupport.js:20`; `CjsPaperDollInstance.js:1770`), moved into data.
+     * How an editor labels the part type's palettes (`PaletteLabel`); empty for `name`.
      */
     @type.enum("PaletteLabel")
     @type.string
     paletteLabel = "";
 
     /**
-     * How an editor labels the part type's options (`OptionLabel`); empty for `name`. Ours: Graphene's option labels, a
-     * foundation's by its head (`foundation.js:25-31`) and every other option by its id (`TrinityCharacter.js:2070`),
-     * moved into data.
+     * How an editor labels the part type's options (`OptionLabel`); empty for `name`.
      */
     @type.enum("OptionLabel")
     @type.string
@@ -501,9 +489,7 @@ export class CjsAvatarDataPartType
 
     /**
      * The fields its editor section shows, in order, each a name of the generic's `sectionFields`
-     * (`CjsAvatarFactory.GetSectionData`); empty for the generic's `defaultSectionFields`. Ours: the fields the old part
-     * classes declared (`CjsPaperDollArchetype.js:47-54`, the weighted parts' `weight`, `CjsPaperDollEyeshadow` and
-     * `CjsPaperDollHair` `secondaryPalette`, `CjsPaperDollTopMiddle` `tuck`), moved into data.
+     * (`CjsAvatarFactory.GetSectionData`); empty for the generic's `defaultSectionFields`.
      */
     @type.string.array()
     sectionFields = [];

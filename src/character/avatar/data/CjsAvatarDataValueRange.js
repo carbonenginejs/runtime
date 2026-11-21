@@ -5,8 +5,7 @@ import { meta, type } from "#schema";
  * an animation layer's weight) and the least and greatest value an editor offers for it, with its step. The generic holds one per value
  * (`CjsAvatarDataGeneric.partValueRanges`); the controller hands them on (`CjsAvatarController.GetValueRangeData`).
  *
- * Ours (extensions register): Graphene's `RANGES` (`TrinityCharacter.js:244`, read by `DescribeField` at :1985),
- * moved into data. The paper doll is ours; the client's is Python.
+ * Ours (extensions register): the paper doll is ours; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataValueRange",

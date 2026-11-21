@@ -35,7 +35,7 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
  * blocks on per-object data cannot carry, and the interior scene draws no additive list
  * (`Tr2InteriorScene.cpp:1148-1151`). The other batch lists, `display`,
  * `name`, the curve set and the controllers have no consumer and are not taken. Ours (extensions register): Carbon
- * has no sculpting code; Graphene's highlight (`sculptPicking.js:278-343`), moved.
+ * has no sculpting code.
  */
 @meta.define({
     name: "CjsAvatarSculptOverlay",
@@ -75,7 +75,7 @@ export class CjsAvatarSculptOverlay
      * `sculptPattern`) to `sculptPatternParameter`, then each of the `sculptOverlayParameters`. resMan loads the
      * effect; its copies draw once it is good.
      *
-     * Ours: Graphene's per-region effect (`sculptPicking.js:284-296`), its literals now the generic's.
+     * Ours: its literals are the generic's.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @param {{ regions: Array<{ name: string, pattern: string }> }} sculpt The sculpt zones for the avatar's sex
      *   (`CjsAvatarDataMgr.GetSculptData`): each region's pattern, by its name.
@@ -172,8 +172,6 @@ export class CjsAvatarSculptOverlay
     /**
      * Removes every copy `Show` added, each from its mesh's transparent areas where it still is
      * (`EveSpaceObject2::RemoveOverlayEffect`, `EveSpaceObject2.cpp:3327-3335`).
-     *
-     * Ours: Graphene's `HideOverlay` (`sculptPicking.js:332-343`).
      * @returns {void}
      */
     Hide()

@@ -16,10 +16,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
  * Build code for beards: a style's head layers and, where it ships a fur effect, its fur shells on the face. Which part
- * types use it is data: the build order's step names them.
- *
- * Moved from `CjsPaperDollInstance.CreateBeardAttachment` (`CjsPaperDollInstance.js:996-1137`) and
- * `CjsPaperDollBeardSource.PrepareEffect` (`CjsPaperDollBeardSource.js:85-102`), their waits and rollback gone.
+ * types use it is data: the build order's step names them. It neither waits nor rolls back.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class (extensions register).
@@ -103,8 +100,7 @@ export class CjsAvatarBuildBeard
      * shader path, normalised as Carbon normalises a res path (`normalizeResPath`), is not the generic's
      * `beardEffectShader` is logged and adds none. The shells and the effect are kept in the slot's `built`, and the
      * effect joins the part type's consumer group (`consumer`), which the binding table gives the composed fur length
-     * (an output row drawn from the style's own head diffuse; the old `CjsPaperDollBeardSource.PrepareEffect` and
-     * `DrawLength`, `CjsPaperDollBeardSource.js:62-73, 100`).
+     * (an output row drawn from the style's own head diffuse).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarBuildPart} read The style.
      * @param {CjsAvatarDollSlot} slot Its slot.

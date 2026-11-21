@@ -33,8 +33,7 @@ import { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
  * Modelled on: EveSpaceScene::BeginView (trinity/trinity/Eve/EveSpaceScene.h:150-151)
  * With `EndView`: a state set for one render and put back after it. Ours (extensions register): Carbon has no sculpting code, and its
  * area pick (`PICK_AREA`) cannot name a skinned area: `Tr2SkinnedModel::GetBatchesForArea` commits its batches
- * (`Tr2SkinnedModel.cpp:100-101`) without the mesh and area `Tr2MeshBase::GetBatches` gives each (`Tr2MeshBase.cpp:414`). Graphene's pick-time swaps (`sculptPicking.js:230-258`; `TrinityCharacter.js:
- * 1886-1897`), moved.
+ * (`Tr2SkinnedModel.cpp:100-101`) without the mesh and area `Tr2MeshBase::GetBatches` gives each (`Tr2MeshBase.cpp:414`).
  */
 export class CjsAvatarSculptPick
 {

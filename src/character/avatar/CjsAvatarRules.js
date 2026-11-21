@@ -78,9 +78,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * The rules compute: they never change the definition. A part the exclusive groups leave out stays as it is in the
  * definition; switching it off is the controller's when the user puts on the part that excludes it.
  *
- * Moved from `CjsPaperDollInstance`'s statics and `CjsCharacterAppearanceResolver`, bodies unchanged except where a
- * tag says; the library's lookups they were fed by (`FetchOptionPart`, `FetchDependantPart`, `FetchPartMetadata`,
- * `decodeModifiers`) read the catalogue's records handed in instead. Where an option is and the body carriers come from the
+ * The rules read the catalogue's records handed in. Where an option is and the body carriers come from the
  * catalogue's doors (`GetOptionFolderData`, `GetBodyCarrierData`), and the catalogue decodes every metadata entry
  * (`decodeModifier`): the rules parse no content path.
  *
@@ -95,9 +93,8 @@ export class CjsAvatarRules
     /**
      * Runs the rules over a definition once: the effective outfit (exclusive groups, then held parts), the suppression
      * walk, the body carriers shown, the dependant meshes drawn and the fitting weights. The worn parts are the fitting
-     * items, then the shown carriers, as the host fed them (`bodyComposition.js:156-189`, `bodyCarriers.js:85-88`).
-     * A failed part (`excluded`) is left out of the effective outfit, as the old failed optional parts were
-     * (`CjsPaperDollInstance.ready`, `:972-976`): it is suppressed, occludes nothing and fits
+     * items, then the shown carriers.
+     * A failed part (`excluded`) is left out of the effective outfit: it is suppressed, occludes nothing and fits
      * nothing.
      * @param {CjsAvatarDefinition} definition The definition; not changed.
      * @param {CjsAvatarRulesData} data What the avatar factory read from the catalogue for it.
@@ -154,7 +151,7 @@ export class CjsAvatarRules
     /**
      * The outfit as the definition states it: each paper doll part type the definition has a part for (the archetype
      * is the foundation, not a worn part), its switch, and its option's facts (`optionPart`). An option the catalogue
-     * holds no `.type` for is logged and left unresolved, so it is not walked, as in the old library.
+     * holds no `.type` for is logged and left unresolved, so it is not walked.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarRulesData} data The catalogue's records.
      * @param {string} root The sex's paper doll root.
@@ -181,7 +178,7 @@ export class CjsAvatarRules
     }
 
     /**
-     * Whether a part names an option: a chosen option, or a folder a recipe names (the old `recipe` option).
+     * Whether a part names an option: a chosen option, or a folder a recipe names.
      * @param {CjsAvatarPart} part The part.
      * @returns {boolean}
      */
@@ -212,11 +209,11 @@ export class CjsAvatarRules
     }
 
     /**
-     * One option's facts from the catalogue's records, as the old library and garment source read them: where it is
+     * One option's facts from the catalogue's records: where it is
      * (`CjsAvatarDataMgr.GetOptionFolderData`, handed in); the folders its metadata is read from, the variation's own
-     * first where it has one (`FetchOptionPart`, `CjsCharacterLibraryManager.js:806-818`); that metadata decoded
+     * first where it has one; that metadata decoded
      * (`decodeModifiers`); and its dependants' metadata (`dependantPart`), which adds what they occlude and the shapes
-     * they bring (`CjsPaperDollMaterialSource._Resolve`, `CjsPaperDollMaterialSource.js:237-252`). Null when the
+     * they bring. Null when the
      * catalogue holds no `.type` for it.
      * @param {string} root The sex's paper doll root.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
@@ -259,13 +256,12 @@ export class CjsAvatarRules
 
     /**
      * A dependant's metadata, decoded: its folder's version for the owner's variation where that folder has one, else
-     * its own; null where neither holds one. Its utility shapes are its own folder's. Ported from
-     * `CjsCharacterLibraryManager.FetchDependantPart` (`CjsCharacterLibraryManager.js:880-891`) over the catalogue's
+     * its own; null where neither holds one. Its utility shapes are its own folder's. Read from the catalogue's
      * records.
      * @adapted the shapes are the own folder's, never the version's: the client's character-select output applies the own folder's.
      *   All 24 character-select `blendshapes.yaml` with a recipe agree: Civire female
      *   wears `pantscf01` v1, and the client applies `waisttucking/standard`'s tuck occlusions, not `v1`'s hip pinches.
-     *   The version's occludes are kept as the old library kept them (`rules.test.js`, A-V28); no client output tells
+     *   The version's occludes are kept (`rules.test.js`, A-V28); no client output tells
      *   the two apart, and `waisttucking/standard/v1` occluding a drape the client still draws points the other way.
      * @param {string} root The sex's paper doll root.
      * @param {string} path The dependant's modifier path as the catalogue decodes it, lower-case
@@ -306,8 +302,6 @@ export class CjsAvatarRules
     /**
      * The parts the exclusive groups leave out: at most one part of each group is worn (on with an option); when two
      * are, the later part in the group stays and the others are returned. The caller leaves them out of the outfit.
-     *
-     * Moved from `CjsPaperDollInstance.exclusiveParts` (`CjsPaperDollInstance.js:253-264`).
      * @adapted the rules never change the definition and hold no state: the parts are returned, not switched off, and
      *   with no earlier state the later part stays, as before for a restored character. The part switched on last
      *   staying is the controller's: it switches the other off when the user puts one on (layer 10).
@@ -334,8 +328,7 @@ export class CjsAvatarRules
      * wear them. Coverage is decided once, before the held parts return, so holding and suppressing do not loop; an
      * occluder still removes a held part from every bake (`suppress`, run after).
      *
-     * Moved from `CjsPaperDollInstance.heldParts` (`CjsPaperDollInstance.js:302-318`). Its part's option is listed when
-     * the catalogue read its facts.
+     * Its part's option is listed when the catalogue read its facts.
      * @param {CjsAvatarRulesState} state The outfit.
      * @param {string[]} [excluded] Failed optional parts.
      * @returns {string[]} Parts the rules wear.
@@ -361,8 +354,7 @@ export class CjsAvatarRules
 
     /**
      * The worn parts (on, with an option, resolved): each one's name, category, path (its option's item folder) and
-     * what it occludes. Moved from `CjsPaperDollInstance._Worn` (`CjsPaperDollInstance.js:330-341`); the category is the
-     * part type's (`partCategory`).
+     * what it occludes. The category is the part type's (`partCategory`).
      * @param {CjsAvatarRulesState} state The outfit.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
      * @returns {Array<{ name: string, category: string, path: string, occludes: string[] }>}
@@ -378,7 +370,7 @@ export class CjsAvatarRules
 
     /**
      * Whether a worn part occludes another: one of its occludes names the other's category, or its path or a folder
-     * above. Moved from `CjsPaperDollInstance._Occludes` (`CjsPaperDollInstance.js:349-352`).
+     * above.
      * @param {{ name: string, occludes: string[] }} by The occluding part.
      * @param {{ name: string, category: string, path: string }} target The other part.
      * @returns {boolean}
@@ -390,8 +382,7 @@ export class CjsAvatarRules
 
     /**
      * Whether occlusion targets cover a modifier path: a target names the path itself or a folder above it
-     * (`accessories/browbase` covers `accessories/browbase/browbase_01`). Moved from `CjsPaperDollDefinition.occludes`
-     * (`CjsPaperDollDefinition.js:369-372`).
+     * (`accessories/browbase` covers `accessories/browbase/browbase_01`).
      * @param {string[]} targets Occlusion targets.
      * @param {string} path A modifier path below the paper doll root.
      * @returns {boolean}
@@ -404,8 +395,7 @@ export class CjsAvatarRules
     /**
      * Which parts are suppressed: the suppression walk (`resolveSuppressions`) over every worn part whose option is
      * resolved, an edge where one's occludes names another's category or option path. Suppression runs from the roots;
-     * a cycle stays active. A suppressed part leaves every target's bake. Moved from `CjsPaperDollInstance.suppress`
-     * (`CjsPaperDollInstance.js:373-385`).
+     * a cycle stays active. A suppressed part leaves every target's bake.
      * @param {CjsAvatarRulesState} state The outfit.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
      * @returns {{ suppressed: string[], cyclic: string[] }} The suppressed parts and the parts a cycle kept active.
@@ -431,7 +421,7 @@ export class CjsAvatarRules
      * Walks the selections' suppression graph: an edge says `owner` suppresses `target`. A selection on a cycle stays
      * active. Otherwise suppression runs from the roots (active selections no active selection suppresses, outside a
      * shared cycle), so a suppressed selection's own edges stop applying: if A suppresses B and B suppresses C, C stays
-     * active. Moved from `CjsCharacterAppearanceResolver.resolveSuppressions` (`CjsCharacterAppearanceResolver.js:21-53`).
+     * active.
      * @param {any[]} nodes The selections, in order.
      * @param {Map<any, {owner: any, rules: Set<string>}[]>} suppressions Edges by target: who suppresses it, and through which rules.
      * @returns {{cyclic: any[], applied: Map<any, {owner: any, rules: Set<string>}[]>}}
@@ -476,8 +466,7 @@ export class CjsAvatarRules
     /**
      * Whether a body carrier is shown: not while a worn item fills its category (a shoe is a `feet` option, as
      * `feet_nude` is) or occludes its category or path (`bottomouter/spacesuit_01` occludes `bottominner`; jackets the
-     * sleeves); and a garment's own body piece only while a worn item names it among its dependants. Moved from
-     * `CjsPaperDollInstance.carrierShown` (`CjsPaperDollInstance.js:399-404`).
+     * sleeves); and a garment's own body piece only while a worn item names it among its dependants.
      * @param {{ part: string, category: string, path: string, garment: boolean }} carrier The carrier: its lower-case
      *   part path, its category and the path occlusions are matched against.
      * @param {Array<{ category: string, occludes: string[], dependants: string[] }>} worn The worn items, their paths
@@ -495,8 +484,7 @@ export class CjsAvatarRules
      * Each drawn dependant mesh's state for one build, by the generic's entries: shown while its owner is worn with an
      * option, not suppressed, its option lists the dependant, and no worn part's own occludes remove it
      * (`dependantMeshShown`); its diffuse supplier must also be worn and unsuppressed. An empty diffuseOwner uses the
-     * requesting owner. Its version is the owner's state member while shown, or 0 without a state member. Moved from
-     * `CjsPaperDollInstance.meshDependantStates` (`CjsPaperDollInstance.js:421-433`).
+     * requesting owner. Its version is the owner's state member while shown, or 0 without a state member.
      * @param {Array<{ path: string, owner: string, diffuseOwner: string, state: string }>} entries The generic's entries.
      * @param {object} value Each owner's option while worn (`value[owner].option`) and its state member.
      * @param {Set<string>} suppressed The suppressed parts (`suppress`).
@@ -520,8 +508,7 @@ export class CjsAvatarRules
 
     /**
      * The utility shapes a worn part's dependants add to its fitting (the tuck rule): every dependant's utility-shape
-     * requests and its occlusions. Moved from `CjsPaperDollInstance.dependantShapes`
-     * (`CjsPaperDollInstance.js:823-826`).
+     * requests and its occlusions.
      * @param {Array<{ shapes: { requests: object[], occlusions: object[] } }>} dependants The dependants, decoded.
      * @returns {{ requests: object[], occlusions: object[] }} The shapes to add.
      */
@@ -533,7 +520,6 @@ export class CjsAvatarRules
     /**
      * What a worn part's dependants occlude, for the suppression walk: every entry of each dependant's
      * `occludesModifiers` outside the utility shapes, cut to its path; the owner occludes them as if it stated them.
-     * Moved from `CjsPaperDollInstance.dependantOccludes` (`CjsPaperDollInstance.js:840-843`).
      * @param {Array<{ occludes: string[] }>} dependants The dependants, decoded.
      * @returns {string[]} The occluded paths, each once, in order.
      */
@@ -544,8 +530,7 @@ export class CjsAvatarRules
 
     /**
      * Which of a worn part's dependants draw (`dependantMeshShown`): those no worn, unsuppressed part's own
-     * `occludesModifiers` remove. The fitting counts every listed dependant, drawn or not. Moved from
-     * `CjsPaperDollInstance.shownDependants` (`CjsPaperDollInstance.js:859-862`).
+     * `occludesModifiers` remove. The fitting counts every listed dependant, drawn or not.
      * @template {{ path: string }} T
      * @param {T[]} dependants The part's dependants, each with its lower-case modifier path.
      * @param {string[][]} ownOccludes Each worn, unsuppressed part's own occludes.
@@ -557,8 +542,7 @@ export class CjsAvatarRules
     }
 
     /**
-     * Whether a dependant's mesh draws: only a worn, unsuppressed part's own `occludesModifiers` remove it. Moved from
-     * `CjsPaperDollInstance.dependantMeshShown` (`CjsPaperDollInstance.js:875-878`).
+     * Whether a dependant's mesh draws: only a worn, unsuppressed part's own `occludesModifiers` remove it.
      * @param {string} path The dependant's modifier path (`dependants/drape/standard`).
      * @param {string[][]} ownOccludes Each worn, unsuppressed part's own occludes.
      * @returns {boolean} True while no part's own metadata occludes it.
@@ -569,8 +553,7 @@ export class CjsAvatarRules
     }
 
     /**
-     * Labels one worn item's own and promoted utility shapes for the fitting walk. Moved from
-     * `CjsPaperDollInstance.CreateFittingItem` (`CjsPaperDollInstance.js:891-904`), camel-cased as a static.
+     * Labels one worn item's own and promoted utility shapes for the fitting walk.
      * @adapted an occlusion carries no protected owner: every occlusion subtracts (`resolveUtilityShapes`).
      * @param {string} owner The wearing part type or carrier part.
      * @param {string} category The item's category.
@@ -591,9 +574,8 @@ export class CjsAvatarRules
     }
 
     /**
-     * One worn option's fitting item, with the shapes of every dependant it lists. Moved from
-     * `CjsPaperDollInstance.CreateGarmentFittingItem` (`CjsPaperDollInstance.js:914-920`), camel-cased as a static.
-     * @adapted the category is handed in, the part type's, for `CjsCharacterLibraryManager.partCategory(member)`.
+     * One worn option's fitting item, with the shapes of every dependant it lists.
+     * @adapted the category is handed in: the part type's.
      * @adapted every dependant, drawn or not, for the shown ones: the client's character-select output applies the shapes of an occluded dependant.
      *   Gallente female: `bootsgf01` occludes `dependants/boottucking`, and `pinchbootankleshape` is still 1 - 1 from it.
      * @param {string} member The wearing part type.
@@ -611,7 +593,6 @@ export class CjsAvatarRules
     /**
      * The fitting of the worn items (every worn part, suppressed or not, and the shown body carriers) and the
      * definition's recipe shapes: the recipe's requests first, then each item's, resolved by `resolveUtilityShapes`.
-     * Moved from `CjsPaperDollInstance.fitting` (`CjsPaperDollInstance.js:938-953`).
      * @adapted a suppressed part still fits, and the recipe's utility-shape entries are requests: the client's character-select output applies both.
      *   Amarr female: `shirtaf01`, suppressed by `jacketaf01`, still gives its hip pinches 1 - 1; Intaki male
      *   has `pinchinnershape` 1, which only its recipe names. No layer orders anything: the weights add.
@@ -639,8 +620,7 @@ export class CjsAvatarRules
      * A part's or dependant's `metadata.yaml` lists, resolved: `occludes` and `dependants` are the entries that are not
      * utility shapes, cut to their paths; `shapes` the utility requests (`decodeUtilityShape`) and occlusions
      * (`decodeUtilityOcclusion`). A dependant's every `dependantModifiers` entry is a utility request (the tuck rule).
-     * Every entry decodes or throws. Moved from
-     * `CjsCharacterLibraryManager.decodeModifiers` (`CjsCharacterLibraryManager.js:846-867`).
+     * Every entry decodes or throws.
      * @adapted the catalogue decodes each entry once (`CjsAvatarDataMgr.decodeModifier`), so no path is read here; an
      *   error names the dependant by its whole path, not its first two folders.
      * @param {CjsAvatarPartMetadata} metadata The two lists, decoded, and the file they were read from, for errors.
@@ -671,8 +651,7 @@ export class CjsAvatarRules
 
     /**
      * A dependant modifier's weight: a typed relation's weight wins, then the weight its metadata states, and a
-     * modifier that states none is at 1. Moved from `CjsCharacterAppearanceResolver.dependantWeight`
-     * (`CjsCharacterAppearanceResolver.js:63-67`).
+     * modifier that states none is at 1.
      * @param {{ weight: ?number }} modifier The modifier, as the character format reads it.
      * @param {?number} [relationWeight=null] A typed relation's weight.
      * @returns {number}
@@ -685,8 +664,7 @@ export class CjsAvatarRules
 
     /**
      * One `dependantModifiers` entry as a utility-shape request: its weight (`dependantWeight`: zero and >1 allowed,
-     * never clamped). An entry with no utility-shape path (`modifierPath`) is unresolved. Moved from
-     * `CjsCharacterAppearanceResolver.decodeUtilityShape` (`CjsCharacterAppearanceResolver.js:80-94`).
+     * never clamped). An entry with no utility-shape path (`modifierPath`) is unresolved.
      * @adapted the entry comes decoded (`CjsAvatarDataMgr.decodeModifier`); a typed relation's path is not taken: no
      *   avatar caller has one, and it would need decoding here.
      * @param {CjsAvatarModifier} modifier The entry, decoded.
@@ -711,8 +689,7 @@ export class CjsAvatarRules
 
     /**
      * One `occludesModifiers` entry as a utility-shape occlusion: it subtracts its weight from the named morph while its
-     * item is worn, and one that states no weight subtracts 1 (weight null; `resolveUtilityShapes`). Moved from
-     * `CjsCharacterAppearanceResolver.decodeUtilityOcclusion` (`CjsCharacterAppearanceResolver.js:107-113`).
+     * item is worn, and one that states no weight subtracts 1 (weight null; `resolveUtilityShapes`).
      * @adapted the entry comes decoded (`CjsAvatarDataMgr.decodeModifier`); a typed relation's path is not taken: no
      *   avatar caller has one, and it would need decoding here.
      * @param {CjsAvatarModifier} modifier The entry, decoded.
@@ -728,8 +705,7 @@ export class CjsAvatarRules
     /**
      * Applies the utility-shape rule: one morph per path some request names, in first-request order, at the highest
      * weight its requests ask for, less the weight of every occlusion of its path, in order (one that states no weight
-     * subtracts 1). The result can be negative or above 1, and a path only occlusions name is not a morph. Moved from
-     * `CjsCharacterAppearanceResolver.resolveUtilityShapes` (`CjsCharacterAppearanceResolver.js:139-188`).
+     * subtracts 1). The result can be negative or above 1, and a path only occlusions name is not a morph.
      * @adapted the weights add, for "a weighted occlusion sets its weight, an unweighted one removes, differing requests conflict": the client's output adds.
      *   Highest request rather than last is our choice: no client output tells the two apart.
      *   The character-select `blendshapes.yaml` files hold `pinchhipsshape` 0.99 under the drape's `#0.01`,
@@ -767,7 +743,7 @@ export class CjsAvatarRules
 }
 
 /**
- * Whether the suppression graph holds a path from `owner` to `target`. Moved from `CjsCharacterAppearanceResolver.js:192-208`.
+ * Whether the suppression graph holds a path from `owner` to `target`.
  * @param {Map<any, {owner: any}[]>} suppressions Edges by target.
  * @param {any} owner The start.
  * @param {any} target The end.
@@ -791,7 +767,7 @@ function HasSuppressionPath(suppressions, owner, target, visited = new Set())
 }
 
 /**
- * Whether two selections lie on one suppression cycle. Moved from `CjsCharacterAppearanceResolver.js:210-214`.
+ * Whether two selections lie on one suppression cycle.
  * @param {Map<any, {owner: any}[]>} suppressions Edges by target.
  * @param {any} left One selection.
  * @param {any} right The other.

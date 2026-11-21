@@ -8,12 +8,10 @@ import { vec3 } from "#math/vec3";
  * (`sculptZoneMaps`). A texel is the zone's only where its colour is the zone's exactly
  * (`CjsAvatarDataMgr.GetSculptZoneData`), so a zone's edge band and its anti-aliasing select none.
  *
- * Ours (extensions register): the zone tables Graphene holds as code (`sculptPicking.js:24-33`, from the character
- * creator reference's "Zone to location"), moved into data. Carbon has no sculpting code; the client's creator is
- * Python, and its sculpt locations ship as `staticdata/character_sculptinglocations.fsdbinary`, which is not read
- * (a later supply mode). The colours replace Graphene's decode rules (`sculptPicking.js:104-108`, head: green 255 gives
- * red; :117-121, body: red equal to blue and at least 10 gives red): both shipped maps write every zone as
- * (value, 255, value), so each rule gives a row's value exactly where a texel has that row's colour.
+ * Ours (extensions register): the zone tables (the character creator reference's "Zone to location") are data.
+ * Carbon has no sculpting code; the client's creator is Python, and its sculpt locations ship as
+ * `staticdata/character_sculptinglocations.fsdbinary`, which is not read (a later supply mode). Both shipped maps
+ * write every zone as (value, 255, value), so a row's colour selects exactly the texels of its value.
  */
 @meta.define({
     name: "CjsAvatarDataSculptZone",

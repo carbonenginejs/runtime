@@ -26,10 +26,10 @@ export const genericDefaults = {
     garmentDiffuseMap: "DiffuseMap",
     garmentSurfaceMaps: [ "NormalMap", "SpecularMap" ],
     garmentSupportMaps: [ "CutMaskMap" ],
-    // Creator light rigs, moved from Graphene's menu. Other indexed rigs remain available through ListLightNames().
+    // Creator light rigs. Other indexed rigs remain available through ListLightNames().
     lightSets: [ { name: "creator", value: "res:/graphics/character/global/paperdolllibrary/lights/" } ],
 
-    // Foundation resource selection, moved unchanged from Graphene's foundation reader. Channel fallbacks are
+    // Foundation resource selection. Channel fallbacks are
     // the sex record's bodyFallbacks; these values describe source files, not composed output or GPU allocation.
     foundationMaps: [
         { name: "head.DiffuseMap", value: "head_d" }, { name: "head.NormalMap", value: "head_n" },
@@ -48,21 +48,21 @@ export const genericDefaults = {
     // How the catalogue finds each paper doll category's options, maps, palettes and colour
     // areas, by its path below the sex's paper doll root. Ours: the client's paper doll is Python. Derived: the
     // content does not state these rules. Each was found from the content (build 3670638) and from the sources that
-    // read it before the old library did (character-structure-and-plugins.md R5). options: type, one option per
+    // read it (character-structure-and-plugins.md R5). options: type, one option per
     // .type, named by its file; folder, one option per first-level folder, whose .types name the bloodlines that wear
     // it (underwear: telling it from the content would mean reading every .type); self, the category folder is its one
     // option (skin tone). maps: name, a variation's map replaces the part folder's of the same name (map decals);
     // composed, the composed names in the option's folder; catalog, one map per stem directly in the part folder, with
     // no variation; garment, the garment name lists, the variation folder first; variation, the composed names of the
-    // variation folder, else the part folder (hair; moved from Graphene, derived); accessory, by region and role
+    // variation folder, else the part folder (hair; derived); accessory, by region and role
     // across the item's folders: its variation's, its part's, its metadata's alternativeTextureSourcePath and the one
     // holding its types/ (accessories; derived, with an unqualified-name fallback behind the
     // characterAccessoryMapFallback setting). palettes: own, the .color files directly in the option's folder; shared,
     // those and the category's colors/ (female eye shadow ships a colors/ too, which is not offered: its options keep
     // their own); variant, its own where its .type's colour variant names one, else the category's colors/ (hair;
     // derived); folders, the .color files of an accessory's folders (derived); styles, every option's colour-variant
-    // (else default) palette, the option's own first (beards; any style may wear any style's, moved from Graphene,
-    // derived). areas: how its colour areas are found (FetchColorAreas): zone, detail, count (the metadata's
+    // (else default) palette, the option's own first (beards; any style may wear any style's;
+    // derived). areas: how its colour areas are found: zone, detail, count (the metadata's
     // numColorAreas where stated, else as detail; derived), stated (the part metadata's numColorAreas where stated and
     // a palette ships, else none; accessories, derived) or none. Every category that ships .type files is listed. An
     // empty rule is no rule: the content has not been surveyed for it (the mesh parts, and categories no paper doll
@@ -71,8 +71,8 @@ export const genericDefaults = {
     // folders (stud02 in five) and its types name parts the index does not hold (accessories/earslow/stud02; build
     // 3670638), so its option ids are not unique. requiresModel: an option is offered only when its part ships a mesh;
     // skipPatternedPalettes: a patterned palette is not offered, since nothing composes its pattern yet (accessories;
-    // both moved from Graphene, derived). defaultColors: the colours of areas 1 to 3 for an option that takes no
-    // palette; the lashes ship none, and are black (moved from Graphene's demo palette, derived). In the generic's own
+    // both derived). defaultColors: the colours of areas 1 to 3 for an option that takes no
+    // palette; the lashes ship none, and are black (derived). In the generic's own
     // shape: `categories`, a CjsCharacterDataCategory each, keyed by `name`, the category path. Which category each
     // part type reads is partCategories.json. Edit freely: the catalogue reads this as data.
     categories: [
@@ -296,8 +296,8 @@ export const genericDefaults = {
             parameters: [],
             defaultTextures: [],
             defaultParameters: [],
-            // The beard compositor supplies a whole-head LengthTexture with its colour already applied. Moved
-            // from Graphene's beardSupport: full-canvas UVs and no second multiplication by the preview tint.
+            // The beard compositor supplies a whole-head LengthTexture with its colour already applied:
+            // full-canvas UVs and no second multiplication by the preview tint.
             rules: [
                 {
                     categories: [ { str: "beard" } ],
@@ -440,9 +440,9 @@ export const genericDefaults = {
     // proud of them; our setting: neither Carbon nor the client has default morph weights). Ours: the client's paper
     // doll is Python. Edit freely: the catalogue reads this as data. `genericHead`: the generic head's folder below
     // the root. `headSkinMeshes`: the generic head's face-skin meshes, carrying the composed head maps and sculpt-zone
-    // UVs (both shipped generic heads: meshShape, geometry mesh 0); moved from Graphene's name/index tests for R6.
-    // `headEyeMeshes` and `headLashMeshes`: the meshes receiving the composed iris and lash materials, replacing
-    // Graphene's EyeShader filename and Eyelash name tests. Both generic heads use these names; their geometry
+    // UVs (both shipped generic heads: meshShape, geometry mesh 0).
+    // `headEyeMeshes` and `headLashMeshes`: the meshes receiving the composed iris and lash materials.
+    // Both generic heads use these names; their geometry
     // indices differ between sexes, so the builder resolves names to mesh references.
     // `body`: the nude body's folder below the root. `bodyFallbacks`: for each foundation texture
     // (`region.Channel`) an archetype does not ship, the folder below the root that supplies it. `eyeWetReference` and
@@ -514,8 +514,8 @@ export const genericDefaults = {
     // facts no source states, `derived`); a `name` `<family>_<suffix>` is a role for that family alone.
     // `textureRegions`: the regions a file name can carry. `textureAtlas`: where each region sits in the character
     // atlas (a TransformUV0 rect, [u0, v0, u1, v1]). `textureAtlasTolerance`: how far an authored TransformUV0 rect
-    // may lie outside an atlas region and still be placed in it; rects are authored as floats (moved from Graphene
-    // atlasRegions.js). `textureGarmentMaps`: the garment map names, searched folder first, then size tier, then name,
+    // may lie outside an atlas region and still be placed in it; rects are authored as floats.
+    // `textureGarmentMaps`: the garment map names, searched folder first, then size tier, then name,
     // `<part>` the part folder's name and `*` any name. The five are one set: an installed library holding texture
     // roles replaces them whole, and must hold all five. Ours: Carbon ships no paper doll, and the client's is Python.
     textureRoles: [
@@ -727,7 +727,7 @@ export const genericDefaults = {
     // meshes draw, with whose diffuse or with which overrides, and the client's paper doll is Python. Each entry: path,
     // the dependant's modifier path; owner, the definition member whose worn garment lists it; state, the owner's field
     // naming the version to draw (0 the folder's own model, n its vN); diffuseSize, the width and height of the target
-    // the colourised detail is drawn into (2048, the old body target's size). diffuseOwner optionally names a different
+    // the colourised detail is drawn into (2048). diffuseOwner optionally names a different
     // garment supplying that detail: the bottom requests the waist tuck mesh, but the top paints it. An empty state
     // selects the folder's own model. Its areas take the setup the
     // catalogue resolves for its category (GetModelAreaData over `areaShaders`, whose drape rule sets TransformUV0 and

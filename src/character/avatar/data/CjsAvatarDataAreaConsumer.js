@@ -6,11 +6,10 @@ import { meta, type } from "#schema";
  * (`CjsAvatarDataPartType.areaConsumers`); an area takes the first row its region and batch type match, and an area no
  * row matches is not drawn.
  *
- * Ours (extensions register): the old per-area binding of a hair style's and an accessory's areas by their region
- * (`CjsPaperDollHairSource.GetAreaBindings`, `CjsPaperDollHairSource.js:261-281`: the hair, body and accessory regions
- * take the hair maps, the head region's opaque areas the composed head and its other areas the scalp, the rest is
- * hidden; `CjsPaperDollInstance._CreatePart`, `CjsPaperDollInstance.js:2129-2144`: an accessory's areas take its own
- * region's maps, the rest is hidden), moved from code into data. Carbon ships no paper doll; the client's is Python.
+ * Ours (extensions register): a hair style's and an accessory's areas bind by their region, as data (the hair, body
+ * and accessory regions take the hair maps, the head region's opaque areas the composed head and its other areas the
+ * scalp, the rest is hidden; an accessory's areas take its own region's maps, the rest is hidden). Carbon ships no
+ * paper doll; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataAreaConsumer",

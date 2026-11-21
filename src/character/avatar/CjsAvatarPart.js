@@ -23,11 +23,9 @@ import { vec4 } from "#math/vec4";
  * loading records first, as `CjsAvatarController._SetPartValues` does: the records it names must be loaded already. The
  * controller's async doors are the way to make an edit that loads.
  *
- * One class serves every part type: its members are the union of the old paper doll parts' members
- * (`CjsPaperDollComponent` and the `CjsPaperDoll*` part classes) and of what a recipe entry sets. A member a part type
- * does not use stays at its default. The values are those the old character DNA held (`CjsCharacterFactory`
- * `PART_FIELDS`), with its `colors` and `specularColors` as `color1`-`color3` and `specularColor1`-`specularColor3`,
- * and with a recipe entry's colour variation kept by name.
+ * One class serves every part type: its members are the union of every part type's and of what a recipe entry sets. A
+ * member a part type does not use stays at its default. Its colours are `color1`-`color3` and
+ * `specularColor1`-`specularColor3`, and a recipe entry's colour variation is kept by name.
  */
 @meta.define({
     name: "CjsAvatarPart",
@@ -75,8 +73,7 @@ export class CjsAvatarPart
     _valuesDirty = false;
 
     /**
-     * Whether the part is worn. Off unless the values say so, as the old factory read a part
-     * (`CjsCharacterFactory.js:108, 215`). The archetype has no switch.
+     * Whether the part is worn. Off unless the values say so. The archetype has no switch.
      */
     @type.boolean
     @meta.ui({
@@ -85,7 +82,7 @@ export class CjsAvatarPart
     enabled = false;
 
     /**
-     * The chosen option, as the old library and the default DNA name it: a `.type`'s or an item folder's name
+     * The chosen option, as the default DNA names it: a `.type`'s or an item folder's name
      * (`CjsAvatarDataMgr.optionName`), or for the archetype its folder below the sex's root. Empty for none, and for an
      * option a recipe names by folder (`recipePath`).
      */
@@ -95,11 +92,11 @@ export class CjsAvatarPart
     })
     option = "";
 
-    /** The part's weight: a weighted part's strength, a recipe entry's weight (`CjsPaperDollBlush.js:33-35`). */
+    /** The part's weight: a weighted part's strength, a recipe entry's weight. */
     @type.float32
     weight = 1;
 
-    /** The archetype's sculpt strength (`CjsPaperDollArchetype.js:52-54`). */
+    /** The archetype's sculpt strength. */
     @type.float32
     strength = 1;
 
@@ -150,16 +147,16 @@ export class CjsAvatarPart
     specularColor3 = vec4.fromValues(.5, .5, .5, 1);
 
     /**
-     * Whether the user may switch the part off; the sex's default DNA sets it false for its underwear
-     * (`CjsPaperDollComponent.js:52-59`). A recipe entry over a part that is not overridable does not apply.
+     * Whether the user may switch the part off; the sex's default DNA sets it false for its underwear. A recipe entry
+     * over a part that is not overridable does not apply.
      */
     @type.boolean
     overridable = true;
 
     /**
      * The tuck state: an index into the versions of the dependant mesh a garment lists, 0 being the dependant as
-     * authored (`CjsPaperDollTopMiddle.js:13-16, 62-65`). The generic's mesh dependants name it as their owner's state
-     * member (`CjsAvatarRules.meshDependantStates`). A recipe entry's tuck flag is not carried, as the old reader did not.
+     * authored. The generic's mesh dependants name it as their owner's state
+     * member (`CjsAvatarRules.meshDependantStates`). A recipe entry's tuck flag is not carried.
      */
     @type.int32
     @meta.ui({
@@ -171,22 +168,20 @@ export class CjsAvatarPart
      * The archetype's sculpt: a weight per morph, by its name in lower case, the spelling the bake keys by
      * (`cheeksupper_rightshape`), laid over the sex's default morphs and the fitting (`CjsAvatarBuildMorph.namedWeights`,
      * which compares the names as they are); set through the controller's `SetSculpt`, which reads a caller's names in
-     * lower case. Only the weights set on this character, as the old save kept them
-     * (`CjsPaperDollArchetype._sculpt` and `GetSculptEdits`, `CjsPaperDollArchetype.js:35, 152-158`; Graphene
-     * `TrinityCharacter.js:2632` saves them as `values.sculpt.weights` and :2689-2695 restores them).
+     * lower case. Only the weights set on this character.
      * @type {Map<string, number>}
      */
     @type.map("float32")
     sculpt = new Map();
 
     /**
-     * The part folder below the sex's root that a recipe names when no `.type` presets its entry, or empty
-     * (`CjsPaperDollComponent.js:61-67`). Persisted, not exposed to an editor: a recipe sets it; it is not a choice.
+     * The part folder below the sex's root that a recipe names when no `.type` presets its entry, or empty. Persisted,
+     * not exposed to an editor: a recipe sets it; it is not a choice.
      */
     @type.string
     recipePath = "";
 
-    /** The variation `recipePath` names, or empty for the folder itself (`CjsPaperDollComponent.js:69-71`). */
+    /** The variation `recipePath` names, or empty for the folder itself. */
     @type.string
     recipeVariation = "";
 

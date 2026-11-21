@@ -63,8 +63,8 @@ export class CjsCharacterTextureRoles
      * unsuffixed files, `512`, `256`). A map missing at that tier is taken from the nearest smaller one, then the nearest
      * larger (`tierOrder`). A character copies it when it is built, so a change shows from the next build (CREATE: the
      * library holds LOAD settings back until it reboots). EVE has its own character quality controls in client code;
-     * Carbon registers no such setting. The setting registry records this non-Carbon name with carbon: false. Moved
-     * from `CjsPaperDollDefinition` with the tier helpers (non-carbon-extensions.md § *Character texture quality*).
+     * Carbon registers no such setting. The setting registry records this non-Carbon name with carbon: false
+     * (non-carbon-extensions.md § *Character texture quality*).
      */
     @meta.setting({
       name: "characterTextureQuality",
@@ -76,8 +76,8 @@ export class CjsCharacterTextureRoles
 
     /**
      * Whether an accessory's map for a region and role may be one with no region in its name (`normal_n`, `spec_s`,
-     * `mask_f_n`) where it ships none named for the region or for accessories (`pickAccessoryMaps`). Derived, moved
-     * from Graphene's accessories: neither the `.type` nor the metadata names an item's maps. Ours, with no Carbon
+     * `mask_f_n`) where it ships none named for the region or for accessories (`pickAccessoryMaps`). Derived:
+     * neither the `.type` nor the metadata names an item's maps. Ours, with no Carbon
      * counterpart.
      */
     @meta.setting({
@@ -94,7 +94,7 @@ export class CjsCharacterTextureRoles
      * atlas region it lies in (the set's `atlas`; found: every character area's `TransformUV0` in build 3670638 is the
      * identity or lies within one), with the rect relative to that region, so an area samples its region's own
      * composed map (the identity when it fills the region); else null. Rects authored as floats match within the
-     * set's `atlasTolerance`. Moved from Graphene's `atlasRegions.js` (`PlaceInRegion`), with the whole image added.
+     * set's `atlasTolerance`.
      * @param {CjsCharacterTextureRoleSet} roles The texture tables in force.
      * @param {ArrayLike<number>} transform The area's `TransformUV0`, [u0, v0, u1, v1].
      * @returns {?{ region: string, transform: number[] }} The placement.
@@ -180,9 +180,8 @@ export class CjsCharacterTextureRoles
      * not drawn. One part's layers on one property draw replacements first, then additions
      * (character-compositing.md:593, `PlanNormal`).
      *
-     * Derived, every garment name (no source states them; Carbon ships no paper doll). Today's look first: Graphene
-     * d2b1306 `bodyComposition.js` `mapPaths` and `maskPaths`, with their exact precedence. Then the names that are
-     * drawn where they exist, each after today's names for its map, so they draw only where today's draw nothing:
+     * Derived, every garment name (no source states them; Carbon ships no paper doll). Today's look first, with its
+     * exact precedence. Then the names that are drawn where they exist, each after today's names for its map, so they draw only where today's draw nothing:
      * `comb_body_s` as a `comp` specular, `colorize_body_d` and `<part>_d` as an authored diffuse, `colorize_body_n`,
      * `<part>_body_n`/`_s`, `comp_body_mn` (a masked normal), `_tn` (a twist normal, added over the normal), and any
      * other `<name>_n`/`_s` (the part-name mismatches: `spacesuit01f_n`, `catsuitf01_s`, `robeam01_n` in `robef01`,
@@ -286,7 +285,7 @@ export class CjsCharacterTextureRoles
      * quality, searched across its folders in order: the name for the region (`colorize_<region>_l`,
      * `comp_<region>_n`), else the accessory name (`colorize_acc_l`: a piercing's area may sit in the body region),
      * else, while `characterAccessoryMapFallback` is on, a name with no region ending in the role (not `_mn` or `_tn`).
-     * Another region's named maps never stand in. Derived, moved from Graphene's accessories.
+     * Another region's named maps never stand in. Derived.
      * @param {CjsCharacterTextureRoleSet} roles The texture tables in force.
      * @param {string[]} folders The item's folders, first searched first.
      * @param {function(string): string[]} list The listed files below a folder.

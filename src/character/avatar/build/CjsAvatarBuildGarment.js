@@ -17,8 +17,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * part type's slot in the handed doll, with resources held by path. A part whose model failed is logged and not drawn.
  * Which part types use it is data: the build order's step names them.
  *
- * Moved from `CjsPaperDollInstance.CreateGarment` and `_CreatePart` (`CjsPaperDollInstance.js:1626-1639, 2069-2169`),
- * its waits gone: the model's meshes are named by path, and resMan loads them.
+ * It does not wait: the model's meshes are named by path, and resMan loads them.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class (extensions register).
@@ -94,10 +93,8 @@ export class CjsAvatarBuildGarment
      * by which it is routed; and its bake layers. A
      * failed part (its model did not load, or it ships none where its step requires one) is logged and builds nothing:
      * the rules already left it out.
-     *
-     * Moved from `CjsPaperDollInstance._CreatePart` (`CjsPaperDollInstance.js:2069-2169`).
      * @adapted every area takes the support maps, as Carbon's SOF adds its generic textures to every area it fills
-     *   (`EveSOF.cpp:869-878`): a filter by the shader's reflected resources (`CjsPaperDollInstance.js:2117-2123`)
+     *   (`EveSOF.cpp:869-878`): a filter by the shader's reflected resources
      *   needs the loaded shader, which the synchronous build does not wait for, and a filter by the effect's own
      *   resources drops the cut mask from a quarter of the shipped garment areas, whose shaders all sample it. The
      *   composed maps bind only where an area has the parameter (`CjsAvatarBuildLayer.bind`).

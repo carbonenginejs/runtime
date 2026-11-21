@@ -8,8 +8,7 @@ import { meta, type } from "#schema";
  * morphs only fitted meshes carry are the fitting group (`sculptFittingGroup`), and the sculpt controls' morphs
  * (`sculptControls`) are in no group.
  *
- * Ours (extensions register): Graphene's `SCULPT_GROUPS` (`TrinityCharacter.js:203-208`, read by `DescribeSculpt` at
- * :2547-2557), moved into data. The client's creator is Python.
+ * Ours (extensions register): the client's creator is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSculptGroup",
