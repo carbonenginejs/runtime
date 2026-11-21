@@ -11,7 +11,6 @@ import { assertResourcePayloadObject, resourcePayloadError } from "../../resourc
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { TriGeometryRes } from "../TriGeometryRes.js";
 import { GrannyGetTotalTypeSize } from "../../../utilities/geometryUtils.js";
-import { CjsCmfFormat } from "../../../../resource/formats/cmf/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../core/context/Tr2RenderContext.js";
 import { Tr2GrannyIntersectionResult } from "./Tr2GrannyIntersectionResult.js";
 
@@ -19,23 +18,6 @@ import { Tr2GrannyIntersectionResult } from "./Tr2GrannyIntersectionResult.js";
 const FLOAT_MIN = 1.1754943508222875e-38;
 
 const f = Math.fround;
-
-// The JS GR2 projection needs canonical conversion; native CMF already owns
-// decoded channels. Cache by payload identity so replacing/releasing a payload
-// cannot reuse stale channels, and a drag never reconverts every mesh.
-const canonicalMorphSources = new WeakMap();
-
-/** Returns immutable canonical source channels for this projected payload. */
-function CanonicalMorphSource(payload)
-{
-  let source = canonicalMorphSources.get(payload);
-  if (!source)
-  {
-    source = CjsCmfFormat.loadShared(payload);
-    canonicalMorphSources.set(payload, source);
-  }
-  return source;
-}
 
 /**
  * Moller-Trumbore ray / triangle test.
@@ -1130,9 +1112,11 @@ export class TriGrannyRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon CreateGeometryRes (TriGrannyRes.cpp:1737-1752), with lazy JS device allocation.
+   * Carbon CreateGeometryRes (TriGrannyRes.cpp:1737-1752): a new geometry, set up from this resource's shared data.
    *
-   * @adapted
+   * @adapted the geometry is returned rather than through an out pointer, and its device buffers are made at its first
+   *   draw or bake (PrepareFromGrannyRes).
+   * @returns {TriGeometryRes} The geometry.
    */
   CreateGeometryRes()
   {
@@ -1292,7 +1276,7 @@ export class TriGrannyRes extends BlueAsyncRes
       if (this._morphOffsetOverrides.size) throw new Error("Morph offset overrides require CMF geometry");
       return this._BakeBlendshape__GrannyFile(meshIx, weights, geom);
     }
-    const source = CanonicalMorphSource(this.GetGrannyFile()).meshes[meshIx];
+    const source = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx];
     const destination = geom.GetMeshData(meshIx);
     const lod = geom.GetMeshLod__LodIndex(meshIx, 0);
     if (!source || !destination || !lod?.allocationsValid) throw new Error("Blendshape requires a valid allocated destination LOD");
@@ -1339,7 +1323,7 @@ export class TriGrannyRes extends BlueAsyncRes
    */
   GetMorphTargetOffsets(meshIx, morphIx)
   {
-    const lod = CanonicalMorphSource(this.GetGrannyFile()).meshes[meshIx].lods[0];
+    const lod = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx].lods[0];
     const target = lod.morphTargets[morphIx].vertex;
     const offsets = channel => Float32Array.from(target[channel], (value, i) => f(value - lod.vertex[channel][i]));
     return {
@@ -1362,7 +1346,7 @@ export class TriGrannyRes extends BlueAsyncRes
    */
   SetMorphTargetOffsets(meshIx, morphIx, position, normal = null)
   {
-    const lod = CanonicalMorphSource(this.GetGrannyFile()).meshes[meshIx].lods[0];
+    const lod = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx].lods[0];
     if (position.length !== lod.vertex.position.length) throw new RangeError("Morph offset override does not match the mesh");
     this._morphOffsetOverrides.set(`${meshIx}:${morphIx}`, normal ? { position, normal } : { position });
   }

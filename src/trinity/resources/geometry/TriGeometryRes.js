@@ -41,6 +41,8 @@ import {
   resourcePayloadError
 } from "../resourceBoundary.js";
 
+/** @typedef {import("../../../resource/formats/cmf/core/helpers.js").CmfGraph} CmfGraph */
+
 /** WebGPU's `arrayStride` alignment, which WebGL2 also satisfies trivially. */
 const STRIDE_ALIGNMENT = 4;
 
@@ -150,6 +152,34 @@ function HalfToFloat(h)
 export class TriGeometryRes extends BlueAsyncRes
 {
   /**
+   * The CMF data each Granny payload reads as, keyed by the payload, so a replaced or released payload never reuses
+   * another's channels and a drag never converts a mesh again.
+   *
+   * @type {WeakMap<object, CmfGraph>}
+   */
+  static _canonicalMorphSources = new WeakMap();
+
+  /**
+   * The CMF data a Granny payload reads as: one projection per payload, made at its first use and shared by every
+   * reader, as Carbon's geometries share their resource's data (TriGeometryRes.cpp:1302-1344). The blendshape bake
+   * reads it and PrepareFromGrannyRes sets each geometry up from it; no reader writes it. The JS geometry cannot read
+   * the Granny projection itself (its granny_file_info overload of SetupMeshes is not ported), so it reads this.
+   *
+   * @param {object} payload The decoded Granny projection, `TriGrannyRes.GetGrannyFile()`.
+   * @returns {CmfGraph} Its CMF data.
+   */
+  static canonicalMorphSource(payload)
+  {
+    let source = TriGeometryRes._canonicalMorphSources.get(payload);
+    if (source === undefined)
+    {
+      source = CjsCmfFormat.loadShared(payload);
+      TriGeometryRes._canonicalMorphSources.set(payload, source);
+    }
+    return source;
+  }
+
+  /**
    * Carbon: TriGeometryRes::CreateLodFromCMFMesh (trinity/trinity/Resources/TriGeometryRes.cpp:2019-2140).
    * Channels and index groups are taken from the LOD when it carries its own and
    * from the mesh otherwise, because a single-LOD payload keeps them only on the
@@ -237,6 +267,15 @@ export class TriGeometryRes extends BlueAsyncRes
 
   /** m_pGrannyFile - the gr2 read ReadGrannyFile kept, or null. */
   _grannyFile = null;
+
+  /**
+   * m_sourceGranny: the TriGrannyRes PrepareFromGrannyRes set this up from, whose data it shares
+   * (TriGeometryRes.h:389, cpp:1340). A plain reference to the object, not a resMan owner link.
+   *
+   * @type {TriGrannyRes|null}
+   * @carbon
+   */
+  _sourceGranny = null;
 
 
   /**
@@ -878,7 +917,8 @@ export class TriGeometryRes extends BlueAsyncRes
 
   /**
    * Carbon: ~TriGeometryRes (trinity/trinity/Resources/TriGeometryRes.cpp:233-241): DestroyRayCaster,
-   * ReleaseResources(TRISTORAGE_ALL) (cpp:515-528), ClearGrannyData and ClearCMFData.
+   * ReleaseResources(TRISTORAGE_ALL) (cpp:515-528), ClearGrannyData and ClearCMFData; then the implicit release of
+   * the m_sourceGranny smart pointer (TriGeometryRes.h:389).
    *
    * @adapted The family cleanup frees the LOD allocations, Granny file and CMF data in one step; unlike
    *   our ReleaseResources it does not announce a cached-data release, which Carbon's does not.
@@ -889,6 +929,7 @@ export class TriGeometryRes extends BlueAsyncRes
     this.CancelPendingLoad();
     this._isGood = this._isPrepared = false;
     this._OnShutdown();
+    this._sourceGranny = null;
   }
 
   /**
@@ -2677,26 +2718,34 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon PrepareFromGrannyRes (TriGeometryRes.cpp:1301-1344). JS baking mutates
-   * projected channels, so clone them before installing independently owned meshes.
+   * Carbon PrepareFromGrannyRes (TriGeometryRes.cpp:1302-1344): sets the meshes and skeletons
+   * up from the CMF data the TriGrannyRes holds, shared, not copied, and keeps the resource
+   * (m_sourceGranny). Every geometry made from one resource reads the same data; each owns
+   * only its mesh records and its device buffers, which is all a blendshape bake writes.
    *
    * @adapted Carbon takes m_useCMF from its TriGrannyRes and sets up from whichever data
-   *   that holds. Ours holds the shared GR2 projection, which is always converted to CMF
-   *   data here, so the geometry reads as CMF: its device path, blendshape bake and readers
-   *   take the CMF branch (with `false`, the Granny branch found no granny file info and
-   *   every draw and the archetype-morph allocation failed).
+   *   that holds. Ours holds the shared GR2 projection, so the data shared is that
+   *   projection's CMF data (TriGeometryRes.canonicalMorphSource), and the geometry
+   *   reads as CMF. CreateMeshesFromCMFFile (cpp:1320) does not run here: each LOD's
+   *   buffers are made from the shared data at its first draw or bake
+   *   (CreateLodAllocations), as for every geometry (see _DoPrepare).
    * @param {TriGrannyRes} resource Source Granny resource.
+   * @returns {void}
    * @carbon
    */
   PrepareFromGrannyRes(resource)
   {
     const source = resource.GetGrannyFile();
-    if (!source) return;
-    const data = structuredClone(CjsCmfFormat.loadShared(source));
+    if (source === null) return;
+
+    const data = TriGeometryRes.canonicalMorphSource(source);
+    this._useCMF = true;
     this.SetupMeshes__CmfData(data);
     this.SetupSkeletons__CmfData(data);
-    this._useCMF = true;
-    this._isPrepared = this._isGood = true;
+
+    this._sourceGranny = resource;
+    this._SetPrepared(true);
+    this._SetGood(true);
   }
 
   /** Opaque browser device allocations, supplied by Tr2DeviceResource. */
