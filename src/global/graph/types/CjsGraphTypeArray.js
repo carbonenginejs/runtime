@@ -3,7 +3,7 @@ import { CjsGraphTypeValues } from "./CjsGraphTypeValues.js";
 
 /**
  * A ported std::vector (VARTYPE.STD_VECTOR, ours), of values or objects: each element is written in the values'
- * order through its item row's handler, in place. A value keeps its element storage, so a write allocates no new
+ * order through its item row (CjsGraph.valueSet), in place. A value keeps its element storage, so a write allocates no new
  * typed array; an object is read into the one held at its position when the bag's `_type` names that one's class,
  * as an object member is (CjsGraphTypeObject, CjsGraphTypeIRoot), and is created otherwise.
  *
@@ -60,7 +60,7 @@ export class CjsGraphTypeArray extends CjsGraphTypeValues
         continue;
       }
 
-      const changes = item.handler.Set(list, i, source[i], item, options);
+      const changes = CjsGraph.valueSet(list, i, source[i], item, options);
       if (changes !== false)
       {
         changed = true;

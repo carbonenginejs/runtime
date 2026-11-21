@@ -244,16 +244,38 @@ export class BlueVariable
   /**
    * Carbon: AreEqual<INT64> (blueexposure/BlueVariable.cpp:504-507) and AreEqual<UINT64> (:543-547).
    *
-   * @adapted A 64-bit member holds a number while it is a safe integer and a bigint beyond, so both sides are compared
-   *   as bigints.
+   * @adapted A 64-bit member holds a number while it is a safe integer and a bigint beyond, and an incoming value may be
+   *   any form values carry (`_int64Bits`), so both sides are compared as bigints.
    * @param {object} entry The row.
-   * @param {number|bigint} a A value.
-   * @param {number|bigint} b A value.
+   * @param {*} a A value.
+   * @param {*} b A value.
    * @returns {boolean} Whether they are the same integer.
    */
   static areEqual__INT64(entry, a, b)
   {
-    return a === b || BigInt(a) === BigInt(b);
+    if (a === b) return true;
+    const x = BlueVariable._int64Bits(entry, a);
+    return x !== null && x === BlueVariable._int64Bits(entry, b);
+  }
+
+  /**
+   * Ours: a 64-bit integer in any form values carry it (a number, decimal text, a bigint, a [high, low] pair of 32-bit
+   * words), as the row's sign reads it, or null for anything else.
+   *
+   * Carbon's member holds the integer itself.
+   *
+   * @param {object} entry The row.
+   * @param {*} value The value.
+   * @returns {bigint|null} The integer.
+   */
+  static _int64Bits(entry, value)
+  {
+    if (typeof value === "number") return Number.isSafeInteger(value) ? BigInt(value) : null;
+    if (typeof value === "string") return /^-?\d+$/u.test(value) ? BigInt(value) : null;
+    if (typeof value === "bigint") return value;
+    if (!Array.isArray(value) || value.length !== 2 || !BlueVariable._isWord(value[0]) || !BlueVariable._isWord(value[1])) return null;
+    const bits = (BigInt.asUintN(32, BigInt(value[0])) << 32n) | BigInt.asUintN(32, BigInt(value[1]));
+    return entry.signed ? BigInt.asIntN(64, bits) : bits;
   }
 
   /**
@@ -270,25 +292,8 @@ export class BlueVariable
    */
   static convertFromValues__INT64(entry, holder, key, value)
   {
-    let bits;
-    if (typeof value === "number")
-    {
-      if (!Number.isSafeInteger(value)) return false;
-      bits = BigInt(value);
-    }
-    else if (typeof value === "string")
-    {
-      if (!/^-?\d+$/u.test(value)) return false;
-      bits = BigInt(value);
-    }
-    else if (typeof value === "bigint") bits = value;
-    else if (Array.isArray(value) && value.length === 2 && BlueVariable._isWord(value[0]) && BlueVariable._isWord(value[1]))
-    {
-      bits = entry.signed
-        ? BigInt.asIntN(64, (BigInt.asUintN(32, BigInt(value[0])) << 32n) | BigInt.asUintN(32, BigInt(value[1])))
-        : (BigInt.asUintN(32, BigInt(value[0])) << 32n) | BigInt.asUintN(32, BigInt(value[1]));
-    }
-    else return false;
+    const bits = BlueVariable._int64Bits(entry, value);
+    if (bits === null) return false;
 
     if ((entry.signed ? BigInt.asIntN(64, bits) : BigInt.asUintN(64, bits)) !== bits) return false;
     // A safe-integer number stays a number; any other form is stored as a bigint.
@@ -425,9 +430,9 @@ export class BlueVariable
 
   /**
    * Carbon: CompareStrings (blueexposure/BlueVariable.cpp:5-19), AreEqual<CSTRING> (:473-476) and its like for
-   * REFERENCE, CHARARRAY, WCSTRING and WREFERENCE: the same pointer, or both set and equal.
+   * REFERENCE, CHARARRAY, WCSTRING and WREFERENCE: the same pointer, or both set and strcmp-equal.
    *
-   * @implemented
+   * @adapted strcmp stops at the first NUL, so each text is compared up to its own; a JavaScript string can hold one.
    * @param {object} entry The row.
    * @param {?string} a A value.
    * @param {?string} b A value.
@@ -437,7 +442,8 @@ export class BlueVariable
   {
     if (a === b) return true;
     if (a === null || b === null) return false;
-    return a === b;
+    const x = a.indexOf("\0"), y = b.indexOf("\0");
+    return (x < 0 ? a : a.slice(0, x)) === (y < 0 ? b : b.slice(0, y));
   }
 
   /**
@@ -462,14 +468,16 @@ export class BlueVariable
   /**
    * Carbon: ConvertToPython<CSTRING> (blueexposure/BlueVariable.cpp:490-493): the text, or "" for a null pointer.
    *
-   * @implemented
+   * @adapted the C string is read up to its first NUL, as a char* is; a JavaScript string can hold one past it.
    * @param {object} entry The row.
    * @param {?string} value The stored value.
    * @returns {string} The text.
    */
   static convertToValues__CSTRING(entry, value)
   {
-    return value ?? "";
+    if (value === null || value === undefined) return "";
+    const end = value.indexOf("\0");
+    return end < 0 ? value : value.slice(0, end);
   }
 
   /**
@@ -572,7 +580,8 @@ export class BlueVariable
   static convertFromValues__FLOATARRAY(entry, holder, key, value)
   {
     if (!Array.isArray(value) && !(ArrayBuffer.isView(value) && !(value instanceof DataView))) return false;
-    const count = value.length, integers = entry.type !== VARTYPE.FLOATARRAY && entry.type !== VARTYPE.DOUBLEARRAY;
+    // An IROOT row here is a value persisted through a Blue math wrapper (TriMatrix and kin): its elements are floats.
+    const count = value.length, integers = entry.type !== VARTYPE.FLOATARRAY && entry.type !== VARTYPE.DOUBLEARRAY && entry.type !== VARTYPE.IROOT;
     if (entry.length !== 0 && count !== entry.length) return false;
     for (let i = 0; i < count; i++)
     {
@@ -587,7 +596,9 @@ export class BlueVariable
       storage = new Storage(count); // alloc: owned storage only when none is held or a length changes.
       holder[key] = storage;
     }
-    for (let i = 0; i < count; i++) storage[i] = +value[i];
+    // A typed view may share its buffer with the storage: `set` copies as memmove does.
+    if (ArrayBuffer.isView(value)) storage.set(value);
+    else for (let i = 0; i < count; i++) storage[i] = +value[i];
     return true;
   }
 

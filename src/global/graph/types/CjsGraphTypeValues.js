@@ -1,8 +1,9 @@
+import { CjsGraph } from "../CjsGraph.js";
 /**
  * Operations for a member that holds a plain array of leaf values, such as matrices or strings.
  *
  * This is a type handler, not a trait or a new Carbon VARTYPE. One instance is shared by every
- * member with the same item handler, which supplies each element's conversion and comparison.
+ * member, whose item row supplies each element's conversion and comparison (CjsGraph.value*: its BlueVariable, or a handler).
  *
  * No single Carbon donor: a JS array of values, where object lists use CjsGraphTypeList and a ported std::vector CjsGraphTypeArray.
  */
@@ -21,16 +22,16 @@ export class CjsGraphTypeValues
 
     for (let i = 0; i < list.length; i++)
     {
-      values[i] = list[i] === null ? null : item.handler.Get(list, i, item, options);
+      values[i] = list[i] === null ? null : CjsGraph.valueGet(list, i, item, options);
     }
 
     return values;
   }
 
   /**
-   * Writes each element through its handler, keeping the array and any element storage.
+   * Writes each element through its item row (CjsGraph.valueSet), keeping the array and any element storage.
    *
-   * A missing element holds null until its handler writes it.
+   * A missing element holds null until it is written.
    */
   Set(target, key, value, member, options)
   {
@@ -47,7 +48,7 @@ export class CjsGraphTypeValues
         if (list[i] !== null) changed = true;
         list[i] = null;
       }
-      else if (item.handler.Set(list, i, value[i], item, options)) changed = true;
+      else if (CjsGraph.valueSet(list, i, value[i], item, options)) changed = true;
     }
 
     list.length = value.length;
@@ -65,7 +66,7 @@ export class CjsGraphTypeValues
     for (let i = 0; i < value.length; i++)
     {
       if (i >= list.length || value[i] === null) list[i] = null;
-      if (value[i] !== null) item.handler.Write(list, i, value[i], item, options);
+      if (value[i] !== null) CjsGraph.valueWrite(list, i, value[i], item, options);
     }
 
     list.length = value.length;
@@ -86,28 +87,7 @@ export class CjsGraphTypeValues
       {
         if (stored[i] !== value[i]) return false;
       }
-      else if (!item.handler.IsEqual(stored[i], value[i], item)) return false;
-    }
-
-    return true;
-  }
-
-  /**
-   * Tests whether two lists are exactly equal, item by item.
-   */
-  IsExactEqual(stored, value, member)
-  {
-    const item = member.item;
-
-    if (stored.length !== value.length) return false;
-
-    for (let i = 0; i < value.length; i++)
-    {
-      if (stored[i] === null || value[i] === null)
-      {
-        if (stored[i] !== value[i]) return false;
-      }
-      else if (!item.handler.IsExactEqual(stored[i], value[i], item)) return false;
+      else if (!CjsGraph.valueIsEqual(stored[i], value[i], item)) return false;
     }
 
     return true;
@@ -124,7 +104,7 @@ export class CjsGraphTypeValues
 
     for (let i = 0; i < value.length; i++)
     {
-      if (value[i] !== null && !item.handler.IsValidValue(value[i], item)) return false;
+      if (value[i] !== null && !CjsGraph.valueIsValid(value[i], item)) return false;
     }
 
     return true;
@@ -145,7 +125,7 @@ export class CjsGraphTypeValues
       {
         if (stored[i] !== value[i]) return false;
       }
-      else if (!item.handler.IsUnchanged(stored[i], value[i], item)) return false;
+      else if (!CjsGraph.valueIsUnchanged(stored[i], value[i], item)) return false;
     }
 
     return true;

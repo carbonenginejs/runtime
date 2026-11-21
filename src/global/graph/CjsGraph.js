@@ -291,8 +291,9 @@ export class CjsGraph
       row.enumType = member.enumType ?? null;
     }
     row.role = member.role ?? "attribute";
-    row.handler = getGraphHandler(entry.handler);
-    row.variable = BlueVariable.getBlueVariableFromVarType(row.type);
+    // A value Carbon persists through a Blue math wrapper (an IROOT row whose type stores a value) is held as that value:
+    // its variable is the value's type's.
+    row.variable = BlueVariable.getBlueVariableFromVarType(row.type === VARTYPE.IROOT && entry.storage !== VARTYPE.IROOT ? entry.storage : row.type);
     row.direct = entry.direct === true;
     row.length = member.length ?? entry.length ?? 0;
     row.bits = entry.bits ?? 0;
@@ -921,7 +922,9 @@ export class CjsGraph
 
   /**
    * Copies PERSIST members into an existing target, keeping its identity, as Carbon's Copier
-   * does. IsExactEqual skips what matches (Copier.cpp:170-180) and there is no skipEquality.
+   * does. Every member is written, and one AreEqual calls equal is not reported changed (valueSet); Carbon's
+   * Copier skips a member whose bytes match (memcmp, Copier.cpp:170-180), so ours differs only inside AreEqual's
+   * tolerance and its NaN quirk. There is no skipEquality.
    * An object reference gets a new object, and a list is rebuilt, as BlueVariable.cpp:430
    * recurses. An object with Initialize gets it at the end, even an existing target, with no
    * OnModified (Copier.cpp:141-145, :209); otherwise OnModified per changed member (:190).
@@ -1350,7 +1353,7 @@ export class CjsGraph
     const stored = this._readMember(object, member), value = defaults.get(member);
 
     if (stored === null || value === null) return stored === value;
-    if (member.edgeKind === null) return member.handler.IsEqual(stored, value, member);
+    if (member.edgeKind === null) return this.valueIsEqual(stored, value, member);
     if (member.collection === "map") return stored.size === 0 && value === 0;
     if (member.collection !== null) return stored.length === 0 && value === 0;
     if (member.edgeKind !== "embed" || value === true) return false;
@@ -1406,7 +1409,7 @@ export class CjsGraph
     options.readOnly = readOnly || !this._isWritable(member.flags);
     try
     {
-      return member.handler.Get(holder, key, member, options);
+      return this.valueGet(holder, key, member, options);
     }
     finally
     {
@@ -1486,7 +1489,7 @@ export class CjsGraph
       }
 
       const value = values[name];
-      if (options.validate && value !== null && !member.handler.IsValidValue(value, member))
+      if (options.validate && value !== null && !this.valueIsValid(value, member))
         throw new TypeError(`Invalid value for graph member: ${info.declared.name}.${name}`);
 
       const holder = member.index < 0 ? object : object[member.key];
@@ -1553,18 +1556,175 @@ export class CjsGraph
   /** Writes one member, comparing as the operation requires. Returns as a handler's Set does. */
   static _setMember(holder, key, value, member, options)
   {
-    if (member.edgeKind !== null) return member.handler.Set(holder, key, value, member, options);
+    if (member.edgeKind !== null) return this._handlerOf(member).Set(holder, key, value, member, options);
     if (value === null) return this._clear(holder, key);
 
-    if (options.operation === GraphOperation.COPY)
-    {
-      if (holder[key] !== null && member.handler.IsExactEqual(holder[key], value, member)) return false;
-    }
-    else if (!this.isWritingAll(options)) return member.handler.Set(holder, key, value, member, options);
+    // A set and a copy write every value and report a change by AreEqual (valueSet); a creation or skipEquality reports
+    // every value it writes (a copy compares even into an object it creates, as Copier compares every member).
+    const compares = !options.skipEquality && (!options.creating || options.operation === GraphOperation.COPY);
+    if (compares) return this.valueSet(holder, key, value, member, options);
 
-    member.handler.Write(holder, key, value, member, options);
+    this.valueWrite(holder, key, value, member, options);
     return true;
   }
+
+  /**
+   * The graph's handler for a row that holds objects or a list, map or vector of values, by the row's type, or null
+   * for a leaf value, whose row's BlueVariable does the work. Looked up per call: a row holds no handler.
+   *
+   * Carbon's BlueVariable has a specialisation per VARTYPE (BlueVariable.cpp:1104-1137); the graph's values of an
+   * object member (a bag to build, a reference to resolve) are not its ConvertFromPython, so they stay here.
+   *
+   * @param {import("../blueexposure/VarEntry.js").VarEntry} member The row.
+   * @returns {object|null} The handler, or null.
+   */
+  static _handlerOf(member)
+  {
+    switch (member.type)
+    {
+      case VARTYPE.IROOTPTR:
+      case VARTYPE.IROOTWEAKREF:
+        return getGraphHandler("object");
+      case VARTYPE.IROOT:
+        // A value persisted through a Blue math wrapper holds no object: its variable is the value's (compileMember).
+        if (member.edgeKind === null && member.collection === null) return null;
+        if (member.collection === "list") return getGraphHandler("list");
+        if (member.collection === "map") return getGraphHandler("map");
+        if (member.collection === "set") return getGraphHandler("invalid");
+        return getGraphHandler("iroot");
+      case VARTYPE.RAWSTRUCT:
+        return getGraphHandler("iroot");
+      case VARTYPE.VALUES:
+        return getGraphHandler("values");
+      case VARTYPE.VALUESMAP:
+        return getGraphHandler("valuesMap");
+      case VARTYPE.STD_VECTOR:
+        return getGraphHandler("array");
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * A member's value as values hold it: the handler's, or the row's `ConvertToValues`.
+   *
+   * Carbon: BlueVariable::ConvertToPython (blueexposure/include/BlueVariable.h:20-31).
+   *
+   * @adapted values in place of Python objects.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {import("../blueexposure/VarEntry.js").VarEntry} member The row.
+   * @param {object} options The operation's options.
+   * @returns {*} The value.
+   */
+  static valueGet(holder, key, member, options)
+  {
+    const handler = this._handlerOf(member);
+    return handler !== null ? handler.Get(holder, key, member, options) : member.variable.ConvertToValues(member, holder[key]);
+  }
+
+  /**
+   * Stores a value with no comparison: the handler's, or the row's `ConvertFromValues`, which refuses a value it
+   * cannot take.
+   *
+   * Carbon: BlueVariable::ConvertFromPython (blueexposure/include/BlueVariable.h:20-31).
+   *
+   * @adapted values in place of Python objects.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The value.
+   * @param {import("../blueexposure/VarEntry.js").VarEntry} member The row.
+   * @param {object} options The operation's options.
+   * @returns {void}
+   * @throws {TypeError} When the row's variable refuses the value.
+   */
+  static valueWrite(holder, key, value, member, options)
+  {
+    const handler = this._handlerOf(member);
+    if (handler !== null) handler.Write(holder, key, value, member, options);
+    else if (!member.variable.ConvertFromValues(member, holder, key, value))
+      throw new TypeError(`Invalid value for graph member: ${member.owner?.classId ?? ""}.${member.name}`);
+  }
+
+  /**
+   * Writes a value, always, as Carbon's setattr writes through ConvertFromPython; returns whether it changed the
+   * member. A set and a copy report by this one rule.
+   *
+   * Carbon reports nothing; the report is ours, by BlueVariable::AreEqual (BlueVariable.cpp:111-1047) with its quirks:
+   * a float within 1e-6 (FLOAT_PRECISION_ERROR, :37) and a NaN element of a float array (CE-202) report unchanged,
+   * though the new value is written.
+   *
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The value.
+   * @param {import("../blueexposure/VarEntry.js").VarEntry} member The row.
+   * @param {object} options The operation's options.
+   * @returns {boolean} Whether the member changed.
+   */
+  static valueSet(holder, key, value, member, options)
+  {
+    const handler = this._handlerOf(member);
+    if (handler !== null) return handler.Set(holder, key, value, member, options);
+    const changed = !this.valueIsUnchanged(holder[key], value, member);
+    this.valueWrite(holder, key, value, member, options);
+    return changed;
+  }
+
+  /**
+   * Whether two values of a member are equal: the handler's, or the row's `AreEqual`.
+   *
+   * Carbon: BlueVariable::AreEqual (blueexposure/include/BlueVariable.h:20-31).
+   *
+   * @param {*} a A value.
+   * @param {*} b A value.
+   * @param {import("../blueexposure/VarEntry.js").VarEntry} member The row.
+   * @returns {boolean} Whether they are.
+   */
+  static valueIsEqual(a, b, member)
+  {
+    const handler = this._handlerOf(member);
+    return handler !== null ? handler.IsEqual(a, b, member) : member.variable.AreEqual(member, a, b);
+  }
+
+  /**
+   * Whether a set has nothing to do: equal, except that a stored null is always overwritten.
+   *
+   * @param {*} stored The stored value.
+   * @param {*} value The incoming value.
+   * @param {import("../blueexposure/VarEntry.js").VarEntry} member The row.
+   * @param {object} [options] The operation's options, for a map's handler.
+   * @returns {boolean} Whether it has.
+   */
+  static valueIsUnchanged(stored, value, member, options)
+  {
+    const handler = this._handlerOf(member);
+    if (handler !== null) return handler.IsUnchanged(stored, value, member, options);
+    return stored !== null && stored !== undefined && member.variable.AreEqual(member, stored, value);
+  }
+
+  /**
+   * Whether a value is one the member takes, without writing it: the handler's, or the row's `ConvertFromValues`
+   * into a scratch holder.
+   *
+   * Carbon converts and writes in one step; our values are checked whole before any is written.
+   *
+   * @param {*} value The value.
+   * @param {import("../blueexposure/VarEntry.js").VarEntry} member The row.
+   * @returns {boolean} Whether it does.
+   */
+  static valueIsValid(value, member)
+  {
+    const handler = this._handlerOf(member);
+    if (handler !== null) return handler.IsValidValue(value, member);
+    const scratch = this.scratch;
+    scratch.value = null;
+    const valid = member.variable.ConvertFromValues(member, scratch, "value", value);
+    scratch.value = null;
+    return valid;
+  }
+
+  /** The holder `valueIsValid` converts into, never read. */
+  static scratch = { value: null };
 
   /**
    * Fires OnModified in member-table order for the NOTIFY members among names (every NOTIFY
@@ -1713,11 +1873,11 @@ export class CjsGraph
   {
     if (stored === null || value === null) return stored === value;
 
-    if (options.validate && !member.handler.IsValidValue(value, member))
+    if (options.validate && !this.valueIsValid(value, member))
       throw new TypeError(`Invalid value for graph member: ${member.owner.classId || member.owner.declared.name}.${member.name}`);
 
-    if (member.edgeKind === null) return member.handler.IsUnchanged(stored, value, member);
-    if (member.collection === "map") return member.handler.IsUnchanged(stored, value, member, options);
+    if (member.edgeKind === null) return this.valueIsUnchanged(stored, value, member);
+    if (member.collection === "map") return this.valueIsUnchanged(stored, value, member, options);
     if (member.collection !== null) return this.isListLike(stored, value, member.edgeType, options);
 
     return this.isObjectLike(stored, value, member.edgeType, options);

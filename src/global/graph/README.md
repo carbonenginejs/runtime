@@ -16,7 +16,7 @@ mutable instance storage.
 
 A compiled member is a `VarEntry` row, listed in every table and never copied. The graph sets `name`,
 `key` (a field), `index` (-1 for none), `role`, `type` (the VARTYPE; the row has no type-name field), `iid`,
-`handler`, `direct`, `length`, `bits`, `signed`, `ctor`, `item`, `flags`, `options`,
+`variable` (its BlueVariable), `direct`, `length`, `bits`, `signed`, `ctor`, `item`, `flags`, `options`,
 `edgeKind`, `edgeType`, `collection` and `owner`; the schema's compile writes `edgeType` and `collection` too. `flags` is one integer: Carbon's `EDITFLAGS` from
 `global/consts`, and above `EDMASK` our `GraphMemberFlags.BINARY` and `RUNTIMEONLY`, which no value
 operation reads, and `NULLABLE`, a value member that may hold null. A member takes a value through WRITE, PERSIST or RPERSIST, or when it has no
@@ -50,7 +50,7 @@ properties.
 use Copier rules; clone creates its target. Set returns a values bag of what
 changed, or false: a nested object read in place is a nested bag, a replaced reference
 is the live object, and a changed list is its whole new plain array, so the record can
-be replayed through set. The graph validates with each handler's IsValidValue and tracks
+be replayed through set. The graph validates each value (`CjsGraph.valueIsValid`: the row's BlueVariable, or a handler) and tracks
 changes; handlers do neither. One options record runs through a whole operation, and
 nothing is allocated per member.
 
@@ -72,7 +72,7 @@ are compared by canonical row, not exposed name, so a filtered shadow cannot hid
   if the class has it, otherwise OnModified per NOTIFY member. Never both. References resolve first;
   dependencies complete before their users, including through borrowed objects. Only objects populated
   by this creation complete; cycles complete once and unread properties are not invoked.
-- **copy:** Carbon's Copier. IsExactEqual skips what matches, a reference gets a new object, and a
+- **copy:** Carbon's Copier. Every member is written and a change reported by AreEqual, a reference gets a new object, and a
   list is rebuilt. Initialize at the end if the target has it, even an existing one, with no
   OnModified; otherwise OnModified per changed member.
 - **Lists:** a mapped list goes through its ReplaceItems on a fresh load, because ReadList
@@ -184,4 +184,5 @@ through tools-core: SOF ships, explosions, missiles, interiors, hangars, a scene
 `GetResources` and two other plans must equal what a full traversal over the same edges matches, in order.
 
 graphTypes.js exports the sole Carbon VARTYPE enum with unchanged names and values.
-The handlers are under types/. ICjsGraphRoot provides operation forwards.
+A leaf value goes through its row's BlueVariable (`CjsGraph.value*`); objects and containers of values through the handlers
+under types/, found by the row's type (`CjsGraph._handlerOf`). ICjsGraphRoot provides operation forwards.

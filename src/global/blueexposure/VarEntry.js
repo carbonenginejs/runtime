@@ -213,7 +213,7 @@ function findDescriptor(prototype, key)
  * JavaScript property cannot say - the element index, the sign, the float
  * count, what an IROOT member is, and the classes it may hold. The readers read
  * them here; names the compile cannot resolve yet resolve on first read. And what
- * the graph's value operations and walks need: the type name, its handler, and
+ * the graph's value operations and walks need: its BlueVariable (`variable`) and
  * how the member holds another object. A row belongs to one class; every table
  * built from rows lists the same objects.
  *
@@ -337,15 +337,6 @@ export class VarEntry
    * @type {"attribute"|"property"}
    */
   role = "attribute";
-
-  /**
-   * The graph handler for the member's storage kind, or null on a row no value operation reads.
-   *
-   * Carbon's readers switch on mType; a handler is that switch's case, found once.
-   *
-   * @type {object|null}
-   */
-  handler = null;
 
   /**
    * The member's `BlueVariable` (BlueVariable.js): its VARTYPE's AreEqual, conversions and Copy, resolved once when

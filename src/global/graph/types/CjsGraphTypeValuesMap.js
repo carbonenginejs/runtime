@@ -1,3 +1,4 @@
+import { CjsGraph } from "../CjsGraph.js";
 /** The entries of a Map or a plain bag. */
 function getEntries(value)
 {
@@ -22,21 +23,21 @@ export class CjsGraphTypeValuesMap
     for (const [ name, stored ] of target[key])
     {
       slot.value = stored;
-      values[String(name)] = stored === null ? null : item.handler.Get(slot, "value", item, options);
+      values[String(name)] = stored === null ? null : CjsGraph.valueGet(slot, "value", item, options);
     }
 
     return values;
   }
 
   /**
-   * Replaces the Map's contents unless they are unchanged; returns whether it wrote.
+   * Replaces the Map's contents, always; returns whether they changed by AreEqual.
    */
   Set(target, key, value, member, options)
   {
-    if (this.IsUnchanged(target[key], value, member)) return false;
-
+    // Written always, as Carbon's setattr writes; the report is AreEqual's, item by item.
+    const changed = !this.IsUnchanged(target[key], value, member);
     this.Write(target, key, value, member, options);
-    return true;
+    return changed;
   }
 
   /**
@@ -51,7 +52,7 @@ export class CjsGraphTypeValuesMap
     for (const [ name, entry ] of entries)
     {
       slot.value = entry === null ? null : map.get(name) ?? null;
-      if (entry !== null) item.handler.Write(slot, "value", entry, item, options);
+      if (entry !== null) CjsGraph.valueWrite(slot, "value", entry, item, options);
       written.push(name, slot.value);
     }
 
@@ -62,7 +63,7 @@ export class CjsGraphTypeValuesMap
   /** Tests whether two Maps hold equal values under the same keys. */
   IsEqual(stored, value, member)
   {
-    return this._isSame(stored, value, member, "IsEqual");
+    return this._isSame(stored, value, member, "valueIsEqual");
   }
 
   /**
@@ -71,13 +72,7 @@ export class CjsGraphTypeValuesMap
    */
   IsUnchanged(stored, value, member)
   {
-    return stored !== null && this._isSame(stored, value, member, "IsUnchanged");
-  }
-
-  /** Tests whether two Maps hold exactly equal values under the same keys. */
-  IsExactEqual(stored, value, member)
-  {
-    return this._isSame(stored, value, member, "IsExactEqual");
+    return stored !== null && this._isSame(stored, value, member, "valueIsUnchanged");
   }
 
   /** Tests valid input: a Map or a bag of valid items. */
@@ -88,13 +83,13 @@ export class CjsGraphTypeValuesMap
     const { item } = member;
     for (const [ , entry ] of getEntries(value))
     {
-      if (entry !== null && !item.handler.IsValidValue(entry, item)) return false;
+      if (entry !== null && !CjsGraph.valueIsValid(entry, item)) return false;
     }
 
     return true;
   }
 
-  /** Compares entries through the item's handler. */
+  /** Compares entries through the item row (a CjsGraph.value* comparison). */
   _isSame(stored, value, member, comparison)
   {
     const { item } = member, entries = getEntries(value);
@@ -109,7 +104,7 @@ export class CjsGraphTypeValuesMap
       {
         if (held !== entry) return false;
       }
-      else if (!item.handler[comparison](held, entry, item)) return false;
+      else if (!CjsGraph[comparison](held, entry, item)) return false;
     }
 
     return true;

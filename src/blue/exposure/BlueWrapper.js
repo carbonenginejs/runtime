@@ -259,8 +259,8 @@ export class BlueWrapper
    * by its row's type; an object is given as its wrapper.
    *
    * @adapted Carbon takes the member's address; this takes the object and writes the row's key. A number, string,
-   *   boolean or array goes through the row's own value handler, which checks and stores it as the member's type
-   *   does (Carbon's `BlueExtract*`), so one message stands for each arm's. A failure throws where Carbon returns
+   *   boolean or array goes through the row's BlueVariable (`ConvertFromValues`, Carbon's ConvertFromPython with
+   *   its `BlueExtract*`), so one message stands for each arm's. A failure throws where Carbon returns
    *   false with a Python error set.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} var_ The member's row.
    * @param {object} object The object that holds the member.
@@ -293,9 +293,7 @@ export class BlueWrapper
       case VARTYPE.SHAREDSTRING:
       case VARTYPE.SHAREDSTRINGW:
       {
-        const handler = var_.handler;
-        if (!handler.IsValidValue(v, var_)) break;
-        handler.Write(object, var_.key, v, var_);
+        if (!var_.variable.ConvertFromValues(var_, object, var_.key, v)) break;
         return true;
       }
 

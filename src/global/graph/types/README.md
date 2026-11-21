@@ -1,38 +1,21 @@
 # Value handlers
 
-One handler per storage kind. What differs between types is data, in `GRAPH_TYPES`
-(`graphTypes.js`), and a compiled member carries that data flat: its length, its integer width
-and sign, its array class. So `vec3`, `color` and `mat4` are entries on `CjsGraphTypeFloatArray`,
-and `int8` and `uint32` are entries on `CjsGraphTypeLong`. A new type name exists only if it
-changes a default, a widget or a meaning. Measured on real files, this is twice as fast as a
-class per type.
+A leaf value (a number, string, flag, vector, matrix, 64-bit integer, script object) has no handler: its row's
+`BlueVariable` (`global/blueexposure/BlueVariable.js`), Carbon's per-VARTYPE `AreEqual`, `ConvertFromPython` and
+`ConvertToPython` as values take them, converts and compares it. The graph reaches either through `CjsGraph.value*`
+(`valueGet`, `valueSet`, `valueWrite`, `valueIsEqual`, `valueIsUnchanged`, `valueIsValid`). A set and a copy
+always write and report a change by `AreEqual` (Carbon has no exact compare).
 
-| Handler | Storage kinds |
+The handlers here are for what BlueVariable does not do for values: building, reading and referencing objects, and
+lists, maps and vectors of values. `CjsGraph._handlerOf(row)` finds one by the row's type each time; a row holds no
+handler. They go when E2 ports Carbon's own walks.
+
+| Handler | Rows |
 | --- | --- |
-| `CjsGraphTypeFloat`, `CjsGraphTypeDouble` | FLOAT, DOUBLE |
-| `CjsGraphTypeLong` | LONG, ULONG, BYTE, SHORT, and the signed widths |
-| `CjsGraphTypeInt64` | INT64, UINT64 |
-| `CjsGraphTypeBool` | BOOL |
-| `CjsGraphTypeString` | STDSTRING, STDWSTRING, paths and expressions |
-| `CjsGraphTypeCString` | CSTRING, WCSTRING, REFERENCE, WREFERENCE, the shared strings |
-| `CjsGraphTypeFloatArray`, `CjsGraphTypeDoubleArray`, `CjsGraphTypeIntArray` | FLOATARRAY, DOUBLEARRAY, INTARRAY and the typed integer arrays |
-| `CjsGraphTypeObject`, `CjsGraphTypeIRoot` | IROOTPTR, IROOTWEAKREF; IROOT and structs |
-| `CjsGraphTypeList`, `CjsGraphTypeMap`, `CjsGraphTypeValues` | Lists and structure lists; Maps of objects; lists of plain values |
-| `CjsGraphTypePyObject` | PYOBJECTPTR, SCRIPTCALLBACK: a reference, never equal to another |
-| `CjsGraphTypeInvalid` | INVALID: describes and walks, and refuses every value operation |
+| `CjsGraphTypeObject`, `CjsGraphTypeIRoot` | IROOTPTR, IROOTWEAKREF; IROOT and RAWSTRUCT |
+| `CjsGraphTypeList`, `CjsGraphTypeMap` | an IROOT list or structure list; an IROOT map of objects |
+| `CjsGraphTypeValues`, `CjsGraphTypeValuesMap`, `CjsGraphTypeArray` | VALUES, VALUESMAP, STD_VECTOR (ours) |
+| `CjsGraphTypeInvalid` | an IROOT set: describes and walks, and refuses every value operation |
 
 Each takes the member: `Get(holder, key, member, options)`, `Set(holder, key, value, member, options)`,
-`Write`, `IsEqual`, `IsUnchanged`, `IsExactEqual` and `IsValidValue`.
-
-- `IsEqual` is equal within Carbon's tolerance, and decides "don't bother updating". `IsExactEqual`
-  has no tolerance. -0 and 0 are one value in both. Both compare in any accepted form, so a plain
-  array equals the typed array that holds the same values.
-- `IsValidValue` asks whether a value can set this thing: a plain array passes for a vector.
-  Handlers do not validate; the graph calls it.
-- Floating-point members keep NaN and Infinity, as Carbon's do. Values are JSON, so `Get` writes one as the
-  string `"NaN"`, `"Infinity"` or `"-Infinity"`, and `Set` and `from` take those back into a floating-point
-  member or element only; any other string is refused. The Black and Red readers still replace a file's
-  non-finite values with 0. `IsArrayEqual`'s NaN quirk stays in `IsEqual` (CE-202).
-- Fixed storage keeps its identity: a write goes into it. Only a missing array, or a variable
-  length that changes, allocates.
-- 64-bit members hold a BigInt or a safe integer, and take a raw `[high, low]` pair.
+`Write`, `IsEqual`, `IsUnchanged` and `IsValidValue`; a container's items go through `CjsGraph.value*`.

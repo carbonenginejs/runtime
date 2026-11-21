@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { CjsGraphTypeFloat } from "../../src/global/graph/types/CjsGraphTypeFloat.js";
 import { GraphOperation, VARTYPE } from "../../src/global/graph/graphTypes.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 
@@ -158,7 +157,7 @@ test("source declarations and compiled members share one stable class record", (
   const resolved = CjsGraph.getClassInfo("GraphInfoExample");
   assert.equal(resolved, info);
   assert.equal(CjsGraph._FindEntry(resolved, "value").key, "storedValue");
-  assert.equal(CjsGraph._FindEntry(resolved, "value").handler.constructor, CjsGraphTypeFloat);
+  assert.equal(CjsGraph._FindEntry(resolved, "value").type, VARTYPE.FLOAT);
   assert.deepEqual(CjsGraph._FindEntry(resolved, "value").options, { flags: 7 });
   assert.equal(CjsGraph.getClassInfo(Example).compiled, built);
   assert.equal(constructions, 0);
@@ -221,7 +220,7 @@ test("failed registration does not mutate published definitions", () =>
   assert.throws(() => CjsGraph.define({}, { name: "GraphInvalidCtor" }), TypeError);
 });
 
-test("untyped members share the throwing Invalid handler until explicitly defined", () =>
+test("untyped members refuse every write until explicitly defined", () =>
 {
   class Untyped {}
   const info = CjsGraph.define(Untyped, { name: "GraphDefaultHandler", members: [
@@ -230,12 +229,12 @@ test("untyped members share the throwing Invalid handler until explicitly define
   ClassInfo.rebuild();
   const members = CjsGraph.getClassInfo(Untyped).compiled.members;
   assert.equal(members[0].type, VARTYPE.INVALID);
-  assert.equal(members[0].handler, members[1].handler);
-    assert.throws(() => members[0].handler.Get({}, "first"), /Invalid type handler.*first/);
+  assert.equal(members[0].variable, members[1].variable);
+  assert.throws(() => CjsGraph.valueWrite({}, "first", 1, members[0]), /Invalid value for graph member: .*first/);
   CjsGraph.define(Untyped, { name: "GraphDefaultHandler", members: [{ name: "first", type: "float32" }] });
   ClassInfo.rebuild();
   assert.equal(CjsGraph.getClassInfo(Untyped), info);
-  assert.equal(info.compiled.members[0].handler.constructor, CjsGraphTypeFloat);
+  assert.equal(info.compiled.members[0].type, VARTYPE.FLOAT);
 });
 
 test("a member lookup accepts object-prototype names without collision", () =>
@@ -291,5 +290,5 @@ test("a definition that throws leaves the rows handed in as they were", () =>
 
   assert.equal(info.declared.members[0], row);
   // Still the float32 member: its handler is the float one.
-  assert.equal(CjsGraph._FindEntry(info, "value").handler.constructor, CjsGraphTypeFloat);
+  assert.equal(CjsGraph._FindEntry(info, "value").type, VARTYPE.FLOAT);
 });

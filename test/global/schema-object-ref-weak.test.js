@@ -124,7 +124,7 @@ test("the graph holds the member on its own edge, which only a walk that asks fo
   const member = Holder => CjsGraph._FindEntry(CjsGraph.getClassInfo(Holder), "target");
   assert.equal(member(OwnedHolder).edgeKind, "ref");
   assert.equal(member(UnownedHolder).edgeKind, "refWeak");
-  assert.equal(member(UnownedHolder).handler, member(OwnedHolder).handler);
+  assert.equal(CjsGraph._handlerOf(member(UnownedHolder)), CjsGraph._handlerOf(member(OwnedHolder)));
   assert.deepEqual(member(UnownedHolder).edgeType, member(OwnedHolder).edgeType);
 
   const matchClass = info => info.ctor === RefWeakLeaf;

@@ -156,14 +156,14 @@ meta.define(ObjectArrayValuesOwner, { name: "ObjectArrayValuesOwner", fields: {
 
 test("a std::vector is the graph's array, and its item row says what it holds", () =>
 {
-  const handlers = [ "embedded", "counted", "raw" ].map(name => [ name, graphRow(name).handler.constructor.className, graphRow(name).item.handler.constructor.className, graphRow(name).item.edgeType ]);
+  const handlers = [ "embedded", "counted", "raw" ].map(name => [ name, CjsGraph._handlerOf(graphRow(name)).constructor.className, CjsGraph._handlerOf(graphRow(name).item).constructor.className, graphRow(name).item.edgeType ]);
   assert.deepEqual(handlers, [
     [ "embedded", "CjsGraphTypeArray", "CjsGraphTypeIRoot", [ "ObjectArrayItem" ] ],
     [ "counted", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ],
     [ "raw", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ]
   ]);
   const colors = CjsGraph.getClassInfo(ObjectArrayValuesOwner).compiled.members.find(member => member.name === "colors");
-  assert.equal(colors.handler.constructor.className, "CjsGraphTypeArray");
+  assert.equal(CjsGraph._handlerOf(colors).constructor.className, "CjsGraphTypeArray");
   assert.equal(colors.edgeKind, null);
   assert.equal(colors.type, VARTYPE.STD_VECTOR);
 });

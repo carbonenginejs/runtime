@@ -38,12 +38,6 @@ export class CjsGraphTypeInvalid
   }
 
   /** Refuses. */
-  IsExactEqual()
-  {
-    throw new TypeError("Invalid type handler cannot compare values.");
-  }
-
-  /** Refuses. */
   IsValidValue()
   {
     throw new TypeError("Invalid type handler cannot test a value.");

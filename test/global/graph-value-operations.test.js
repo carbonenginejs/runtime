@@ -2,14 +2,14 @@ import { runInNewContext } from "node:vm";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, ICjsGraphRoot, CjsGraphTypeFloat, GraphMemberFlags } from "../../src/global/graph/index.js";
+import { CjsGraph, ICjsGraphRoot, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { meta as schemaMeta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
-const float = new CjsGraphTypeFloat();
+const float = CjsGraph.compileMember({ name: "value", type: "float32" });
 
 test("anchored references enforce declared types in either input order", () =>
 {
@@ -340,7 +340,9 @@ test("set refuses what is not valid input, leaving the handler unasked", () =>
   assert.throws(() => CjsGraph.set(object, [], { allowedOrigins: ClassInfo.typedOrigins }), /requires plain values/);
   assert.throws(() => CjsGraph.set(object, { nothing: 1 }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph member/);
 
-  assert.deepEqual(CjsGraph.set(object, { name: 12 }, { allowedOrigins: ClassInfo.typedOrigins, validate: false }), { name: "12" });
+  // Unvalidated, the conversion itself refuses it, as ConvertFromPython<STDSTRING> does (BlueVariable.cpp:887-891); the
+  // deleted handler wrote "12".
+  assert.throws(() => CjsGraph.set(object, { name: 12 }, { allowedOrigins: ClassInfo.typedOrigins, validate: false }), /Invalid value for graph member/);
 });
 
 test("set reads a bag into the held object, recording a nested bag", () =>
@@ -461,8 +463,7 @@ test("IsEqual decides what changed: a difference inside Carbon's tolerance is no
   holder.items.push(first);
 
   const nudged = 1 + 1e-7;
-  assert.equal(float.IsEqual(1, nudged), true);
-  assert.equal(float.IsExactEqual(1, nudged), false);
+  assert.equal(CjsGraph.valueIsEqual(1, nudged, float), true);
   assert.equal(CjsGraph.set(first, { weight: nudged }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(CjsGraph.set(holder, { items: [ { weight: nudged } ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(holder.items[0], first);
@@ -1136,12 +1137,12 @@ test("set never calls Initialize, even on a class that has one", () =>
   assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2 }, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "weight" ] ]);
 });
 
-test("IsEqual decides what changed on a live set: inside Carbon's tolerance is no change", () =>
+test("AreEqual decides what a live set reports: inside Carbon's tolerance is no change, though it is written", () =>
 {
   const object = watched("a");
 
   assert.equal(CjsGraph.set(object, { weight: 1 + 1e-7 }, { allowedOrigins: ClassInfo.typedOrigins }), false);
-  assert.equal(object.weight, 1);
+  assert.equal(object.weight, Math.fround(1 + 1e-7));
   assert.notEqual(CjsGraph.set(object, { weight: 1.5 }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 });
 
@@ -1241,14 +1242,17 @@ test("a described reference under a created owner is initialized, and initialize
   assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { _type: "GraphStarted", name: "held", weight: 3 } }, { allowedOrigins: ClassInfo.typedOrigins, initialize: false })), []);
 });
 
-test("copy compares exactly, skips what matches and writes a difference inside tolerance", () =>
+test("copy writes every member and reports a change by AreEqual, as set does", () =>
 {
   const source = watched("a"), target = watched("a");
 
+  // Carbon's Copier skips only identical bytes (memcmp, Copier.cpp:170-180), so it would report this one; ours writes it
+  // and AreEqual's 1e-6 tolerance calls it unchanged.
   source.weight = 1 + 1e-7;
-  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "weight" ] ]);
-  assert.equal(target.weight, Math.fround(1 + 1e-7));
   assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), []);
+  assert.equal(target.weight, Math.fround(1 + 1e-7));
+  source.weight = 2;
+  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "weight" ] ]);
 });
 
 test("copy gives Initialize at the end on a target that has it, even an existing one, with no OnModified", () =>
@@ -1521,12 +1525,9 @@ test("an unchanged list sends nothing, and an idMap record survives a staged lis
   assert.equal(idMap.get(changes.plain[0]._ref), object.plain[0]);
 });
 
-test("-0 and 0 are the same value in both comparisons", () =>
+test("-0 and 0 are the same value", () =>
 {
-  assert.equal(float.IsEqual(-0, 0), true);
-  assert.equal(float.IsExactEqual(-0, 0), true);
-  assert.equal(float.IsExactEqual(NaN, NaN), true);
-  assert.equal(float.IsExactEqual(1, 1 + 1e-6), false);
+  assert.equal(CjsGraph.valueIsEqual(-0, 0, float), true);
 });
 
 test("a fresh load of an empty mapped list still replaces it, because ReadList always sends LOADFINISHED", () =>
