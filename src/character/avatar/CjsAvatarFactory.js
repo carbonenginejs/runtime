@@ -1749,6 +1749,38 @@ export class CjsAvatarFactory
     }
 
     /**
+     * Loads one of a layer's clip choices through resMan, its file on the route the updater requests its clips on
+     * (`animationRoute`), so the avatar can play it (`CjsAvatar.SetAnimationLayerClip`) as `LoadAnimation` loads the
+     * default clips. The layer and clip are the catalogue's (`GetAnimationData`), its layers read (`LoadAnimation`). A
+     * file that does not load is logged.
+     * @adapted resMan answers a promise in the browser, so this does too.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} layerName The layer's name ("" for the base layer).
+     * @param {string} clipName The clip's name among the layer's choices.
+     * @returns {Promise<boolean>} Whether it loaded.
+     * @throws {Error} For a layer the sex does not have, or a clip that is not one of its choices.
+     */
+    async LoadAnimationClip(definition, layerName, clipName)
+    {
+        const layer = this._dataMgr.GetAnimationData(definition.sex).layers.find(value => value.layer === layerName);
+        if (layer === undefined) throw new Error("Avatar animation: no layer '" + layerName + "'");
+        const clip = layer.clips.find(value => value.name === clipName);
+        if (clip === undefined) throw new Error("Avatar animation: " + clipName + " is not one of layer '" + layerName + "''s clips");
+
+        const path = clip.path;
+        try
+        {
+            await blue.resMan.Ready(blue.resMan.GetResource(path, { ex: CjsAvatarFactory.animationRoute }));
+            return true;
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar animation: %s could not be loaded: %s", path, error.message);
+            return false;
+        }
+    }
+
+    /**
      * Gives an avatar its animation updater, set up from the catalogue (`GetAnimationData`), its resources loaded
      * (`LoadAnimation`): a `Tr2GrannyAnimation` on the foundation's skeleton (`resPath`), the sex's additive mode, and
      * each layer's default clip and additive base as secondary resources. It makes one `Tr2GStateAnimation` per graph

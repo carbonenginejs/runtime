@@ -12,6 +12,10 @@ import { meta, type } from "#schema";
  * a graph. Carbon samples named layers in name order (`std::map`, `Tr2GrannyAnimation.h:206`), so the `layer` names
  * are chosen to sort in the graph's own order.
  *
+ * A row's clip choices may also name clip files no graph holds (`files`), each by its `res:` path, as Carbon names a
+ * secondary resource (`AddSecondaryResPath`, `GetSecondaryAnimationName`, `Tr2GrannyAnimation.cpp:333-370`): the
+ * movement clips the creator's graphs do not reference (the walk loops, idle to walk, walk to stop).
+ *
  * A row that names a container of additive blends (`blends`) is one layer per blend, in the order the blends chain
  * through their `Into` input: each blend's `Delta` clip, `Amount` parameter, `Mask` and `Base` clip stand for the row's
  * `clips`, `clip`, `parameters`, `amount`, `mask` and `base`, and its `layer` is a printf format given the blend's index
@@ -26,10 +30,12 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "sex", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "layer", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "title", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "layerClass", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "graph", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "blends", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clips", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "exclude", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "files", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clip", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "mask", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ],
@@ -63,6 +69,17 @@ export class CjsAvatarDataAnimationLayer
     @type.string
     title = "";
 
+    /**
+     * The layer's class, as an animation panel groups layers, shown as given: a full-body pose, whose clip is the whole
+     * pose (Carbon's base layer, sampled straight into the pose, `Tr2GrannyAnimationLayer.cpp:663-680`), or a layer
+     * blended over whatever pose plays (a named layer, additive under the updater's one `m_additiveMode`,
+     * `Tr2GrannyAnimationLayer.cpp:682-735`); for a `blends` row, the class its layers share. Ours: the pre-cutover
+     * ccpwgl character editor's split of base pose families from additive families (`_dev/character-common/
+     * animation.mjs:316-340`), moved into data.
+     */
+    @type.string
+    layerClass = "";
+
     /** The `.gsf` graph's `res:` path. Its clips' paths are read relative to its folder. */
     @type.string
     graph = "";
@@ -81,6 +98,13 @@ export class CjsAvatarDataAnimationLayer
     /** Animation sources in those containers that are not choices (a container's own base), as `Parent/Name`. */
     @type.string.array()
     exclude = [];
+
+    /**
+     * Clip files that are choices besides the containers' sources, as `res:` paths: each file's first animation
+     * (index 0), at speed 1, named by its file name less its extension. Not read for a `blends` row.
+     */
+    @type.string.array()
+    files = [];
 
     /** The clip played by default, by its source's name; "" for the first container's `StartState`. */
     @type.string

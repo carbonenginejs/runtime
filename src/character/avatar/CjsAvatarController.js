@@ -1362,14 +1362,33 @@ export class CjsAvatarController
      * layer), its default clip
      * (`clip`), the parameters node and parameter its weight is (`parameters`, `amount`; "" for none), which
      * `SetParameterObjectValue` and `GetParameterObjectValue` take, its default weight (`weight`, the graph's; a reset
-     * sets it back), and its clip choices, each its name and label. Choosing a clip has no door yet; the panel sets
-     * weights and pauses through this controller.
+     * sets it back), its class (`layerClass`), and its clip choices, each its name and label, which
+     * `SetAnimationLayerClip` takes; the panel sets weights and pauses through this controller.
      * @returns {CjsAvatarAnimationListEntry[]} New objects.
      * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
      */
     GetAnimationListData()
     {
         return this._factory.GetAnimationListData(this._GetLoadedDefinition().sex);
+    }
+
+    /**
+     * Plays another of a layer's clip choices, by the names `GetAnimationListData` lists (`""` and `female_walk`):
+     * the avatar factory loads the clip's file (`CjsAvatarFactory.LoadAnimationClip`), then the avatar plays it on the
+     * layer (`CjsAvatar.SetAnimationLayerClip`). A clip that does not load is logged and the layer plays on as before.
+     * The clip plays as authored, its root motion included: Carbon's layer samples every track it has
+     * (`Tr2GrannyAnimationLayer.cpp:663-680`) and moves no model.
+     * @param {string} layerName The layer's name.
+     * @param {string} clipName The clip's name.
+     * @returns {Promise<boolean>} Whether the clip plays.
+     * @throws {Error} With no avatar loaded, or for a layer or clip the avatar does not have.
+     */
+    async SetAnimationLayerClip(layerName, clipName)
+    {
+        const avatar = this._GetLoadedAvatar();
+        if (!await this._factory.LoadAnimationClip(this._GetLoadedDefinition(), layerName, clipName)) return false;
+        avatar.SetAnimationLayerClip(layerName, clipName);
+        return true;
     }
 
     /**

@@ -49,10 +49,11 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
 
 /**
  * One animation layer as an animation panel lists it (`CjsAvatarDataMgr.GetAnimationListData`): its Carbon layer name
- * ("" for the base), its title, the row it came from (`group`, "" for a row that is one layer), its default clip, the
- * graph parameter its weight is (`parameters`, `amount`; "" for none), its default weight and its clip choices.
- * @typedef {{ layer: string, title: string, group: string, clip: string, parameters: string, amount: string,
- *   weight: number, clips: CjsAvatarListEntry[] }} CjsAvatarAnimationListEntry
+ * ("" for the base), its title, its class (`layerClass`), the row it came from (`group`, "" for a row that is one
+ * layer), its default clip, the graph parameter its weight is (`parameters`, `amount`; "" for none), its default weight
+ * and its clip choices.
+ * @typedef {{ layer: string, title: string, layerClass: string, group: string, clip: string, parameters: string,
+ *   amount: string, weight: number, clips: CjsAvatarListEntry[] }} CjsAvatarAnimationListEntry
  * @typedef {import("../../../trinity/resources/texture/Tr2ImageRes.js").Tr2ImageRes} Tr2ImageRes
  * @typedef {import("../../../trinity/resources/geometry/granny/Tr2GrannyStateRes.js").Tr2GrannyStateRes} Tr2GrannyStateRes
  * @typedef {import("../../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
@@ -102,7 +103,8 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
 
 /**
  * One clip choice of an animation layer (`GetAnimationData`): its animation source's name in the graph, its clip's `res:`
- * path, the index of its animation in that file (`GetSecondaryAnimationName`) and the speed the graph plays it at.
+ * path, the index of its animation in that file (`GetSecondaryAnimationName`) and the speed the graph plays it at; for
+ * one of a row's `files`, the file's name less its extension, the path, 0 and 1.
  * @typedef {{ name: string, path: string, index: number, speed: number }} CjsAvatarAnimationClip
  */
 
@@ -114,8 +116,8 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * parameter that gives its weight: its graph's `res:` path, the name of the graph's root-level parameters node and the
  * output's name (`parameters` and `amount` "" for none), the names its graph's parameter objects carry
  * (`Tr2GStateParameter` `nodename` and `name`). Its row's title, and the row it came from (`group`: a `blends` row's
- * `layer`, "" for a row that is one layer).
- * @typedef {{ layer: string, title: string, group: string, clips: CjsAvatarAnimationClip[], clip: string, bones: string[], weight: number,
+ * `layer`, "" for a row that is one layer), and its row's class (`layerClass`).
+ * @typedef {{ layer: string, title: string, layerClass: string, group: string, clips: CjsAvatarAnimationClip[], clip: string, bones: string[], weight: number,
  *   weightMin: number, weightMax: number, controlParamEnabled: boolean, controlParam: number, loopCount: number,
  *   clearWhenDone: boolean, base: ?CjsAvatarAnimationClip, baseControlParam: number, graph: string,
  *   parameters: string, amount: string }} CjsAvatarAnimationLayer
@@ -2900,7 +2902,7 @@ export class CjsAvatarDataMgr
 
     /**
      * A sex's animation layers, read (`LoadAnimationData`), for an animation panel: each layer's name (`layer`, "" for
-     * the base), its title (`title`, its row's), the row it came from (`group`: a `blends` row's `layer`, which its
+     * the base), its title (`title`, its row's), its class (`layerClass`, its row's), the row it came from (`group`: a `blends` row's `layer`, which its
      * layers share, so a panel shows them as one choice; "" for a row that is one layer), its default clip's name (`clip`), the graph parameter its weight is (`parameters`, the parameters
      * node, and `amount`, the output; "" for none), its default weight (`weight`: that parameter's `DefaultValue` in
      * the graph, which a reset puts back; 1 for a layer with none) and its clip choices, each its name and its label. A clip's label is
@@ -2930,6 +2932,7 @@ export class CjsAvatarDataMgr
         return data.layers.map(layer => ({
             layer: layer.layer,
             title: layer.title,
+            layerClass: layer.layerClass,
             group: layer.group,
             clip: layer.clip,
             parameters: layer.parameters,
@@ -3637,8 +3640,20 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * A clip choice that is a clip file of its own (a row's `files`), not a graph's source: Carbon's secondary resource
+     * by path and animation index (`Tr2GrannyAnimation::GetSecondaryAnimationName`, `Tr2GrannyAnimation.cpp:362-370`),
+     * its first animation, at speed 1, named by the file's name less its extension.
+     * @param {string} path The clip file's `res:` path.
+     * @returns {CjsAvatarAnimationClip}
+     */
+    static fileClip(path)
+    {
+        return { name: path.slice(path.lastIndexOf("/") + 1, path.lastIndexOf(".")), path, index: 0, speed: 1 };
+    }
+
+    /**
      * One animation layer row decoded from its graph: the animation sources of its `clips` containers, less its
-     * `exclude`, as clips; its `clip`, or the first container's `StartState`; the bones its `mask` weighs 1; the
+     * `exclude`, then its `files` (`fileClip`), as clips; its `clip`, or the first container's `StartState`; the bones its `mask` weighs 1; the
      * `DefaultValue`, `MinValue` and `MaxValue` of its `parameters` node's `amount` output; its `base` as a clip; and
      * its `graph`, its `parameters` node's own name ("" for none) and its `amount`, which name the parameter object.
      * Masks are 0 or 1: Carbon's layer takes a bone at weight 1 (`AddAnimationLayerBone`,
@@ -3665,6 +3680,7 @@ export class CjsAvatarDataMgr
                 if (child.Variant.anim_sourceToken && !excluded.has(child.Variant)) clips.push(CjsAvatarDataMgr.graphClip(graph, row.graph, child.Variant));
             }
         }
+        for (const path of row.files) clips.push(CjsAvatarDataMgr.fileClip(path));
 
         let clip = row.clip;
         if (clip === "")
@@ -3687,7 +3703,7 @@ export class CjsAvatarDataMgr
         }
 
         return {
-            layer: row.layer, title: row.title, group: "", clips, clip, bones,
+            layer: row.layer, title: row.title, layerClass: row.layerClass, group: "", clips, clip, bones,
             weight: parameter.DefaultValue, weightMin: parameter.MinValue, weightMax: parameter.MaxValue,
             controlParamEnabled: row.controlParamEnabled, controlParam: row.controlParam, loopCount: row.loopCount,
             clearWhenDone: row.clearWhenDone,
@@ -3745,7 +3761,7 @@ export class CjsAvatarDataMgr
             const amount = CjsAvatarDataMgr.graphSource(input(blend, "Amount")), clip = CjsAvatarDataMgr.graphClip(graph, row.graph, delta);
             const parameter = CjsAvatarDataMgr.rootParameter(graph, row.graph, amount.node, amount.output);
             layers.push({
-                layer: CcpLog.formatMessage(row.layer, [ i ]), title: row.title, group: row.layer, clips: [ clip ], clip: clip.name,
+                layer: CcpLog.formatMessage(row.layer, [ i ]), title: row.title, layerClass: row.layerClass, group: row.layer, clips: [ clip ], clip: clip.name,
                 bones: CjsAvatarDataMgr.maskBones(CjsAvatarDataMgr.graphSource(input(blend, "Mask")).node),
                 weight: parameter.DefaultValue, weightMin: parameter.MinValue, weightMax: parameter.MaxValue,
                 controlParamEnabled: row.controlParamEnabled, controlParam: row.controlParam, loopCount: row.loopCount,

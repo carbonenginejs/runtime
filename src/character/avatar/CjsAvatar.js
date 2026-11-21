@@ -335,12 +335,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         for (let i = 0; i < this._animationLayers.length; i++)
         {
             const layer = this._animationLayers[i], names = this._animationNames[i];
-            const clip = layer.clips.find(value => value.name === layer.clip), name = names.clip;
 
-            // "" is the base layer: Carbon plays it with PlayAnimation; its layer doors find no layer of that name (cpp:305-319).
-            let played;
-            if (layer.layer === "") played = updater.PlayAnimation(name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
-            else
+            if (layer.layer !== "")
             {
                 updater.AddAnimationLayer(layer.layer, layer.weight);
                 // A setup after a rig rebuild finds the layer holding its bones: Carbon's AddBone appends a name again,
@@ -350,9 +346,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
                     updater.RemoveAnimationLayerBone(layer.layer, bone);
                     updater.AddAnimationLayerBone(layer.layer, bone);
                 }
-                played = updater.PlayLayerAnimation(layer.layer, name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
             }
-            if (!played) CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not play %s (%s)", layer.layer, clip.name, clip.path);
+            this._PlayAnimationLayerClip(i);
 
             if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
 
@@ -362,6 +357,53 @@ export class CjsAvatar extends Tr2IntSkinnedObject
                 CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not take its base %s (%s)", layer.layer, base.name, base.path);
             }
         }
+    }
+
+    /**
+     * Plays one row's clip on its layer by the name resolved for it (`_animationNames`), replacing what the layer plays:
+     * the base layer's with `PlayAnimation`, as its layer doors find no layer of that name (`Tr2GrannyAnimation.cpp:
+     * 305-319`), a named layer's with `PlayLayerAnimation`, at the row's loop count, the clip's speed and the row's
+     * `clearWhenDone`. A clip that cannot be played is logged.
+     * @param {number} index The row's index in `_animationLayers`.
+     * @returns {void}
+     */
+    _PlayAnimationLayerClip(index)
+    {
+        const updater = this.animationUpdater, layer = this._animationLayers[index], name = this._animationNames[index].clip;
+        const clip = layer.clips.find(value => value.name === layer.clip);
+        const played = layer.layer === ""
+            ? updater.PlayAnimation(name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone)
+            : updater.PlayLayerAnimation(layer.layer, name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
+        if (!played) CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not play %s (%s)", layer.layer, clip.name, clip.path);
+    }
+
+    /**
+     * Plays another of a layer's clip choices (its row's `clips`, by name) in place of the one it plays: the clip's file
+     * becomes a secondary resource of the updater (`AddSecondaryResPath`, nothing when it is one), the row keeps the
+     * choice, so a setup after a rig rebuild plays it again (`RebuildCachedData`), and the clip is played on the layer
+     * (`_PlayAnimationLayerClip`). The clip must be loaded (`CjsAvatarFactory.LoadAnimationClip`), so the updater names
+     * it now. A layer's weight, mask and base stay as they are.
+     *
+     * Ours (extensions register, the avatar's animation doors): Carbon's client plays a clip with the updater's doors
+     * (`AddSecondaryResPath`, `PlayLayerAnimationByName`, `Tr2GrannyAnimation.h:51-52, 77`); the avatar holds the
+     * layer rows those doors are called from.
+     * @param {string} layerName The layer's name ("" for the base layer).
+     * @param {string} clipName The clip's name among the layer's choices.
+     * @returns {void}
+     * @throws {Error} For a layer the avatar does not have, or a clip that is not one of its choices.
+     */
+    SetAnimationLayerClip(layerName, clipName)
+    {
+        const index = this._animationLayers.findIndex(layer => layer.layer === layerName);
+        if (index < 0) throw new Error("Avatar animation: no layer '" + layerName + "'");
+        const layer = this._animationLayers[index], clip = layer.clips.find(value => value.name === clipName);
+        if (clip === undefined) throw new Error("Avatar animation: " + clipName + " is not one of layer '" + layerName + "''s clips");
+
+        const updater = this.animationUpdater;
+        updater.AddSecondaryResPath(clip.path);
+        layer.clip = clip.name;
+        this._animationNames[index].clip = updater.GetSecondaryAnimationName(clip.path, clip.index);
+        this._PlayAnimationLayerClip(index);
     }
 
     /**

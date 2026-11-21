@@ -271,15 +271,23 @@ test("each sex's animation layers, as the controller lists and labels them, are 
         const avatar = await controller.LoadDefault(sex);
         t.after(() => avatar.Destruct());
 
-        // Every layer is on the updater, lists its default clip, and is labelled as Graphene labels it.
+        // Every layer is on the updater, lists its default clip, and is labelled as Graphene labels it; a movement file
+        // of the base layer (its row's `files`, which old Graphene never listed) by its file name less its sex prefix.
         const layers = controller.GetAnimationListData(), updater = avatar.animationUpdater;
+        const files = new Set(CjsAvatarDataMgr.shippedData().generic.animationLayers.filter(row => row.sex === sex)
+            .flatMap(row => (row.files ?? []).map(path => path.slice(path.lastIndexOf("/") + 1, path.lastIndexOf(".")))));
+        assert.ok(files.size > 0, sex + " has movement files");
         assert.ok(layers.length > 1, sex + " has named layers");
         for (const layer of layers)
         {
             assert.ok(layer.clips.length > 0, sex + " layer '" + layer.layer + "' has clip choices");
             assert.ok(layer.clips.some(clip => clip.name === layer.clip), sex + " layer '" + layer.layer + "' lists its default clip");
             if (layer.layer !== "") assert.ok(updater.GetAnimationLayer(layer.layer) !== null, sex + " layer '" + layer.layer + "' is on the updater");
-            for (const clip of layer.clips) assert.equal(clip.label, GrapheneLabel(sex, layer.parameters === "Visemes", clip.name), sex + " " + clip.name);
+            for (const clip of layer.clips)
+            {
+                const label = files.has(clip.name) ? clip.name.replace(/^(fem(ale)?|male)_/u, "").replaceAll("_", " ") : GrapheneLabel(sex, layer.parameters === "Visemes", clip.name);
+                assert.equal(clip.label, label, sex + " " + clip.name);
+            }
         }
         const mouth = layers.filter(layer => layer.parameters === "Visemes");
         assert.ok(mouth.length > 0, sex + " has mouth layers");
