@@ -85,8 +85,8 @@ It leaves out what a new instance holds, by Carbon's `AreEqual` tolerance; `full
 those members. Defaults come from the first object a door creates, straight after its constructor,
 or from one spare instance. `diff(object, values)` returns what `set` would change and writes
 nothing; a list is one whole value. Object metadata travels as `__bluemetadata__` through the store
-given to `setMetadataStore`, and `copy` leaves it. `getClassUIInfo` builds a class's presentation on
-first ask, and `defineUI` layers a host's over it. No value operation reads either.
+given to `setMetadataStore`, and `copy` leaves it. A class's presentation is on its records (`ClassInfo.ui`,
+each row's `VarEntry.ui`), read and written through `ClassInfoUI`; no value operation reads it.
 
 `_id` marks an object's first occurrence and `{ _ref }` a later one; with `_type` these are the only reserved
 keys. `_type` names resolve through the shared named class registry. Each name or alias selects its own

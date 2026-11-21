@@ -206,7 +206,12 @@ function jsKeyFor(member, jsMembers)
                 const owned = declared.owner
                     ? named.filter(candidate => path.basename(candidate.file, ".js") === declared.owner)
                     : [];
-                const candidates = owned.length ? owned : cited;
+                // A nested enum moved to global/consts keeps its owner in its name (`Tr2EffectParameterAnnotationType`):
+                // that name is its port, before another cited `Type` in the same header.
+                const qualified = declared.owner
+                    ? cited.filter(candidate => (vocabularies.get(`${declared.owner}${declared.name}`) ?? []).includes(candidate))
+                    : [];
+                const candidates = owned.length ? owned : qualified.length ? qualified : cited;
 
                 if (!candidates.length)
                 {

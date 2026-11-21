@@ -32,35 +32,51 @@ export class CjsPaperDollHair extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Hair")
+    @meta.ui({
+      description: "Hair"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Style")
+    @meta.ui({
+      description: "Style"
+    })
     option = "";
 
     @type.string
-    @meta.ui.description("Colour")
+    @meta.ui({
+      description: "Colour"
+    })
     palette = "";
 
     @type.string
-    @meta.ui.description("Secondary colour")
+    @meta.ui({
+      description: "Secondary colour"
+    })
     secondaryPalette = "";
 
     @type.boolean
-    @meta.ui.description("Custom colours")
+    @meta.ui({
+      description: "Custom colours"
+    })
     customColors = false;
 
     @type.color
-    @meta.ui.description("Custom colour")
+    @meta.ui({
+      description: "Custom colour"
+    })
     color1 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Custom secondary colour")
+    @meta.ui({
+      description: "Custom secondary colour"
+    })
     color2 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Custom third colour")
+    @meta.ui({
+      description: "Custom third colour"
+    })
     color3 = Float32Array.of(.5, .5, .5, 1);
 
     /** The selected style's secondary swatches. */

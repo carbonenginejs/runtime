@@ -23,35 +23,51 @@ export class CjsPaperDollBlush extends CjsPaperDollComponent
     _defaultWeight = 1;
 
     @type.boolean
-    @meta.ui.description("Blush")
+    @meta.ui({
+      description: "Blush"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Style")
+    @meta.ui({
+      description: "Style"
+    })
     option = "";
 
     @type.float32
-    @meta.ui.description("Opacity")
+    @meta.ui({
+      description: "Opacity"
+    })
     weight = 1;
 
     @type.string
-    @meta.ui.description("Blush palette")
+    @meta.ui({
+      description: "Blush palette"
+    })
     palette = "";
 
     @type.boolean
-    @meta.ui.description("Blush custom colours")
+    @meta.ui({
+      description: "Blush custom colours"
+    })
     customColors = false;
 
     @type.color
-    @meta.ui.description("Colour")
+    @meta.ui({
+      description: "Colour"
+    })
     color1 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Secondary colour")
+    @meta.ui({
+      description: "Secondary colour"
+    })
     color2 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Third colour")
+    @meta.ui({
+      description: "Third colour"
+    })
     color3 = Float32Array.of(.5, .5, .5, 1);
 
     /** Installs prepared options and the authored reset amount. */

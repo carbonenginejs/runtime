@@ -20,31 +20,45 @@ export class CjsPaperDollBeard extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Beard")
+    @meta.ui({
+      description: "Beard"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Style")
+    @meta.ui({
+      description: "Style"
+    })
     option = "";
 
     @type.string
-    @meta.ui.description("Beard palette")
+    @meta.ui({
+      description: "Beard palette"
+    })
     palette = "";
 
     @type.boolean
-    @meta.ui.description("Beard custom colours")
+    @meta.ui({
+      description: "Beard custom colours"
+    })
     customColors = false;
 
     @type.color
-    @meta.ui.description("Colour")
+    @meta.ui({
+      description: "Colour"
+    })
     color1 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Secondary colour")
+    @meta.ui({
+      description: "Secondary colour"
+    })
     color2 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Third colour")
+    @meta.ui({
+      description: "Third colour"
+    })
     color3 = Float32Array.of(.5, .5, .5, 1);
 
     static layer = PaperDollLayer.BEARD;

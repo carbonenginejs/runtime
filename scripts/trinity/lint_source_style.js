@@ -127,8 +127,9 @@ function IsDefinitionBag(decorator)
     if (expression?.type !== "CallExpression" || expression.arguments.length !== 1) return false;
     if (expression.arguments[0].type !== "ObjectExpression") return false;
     const callee = expression.callee;
-    // A define bag, the same bag on an interface (`be.interface({ ... })`), or a setting's bag: one key per line, always.
-    return callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface", "setting" ].includes(callee.property?.name);
+    // A define bag, the same bag on an interface (`be.interface({ ... })`), a setting's bag or a field's UI bag
+    // (`meta.ui({ ... })`): one key per line, always.
+    return callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface", "setting", "ui" ].includes(callee.property?.name);
 }
 
 /**

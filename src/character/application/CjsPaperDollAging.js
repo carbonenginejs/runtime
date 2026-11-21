@@ -15,11 +15,15 @@ export class CjsPaperDollAging extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Aging")
+    @meta.ui({
+      description: "Aging"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Level")
+    @meta.ui({
+      description: "Level"
+    })
     option = "";
 
     static layer = PaperDollLayer.AGING;

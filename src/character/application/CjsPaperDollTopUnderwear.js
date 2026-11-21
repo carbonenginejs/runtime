@@ -28,31 +28,45 @@ export class CjsPaperDollTopUnderwear extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Top underwear")
+    @meta.ui({
+      description: "Top underwear"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Style")
+    @meta.ui({
+      description: "Style"
+    })
     option = "";
 
     @type.string
-    @meta.ui.description("Palette")
+    @meta.ui({
+      description: "Palette"
+    })
     palette = "";
 
     @type.boolean
-    @meta.ui.description("Custom colours")
+    @meta.ui({
+      description: "Custom colours"
+    })
     customColors = false;
 
     @type.color
-    @meta.ui.description("Colour")
+    @meta.ui({
+      description: "Colour"
+    })
     color1 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Secondary colour")
+    @meta.ui({
+      description: "Secondary colour"
+    })
     color2 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Third colour")
+    @meta.ui({
+      description: "Third colour"
+    })
     color3 = Float32Array.of(.5, .5, .5, 1);
 
     static layer = PaperDollLayer.TOPUNDERWEAR;

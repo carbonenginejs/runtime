@@ -15,11 +15,15 @@ export class CjsPaperDollFreckles extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Freckles")
+    @meta.ui({
+      description: "Freckles"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Level")
+    @meta.ui({
+      description: "Level"
+    })
     option = "";
 
     static layer = PaperDollLayer.FRECKLES;

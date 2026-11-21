@@ -27,6 +27,8 @@ import test from "node:test";
 import * as schema from "../../../src/blue/schema/index.js";
 import * as types from "../../../src/blue/schema/types/index.js";
 import { exposure as be } from "#be";
+import { ClassInfoUI } from "../../../src/global/blueexposure/ClassInfoUI.js";
+import { VarEntryUI } from "../../../src/global/blueexposure/VarEntryUI.js";
 
 const coreTypes = { ...schema, ...types };
 const {
@@ -299,25 +301,28 @@ test("registers component metadata and reads vector swizzles", () => {
         PackedNode,
         "shipData",
         schema.type.vec4,
-        meta.ui.components({
-            x: { name: "boosterGlowIntensity" },
-            y: { name: "activationStrength" },
-            z: { name: "dirtLevel" },
-            w: { name: "boundingSphereRadius" },
-            xyz: { name: "shipVisibleState" }
+        be.mapAttribute(be.READWRITE),
+        meta.ui({
+            components: {
+                x: { name: "boosterGlowIntensity" },
+                y: { name: "activationStrength" },
+                z: { name: "dirtLevel" },
+                w: { name: "boundingSphereRadius" },
+                xyz: { name: "shipVisibleState" }
+            }
         })
     );
     meta.define(PackedNode, { name: "PackedNode" });
 
-    const field = CjsSchema.getField(PackedNode, "shipData");
-    assert.equal(field.components.x.name, "boosterGlowIntensity");
-    assert.equal(field.components.xyz.name, "shipVisibleState");
+    const { ui } = ClassInfoUI.getData(PackedNode).members.find(member => member.name === "shipData");
+    assert.equal(ui.components.x.name, "boosterGlowIntensity");
+    assert.equal(ui.components.xyz.name, "shipVisibleState");
 
     const values = new Float32Array([2, 3, 5, 7]);
-    assert.equal(meta.ui.components.get(values, "x"), 2);
-    assert.deepEqual(meta.ui.components.get(values, "rgb"), [2, 3, 5]);
+    assert.equal(VarEntryUI.getComponentValue(values, "x"), 2);
+    assert.deepEqual(VarEntryUI.getComponentValue(values, "rgb"), [2, 3, 5]);
 
-    meta.ui.components.set(values, "yw", [11, 13]);
+    VarEntryUI.setComponentValue(values, "yw", [11, 13]);
     assert.deepEqual(Array.from(values), [2, 11, 5, 13]);
 });
 
@@ -437,7 +442,7 @@ test("uses schema metadata as the default schema value shape", () => {
     CjsSchema.defineField(SchemaNode, "computed", "exposure", { macro: "MAP_ATTRIBUTE", flags: 1 });
     CjsSchema.defineField(SchemaNode, "computed", "edit", { read: true });
     CjsSchema.defineField(SchemaNode, "uiLocked", "type", { kind: "string" });
-    CjsSchema.defineField(SchemaNode, "uiLocked", "jessica", { readOnly: true });
+    CjsSchema.defineField(SchemaNode, "uiLocked", "ui", { hidden: true });
     CjsSchema.defineField(SchemaNode, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(SchemaNode, "child", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(SchemaNode, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });

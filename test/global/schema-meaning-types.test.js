@@ -4,6 +4,9 @@ import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
 import { normalizeCarbonValue, coerceCarbonMathInto } from "../../src/blue/schema/types/carbonTypes.js";
 import { declaredMemberType } from "../../src/global/blueexposure/compileRecord.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
+import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
+import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
+import { exposure as be } from "#be";
 
 test("math values compare at the declared storage precision before reporting a change", () =>
 {
@@ -31,7 +34,10 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   const definitions = {};
   definitions.flags = type.flags({ A: 1, B: 2 });
   definitions.words = type.uint32Array;
-  definitions.packed = [type.vec4, meta.ui.components(["speed", "size", "opacity", "age"]), meta.ui.description("Particle channels")];
+  definitions.packed = [type.vec4, be.mapAttribute(be.READWRITE), meta.ui({
+    components: ["speed", "size", "opacity", "age"],
+    description: "Particle channels"
+  })];
   class Manual {}
   meta.define(Manual, { name: "MeaningManual", fields: definitions });
   class Decorated {}
@@ -55,9 +61,12 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   assert.notEqual(flags.enum, undefined);
   assert.equal(normalizeCarbonValue(-1, flags.type), 4294967295);
   const packed = CjsSchema.getField(Manual, "packed");
-  assert.deepEqual(packed.components, {x:{name:"speed"},y:{name:"size"},z:{name:"opacity"},w:{name:"age"}});
-  assert.deepEqual(packed.jessica, { description: "Particle channels" });
-  assert.equal(packed.edit, undefined);
+  for (const Type of [ Manual, Decorated, Applied ])
+  {
+    const ui = ClassInfoUI.getData(Type).members.find(member => member.name === "packed").ui;
+    assert.deepEqual(ui.components, {x:{name:"speed"},y:{name:"size"},z:{name:"opacity"},w:{name:"age"}});
+    assert.equal(ui.description, "Particle channels");
+  }
 });
 
 test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail where they are declared", () =>
@@ -86,8 +95,8 @@ test("component labels require valid explicit declarations; type.custom is gone"
 {
   assert.equal(type.custom, undefined);
   assert.equal(Object.hasOwn(meta.ui, "readOnly"), false, "editability is Blue WRITE; Carbon has no read-only annotation");
-  assert.throws(() => meta.ui.components(["x", 2]), /string labels/);
-  assert.throws(() => meta.ui.components(["a", "b", "c", "d", "e"]), /four/);
+  assert.throws(() => VarEntryUI.normalizeComponents(["x", 2]), /string labels/);
+  assert.throws(() => VarEntryUI.normalizeComponents(["a", "b", "c", "d", "e"]), /four/);
   assert.equal(declaredMemberType({ kind: "uint32", binary: true }).type, VARTYPE.BINARYBLOCK);
   // A typed array has its trait's VARTYPE, ours from 100 where Carbon has none (graph plan 2.2); Blue's readers refuse ours.
   assert.equal(declaredMemberType({ kind: "typedArray", arrayType: "Uint32Array" }).type, VARTYPE.UINT32ARRAY);

@@ -60,7 +60,9 @@ export class CjsAvatarPart
      * (`CjsCharacterFactory.js:108, 215`). The archetype has no switch.
      */
     @type.boolean
-    @meta.ui.description("Worn")
+    @meta.ui({
+      description: "Worn"
+    })
     enabled = false;
 
     /**
@@ -69,7 +71,9 @@ export class CjsAvatarPart
      * option a recipe names by folder (`recipePath`).
      */
     @type.string
-    @meta.ui.description("Item")
+    @meta.ui({
+      description: "Item"
+    })
     option = "";
 
     /** The part's weight: a weighted part's strength, a recipe entry's weight (`CjsPaperDollBlush.js:33-35`). */
@@ -139,7 +143,9 @@ export class CjsAvatarPart
      * member (`CjsAvatarRules.meshDependantStates`). A recipe entry's tuck flag is not carried, as today's reader does not.
      */
     @type.int32
-    @meta.ui.description("Tucking")
+    @meta.ui({
+      description: "Tucking"
+    })
     tuck = 0;
 
     /**

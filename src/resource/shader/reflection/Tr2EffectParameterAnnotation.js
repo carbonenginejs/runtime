@@ -1,6 +1,7 @@
 // Source: trinity/trinity/Shader/Tr2EffectDescription.h
 import { assertCarbonRecord } from "../../format/carbonRecordGuard.js";
 
+import { Tr2EffectParameterAnnotationType } from "#consts/shader";
 import { dwordToFloat } from "#math/num";
 import {
 } from "#utils/is";
@@ -117,11 +118,7 @@ export class Tr2EffectParameterAnnotation
     };
   }
 
-  static Type = Object.freeze({
-    BOOL: 0,
-    INT: 1,
-    FLOAT: 2,
-    STRING: 3
-  });
+  /** Carbon's Type (Tr2EffectDescription.h:132-138), the shared vocabulary in global/consts. */
+  static Type = Tr2EffectParameterAnnotationType;
 
 }

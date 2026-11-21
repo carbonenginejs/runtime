@@ -70,11 +70,21 @@ export class VarEntry
   iid = null;
 
   /**
-   * `mDescription`: Carbon's doc string. Ours live in JSDoc, so it is empty unless an editor annotation gives one.
+   * `mDescription`: Carbon's doc string. Ours live in JSDoc, so it is empty unless the row's `ui` gives a
+   * `description` (`ClassInfoUI.setData`).
    *
    * @implemented
    */
   description = "";
+
+  /**
+   * Ours: the member's editor facts (`meta.ui`, `ClassInfoUI.setData`), or null when it has none. Carbon writes them
+   * as `:jessica-*:` lines in `mDescription` (BlueTypes.h:329); ours are VarEntryUI's fields. A recompile keeps them,
+   * as it keeps the row.
+   *
+   * @type {import("./VarEntryUI.js").VarEntryUI|null}
+   */
+  ui = null;
 
   /**
    * `mEditFlags`: `Be::EDITFLAGS` bits.

@@ -15,11 +15,15 @@ export class CjsPaperDollScars extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Scars")
+    @meta.ui({
+      description: "Scars"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Scar")
+    @meta.ui({
+      description: "Scar"
+    })
     option = "";
 
     static layer = PaperDollLayer.SCARS;

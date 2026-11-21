@@ -4,7 +4,6 @@ import { beMapMemberOffset } from "../blueexposure/blueUtil.js";
 import { BlueVariable } from "../blueexposure/BlueVariable.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
-import { CjsGraphClassUIInfo } from "./CjsGraphClassUIInfo.js";
 import { CjsGraphState } from "./CjsGraphState.js";
 import { GRAPH_METADATA_KEY, GRAPH_TYPES, GraphMemberFlags, GraphOperation, VARTYPE } from "./graphTypes.js";
 import { getGraphHandler } from "./types/index.js";
@@ -101,8 +100,7 @@ export class CjsGraph
    * initialize, notify and listNotify say instances take Initialize, OnModified and
    * OnListModified. ownValues says instances hold values that are not members,
    * through GetOwnValues, SetOwnValues and IsOwnValues. customPersist, list, proxy and abstract are
-   * facts for readers, and layout a structure record's { size, boundaries, fields }. ui is a
-   * function returning the class's presentation, called only when something asks for it.
+   * facts for readers, and layout a structure record's { size, boundaries, fields }.
    * The class's record is whole when this returns: its members by name and its teardown are built here, and
    * rebuilt for every class derived from it. A base given by a name must already be defined. A class defined
    * again under another name is no longer reached by a class that chains to the old name, which loses its rows.
@@ -331,42 +329,6 @@ export class CjsGraph
   static setMetadataStore(store)
   {
     this._metadata = store;
-  }
-
-  /**
-   * Adds presentation to a class: { settings?, members?, parameters? }. A host uses this for what
-   * the class does not say itself, and for parameters of its own.
-   */
-  static defineUI(type, ui)
-  {
-    const info = this.getClassInfo(type);
-
-    (info.declared.hostUI ??= []).push(ui);
-    // A class's presentation holds its chain's, so the classes derived from this one build theirs again.
-    for (const record of this._classes.values()) if (record.compiled) record.compiled.ui = null;
-  }
-
-  /**
-   * Returns a class's presentation: its own and its bases', base first, then what a host added.
-   *
-   * Built on the first request, so a library with no editor builds none.
-   */
-  static getClassUIInfo(type)
-  {
-    const info = this.getClassInfo(type);
-    if (info.compiled.ui !== null) return info.compiled.ui;
-
-    // Along the exposure chain, the class it chains to first.
-    const ui = new CjsGraphClassUIInfo(), owners = ClassInfo._GetExposureChain(info).reverse();
-
-    for (const owner of owners)
-    {
-      if (owner.declared.ui) ui.Merge(owner.declared.ui());
-      for (const added of owner.declared.hostUI ?? []) ui.Merge(added);
-    }
-
-    info.compiled.ui = ui;
-    return ui;
   }
 
   /**

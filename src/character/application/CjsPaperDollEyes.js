@@ -20,31 +20,45 @@ export class CjsPaperDollEyes extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Eyes")
+    @meta.ui({
+      description: "Eyes"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Style")
+    @meta.ui({
+      description: "Style"
+    })
     option = "";
 
     @type.string
-    @meta.ui.description("Eye palette")
+    @meta.ui({
+      description: "Eye palette"
+    })
     palette = "";
 
     @type.boolean
-    @meta.ui.description("Eye custom colours")
+    @meta.ui({
+      description: "Eye custom colours"
+    })
     customColors = false;
 
     @type.color
-    @meta.ui.description("Iris outer (ciliary zone)")
+    @meta.ui({
+      description: "Iris outer (ciliary zone)"
+    })
     color1 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Sclera")
+    @meta.ui({
+      description: "Sclera"
+    })
     color2 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Iris inner (pupillary zone)")
+    @meta.ui({
+      description: "Iris inner (pupillary zone)"
+    })
     color3 = Float32Array.of(.5, .5, .5, 1);
 
     static targets = PaperDollTarget.EYES;

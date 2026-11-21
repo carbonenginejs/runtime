@@ -34,39 +34,57 @@ export class CjsPaperDollEyeshadow extends CjsPaperDollComponent
     _defaultWeight = 1;
 
     @type.boolean
-    @meta.ui.description("Eye shadow")
+    @meta.ui({
+      description: "Eye shadow"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Style")
+    @meta.ui({
+      description: "Style"
+    })
     option = "";
 
     @type.float32
-    @meta.ui.description("Opacity")
+    @meta.ui({
+      description: "Opacity"
+    })
     weight = 1;
 
     @type.string
-    @meta.ui.description("Colour")
+    @meta.ui({
+      description: "Colour"
+    })
     palette = "";
 
     @type.string
-    @meta.ui.description("Secondary colour")
+    @meta.ui({
+      description: "Secondary colour"
+    })
     secondaryPalette = "";
 
     @type.boolean
-    @meta.ui.description("Custom colours")
+    @meta.ui({
+      description: "Custom colours"
+    })
     customColors = false;
 
     @type.color
-    @meta.ui.description("Custom colour")
+    @meta.ui({
+      description: "Custom colour"
+    })
     color1 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Custom secondary colour")
+    @meta.ui({
+      description: "Custom secondary colour"
+    })
     color2 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Custom third colour")
+    @meta.ui({
+      description: "Custom third colour"
+    })
     color3 = Float32Array.of(.5, .5, .5, 1);
 
     /** The selected style's secondary swatches. */

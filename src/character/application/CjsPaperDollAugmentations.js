@@ -20,11 +20,15 @@ export class CjsPaperDollAugmentations extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Augmentations")
+    @meta.ui({
+      description: "Augmentations"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Style")
+    @meta.ui({
+      description: "Style"
+    })
     option = "";
 
     static layer = PaperDollLayer.AUGMENTATIONS;

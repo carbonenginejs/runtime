@@ -19,6 +19,7 @@ import { ClassRegistrarNullFactory, getRegisteredConstructor, registerClass } fr
 import { getSettings, mergeMemberMetadata } from "./meta.js";
 import { isAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
+import { ClassInfoUI } from "./ClassInfoUI.js";
 import { VarEntry } from "./VarEntry.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
@@ -452,7 +453,8 @@ function varEntryOf(Constructor, member, entry)
   entry.edgeType = declared.edgeType;
   entry.structClass = declared.structClass;
   entry.iid = rowIid(type, declared);
-  entry.description = member.jessica && member.jessica.description ? member.jessica.description : "";
+  // Carbon's mDescription text is the member's UI description; a recompiled row keeps its ui (rowFor).
+  entry.description = entry.ui !== null && entry.ui.description !== null ? entry.ui.description : "";
   // Blue's stamp comes only from Carbon's exposure (`be`, which names its macro); ours (`meta.mapAttribute`, no macro) is
   // in the table but not Blue's.
   entry.origin = typeof member.exposure?.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
@@ -640,7 +642,7 @@ export function canonicalDeclarations(Constructor, role)
 /**
  * A declaration as the class holds it. A decorated redeclaration of an inherited member starts from the inherited
  * record: each namespace merges key by key (`mergeMemberMetadata`), so a subclass restating only
- * `meta.ui.description` keeps the parent's Blue flags, type and group. Identity (name, key, role, index, declaring
+ * a `meta.ui` bag keeps the parent's Blue flags, type and UI. Identity (name, key, role, index, declaring
  * class) stays the subclass's. A definition's table entries are complete and never merge, and the walk takes only the
  * nearest inherited declaration, itself resolved. A second or indexed row takes its member's type and facts (an indexed
  * row's type is its array's item type, or float32 for a float vector's component).
@@ -891,7 +893,45 @@ export function defineClassInfo(Constructor)
     name: own.className, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
     flags: refuses ? 1 : 0, classInfo: classInfoOf(Constructor)
   });
-  return compileRecord(Constructor);
+
+  const ci = compileRecord(Constructor);
+
+  ClassInfoUI.setData(Constructor, { members: declaredMemberUI(Constructor, ci) });
+  return ci;
+}
+
+/**
+ * The `meta.ui` bags of a class's own declarations, by the exposed name of the row each declaration compiled to,
+ * for `ClassInfoUI.setData`. A redeclared inherited member's bag holds what it inherits beside what it restates
+ * (`resolveInheritedDeclaration`).
+ *
+ * @param {Function} Constructor The class, compiled.
+ * @param {ClassInfo} ci Its record.
+ * @returns {Object<string, object>} The bags by exposed name.
+ * @throws {TypeError} For a bag on a field of the class, or of a helper class it takes rows from, with no row.
+ */
+function declaredMemberUI(Constructor, ci)
+{
+  const members = {}, keys = new Set();
+  for (const row of ci.memberTable)
+  {
+    const declaration = ci.declarationOf(row);
+    keys.add(declaration.key ?? declaration.name);
+    if (declaration.ui !== undefined) members[row.name] = declaration.ui;
+  }
+
+  // The classes whose declarations are this class's own rows, as compileRecord takes them: the class and the
+  // unregistered helpers between it and its registered parent, which have no define of their own.
+  const Parent = registeredParent(Constructor), own = new Set();
+  for (let type = Constructor; type && type !== Parent; type = Object.getPrototypeOf(type)) own.add(type);
+
+  const schema = declaredSchema(Constructor);
+  for (const declaration of [ ...schema.members, ...schema.properties ])
+  {
+    if (declaration.ui === undefined || !own.has(declaration.declaringClass) || keys.has(declaration.key ?? declaration.name)) continue;
+    throw new TypeError(`${getRegisteredClassName(Constructor)}.${declaration.key ?? declaration.name}: meta.ui on a field with no row; expose it, or drop the bag.`);
+  }
+  return members;
 }
 
 /**
@@ -923,7 +963,6 @@ function compileRecord(Constructor)
   ci.unused = schema.unused ? [ ...schema.unused ] : [];
   // A setting registers when its static initialises, which may follow the define; meta's setting adds a later one.
   ci.settings = getSettings().filter(entry => entry.owner === Constructor);
-  ci.ui = declaredUI(Constructor);
   ci._declarations = new Map();
   ci._entries = null;
   ci._entriesWithOurs = null;
@@ -1063,7 +1102,6 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows)
     list: mapped.has(getRegisteredConstructor("IList")),
     proxy: mapped.has(getRegisteredConstructor("IBlueObjectProxy")),
     layout,
-    ui: () => ci.ui,
     ownValues: Constructor.ownValues === true,
     // The own table as registerGraphType published it; names resolve when the record compiles.
     interfaces: ci._typeDeclaration?.interfaces?.slice() ?? [],
@@ -1101,42 +1139,6 @@ function graphMember(field)
       | (field.type?.nullable === true ? GraphMemberFlags.NULLABLE : 0),
     ...declared.graph
   };
-}
-
-/**
- * A class's editor facts by member name: the `meta.ui` of each declaration the values view selects
- * (`CjsSchema.getDictionaryDeclarations`), read at compile from the declarations with their enums left unresolved,
- * since a class's own enum may register after its define. Each level of the exposure chain holds what its class and
- * its unregistered helper ancestors declare, the derived level first; a name is claimed once, members before
- * properties within a level, and only a transported declaration takes part.
- *
- * @param {Function} Constructor The class.
- * @returns {{members: Object<string, object>}} The facts by exposed name, in the values view's order.
- */
-function declaredUI(Constructor)
-{
-  const chain = [];
-  for (let type = Constructor; typeof type === "function" && !chain.includes(type); type = exposureChainTo(type)) chain.push(type);
-  const fields = [], names = new Set();
-  for (const type of chain)
-  {
-    const own = new Set([ type ]);
-    for (let helper = Object.getPrototypeOf(type); typeof helper === "function" && helper !== Function.prototype && !getRegisteredClassName(helper); helper = Object.getPrototypeOf(helper)) own.add(helper);
-    const schema = declaredSchema(type);
-    for (const declarations of [ schema.members, schema.properties ])
-    {
-      for (const field of declarations)
-      {
-        if (!own.has(field.declaringClass)) continue;
-        if (names.has(field.name) || !isTransportedDeclaration(field)) continue;
-        names.add(field.name);
-        fields.push(field);
-      }
-    }
-  }
-  const members = {};
-  for (const field of orderByRows(Constructor, fields)) if (field.jessica) members[field.name] = field.jessica;
-  return { members };
 }
 
 /**

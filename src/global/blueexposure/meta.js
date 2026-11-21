@@ -661,185 +661,6 @@ export function carbonSettingDecorator(bag)
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Editor-facing presentation hints: `group(name)`, `description(text)`, `hidden`, `widget(name)` and the rest of
- * Carbon's `:jessica-*:` keys, with `label`, `step` and `precision`, which Carbon lacks. They change no persistence,
- * validation or mutation. Editability is Blue's WRITE flag; Carbon has no read-only annotation.
- */
-const JESSICA = {
-    group: name => fieldDecorator("jessica", { group: name }),
-    description: text => fieldDecorator("jessica", { description: String(text) }),
-    hidden: fieldDecorator("jessica", { hidden: true }),
-    widget: name => fieldDecorator("jessica", { widget: name }),
-    numericRange: (min, max) => fieldDecorator("jessica", { min, max }),
-    fileFilter: filter => fieldDecorator("jessica", { fileFilter: String(filter) }),
-    icon: name => fieldDecorator("jessica", { icon: name }),
-    iconColor: (r, g, b) => fieldDecorator("jessica", { iconColor: [ r, g, b ] }),
-    placement: name => fieldDecorator("jessica", { placement: name }),
-    deprecated: fieldDecorator("jessica", { deprecated: true }),
-    favorite: fieldDecorator("jessica", { favorite: true }),
-    tupleType: name => fieldDecorator("jessica", { tupleType: name }),
-    helpUrl: url => fieldDecorator("jessica", { helpUrl: String(url) }),
-    skipValidation: fieldDecorator("jessica", { skipValidation: true }),
-    choices: list => fieldDecorator("jessica", { choices: list }),
-    // Not Carbon's: an editor's label and number control.
-    label: text => fieldDecorator("jessica", { label: String(text) }),
-    step: value => fieldDecorator("jessica", { step: value }),
-    precision: value => fieldDecorator("jessica", { precision: value })
-};
-
-/**
- * `meta.ui.components(definition)`: names for a vector's components, with `get`, `set` and `indices` helpers for a
- * swizzle.
- *
- * @returns {Function} The decorator factory.
- */
-function createComponentsNamespace()
-{
-    const components = definition => fieldDecorator("components", normalizeComponentDefinition(definition));
-    Object.defineProperties(components, {
-        get: { value: getComponentValue },
-        indices: { value: getComponentIndices },
-        set: { value: setComponentValue }
-    });
-    return components;
-}
-
-/**
- * A component definition by swizzle: an array of up to four labels, or an object of swizzle to label or record.
- *
- * @param {Array<string>|object} definition The definition.
- * @returns {object} Each swizzle with its `{ name, ... }` record.
- * @throws {TypeError} For a malformed definition.
- */
-function normalizeComponentDefinition(definition)
-{
-    if (Array.isArray(definition))
-    {
-        if (definition.length > 4 || definition.some(label => typeof label !== "string"))
-            throw new TypeError("meta.ui.components requires up to four string labels.");
-        definition = Object.fromEntries(definition.map((label, index) => [ "xyzw"[index], label ]));
-    }
-    if (!isPlainObject(definition)) throw new TypeError("CjsSchema.components requires a plain object definition.");
-    return Object.fromEntries(Object.entries(definition).map(([ swizzle, value ]) => [ normalizeSwizzle(swizzle), normalizeComponentEntry(value) ]));
-}
-
-/**
- * One component's record: a label alone names it.
- *
- * @param {*} value The label or record.
- * @returns {*} The record.
- */
-function normalizeComponentEntry(value)
-{
-    if (typeof value === "string") return { name: value };
-    if (isPlainObject(value)) return cloneValue(value);
-    return value;
-}
-
-/**
- * A deep copy of plain data.
- *
- * @param {*} value The value.
- * @returns {*} The copy.
- */
-function cloneValue(value)
-{
-    if (Array.isArray(value)) return value.map(cloneValue);
-    if (isPlainObject(value)) return Object.fromEntries(Object.entries(value).map(([ key, item ]) => [ key, cloneValue(item) ]));
-    return value;
-}
-
-/**
- * The components a swizzle names, one value or a list.
- *
- * @param {ArrayLike<*>} value The vector.
- * @param {string} swizzle The swizzle.
- * @returns {*} The component, or the components.
- */
-function getComponentValue(value, swizzle)
-{
-    const indices = getComponentIndices(swizzle);
-    if (indices.length === 1) return value?.[indices[0]];
-    return indices.map(index => value?.[index]);
-}
-
-/**
- * Writes the components a swizzle names.
- *
- * @param {Array<*>} target The vector.
- * @param {string} swizzle The swizzle.
- * @param {*} value One value, or an iterable of as many as the swizzle names.
- * @returns {Array<*>} The vector.
- * @throws {TypeError|RangeError} For no target, or the wrong number of values.
- */
-function setComponentValue(target, swizzle, value)
-{
-    if (!target) throw new TypeError("CjsSchema.components.set requires a target vector.");
-    const indices = getComponentIndices(swizzle);
-    if (indices.length === 1)
-    {
-        target[indices[0]] = value;
-        return target;
-    }
-    if (!value || typeof value[Symbol.iterator] !== "function")
-        throw new TypeError(`CjsSchema.components.set requires an iterable value for '${swizzle}'.`);
-    let offset = 0;
-    for (const item of value)
-    {
-        if (offset >= indices.length) break;
-        target[indices[offset++]] = item;
-    }
-    if (offset !== indices.length)
-        throw new RangeError(`CjsSchema.components.set expected ${indices.length} values for '${swizzle}' but received ${offset}.`);
-    return target;
-}
-
-/**
- * The component indices a swizzle names.
- *
- * @param {string} swizzle The swizzle.
- * @returns {number[]} The indices.
- */
-function getComponentIndices(swizzle)
-{
-    return [ ...normalizeSwizzle(swizzle) ].map(componentIndex);
-}
-
-/**
- * A swizzle, trimmed and lower case.
- *
- * @param {*} swizzle The swizzle.
- * @returns {string} It, checked.
- * @throws {TypeError|RangeError} For an empty swizzle or an unknown component.
- */
-function normalizeSwizzle(swizzle)
-{
-    const text = String(swizzle || "").trim().toLowerCase();
-    if (!text) throw new TypeError("Component swizzle cannot be empty.");
-    for (const char of text) componentIndex(char);
-    return text;
-}
-
-/**
- * One swizzle character's index: x/r/0 to w/a/3.
- *
- * @param {string} char The character.
- * @returns {number} The index.
- * @throws {RangeError} For another character.
- */
-function componentIndex(char)
-{
-    switch (char)
-    {
-        case "x": case "r": case "0": return 0;
-        case "y": case "g": case "1": return 1;
-        case "z": case "b": case "2": return 2;
-        case "w": case "a": case "3": return 3;
-        default: throw new RangeError(`Unsupported component '${char}'.`);
-    }
-}
-
-/**
  * Describes native struct offsets without installing instance behaviour: `meta.struct.define({ size })` above the
  * class, below its define, and `meta.struct.<DATATYPE>(offset)` on each member. Carbon binds static
  * BlueStructureDefinition arrays to list instances (IBlueStructureList.h:116); ours is the item class's record.
@@ -867,7 +688,16 @@ function createStructNamespace()
 export const meta = {
     ...exposureConstants(),
     ...exposureRowConstants(OURS_ROW_PREFIX),
-    ui: { ...JESSICA, components: createComponentsNamespace() },
+    /**
+     * Our editor facts for a field, in one bag, one key per line: `@meta.ui({ group, description, ... })`. The keys
+     * are VarEntryUI's fields; the class's define hands the bag to `ClassInfoUI.setData`, which puts it on the field's
+     * row (`VarEntry.ui`) and throws for a key that is not a field. They change no persistence, validation or
+     * mutation. Editability is Blue's WRITE flag; Carbon has no read-only annotation.
+     *
+     * @param {Partial<import("./VarEntryUI.js").VarEntryUI>} bag The field's editor facts.
+     * @returns {Function} The field decorator.
+     */
+    ui: bag => fieldDecorator("ui", bag),
     // The status-only markers (implemented, adapted, notImplemented, notSupported, renamed, cjs) are JSDoc tags
     // (decorator-upgrade.md § 00, 2026-10-30); what stays here installs behaviour or is parked (noop).
     noop: memberDecorator("impl", { noop: true, status: "noop" }),
@@ -898,7 +728,7 @@ export const meta = {
  *
  * @param {Function} Constructor The class owning the field.
  * @param {string} fieldName The field's JS key.
- * @param {...Function} decorators The field decorators (`type.*`, `meta.ui.*`, `meta.struct.*`).
+ * @param {...Function} decorators The field decorators (`type.*`, `meta.ui`, `meta.struct.*`).
  * @returns {Function} `Constructor`.
  */
 function decorateField(Constructor, fieldName, ...decorators)

@@ -45,12 +45,16 @@ export class CjsPaperDollArchetype
 
     /** Selected prepared foundation identity. */
     @type.string
-    @meta.ui.description("Archetype")
+    @meta.ui({
+      description: "Archetype"
+    })
     option = "";
 
     /** Shape weight, independent of retained authored dependency weights. */
     @type.float32
-    @meta.ui.description("Archetype strength")
+    @meta.ui({
+      description: "Archetype strength"
+    })
     strength = 1;
 
     /**

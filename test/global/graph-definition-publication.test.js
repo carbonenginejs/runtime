@@ -20,7 +20,9 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
         set saved(value) { this._property = value; }
     }
     CjsSchema.exposure.define({ name: "GraphPublishedRawHost", fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32, meta.ui.label("Value") ],
+        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32, meta.ui({
+            label: "Value"
+        }) ],
         saved: [ be.mapPropertyPersisted(), type.uint32 ],
         privateValue: [ type.uint32 ]
     } })(Host);
@@ -34,8 +36,8 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
         assert.equal(byName.get(row.name), row);
     }
     assert.ok(!info.memberTable.includes(byName.get("privateValue")));
-    assert.equal(info.compiled.ui, null, "presentation stays lazy");
-    assert.deepEqual(CjsGraph.getClassUIInfo(Host).members.value, { label: "Value" });
+    assert.equal(byName.get("value").ui.label, "Value", "the bag is on the row");
+    assert.equal(byName.get("saved").ui, null);
 
     const host = CjsGraph.from(Host, { value: 7, saved: 4 });
     assert.equal(host.saved, 4);

@@ -58,7 +58,8 @@ export class ClassInfo
   iid = "";
 
   /**
-   * `mDescription`: Carbon's doc string. Ours live in JSDoc.
+   * `mDescription`: Carbon's doc string. Ours live in JSDoc, so it is empty unless the class's `ui` gives a
+   * `description` (`ClassInfoUI.setData`).
    *
    * @implemented
    */
@@ -130,11 +131,11 @@ export class ClassInfo
   settings = [];
 
   /**
-   * Ours: the editor's facts per member (`meta.ui`), `{ members: { [name]: object } }`, by exposed name along the
-   * exposure chain, the derived class's first; null before the class compiles. Carbon keeps them as `:jessica-*:`
-   * lines in each row's description (EveEffectRoot2_Blue.cpp:134-141).
+   * Ours: the class's editor facts (`ClassInfoUI.setData`), or null when it has none; each member's are on its row
+   * (`VarEntry.ui`). Carbon writes them as `:jessica-*:` lines in `mDescription` (BlueTypes.h:382); ours are
+   * ClassInfoUI's fields.
    *
-   * @type {{members: Object<string, object>}|null}
+   * @type {import("./ClassInfoUI.js").ClassInfoUI|null}
    */
   ui = null;
 
@@ -618,7 +619,7 @@ export class ClassInfo
     // The class's own facts (its name, bases, chain, interfaces and what its instances take) are in `declared`, once.
     // Stored beside the rows: only the per-operation tables, which measure about twice as fast as deriving them, and
     // the chain itself, which a walk reads per object to admit a subclass in a slot typed as its chain parent.
-    return { members, chain, tables: [], defaults: null, ui: null };
+    return { members, chain, tables: [], defaults: null };
   }
 
   /**

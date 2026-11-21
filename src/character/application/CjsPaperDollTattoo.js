@@ -29,31 +29,45 @@ export class CjsPaperDollTattoo extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Tattoos")
+    @meta.ui({
+      description: "Tattoos"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Tattoo")
+    @meta.ui({
+      description: "Tattoo"
+    })
     option = "";
 
     @type.string
-    @meta.ui.description("Tattoo ink")
+    @meta.ui({
+      description: "Tattoo ink"
+    })
     palette = "";
 
     @type.boolean
-    @meta.ui.description("Tattoo custom ink")
+    @meta.ui({
+      description: "Tattoo custom ink"
+    })
     customColors = false;
 
     @type.color
-    @meta.ui.description("Ink colour")
+    @meta.ui({
+      description: "Ink colour"
+    })
     color1 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Ink colour")
+    @meta.ui({
+      description: "Ink colour"
+    })
     color2 = Float32Array.of(.5, .5, .5, 1);
 
     @type.color
-    @meta.ui.description("Ink colour")
+    @meta.ui({
+      description: "Ink colour"
+    })
     color3 = Float32Array.of(.5, .5, .5, 1);
 
     static layer = PaperDollLayer.TATTOO;

@@ -15,11 +15,15 @@ export class CjsPaperDollScarring extends CjsPaperDollComponent
 {
 
     @type.boolean
-    @meta.ui.description("Scarring")
+    @meta.ui({
+      description: "Scarring"
+    })
     enabled = true;
 
     @type.string
-    @meta.ui.description("Level")
+    @meta.ui({
+      description: "Level"
+    })
     option = "";
 
     static layer = PaperDollLayer.SCARRING;

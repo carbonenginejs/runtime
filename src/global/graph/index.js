@@ -3,7 +3,8 @@ export { VARTYPE, GraphMemberFlags, GraphOperation, GRAPH_METADATA_KEY, GRAPH_TY
 export { CjsGraph } from "./CjsGraph.js";
 export { ClassInfo } from "../blueexposure/ClassInfo.js";
 export { VarEntry } from "../blueexposure/VarEntry.js";
-export { CjsGraphClassUIInfo } from "./CjsGraphClassUIInfo.js";
+export { ClassInfoUI } from "../blueexposure/ClassInfoUI.js";
+export { VarEntryUI } from "../blueexposure/VarEntryUI.js";
 export { ICjsGraphRoot } from "./ICjsGraphRoot.js";
 export { CjsGraphState } from "./CjsGraphState.js";
 export * from "./types/index.js";

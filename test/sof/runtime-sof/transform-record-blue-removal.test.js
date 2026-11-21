@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfoUI } from "../../../npm/dist/global/graph/index.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -76,7 +77,7 @@ test("transform native declaration order and editor flags stay distinct from str
   const transformFields = CjsSchema.getSchema(Transform).members;
   assert.deepEqual(transformFields.map(field => field.name), ["position", "rotation", "scaling", "boneIndex"]);
   for (const field of transformFields) assert.deepEqual(field.edit, {read: true, write: true, persist: true});
-  assert.equal(CjsSchema.getField(Transform, "boneIndex").jessica.widget, "boneindex");
+  assert.equal(ClassInfoUI.getData(Transform).members.find(member => member.name === "boneIndex").ui.widget, "boneindex");
   assert.deepEqual(CjsSchema.getSchema(Instance).members.map(field => field.name), ["rotation", "scaling", "translation", "boneIndex"]);
   for (const field of CjsSchema.getSchema(Instance).members) assert.deepEqual(field.edit, {persist: true});
   // GetTransform is ours: it carries no blue stamp, so the schema records nothing for it.

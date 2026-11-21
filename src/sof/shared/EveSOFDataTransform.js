@@ -57,7 +57,9 @@ export class EveSOFDataTransform extends IRoot
    * @type {number}
    */
 
-  @meta.ui.widget("boneindex")
+  @meta.ui({
+    widget: "boneindex"
+  })
   @type.int32
   boneIndex = -1;
 

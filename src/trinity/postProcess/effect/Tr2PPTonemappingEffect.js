@@ -55,63 +55,93 @@ export class Tr2PPTonemappingEffect extends Tr2PPEffect
   method = Tr2PPTonemappingEffect.Aces;
 
   @type.float32
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   toe = 0.55;
 
   @type.float32
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   shoulder = 0.26;
 
   @type.float32
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   blackClip = 0;
 
   @type.float32
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   whiteClip = 0.04;
 
   @type.float32
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   blueCorrection = 0;
 
   @type.float32
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   slope = 0.88;
 
   @type.float32
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   scale = 1;
 
   @type.boolean
-  @meta.ui.group("Aces (new)")
+  @meta.ui({
+    group: "Aces (new)"
+  })
   useSweeteners = true;
 
   @type.float32
-  @meta.ui.group("Uncharted 2 (old)")
+  @meta.ui({
+    group: "Uncharted 2 (old)"
+  })
   shoulderStrength = 0.125;
 
   @type.float32
-  @meta.ui.group("Uncharted 2 (old)")
+  @meta.ui({
+    group: "Uncharted 2 (old)"
+  })
   linearStrength = 0.25;
 
   @type.float32
-  @meta.ui.group("Uncharted 2 (old)")
+  @meta.ui({
+    group: "Uncharted 2 (old)"
+  })
   linearAngle = 0.1;
 
   @type.float32
-  @meta.ui.group("Uncharted 2 (old)")
+  @meta.ui({
+    group: "Uncharted 2 (old)"
+  })
   toeStrength = 0.15;
 
   @type.float32
-  @meta.ui.group("Uncharted 2 (old)")
+  @meta.ui({
+    group: "Uncharted 2 (old)"
+  })
   toeNumerator = 0.021;
 
   @type.float32
-  @meta.ui.group("Uncharted 2 (old)")
+  @meta.ui({
+    group: "Uncharted 2 (old)"
+  })
   toeDenominator = 0.3;
 
   @type.float32
-  @meta.ui.group("Uncharted 2 (old)")
+  @meta.ui({
+    group: "Uncharted 2 (old)"
+  })
   whiteScale = 2.5;
 
   static Method = TonemappingEffectMethod;
