@@ -279,10 +279,14 @@ function DrawsFlat(doll, generic)
     return { good, areas, scaled, slots: new Set(slots.values()).size, colours: colours.size };
 }
 
-/** Each composed texture of a doll by its output name; a texture parameter's binding as a composed output's name, else its texture's path. */
+/**
+ * Each composed texture of a doll by its output name; a texture parameter's binding as a composed output's name (its
+ * target, or its sRGB copy, `publishedTargets`), else its texture's path.
+ */
 function Binding(doll, texture)
 {
     for (const [ name, target ] of doll.targets) if (target === texture) return "output:" + name;
+    for (const [ name, copy ] of doll.publishedTargets) if (copy === texture) return "output:" + name;
     return PathOf(texture);
 }
 
@@ -473,11 +477,21 @@ function FlatTextures(doll, generic)
     return textures;
 }
 
-/** Whether a texture is the composed target of one of the doll's outputs, which resMan does not hold. */
+/** Whether a texture is the composed target of one of the doll's outputs, or its sRGB copy, which resMan does not hold. */
 function IsTarget(doll, texture)
 {
     for (const target of doll.targets.values()) if (target === texture) return true;
+    for (const copy of doll.publishedTargets.values()) if (copy === texture) return true;
     return false;
+}
+
+/** Each composed output's target and sRGB copy of a doll, to the output's name. */
+function OutputsOf(doll)
+{
+    const outputs = new Map();
+    for (const [ name, target ] of doll.targets) outputs.set(target, name);
+    for (const [ name, copy ] of doll.publishedTargets) outputs.set(copy, name);
+    return outputs;
 }
 
 test("the flat debug mode's textures and what it keeps follow the doll's owner contract: let go of while hidden, requested and bound again when shown, and off gives every area its live original", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
@@ -500,7 +514,7 @@ test("the flat debug mode's textures and what it keeps follow the doll's owner c
     t.after(() => scene.Destruct());
     scene.AddDynamic(avatar);
     for (let i = 0; i < 3; i++) await ShownFrame(gpu, scene, ++frame);
-    const before = DebugBindings(doll, generic);
+    const before = DebugBindings(doll, generic), outputs = OutputsOf(doll);
 
     // On, shown: the areas draw their flat maps.
     controller.SetDebugMode(name(CjsAvatar.DebugMode.DEBUG_FLAT));
@@ -545,8 +559,12 @@ test("the flat debug mode's textures and what it keeps follow the doll's owner c
     }
     const drawn = DebugBindings(doll, generic), kept = Array.from(before).filter(([ parameter ]) => drawn.has(parameter));
     assert.ok(kept.length > 0, "off: areas that drew before still draw");
-    const live = (parameter, texture) => parameter.resource === texture
-        ? IsTarget(doll, texture) || !resMan.GetResourceStatus(texture).purged
+    // A composed output's binding is live when it is the output's target or its current sRGB copy: a copy resMan's
+    // expiry released (`RemoveCachedData`) is made again, as a new texture.
+    const live = (parameter, texture) => outputs.has(texture)
+        ? parameter.resource === doll.targets.get(outputs.get(texture)) || parameter.resource === doll.publishedTargets.get(outputs.get(texture))
+        : parameter.resource === texture
+        ? !resMan.GetResourceStatus(texture).purged
         : texture !== null && !IsTarget(doll, texture) && resMan.GetResourceStatus(texture).purged && parameter.resource === resMan.GetResource(texture.GetPath()) && parameter.resource.IsGood();
     const stale = kept.filter(([ parameter, texture ]) => texture !== null && !live(parameter, texture));
     assert.equal(stale.length, 0, "off: every area holds its live original: " + stale.slice(0, 4).map(([ parameter, texture ]) => parameter.name + " " + PathOf(texture)).join(" | "));

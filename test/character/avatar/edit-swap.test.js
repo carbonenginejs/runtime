@@ -186,11 +186,12 @@ function LayersByOutput(doll)
 
 /**
  * What a doll's model draws: each mesh by its geometry, index and display, and each area by its effect and what each
- * texture parameter binds, a composed output by its name, else its path.
+ * texture parameter binds, a composed output, or its sRGB copy (`publishedTargets`), by its name, else its path.
  */
 function Shape(doll)
 {
     const outputs = new Map(Array.from(doll.targets, ([ name, texture ]) => [ texture, "output:" + name ]));
+    for (const [ name, texture ] of doll.publishedTargets) outputs.set(texture, "output:" + name);
     return doll.model.GetMeshes().map(mesh => ({
         name: mesh.name, geometry: mesh.geometryResPath, index: mesh.meshIndex, display: mesh.display,
         areas: mesh.GetAllAreas().map(area => ({

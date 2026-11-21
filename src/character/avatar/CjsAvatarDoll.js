@@ -1,4 +1,4 @@
-import { meta, type } from "#schema";
+import { meta, type, SettingApplies, SettingBackend, SettingCategory } from "#schema";
 import { blue, GetResources } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
@@ -8,6 +8,12 @@ import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { TriGeometryRes } from "../../trinity/resources/geometry/TriGeometryRes.js";
+import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
+import { Tr2HostBitmap } from "../../trinity/core/Tr2HostBitmap.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
+import { Tr2TexturePipeline } from "../../trinity/texturePipeline/Tr2TexturePipeline.js";
+import { CjsTexturePipelineStepPublishSrgb } from "../../trinity/texturePipeline/CjsTexturePipelineStepPublishSrgb.js";
+import { Tr2TextureAL } from "#trinityal";
 import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTexture.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -20,7 +26,6 @@ import { CjsAvatar } from "./CjsAvatar.js";
 
 /**
  * @typedef {import("../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel} Tr2SkinnedModel
- * @typedef {import("../../trinity/resources/texture/TriTextureRes.js").TriTextureRes} TriTextureRes
  * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  * @typedef {import("../../trinity/renderJob/TriRenderJob.js").TriRenderJob} TriRenderJob
  * @typedef {import("./compose/CjsAvatarTattooBake.js").CjsAvatarTattooBake} CjsAvatarTattooBake
@@ -75,6 +80,13 @@ import { CjsAvatar } from "./CjsAvatar.js";
  */
 
 /**
+ * A composed output's sRGB copy being made (`CjsAvatarDoll._StartPublish`): the output's composition revision it was
+ * started at (`_revisions`), the bitmap the readback fills, and, once the pipeline has settled (`done`), whether it
+ * succeeded, or what it threw. The doll's update applies or drops it (`_UpdatePublications`).
+ * @typedef {{ revision: number, bitmap: Tr2HostBitmap, done: boolean, succeeded: boolean, error: * }} CjsAvatarDollPublishing
+ */
+
+/**
  * The morph step the avatar factory hands a doll: bakes one source's morphs into geometry this doll owns, from what
  * the factory set for the source's path.
  * @callback CjsAvatarDollMorphBake
@@ -109,6 +121,12 @@ import { CjsAvatar } from "./CjsAvatar.js";
  * slot's are, and what each parameter held is kept as a slot entry is: renewed by `IsGood`, let go of by
  * `RemoveCachedData` and filled again by `RebuildCachedData` (resource-lifecycle.md § resMan owns resource-owner links).
  *
+ * With `characterPublishSrgb` on (WebGL2), a composed output that a built area's parameter samples as sRGB (its
+ * shader's reflection, `isSRGB`) gets an sRGB copy once it is composed (`_UpdatePublications`): the same bytes and mips
+ * in sRGB storage, which those parameters bind instead. Carbon reads a composed target through an sRGB view of the same
+ * texture (`Tr2TextureALDx11.cpp:650-660`); WebGL2 has no texture views. The copy is the doll's own linked resource, as
+ * a flat debug texture is.
+ *
  * Modelled on: Tr2SkinnedObjectLod (trinity/trinity/Tr2SkinnedObjectLOD.h:15-77)
  * Several `Tr2SkinnedModel`s on one skinned object, one shown as `visualModel`. Ours (extensions register).
  */
@@ -118,6 +136,25 @@ import { CjsAvatar } from "./CjsAvatar.js";
 })
 export class CjsAvatarDoll
 {
+
+    /**
+     * Whether a composed output that a built area samples as sRGB gets an sRGB copy (`_UpdatePublications`), which those
+     * areas bind in place of its target. Off by default: Carbon samples a composed target through an sRGB view of the
+     * same texture (`Tr2TextureALDx11.cpp:650-660`), and so does WebGPU (`CjsWebgpuTextureAL.js:265-302, 476-487`), so
+     * neither needs a copy. WebGL2 has no texture views, and the library turns this on when it attaches a WebGL2 device
+     * (`CjsLibrary.AttachTrinity`). A doll reads it when it is made (`_publishSrgb`); one made with it off makes, scans
+     * and links nothing for sRGB. Ours (extensions register).
+     */
+    @meta.setting({
+        name: "characterPublishSrgb",
+        category: SettingCategory.CHARACTERS,
+        backend: SettingBackend.WEBGL2,
+        applies: SettingApplies.CREATE
+    })
+    static characterPublishSrgb = false;
+
+    /** @type {boolean} Whether this doll makes sRGB copies: `characterPublishSrgb` when it was made. */
+    _publishSrgb = CjsAvatarDoll.characterPublishSrgb;
 
     /** @type {Tr2SkinnedModel|null} The model this doll builds; an avatar shows it as `visualModel`. */
     @type.object.ref("Tr2SkinnedModel")
@@ -262,8 +299,42 @@ export class CjsAvatarDoll
      */
     _debugColors = new Map();
 
-    /** Reused by `KeepAlive`, which runs each frame on a held doll. */
-    static scratch = { resources: [], owned: new Set(), parameters: [] };
+    /**
+     * @type {Map<string, number>} Each composed output's composition revision, by output name: it counts the times the
+     *   output was marked to compose (`MarkOutput`), so an sRGB copy started at an older one is out of date.
+     */
+    _revisions = new Map();
+
+    /**
+     * @type {Map<string, TriTextureRes>} Each composed output's sRGB copy, by output name (`_UpdatePublications`): a
+     *   pathless texture holding the output's bytes and mips in sRGB storage, which the parameters that sample the output
+     *   as sRGB bind in place of its target. The doll's own linked resource: `IsGood` renews it, `RemoveCachedData`
+     *   releases it and puts its parameters back on the target, `RebuildCachedData` binds it.
+     */
+    @type.map("TriTextureRes")
+    publishedTargets = new Map();
+
+    /**
+     * @type {Map<string, number>} The composition revision each composed output's copy was last settled at, by output
+     *   name: copied, failed, or found with nothing sampling it as sRGB. An output composed at a later revision is
+     *   copied again.
+     */
+    _publishedRevisions = new Map();
+
+    /**
+     * @type {Set<string>} The composed outputs settled with nothing sampling them as sRGB (`_StartPublish`): consumers
+     *   added later may (`AddConsumers`), so those are looked at again.
+     */
+    _publishUnsampled = new Set();
+
+    /** @type {Map<string, CjsAvatarDollPublishing>} The sRGB copies being made, by output name; one at a time per output. */
+    _publishing = new Map();
+
+    /** @type {Tr2TexturePipeline|null} The pipeline the copies are made with, of one sRGB publish step; made at first use. */
+    static publishPipeline = null;
+
+    /** Reused by `KeepAlive`, which runs each frame on a held doll, and by the sRGB copies' parameter walks. */
+    static scratch = { resources: [], owned: new Set(), parameters: [], effects: new Set(), srgb: [], inputs: new Map() };
 
     /**
      * One part type's slot, as the doll draws it.
@@ -468,7 +539,9 @@ export class CjsAvatarDoll
      * factory's commit, which takes out the slots it no longer names, bakes the morphs and orders the meshes). The caller resets the rig bindings of a model whose meshes changed
      * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`), as `SetLOD` does for a model it
      * swaps (cpp:795-805). In a debug mode the drawn areas are found again and bound to their flat textures at once
-     * (`_ApplyDebugMode`), so the frame that first draws the update draws it in debug colours.
+     * (`_ApplyDebugMode`), so the frame that first draws the update draws it in debug colours. The update's areas that
+     * sample a composed output as sRGB take its copy (`_BindPublished`), which is of the output's current revision: the
+     * update waits for it (`IsComposed`).
      * @returns {boolean} Whether the model gained or lost a mesh.
      */
     CommitUpdate()
@@ -512,6 +585,10 @@ export class CjsAvatarDoll
         this._commitData = null;
         this._updateBuild = null;
         if (commit !== null) commit(this, data);
+
+        // The update's areas bound the outputs' own targets (`CjsAvatarBuildLayer.bind`): an output with a copy binds it
+        // to those that sample it as sRGB.
+        for (const name of this.publishedTargets.keys()) this._BindPublished(name);
 
         this._debugBinds = null;
         if (this._debugMode !== CjsAvatar.DebugMode.DEBUG_NONE) this._ApplyDebugMode();
@@ -696,13 +773,29 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Releases one composed output's target and stops listening to it (`SetTarget`).
+     * Releases one composed output's target and stops listening to it (`SetTarget`), with its sRGB copy, if it has one:
+     * the parameters that bound the copy take the target first (`_MoveParameters`), then the copy is released
+     * (`_ReleasePublished`). Its revisions go. A copy still being made is dropped: its bitmap is destroyed now if its
+     * readback has settled, else when it settles (`_StartPublish`).
      * @param {string} name The output's name.
      * @returns {void}
      */
     _ReleaseTarget(name)
     {
         const texture = this.targets.get(name), listener = this._listeners.get(name);
+        const published = this.publishedTargets.get(name), publishing = this._publishing.get(name);
+        if (published !== undefined)
+        {
+            this._MoveParameters(published, texture);
+            this._ReleasePublished(published);
+        }
+        if (publishing !== undefined && publishing.done) publishing.bitmap.Destroy();
+        this.publishedTargets.delete(name);
+        this._publishedRevisions.delete(name);
+        this._publishUnsampled.delete(name);
+        this._publishing.delete(name);
+        this._revisions.delete(name);
+
         texture.wrappedRenderTarget.OnTextureChange().UnregisterListener(listener, listener.Changed);
         CjsAvatarCompositor.releaseTarget(texture);
         this.targets.delete(name);
@@ -783,7 +876,9 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Adds a build's or an update's consumer groups to the doll's (`consumers`), each effect once.
+     * Adds a build's or an update's consumer groups to the doll's (`consumers`), each effect once. An output settled with
+     * nothing sampling it as sRGB is looked at again (`_publishUnsampled`), as the new effects may: an update waits for
+     * that (`IsComposed`).
      * @param {Map<string, Tr2Effect[]>} consumers The groups' effects, by group name.
      * @returns {void}
      */
@@ -795,6 +890,8 @@ export class CjsAvatarDoll
             const group = this.consumers.get(name);
             for (const effect of effects) if (!group.includes(effect)) group.push(effect);
         }
+        for (const name of this._publishUnsampled) this._publishedRevisions.delete(name);
+        this._publishUnsampled.clear();
     }
 
     /**
@@ -1067,11 +1164,15 @@ export class CjsAvatarDoll
      * render jobs, after the scene has drawn the old slots, and the avatar puts the update in once they have run
      * (`CjsAvatar.SetLOD`), so no frame draws a composed target ahead of its meshes. A tattoo bake that draws a geometry
      * the commit bakes again composes once more in the frame after (`RebuildCachedData`).
+     *
+     * First it applies or drops the sRGB copies that have settled, and starts one for each output composed since its
+     * last (`_UpdatePublications`).
      * @param {number} time Scene time.
      * @returns {void}
      */
     Update(time)
     {
+        this._UpdatePublications();
         if (this.IsUpdatePending())
         {
             this.KeepAlive();
@@ -1106,13 +1207,15 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Marks an output to compose, and every output whose base reads it.
+     * Marks an output to compose, and every output whose base reads it. Each mark is a new composition revision of the
+     * output (`_revisions`), so an sRGB copy started before it is dropped when it settles.
      * @param {string} name The output's name.
      * @returns {void}
      */
     MarkOutput(name)
     {
         this.marked.add(name);
+        this._revisions.set(name, (this._revisions.get(name) ?? 0) + 1);
         for (const reader of this.readers) if (reader.reads === name) this.MarkOutput(reader.name);
     }
 
@@ -1149,6 +1252,8 @@ export class CjsAvatarDoll
      * In a debug mode its flat textures are asked as its slots' are, and each original the debug draw keeps to put back
      * is asked too, as drawing would ask it (`TriTextureParameter.KeepAlive`), since its parameter draws a flat texture
      * instead. Neither holds the doll back: a parameter keeps what it holds until its flat texture is good.
+     *
+     * Each sRGB copy is asked too (`publishedTargets`), which renews it and this doll's link to it; a copy is good once made.
      * @returns {boolean}
      */
     IsGood()
@@ -1173,6 +1278,7 @@ export class CjsAvatarDoll
 
         for (const entry of this._debugTextures.values()) this._UseResource(entry);
         for (const kept of this._debugSaved.values()) if (kept.original !== null) kept.original.IsGood();
+        for (const texture of this.publishedTargets.values()) texture.IsGood(this);
         return good;
     }
 
@@ -1217,6 +1323,10 @@ export class CjsAvatarDoll
      * Whether every composed output is drawn: no output is marked to compose, and no output's render job waits in the
      * device's one-off render jobs, which keep a job until it has run (`Tr2RenderJobs.cpp:47-69`). `IsGood` answers only
      * that the targets exist; a doll shown before this answers true would draw a target its job has not drawn yet.
+     *
+     * A doll that makes sRGB copies (`_publishSrgb`) also waits for each output's copy to settle at the output's current
+     * revision (`_publishedRevisions`): copied, failed, or found with nothing sampling it as sRGB. So an update never goes
+     * in drawing the previous revision's copy (`CjsAvatar.SetLOD`).
      * @returns {boolean}
      */
     IsComposed()
@@ -1224,7 +1334,277 @@ export class CjsAvatarDoll
         if (this.marked.size > 0) return false;
         const once = trinity.device.GetRenderJobs().once;
         for (const job of this.jobs.values()) if (once.includes(job)) return false;
+        if (!this._publishSrgb) return true;
+        for (const name of this.jobs.keys()) if (this._publishedRevisions.get(name) !== this._revisions.get(name)) return false;
         return true;
+    }
+
+    /**
+     * Applies or drops each sRGB copy that has settled, then starts one (`_StartPublish`) for each composed output whose
+     * copy was last settled at an older composition revision (`_revisions`, `_publishedRevisions`). An output is
+     * composed once it is not marked and its job no longer waits in the device's one-off render jobs (`IsComposed`, for
+     * one output). A settled copy of the output's current revision is put in (`_ApplyPublished`). One the output was
+     * marked again since is dropped. A failed one is dropped and logged, once for that revision, and the output keeps
+     * what it binds until it composes again. A doll made with `characterPublishSrgb` off does nothing here.
+     *
+     * Ours: today's `CjsPaperDollCompositor.PublishMaterials` (`CjsPaperDollCompositor.js:376-490`), driven by the
+     * doll's update and its composition revisions in place of a transaction, and choosing its parameters by their
+     * shader's reflection in place of names.
+     * @adapted WebGL2 has no texture views, where Carbon samples a composed target through an sRGB view of it (Tr2TextureALDx11.cpp:650-660); runs only with characterPublishSrgb, which the library turns on for WebGL2
+     * @returns {void}
+     */
+    _UpdatePublications()
+    {
+        if (!this._publishSrgb) return;
+        for (const [ name, publishing ] of this._publishing)
+        {
+            if (!publishing.done) continue;
+            this._publishing.delete(name);
+
+            const current = publishing.revision === this._revisions.get(name);
+            if (current && publishing.succeeded)
+            {
+                this._ApplyPublished(name, publishing);
+                continue;
+            }
+
+            publishing.bitmap.Destroy();
+            if (!current) continue;
+            this._publishedRevisions.set(name, publishing.revision);
+            CcpLog.CCP_LOGERR("Avatar doll: the sRGB copy of the %s output failed: %s", name, publishing.error === null ? "the readback failed" : String(publishing.error));
+        }
+
+        if (this.jobs.size === 0) return;
+        const once = trinity.device.GetRenderJobs().once;
+        for (const [ name, job ] of this.jobs)
+        {
+            const revision = this._revisions.get(name);
+            if (this._publishedRevisions.get(name) === revision || this._publishing.has(name) || this.marked.has(name) || once.includes(job)) continue;
+            this._StartPublish(name, revision);
+        }
+    }
+
+    /**
+     * Starts an sRGB copy of a composed output, when a parameter that binds the output, or its current copy, samples it
+     * as sRGB (`_GetSrgbParameters`): the texture pipeline reads the output's target back, every mip, and relabels the
+     * same bytes sRGB (`CjsTexturePipelineStepPublishSrgb`). Its result is only recorded (`_publishing`), for a later
+     * update to apply. With no such parameter the output is settled at this revision, and a copy nothing binds any more
+     * is released. While a reflection it needs is loading it starts nothing, and the next update asks again.
+     *
+     * Asynchronous only for the readback, which the browser offers only asynchronously
+     * (`Tr2HostBitmap.CopyFromRenderTarget`): a resource being made, as a load is. A later mark makes the result out of
+     * date (`_revisions`), which is all the cancellation it needs. Nothing in it runs on a worker: the pipeline's
+     * worker options reach only its compress step, which this pipeline does not have. A result the doll no longer waits
+     * for (`_ReleaseTarget` dropped it) has its bitmap destroyed as it settles.
+     * @adapted WebGL2 has no texture views, where Carbon samples a composed target through an sRGB view of it (Tr2TextureALDx11.cpp:650-660); the browser reads a texture back only asynchronously
+     * @param {string} name The output's name.
+     * @param {number} revision Its composition revision.
+     * @returns {void}
+     */
+    _StartPublish(name, revision)
+    {
+        const target = this.targets.get(name), published = this.publishedTargets.get(name) ?? null, { srgb } = CjsAvatarDoll.scratch;
+        const ready = this._GetSrgbParameters(target, published, srgb), sampled = srgb.length > 0;
+        srgb.length = 0;
+        if (!ready) return;
+
+        this._publishUnsampled.delete(name);
+        if (!sampled)
+        {
+            this._publishedRevisions.set(name, revision);
+            this._publishUnsampled.add(name);
+            if (published === null) return;
+            this._ReleasePublished(published);
+            this.publishedTargets.delete(name);
+            return;
+        }
+
+        if (CjsAvatarDoll.publishPipeline === null)
+        {
+            CjsAvatarDoll.publishPipeline = new Tr2TexturePipeline();
+            CjsAvatarDoll.publishPipeline.steps.push(new CjsTexturePipelineStepPublishSrgb());
+        }
+
+        // The readback holds its own reference to the target's texture across the await.
+        const source = new Tr2TextureAL({ copy: target.wrappedRenderTarget.GetRenderTarget() });
+        const publishing = { revision, bitmap: new Tr2HostBitmap(), done: false, succeeded: false, error: null };
+        this._publishing.set(name, publishing);
+        const options = { source, renderContext: Tr2RenderContext_GetMainThreadRenderContext() };
+        CjsAvatarDoll.publishPipeline.Execute(publishing.bitmap, CjsAvatarDoll.scratch.inputs, undefined, options).then(
+            succeeded => { publishing.succeeded = succeeded; },
+            error => { publishing.error = error; }
+        ).finally(() =>
+        {
+            source.Destroy();
+            publishing.done = true;
+            if (this._publishing.get(name) !== publishing) publishing.bitmap.Destroy();
+        });
+    }
+
+    /**
+     * Puts in a settled sRGB copy of an output's current revision: a pathless texture made from the copied bitmap
+     * (`TriTextureRes::CreateFromHostBitmap`, `TriTextureRes.cpp:960-978`). The parameters that bound the output's
+     * previous copy take it, and the previous copy is released. Then it is linked to this doll; being prepared, it is
+     * bound at once to the parameters that sample the output's own target as sRGB (`RebuildCachedData`).
+     * @param {string} name The output's name.
+     * @param {CjsAvatarDollPublishing} publishing The settled copy.
+     * @returns {void}
+     */
+    _ApplyPublished(name, publishing)
+    {
+        const texture = new TriTextureRes(), previous = this.publishedTargets.get(name);
+        texture.CreateFromHostBitmap(publishing.bitmap);
+        this.publishedTargets.set(name, texture);
+        this._publishedRevisions.set(name, publishing.revision);
+
+        if (previous !== undefined)
+        {
+            this._MoveParameters(previous, texture);
+            this._ReleasePublished(previous);
+        }
+        blue.resMan.notify.Add(this, texture);
+    }
+
+    /**
+     * Binds an output's sRGB copy to each parameter that samples the output's own target as sRGB (`_GetSrgbParameters`).
+     * One whose effect's reflection is still loading keeps the target.
+     * @param {string} name The output's name.
+     * @returns {void}
+     */
+    _BindPublished(name)
+    {
+        const texture = this.publishedTargets.get(name), { srgb } = CjsAvatarDoll.scratch;
+        this._GetSrgbParameters(this.targets.get(name), null, srgb);
+        for (const parameter of srgb) this._BindParameter(parameter, texture);
+        srgb.length = 0;
+    }
+
+    /**
+     * Gathers each texture parameter of the doll's consumer groups' effects (`consumers`) that binds a texture, or a
+     * second one, and that its effect's shader samples as sRGB (`Tr2Shader::GetResource`, its `isSRGB`). The binding
+     * table and the full-colour copies chose which output each parameter binds; the reflection says how it is sampled.
+     * A parameter the debug draw binds to a flat texture counts by what it is kept to put back (`_GetBound`).
+     *
+     * An effect whose effect resource is loading, or was let go of on expiry (`Tr2Effect.RemoveCachedData`; use requests
+     * it again, `Tr2Effect.IsGood`), is not ready yet. One whose effect resource failed samples nothing, and so does one
+     * whose good effect resource gives no shader for its options: `Tr2EffectRes.GetShader` hydrates a permutation at
+     * once, so null is one that failed or that this device cannot run, and asking again gives null again.
+     * @param {TriTextureRes} texture A composed output's target.
+     * @param {TriTextureRes|null} other Its sRGB copy, or null.
+     * @param {TriTextureParameter[]} out The parameters, added to.
+     * @returns {boolean} False while an effect with such a parameter has no good effect resource yet.
+     */
+    _GetSrgbParameters(texture, other, out)
+    {
+        const { effects } = CjsAvatarDoll.scratch;
+        for (const group of this.consumers.values()) for (const effect of group) effects.add(effect);
+
+        let ready = true;
+        for (const effect of effects)
+        {
+            let shader = null;
+            for (const resource of effect.resources)
+            {
+                const parameter = CjsGraph.cast(resource, TriTextureParameter);
+                if (parameter === null) continue;
+                const bound = this._GetBound(parameter);
+                if (bound !== texture && (other === null || bound !== other)) continue;
+
+                if (shader === null)
+                {
+                    const effectRes = effect.effectResource;
+                    if (effectRes === null)
+                    {
+                        if (effect.effectFilePath !== "") ready = false;
+                        break;
+                    }
+                    if (!effectRes.IsGood())
+                    {
+                        if (!CjsAvatarDoll._IsFailed(effectRes)) ready = false;
+                        break;
+                    }
+                    shader = effectRes.GetShader(effect.options);
+                    if (shader === null) break;
+                }
+                const reflected = shader.GetResource(parameter.name);
+                if (reflected !== null && reflected.isSRGB) out.push(parameter);
+            }
+        }
+        effects.clear();
+        return ready;
+    }
+
+    /**
+     * What a texture parameter binds for the doll: during the debug draw, what is kept to put back for a parameter that
+     * holds its flat texture, or holds nothing where resMan let go of that flat texture (`_debugSaved`); otherwise its
+     * resource.
+     * @param {TriTextureParameter} parameter The parameter.
+     * @returns {ITr2TextureProvider|null}
+     */
+    _GetBound(parameter)
+    {
+        const kept = this._debugSaved.get(parameter);
+        return kept !== undefined && parameter.resource === kept.flat ? kept.original : parameter.resource;
+    }
+
+    /**
+     * Binds a texture to a parameter for the doll (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`):
+     * during the debug draw, a parameter that holds its flat texture (or nothing, where resMan let go of it) keeps what
+     * it holds, and the texture is kept to put back instead (`_GetBound`).
+     * @param {TriTextureParameter} parameter The parameter.
+     * @param {ITr2TextureProvider} texture The texture.
+     * @returns {void}
+     */
+    _BindParameter(parameter, texture)
+    {
+        const kept = this._debugSaved.get(parameter);
+        if (kept !== undefined && parameter.resource === kept.flat) kept.original = texture;
+        else parameter.SetResource(texture);
+    }
+
+    /**
+     * Binds a texture to every texture parameter of the doll's consumer groups' effects (`consumers`, each effect once)
+     * that binds another (`_GetBound`, `_BindParameter`): those are the effects composed outputs are bound to.
+     * @param {ITr2TextureProvider} from The texture they bind.
+     * @param {ITr2TextureProvider} to The texture they take.
+     * @returns {void}
+     */
+    _MoveParameters(from, to)
+    {
+        const { effects } = CjsAvatarDoll.scratch;
+        for (const group of this.consumers.values()) for (const effect of group) effects.add(effect);
+        for (const effect of effects)
+        {
+            for (const resource of effect.resources)
+            {
+                const parameter = CjsGraph.cast(resource, TriTextureParameter);
+                if (parameter !== null && this._GetBound(parameter) === from) this._BindParameter(parameter, to);
+            }
+        }
+        effects.clear();
+    }
+
+    /**
+     * Releases an sRGB copy: this doll's link to it goes and the texture shuts down (`BlueAsyncRes::Shutdown`), its
+     * device texture and bitmap with it. Nothing binds it any more.
+     * @param {TriTextureRes} texture The copy.
+     * @returns {void}
+     */
+    _ReleasePublished(texture)
+    {
+        blue.resMan.notify.Remove(this, texture);
+        texture.Shutdown();
+    }
+
+    /**
+     * The output a resource is the sRGB copy of (`publishedTargets`).
+     * @param {BlueAsyncRes} resource The resource.
+     * @returns {string|null} The output's name, or null when it is no copy.
+     */
+    _GetPublishedName(resource)
+    {
+        for (const [ name, texture ] of this.publishedTargets) if (texture === resource) return name;
+        return null;
     }
 
     /**
@@ -1233,7 +1613,7 @@ export class CjsAvatarDoll
      * emptied by expiry. Everything else its members reach (`GetResources(this)`: the model's meshes and effects, the
      * composed targets) gets `KeepAlive()`: `Tr2Effect.KeepAlive` renews only the effect, so calling each child's
      * `KeepAlive` would let a hidden doll's effect textures expire. Its pending slots are kept the same way, and so are
-     * the debug draw's flat textures; each original the debug draw keeps to put back gets `KeepAlive()`. The doll calls
+     * the debug draw's flat textures and its sRGB copies; each original the debug draw keeps to put back gets `KeepAlive()`. The doll calls
      * it on itself each frame while an update is pending (`Update`), as nothing draws those slots.
      *
      * Transient until the graph's keep-alive walk exists (graph plan § 5 item 13); that walk will call this where a
@@ -1252,6 +1632,11 @@ export class CjsAvatarDoll
             owned.add(entry.resource);
         }
         for (const kept of this._debugSaved.values()) if (kept.original !== null) kept.original.KeepAlive();
+        for (const texture of this.publishedTargets.values())
+        {
+            texture.IsGood(this);
+            owned.add(texture);
+        }
 
         // IsGood already renewed what the slots own; the rest of what the members reach is renewed once each.
         GetResources(this, resources);
@@ -1286,7 +1671,9 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`): a resource this doll owns is good again. A geometry
+     * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`): a resource this doll owns is good again. An sRGB copy
+     * of a composed output, linked as it is made, binds to the parameters that sample the output as sRGB
+     * (`_BindPublished`), and nothing else is done for it. A geometry
      * with a morph bake keyed by its source path is baked again, and the output of each tattoo bake that draws a mesh of
      * the geometry baked from it is marked to compose. A texture the built areas sample as full colour is expanded
      * (`_ExpandMaterial`). Then the composition's layers are scanned: each output a layer of which reads the resource's
@@ -1307,6 +1694,13 @@ export class CjsAvatarDoll
     RebuildCachedData(resource)
     {
         if (!resource.IsGood()) return;
+        const published = this._GetPublishedName(resource);
+        if (published !== null)
+        {
+            this._BindPublished(published);
+            return;
+        }
+
         const path = resource.GetPath(), { parameters } = CjsAvatarDoll.scratch;
         this._GetTextureParameters(parameters);
         for (const parameter of parameters) if (parameter.resource === null && parameter.resourcePath === path) parameter.Initialize();
@@ -1360,8 +1754,9 @@ export class CjsAvatarDoll
     /**
      * Composes a good texture the built areas sample as full colour into a full-colour copy, when its format is one of
      * the generic's single- or two-channel `textureEncodings` (`CjsAvatarCompositor.expand`), and binds the copy to
-     * every parameter that samples it (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`). A
-     * full-colour texture stays bound. A copy whose job a composition dropped is composed again.
+     * every parameter that samples it, through the doll (`_BindParameter`). Where the copy already has an sRGB copy, the
+     * parameters that sample it as sRGB bind that instead (`_BindPublished`), so a current sRGB copy is never put back to
+     * the linear target. A full-colour texture stays bound. A copy whose job a composition dropped is composed again.
      *
      * Ours: today's `CjsPaperDollCompositor.PrepareMaterialParameters` (`CjsPaperDollCompositor.js:536-547`), run when
      * the texture is good instead of awaited.
@@ -1374,7 +1769,8 @@ export class CjsAvatarDoll
         if (!expansion.generic.textureEncodings.some(entry => texture.format === PixelFormat[entry.value])) return;
         const path = texture.GetPath();
         const copy = this.jobs.has(path) ? this.targets.get(path) : CjsAvatarCompositor.expand(this, expansion.generic, texture);
-        for (const parameter of expansion.parameters) parameter.SetResource(copy);
+        for (const parameter of expansion.parameters) this._BindParameter(parameter, copy);
+        if (this.publishedTargets.has(path)) this._BindPublished(path);
     }
 
     /**
@@ -1457,8 +1853,10 @@ export class CjsAvatarDoll
      * it, the debug draw's flat texture entries included, keeping the paths, and let go of it in every texture parameter
      * of the effects the doll holds (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`), keeping
      * theirs, and in what the debug draw keeps for each parameter it binds, so nothing in the doll still holds it. Use
-     * requests it again (`IsGood`), and `RebuildCachedData` binds it again and composes what reads it. The owner's half
-     * of the link contract: resource-lifecycle.md § resMan owns resource-owner links.
+     * requests it again (`IsGood`), and `RebuildCachedData` binds it again and composes what reads it. An sRGB copy of a
+     * composed output is released instead, and each parameter that bound it takes the output's own target again; the
+     * next update makes a new copy of the output (`_UpdatePublications`). The owner's half of the link contract:
+     * resource-lifecycle.md § resMan owns resource-owner links.
      *
      * Carbon never expires a resource, so it has no such callback.
      * @param {BlueAsyncRes} resource The resource.
@@ -1467,6 +1865,16 @@ export class CjsAvatarDoll
     RemoveCachedData(resource)
     {
         this.ReleaseCachedData(resource);
+        const published = this._GetPublishedName(resource);
+        if (published !== null)
+        {
+            this._MoveParameters(resource, this.targets.get(published));
+            this._ReleasePublished(resource);
+            this.publishedTargets.delete(published);
+            this._publishedRevisions.delete(published);
+            return;
+        }
+
         for (const slots of [ this._slots, this._pending ])
         {
             for (const slot of slots.values())

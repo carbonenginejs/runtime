@@ -17,6 +17,7 @@ import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2FontManager, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
+import { CjsAvatarDoll } from "../character/avatar/CjsAvatarDoll.js";
 
 let activeLibrary = null;
 
@@ -275,6 +276,10 @@ export class CjsLibrary
    * or `Tr2RenderContextALStub` for tests and tools - and nothing maps a name to
    * one or falls back to another.
    *
+   * On WebGL2 it turns on the avatar's sRGB copies of its composed outputs
+   * (`CjsAvatarDoll.characterPublishSrgb`): WebGL2 has no texture views to sample
+   * a composed target as sRGB through, as Carbon and WebGPU do.
+   *
    * @param {object} options Start-up options.
    * @param {object} options.renderContextAL The host's abstraction layer.
    * @param {"webgpu"|"webgl2"|null} [options.backend] Which backend that layer is; settings
@@ -289,6 +294,7 @@ export class CjsLibrary
     if (backend !== null && !Object.hasOwn(BACKEND_CATEGORIES, backend))
       throw new RangeError(`backend must be ${Object.keys(BACKEND_CATEGORIES).join(" or ")}, or null`);
     this._backend = backend;
+    CjsAvatarDoll.characterPublishSrgb = backend === "webgl2";
     // Forced settings hold before the renderer reads them at creation.
     this._ApplySettingsPolicy(false);
     Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(renderContextAL);
