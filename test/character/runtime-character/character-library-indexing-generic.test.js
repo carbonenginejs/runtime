@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsCharacterLibraryConfiguration, CjsCharacterLibraryManager, CjsCharacterDataListForm, CjsCharacterDataListFormRecords,
+    CjsCharacterLibraryConfiguration, CjsCharacterDataListForm, CjsCharacterDataListFormRecords,
     CjsCharacterDataSourceRow, CjsCharacterDataSourceType, CjsCharacterGeneric, CjsCharacterPdpType
 } from "../../../npm/dist/character/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
@@ -21,12 +21,11 @@ function Generic(edit)
     return generic;
 }
 
-test("the statics are the shipped generic's configuration, and the manager shares its shipped generic", () =>
+test("the statics are the shipped generic's configuration", () =>
 {
     const configuration = CjsCharacterLibraryConfiguration.shipped();
     assert.equal(CjsCharacterLibraryConfiguration.kinds, configuration.kinds);
     assert.deepEqual(CjsCharacterLibraryConfiguration.getRows(), configuration.getRows());
-    assert.equal(new CjsCharacterLibraryManager()._ShippedGeneric(), shipped);
     assert.equal(CjsCharacterLibraryConfiguration.kinds.cameras.pdpType, CjsCharacterPdpType.CAMERA);
     assert.equal(CjsCharacterLibraryConfiguration.kindOf(CjsCharacterPdpType.CAMERA_SEQUENCE), "cameraSequences");
     assert.deepEqual(CjsCharacterLibraryConfiguration.sourceLists.CjsCharacterFaceMapping.value.tuple,

@@ -1,11 +1,27 @@
+// The morph corrections (character plan, layer 8c): `CjsAvatarBuildMorph`'s correction statics on synthetic offsets, and
+// the shipped corrections as the catalogue hands them to the bake (`CjsAvatarDataMgr.GetMorphCorrectionData`). The bake
+// on real content, corrections on and off, is morph.test.js's.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsCharacterDataMorphCorrection, CjsCharacterDataMorphCorrectionMesh, CjsCharacterLibrary, CjsCharacterLibraryManager, CjsCharacterMorphCorrections } from "../../../npm/dist/character/index.js";
+import { CjsAvatarBuildMorph, CjsAvatarDataMgr, CjsCharacterDataMorphCorrection, CjsCharacterDataMorphCorrectionMesh } from "../../../npm/dist/character/index.js";
 
-/** The shipped corrections in force, by name, as the library compiles them. */
-const fileRules = () => structuredClone(new CjsCharacterLibraryManager()._MorphCorrections());
+/** The catalogue's shipped data, with `edit` applied to its generic first. */
+function Mgr(edit = () => {})
+{
+    const data = CjsAvatarDataMgr.shippedData();
+    edit(data.generic);
+    const mgr = new CjsAvatarDataMgr();
+    assert.equal(mgr.SetData(data), true);
+    return mgr;
+}
 
-const { carryOffsets, correctOffsets, findMirrorPartners } = CjsCharacterMorphCorrections;
+/** The shipped corrections in force, by name, as the catalogue hands them to the bake. */
+const fileRules = () => Mgr().GetMorphCorrectionData();
+
+/** The corrections as the bake holds them (`CjsAvatarMorphCorrectionRule`): each with its morph pattern. */
+const Rules = corrections => Object.values(corrections).map(correction => ({ correction, morph: new RegExp(correction.morph, "iu") }));
+
+const { carryOffsets, correctOffsets, findMirrorPartners } = CjsAvatarBuildMorph;
 const parameters = { mirrorTolerance: 5e-4, seamPrecision: 1e6, cell: 1 / 2000, carrySmoothing: .005 };
 const REGION = [ { center: [ -.01, 0, 0 ], inner: .002, outer: .004 } ];
 
@@ -63,45 +79,28 @@ test("the rules come from data: the shipped generic's records, in the form the c
     assert.deepEqual([ face.model, face.morph, mouth.model, mouth.morph ], [ model, "^fatShape", model, "^fatShape" ]);
     const tuning = { mirrorTolerance: Math.fround(0.0005), seamPrecision: 1000000, cell: Math.fround(0.0005), carrySmoothing: Math.fround(0.005) };
     assert.deepEqual([ face.parameters, mouth.parameters ], [ tuning, tuning ]);
-    const library = new CjsCharacterLibraryManager();
-    assert.equal(typeof library.SetMorphCorrections, "undefined", "no public setter");
-    assert.equal(typeof library.GetMorphCorrections, "undefined", "no public getter");
+    const mgr = Mgr();
+    assert.notEqual(mgr.GetMorphCorrectionData(), mgr.GetMorphCorrectionData(), "a new object per call");
 });
 
 test("offsetsFor applies a rule in force to its model and mesh only", () =>
 {
     const base = Float32Array.of(-.01, 0, 0, .01, 0, 0), position = Float32Array.of(0, -.003, 0, -.0002, -.0001, 0);
     const source = { GetMeshName: () => "TeethLower_GeoShape", GetMeshMorphName: () => "fatShape", GetMorphTargetOffsets: () => ({ base, position, normal: null }) };
-    const path = "res:/Graphics/Character/Male/Paperdoll/Head/Head_Generic/Head_Generic.gr2";
-    const rules = fileRules();
-    assert.ok(CjsCharacterMorphCorrections.offsetsFor(source, path, 0, 0, rules).changed > 0);
-    assert.equal(CjsCharacterMorphCorrections.offsetsFor(source, "res:/other.gr2", 0, 0, rules), null);
-    assert.equal(CjsCharacterMorphCorrections.offsetsFor(source, path, 0, 0, {}), null);
-});
-
-test("the library hands the bake corrected offsets, or none once an installed correction of the name replaces it", () =>
-{
-    const base = Float32Array.of(-.01, 0, 0, .01, 0, 0), position = Float32Array.of(0, -.003, 0, -.0002, -.0001, 0);
-    const source = { GetMeshName: () => "TeethLower_GeoShape", GetMeshMorphName: () => "fatShape", GetMorphTargetOffsets: () => ({ base, position, normal: null }) };
+    // The bake hands the path normalised (`normalizeResPath`), as the catalogue normalises each correction's model.
     const path = "res:/graphics/character/male/paperdoll/head/head_generic/head_generic.gr2";
-    const installed = new CjsCharacterLibrary();
-    const library = new CjsCharacterLibraryManager(installed);
-    assert.ok(library.GetCorrectedMorphOffsets(source, path, 0, 0).changed > 0);
-    // The same model and morph with no meshes: a field-by-field merge would keep the shipped meshes and still correct.
-    const replacement = Object.assign(new CjsCharacterDataMorphCorrection(), { name: "male-head-weight-mouth", model: path, morph: "^fatShape",
-        mirrorTolerance: .0005, seamPrecision: 1e6, cell: .0005, carrySmoothing: .005 });
-    installed.generic.morphCorrections.push(replacement);
-    library.InstallLibrary(installed);
-    assert.equal(library.GetCorrectedMorphOffsets(source, path, 0, 0), null, "replaced whole, not merged");
+    const rules = Rules(fileRules());
+    assert.ok(CjsAvatarBuildMorph.offsetsFor(source, path, 0, 0, rules).changed > 0);
+    assert.equal(CjsAvatarBuildMorph.offsetsFor(source, "res:/other.gr2", 0, 0, rules), null);
+    assert.equal(CjsAvatarBuildMorph.offsetsFor(source, path, 0, 0, []), null);
 });
 
 test("a correction that would compute nothing throws instead: tuning not above 0, or a mesh with neither carry nor region", () =>
 {
-    const installed = new CjsCharacterLibrary();
     const correction = Object.assign(new CjsCharacterDataMorphCorrection(), { name: "custom", model: "res:/custom.gr2", morph: "^fatShape" });
-    installed.generic.morphCorrections.push(correction);
-    assert.throws(() => new CjsCharacterLibraryManager(installed)._MorphCorrections(), /Morph correction custom needs every tuning number above 0/);
+    const mgr = Mgr(generic => generic.morphCorrections.push(correction));
+    assert.throws(() => mgr.GetMorphCorrectionData(), /Morph correction custom needs every tuning number above 0/);
     Object.assign(correction, { mirrorTolerance: .0005, seamPrecision: 1e6, cell: .0005, carrySmoothing: .005 });
     correction.meshes.push(Object.assign(new CjsCharacterDataMorphCorrectionMesh(), { name: "meshShape" }));
-    assert.throws(() => new CjsCharacterLibraryManager(installed)._MorphCorrections(), /gives mesh meshShape neither a carry nor a region/);
+    assert.throws(() => mgr.GetMorphCorrectionData(), /gives mesh meshShape neither a carry nor a region/);
 });

@@ -1,5 +1,6 @@
 // Reads a fixture the capture scripts in `capture/` wrote: the old character classes' answers on real content, kept so
-// the avatar tests compare with them once the old classes are gone. Tagged values (`capture/fixture.mjs`, `Encode`)
+// the avatar tests compare with them once the old classes are gone. The capture scripts and the old classes were deleted
+// together; the last runtime commit holding both is 9f980736f, where a script can still be re-run. Tagged values (`capture/fixture.mjs`, `Encode`)
 // are read back as what they were: typed arrays, maps, sets, undefined members, -0, NaN and the infinities. A fixture
 // over 200 KB is stored gzipped (`<name>.json.gz`) and read through node:zlib.
 import { existsSync, readFileSync } from "node:fs";

@@ -6,12 +6,11 @@ import {
     CjsCharacterRecipeModifier, CjsProjectedDecal, CjsCharacterLightRig, Tr2InteriorLightSource, CjsCharacterType, CjsCharacterColorVariation, CjsCharacterPdpType
 } from "../../../npm/dist/character/index.js";
 import { InitializeTrinityStub } from "../../support/trinityStub.js";
-import { installPartsLibrary } from "../../support/partsLibrary.js";
 
 // Character builds Trinity objects, so Trinity runs, on the stub backend.
 InitializeTrinityStub();
 
-/** A builder with the configuration that owns the kind: the factory's for recipes, the parts library's otherwise. */
+/** A builder with the configuration that owns the kind: the factory's for recipes, the shipped generic's otherwise. */
 function Builder(source, kind, path = "res:/test/character/source.yaml")
 {
     const configuration = kind === "recipes" ? CjsAvatarFactory.recipeConfiguration : CjsCharacterLibraryConfiguration;
@@ -162,20 +161,6 @@ test("a field's keyed and tuple lists read as records; a face mapping's two tupl
 
     const shapes = Builder("{abs_upshape: 1.0, thinshape: 0.2638888888888889}\n", "blendShapes").CreateObject().value;
     assert.deepEqual(shapes.map(shape => [ shape.name, shape.value ]), [ [ "abs_upshape", 1 ], [ "thinshape", 0.2638888888888889 ] ], "a weight keeps its double precision");
-});
-
-test("GetPost answers a post in either layout; ListPostNames lists both", async t =>
-{
-    const POSTS = "res:/animation_gstate/scenes/example/";
-    const vector = POSTS + "a/post.yaml", scalar = POSTS + "b/post.yaml";
-    const { library } = installPartsLibrary(t, "res:/graphics/character/female/paperdoll/", [ vector, scalar ], { text: {
-        [vector]: "lut: true\nlut_influence: !!python/tuple [1, 1, 1, 1]\nlut_path: res:/test/lut.dds\ntransmission_noise: false\n",
-        [scalar]: "lut: ''\nlut_influence: 0\nlut_path: ''\n"
-    } });
-    library._StartLazySource();
-    assert.equal((await library.GetPost(vector)).lut_path, "res:/test/lut.dds");
-    assert.deepEqual((await library.GetPost(scalar)).lut_influence, Float64Array.of(0, 0, 0, 0));
-    assert.deepEqual(await library.ListPostNames(), [ vector, scalar ]);
 });
 
 test("records the file nests take their own list forms: a material set's materials, each with its attributes' colours", () =>

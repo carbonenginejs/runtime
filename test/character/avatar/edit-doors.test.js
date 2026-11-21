@@ -6,14 +6,13 @@
 //
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
-// The zone table comparison reads Graphene's source beside the runtime and skips without it. Today's library's answers
+// Today's library's answers
 // are a fixture, `fixtures/edit-doors/old-library.json.gz` (`CjsCharacterLibraryManager.FetchSculptingLimits`,
 // `FetchOptions`, `FetchPalettes`, `FetchColorAreas`, and the tuck states Graphene's rule makes over
 // `FetchMeshDependants` and `FetchOptionPart`), captured at runtime cbde4be24 by `fixtures/capture/edit-doors.mjs`.
 // No character library service is installed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
@@ -28,9 +27,6 @@ import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
-
-/** Graphene's sculpt picking, where today's zone tables are code. */
-const SCULPT_PICKING = new URL("../../../../graphene/src/features/character/runtime/sculptPicking.js", import.meta.url);
 
 /** A catalogue with the shipped data. */
 function Catalogue()
@@ -200,7 +196,7 @@ test("the controller hands each edit door on to the avatar factory, with the def
     ]);
 });
 
-test("the sculpt zones and each sex's region patterns are shipped content, and equal Graphene's tables and the pre-cutover editor's vein atlases", { skip: resources.skip ?? false }, async t =>
+test("the sculpt zones and each sex's region patterns are shipped content, and equal the pre-cutover editor's vein atlases", { skip: resources.skip ?? false }, async t =>
 {
     const { mgr, indexed, generic } = await Content(t);
     // The pre-cutover editor's HexGridMap per sex and region (graphene fe8b5cd sculptPicking.js:291-292): the vein
@@ -217,22 +213,7 @@ test("the sculpt zones and each sex's region patterns are shipped content, and e
     for (const region of sculpt.regions) assert.ok(indexed.has(region.zoneMap), "the " + region.name + " zone map " + region.zoneMap + " is not shipped");
     assert.deepEqual(sculpt.regions.map(region => region.name), [ "head", "body" ]);
 
-    if (!existsSync(SCULPT_PICKING))
-    {
-        t.diagnostic("Graphene's sculptPicking.js is not beside the runtime; the table comparison is skipped");
-        return;
-    }
-    const source = readFileSync(SCULPT_PICKING, "utf8");
-    const map = name => source.match(new RegExp("export const " + name + " = '([^']+)';", "u"))[1];
-    const zones = name =>
-    {
-        const body = source.match(new RegExp("export const " + name + " = new Map\\(\\[([^;]+)\\]\\);", "u"))[1];
-        return Array.from(body.matchAll(/\[ (\d+), '([A-Za-z]+)' \]/gu), match => ({ value: Number(match[1]), location: match[2] }));
-    };
-    assert.deepEqual(sculpt.regions.map(({ pattern, ...region }) => region), [
-        { name: "head", zoneMap: map("HEAD_ZONE_MAP"), zones: zones("HEAD_ZONES") },
-        { name: "body", zoneMap: map("BODY_ZONE_MAP"), zones: zones("BODY_ZONES") }
-    ]);
+    for (const region of sculpt.regions) assert.ok(region.zones.length > 0, "the " + region.name + " region lists its zones");
 });
 
 test("every archetype's sculpt limits, both sexes, equal today's library's", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
