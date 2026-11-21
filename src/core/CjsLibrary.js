@@ -17,7 +17,6 @@ import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2FontManager, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
-import { CjsAvatarDollPublisher } from "../character/avatar/CjsAvatarDollPublisher.js";
 
 let activeLibrary = null;
 
@@ -278,7 +277,9 @@ export class CjsLibrary
    *
    * On WebGL2 it turns on the avatar's sRGB copies of its composed outputs
    * (`CjsAvatarDollPublisher.characterPublishSrgb`): WebGL2 has no texture views to sample
-   * a composed target as sRGB through, as Carbon and WebGPU do.
+   * a composed target as sRGB through, as Carbon and WebGPU do. It writes the setting by
+   * name through the settings registry, so core imports no character module; Initialize
+   * loads the publisher, which registers it.
    *
    * @param {object} options Start-up options.
    * @param {object} options.renderContextAL The host's abstraction layer.
@@ -286,6 +287,7 @@ export class CjsLibrary
    *   categorised for the other one become unavailable. Null (a stub or tool) marks none.
    * @returns {TriDevice} The device, now `trinity.device`.
    * @throws {Error} When no abstraction layer is given, or Trinity is already initialized.
+   * @throws {RangeError} Before Initialize, when `characterPublishSrgb` is not yet registered.
    */
   AttachTrinity({ renderContextAL = null, backend = null } = {})
   {
@@ -294,7 +296,7 @@ export class CjsLibrary
     if (backend !== null && !Object.hasOwn(BACKEND_CATEGORIES, backend))
       throw new RangeError(`backend must be ${Object.keys(BACKEND_CATEGORIES).join(" or ")}, or null`);
     this._backend = backend;
-    CjsAvatarDollPublisher.characterPublishSrgb = backend === "webgl2";
+    TriSettingsRegistrar.getSettings().SetValue("characterPublishSrgb", backend === "webgl2");
     // Forced settings hold before the renderer reads them at creation.
     this._ApplySettingsPolicy(false);
     Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(renderContextAL);
@@ -524,6 +526,8 @@ export class CjsLibrary
         // The character factory registers its recipe format on the installed resMan; this root lists none.
         const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
         CjsAvatarFactory.registerObjectBuilders(blue.resMan);
+        // The avatar's publisher registers characterPublishSrgb on import; AttachTrinity sets it by name.
+        await import("../character/avatar/CjsAvatarDollPublisher.js");
         const installedPolicy = installedResourcePolicies.get(blue.resMan) || null;
         if (this._configurationOwners?.resMan !== blue.resMan)
         {
