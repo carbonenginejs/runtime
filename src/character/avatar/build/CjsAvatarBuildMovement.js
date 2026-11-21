@@ -41,7 +41,8 @@ import { CjsAvatarActionCrossFade } from "../animation/CjsAvatarActionCrossFade.
  *   destination come in the file's order, those from it before those from any state, and the first that holds is
  *   taken (`Tr2StateMachineState.cpp:184-237`). A state takes no transition to itself from any state, so asking for the
  *   state held changes nothing;
- * - the start state, named in data, plays its loop clip and carries nothing, as the character stands where it was put;
+ * - the start state (Carbon's `m_startState`) is the loop of the state named in data, whose carry moves nothing as
+ *   the movement starts, before any pose is drawn (`CjsAvatarActionCarry.Start`);
  * - a `Tr2TimelineController` per sequence, whose steps set the controller's variables through the avatar
  *   (`Tr2ActionSetExternalControllerVariable`) at their times.
  *
@@ -101,12 +102,7 @@ export class CjsAvatarBuildMovement
         }
         for (let i = 0; i < loops.length; i++) CjsAvatarBuildMovement._transitions(data, machine, data.states[i].name, loops[i], names);
 
-        // The start state: its loop's clip and transitions, no carry. Unnamed, so no transition goes to it.
-        const startIndex = data.states.findIndex(state => state.name === data.startState), startClip = CjsAvatarBuildMovement._clip(data, data.startState, "", 0);
-        const start = CjsAvatarBuildMovement._state("", [ CjsAvatarBuildMovement._play(names.get(startClip), startClip, 0) ]);
-        for (const transition of loops[startIndex].transitions) start.transitions.Append(CjsAvatarBuildMovement._transition(transition.name, transition.condition));
-        machine.states.Append(start);
-        machine.startState = start;
+        machine.startState = loops[data.states.findIndex(state => state.name === data.startState)];
 
         controller.stateMachines.Append(machine);
         avatar.AddController(controller);

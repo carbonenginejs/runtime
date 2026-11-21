@@ -269,7 +269,7 @@ test("the movement is the file's, read through resMan, built into Carbon's contr
         assert.equal(movement.variables[0].enumValues, "0=IDLE,1=FORWARD");
         assert.equal(movement.isPlaying, true);
         assert.equal(machine.currentState, machine.startState, "it starts in its start state");
-        assert.equal(machine.startState.name, "", "the start state is no transition's destination");
+        assert.equal(machine.startState, machine.GetStateByName(data.startState), "the start state is the loop of the state the data names");
 
         // The idle loop's transitions: to FORWARD, the eight turned ones from IDLE, then the one from any state.
         const idle = machine.GetStateByName("IDLE");
@@ -329,7 +329,7 @@ test("a turning start plays once on Carbon's play action, refuses a request mid-
 
     const start = Place(avatar);
     assert.equal(controller.SetMovementState("FORWARD", 170), true);
-    let jump = drive.Run(() => machine.currentState.name !== "");
+    let jump = drive.Run(() => machine.currentState.name !== "IDLE");
     const turning = machine.currentState;
     assert.ok(turning.name.startsWith("IDLE>FORWARD"), "the turning start's state: " + turning.name);
     assert.equal(layer.queue[0].loopCount, 1, "played once");
