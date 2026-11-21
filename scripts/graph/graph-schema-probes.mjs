@@ -8,7 +8,8 @@
 //                    (compiled.members, first row per name) and PERSIST rows in chain order, as owner.name lists
 //   storageRead      per class, for each row: what CjsGraph's _readMember answers on a new instance, by type
 //                    (number, string, boolean, null, undefined, object class, array length), for A1's slot change
-//   iterator         per class, the PERSIST rows in Carbon's iterator order (memberTable, then parentClassInfo), for A5
+//   iterator         per class, the PERSIST rows in Carbon's iterator order (memberTable, then parentClassInfo), for A5;
+//                    with the port in the build, iteratorMismatch lists classes whose BlueMemberIterator walk differs
 //   createFailed     classes a new instance could not be made of (no storage or storageRead for them)
 //   node scripts/graph/graph-schema-probes.mjs <distDir> <out.json>
 import { writeFileSync, readdirSync } from "node:fs";
@@ -33,6 +34,8 @@ const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
 const { getClassRegistrations } = await load("global/blueexposure/registry.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { EDITFLAGS } = await load("global/consts/blue.js");
+/** The ported BlueMemberIterator, null in a build from before it. */
+const BlueMemberIterator = await load("global/blueexposure/BlueMemberIterator.js").then(module => module.BlueMemberIterator, () => null);
 process.on("unhandledRejection", () => {});
 console.warn = console.error = console.log = console.info = console.debug = () => {};
 
@@ -92,10 +95,27 @@ for (const { name, type } of [ ...getClassRegistrations() ].sort((x, y) => (x.na
     every: [ ...firstByName.values() ].map(label)
   };
 
-  const iterated = [];
+  const iterated = [], carbonRows = [];
   for (let level = ClassInfo.exposeToBlue(type); level !== null; level = level.parentClassInfo)
-    for (const row of level.memberTable) if ((row.editFlags & EDITFLAGS.PERSIST) !== 0) iterated.push(label(row));
+  {
+    for (const row of level.memberTable)
+    {
+      if ((row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
+      iterated.push(label(row));
+      if (row.origin === ClassInfo.Origin.BLUE) carbonRows.push(label(row));
+    }
+  }
   report.iterator[id] = iterated;
+
+  // The ported iterator, where the build has it: Carbon's rows with PERSIST, in the same order.
+  if (BlueMemberIterator !== null)
+  {
+    const walked = [];
+    for (const iterator = BlueMemberIterator.create__ClassInfo(ClassInfo.exposeToBlue(type)); !iterator.Eof(); iterator.Next())
+      walked.push(`${iterator.Type().classId}.${iterator.Entry().name}`);
+    if (walked.join("\n") !== carbonRows.join("\n")) (report.iteratorMismatch ??= []).push(id);
+    report.iteratorClasses = (report.iteratorClasses ?? 0) + 1;
+  }
 
   let instance = null;
   try { instance = info.createFn ? info.createFn() : new type(); }
@@ -116,5 +136,5 @@ for (const { name, type } of [ ...getClassRegistrations() ].sort((x, y) => (x.na
   report.storageRead[id] = read;
 }
 writeFileSync(out, JSON.stringify(report, null, 1));
-process.stdout.write(`classes ${seen.size}, notifyNoINotify ${report.notifyNoINotify.length}, namesTwice ${Object.keys(report.namesTwice).length}, storage ${Object.keys(report.storage).length}, createFailed ${report.createFailed.length}\n`);
+process.stdout.write(`classes ${seen.size}, notifyNoINotify ${report.notifyNoINotify.length}, namesTwice ${Object.keys(report.namesTwice).length}, storage ${Object.keys(report.storage).length}, createFailed ${report.createFailed.length}, iterator ${report.iteratorClasses ?? "absent"} classes, ${(report.iteratorMismatch ?? []).length} differ\n`);
 process.exit(0);

@@ -3,7 +3,7 @@
 // on each side; probe totals (refused keys, embedded _ref, idem and diff not false) on each side; whether the corpus
 // proof shards and the character proof are byte-identical; and the summed time per column.
 //   node scripts/graph/compare-round-trip.mjs <dir> <beforeTag> <afterTag>
-// <dir> holds rt-<tag>-<i>.jsonl, corpus-<mode>-<tag>-<i>.json (i 0..3) and char-<tag>.json.
+// <dir> holds rt-<tag>-<i>.jsonl, corpus-<mode>-<tag>-<i>.json (i 0..15, as many shards as ran) and char-<tag>.json.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -63,7 +63,7 @@ report.before = totals(a);
 report.after = totals(b);
 for (const mode of [ "events", "scan" ])
 {
-  const join = tag => [ 0, 1, 2, 3 ].map(i => { const f = `${dir}/corpus-${mode}-${tag}-${i}.json`; return existsSync(f) ? readFileSync(f, "utf8") : "missing"; }).join("\n");
+  const join = tag => Array.from({ length: 16 }, (_, i) => i).map(i => { const f = `${dir}/corpus-${mode}-${tag}-${i}.json`; return existsSync(f) ? readFileSync(f, "utf8") : ""; }).join("\n");
   const p = join(before), q = join(after);
   report[`corpus-${mode}`] = { equal: p === q, before: sha(p), after: sha(q) };
 }
