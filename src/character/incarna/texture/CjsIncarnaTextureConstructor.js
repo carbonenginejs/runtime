@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
 import { blue as blueService } from "#blue/blue";
 // Not Carbon: `dynamic:/incarna` is ours, like `dynamic:/texturepack`. It
 // serves the textures an Incarna material becomes when it is drawn with the

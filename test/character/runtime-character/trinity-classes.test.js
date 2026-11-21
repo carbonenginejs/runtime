@@ -11,7 +11,6 @@ import { finalizeReaderObject } from "../../../npm/dist/blue/schema/hydration.js
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";
