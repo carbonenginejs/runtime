@@ -5,6 +5,7 @@ import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
+import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js";
 
 /**
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarFactory} CjsAvatarFactory
@@ -20,6 +21,9 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * @typedef {import("../trinity/interior/Tr2InteriorScene.js").Tr2InteriorScene} Tr2InteriorScene
  * @typedef {import("../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
  * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
+ * @typedef {import("../../trinity/core/view/TriProjection.js").TriProjection} TriProjection
+ * @typedef {import("../../trinity/core/view/TriView.js").TriView} TriView
+ * @typedef {import("../../trinity/core/view/TriViewport.js").TriViewport} TriViewport
  */
 
 
@@ -33,6 +37,14 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * One morph as the panel's Morphs sliders show it (`CjsAvatarController.GetMorphListData`): its name in the bake's
  * spelling, its label, its current weight and its range.
  * @typedef {{ name: string, label: string, weight: number, min: number, max: number }} CjsAvatarMorphListEntry
+ */
+
+/**
+ * The sculpt zone under a pixel of the shown avatar (`CjsAvatarController.PickSculptZone`): the region pressed, the
+ * zone's value and the sculpt location it selects, the hit's world point and texture coordinate, the location's morph
+ * for each drag direction (`GetSculptMorphData`, "" for none) and each of those morphs' weight now, by name.
+ * @typedef {{ region: string, zone: number, location: string, position: number[], uv: number[],
+ *   morphs: Object<string, string>, weights: Object<string, number> }} CjsAvatarSculptZoneEntry
  */
 
 /**
@@ -731,6 +743,50 @@ export class CjsAvatarController
     }
 
     /**
+     * The weights a sculpt drag gives a location's morphs, for the caller to pass to `SetSculpt`; it writes nothing.
+     * Each of the generic's drag axes (`CjsAvatarFactory.GetSculptDragData`) that the location has a morph for, in
+     * either of its directions, starts at its direction's weight at the press less its negative direction's, and adds the
+     * pixels dragged right and down, each times the axis's `drag`, times the drag scale; an axis the location alone has
+     * morphs for takes its `oneModeDrag` instead. Above 0 the value is its direction's morph weight and its negative
+     * direction's is 0, below 0 the negative direction's morph takes its size, as a sculpt control splits its value
+     * (`SetSculptControl`); each weight is then held to its morph's range (`GetSculptRangeData`), as `SetSculpt` holds
+     * it, so it is the weight the edit keeps.
+     *
+     * Ours (extensions register): Graphene's `DragWeights` and `DRAG_SCALE` (graphene 017e43f
+     * `sculptPicking.js:74, 135-159`), its axes, one-mode rule and scale moved into data, with `SetSculpt`'s range.
+     * Carbon has no sculpting code; the client's creator is Python.
+     * @param {Object<string, string>} morphs The location's morph for each drag direction, "" for none
+     *   (`GetSculptMorphData`, `PickSculptZone`).
+     * @param {Object<string, number>} weights Each of those morphs' weight at the press, by name (`PickSculptZone`).
+     * @param {number} dx Canvas pixels dragged right since the press.
+     * @param {number} dy Canvas pixels dragged down since the press.
+     * @returns {Object<string, number>} Each of the location's morphs, by name, and its weight. A new object.
+     */
+    GetSculptDragWeightData(morphs, weights, dx, dy)
+    {
+        const { scale, axes } = this._factory.GetSculptDragData(), limits = this._GetSculptLimits();
+        const held = (key, value) =>
+        {
+            const range = this._GetSculptRange(key, limits);
+            return Math.min(range.max, Math.max(range.min, value));
+        };
+
+        // The axes the location has a morph for; one alone takes its one-mode drag.
+        const moved = axes.filter(axis => morphs[axis.direction] !== "" || morphs[axis.negativeDirection] !== "");
+        const out = {};
+        for (const axis of moved)
+        {
+            const positive = morphs[axis.direction], negative = morphs[axis.negativeDirection];
+            const drag = moved.length === 1 ? axis.oneModeDrag : axis.drag;
+            const start = (positive === "" ? 0 : weights[positive]) - (negative === "" ? 0 : weights[negative]);
+            const value = start + (drag[0] * dx + drag[1] * dy) * scale;
+            if (positive !== "") out[positive] = held(positive, Math.max(0, value));
+            if (negative !== "") out[negative] = held(negative, Math.max(0, -value));
+        }
+        return out;
+    }
+
+    /**
      * Sets a whole-body sculpt control (`GetSculptControlData`): a control with a negative morph gives its morph the
      * value above 0 and its negative morph the value's size below 0, each other 0; one without gives its morph the
      * value. One sculpt edit (`SetSculpt`), each weight held to its morph's range.
@@ -928,6 +984,68 @@ export class CjsAvatarController
     }
 
     /**
+     * The sculpt zone under a pixel of the shown avatar, for sculpt picking: what a press there sculpts. It picks the
+     * scene at the pixel once over every sculpt region (`GetSculptData`) and once over each region alone, each render
+     * between `BeginSculptPick` and `EndSculptPick` (`CjsAvatarSculptPick`), all asked for before any read back is
+     * awaited: a pick renders before it first yields, so nothing else draws what `BeginSculptPick` set. The region
+     * whose own pick hits the avatar at the same point as the pick over every region is the one pressed: identical draws
+     * give identical positions, so the points are compared without tolerance, which could take a region just in front at
+     * a seam. Its zone at the hit's texture coordinate (`GetSculptZoneData`) names the location, and the doll's body
+     * its morphs (`GetSculptMorphData`), each with its weight now (the one a sculpt edit compares with, as
+     * `GetMorphListData` gives it), the start a drag passes to `GetSculptDragWeightData`.
+     *
+     * Ours (extensions register): Graphene's `Zone` and `SamePoint` (graphene 017e43f `sculptPicking.js:180-190,
+     * 229-248`), and its press's start weights (:258-271), moved. Carbon has no sculpting code, and its area pick cannot
+     * name a skinned area (`CjsAvatarSculptPick`).
+     * @adapted the scene's pick reads back from the device, which answers a promise in the browser.
+     * @param {Tr2InteriorScene} scene The scene the avatar is in.
+     * @param {number} x Pixel column in the viewport.
+     * @param {number} y Pixel row in the viewport.
+     * @param {TriProjection} projection The camera projection.
+     * @param {TriView} view The camera view.
+     * @param {TriViewport} viewport The viewport the pixel is in.
+     * @returns {Promise<?CjsAvatarSculptZoneEntry>} A new object; null where the pixel misses the avatar's sculpt
+     *   regions, the texel is no zone's, or the body carries none of the location's morphs.
+     */
+    async PickSculptZone(scene, x, y, projection, view, viewport)
+    {
+        const { PICK_OBJECT, PICK_POSITION, PICK_UV } = ITr2PickableScene.PickComponent;
+        const avatar = this._avatar, regions = this.GetSculptData().regions.map(region => region.name);
+        const submit = region =>
+        {
+            this.BeginSculptPick(region);
+            try
+            {
+                return scene.Pick(x, y, projection, view, viewport, PICK_OBJECT | PICK_POSITION | PICK_UV);
+            }
+            finally
+            {
+                this.EndSculptPick();
+            }
+        };
+        const [ picked, ...alone ] = await Promise.all([ submit(""), ...regions.map(submit) ]);
+        const position = picked.get(PICK_POSITION), uv = picked.get(PICK_UV);
+        if (picked.get(PICK_OBJECT) !== avatar || position === null) return null;
+
+        const same = result =>
+        {
+            const point = result.get(PICK_POSITION);
+            return result.get(PICK_OBJECT) === avatar && point !== null && point[0] === position[0] && point[1] === position[1] && point[2] === position[2];
+        };
+        const index = alone.findIndex(same);
+        if (index < 0) return null;
+        const region = regions[index], zone = this.GetSculptZoneData(region, uv[0], uv[1]);
+        if (zone === null) return null;
+
+        const morphs = this.GetSculptMorphData(zone.location), names = Object.values(morphs).filter(name => name !== "");
+        if (names.length === 0) return null;
+        const part = this._definition.GetPart(this._factory.GetArchetypeName()), defaults = this._GetDefaultMorphs();
+        const weights = {};
+        for (const name of names) weights[name] = this._GetSculptWeight(name, part.sculpt, defaults);
+        return { region, zone: zone.value, location: zone.location, position: Array.from(position), uv: Array.from(uv), morphs, weights };
+    }
+
+    /**
      * Shows one sculpt zone of a region on the shown doll, pressed at a point (`CjsAvatar.ShowSculptZone`). A part edit's
      * swap and a colour edit hide it; a sculpt edit keeps it.
      * @param {string} region The region's name (`head`, `body`).
@@ -950,8 +1068,8 @@ export class CjsAvatarController
     }
 
     /**
-     * Sets what a sculpt pick of the shown doll draws (`CjsAvatarFactory.BeginSculptPick`): the host calls it just before
-     * it renders a pick, and `EndSculptPick` just after, in a `finally`.
+     * Sets what a sculpt pick of the shown doll draws (`CjsAvatarFactory.BeginSculptPick`): `PickSculptZone` calls it
+     * just before it renders a pick, and `EndSculptPick` just after, in a `finally`.
      * @param {string} region The one region to show (`head`, `body`), or "" for every region.
      * @returns {void}
      */

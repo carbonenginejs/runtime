@@ -84,6 +84,20 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  */
 
 /**
+ * One axis a sculpt drag moves a location's morphs along (`CjsAvatarFactory.GetSculptDragData`): its name, the drag
+ * directions whose morphs it drives above and below 0, and what a pixel dragged right and down adds to it, in drag
+ * scales, where the location has morphs on other axes too (`drag`) and where on this axis alone (`oneModeDrag`).
+ * @typedef {{ name: string, direction: string, negativeDirection: string, drag: number[], oneModeDrag: number[] }}
+ *   CjsAvatarSculptDragAxisData
+ */
+
+/**
+ * How a sculpt drag moves a location's morphs (`CjsAvatarFactory.GetSculptDragData`): the morph weight a canvas pixel
+ * of drag moves an axis by, and the axes, in order.
+ * @typedef {{ scale: number, axes: CjsAvatarSculptDragAxisData[] }} CjsAvatarSculptDragData
+ */
+
+/**
  * A backdrop placement's defaults and the fit and wrap modes it may name (`CjsAvatarFactory.GetBackdropPlacementData`).
  * @typedef {{ fit: string, wrap: string, offset: number[], scale: number[], color: number[],
  *   fits: CjsAvatarListEntry[], wraps: CjsAvatarListEntry[] }} CjsAvatarBackdropPlacementData
@@ -811,6 +825,26 @@ export class CjsAvatarFactory
     GetSculptRangeData()
     {
         return this._dataMgr.GetGenericData().sculptRange;
+    }
+
+    /**
+     * How a sculpt drag moves a location's morphs (the generic's `sculptDragScale` and `sculptDragAxes`), for
+     * `CjsAvatarController.GetSculptDragWeightData`. New objects.
+     * @returns {CjsAvatarSculptDragData}
+     */
+    GetSculptDragData()
+    {
+        const generic = this._dataMgr.GetGenericData();
+        return {
+            scale: generic.sculptDragScale,
+            axes: generic.sculptDragAxes.map(axis => ({
+                name: axis.name,
+                direction: axis.direction,
+                negativeDirection: axis.negativeDirection,
+                drag: Array.from(axis.drag),
+                oneModeDrag: Array.from(axis.oneModeDrag)
+            }))
+        };
     }
 
     /**

@@ -17,9 +17,10 @@ import { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
 
 /**
  * What a sculpt pick draws, set just before the host's pick renders and put back just after: the sculpt regions' bare
- * skin, with everything worn hidden, so a press finds the skin under clothes and hair. The host picks twice at one
- * pixel, once over every region and once over one, and names the region its hit is in by comparing the two positions;
- * then the region's zone map names the zone (`CjsAvatarDataMgr.GetSculptZoneData`).
+ * skin, with everything worn hidden, so a press finds the skin under clothes and hair. The controller picks at one
+ * pixel once over every region and once over each region alone, and names the region its hit is in by comparing the
+ * positions (`CjsAvatarController.PickSculptZone`); then the region's zone map names the zone
+ * (`CjsAvatarDataMgr.GetSculptZoneData`).
  *
  * `BeginPick` shows each mesh of the doll whose areas are a sculpt region's (the consumer group of a `sculptZoneMaps`
  * row) and hides every other; of the body carriers it shows the nude ones, whether a garment hides them or not, as

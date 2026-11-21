@@ -27,6 +27,7 @@ export { CjsAvatarDataSculptZoneMap } from "./data/CjsAvatarDataSculptZoneMap.js
 export { CjsAvatarDataOutfitPart } from "./data/CjsAvatarDataOutfitPart.js";
 export { CjsAvatarDataSculptControl } from "./data/CjsAvatarDataSculptControl.js";
 export { CjsAvatarDataSculptGroup } from "./data/CjsAvatarDataSculptGroup.js";
+export { CjsAvatarDataSculptDragAxis } from "./data/CjsAvatarDataSculptDragAxis.js";
 export { CjsAvatarDataSection } from "./data/CjsAvatarDataSection.js";
 export { CjsAvatarDataValueRange } from "./data/CjsAvatarDataValueRange.js";
 export { CjsAvatarDataBakeValue } from "./data/CjsAvatarDataBakeValue.js";

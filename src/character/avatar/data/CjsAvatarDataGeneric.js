@@ -23,6 +23,7 @@ import "./CjsAvatarDataSculptZone.js";
 import "./CjsAvatarDataSculptZoneMap.js";
 import "./CjsAvatarDataSculptControl.js";
 import "./CjsAvatarDataSculptGroup.js";
+import "./CjsAvatarDataSculptDragAxis.js";
 import "./CjsAvatarDataValueRange.js";
 import "./CjsAvatarDataSection.js";
 import "./CjsAvatarDataSectionField.js";
@@ -49,6 +50,7 @@ import "./CjsAvatarDataEffectSetup.js";
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
  * @typedef {import("./CjsAvatarDataSculptControl.js").CjsAvatarDataSculptControl} CjsAvatarDataSculptControl
  * @typedef {import("./CjsAvatarDataSculptGroup.js").CjsAvatarDataSculptGroup} CjsAvatarDataSculptGroup
+ * @typedef {import("./CjsAvatarDataSculptDragAxis.js").CjsAvatarDataSculptDragAxis} CjsAvatarDataSculptDragAxis
  * @typedef {import("./CjsAvatarDataValueRange.js").CjsAvatarDataValueRange} CjsAvatarDataValueRange
  * @typedef {import("./CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
  * @typedef {import("./CjsAvatarDataOutfitPart.js").CjsAvatarDataOutfitPart} CjsAvatarDataOutfitPart
@@ -176,6 +178,8 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "sculptMorphPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptMorphDirections", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptRange", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptDragScale", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptDragAxes", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptControls", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptGroups", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptFittingGroup", meta.READWRITE | meta.PERSIST ],
@@ -864,6 +868,22 @@ export class CjsAvatarDataGeneric
      */
     @type.float32
     sculptRange = 0;
+
+    /**
+     * The morph weight one canvas pixel of sculpt drag moves a drag axis's value by (`sculptDragAxes`;
+     * `CjsAvatarController.GetSculptDragWeightData`). Ours: Graphene's `DRAG_SCALE`, 1/150 (graphene 017e43f
+     * `sculptPicking.js:74`), moved into data; the creator's rate is not known.
+     */
+    @type.float64
+    sculptDragScale = 0;
+
+    /**
+     * The axes a sculpt drag moves a location's morphs along, each its two drag directions (`sculptMorphDirections`)
+     * and how the pointer moves it (`CjsAvatarController.GetSculptDragWeightData`).
+     * @type {CjsAvatarDataSculptDragAxis[]}
+     */
+    @type.list("CjsAvatarDataSculptDragAxis")
+    sculptDragAxes = [];
 
     /**
      * The whole-body sculpt controls (the creator's Shape step: Weight, Muscularity), each the morphs it drives

@@ -444,8 +444,8 @@ export class CjsAvatarDataMgr
      * @param {CjsAvatarData} data The data.
      * @returns {boolean}
      * @throws {Error} For a part type, output or operation texture whose rule names a value its class does not list, a
-     *   `neutral` output another output names as its base, and an area shader rule naming a batch or region areas do
-     *   not carry.
+     *   `neutral` output another output names as its base, an area shader rule naming a batch or region areas do
+     *   not carry, and a sculpt drag axis naming a direction the generic's `sculptMorphDirections` do not list.
      */
     SetData(data)
     {
@@ -4208,6 +4208,13 @@ export class CjsAvatarDataMgr
             known("Section field " + row.name, "choices", row.choices, CjsAvatarDataSectionField.Choices, true);
         }
         for (const field of generic.defaultSectionFields) known("The generic", "default section field", field, fields, false);
+
+        // Every sculpt drag axis drives two of the directions a location's morphs are named for.
+        for (const axis of generic.sculptDragAxes)
+        {
+            known("Sculpt drag axis " + axis.name, "direction", axis.direction, generic.sculptMorphDirections, false);
+            known("Sculpt drag axis " + axis.name, "negativeDirection", axis.negativeDirection, generic.sculptMorphDirections, false);
+        }
 
         for (const partType of partTypes)
         {
