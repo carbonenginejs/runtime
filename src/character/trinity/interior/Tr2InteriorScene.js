@@ -1589,30 +1589,64 @@ export class Tr2InteriorScene extends ITr2PickableScene
   }
 
   /**
-   * Carbon SetupShadowMaps (h:150, cpp:656-705): clears m_shadowMapsDirty (cpp:658), then creates the R32_FLOAT
-   * targets for the first `shadowCount` lights and the D32 depth surface, even with no lights. Shared Trinity wrappers
-   * realize them through the injected context; JS explicitly destroys replaced wrappers instead of releasing BluePtrs.
-   * Carbon ignores Create results here; failed wrappers remain visibly invalid.
+   * Carbon SetupShadowMaps (h:150, cpp:656-701): clears m_shadowMapsDirty (cpp:658), sizes the maps from
+   * `shadowSize`, at least 1 (cpp:660), for the first `shadowCount` lights (cpp:661-669). The D32 depth surface is
+   * kept unless it is invalid or another width, else created, even with no lights (cpp:671-679). The R32_FLOAT
+   * targets are all let go when the first is invalid or another width (cpp:681-688), then trimmed and topped up to
+   * the count (cpp:689-700). RenderShadows rebinds SpotlightShadow0-3 every pass (cpp:746-750, 821-828).
+   * Carbon ignores Create results here; failed wrappers remain visibly invalid until the next rebuild lets them go.
    *
-   * @adapted recreates every target and the depth surface, where Carbon keeps those of an unchanged size (cpp:671-695).
+   * Carbon quirk, reproduced (CE-244): the trim loop calls `Remove( -1 )` (cpp:691), which on a BlueList clears the whole
+   * list (blueexposure/include/BlueListUtil.h:621-641), so a lower count lets every target go and the top-up loop
+   * creates the count afresh. Only a higher count keeps the existing targets.
+   *
+   * @adapted explicitly destroys each wrapper it lets go of, where Carbon drops the BluePtr; realizes through `renderContext`.
    * @param {Tr2RenderContext} [renderContext] The context that realizes the wrappers.
    * @returns {void}
    */
   SetupShadowMaps(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     this._shadowMapsDirty = false;
-    for (const target of this.lightRenderTargets) target.Destroy();
-    this.lightRenderTargets.Clear();
-    for (let i = 0; i < this.lights.length && i < this.shadowCount; i++)
+
+    const size = this.shadowSize > 0 ? this.shadowSize : 1;
+    let count = this.lights.length;
+    if (count > this.shadowCount) count = this.shadowCount;
+    if (count < 0) count = 0;
+
+    const depth = this._lightDepthStencil;
+    if (depth && (!depth.IsValid() || depth.GetWidth() !== size))
+    {
+      depth.Destroy();
+      this._lightDepthStencil = null;
+    }
+    if (!this._lightDepthStencil)
+    {
+      this._lightDepthStencil = new Tr2DepthStencil();
+      this._lightDepthStencil.Create(size, size, DepthStencilFormat.DSFMT_D32, 0, 0, 0, renderContext);
+    }
+
+    const targets = this.lightRenderTargets;
+    if (targets.length !== 0)
+    {
+      const first = targets[0];
+      if (!first || !first.IsValid() || first.GetWidth() !== size)
+      {
+        for (const target of targets) target.Destroy();
+        targets.Clear();
+      }
+    }
+    while (targets.length > count)
+    {
+      for (const target of targets) target.Destroy();
+      targets.Remove(-1);
+    }
+    while (targets.length < count)
     {
       const target = new Tr2RenderTarget();
       target.SetName("ShadowMap");
-      target.Create(this.shadowSize, this.shadowSize, 1, PixelFormat.PIXEL_FORMAT_R32_FLOAT, 1, 0, 0, undefined, renderContext);
-      this.lightRenderTargets.push(target);
+      target.Create(size, size, 1, PixelFormat.PIXEL_FORMAT_R32_FLOAT, 1, 0, 0, undefined, renderContext);
+      targets.Append(target);
     }
-    if (this._lightDepthStencil) this._lightDepthStencil.Destroy();
-    this._lightDepthStencil = new Tr2DepthStencil();
-    this._lightDepthStencil.Create(this.shadowSize, this.shadowSize, DepthStencilFormat.DSFMT_D32, 0, 0, 0, renderContext);
   }
 
   /**

@@ -86,7 +86,8 @@ test('shadow allocation follows list length and count even when shadow rendering
   // RenderShadows returns before its rebuild while shadows are off (cpp:711-719).
   s._RenderShadows(Tr2RenderContext_GetMainThreadRenderContext());assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,2);
   s.SetupShadowMaps();assert.equal(s.lightRenderTargets.length,0);
-  assert.ok(oldTargets.every(target=>!target.IsValid()));assert.equal(oldDepth.IsValid(),false);
+  assert.ok(oldTargets.every(target=>!target.IsValid()));
+  assert.equal(s._lightDepthStencil,oldDepth,'a depth surface of the same width is kept (cpp:671-679)');
   assert.equal(s._lightDepthStencil.IsValid(),true,'zero targets still owns a depth surface');
   s.lights.Clear();s.shadowCount=4;s.SetupShadowMaps();assert.equal(s.lightRenderTargets.length,0);assert.equal(s._lightDepthStencil.IsValid(),true);
 });
@@ -98,13 +99,60 @@ test('unrelated native notified members do not recreate shadow targets',t=>{
   assert.equal(setupMaps.mock.callCount(),0);assert.equal(s._shadowMapsDirty,false);assert.equal(s.lightRenderTargets[0],target);assert.equal(s._lightDepthStencil,depth);
 });
 
-test('shadow rebuild and final destruction release old AL surfaces exactly once',t=>{
+// Mocks each wrapper's AL surface Destroy, so a test can count how often each one is let go.
+function watch(t,s){
+  const watched=new Map();
+  for(const target of s.lightRenderTargets)watched.set(target,t.mock.method(target.GetRenderTarget(),'Destroy'));
+  watched.set(s._lightDepthStencil,t.mock.method(s._lightDepthStencil.GetDepthStencil(),'Destroy'));
+  return watched;
+}
+
+test('a rebuild at the same size and count keeps every target and the depth surface; final destruction releases them once',t=>{
   const {scene}=setup(t),s=scene();s.shadowSize=32;fillLights(s,1);s.SetupShadowMaps();
-  const target=s.lightRenderTargets[0],depth=s._lightDepthStencil;
-  const targetDestroy=t.mock.method(target.GetRenderTarget(),'Destroy'),depthDestroy=t.mock.method(depth.GetDepthStencil(),'Destroy');
-  s.SetupShadowMaps();assert.equal(targetDestroy.mock.callCount(),1);assert.equal(depthDestroy.mock.callCount(),1);
-  const nextTarget=s.lightRenderTargets[0],nextDepth=s._lightDepthStencil;s.Destruct();s.Destruct();
-  assert.equal(nextTarget.IsValid(),false);assert.equal(nextDepth.IsValid(),false);assert.equal(s.lightRenderTargets.length,0);assert.equal(s._lightDepthStencil,null);
+  const target=s.lightRenderTargets[0],depth=s._lightDepthStencil,watched=watch(t,s);
+  s.SetupShadowMaps();
+  assert.equal(s.lightRenderTargets[0],target);assert.equal(s._lightDepthStencil,depth);
+  for(const destroy of watched.values())assert.equal(destroy.mock.callCount(),0);
+  s.Destruct();s.Destruct();
+  for(const destroy of watched.values())assert.equal(destroy.mock.callCount(),1);
+  assert.equal(target.IsValid(),false);assert.equal(depth.IsValid(),false);assert.equal(s.lightRenderTargets.length,0);assert.equal(s._lightDepthStencil,null);
+});
+
+test('a higher count keeps the existing targets and creates only the missing ones (cpp:693-700)',t=>{
+  const {scene,context}=setup(t),s=scene();s.shadowSize=32;s.shadowCount=2;fillLights(s,4);s.SetupShadowMaps();
+  const kept=s.lightRenderTargets.slice(),depth=s._lightDepthStencil,watched=watch(t,s),create=t.mock.method(context,'CreateTexture');
+  s.shadowCount=4;s.SetupShadowMaps();
+  assert.equal(s.lightRenderTargets.length,4);assert.equal(s.lightRenderTargets[0],kept[0]);assert.equal(s.lightRenderTargets[1],kept[1]);
+  assert.ok(!kept.includes(s.lightRenderTargets[2])&&!kept.includes(s.lightRenderTargets[3]));
+  assert.equal(create.mock.callCount(),2,'two new targets, no new depth surface');assert.equal(s._lightDepthStencil,depth);
+  for(const destroy of watched.values())assert.equal(destroy.mock.callCount(),0);
+  for(const target of s.lightRenderTargets){assert.equal(target.IsValid(),true);assert.equal(target.GetWidth(),32);assert.equal(target.name,'ShadowMap');}
+  // More lights than the count still stop at the count (cpp:661-665).
+  s.shadowCount=9;s.SetupShadowMaps();assert.equal(s.lightRenderTargets.length,4);assert.equal(create.mock.callCount(),2);
+});
+
+test('a lower count lets every target go once and recreates the count: BlueList Remove(-1) clears (Carbon quirk, reproduced)',t=>{
+  const {scene,context}=setup(t),s=scene();s.shadowSize=32;s.shadowCount=3;fillLights(s,3);s.SetupShadowMaps();
+  const old=s.lightRenderTargets.slice(),depth=s._lightDepthStencil,watched=watch(t,s),create=t.mock.method(context,'CreateTexture');
+  // cpp:689-692 trims with Remove( -1 ), which empties the list (BlueListUtil.h:621-641); cpp:693-700 tops it up.
+  s.shadowCount=2;s.SetupShadowMaps();
+  assert.equal(s.lightRenderTargets.length,2);assert.ok(s.lightRenderTargets.every(target=>!old.includes(target)));
+  for(const target of old)assert.equal(watched.get(target).mock.callCount(),1);
+  assert.equal(create.mock.callCount(),2);assert.equal(s._lightDepthStencil,depth);assert.equal(watched.get(depth).mock.callCount(),0);
+  assert.ok(s.lightRenderTargets.every(target=>target.IsValid()));
+  // The released wrappers stay released: final destruction touches only the live ones.
+  s.Destruct();for(const target of old)assert.equal(watched.get(target).mock.callCount(),1);
+});
+
+test('a size change lets every target and the depth surface go once and recreates them at the new size',t=>{
+  const {scene,context}=setup(t),s=scene();s.shadowSize=32;s.shadowCount=2;fillLights(s,2);s.SetupShadowMaps();
+  const old=s.lightRenderTargets.slice(),depth=s._lightDepthStencil,watched=watch(t,s),create=t.mock.method(context,'CreateTexture');
+  s.shadowSize=64;s.SetupShadowMaps();
+  assert.equal(s.lightRenderTargets.length,2);assert.ok(s.lightRenderTargets.every(target=>!old.includes(target)&&target.GetWidth()===64));
+  assert.notEqual(s._lightDepthStencil,depth);assert.equal(s._lightDepthStencil.GetWidth(),64);assert.equal(create.mock.callCount(),3);
+  for(const destroy of watched.values())assert.equal(destroy.mock.callCount(),1);
+  // A size of zero or less builds at 1 (cpp:660).
+  s.shadowSize=0;s.SetupShadowMaps();assert.equal(s._lightDepthStencil.GetWidth(),1);assert.ok(s.lightRenderTargets.every(target=>target.GetWidth()===1));
 });
 
 test('allocation failures leave invalid wrappers and the next rebuild can recover',t=>{
