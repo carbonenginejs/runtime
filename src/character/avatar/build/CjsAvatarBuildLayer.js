@@ -327,8 +327,9 @@ export class CjsAvatarBuildLayer
 
     /**
      * Binds the composed outputs to the built areas that sample them, by the generic's binding table
-     * (`outputBindings`): each row's output to its parameter on every effect of its consumer group that has the
-     * parameter (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`). Then every other texture a
+     * (`outputBindings`): each row's output to its parameter on every effect of its consumer group
+     * (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`), the texture parameter added where the
+     * effect authors none (`Tr2Effect::SetResourceTexture2D`, `Tr2Effect.cpp:2287-2298`). Then every other texture a
      * consumer samples through one of the generic's `materialMaps` is handed to the doll to be sampled as full colour
      * (`CjsAvatarDoll.SetMaterialExpansion`). The outputs and the full-colour copies are kept across compositions, so
      * each area binds once: an update binds only the areas it built, its consumer groups holding only theirs.
@@ -353,6 +354,9 @@ export class CjsAvatarBuildLayer
             const texture = doll.GetTarget(row.output);
             for (const effect of effects)
             {
+                // An area that authors no slot of the name gets one, as Carbon's SetResourceTexture2D adds the texture
+                // parameter an effect lacks (Tr2Effect.cpp:2287-2298); a resource of the name that is no texture stays.
+                if (effect.GetResourceByName(row.parameter) === null) effect.SetResourceTexture2D(row.parameter);
                 const parameter = CjsGraph.cast(effect.GetResourceByName(row.parameter), TriTextureParameter);
                 if (parameter === null) continue;
                 parameter.SetResource(texture);
