@@ -7,7 +7,7 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 /**
  * A recipe: the sex its first line names, then its ordered modifier records. The file is one list; the reader
- * (`CjsCharacterFactory.recipeConfiguration`) splits its leading string from its mappings.
+ * (`CjsAvatarFactory.recipeConfiguration`) splits its leading string from its mappings.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
 @meta.define({

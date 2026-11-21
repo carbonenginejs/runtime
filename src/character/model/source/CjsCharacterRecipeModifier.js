@@ -8,7 +8,7 @@ import { vec4 } from "#math/vec4";
 /**
  * One modifier in a recipe: a part or shape, its weight, and the material values the game stored resolved for it
  * (`colorVariation` only names the palette they came from). The reader translates the file's keys and its `colors`
- * text (`CjsCharacterFactory.recipeConfiguration.sourceLists`); the field names follow the former catalog record's
+ * text (`CjsAvatarFactory.recipeConfiguration.sourceLists`); the field names follow the former catalog record's
  * (CjsCharacterRecipeEntry) and the palette's (`CjsCharacterColorVariation`).
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */

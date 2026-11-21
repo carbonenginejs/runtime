@@ -767,7 +767,7 @@ export class CjsAvatarFactory
     /**
      * Registers the recipe reader on a resMan: a `.prs` file (the extension of `recipeConfiguration.match`) builds
      * through `CjsCharacterObjectBuilder`, which reads it with the character format, with `recipeConfiguration`.
-     * `CjsLibrary` calls it beside the parts library's `Initialize`.
+     * `CjsLibrary` calls it on every startup, once Blue's services are installed.
      *
      * Ours (non-carbon-extensions.md § *The shared character library*): as the character formats register
      * themselves (`CjsCharacterObjectBuilder.registerObjectBuilders`), after Carbon's modules

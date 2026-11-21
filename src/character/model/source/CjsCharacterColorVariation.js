@@ -108,7 +108,7 @@ export class CjsCharacterColorVariation extends CjsCharacterRecord
      * (`stealth` dark, `white` white, `blueorange` blue and orange) where `colors` do not (`stealth` area 2 is red).
      *
      * Ours (non-carbon-extensions.md § *The shared character library*): moved from Graphene's
-     * `palettes.js` (`PatternOf`) with `CjsCharacterLibraryManager.FetchPalette`.
+     * `palettes.js` (`PatternOf`).
      *
      * @param {CjsCharacterColorVariation} value The palette.
      * @returns {{ map: string, colors: Float32Array[], areas: Float32Array[], transform: Float32Array, rotation: number }}

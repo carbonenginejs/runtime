@@ -2,7 +2,6 @@
   "src/audio/CjsAudioMan.js": 1,
   "src/audio/CjsAudioSystem.js": 4,
   "src/audio/trinity/audio/AudEventCurve.js": 1,
-  "src/character/library/CjsCharacterLibraryManager.js": 1,
   "src/core/platform/backendSelection.js": 3,
   "src/core/platform/Tr2PlatformInfo.js": 1,
   "src/input/Tr2MainWindow.js": 2,

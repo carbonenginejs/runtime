@@ -71,9 +71,9 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
  * list forms. Source keys and scalar references are copied without rewriting their spelling, except where a list form
  * renames a key.
  *
- * The list forms are the caller's, as each owner declares the files it reads: the parts library's
- * (`CjsCharacterLibraryConfiguration.sourceLists`) and the character factory's recipes
- * (`CjsCharacterFactory.recipeConfiguration`). For each file key, a form is one of:
+ * The list forms are the caller's, as each owner declares the files it reads: the catalogue's
+ * (`CjsCharacterLibraryConfiguration.sourceLists`) and the avatar factory's recipes
+ * (`CjsAvatarFactory.recipeConfiguration`). For each file key, a form is one of:
  * - a field name: the key's value is that field's (`colorvariation` is `colorVariation`);
  * - field names: the key's list holds one item per field, in order (`TranslateSourceList`);
  * - `{ list, pattern }`: the key's value is a list of tuples and numbers (the character format has read a recipe's

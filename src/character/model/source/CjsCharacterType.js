@@ -7,8 +7,8 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 /**
  * A part type: the part folder, variation and colour variant an option presets, and the bloodlines it names. The file
  * is one tuple of three or four items; the reader (`CjsCharacterLibraryConfiguration.kinds.types.slots`) names them.
- * The field names are the former catalog record's (CjsCharacterPartType), except slot 1: the parts library compares it
- * with a recipe entry's `variation` (`CjsCharacterLibraryManager.ResolveRecipeEntry`).
+ * The field names are the former catalog record's (CjsCharacterPartType), except slot 1: the avatar factory compares it
+ * with a recipe entry's `variation` (`CjsAvatarFactory._ReadRecipeEntry`).
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
 @meta.define({

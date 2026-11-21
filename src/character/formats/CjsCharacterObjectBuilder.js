@@ -12,8 +12,8 @@ import { createCharacterYamlTagHandlers, normalizeCharacterYamlValues } from "./
  * character format (`CjsCharacterYamlFormat`) as plain values: tuples as arrays, ints as numbers.
  * Identification is separate from construction, as in the static format route.
  * It does not build characters or acquire any referenced resource. It holds no table of its own: its caller hands it
- * the configuration that declares the files it reads, `{ kinds, sourceLists }` (the parts library's
- * `CjsCharacterLibraryConfiguration`; the character factory's `CjsCharacterFactory.recipeConfiguration`).
+ * the configuration that declares the files it reads, `{ kinds, sourceLists }` (the catalogue's
+ * `CjsCharacterLibraryConfiguration`; the avatar factory's `CjsAvatarFactory.recipeConfiguration`).
  */
 export class CjsCharacterObjectBuilder
 {
@@ -188,7 +188,7 @@ export class CjsCharacterObjectBuilder
      *
      * Ours (non-carbon-extensions.md § *The shared character library*): the character formats register
      * themselves, as Carbon modules register their own extensions (`BLUE_REGISTER_RESOURCE_EXTENSION`,
-     * `IBlueResMan.h:151`); `CjsCharacterLibraryManager.Initialize` calls this with the library's configuration.
+     * `IBlueResMan.h:151`); the avatar catalogue (`CjsAvatarDataMgr`) calls this with its configuration.
      *
      * @param {object} resMan The resource manager.
      * @param {function(string): (string|null)} kindOf A canonical source path's configured kind, or null.

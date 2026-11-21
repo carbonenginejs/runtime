@@ -4,7 +4,7 @@ import { PixelFormat } from "#consts/render-context";
 
 /**
  * Character library value record: one texture path. The record decodes nothing; its statics are the
- * material-mask decode the library runs on loaded textures (`CjsCharacterLibraryManager.FetchMaterialMaskAreas`).
+ * colour-area decode the catalogue runs on loaded textures (`CjsAvatarDataMgr.readZoneAreas`).
  */
 @meta.define({
   name: "CjsCharacterTexture",

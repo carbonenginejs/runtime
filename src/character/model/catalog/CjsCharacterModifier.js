@@ -21,8 +21,8 @@ export class CjsCharacterModifier
 
     /**
      * The weight the file states, or null for none. What no weight means is the reader's to resolve, in one place:
-     * `CjsCharacterAppearanceResolver.dependantWeight` (a dependant at 1) and `decodeUtilityOcclusion` (an occlusion
-     * that suppresses).
+     * `CjsAvatarRules.dependantWeight` (a dependant at 1) and `decodeUtilityOcclusion` (an occlusion that
+     * suppresses).
      */
     @type.float64.nullable
     weight = null;
