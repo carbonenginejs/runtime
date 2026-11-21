@@ -1307,6 +1307,19 @@ export class CjsAvatarController
     }
 
     /**
+     * The palette one part draws, by its part type's rule, for the panel's palette dropdown, asked of the avatar factory
+     * (`CjsAvatarFactory.GetDrawnPalette`): the panel shows the menu entry whose `paths` hold it (`GetPaletteListData`),
+     * the neutral entry only when it is "". A part that holds only a recipe's colour variation draws a named palette
+     * though its own `palette` is "".
+     * @param {string} partTypeName The part type's name.
+     * @returns {string} The palette's `res:` path, or "" for none.
+     */
+    GetDrawnPalette(partTypeName)
+    {
+        return this._factory.GetDrawnPalette(this._definition, partTypeName);
+    }
+
+    /**
      * The doll's sculpt morphs of one group, or its fitting morphs, for the panel's Morphs section, asked of the
      * avatar factory (`CjsAvatarFactory.ListMorphNames`): names in the bake's spelling, each a key `SetSculpt` takes.
      * @param {string} group The group's name (`CjsAvatarDataGeneric.sculptGroups`, `sculptFittingGroup`).

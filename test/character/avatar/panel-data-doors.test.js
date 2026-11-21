@@ -163,14 +163,18 @@ test("the section fields' labels are the old part classes' for every class that 
     assert.deepEqual(Array.from(rows.keys()), [ "sex", "enabled", "option", "strength", "weight", "palette", "secondaryPalette", "color1", "color2", "color3", "tuck" ]);
 
     // The palette and colour fields' labels: one row each, so the label most of the old classes gave the field (the eyes'
-    // own colour names, and the hair's and eye shadow's "Colour" palette, are not kept).
-    for (const field of [ "palette", "color1", "color2", "color3" ])
+    // own colour names, and the hair's and eye shadow's "Colour" palette, are not kept). The old second area's label is
+    // the secondary palette's, the creator's Secondary Color pick (character-creator-reference.md), so area 2 has its own.
+    for (const field of [ "palette", "color1", "color3" ])
     {
         const counts = new Map();
         for (const labels of Object.values(LITERALS.fieldLabels)) if (labels[field] !== undefined) counts.set(labels[field], (counts.get(labels[field]) ?? 0) + 1);
         const most = Array.from(counts).sort((a, b) => b[1] - a[1])[0][0];
         assert.equal(rows.get(field), most, field);
     }
+    assert.equal(rows.get("color2"), "Second colour");
+    const colourLabels = [ "palette", "secondaryPalette", "color1", "color2", "color3" ].map(field => rows.get(field));
+    assert.equal(new Set(colourLabels).size, colourLabels.length, "no two palette or colour rows share a label: " + colourLabels);
 
     // The palette and colour fields are colour controls, and each colour field sets its area.
     const generic = mgr.GetGenericData();
@@ -699,6 +703,51 @@ test("a palette menu offers the neutral entry first where its section says so, w
         await controller.SetPalette("eyebrows", "");
         assert.deepEqual([ part.palette, part.colorVariation ], [ "", "" ], sex + ": none chosen");
     }
+});
+
+test("the palette a part draws is the one its rule takes: a recipe's colour variation alone names a palette the menu lists, and none is drawn where neutral shows",
+    { skip, timeout: 1800000 }, async t =>
+{
+    await Content(t);
+    let found = 0;
+    for (const sex of [ "female", "male" ])
+    {
+        // A part that holds only a colour variation (a recipe entry with no colours of its own) draws that palette, the
+        // menu entry standing for it; its own palette is "".
+        const { controller } = await Loaded(sex);
+        const definition = controller.GetDefinition();
+        await controller.LoadOptionData("eyebrows");
+        const part = definition.GetPart("eyebrows"), menu = controller.GetPaletteListData("eyebrows", part.option);
+        const named = menu.find(entry => entry.path !== "" && !entry.paths.includes(part.palette));
+        CjsGraph.set(part, { palette: "", colorVariation: CjsAvatarDataMgr.paletteName(named.path) });
+        const drawn = controller.GetDrawnPalette("eyebrows");
+        assert.ok(named.paths.includes(drawn), sex + ": the variation's palette is drawn, " + drawn);
+
+        // The eyes' default chooses none, and none is drawn: the neutral entry shows.
+        assert.equal(definition.GetPart("eyes").palette, "", sex);
+        assert.equal(controller.GetDrawnPalette("eyes"), "", sex + ": the eyes draw no palette");
+
+        // After a shipped recipe's load: each part holding a colour variation and no palette draws one its menu lists.
+        for (const recipe of (await controller.GetRecipeListData()).slice(0, 12))
+        {
+            const read = Controller();
+            const loaded = await read.factory.ReadRecipe(recipe.name, sex);
+            await read.factory.LoadRecords(loaded);
+            read.controller._definition = loaded;
+            for (const name of loaded.GetPartTypeNames())
+            {
+                const entry = loaded.GetPart(name);
+                if (entry.palette !== "" || entry.colorVariation === "" || entry.option === "") continue;
+                await read.controller.LoadOptionData(name);
+                const path = read.controller.GetDrawnPalette(name), list = read.controller.GetPaletteListData(name, entry.option);
+                if (path === "") continue;
+                assert.ok(list.some(value => value.path !== "" && value.paths.includes(path)), recipe.name + " " + name + " draws " + path + ", listed");
+                found++;
+            }
+        }
+    }
+    assert.ok(found > 0, found + " recipe parts with a colour variation alone");
+    t.diagnostic(found + " recipe parts draw a palette named by their colour variation alone");
 });
 
 test("animation layers: each its row's title, the visemes one group, and the layer weight's range, both sexes", { skip, timeout: 1800000 }, async t =>

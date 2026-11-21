@@ -36,6 +36,7 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarDataMgr} CjsAvatarDataMgr
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationData} CjsAvatarAnimationData
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarListEntry} CjsAvatarListEntry
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarPaletteData} CjsAvatarPaletteData
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationListEntry} CjsAvatarAnimationListEntry
  * @typedef {import("../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
@@ -567,12 +568,42 @@ export class CjsAvatarFactory
     GetPartColorData(definition, partTypeName)
     {
         const partType = this._dataMgr.GetPartTypeData(partTypeName), part = definition.GetPart(partTypeName);
+        return CjsAvatarSources.getColours(part, partType, this._GetPartPalettes(definition, partTypeName));
+    }
+
+    /**
+     * The palette one part of a definition draws, by its part type's rule (`CjsAvatarDataMgr.GetPartPaletteData`): the
+     * one chosen by path, else the one its recipe's colour variation, its `.type`'s colour variant or the generic's
+     * `defaultPalettes` name, else its part type's fallback; "" for none, and for a part with no option or the
+     * archetype. A path as the palette menus list it (`GetPaletteListData`), so the menu entry whose `paths` hold it is
+     * the one the part draws. The records must be loaded (`LoadRecords`).
+     *
+     * Ours: the palette Graphene's panel showed as chosen (graphene 3bcd4b0 `TrinityCharacter.js:2128`); the old
+     * components held it explicitly, where a part may hold only a recipe's colour variation.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The part type's name.
+     * @returns {string} The palette's `res:` path, or "".
+     */
+    GetDrawnPalette(definition, partTypeName)
+    {
+        return this._GetPartPalettes(definition, partTypeName).palette;
+    }
+
+    /**
+     * One part's palettes and the one it takes (`CjsAvatarDataMgr.GetPartPaletteData`) at its option's folder
+     * (`_GetOptionFolders`); none for the archetype, a part with no option, or an option the catalogue holds no `.type`
+     * for. The records must be loaded (`LoadRecords`).
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarPaletteData}
+     */
+    _GetPartPalettes(definition, partTypeName)
+    {
+        const partType = this._dataMgr.GetPartTypeData(partTypeName), part = definition.GetPart(partTypeName);
         const where = partType.archetype || !CjsAvatarRules.hasOption(part) ? null : this._GetOptionFolders(definition).get(partTypeName) ?? null;
+        if (where === null) return { palettes: [], palette: "", colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null };
         const root = this._dataMgr.GetGenericData().sexes.find(value => value.name === definition.sex).root;
-        const palettes = where === null
-            ? { palettes: [], palette: "", colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null }
-            : this._dataMgr.GetPartPaletteData(where.base, root + where.path, where.variation, part.palette, part.colorVariation, where.colorVariant, part.secondaryPalette);
-        return CjsAvatarSources.getColours(part, partType, palettes);
+        return this._dataMgr.GetPartPaletteData(where.base, root + where.path, where.variation, part.palette, part.colorVariation, where.colorVariant, part.secondaryPalette);
     }
 
     /**
@@ -959,9 +990,10 @@ export class CjsAvatarFactory
 
     /**
      * The fields one part type's section shows for a definition: those its part type lists (`_ListSectionFieldRows`),
-     * in its order, each with its row's label and colour area; a field with choices, or a palette or colour field, only
-     * while it shows (`_IsFieldShown`). A field that counts a part type's options counts those loaded
-     * (`LoadOptionData`), else the items the definition's records loaded. New objects.
+     * in its order, each with its row's label and colour area; a palette or colour field
+     * (`CjsAvatarDataSectionField.colors`) only in a section that shows colour controls (`CjsAvatarDataSection.colors`),
+     * and a field with choices only while it shows (`_IsFieldShown`). A field that counts a part type's options counts
+     * those loaded (`LoadOptionData`), else the items the definition's records loaded. New objects.
      *
      * Ours: the fields Graphene's `Describe` walked per section (`TrinityCharacter.js:1932-1946`) and the palette and
      * colour fields of its `DescribeColours` (graphene 3bcd4b0 `TrinityCharacter.js:2111-2149`), read from data.
@@ -972,8 +1004,11 @@ export class CjsAvatarFactory
     GetSectionFieldData(definition, partTypeName)
     {
         const part = definition.GetPart(partTypeName), fields = [];
+        const colors = this._dataMgr.GetGenericData().sections.find(section => section.name === partTypeName).colors;
         for (const row of this._ListSectionFieldRows(partTypeName))
         {
+            // A palette or colour field shows only in a section that shows colour controls.
+            if (row.colors && !colors) continue;
             if (this._IsFieldShown(definition, partTypeName, part, row)) fields.push({ name: row.name, label: row.label, colorArea: row.colorArea });
         }
         return fields;
@@ -1012,10 +1047,9 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Whether a section field shows for a part: a palette or colour field (`CjsAvatarDataSectionField.colors`) only in
-     * a section that shows colour controls (`CjsAvatarDataSection.colors`); then a field with no choices always, and one
-     * with choices (`CjsAvatarDataSectionField.choices`) while the part is offered at least its row's `minimumChoices`
-     * of them (`_CountFieldChoices`).
+     * Whether a section field shows for a part: a field with no choices always; one with choices
+     * (`CjsAvatarDataSectionField.choices`) while the part is offered at least its row's `minimumChoices` of them
+     * (`_CountFieldChoices`).
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} partTypeName The part type's name.
      * @param {?CjsAvatarPartSettings} part The definition's part, or null.
@@ -1024,7 +1058,6 @@ export class CjsAvatarFactory
      */
     _IsFieldShown(definition, partTypeName, part, row)
     {
-        if (row.colors && !this._dataMgr.GetGenericData().sections.find(section => section.name === partTypeName).colors) return false;
         return row.choices === "" || this._CountFieldChoices(definition, partTypeName, part, row.choices) >= row.minimumChoices;
     }
 

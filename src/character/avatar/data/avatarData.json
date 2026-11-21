@@ -519,7 +519,7 @@
       { "name": "palette", "label": "Palette", "colors": true },
       { "name": "secondaryPalette", "label": "Secondary colour", "colors": true },
       { "name": "color1", "label": "Colour", "colors": true, "colorArea": 1 },
-      { "name": "color2", "label": "Secondary colour", "colors": true, "colorArea": 2 },
+      { "name": "color2", "label": "Second colour", "colors": true, "colorArea": 2 },
       { "name": "color3", "label": "Third colour", "colors": true, "colorArea": 3 },
       { "name": "tuck", "label": "Tucking", "choices": "tuckStates", "minimumChoices": 2 }
     ],
