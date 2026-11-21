@@ -446,6 +446,7 @@ test("a turning start plays once on Carbon's play action, refuses a request mid-
     // Walking: the file's speed for a second.
     const walking = Place(avatar), walkFrame = drive.frame;
     jump = drive.Run(() => drive.frame >= walkFrame + 30);
+    assert.ok(drive.largest < STEP, "the walk fades in from the turn with no swing: " + drive.largest.toFixed(3) + " m in a frame");
     const walked = Math.hypot(Place(avatar)[0] - walking[0], Place(avatar)[1] - walking[1]);
     assert.ok(Math.abs(walked - BASE_SPEED) < 0.06, "1.6 m in a second: " + walked.toFixed(3));
 
