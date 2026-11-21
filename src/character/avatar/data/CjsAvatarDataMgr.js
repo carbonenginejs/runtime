@@ -1109,18 +1109,36 @@ export class CjsAvatarDataMgr
      * any, else every one, ordered by label; `merged`, every option's of the part type (`GetOptionData`), in option order,
      * each once, a palette whose colours equal an earlier one's standing in that one (its `paths`), and labels two
      * entries share told apart by each one's folder. Where the part type has a secondary palette (`secondaryPalettes`),
-     * only the palettes that set area 1 are offered (`GetSecondaryPaletteListData` lists the rest). No rule offers none.
+     * only the palettes that set area 1 are offered (`GetSecondaryPaletteListData` lists the rest). No rule offers none;
+     * the part type's section does, where it says so (`CjsAvatarDataSection.neutral`): a first entry labelled by the
+     * generic's `neutralPaletteLabel`, whose path is "", the palette `CjsAvatarController.SetPalette` takes for none.
      * The option's palettes and their records must be loaded (`LoadPartPaletteData`); for `merged`, every option's.
      *
      * Ours: Graphene's palette menus (`paletteMenus.js:36-89`, `PaletteMenu`, `preparePaletteMenus`; `SkinMenu`
      * :91-99), from today's palette records (`CjsCharacterLibraryManager.paletteRecord`), moved here with their
-     * per-class branches as part type data.
+     * per-class branches as part type data; the neutral entry is Graphene's (graphene 3bcd4b0
+     * `TrinityCharacter.js:2119`, its `SECTIONS` `neutral` switch).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @param {string} option The option's name.
      * @returns {Array<{ path: string, label: string, paths: string[] }>} New objects.
      */
     GetPaletteListData(sex, partTypeName, option)
+    {
+        const entries = this._ListMenuPalettes(sex, partTypeName, option);
+        if (this._genericData.sections.find(row => row.name === partTypeName).neutral) entries.unshift({ path: "", label: this._genericData.neutralPaletteLabel, paths: [ "" ] });
+        return entries;
+    }
+
+    /**
+     * The palettes one option's palette menu lists by its part type's `paletteMenu` rule (`GetPaletteListData`),
+     * without the section's neutral entry.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {Array<{ path: string, label: string, paths: string[] }>} New objects.
+     */
+    _ListMenuPalettes(sex, partTypeName, option)
     {
         const partType = this._partTypeData.get(partTypeName), Menu = CjsAvatarDataPartType.PaletteMenu;
         const primary = palettes => partType.secondaryPalettes ? palettes.filter(palette => palette.areas.includes(1)) : palettes;

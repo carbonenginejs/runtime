@@ -553,10 +553,12 @@ export class CjsAvatarController
 
     /**
      * Sets a part's palette (`_SetPartValues`): a colour edit. The palette's record must be
-     * one the catalogue holds once the definition's records are loaded (`HasPaletteData`); "" chooses none, so the part
-     * type's rule picks one. The part's own colours give way to the palette (`customColors` off), as today's palette edit
-     * resets them (Graphene `characterComponentEditing.js:100-106`), and are kept for `SetCustomColors`
-     * (`_KeepCustomColors`).
+     * one the catalogue holds once the definition's records are loaded (`HasPaletteData`); "" chooses none (the neutral
+     * entry of a section's menu, `GetPaletteListData`) and drops the recipe's colour variation with it, which would
+     * otherwise choose by name, so the part draws what its part type's rule gives with none chosen
+     * (`CjsAvatarDataMgr.GetPartPaletteData`). The part's own colours give way to the palette (`customColors` off), as
+     * today's palette edit resets them (Graphene `characterComponentEditing.js:100-106`), and are kept for
+     * `SetCustomColors` (`_KeepCustomColors`).
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
      *   loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -568,7 +570,9 @@ export class CjsAvatarController
     {
         await this._factory.LoadRecords(this._definition);
         if (palette !== "" && !this._factory.HasPaletteData(palette)) throw new Error("Avatar edit: the catalogue holds no palette " + palette);
-        this._SetPartValues(partTypeName, { palette, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) });
+        const values = { palette, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) };
+        if (palette === "") values.colorVariation = "";
+        this._SetPartValues(partTypeName, values);
     }
 
     /**
@@ -1416,10 +1420,11 @@ export class CjsAvatarController
     /**
      * The panel's sections for the definition, one per part type, asked of the avatar factory
      * (`CjsAvatarFactory.GetSectionData`): each its title for the definition's sex, whether it is offered for that sex
-     * and the fields it shows, each its name (a `CjsAvatarPart` member, or `sex`) and label, so the panel draws them and
-     * decides nothing. A field with choices counts the choices loaded: until a part type's options are loaded
-     * (`LoadOptionData`), its section counts only the items the definition's records loaded, so its Item field may show
-     * only once they are. Where the panel lists them is `GetSectionMapData`.
+     * and the fields it shows, each its name (a `CjsAvatarPart` member, or `sex`), label and colour area
+     * (`color1`-`color3` set areas 1 to 3; the panel shows one while `GetOptionColorAreaData` lists its area), so the
+     * panel draws them and decides nothing. A palette or colour field shows only in a section whose `colors` switch is
+     * on. A field with choices counts the choices loaded: until a part type's options are loaded (`LoadOptionData`), its
+     * section counts only the items the definition's records loaded, so its Item field may show only once they are. Where the panel lists them is `GetSectionMapData`.
      * @returns {CjsAvatarSectionData[]} New objects.
      * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
      */

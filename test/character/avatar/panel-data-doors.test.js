@@ -160,7 +160,22 @@ test("the section fields' labels are the old part classes' for every class that 
     }
     assert.ok(compared >= 7, compared + " old labels compared");
     assert.equal(rows.get("sex"), "Sex");
-    assert.deepEqual(Array.from(rows.keys()), [ "sex", "enabled", "option", "strength", "weight", "secondaryPalette", "tuck" ]);
+    assert.deepEqual(Array.from(rows.keys()), [ "sex", "enabled", "option", "strength", "weight", "palette", "secondaryPalette", "color1", "color2", "color3", "tuck" ]);
+
+    // The palette and colour fields' labels: one row each, so the label most of the old classes gave the field (the eyes'
+    // own colour names, and the hair's and eye shadow's "Colour" palette, are not kept).
+    for (const field of [ "palette", "color1", "color2", "color3" ])
+    {
+        const counts = new Map();
+        for (const labels of Object.values(LITERALS.fieldLabels)) if (labels[field] !== undefined) counts.set(labels[field], (counts.get(labels[field]) ?? 0) + 1);
+        const most = Array.from(counts).sort((a, b) => b[1] - a[1])[0][0];
+        assert.equal(rows.get(field), most, field);
+    }
+
+    // The palette and colour fields are colour controls, and each colour field sets its area.
+    const generic = mgr.GetGenericData();
+    assert.deepEqual(generic.sectionFields.filter(row => row.colors).map(row => [ row.name, row.colorArea ]),
+        [ [ "palette", 0 ], [ "secondaryPalette", 0 ], [ "color1", 1 ], [ "color2", 2 ], [ "color3", 3 ] ]);
 });
 
 test("each part type that lists section fields lists those of the old part class that had them", () =>
@@ -171,7 +186,7 @@ test("each part type that lists section fields lists those of the old part class
     // The archetype has the sex and its strength and no switch; the weighted parts their weight (Blush, Eyeliner,
     // Eyeshadow); eye shadow and hair a secondary palette. Tuck follows the content (the next test).
     assert.deepEqual(listed("archetype"), [ "sex", "option", "strength" ]);
-    assert.deepEqual(mgr.GetGenericData().defaultSectionFields, [ "enabled", "option" ]);
+    assert.deepEqual(mgr.GetGenericData().defaultSectionFields, [ "enabled", "option", "palette", "color1", "color2", "color3" ]);
     for (const [ field, classes ] of [ [ "weight", { blush: "Blush", eyeliner: "Eyeliner", eyeshadow: "Eyeshadow" } ],
         [ "secondaryPalette", { eyeshadow: "Eyeshadow", hair: "Hair" } ] ])
     {
@@ -209,8 +224,8 @@ test("the catalogue refuses a section field it has no row for, and choices it ca
 {
     const mgr = new CjsAvatarDataMgr();
     const unknown = CjsAvatarDataMgr.shippedData();
-    unknown.partType.find(row => row.name === "hair").sectionFields = [ "enabled", "palette" ];
-    assert.throws(() => mgr.SetData(unknown), /Part type hair has an unknown section field "palette"/u);
+    unknown.partType.find(row => row.name === "hair").sectionFields = [ "enabled", "colorVariation" ];
+    assert.throws(() => mgr.SetData(unknown), /Part type hair has an unknown section field "colorVariation"/u);
 
     const fallback = CjsAvatarDataMgr.shippedData();
     fallback.generic.defaultSectionFields = [ "enabled", "colour" ];
@@ -319,7 +334,7 @@ test("each section shows the fields its part type lists, a field with choices on
     {
         const { controller, factory, mgr } = await Loaded(sex);
         const definition = controller.GetDefinition(), generic = mgr.GetGenericData();
-        const rows = new Map(generic.sectionFields.map(row => [ row.name, row ]));
+        const rows = new Map(generic.sectionFields.map(row => [ row.name, row ])), colors = new Map(generic.sections.map(row => [ row.name, row.colors ]));
         const sections = controller.GetSectionData();
         assert.equal(sections.length, generic.sections.length, sex);
 
@@ -329,8 +344,10 @@ test("each section shows the fields its part type lists, a field with choices on
             const states = part === null || part.option === "" ? 0 : factory.ListTuckStateNames(sex, section.name, part.option).length;
             const counts = { options: factory.ListOptionNames(sex, section.name).length, tuckStates: states };
             const expected = (partType.sectionFields.length > 0 ? partType.sectionFields : generic.defaultSectionFields)
+                .filter(name => !rows.get(name).colors || colors.get(section.name))
                 .filter(name => rows.get(name).choices === "" || counts[rows.get(name).choices] >= rows.get(name).minimumChoices);
-            assert.deepEqual(section.fields, expected.map(name => ({ name, label: rows.get(name).label })), sex + " " + section.name);
+            assert.deepEqual(section.fields, expected.map(name => ({ name, label: rows.get(name).label, colorArea: rows.get(name).colorArea })), sex + " " + section.name);
+            assert.equal(section.fields.some(field => rows.get(field.name).colors), section.colors, sex + " " + section.name + " colour fields");
             if (!section.availableOnly) assert.equal(section.offered, true, sex + " " + section.name);
         }
 
@@ -341,9 +358,14 @@ test("each section shows the fields its part type lists, a field with choices on
         assert.ok(tucked !== undefined, sex + ": a top with tuck states");
         definition.SetPart("topMiddle", CjsGraph.from(CjsAvatarPart, { enabled: true, option: tucked }));
         const top = () => controller.GetSectionData().find(section => section.name === "topMiddle").fields.map(field => field.name);
-        assert.deepEqual(top(), [ "enabled", "option", "tuck" ], sex + " " + tucked);
+        assert.deepEqual(top(), [ "enabled", "option", "tuck", "palette", "color1", "color2", "color3" ], sex + " " + tucked);
         CjsGraph.set(definition.GetPart("topMiddle"), { option: "" });
-        assert.deepEqual(top(), [ "enabled", "option" ], sex + ": no top, no tuck states");
+        assert.deepEqual(top(), [ "enabled", "option", "palette", "color1", "color2", "color3" ], sex + ": no top, no tuck states");
+
+        // A section that shows no colour controls lists no palette or colour field, though its part type's list has them.
+        const augmentations = controller.GetSectionData().find(section => section.name === "augmentations");
+        assert.equal(augmentations.colors, false, sex);
+        assert.deepEqual(augmentations.fields.filter(field => rows.get(field.name).colors), [], sex + " augmentations");
 
         for (const section of sections.filter(row => row.availableOnly))
         {
@@ -638,6 +660,45 @@ test("custom colours turn on from the colours a part draws, an area it draws non
     }
     assert.ok(parts > 6, parts + " parts");
     t.diagnostic(parts + " parts, " + gaps + " areas their palette and defaults draw no colour for");
+});
+
+test("a palette menu offers the neutral entry first where its section says so, which SetPalette takes as none, dropping a recipe's colour variation; colour fields name their areas, both sexes",
+    { skip, timeout: 1800000 }, async t =>
+{
+    await Content(t);
+    for (const sex of [ "female", "male" ])
+    {
+        const { controller, mgr } = await Loaded(sex);
+        const definition = controller.GetDefinition(), generic = mgr.GetGenericData();
+        const sections = controller.GetSectionData();
+
+        // Skin offers no neutral entry; the eyes and eyebrows do (Graphene 3bcd4b0 TrinityCharacter.js:110-119), first.
+        for (const name of [ "skin", "eyes", "eyebrows" ])
+        {
+            await controller.LoadOptionData(name);
+            const section = sections.find(entry => entry.name === name), option = definition.GetPart(name).option;
+            const menu = controller.GetPaletteListData(name, option);
+            assert.equal(section.neutral, name !== "skin", sex + " " + name);
+            assert.equal(menu[0].path === "", section.neutral, sex + " " + name + " neutral entry first");
+            if (section.neutral) assert.deepEqual(menu[0], { path: "", label: generic.neutralPaletteLabel, paths: [ "" ] }, sex + " " + name);
+            assert.ok(menu.slice(section.neutral ? 1 : 0).every(entry => entry.path !== ""), sex + " " + name + " every other entry a palette");
+
+            // The colour fields set areas 1 to 3, in order; the panel shows those the option paints.
+            const colours = section.fields.filter(field => field.colorArea !== 0);
+            assert.deepEqual(colours.map(field => [ field.name, field.colorArea ]), [ [ "color1", 1 ], [ "color2", 2 ], [ "color3", 3 ] ], sex + " " + name);
+            const areas = controller.GetOptionColorAreaData(name, option);
+            assert.ok(areas.length > 0 && areas.every(area => area >= 1 && area <= 3), sex + " " + name + " paints " + areas);
+            assert.ok(section.fields.some(field => field.name === "palette"), sex + " " + name + " palette field");
+        }
+
+        // None chosen drops a recipe's colour variation, which would choose by name; a palette chosen keeps it.
+        const part = definition.GetPart("eyebrows"), menu = controller.GetPaletteListData("eyebrows", part.option);
+        CjsGraph.set(part, { colorVariation: "default" });
+        await controller.SetPalette("eyebrows", menu[1].path);
+        assert.deepEqual([ part.palette, part.colorVariation ], [ menu[1].path, "default" ], sex);
+        await controller.SetPalette("eyebrows", "");
+        assert.deepEqual([ part.palette, part.colorVariation ], [ "", "" ], sex + ": none chosen");
+    }
 });
 
 test("animation layers: each its row's title, the visemes one group, and the layer weight's range, both sexes", { skip, timeout: 1800000 }, async t =>

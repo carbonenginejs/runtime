@@ -70,11 +70,16 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  */
 
 /**
+ * One field an editor section shows (`CjsAvatarFactory.GetSectionFieldData`): its name (a `CjsAvatarPart` member, or
+ * `sex`), its label, and the colour area it sets (`CjsAvatarDataSectionField.colorArea`; 0 for none).
+ * @typedef {{ name: string, label: string, colorArea: number }} CjsAvatarSectionFieldData
+ */
+
+/**
  * One editor section (`CjsAvatarFactory.GetSectionData`): its part type's name, its title for the definition's sex,
- * its palette menu switches, whether it is offered for the definition's sex, and the fields it shows, each its name and
- * label.
+ * its palette menu switches, whether it is offered for the definition's sex, and the fields it shows.
  * @typedef {{ name: string, title: string, neutral: boolean, availableOnly: boolean, colors: boolean, offered: boolean,
- *   fields: CjsAvatarListEntry[] }} CjsAvatarSectionData
+ *   fields: CjsAvatarSectionFieldData[] }} CjsAvatarSectionData
  */
 
 /**
@@ -894,9 +899,10 @@ export class CjsAvatarFactory
      * lists them is `GetSectionMapData`): each section's row, its title for the definition's sex (`sexTitle`), whether
      * it is offered (`offered`: a section listed only while its part type offers an option, `availableOnly`,
      * is offered while `ListOptionNames` lists one for the definition's sex) and the fields it shows
-     * (`GetSectionFieldData`), each its name and label. The records of a part type offered only while it has options
-     * must be loaded (`LoadOptionData`), else it lists none; so must every part type's whose Item field counts its
-     * options (`GetSectionFieldData`), else it counts only the items the definition's records loaded. New objects.
+     * (`GetSectionFieldData`), each its name, label and colour area. The records of a part type offered only while it
+     * has options must be loaded (`LoadOptionData`), else it lists none; so must every part type's whose Item field
+     * counts its options (`GetSectionFieldData`), else it counts only the items the definition's records loaded. New
+     * objects.
      *
      * Ours: Graphene's section list and the fields its `Describe` walked per section (`TrinityCharacter.js:1932-1946`,
      * over the old part class's schema), and the avatar panel's offer rule (graphene d2e7ebd `TrinityCharacter.js:2638`).
@@ -953,21 +959,22 @@ export class CjsAvatarFactory
 
     /**
      * The fields one part type's section shows for a definition: those its part type lists (`_ListSectionFieldRows`),
-     * in its order, each with its row's label; a field with choices only while it shows (`_IsFieldShown`). A field that
-     * counts a part type's options counts those loaded (`LoadOptionData`), else the items the definition's records
-     * loaded. New objects.
+     * in its order, each with its row's label and colour area; a field with choices, or a palette or colour field, only
+     * while it shows (`_IsFieldShown`). A field that counts a part type's options counts those loaded
+     * (`LoadOptionData`), else the items the definition's records loaded. New objects.
      *
-     * Ours: the fields Graphene's `Describe` walked per section (`TrinityCharacter.js:1932-1946`), read from data.
+     * Ours: the fields Graphene's `Describe` walked per section (`TrinityCharacter.js:1932-1946`) and the palette and
+     * colour fields of its `DescribeColours` (graphene 3bcd4b0 `TrinityCharacter.js:2111-2149`), read from data.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} partTypeName The section's part type.
-     * @returns {CjsAvatarListEntry[]}
+     * @returns {CjsAvatarSectionFieldData[]}
      */
     GetSectionFieldData(definition, partTypeName)
     {
         const part = definition.GetPart(partTypeName), fields = [];
         for (const row of this._ListSectionFieldRows(partTypeName))
         {
-            if (this._IsFieldShown(definition, partTypeName, part, row)) fields.push({ name: row.name, label: row.label });
+            if (this._IsFieldShown(definition, partTypeName, part, row)) fields.push({ name: row.name, label: row.label, colorArea: row.colorArea });
         }
         return fields;
     }
@@ -1005,9 +1012,10 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Whether a section field shows for a part: a field with no choices always; one with choices
-     * (`CjsAvatarDataSectionField.choices`) while the part is offered at least its row's `minimumChoices` of them
-     * (`_CountFieldChoices`).
+     * Whether a section field shows for a part: a palette or colour field (`CjsAvatarDataSectionField.colors`) only in
+     * a section that shows colour controls (`CjsAvatarDataSection.colors`); then a field with no choices always, and one
+     * with choices (`CjsAvatarDataSectionField.choices`) while the part is offered at least its row's `minimumChoices`
+     * of them (`_CountFieldChoices`).
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} partTypeName The part type's name.
      * @param {?CjsAvatarPartSettings} part The definition's part, or null.
@@ -1016,6 +1024,7 @@ export class CjsAvatarFactory
      */
     _IsFieldShown(definition, partTypeName, part, row)
     {
+        if (row.colors && !this._dataMgr.GetGenericData().sections.find(section => section.name === partTypeName).colors) return false;
         return row.choices === "" || this._CountFieldChoices(definition, partTypeName, part, row.choices) >= row.minimumChoices;
     }
 

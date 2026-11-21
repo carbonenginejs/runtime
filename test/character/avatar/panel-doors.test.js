@@ -371,13 +371,16 @@ test("every part type's option list and palette menus, both sexes, equal Graphen
             if (JSON.stringify(short) !== JSON.stringify(today.map(option => option.id))) failures.push(sex.name + " " + name + " options " + JSON.stringify(short) + " != " + JSON.stringify(today.map(option => option.id)));
             for (const value of names) assert.equal(factory.HasOptionData(sex.name, name, value), true, sex.name + " " + name + " " + value);
 
-            // The menus: Graphene's rule for today's class over today's records, for each option.
+            // The menus: Graphene's rule for today's class over today's records, for each option, with the neutral entry
+            // first where Graphene's section offered it (3bcd4b0 TrinityCharacter.js:2119; LITERALS.sections' neutral).
+            const neutral = LITERALS.sections.find(section => section.name === name).neutral === true;
+            const label = generic.neutralPaletteLabel;
             let menus = 0;
             for (let i = 0; i < names.length && i < today.length; i++)
             {
                 if (short[i] !== today[i].id) continue;
                 const menu = factory.GetPaletteListData(sex.name, name, names[i]).map(entry => ({ path: entry.path, label: entry.label }));
-                const expected = TodayMenu(recorded, i);
+                const expected = neutral ? [ { path: "", label }, ...TodayMenu(recorded, i) ] : TodayMenu(recorded, i);
                 if (JSON.stringify(menu) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + names[i] + " menu " + JSON.stringify(menu) + " != " + JSON.stringify(expected));
                 if (partType.secondaryPalettes)
                 {
@@ -511,10 +514,12 @@ test("an option change keeps or resets the chosen palette by the part type's opt
     // Blush (`keep`, a catalog part): the chosen palette stays.
     await controller.LoadOptionData("blush");
     const blushes = factory.ListOptionNames("female", "blush"), menu = controller.GetPaletteListData("blush", blushes[0]);
+    // Blush's section offers the neutral entry first (`neutral`); the first palette follows it.
+    assert.deepEqual(menu[0], { path: "", label: Controller().mgr.GetGenericData().neutralPaletteLabel, paths: [ "" ] });
     await controller.SetOption("blush", blushes[0]);
-    await controller.SetPalette("blush", menu[0].path);
+    await controller.SetPalette("blush", menu[1].path);
     await controller.SetOption("blush", blushes[1]);
-    assert.equal(definition.GetPart("blush").palette, menu[0].path);
+    assert.equal(definition.GetPart("blush").palette, menu[1].path);
 });
 
 test("the morph groups and fitting weights, both sexes' default dolls, equal Graphene's rules over the same meshes",

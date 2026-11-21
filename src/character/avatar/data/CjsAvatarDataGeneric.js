@@ -200,6 +200,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "recipeLabelPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "outfitParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteLabelSeparator", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "neutralPaletteLabel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteShadeLabels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteNameLabels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "optionLabelSeparator", meta.READWRITE | meta.PERSIST ],
@@ -1025,6 +1026,13 @@ export class CjsAvatarDataGeneric
     /** What joins the two halves of a palette's label where its rule labels it by two names (`folder`, `shade`). */
     @type.string
     paletteLabelSeparator = "";
+
+    /**
+     * The label of the neutral choice a section's palette menu offers where the section says so
+     * (`CjsAvatarDataSection.neutral`, `CjsAvatarDataMgr.GetPaletteListData`).
+     */
+    @type.string
+    neutralPaletteLabel = "";
 
     /**
      * The label of each skin shade a palette's name ends in (`<bloodline>_<shade>`), by the shade (`CjsAvatarDataPartType`
