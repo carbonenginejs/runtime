@@ -229,7 +229,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
-    if (list === this.lights) this.SetupShadowMaps();
+    if (list === this.lights) this._shadowMapsDirty = true;
     // Incarna's scene dirtied every light and dynamic when its cells changed, so each re-tested its cell
     // membership (Interior/Tr2InteriorScene.cpp:270-283 at trinity 24d033fa~1). That membership is not
     // ported, so a cell change has nothing to dirty.
@@ -483,12 +483,11 @@ export class Tr2InteriorScene extends ITr2PickableScene
   }
 
   /**
-   * Carbon AddLightSource (h:109, cpp:912-930): retain one light identity and
-   * refresh shadow targets even when it was already present. Blue-list insertion
-   * also invokes SetupShadowMaps through the native observer. Adapted: validate
-   * the JS argument against Blue-list interface admission before side effects.
+   * Carbon AddLightSource (h:109, cpp:937-954): retain one light identity and
+   * mark the shadow maps dirty even when it was already present (cpp:953). Blue-list
+   * insertion also marks them through the native observer (cpp:226-230).
    *
-   * @adapted
+   * @adapted validates the JS argument against Blue-list interface admission before side effects.
    * @param {ITr2InteriorLight|null} lightSource Light to attach.
    * @returns {void}
    */
@@ -502,7 +501,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
     if (typeof lightSource !== "object" || blue.classes.QueryThisInterface(lightSource, ITr2InteriorLight, lightSource.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null)
       throw new TypeError("Tr2InteriorScene.AddLightSource requires ITr2InteriorLight.");
     if (this.lights.FindKey(lightSource) === -1) this.lights.Insert(-1, lightSource);
-    this.SetupShadowMaps();
+    this._shadowMapsDirty = true;
   }
 
   /**
@@ -833,8 +832,8 @@ export class Tr2InteriorScene extends ITr2PickableScene
   }
 
   /**
-   * Carbon RemoveLightSource (h:111, cpp:941-962): remove a present light and
-   * refresh shadow targets, including the Blue-list observer's own refresh.
+   * Carbon RemoveLightSource (h:111, cpp:964-984): remove a present light and
+   * mark the shadow maps dirty (cpp:983), as the Blue-list observer also does (cpp:226-230).
    *
    * @implemented
    * @param {ITr2InteriorLight|null} lightSource Light to detach.
@@ -856,7 +855,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
     // Incarna's scene also took it out of every cell (Interior/Tr2InteriorScene.cpp:1248-1252 at trinity 24d033fa~1).
     for (const cell of this.cells) cell.RemoveLight(lightSource);
     this.lights.Remove(index);
-    this.SetupShadowMaps();
+    this._shadowMapsDirty = true;
   }
 
   /**
@@ -934,6 +933,15 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @carbon
    */
   _lightDepthStencil = null;
+
+  /**
+   * m_shadowMapsDirty (Tr2InteriorScene.h:158), true from construction (cpp:140). Set by a shadowSize or shadowCount
+   * change (cpp:216-219), a lights list change (cpp:226-230), AddLightSource (cpp:953) and RemoveLightSource
+   * (cpp:983); cleared by SetupShadowMaps (cpp:658), which RenderShadows calls while it is set (cpp:716-719).
+   *
+   * @carbon
+   */
+  _shadowMapsDirty = true;
 
   /**
    * m_perFrameVSBuffer (Tr2InteriorScene.h:304).
@@ -1233,7 +1241,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
   }
 
   /**
-   * Carbon RenderShadows (h:148, cpp:683-809): one perspective shadow map per
+   * Carbon RenderShadows (h:148, cpp:707-833): one perspective shadow map per
    * spotlight among the first `shadowCount` lights, each drawn with every
    * batch's "Shadow" technique from the light, then bound to
    * SpotlightShadow{i}; the light keeps its view-projection for the avatar
@@ -1251,7 +1259,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
   _RenderShadows(renderContext)
   {
     if (!this.renderShadows) return;
-    if (!this._lightDepthStencil) this.SetupShadowMaps(renderContext);
+    if (this._shadowMapsDirty || !this._lightDepthStencil) this.SetupShadowMaps(renderContext);
 
     const store = Tr2VariableStore.globalStore();
     if (this._noiseTexture) store.RegisterVariableInternal("NoiseMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._noiseTexture);
@@ -1278,7 +1286,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
     {
       for (let i = 0; i < this.lights.length && i < this.shadowCount; i++)
       {
-        // The render target might not be created yet (cpp:731-735).
+        // The render target might not be created yet (cpp:754-758).
         if (i >= this.lightRenderTargets.length) return;
         const light = CjsGraph.cast(this.lights[i], Tr2InteriorLightSource);
         if (!light || light.coneAlphaOuter >= 90) continue;
@@ -1443,8 +1451,9 @@ export class Tr2InteriorScene extends ITr2PickableScene
   }
 
   /**
-   * Applies the native background and shadow member branches. JS coalesces
-   * changed names, so a size/count batch rebuilds once using both final values.
+   * Carbon OnModified (cpp:209-222): reloads the background cube map for its path, and marks the shadow maps dirty
+   * for a shadowSize or shadowCount change (cpp:216-219), so a size and count changed together rebuild once, at the
+   * next shadow pass (RenderShadows, cpp:716-719).
    *
    * @adapted also registers the variables of our `backgroundCubemapVariableNames` when they change.
    * @carbon
@@ -1456,7 +1465,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
     if (IsMatch(name, "backgroundCubemapVariableNames")) this._RegisterBackgroundCubeMapVariables();
     // Incarna's scene passed the visualize method to its cells (Interior/Tr2InteriorScene.cpp:244-250 at trinity 24d033fa~1).
     if (IsMatch(name, "visualizeMethod")) for (const cell of this.cells) cell.SetVisualizeMethod(this.visualizeMethod);
-    if (IsMatch(name, "shadowSize") || IsMatch(name, "shadowCount")) this.SetupShadowMaps();
+    if (IsMatch(name, "shadowSize") || IsMatch(name, "shadowCount")) this._shadowMapsDirty = true;
     return true;
   }
 
@@ -1580,15 +1589,18 @@ export class Tr2InteriorScene extends ITr2PickableScene
   }
 
   /**
-   * Recreates native R32_FLOAT targets and the D32 depth surface, even with no
-   * lights. Shared Trinity wrappers realize them through the injected context;
-   * JS explicitly destroys replaced wrappers instead of releasing BluePtrs.
+   * Carbon SetupShadowMaps (h:150, cpp:656-705): clears m_shadowMapsDirty (cpp:658), then creates the R32_FLOAT
+   * targets for the first `shadowCount` lights and the D32 depth surface, even with no lights. Shared Trinity wrappers
+   * realize them through the injected context; JS explicitly destroys replaced wrappers instead of releasing BluePtrs.
    * Carbon ignores Create results here; failed wrappers remain visibly invalid.
    *
-   * @adapted
+   * @adapted recreates every target and the depth surface, where Carbon keeps those of an unchanged size (cpp:671-695).
+   * @param {Tr2RenderContext} [renderContext] The context that realizes the wrappers.
+   * @returns {void}
    */
   SetupShadowMaps(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
+    this._shadowMapsDirty = false;
     for (const target of this.lightRenderTargets) target.Destroy();
     this.lightRenderTargets.Clear();
     for (let i = 0; i < this.lights.length && i < this.shadowCount; i++)

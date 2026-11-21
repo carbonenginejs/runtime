@@ -102,8 +102,10 @@ test('interior list notifications update shadows and maintain pending dynamics',
   observer(scene, 'lights'); observer(scene, 'dynamics');
   let shadows = 0;
   scene.SetupShadowMaps = () => { shadows++; };
+  scene._shadowMapsDirty = false;
   scene.OnListModified(E.BELIST_LOADFINISHED, 0, 0, null, scene.lights);
-  assert.equal(shadows, 1);
+  assert.equal(scene._shadowMapsDirty, true, 'Tr2InteriorScene.cpp:226-230 marks the shadow maps dirty');
+  assert.equal(shadows, 0, 'the next shadow pass rebuilds them (cpp:716-719)');
   const dynamic = new TestDynamic();
   let additions = 0, removals = 0;
   dynamic.AddToScene = physics => { assert.equal(physics, scene._apexScene); additions++; return false; };

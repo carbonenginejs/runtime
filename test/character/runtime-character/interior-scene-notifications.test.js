@@ -34,13 +34,19 @@ test('interior scene initialization acquires cubemap and native white shadows an
   CjsGraph.set(s, {backgroundCubemapPath:''});assert.equal(s.backgroundCubemapRes,null);assert.equal(manager.requests.length,3);
 });
 
-test('background, count and size edits notify per member and allocate final shadow dimensions',t=>{
-  const {scene,context,manager}=setup(t),s=scene();fillLights(s,3);
+// A frame always has a viewport; the stub context starts without one.
+function frame(context){context.GetEffectStateManager().SetViewport({x:0,y:0,width:64,height:64,minZ:0,maxZ:1});}
+
+test('background, count and size edits notify per member, and size and count rebuild once, at the next shadow pass',t=>{
+  const {scene,context,manager}=setup(t),s=scene();fillLights(s,3);s.Initialize();frame(context);
   const notify=t.mock.method(s,'OnModified'),setupMaps=t.mock.method(s,'SetupShadowMaps'),create=t.mock.method(context,'CreateTexture');
   CjsGraph.set(s, {backgroundCubemapPath:'res:/sky.dds',shadowCount:2,shadowSize:64});
   assert.deepEqual(notify.mock.calls.map(call=>call.arguments[0]),['backgroundCubemapPath','shadowCount','shadowSize']);
-  // shadowCount and shadowSize each set up the maps (two targets and a depth surface each time).
-  assert.equal(setupMaps.mock.callCount(),2);assert.equal(create.mock.callCount(),6);
+  // OnModified only marks the maps dirty (Tr2InteriorScene.cpp:216-219); RenderShadows rebuilds them (cpp:716-719).
+  assert.equal(setupMaps.mock.callCount(),0);assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,0);
+  s._RenderShadows(context);
+  // One setup at the final count and size: two targets and a depth surface.
+  assert.equal(setupMaps.mock.callCount(),1);assert.equal(create.mock.callCount(),3);assert.equal(s._shadowMapsDirty,false);
   assert.equal(s.backgroundCubemapRes,manager.resources.get('res:/sky.dds'));assert.equal(s.lightRenderTargets.length,2);
   for(const target of s.lightRenderTargets) {
     assert.equal(target.IsValid(),true);assert.equal(target.GetWidth(),64);assert.equal(target.GetHeight(),64);
@@ -51,7 +57,23 @@ test('background, count and size edits notify per member and allocate final shad
   assert.equal(s._lightDepthStencil.GetTexture().GetFormat(),PixelFormat.PIXEL_FORMAT_D32_FLOAT);
   const depthCall=create.mock.calls.at(-1).arguments;
   assert.equal(depthCall[1].msaa.samples,1,'shared MSAA description normalizes native zero to one sample');
-  CjsGraph.set(s, {shadowCount:2,shadowSize:64});assert.equal(setupMaps.mock.callCount(),2);
+  CjsGraph.set(s, {shadowCount:2,shadowSize:64});assert.equal(s._shadowMapsDirty,false);
+  s._RenderShadows(context);assert.equal(setupMaps.mock.callCount(),1,'a clean pass does not rebuild');
+});
+
+test('a lights list change marks the shadow maps dirty without rebuilding them',t=>{
+  const {scene}=setup(t),s=scene();s.shadowSize=16;s.SetupShadowMaps();assert.equal(s._shadowMapsDirty,false);
+  const setupMaps=t.mock.method(s,'SetupShadowMaps');
+  const light=CjsGraph.from('Tr2InteriorLightSource', {}),other=CjsGraph.from('Tr2InteriorLightSource', {});
+  // The Blue-list observer (cpp:226-230).
+  s.lights.Append(light);assert.equal(s._shadowMapsDirty,true);s._shadowMapsDirty=false;
+  s.lights.Remove(0);assert.equal(s._shadowMapsDirty,true);s._shadowMapsDirty=false;
+  // AddLightSource marks them even for a light already present (cpp:948-953); RemoveLightSource marks them (cpp:983).
+  s.AddLightSource(other);assert.equal(s._shadowMapsDirty,true);s._shadowMapsDirty=false;
+  s.AddLightSource(other);assert.equal(s._shadowMapsDirty,true);s._shadowMapsDirty=false;
+  s.RemoveLightSource(other);assert.equal(s._shadowMapsDirty,true);
+  assert.equal(setupMaps.mock.callCount(),0);
+  setupMaps.mock.restore();s.SetupShadowMaps();assert.equal(s._shadowMapsDirty,false,'SetupShadowMaps clears the flag (cpp:658)');
 });
 
 test('shadow allocation follows list length and count even when shadow rendering is disabled',t=>{
@@ -60,7 +82,10 @@ test('shadow allocation follows list length and count even when shadow rendering
   // The scene does not exclude its shadow targets from the idle sweep; a missing surface skips that light's draw.
   assert.ok(s.lightRenderTargets.every(target=>target._neverPurge!==true)&&s._lightDepthStencil._neverPurge!==true);
   const oldTargets=s.lightRenderTargets.slice(),oldDepth=s._lightDepthStencil;
-  s.shadowCount=0;NotifyModified(s,'shadowCount');assert.equal(s.lightRenderTargets.length,0);
+  s.shadowCount=0;NotifyModified(s,'shadowCount');assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,2);
+  // RenderShadows returns before its rebuild while shadows are off (cpp:711-719).
+  s._RenderShadows(Tr2RenderContext_GetMainThreadRenderContext());assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,2);
+  s.SetupShadowMaps();assert.equal(s.lightRenderTargets.length,0);
   assert.ok(oldTargets.every(target=>!target.IsValid()));assert.equal(oldDepth.IsValid(),false);
   assert.equal(s._lightDepthStencil.IsValid(),true,'zero targets still owns a depth surface');
   s.lights.Clear();s.shadowCount=4;s.SetupShadowMaps();assert.equal(s.lightRenderTargets.length,0);assert.equal(s._lightDepthStencil.IsValid(),true);
@@ -70,7 +95,7 @@ test('unrelated native notified members do not recreate shadow targets',t=>{
   const {scene}=setup(t),s=scene();s.shadowSize=32;fillLights(s,1);s.SetupShadowMaps();
   const target=s.lightRenderTargets[0],depth=s._lightDepthStencil,setupMaps=t.mock.method(s,'SetupShadowMaps');
   CjsGraph.set(s, {renderShadows:false,optimizeShadows:false,debugRenderShadowMaps:true,visualizeMethod:1});
-  assert.equal(setupMaps.mock.callCount(),0);assert.equal(s.lightRenderTargets[0],target);assert.equal(s._lightDepthStencil,depth);
+  assert.equal(setupMaps.mock.callCount(),0);assert.equal(s._shadowMapsDirty,false);assert.equal(s.lightRenderTargets[0],target);assert.equal(s._lightDepthStencil,depth);
 });
 
 test('shadow rebuild and final destruction release old AL surfaces exactly once',t=>{
@@ -112,8 +137,7 @@ test('RenderShadows draws a map for each spotlight, binds it and keeps the light
   s.AddLightSource(spot);s.AddLightSource(wide);
   CjsGraph.set(s, {renderShadows:true,shadowCount:4,shadowSize:32});
   const store=Tr2VariableStore.globalStore();
-  // A frame always has a viewport; the stub context starts without one.
-  context.GetEffectStateManager().SetViewport({x:0,y:0,width:64,height:64,minZ:0,maxZ:1});
+  frame(context);
   s._RenderShadows(context);
   assert.equal(store.FindVariable('SpotlightShadow0').GetValue(),s.lightRenderTargets[0],'the spotlight binds its own map');
   assert.equal(store.FindVariable('SpotlightShadow1').GetValue(),s._whiteTexture,'a light at 90 degrees or wider casts nothing');

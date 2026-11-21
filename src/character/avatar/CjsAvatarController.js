@@ -1592,8 +1592,9 @@ export class CjsAvatarController
      * Gives a stage's scene the shadows of the `characterShadowQuality` setting: its `shadowSize` the generic's size for
      * the quality (`CjsAvatarFactory.GetShadowSizeData`), or, for a size of 0 (Off), no shadow-casting lights
      * (`shadowCount` 0, the size kept). Shadows coming on again take back the light count the scene had at the first
-     * call. The scene rebuilds its maps when its size or count changes (`Tr2InteriorScene.OnModified`); a call that
-     * changes neither does nothing. Call it once the scene is made and again after the setting changes. Needs no avatar.
+     * call. A size or count change marks the scene's maps dirty (`Tr2InteriorScene.OnModified`), and its next shadow
+     * pass rebuilds them once; a call that changes neither leaves them. Call it once the scene is made and again after
+     * the setting changes. Needs no avatar.
      * @param {Tr2InteriorScene} scene The stage's scene.
      * @returns {void}
      * @throws {Error} For a quality the generic gives no size.
