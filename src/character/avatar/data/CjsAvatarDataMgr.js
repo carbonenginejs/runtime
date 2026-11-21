@@ -1089,14 +1089,16 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The palettes one option's item lists (`GetPartPaletteData`); none for an option the catalogue holds no `.type` for.
+     * The palettes one option's item lists (`GetPartPaletteData`); none for an option the catalogue holds no `.type` for,
+     * and none for no option (""), which names no item: its folder would be the sex's root (`GetOptionFolderData`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
-     * @param {string} option The option's name.
+     * @param {string} option The option's name, or "".
      * @returns {CjsAvatarPalette[]}
      */
     _ListOptionPalettes(sex, partTypeName, option)
     {
+        if (option === "") return [];
         const where = this.GetOptionFolderData(sex, partTypeName, option, "", "");
         if (where === null) return [];
         return this.GetPartPaletteData(where.base, this._GetSex(sex).root + where.path, where.variation, "", "", where.colorVariant).palettes;

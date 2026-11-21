@@ -282,7 +282,7 @@ test("a section whose part type offers one option shows only its switch, which w
     {
         const { controller, mgr } = await Loaded(sex);
         const definition = controller.GetDefinition();
-        controller._Rebuild = async () => null;
+        controller._UpdateDoll = () => {};
         for (const name of mgr.ListPartTypeNames())
         {
             await controller.LoadOptionData(name);
@@ -642,27 +642,27 @@ test("the colour doors and a sculpt edit change the shown doll in place on a bui
         const drawn = () => skin.layers.filter(layer => layer.colours !== null).map(layer => Array.from(layer.colours[0]));
         assert.ok(drawn().length > 0, sex + ": skin draws colourised layers");
 
-        // One area of the skin's own colours, through UpdateValues on the shown doll: no back doll, the same slot.
+        // One area of the skin's own colours, through the one door on the shown doll: in at once, the same slot.
         controller.SetColor("skin", 1, [ 1, 0, 0, 1 ]);
-        assert.ok(avatar.GetBackDoll() === null, sex + ": no back doll");
+        assert.ok(!doll.IsUpdatePending(), sex + ": in at once");
         assert.ok(avatar.GetFrontDoll() === doll && doll.GetSlot("skin") === skin, sex + ": the same doll and slot");
         assert.ok(drawn().every(colour => JSON.stringify(colour) === JSON.stringify([ 1, 0, 0, 1 ])), sex + ": the skin's layers draw the new area 1");
 
         controller.SetCustomColors("skin");
-        assert.ok(avatar.GetBackDoll() === null && drawn().every(colour => JSON.stringify(colour) === JSON.stringify([ 1, 0, 0, 1 ])), sex + ": turning them on again keeps them");
+        assert.ok(!doll.IsUpdatePending() && drawn().every(colour => JSON.stringify(colour) === JSON.stringify([ 1, 0, 0, 1 ])), sex + ": turning them on again keeps them");
 
         // A palette edit draws the palette and keeps the own colours, which choosing custom colours gives back.
         await controller.SetPalette("skin", controller.GetPaletteListData("skin", controller.GetPartData("skin").option)[0].path);
         assert.ok(!drawn().some(colour => JSON.stringify(colour) === JSON.stringify([ 1, 0, 0, 1 ])), sex + ": the palette draws");
         controller.SetCustomColors("skin");
-        assert.ok(avatar.GetBackDoll() === null && drawn().every(colour => JSON.stringify(colour) === JSON.stringify([ 1, 0, 0, 1 ])), sex + ": the kept colours draw again");
+        assert.ok(!doll.IsUpdatePending() && drawn().every(colour => JSON.stringify(colour) === JSON.stringify([ 1, 0, 0, 1 ])), sex + ": the kept colours draw again");
 
         // A sculpt edit bakes the doll's morphs again with the new weight, in place.
         const morph = controller.ListMorphNames("face")[0];
         controller.SetSculpt({ [morph]: 0.3 });
         const bake = doll.GetMorphBake(doll.GetMorphBakePaths()[0]);
         assert.equal(bake.weights.named.get(morph), Math.fround(0.3), sex + ": the bake takes the weight");
-        assert.ok(avatar.GetBackDoll() === null && avatar.GetFrontDoll() === doll, sex + ": no back doll");
+        assert.ok(!doll.IsUpdatePending() && avatar.GetFrontDoll() === doll, sex + ": in at once, on the same doll");
         assert.equal(controller.GetMorphListData("face").find(entry => entry.name === morph).weight, Math.fround(0.3), sex);
 
         // What the panel's describe costs: the section door, every section, on the built avatar.

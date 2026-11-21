@@ -1,6 +1,7 @@
 // The avatar, thin (character plan, layer 5): `CjsAvatar` is a `Tr2IntSkinnedObject` the interior scene adds and
-// updates, shows its front doll's model as `visualModel`, and swaps a doll in posed the same frame, with
-// `Tr2SkinnedObject::SetLOD`'s three lines (Tr2SkinnedObject.cpp:792-805). The scene's update reaches it: no test or
+// updates, shows its one doll's model as `visualModel` posed the same frame, with `Tr2SkinnedObject::SetLOD`'s three
+// lines (Tr2SkinnedObject.cpp:792-805), and puts an edit of that doll in at its visibility query once it is good and
+// composed, rebinding and posing the model then. The scene's update reaches it: no test or
 // host calls `UpdateBones`.
 //
 // Headless on the stub AL. Game files are never committed (org rule): the posing tests read the first body carrier
@@ -179,64 +180,59 @@ test("the scene's update reaches an added avatar: every PrePhysicsUpdate, then e
     ]);
 });
 
-test("PrePhysicsUpdate keeps the back doll alive once per call, hands the frame to both dolls, then runs Carbon's update", t =>
+test("PrePhysicsUpdate hands the frame to the doll, then runs Carbon's update", t =>
 {
     Setup(t);
     const avatar = new CjsAvatar();
-    const front = new CjsAvatarDoll(), back = new CjsAvatarDoll();
-    avatar.SetFrontDoll(front);
-    avatar.SetBackDoll(back);
-    assert.equal(avatar.GetFrontDoll(), front);
-    assert.equal(avatar.GetBackDoll(), back);
+    const doll = new CjsAvatarDoll();
+    avatar.SetFrontDoll(doll);
+    assert.ok(avatar.GetFrontDoll() === doll);
 
     const calls = [];
-    t.mock.method(back, "KeepAlive", () => calls.push("back.KeepAlive"));
-    t.mock.method(front, "KeepAlive", () => calls.push("front.KeepAlive"));
-    t.mock.method(front, "Update", time => calls.push([ "front.Update", time ]));
-    t.mock.method(back, "Update", time => calls.push([ "back.Update", time ]));
+    t.mock.method(doll, "KeepAlive", () => calls.push("KeepAlive"));
+    t.mock.method(doll, "Update", time => calls.push([ "Update", time ]));
     t.mock.method(Object.getPrototypeOf(CjsAvatar.prototype), "PrePhysicsUpdate", time => calls.push([ "super", time ]));
 
     for (let frame = 1; frame <= 3; frame++) avatar.PrePhysicsUpdate(frame * TICKS);
-    const frame = time => [ "back.KeepAlive", [ "front.Update", time ], [ "back.Update", time ], [ "super", time ] ];
-    assert.deepEqual(calls, [ ...frame(TICKS), ...frame(2 * TICKS), ...frame(3 * TICKS) ], "the front doll is kept alive by drawing, not here");
-
-    // With no back doll, nothing is kept alive and only the front's frame runs.
-    assert.equal(avatar.RemoveBackDoll(), back);
-    assert.equal(avatar.GetBackDoll(), null);
-    calls.length = 0;
-    avatar.PrePhysicsUpdate(4 * TICKS);
-    assert.deepEqual(calls, [ [ "front.Update", 4 * TICKS ], [ "super", 4 * TICKS ] ]);
+    const frame = time => [ [ "Update", time ], [ "super", time ] ];
+    assert.deepEqual(calls, [ ...frame(TICKS), ...frame(2 * TICKS), ...frame(3 * TICKS) ], "the doll is kept alive by drawing; it keeps an edit's slots alive itself");
 });
 
-test("SwapDolls swaps only a good and composed back doll; Destruct ends both dolls", t =>
+test("SetLOD puts a pending edit in only once it is good and composed; Destruct ends the doll", t =>
 {
     Setup(t);
     const avatar = new CjsAvatar();
-    assert.equal(avatar.SwapDolls(), false, "no back doll");
+    const doll = new CjsAvatarDoll();
+    avatar.SetFrontDoll(doll);
+    const frustum = {};
+    let pending = false, good = false, composed = false, commits = 0;
+    t.mock.method(doll, "IsUpdatePending", () => pending);
+    t.mock.method(doll, "IsUpdateGood", () => good);
+    t.mock.method(doll, "IsComposed", () => composed);
+    t.mock.method(doll, "CommitUpdate", () =>
+    {
+        commits++;
+        return false;
+    });
 
-    const front = new CjsAvatarDoll(), back = new CjsAvatarDoll();
-    avatar.SetFrontDoll(front);
-    avatar.SetBackDoll(back);
-    let good = false, composed = false;
-    t.mock.method(back, "IsGood", () => good);
-    t.mock.method(back, "IsComposed", () => composed);
-    assert.equal(avatar.SwapDolls(), false, "the back doll is not good yet");
-    assert.equal(avatar.GetFrontDoll(), front);
-
+    avatar.SetLOD(frustum);
+    assert.equal(commits, 0, "no edit pending");
+    pending = true;
+    avatar.SetLOD(frustum);
+    assert.equal(commits, 0, "the edit's slots are not good yet");
     good = true;
-    assert.equal(avatar.SwapDolls(), false, "the back doll is good, its outputs not composed yet");
-    assert.equal(avatar.GetFrontDoll(), front);
-
+    avatar.SetLOD(frustum);
+    assert.equal(commits, 0, "good, its outputs not composed yet");
     composed = true;
-    assert.equal(avatar.SwapDolls(), true);
-    assert.equal(avatar.GetFrontDoll(), back);
-    assert.equal(avatar.GetBackDoll(), front, "the old front becomes the back");
+    avatar.SetLOD(null);
+    assert.equal(commits, 0, "no frustum, no LOD choice");
+    avatar.SetLOD(frustum);
+    assert.equal(commits, 1, "put in");
+    assert.ok(avatar.GetFrontDoll() === doll, "the same doll");
 
     assert.equal(avatar.Destruct(), true);
-    assert.equal(CjsGraph.isDestructed(front), true);
-    assert.equal(CjsGraph.isDestructed(back), true);
+    assert.equal(CjsGraph.isDestructed(doll), true);
     assert.equal(avatar.GetFrontDoll(), null);
-    assert.equal(avatar.GetBackDoll(), null);
     assert.equal(avatar.Destruct(), false, "second Destruct");
 });
 
@@ -264,16 +260,14 @@ test("SetFrontDoll with a posed updater poses the doll's model the same frame, b
     assert.equal(avatar.skinningMatrixCount, 1, "bound to the updater's one-bone rig");
     assert.equal(IsRestPose(avatar), false, "posed now, not on the next update");
 
-    // A swap does the same for the back doll's model.
-    const next = await Model(manager, CarrierPath());
-    const back = new CjsAvatarDoll();
-    back.model = next;
-    avatar.SetBackDoll(back);
-    t.mock.method(back, "IsGood", () => true);
-    t.mock.method(back, "IsComposed", () => true);
+    // An edit put in that changed the model's meshes does the same: the bindings reset and rebuilt, posed now.
+    t.mock.method(doll, "IsUpdatePending", () => true);
+    t.mock.method(doll, "IsUpdateGood", () => true);
+    t.mock.method(doll, "IsComposed", () => true);
+    t.mock.method(doll, "CommitUpdate", () => true);
     avatar.skinningMatrixCount = 7;
-    assert.equal(avatar.SwapDolls(), true);
-    assert.equal(avatar.visualModel, next);
+    avatar.SetLOD({});
+    assert.ok(avatar.visualModel === model, "the same model");
     assert.equal(avatar.skinningMatrixCount, 1, "the rig bindings were reset and rebuilt");
     assert.equal(IsRestPose(avatar), false);
 });

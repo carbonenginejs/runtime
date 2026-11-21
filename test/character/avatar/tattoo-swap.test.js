@@ -1,9 +1,9 @@
-// A tattoo through the controller's doors, driven as a frame drives it until the back doll swaps in: the projected
-// layer's bake (`CjsAvatarTattooBake`) holds the doll's model in its own member, since Carbon's `Tr2SkinnedModel` is not
-// an `ITr2Renderable` (Tr2SkinnedModel.h:21-25), the type of the step's `renderable` (TriStepRenderObject.h:31). Held
-// in `renderable`, the back doll's keep-alive graph walk threw on every scene update, so the avatar never swapped.
+// A tattoo through the controller's doors, driven as a frame drives it until the edit is in: the projected layer's bake
+// (`CjsAvatarTattooBake`) holds the doll's model in its own member, since Carbon's `Tr2SkinnedModel` is not an
+// `ITr2Renderable` (Tr2SkinnedModel.h:21-25), the type of the step's `renderable` (TriStepRenderObject.h:31). Held in
+// `renderable`, the keep-alive graph walk threw on every scene update, so the edit never went in.
 //
-// Headless on Carbon's stub AL, which draws no pixels: this proves the swap, not the bake's image. Game files are
+// Headless on Carbon's stub AL, which draws no pixels: this proves the edit goes in, not the bake's image. Game files are
 // never committed (org rule): the test reads through tools-core's service and skips when it is not running
 // (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import test from "node:test";
@@ -162,21 +162,21 @@ async function Frame({ device, context, jobs }, scene, frame)
     await new Promise(resolve => setTimeout(resolve, 5));
 }
 
-/** Frames until the avatar's back doll is its front, or the limit; true when it swapped. */
-async function UntilSwapped(gpu, scene, avatar, frame)
+/** Frames until the avatar's doll holds no pending edit and nothing to compose, or the limit; true when it is in. */
+async function UntilIn(gpu, scene, avatar, frame)
 {
-    const back = avatar.GetBackDoll();
+    const doll = avatar.GetFrontDoll();
     for (let i = 0; i < 3000; i++)
     {
         await Frame(gpu, scene, frame + i);
-        if (avatar.GetFrontDoll() === back) return true;
+        if (!doll.IsUpdatePending() && doll.IsComposed()) return true;
     }
     return false;
 }
 
 for (const order of [ [ "enabled", "option" ], [ "option", "enabled" ] ])
 {
-    test("a male tattoo, " + order.join(" then ") + ": every frame updates, the back doll swaps in, and its bake is good", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+    test("a male tattoo, " + order.join(" then ") + ": every frame updates, the edit goes in on the same doll, and its bake is good", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
     {
         await Content(t);
         const gpu = Device(t);
@@ -198,22 +198,20 @@ for (const order of [ [ "enabled", "option" ], [ "option", "enabled" ] ])
         const option = controller.ListOptionNames("tattoo")[0];
         assert.ok(option !== undefined, "the male catalogue offers a tattoo");
 
+        const doll = avatar.GetFrontDoll();
         for (const door of order)
         {
             if (door === "enabled") await controller.SetEnabled("tattoo", true);
             else await controller.SetOption("tattoo", option);
-            const back = avatar.GetBackDoll();
-            assert.ok(back !== null, door + ": the edit built a back doll");
-            let thrown = null, swapped = false;
-            try { swapped = await UntilSwapped(gpu, scene, avatar, frame); }
+            let thrown = null, inside = false;
+            try { inside = await UntilIn(gpu, scene, avatar, frame); }
             catch (error) { thrown = error; }
             assert.ok(thrown === null, door + ": the frames ran without a throw" + (thrown === null ? "" : ": " + thrown.message));
-            assert.ok(swapped === true, door + ": the back doll swapped in within 3000 frames");
-            assert.ok(avatar.GetFrontDoll() === back, door + ": the back doll is the front");
+            assert.ok(inside === true, door + ": the edit went in within 3000 frames");
+            assert.ok(avatar.GetFrontDoll() === doll, door + ": the same doll");
             frame += 3000;
         }
 
-        const doll = avatar.GetFrontDoll();
         const part = controller.GetDefinition().GetPart("tattoo");
         assert.ok(part.enabled === true && part.option === option, "the definition wears the tattoo");
         const bakes = doll.layers.filter(entry => entry.bake !== null);

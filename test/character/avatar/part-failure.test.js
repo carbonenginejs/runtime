@@ -1,9 +1,9 @@
 // A failing part does not fail the character (character plan, Rules: Failure), and the catalogue refuses what it
 // cannot build before a part is written. On a built male avatar, the ways one part can fail are made to happen: a map
 // its build reads does not load (a missing path laid over the catalogue's answer), its content cannot be read when it is
-// built (its bake layers throw), and its content cannot be read in an in-place edit. Each is logged; the part is left
-// out, its meshes with it, or keeps what it drew; the rest of the character builds, composes and swaps in, and later
-// edits, on that part too, still apply. Then the catalogue's own refusals: the archetype lists only
+// built again (its bake layers throw), and its content cannot be read in a colour edit. Each is logged once; the part
+// draws without the map, or is left out (not drawn, and the rules run without it); the rest of the character builds,
+// composes and goes in; a later edit of another part does not read it again; the next edit of the part does. Then the catalogue's own refusals: the archetype lists only
 // offered foundations, as today's `FetchFoundationOptions` did, and an option it does not offer is refused before the
 // definition changes; and an accessory's palette follows its part type's palette order, as today's library chose it.
 //
@@ -12,7 +12,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarSources, Tr2InteriorScene
+    CjsAvatarCompositor, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarSources, Tr2InteriorScene
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -127,7 +127,7 @@ function CaptureErrors(t)
 
 /**
  * One frame of the host's loop: the device's preparation, the scene's update, the visibility query that asks the avatar
- * for its LOD (`SetLOD`, where the back doll swaps in), then the render jobs (edit-swap.test.js's).
+ * for its LOD (`SetLOD`, where an edit goes in), then the render jobs (edit-swap.test.js's).
  * @param {{ device: TriDevice, context: object, jobs: Tr2RenderJobs }} gpu The device, context and render jobs.
  * @param {Tr2InteriorScene} scene The scene.
  * @param {number} frame The frame number.
@@ -162,22 +162,23 @@ function RenderFrame({ device, context, jobs })
 }
 
 /**
- * Frames until the avatar shows a doll other than one, and holds no back doll.
+ * Frames until the avatar's doll holds no pending edit (`CjsAvatarDoll.IsUpdatePending`), the same doll throughout.
  * @param {{ device: TriDevice, context: object, jobs: Tr2RenderJobs }} gpu The device, context and render jobs.
  * @param {Tr2InteriorScene} scene The scene.
  * @param {object} avatar The avatar.
- * @param {object} before The doll shown before the edit.
+ * @param {object} doll The doll shown.
  * @param {{ frame: number }} clock The frame counter.
- * @returns {Promise<object>} The doll swapped in.
+ * @returns {Promise<object>} The doll.
  */
-async function UntilSwapped(gpu, scene, avatar, before, clock)
+async function UntilIn(gpu, scene, avatar, doll, clock)
 {
     for (let i = 0; i < 12000; i++)
     {
+        assert.ok(avatar.GetFrontDoll() === doll, "the same doll");
+        if (!doll.IsUpdatePending()) return doll;
         await Frame(gpu, scene, ++clock.frame);
-        if (avatar.GetFrontDoll() !== before && avatar.GetBackDoll() === null) return avatar.GetFrontDoll();
     }
-    throw new Error("the back doll never swapped in");
+    throw new Error("the edit never went in");
 }
 
 /**
@@ -192,11 +193,11 @@ function SkinDraws(doll, colour)
     return layers.length > 0 && layers.every(layer => JSON.stringify(Array.from(layer.colours[0])) === JSON.stringify(colour));
 }
 
-test("a part whose map does not load, or whose content cannot be read, is left out or keeps what it drew; the rest swaps in and takes edits", { skip, timeout: 3600000 }, async t =>
+test("a part whose map does not load, or whose content cannot be read, draws without it or keeps what it drew; the rest goes in and takes edits", { skip, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const gpu = Device(t), errors = CaptureErrors(t), clock = { frame: 0 };
-    const { controller, mgr } = Controller();
+    const { controller, factory, mgr } = Controller();
     const avatar = await controller.LoadDefault("male");
     t.after(() => avatar.Destruct());
     const scene = new Tr2InteriorScene();
@@ -231,10 +232,10 @@ test("a part whose map does not load, or whose content cannot be read, is left o
         if (partName === where.base && answer.roles.length > 0) answer.roles[0] = { ...answer.roles[0], path: MISSING };
         return answer;
     });
-    let before = avatar.GetFrontDoll();
+    const doll = first;
     await controller.SetOption("feet", shoes);
     await controller.SetEnabled("feet", true);
-    let doll = await UntilSwapped(gpu, scene, avatar, before, clock);
+    await UntilIn(gpu, scene, avatar, doll, clock);
     assert.ok(errors.some(line => line.includes("part type feet") && line.includes(MISSING)), "the missing map is logged with its part type");
     assert.ok(doll.GetSlot("feet") !== null, "the shoes are built");
     assert.deepEqual(slots(doll), [ ...new Set([ ...shown, "feet" ]) ].sort(), "every other part stands");
@@ -242,10 +243,10 @@ test("a part whose map does not load, or whose content cannot be read, is left o
 
     // A later edit applies, in place on the shown doll.
     controller.SetColor("skin", 1, [ 1, 0, 0, 1 ]);
-    assert.ok(avatar.GetBackDoll() === null && SkinDraws(doll, [ 1, 0, 0, 1 ]), "a colour edit applies after the failure");
+    assert.ok(!doll.IsUpdatePending() && SkinDraws(doll, [ 1, 0, 0, 1 ]), "a colour edit applies after the failure, at once");
 
-    // (b) The shoes' content cannot be read as they are built (their bake layers throw): they are left out and logged,
-    // their meshes with them, before any build class touches the doll; the rest swaps in.
+    // (b) Other shoes' content cannot be read as they are built (their bake layers throw): logged before any build class
+    // touches the doll; the shoes are left out, their meshes with them, and the rules run without them; the rest goes in.
     const layers = CjsAvatarSources.getLayers;
     const breaking = name => t.mock.method(CjsAvatarSources, "getLayers", (part, partType, source) =>
     {
@@ -253,35 +254,39 @@ test("a part whose map does not load, or whose content cannot be read, is left o
         return layers(part, partType, source);
     });
     breaking("feet");
-    before = doll;
+    let logged = errors.length;
     await controller.SetOption("feet", otherShoes);
-    doll = await UntilSwapped(gpu, scene, avatar, before, clock);
-    assert.ok(errors.some(line => line.includes("feet's option") && line.includes("a broken part")), "the failure is logged with its part type and option");
-    assert.ok(doll.GetSlot("feet") === null, "the shoes are left out");
+    await UntilIn(gpu, scene, avatar, doll, clock);
+    assert.ok(errors.length === logged + 1 && errors.at(-1).includes("feet's option") && errors.at(-1).includes("a broken part"), "the failure is logged once, with its part type and option");
+    assert.ok(doll.GetSlot("feet") === null && doll.build.failures.some(failure => failure.name === "feet" && failure.read), "the shoes are left out");
     assert.deepEqual(slots(doll), shown, "every other part stands");
-    assert.deepEqual(meshes(doll), shownMeshes, "no shoe mesh is in the model");
+    assert.deepEqual(meshes(doll), shownMeshes, "no shoe mesh is in the model; the carriers the shoes hid show again");
     CjsAvatarSources.getLayers.mock.restore();
 
-    // A value edit on the left-out shoes changes nothing drawn and logs nothing; one on the skin applies.
-    let logged = errors.length;
-    controller.SetColor("feet", 1, [ 1, 0, 0, 1 ]);
-    assert.ok(avatar.GetBackDoll() === null && doll.GetSlot("feet") === null && errors.length === logged, "the left-out shoes take a colour edit quietly");
+    // An edit of another part does not read the shoes again; the next edit of the shoes does, and they are built.
+    logged = errors.length;
     controller.SetColor("skin", 1, [ 0, 1, 0, 1 ]);
-    assert.ok(SkinDraws(doll, [ 0, 1, 0, 1 ]), "a colour edit applies after the failure");
+    assert.ok(SkinDraws(doll, [ 0, 1, 0, 1 ]) && errors.length === logged && doll.GetSlot("feet") === null, "a colour edit applies; the shoes stay out, unread");
+    controller.SetColor("feet", 1, [ 1, 0, 0, 1 ]);
+    await UntilIn(gpu, scene, avatar, doll, clock);
+    const definition = controller.GetDefinition();
+    const read = factory._ReadPartSource(definition, "feet", mgr.GetGenericData(), factory._GetOptionFolders(definition), null);
+    assert.ok(doll.GetSlot("feet") !== null && doll.GetSlot("feet").built.length > 0 && CjsAvatarCompositor.sameValue(doll.GetSlot("feet").layers, read.layers), "the next edit of the shoes builds them");
 
-    // (c) The skin's content cannot be read in an in-place edit: the skin keeps the slot and colour it drew, and the next
-    // edit applies.
-    const skin = doll.GetSlot("skin");
+    // (c) The skin's content cannot be read in a colour edit: the skin is left out, logged once, and the rest stands; the
+    // next edit of the skin reads it again.
     breaking("skin");
     logged = errors.length;
     controller.SetColor("skin", 1, [ 0, 0, 1, 1 ]);
+    await UntilIn(gpu, scene, avatar, doll, clock);
     assert.ok(errors.length === logged + 1 && errors.at(-1).includes("skin's option") && errors.at(-1).includes("a broken part"), "the failure is logged once");
-    assert.ok(avatar.GetBackDoll() === null && doll.GetSlot("skin") === skin && SkinDraws(doll, [ 0, 1, 0, 1 ]), "the skin keeps what it drew");
+    assert.ok(doll.GetSlot("skin") === null, "the skin is left out");
     for (let i = 0; i < 30; i++) await Frame(gpu, scene, ++clock.frame);
     assert.ok(avatar.GetFrontDoll() === doll && doll.IsGood() && doll.IsComposed(), "the doll stays shown, good and composed");
     CjsAvatarSources.getLayers.mock.restore();
     controller.SetColor("skin", 1, [ 1, 1, 0, 1 ]);
-    assert.ok(SkinDraws(doll, [ 1, 1, 0, 1 ]), "the next edit applies");
+    await UntilIn(gpu, scene, avatar, doll, clock);
+    assert.ok(doll.GetSlot("skin") !== null && SkinDraws(doll, [ 1, 1, 0, 1 ]), "the next edit of the skin builds it");
 
     // Nothing else failed.
     const expected = line => line.includes(MISSING) || line.includes("a broken part");
@@ -301,7 +306,7 @@ test("the archetype lists only offered foundations, and an option the catalogue 
         t.after(() => avatar.Destruct());
         const definition = controller.GetDefinition();
         // The edits are checked, not built: the build is the edit tests'.
-        t.mock.method(controller, "_Rebuild", async () => null);
+        t.mock.method(controller, "_UpdateDoll", () => {});
 
         // Today's offer test (CjsCharacterLibraryManager.FetchFoundationOptions, :1547-1580): a head depends on it, and
         // it ships each required map; the investigation found these archetypes fail it (bug-beard.md).
@@ -330,7 +335,7 @@ test("an accessory's palette follows its part type's palette order: goggles take
     const avatar = await controller.LoadDefault("male");
     t.after(() => avatar.Destruct());
     // The edits are checked, not built: the build is the edit tests'.
-    t.mock.method(controller, "_Rebuild", async () => null);
+    t.mock.method(controller, "_UpdateDoll", () => {});
     await controller.LoadOptionData("glasses");
 
     // Today's ResolveColors (CjsCharacterLibraryManager.js:1199-1207): provided, else the .type's variant, else the first.

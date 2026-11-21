@@ -1,7 +1,8 @@
 // The sculpt highlight wired through the controller (character plan, layer 10e): the controller hands each avatar it
-// builds a highlight from the avatar factory (`CreateSculptOverlay`); the avatar shows it on its front doll, keeps it
-// alive each frame, hides it before a back doll swaps in (`SwapDolls`) and ends it with itself; a colour edit hides it
-// before its slots update (the carrier shell hazard); a sculpt edit keeps it. The pick swaps and the zone and morph doors
+// builds a highlight from the avatar factory (`CreateSculptOverlay`); the avatar shows it on its doll, keeps it alive
+// each frame, hides it before a part edit goes in (`CjsAvatar.SetLOD`, `CjsAvatarDoll.CommitUpdate`) and ends it with
+// itself; a colour edit and a sculpt edit keep it, as neither changes a mesh (a part edit's new slots are built beside,
+// so no copy sits on a mesh it reads). The pick swaps and the zone and morph doors
 // run through the controller on the shown doll.
 //
 // Driven as a frame drives it (the swap test's loop). Headless on Carbon's stub AL. Game files are never committed (org
@@ -208,7 +209,7 @@ function Copies(doll, effects)
     return doll.model.GetMeshes().flatMap(mesh => mesh.GetAllAreas().filter(area => effects.includes(area.effect)));
 }
 
-test("the controller's highlight: shown on the front doll, hidden before a colour edit's update and before a swap, kept by a sculpt edit, ended with the avatar", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("the controller's highlight: shown on the doll, kept by a sculpt and a colour edit, hidden before a part edit goes in, ended with the avatar", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const gpu = Device(t);
@@ -270,49 +271,38 @@ test("the controller's highlight: shown on the front doll, hidden before a colou
         controller.SetSculpt({ [name]: 0.5 });
         assert.ok(Copies(front, effects).length > 0, sex + ": a sculpt edit (" + location + ", " + name + ") keeps the highlight");
 
-        // A colour edit hides it before the slots update.
-        const shownAtUpdate = [];
-        const updateSlotsOriginal = factory.UpdateSlots;
-        const updateSlots = t.mock.method(factory, "UpdateSlots", function (...args)
-        {
-            shownAtUpdate.push(Copies(front, effects).length);
-            return updateSlotsOriginal.apply(this, args);
-        });
+        // A colour edit keeps it too: it changes no mesh.
         const colour = FindPaletteEdit(factory, mgr, controller, front);
         await controller.SetPalette(colour.name, colour.palette);
-        updateSlots.mock.restore();
-        assert.deepEqual(shownAtUpdate, [ 0 ], sex + ": the highlight is hidden before the colour edit's update");
-        assert.equal(Copies(front, effects).length, 0);
-        assert.equal(overlay._added.length, 0);
+        assert.ok(Copies(front, effects).length > 0, sex + ": a colour edit keeps the highlight");
 
-        // A part edit's back doll swaps in with the highlight shown: it is hidden before the swap; none of it is on the new front.
+        // A part edit goes in with the highlight shown: it is hidden before the edit goes in; none of it is on the new slots.
         assert.equal(controller.ShowSculptZone("head", 10, [ 0, 1.6, 0 ]), true);
         const option = await FeetHidingCarrier(factory, mgr, sex);
         await controller.SetOption("feet", option);
-        const back = avatar.GetBackDoll();
-        assert.ok(back !== null && back !== front, sex + ": the part edit built a back doll");
-        assert.ok(Copies(front, effects).length > 0, sex + ": the highlight stays on the front while the back doll builds");
+        await controller.SetEnabled("feet", true);
+        assert.ok(front.IsUpdatePending(), sex + ": the part edit builds beside the drawn slots");
+        assert.ok(Copies(front, effects).length > 0, sex + ": the highlight stays while the edit builds");
 
-        const shownAtSwap = [];
-        const setFrontOriginal = avatar.SetFrontDoll;
-        const setFront = t.mock.method(avatar, "SetFrontDoll", function (doll)
+        const shownAtCommit = [];
+        const commitOriginal = front.CommitUpdate;
+        const commit = t.mock.method(front, "CommitUpdate", function ()
         {
-            shownAtSwap.push(overlay._added.length + Copies(front, effects).length);
-            return setFrontOriginal.call(this, doll);
+            shownAtCommit.push(overlay._added.length + Copies(front, effects).length);
+            return commitOriginal.call(this);
         });
-        for (let i = 0; i < 12000 && avatar.GetFrontDoll() === front; i++) await Frame(gpu, scene, ++frame);
-        setFront.mock.restore();
-        assert.equal(avatar.GetFrontDoll(), back, sex + ": the back doll swapped in");
-        assert.deepEqual(shownAtSwap, [ 0 ], sex + ": the highlight was hidden before the swap");
+        for (let i = 0; i < 12000 && front.IsUpdatePending(); i++) await Frame(gpu, scene, ++frame);
+        commit.mock.restore();
+        assert.ok(avatar.GetFrontDoll() === front && !front.IsUpdatePending(), sex + ": the edit went in on the same doll");
+        assert.deepEqual(shownAtCommit, [ 0 ], sex + ": the highlight was hidden before the edit went in");
         assert.equal(overlay._added.length, 0);
-        assert.equal(Copies(back, effects).length, 0, sex + ": nothing of the highlight is on the new front");
-        assert.ok(back.model.GetMeshes().every(mesh => mesh.GetAllAreas().every(area => !effects.includes(area.effect))));
-        assert.equal(CjsGraph.isDestructed(front), true, sex + ": the old front ended");
-        assert.ok(effects.every(effect => !CjsGraph.isDestructed(effect)), sex + ": the old front's end left the highlight's effects alone");
+        assert.equal(Copies(front, effects).length, 0, sex + ": nothing of the highlight is on the doll");
+        assert.ok(effects.every(effect => !CjsGraph.isDestructed(effect)), sex + ": the slots the edit ended left the highlight's effects alone");
 
-        // Shown again, on the new front.
+        // Shown again.
+        const back = front;
         assert.equal(controller.ShowSculptZone("body", 30, [ 0, 1, 0 ]), true);
-        assert.ok(Copies(back, effects).length > 0, sex + ": the highlight shows on the new front");
+        assert.ok(Copies(back, effects).length > 0, sex + ": the highlight shows again");
 
         // The avatar's Destruct ends the highlight, shown: its copies leave first, then its effects end.
         scene.RemoveDynamic(avatar);

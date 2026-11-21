@@ -1,7 +1,7 @@
 // Sculpt edits (character plan, layer 10d; layer 10 brief decision 6): a sculpt edit applies in place on the shown doll.
 // The controller's `SetSculpt` writes the archetype part's sculpt, clamped to the archetype's sculpt limits (data) while
 // the `characterSculptRestricted` setting is on, as these tests set it (panel-doors.test.js covers its free default), and
-// the avatar factory bakes the doll's morphs again (`CjsAvatarFactory.UpdateValues`, `CjsAvatarBuildMorph.update`): only
+// the avatar factory bakes the doll's morphs again (`CjsAvatarFactory.UpdateSlots`, `CjsAvatarBuildMorph.commit`): only
 // the sources whose meshes carry a changed weight bake, into the geometry the doll already baked them into. The doll,
 // its slots, meshes and geometry stay the same objects; the vertices equal a fresh build's of the same definition, byte
 // for byte; the tattoo output whose bake draws the head is marked; setting the weight back gives the original bytes;
@@ -119,6 +119,23 @@ function Uploads(t)
         return Update.call(this, data, ...rest);
     });
     return written;
+}
+
+/**
+ * Puts a doll's pending update in once its slots are good, as the avatar does at its visibility query (`CjsAvatar.SetLOD`),
+ * ticking the device's preparation between asks.
+ * @returns {Promise<boolean>} Whether the model gained or lost a mesh (`CjsAvatarDoll.CommitUpdate`).
+ */
+async function Commit(device, doll)
+{
+    for (let i = 0; i < 12000; i++)
+    {
+        device._PreparePendingResources();
+        if (!doll.IsUpdatePending()) return false;
+        if (doll.IsUpdateGood()) return doll.CommitUpdate();
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error("the update never became good");
 }
 
 /** Ticks the device's preparation until the doll is good, letting loads progress between ticks. */
@@ -262,7 +279,7 @@ test("a sculpt edit bakes the shown doll's affected morphs again, in place, equa
         assert.equal(avatar.GetFrontDoll(), doll, sex + ": the same doll");
         assert.deepEqual(Array.from(doll._slots.keys()), Array.from(slots.keys()), sex + ": the same slots");
         for (const [ name, slot ] of slots) assert.equal(doll.GetSlot(name), slot, sex + ": " + name + " is the same slot");
-        assert.deepEqual(Array.from(doll.model.GetMeshes()), meshes, sex + ": the same meshes");
+        assert.ok(doll.model.GetMeshes().length === meshes.length && meshes.every((mesh, i) => doll.model.GetMeshes()[i] === mesh), sex + ": the same meshes");
         for (const [ mesh, geometry ] of geometries) assert.equal(mesh.geometry, geometry, sex + ": " + mesh.name + " draws the same geometry");
         for (const [ path, geometry ] of built) assert.equal(doll.GetSlot(path).built[0], geometry, sex + ": " + path + " bakes into the same geometry");
         assert.deepEqual(new Set(bakes), new Set(Array.from(paths, path => path.toLowerCase())), sex + ": only the sources carrying " + limit.name + " bake");
@@ -378,7 +395,8 @@ test("a sculpt edit of the head marks the tattoo output whose bake draws it", { 
         const archetype = factory.GetArchetypeName();
         doll.marked.clear();
         CjsGraph.set(definition.GetPart(archetype), { sculpt: { [limit.name]: limit.max } });
-        assert.equal(factory.UpdateSlots(definition, doll, [ archetype ]), false, sex + ": no mesh joins or leaves");
+        factory.UpdateSlots(definition, doll, [ archetype ]);
+        assert.equal(doll.IsUpdatePending(), false, sex + ": a sculpt builds no slot: it is in at once");
         assert.ok(doll.marked.has(tattoo.output), sex + ": the sculpt marks " + tattoo.output);
         await ComposeUntilDone(doll, context, jobs);
         assert.equal(doll.jobs.get(tattoo.output).status, TriRenderJob.Status.RJ_DONE, sex + ": " + tattoo.output + " composed");
@@ -456,6 +474,7 @@ test("a garment that changes the fitting weights bakes the meshes carrying them 
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
         factory.UpdateSlots(definition, doll, [ partTypeName ]);
+        await Commit(device, doll);
         await UntilGood(device, doll);
         const after = Baked(doll, written);
         let changed = 0;
@@ -476,6 +495,7 @@ test("a garment that changes the fitting weights bakes the meshes carrying them 
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
         factory.UpdateSlots(definition, doll, [ partTypeName ]);
+        await Commit(device, doll);
         await UntilGood(device, doll);
         const restored = Baked(doll, written);
         for (const [ name, entry ] of before) assert.ok(restored.has(name) && SameBytes(restored.get(name).bytes, entry.bytes), sex + ": " + name + " has its original bytes");

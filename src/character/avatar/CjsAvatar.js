@@ -26,25 +26,25 @@ import "./animation/CjsAvatarPoseModifier.js";
 
 /**
  * What was built for one character: a `Tr2IntSkinnedObject` in the interior scene, with Carbon's transform,
- * animation updater and visual model, plus the doll it shows and, while editing, the doll being built behind it.
+ * animation updater and visual model, plus the one doll it shows, which an edit updates in place.
  *
- * It holds members, hands each frame to its dolls and swaps a finished doll in. It never reads a definition, holds no
+ * It holds members, hands each frame to its doll and puts a finished edit in. It never reads a definition, holds no
  * part rules and never loops over parts. The scene adds and updates it (`Tr2InteriorScene::AddDynamic`, `Update`), and
- * its visibility query asks it for its model (`SetLOD`), where a back doll that is good and composed is swapped in and
- * the doll it replaced ends.
+ * its visibility query asks it for its model (`SetLOD`), where an edit whose slots are good and composed is put in
+ * (`CjsAvatarDoll.CommitUpdate`) and its model posed at once.
  *
- * Carbon calls the interior dynamic "the avatar" (`Tr2InteriorScene_Blue.cpp:452,458`). The swap follows
- * `Tr2SkinnedObject::SetLOD` (`Tr2SkinnedObject.cpp:792-805`) and lives here because `UpdateBones` is protected.
- * Like `SetLOD`, it writes `visualModel` directly and does not notify, so the LOD helper never hears of a doll's
- * model (characters don't use LOD). The animation updater stays: the swap's rebind (`skinningMatrixCount` 0, then
- * `UpdateBones`) binds the new model to its rig (`Tr2SkinnedObject.cpp:145-152, 195-213`). The dolls and the back-doll
- * hand-off are ours (extensions register).
+ * Carbon calls the interior dynamic "the avatar" (`Tr2InteriorScene_Blue.cpp:452,458`). Showing a doll and putting an
+ * edit in follow `Tr2SkinnedObject::SetLOD` (`Tr2SkinnedObject.cpp:792-805`) and live here because `UpdateBones` is
+ * protected. Like `SetLOD`, it writes `visualModel` directly and does not notify, so the LOD helper never hears of a
+ * doll's model (characters don't use LOD). The animation updater stays: the rebind (`skinningMatrixCount` 0, then
+ * `UpdateBones`) binds the model's meshes to its rig (`Tr2SkinnedObject.cpp:145-152, 195-213`). The doll and the
+ * in-place edit are ours (extensions register).
  *
- * The avatar owns the dolls it holds: they are handed to it, and `RemoveBackDoll` hands one back. It owns its animation
+ * The avatar owns the doll it holds, which is handed to it. It owns its animation
  * updater too, which the avatar factory makes and hands it with the animation layer rows it sets up from
  * (`CjsAvatarFactory.SetupAnimation`, `SetAnimationLayers`), its graph instances (`gStateAnimations`), whose parameters
  * give the paired layers their weights each frame (`PrePhysicsUpdate`), and the sculpt zone highlight the controller
- * hands it (`SetSculptOverlay`), which it shows on the front doll and hides before the front doll changes (`SwapDolls`).
+ * hands it (`SetSculptOverlay`), which it shows on the doll and hides before an edit is put in (`SetLOD`).
  * Holding the graph instances and applying a parameter to a layer weight are ours (extensions register).
  *
  * A host's plugins reach the avatar through two lists it does not own: the pose producers its pose modifier runs
@@ -62,9 +62,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /** @type {CjsAvatarDoll|null} The doll whose model is `visualModel`. */
     _front = null;
-
-    /** @type {CjsAvatarDoll|null} The doll being built behind the front while editing, or null. */
-    _back = null;
 
     /**
      * The animation layer rows the avatar's updater is set up from (`SetAnimationLayers`), again after each rig build;
@@ -117,7 +114,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     _updateables = [];
 
     /**
-     * The sculpt zone highlight, shown on the front doll (`ShowSculptZone`), which the controller hands the avatar
+     * The sculpt zone highlight, shown on the doll (`ShowSculptZone`), which the controller hands the avatar
      * (`SetSculptOverlay`); null for none. A described member, so a walk over the avatar reaches its effects.
      * @type {CjsAvatarSculptOverlay|null}
      */
@@ -146,63 +143,32 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Gives the avatar a doll to build behind the front; its per-frame work runs from this avatar's update, the avatar
-     * keeps it alive while nothing draws it, and shows it once it is good and composed (`SetLOD`). A back doll already
-     * held ends (`Destruct`): the latest edit wins.
-     * @param {CjsAvatarDoll} doll The back doll.
-     * @returns {void}
-     */
-    SetBackDoll(doll)
-    {
-        if (this._back !== null && this._back !== doll) this._back.Destruct();
-        this._back = doll;
-    }
-
-    /**
-     * Takes the back doll off and hands it to the caller, who ends it.
-     * @returns {CjsAvatarDoll|null} The doll removed.
-     */
-    RemoveBackDoll()
-    {
-        const doll = this._back;
-        this._back = null;
-        return doll;
-    }
-
-    /**
-     * Swaps the back doll in once it `IsGood` and `IsComposed`, so no frame draws a target its jobs have not drawn yet:
-     * the sculpt zone highlight leaves the old front first (`HideSculptZone`), as its copies are that doll's areas; then
-     * the back doll is shown as the front (`SetFrontDoll`, `SetLOD`'s three lines), and the old front becomes the back.
-     * @returns {boolean} True when a swap happened.
-     */
-    SwapDolls()
-    {
-        const back = this._back;
-        if (back === null || !back.IsGood() || !back.IsComposed()) return false;
-
-        this.HideSculptZone();
-        this._back = this._front;
-        this.SetFrontDoll(back);
-        return true;
-    }
-
-    /**
      * Carbon's LOD choice, which the interior scene's visibility query asks of each dynamic before it culls
-     * (`Tr2InteriorScene.cpp:521-548`): here the back doll, once it is good and composed, is swapped in (`SwapDolls`,
-     * which poses its model at once, as `Tr2SkinnedObject.cpp:795-805`), and the doll it replaced ends.
+     * (`Tr2InteriorScene.cpp:521-548`): here an edit of the doll, once its pending slots are good and its outputs composed
+     * (`CjsAvatarDoll.IsUpdatePending`, `IsUpdateGood`, `IsComposed`), is put in (`CjsAvatarDoll.CommitUpdate`): the
+     * sculpt zone highlight leaves first (`HideSculptZone`), as its copies sit in the doll's meshes; then, where the
+     * model's meshes changed, the rig bindings are reset and the bones posed now, as `SetLOD` does for a model it swaps
+     * (`Tr2SkinnedObject.cpp:795-805`), so no frame draws a new mesh in its rest pose.
      *
-     * @adapted the model comes from the back doll, not the LOD helper; the replaced doll ends, as nothing shows it again
+     * @adapted the model is the doll's, and an edit is put in here in place of the LOD helper's choice; Carbon's pixel-diameter estimate from the bounding sphere (cpp:782-790) is not made, as characters have no LOD
      * @param {import("../../trinity/core/view/TriFrustum.js").TriFrustum|null} frustum The view frustum.
      * @returns {void}
      */
     SetLOD(frustum)
     {
         if (!frustum) return;
-        if (this.SwapDolls()) this.RemoveBackDoll().Destruct();
+        const doll = this._front;
+        if (doll === null || !doll.IsUpdatePending() || !doll.IsUpdateGood() || !doll.IsComposed()) return;
+
+        this.HideSculptZone();
+        if (!doll.CommitUpdate()) return;
+        this.ResetAnimationBindings();
+        this.skinningMatrixCount = 0;
+        this.UpdateBones(this._lastUpdateTime, null);
     }
 
     /**
-     * The front doll.
+     * The doll the avatar shows (`SetFrontDoll`).
      * @returns {CjsAvatarDoll|null}
      */
     GetFrontDoll()
@@ -211,17 +177,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * The back doll.
-     * @returns {CjsAvatarDoll|null}
-     */
-    GetBackDoll()
-    {
-        return this._back;
-    }
-
-    /**
      * Gives the avatar its sculpt zone highlight (`CjsAvatarFactory.CreateSculptOverlay`), which it keeps alive each
-     * frame, hides before its front doll changes and ends with it. One already held ends, hidden.
+     * frame, hides before an edit is put in (`SetLOD`) and ends with it. One already held ends, hidden.
      * @param {CjsAvatarSculptOverlay} overlay The highlight.
      * @returns {void}
      */
@@ -232,7 +189,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Shows one sculpt zone of a region of the front doll, pressed at a point (`CjsAvatarSculptOverlay.Show`, which
+     * Shows one sculpt zone of a region of the doll, pressed at a point (`CjsAvatarSculptOverlay.Show`, which
      * hides the zone shown before).
      * @param {string} region The region's name, as the generic's `sculptZoneMaps` name it.
      * @param {number} zone The zone's value (`CjsAvatarDataMgr.GetSculptZoneData`).
@@ -489,16 +446,16 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Keeps the back doll and the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw them), hands the
-     * frame to each doll, steps each registered updateable (`Update(realTime, simTime)`: the wall clock, as
+     * Keeps the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw it), hands the frame to the doll
+     * (which keeps the slots an edit is building alive, `CjsAvatarDoll.Update`), steps each registered updateable (`Update(realTime, simTime)`: the wall clock, as
      * `Tr2Controller.cpp:244` reads it, and the scene's time), so a parameter value one writes is a layer
      * weight this update, runs each graph instance's `PrePhysicsAnimation` with the avatar's transform, gives each
      * paired layer its parameter's value as its weight (`SetLayerWeight`, unclamped) while that parameter's graph
      * instance has `animationEnabled`, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples the layers
      * and runs the pose modifier. A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
      *
-     * @adapted the dolls' work runs first: a building doll has no skeleton, where Carbon returns early (cpp:70-73)
-     * @adapted the registered updateables are stepped here, after the dolls and before the graph instances, as the avatar's (extensions register: the avatar's plugin doors); Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
+     * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
+     * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's (extensions register: the avatar's plugin doors); Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
      * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's (extensions register: graph parameters give layer weights); Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
      * @param {number} time Blue time in ticks.
@@ -506,11 +463,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     PrePhysicsUpdate(time)
     {
-        if (this._back) this._back.KeepAlive();
         if (this._sculptOverlay) this._sculptOverlay.KeepAlive();
-
         if (this._front) this._front.Update(time);
-        if (this._back) this._back.Update(time);
 
         const updateables = this._updateables;
         if (updateables.length > 0)
@@ -531,8 +485,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the front
-     * doll first, then the dolls it holds, which drops their notify links; empties its updateables and its pose
+     * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the doll
+     * first, then the doll it holds, which drops its notify links; empties its updateables and its pose
      * modifier's producers, which are the plugins' and are not ended, and ends the pose modifier, which unhooks it
      * from the updater (`CjsAvatarPoseModifier.OnDestruct`); then its animation updater, once the avatar is
      * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
@@ -547,9 +501,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (this._sculptOverlay) this._sculptOverlay.Destruct();
         this._sculptOverlay = null;
 
-        if (this._back) this._back.Destruct();
         if (this._front) this._front.Destruct();
-        this._back = null;
         this._front = null;
 
         // The plugins are not the avatar's: both lists are emptied, and the pose modifier ends, unhooked.

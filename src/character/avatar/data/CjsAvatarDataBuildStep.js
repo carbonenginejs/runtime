@@ -1,4 +1,9 @@
 import { meta, type } from "#schema";
+import "../../model/source/CjsCharacterDataNamedValue.js";
+
+/**
+ * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ */
 
 /**
  * One step of the avatar build, as data: the build class that runs it, the part types whose parts it builds, and the
@@ -20,7 +25,8 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "sources", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partModels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partModelRequired", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "partEffects", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "partEffects", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "reads", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataBuildStep
@@ -49,5 +55,17 @@ export class CjsAvatarDataBuildStep
     /** Whether the step draws a part's effect (`CjsAvatarDataMgr.GetBeardEffectData`), which the factory loads first. */
     @type.boolean
     partEffects = false;
+
+    /**
+     * What else the step's slots are built from, besides their own records (a part's item, a body carrier's or a mesh
+     * dependant's rule entry): each row's `value` a path into the read record the avatar factory keeps with a doll
+     * (`CjsAvatarFactory._GetReads`: `rules.fitting`, `foundation.<member>`, `morphTarget`, `archetype`,
+     * `parts.<part type>`), and its `name` the slots it applies to: "" for the step's own slots, or a slot role its build
+     * class names (the body's `head` and `brow`, the drape's `dependants`). An update rebuilds a slot whose reads differ
+     * from those the doll was built with (`CjsAvatarFactory.UpdateSlots`); empty for none.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    reads = [];
 
 }

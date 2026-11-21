@@ -59,6 +59,31 @@ export class CjsAvatarBuildGarment
     }
 
     /**
+     * Nothing to do once an update is in (`CjsAvatarDoll.CommitUpdate`): the step's new slots are drawn from then on.
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The step.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static commit(data, step, doll)
+    {
+    }
+
+    /**
+     * The slots the step holds once an update is in, in the order a build joins their meshes: its part types the rules
+     * wear, in order. A slot no step names is taken out (`CjsAvatarFactory._TakeOutUnnamed`); the meshes are ordered by
+     * these (`CjsAvatarDoll.OrderMeshes`).
+     * @param {CjsAvatarBuildData} data What the factory read: the rules.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {string[]}
+     */
+    static slotNames(data, step, doll)
+    {
+        return step.partTypes.filter(name => data.rules.parts.includes(name));
+    }
+
+    /**
      * Builds one part into its slot: its meshes shown and joined to the doll's model, each area taking the support maps
      * a fitted part takes (`supportMaps`) and joining its part type's consumer group (`consumer`, where it names one) or,
      * where the part type routes its areas (`areaConsumers`: hair, the accessories), the group its region and batch type

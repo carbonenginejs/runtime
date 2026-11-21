@@ -27,7 +27,13 @@ export class CjsAvatarBuildDrape
 {
 
     /**
-     * Builds each shown mesh dependant into the slot named by its path: its version's meshes, shown, each area drawing
+     * The slot role a build step row's `reads` name (`CjsAvatarDataBuildStep.reads`) for the mesh dependants' slots,
+     * which the avatar factory reads again where those reads changed. Code vocabulary: the name the shipped rows use.
+     */
+    static roles = { dependants: "dependants" };
+
+    /**
+     * Builds each shown mesh dependant the factory read to build (`build`) into the slot named by its path: its version's meshes, shown, each area drawing
      * with the generic's `meshDependantEffects` replacement of its effect file where it has one (today's Graphene drape
      * swap, a library default by the plan; Graphene's swap reaches a drape whose garment is worn later too, its update
      * applying it to each model loaded since, `TrinityCharacter.js:1129-1130`) and taking every support map a fitted part
@@ -46,9 +52,9 @@ export class CjsAvatarBuildDrape
      */
     static setup(data, step, doll)
     {
-        for (const { entry, shown, path, model } of data.dependants)
+        for (const { entry, shown, path, model, build } of data.dependants)
         {
-            if (!shown) continue;
+            if (!shown || !build) continue;
             if (model === null)
             {
                 CcpLog.CCP_LOGERR("Avatar build: mesh dependant %s's model %s did not load; not drawn", entry.path, path);
@@ -63,10 +69,11 @@ export class CjsAvatarBuildDrape
     }
 
     /**
-     * Updates the mesh dependants in a built doll (`CjsAvatarFactory.UpdateSlots`): the factory reads only the dependants
-     * whose shown state or version changed, and takes out the slot of each one hidden; each shown one is built again
-     * (`setup`), its new slot ending the old version's meshes.
-     * @param {CjsAvatarBuildData} data What the factory read for the update: the changed dependants.
+     * Updates the mesh dependants in a built doll (`CjsAvatarFactory.UpdateSlots`): the factory reads again only the
+     * dependants whose rule entry (shown state, version) or the step's `reads` changed; each shown one read again is
+     * built again (`setup`), its new slot replacing the old version's when the update is put in. A hidden one's slot is
+     * named by no step and goes (`slotNames`).
+     * @param {CjsAvatarBuildData} data What the factory read for the update: every dependant, each to build or not.
      * @param {CjsAvatarDataBuildStep} step The step.
      * @param {CjsAvatarDoll} doll The doll to update.
      * @returns {void}
@@ -74,6 +81,31 @@ export class CjsAvatarBuildDrape
     static update(data, step, doll)
     {
         CjsAvatarBuildDrape.setup(data, step, doll);
+    }
+
+    /**
+     * Nothing to do once an update is in (`CjsAvatarDoll.CommitUpdate`): the new slots are drawn from then on.
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The step.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static commit(data, step, doll)
+    {
+    }
+
+    /**
+     * The slots the step holds once an update is in, in the order a build joins their meshes: each shown mesh
+     * dependant's, in the generic's order. A slot no step names is taken out (`CjsAvatarFactory._TakeOutUnnamed`), so a
+     * hidden dependant's goes.
+     * @param {CjsAvatarBuildData} data What the factory read: the mesh dependants.
+     * @param {CjsAvatarDataBuildStep} step The step.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {string[]}
+     */
+    static slotNames(data, step, doll)
+    {
+        return data.dependants.filter(dependant => dependant.shown).map(dependant => dependant.entry.path);
     }
 
     /**

@@ -11,6 +11,7 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildPart} CjsAvatarBuildPart
  * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildData} CjsAvatarBuildData
  * @typedef {import("../data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
+ * @typedef {import("../data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
  * @typedef {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  */
@@ -71,6 +72,31 @@ export class CjsAvatarBuildLayer
     }
 
     /**
+     * Nothing to do once an update is in (`CjsAvatarDoll.CommitUpdate`): the step's new slots are drawn from then on.
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The step.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static commit(data, step, doll)
+    {
+    }
+
+    /**
+     * The slots the step holds once an update is in, in the order a build joins their meshes: its part types the rules
+     * wear, in order. A slot no step names is taken out (`CjsAvatarFactory._TakeOutUnnamed`); the meshes are ordered by
+     * these (`CjsAvatarDoll.OrderMeshes`).
+     * @param {CjsAvatarBuildData} data What the factory read: the rules.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {string[]}
+     */
+    static slotNames(data, step, doll)
+    {
+        return step.partTypes.filter(name => data.rules.parts.includes(name));
+    }
+
+    /**
      * Gives each of the step's part types whose item stayed (the factory's `layered` reads: a colour, palette or weight
      * edit) its new bake layers, in the slot it has, so what the slot built stays (`CjsAvatarDoll.SetSlotLayers`). A
      * part type the doll holds no slot for (a part the build left out for its failure) stays out until it is built
@@ -85,14 +111,15 @@ export class CjsAvatarBuildLayer
         for (const name of step.partTypes)
         {
             const read = data.layered.get(name);
-            if (read !== undefined && doll.GetSlot(name) !== null) doll.SetSlotLayers(name, read.layers);
+            if (read !== undefined && doll.GetUpdateSlot(name) !== null) doll.SetSlotLayers(name, read.layers);
         }
     }
 
     /**
      * Joins meshes to the doll's model, as every build class that draws meshes does: each effect of their areas
-     * (`effectsOf`) takes the maps by path (`CjsAvatarDollSlot.SetEffectTextures`) and joins the consumer group, where one
-     * is named (`addConsumers`); each mesh is shown or hidden; then the meshes join the doll in the slot
+     * (`effectsOf`) takes the maps by path (`CjsAvatarDollSlot.SetEffectTextures`) but those the binding table binds a
+     * composed output over for the group (`unboundMaps`), and joins the consumer group, where one is named
+     * (`addConsumers`); each mesh is shown or hidden; then the meshes join the doll in the slot
      * (`CjsAvatarDoll.AddMeshes`).
      * @param {CjsAvatarBuildData} data What the factory read for the build: its consumer groups.
      * @param {CjsAvatarDollSlot} slot The slot that holds the meshes and the maps.
@@ -105,13 +132,34 @@ export class CjsAvatarBuildLayer
      */
     static addModel(data, slot, doll, meshes, maps, consumer, display)
     {
-        const effects = CjsAvatarBuildLayer.effectsOf(meshes);
-        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        const effects = CjsAvatarBuildLayer.effectsOf(meshes), named = CjsAvatarBuildLayer.unboundMaps(data.generic, consumer, maps);
+        for (const effect of effects) slot.SetEffectTextures(effect, named);
         if (consumer !== "") CjsAvatarBuildLayer.addConsumers(data, consumer, effects);
 
         for (const mesh of meshes) mesh.display = display;
         doll.AddMeshes(slot, meshes);
         return effects;
+    }
+
+    /**
+     * The maps a consumer group's effects take by path: those handed, less each parameter a row of the generic's binding
+     * table (`outputBindings`) binds a composed output to for that group (`bind`), so no slot requests or keeps alive a
+     * map nothing samples (another foundation's maps, after an archetype edit). All of them for no group (""): an area
+     * routed to its group by region afterwards (`addAreaConsumers`) takes them all.
+     * @param {CjsAvatarDataGeneric} generic The generic: its `outputBindings`.
+     * @param {string} consumer The group's name, or "".
+     * @param {Object<string, string>} maps Each map's res path, by texture parameter name.
+     * @returns {Object<string, string>} The maps handed, or a new object without the bound ones.
+     */
+    static unboundMaps(generic, consumer, maps)
+    {
+        if (consumer === "") return maps;
+        const named = {};
+        for (const name in maps)
+        {
+            if (!generic.outputBindings.some(row => row.consumer === consumer && row.parameter === name)) named[name] = maps[name];
+        }
+        return named;
     }
 
     /**
@@ -192,10 +240,10 @@ export class CjsAvatarBuildLayer
             if (group !== undefined && group.length > 0) sampled.add(row.output);
         }
 
-        const bases = doll.GetSlot(data.archetype), layers = bases === null ? [] : Array.from(bases.layers), parts = [];
+        const bases = doll.GetUpdateSlot(data.archetype), layers = bases === null ? [] : Array.from(bases.layers), parts = [];
         for (const name of data.generic.bakeOrder)
         {
-            const slot = doll.GetSlot(name);
+            const slot = doll.GetUpdateSlot(name);
             if (slot === null) continue;
             for (const layer of slot.layers) layers.push(layer);
             parts.push({ name, layers: slot.layers });
@@ -212,11 +260,11 @@ export class CjsAvatarBuildLayer
         for (const layer of CjsAvatarSources.getNeutralLayers(targetOrder, neutralLayers, neutralOperation, layers, sampled)) follow(layer);
         for (const target of data.generic.targetOrder)
         {
-            for (const { name } of target.outputs) if (!following.has(name) && doll.GetSlot(name) !== null) doll.RemoveSlot(name);
+            for (const { name } of target.outputs) if (!following.has(name) && doll.GetUpdateSlot(name) !== null) doll.RemoveSlot(name);
         }
         for (const [ name, drawn ] of following)
         {
-            if (doll.GetSlot(name) !== null) doll.SetSlotLayers(name, drawn);
+            if (doll.GetUpdateSlot(name) !== null) doll.SetSlotLayers(name, drawn);
             else
             {
                 const slot = new CjsAvatarDollSlot();
@@ -226,6 +274,20 @@ export class CjsAvatarBuildLayer
         }
 
         CjsAvatarCompositor.compose(doll, data.generic, layers, data.sex.headSkinMeshes.map(entry => entry.str), sampled);
+    }
+
+    /**
+     * The slots `compose` holds by output name (the part bases' and the neutral layers'), which it puts in and takes out
+     * itself: each output of the generic's `targetOrder`, so no other rule takes them out
+     * (`CjsAvatarFactory._TakeOutUnnamed`).
+     * @param {CjsAvatarBuildData} data What the factory read: the generic.
+     * @returns {string[]}
+     */
+    static composedSlotNames(data)
+    {
+        const names = [];
+        for (const target of data.generic.targetOrder) for (const { name } of target.outputs) names.push(name);
+        return names;
     }
 
     /**

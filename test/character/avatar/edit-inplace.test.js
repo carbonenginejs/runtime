@@ -3,7 +3,8 @@
 // and the parts' flags with what the doll was built from: an edited part on the same item takes new layers in the slot
 // it has, and the compositor composes only the outputs whose layers changed. The doll, its slots and its meshes stay
 // the same objects, no rig binding resets, and the composed layers equal a fresh build's. A garment that shows or hides
-// a body carrier flips the carrier's `display`: every carrier is built and joined (decision 5).
+// a body carrier builds that carrier's slot again beside the drawn one, put in once good (`CjsAvatarDoll.CommitUpdate`);
+// every other slot stays. An eyebrow swap builds the brow carrier again, its specular map's full-colour copy following.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -147,6 +148,29 @@ async function ComposeUntilDone(doll, context, jobs, limit = 6000)
     throw new Error("the jobs " + jobs.once.map(job => job.name).join(", ") + " never finished");
 }
 
+/**
+ * Puts a doll's pending update in once its slots are good, as the avatar does at its visibility query (`CjsAvatar.SetLOD`),
+ * ticking the device's preparation between asks.
+ * @returns {Promise<boolean>} Whether the model gained or lost a mesh (`CjsAvatarDoll.CommitUpdate`).
+ */
+async function Commit(device, doll)
+{
+    for (let i = 0; i < 12000; i++)
+    {
+        device._PreparePendingResources();
+        if (!doll.IsUpdatePending()) return false;
+        if (doll.IsUpdateGood()) return doll.CommitUpdate();
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error("the update never became good");
+}
+
+/** Each mesh's geometry and index, in the model's order. */
+function MeshKeys(doll)
+{
+    return doll.model.GetMeshes().map(mesh => mesh.geometryResPath + "#" + mesh.meshIndex + "#" + mesh.name);
+}
+
 /** Whether two sets of consumer groups hold the same effects, by identity; an empty group counts as none. */
 function SameGroups(a, b)
 {
@@ -238,7 +262,7 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         assert.deepEqual(Array.from(doll._slots.keys()), Array.from(slots.keys()), sex + ": the same slots");
         for (const [ key, slot ] of slots) assert.equal(doll.GetSlot(key), slot, sex + ": " + key + " is the same slot");
         assert.ok(!CjsAvatarCompositor.sameValue(doll.GetSlot(name).layers, editedLayers), name + "'s layers changed");
-        assert.deepEqual(Array.from(doll.model.GetMeshes()), meshes, sex + ": the same meshes");
+        assert.ok(doll.model.GetMeshes().length === meshes.length && meshes.every((mesh, i) => doll.model.GetMeshes()[i] === mesh), sex + ": the same meshes");
         assert.equal(resets.mock.callCount(), 0, "no rig binding reset");
         assert.equal(bindings.mock.callCount(), 0, "no model binding reset");
         assert.ok(SameGroups(doll.consumers, consumers), sex + ": the same consumer groups, effect for effect");
@@ -327,7 +351,7 @@ async function GarmentHidingCarrier(factory, mgr, sex, partTypeName)
     throw new Error("no " + sex + " " + partTypeName + " option hides a carrier");
 }
 
-test("a garment that shows or hides a body carrier flips its display; the body's slot and meshes stay", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("a garment that shows or hides a body carrier builds that carrier again beside the drawn one; every other slot stays", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const { device } = Device(t);
@@ -338,8 +362,9 @@ test("a garment that shows or hides a body carrier flips its display; the body's
         const { factory, mgr } = Controller(), generic = mgr.GetGenericData();
         const root = generic.sexes.find(value => value.name === sex).root;
         const { option, hidden } = await GarmentHidingCarrier(factory, mgr, sex, "feet");
+        const carrierSlot = path => mgr.GetPartModelData(root + path, "");
 
-        // The default, every carrier built and joined, the hidden ones not displayed.
+        // The default: every carrier built in its own slot, the hidden ones not displayed.
         const definition = factory.ReadDefault(sex);
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
@@ -347,58 +372,62 @@ test("a garment that shows or hides a body carrier flips its display; the body's
         t.after(() => doll.Destruct());
         factory.BuildFromDefinition(definition, doll);
         await UntilGood(device, doll);
-
-        const key = mesh => mesh.geometryResPath + "#" + mesh.meshIndex;
-        const carrierKeys = path => new Set(Array.from(mgr.GetModelData(mgr.GetPartModelData(root + path, "")).meshes, key));
-        const rules = doll.build.rules;
-        for (const carrier of rules.carriers)
+        for (const carrier of doll.build.rules.carriers)
         {
-            const keys = carrierKeys(carrier.path), built = doll.model.GetMeshes().filter(mesh => keys.has(key(mesh)));
-            assert.equal(built.length, keys.size, sex + ": carrier " + carrier.path + " is built, shown or not");
-            if (!carrier.shown) assert.ok(built.every(mesh => !mesh.display), sex + ": hidden carrier " + carrier.path + " is not displayed");
+            const slot = doll.GetSlot(carrierSlot(carrier.path));
+            assert.ok(slot !== null && slot.built.length > 0, sex + ": carrier " + carrier.path + " has its slot, shown or not");
+            if (!carrier.shown) assert.ok(slot.built.every(mesh => !mesh.display), sex + ": hidden carrier " + carrier.path + " is not displayed");
         }
 
         const body = doll.GetSlot("archetype"), slots = new Map(doll._slots), meshes = Array.from(doll.model.GetMeshes());
-        const display = new Map(meshes.map(mesh => [ mesh, mesh.display ])), sources = new Map(doll.GetMorphBakePaths().map(path => [ path, doll.GetSlot(path) ]));
-        const consumers = new Map(Array.from(doll.consumers, ([ group, effects ]) => [ group, Array.from(effects) ]));
-        assert.ok(doll.consumers.size > 0 && doll.consumers.get("bodyCarriers").length > 0, sex + ": the doll keeps its consumer groups");
-        const hiddenKeys = new Set(hidden.flatMap(path => Array.from(carrierKeys(path))));
+        const sources = new Map(doll.GetMorphBakePaths().map(path => [ path, doll.GetSlot(path) ]));
+        const hiddenSlots = new Set(hidden.map(carrierSlot));
+        assert.ok(doll.consumers.get("bodyCarriers").length > 0, sex + ": the doll keeps its consumer groups");
 
-        // Wearing the garment: the carriers it hides flip display, nothing else of the body changes.
+        // Wearing the garment: the feet and the carriers it hides are built beside; nothing drawn changes until they are in.
         definition.SetPart("feet", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
-        assert.equal(factory.UpdateSlots(definition, doll, [ "feet" ]), true, "the model gained meshes: a shown model resets its bindings");
+        factory.UpdateSlots(definition, doll, [ "feet" ]);
+        assert.ok(doll.IsUpdatePending(), sex + ": the update is pending");
+        assert.ok(doll.model.GetMeshes().length === meshes.length && meshes.every((mesh, i) => doll.model.GetMeshes()[i] === mesh), sex + ": the drawn meshes stay until it is in");
+        for (const name of hiddenSlots) assert.ok(doll.GetUpdateSlot(name) !== slots.get(name) && doll.GetUpdateSlot(name).built.every(mesh => !mesh.display), sex + ": " + name + " is built again, hidden");
+        assert.equal(await Commit(device, doll), true, "the model gained and lost meshes: a shown model resets its bindings");
 
-        assert.equal(doll.GetSlot("archetype"), body, sex + ": the body's slot stays");
+        assert.ok(doll.GetSlot("archetype") === body, sex + ": the body's slot stays");
         const feet = doll.GetSlot("feet");
-        assert.ok(feet !== null && feet.built.length > 0, sex + ": the feet are built");
-        for (const mesh of meshes)
+        assert.ok(feet !== null && feet.built.length > 0 && feet.built.every(mesh => doll.model.GetMeshes().includes(mesh)), sex + ": the feet are drawn");
+        for (const [ name, slot ] of slots)
         {
-            assert.ok(doll.model.GetMeshes().includes(mesh), sex + ": " + mesh.name + " stays joined");
-            assert.equal(mesh.display, hiddenKeys.has(key(mesh)) ? false : display.get(mesh), sex + ": " + mesh.name + "'s display");
+            if (hiddenSlots.has(name)) assert.ok(doll.GetSlot(name) !== slot && slot.built.every(mesh => !doll.model.GetMeshes().includes(mesh)), sex + ": " + name + "'s old meshes left the model");
+            else assert.ok(doll.GetSlot(name) === slot, sex + ": " + name + " stays");
         }
-        assert.ok(meshes.some(mesh => hiddenKeys.has(key(mesh)) && display.get(mesh)), sex + ": a carrier shown before is hidden now");
-        assert.deepEqual(Array.from(doll.model.GetMeshes()), [ ...meshes, ...feet.built ], sex + ": the feet's meshes are added after the others");
-        for (const [ name, slot ] of slots) if (!sources.has(name) || doll.GetMorphBakePaths().includes(name)) assert.equal(doll.GetSlot(name), slot, sex + ": " + name + " stays");
+
+        // The model's meshes are in a fresh build's order.
+        const fresh = new CjsAvatarDoll();
+        t.after(() => fresh.Destruct());
+        factory.BuildFromDefinition(definition, fresh);
+        assert.deepEqual(MeshKeys(doll), MeshKeys(fresh), sex + ": the meshes in a fresh build's order");
         await UntilGood(device, doll);
 
-        // Taking it off: the garment's meshes and sources go, the carriers show again; the doll is as it was built.
+        // Taking it off: the garment's meshes and sources go, the carriers are built shown again; every other slot is the one it was.
         CjsGraph.set(definition.GetPart("feet"), { enabled: false });
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
-        assert.equal(factory.UpdateSlots(definition, doll, [ "feet" ]), true);
+        factory.UpdateSlots(definition, doll, [ "feet" ]);
+        assert.equal(await Commit(device, doll), true);
         assert.equal(doll.GetSlot("feet"), null);
-        assert.deepEqual(Array.from(doll.model.GetMeshes()), meshes, sex + ": the same meshes, in order");
-        for (const mesh of meshes) assert.equal(mesh.display, display.get(mesh), sex + ": " + mesh.name + "'s display is back");
+        assert.deepEqual(MeshKeys(doll), meshes.map(mesh => mesh.geometryResPath + "#" + mesh.meshIndex + "#" + mesh.name), sex + ": the same meshes, in order");
+        for (const name of hiddenSlots) assert.ok(doll.GetSlot(name).built.some(mesh => mesh.display), sex + ": " + name + " is shown again");
         assert.deepEqual(doll.GetMorphBakePaths().sort(), Array.from(sources.keys()).sort(), sex + ": the same morph sources");
-        for (const [ path, slot ] of sources) assert.equal(doll.GetSlot(path), slot, sex + ": " + path + "'s baked geometry stays");
-        for (const [ name, slot ] of slots) assert.equal(doll.GetSlot(name), slot, sex + ": " + name + " is the slot it was");
-        assert.ok(SameGroups(doll.consumers, consumers), sex + ": the garment's effects left their consumer group");
+        for (const [ path, slot ] of sources) assert.ok(doll.GetSlot(path) === slot, sex + ": " + path + "'s baked geometry stays");
+        for (const [ name, slot ] of slots) if (!hiddenSlots.has(name)) assert.ok(doll.GetSlot(name) === slot, sex + ": " + name + " is the slot it was");
+        const drawn = new Set(doll.model.GetMeshes().flatMap(mesh => mesh.GetAllAreas().map(area => area.effect)));
+        for (const [ group, effects ] of doll.consumers) assert.ok(effects.every(effect => drawn.has(effect)), sex + ": " + group + " holds only drawn effects");
         await UntilGood(device, doll);
 
-        t.diagnostic(sex + ": " + option + " hides " + hidden.join(", ") + "; " + rules.carriers.length + " carriers built, "
-            + rules.carriers.filter(carrier => carrier.shown).length + " shown; " + feet.built.length + " feet meshes");
+        t.diagnostic(sex + ": " + option + " hides " + hidden.join(", ") + "; " + doll.build.rules.carriers.length + " carriers, "
+            + feet.built.length + " feet meshes");
     }
     assert.deepEqual(errors.filter(line => /^Avatar (build|update)/u.test(line)), [], "no build errors");
 });
@@ -409,7 +438,7 @@ function LiveCopies(doll)
     return { targets: doll.targets.size, jobs: doll.jobs.size, copies: doll._materialExpansions.size, copyLayers: doll.layers.filter(entry => entry.output.includes(":/")).length };
 }
 
-test("an eyebrow swap re-points the brow carrier's specular to the new map's full-colour copy and releases the old copy", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("an eyebrow swap builds the brow carrier again, its specular on the new map's full-colour copy, and releases the old copy", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const { device, context, jobs } = Device(t);
@@ -428,11 +457,12 @@ test("an eyebrow swap re-points the brow carrier's specular to the new map's ful
         await ComposeUntilDone(doll, context, jobs);
 
         // The shown brow carrier's areas sample the worn eyebrows' compact specular through its full-colour copy.
-        const effect = doll.consumers.get("browCarrier")[0], parameter = effect.GetResourceByName(map);
+        const brow = () => doll.consumers.get("browCarrier")[0];
+        let effect = brow(), parameter = effect.GetResourceByName(map);
         const browMeshes = doll.model.GetMeshes().filter(mesh => mesh.GetAllAreas().some(area => area.effect === effect));
         assert.ok(browMeshes.length > 0 && browMeshes.every(mesh => mesh.display), sex + ": the brow carrier is shown");
         let previous = parameter.resourcePath;
-        assert.equal(parameter.resource, doll.targets.get(previous), sex + ": the built brow samples its map's copy");
+        assert.ok(parameter.resource === doll.targets.get(previous), sex + ": the built brow samples its map's copy");
         const start = LiveCopies(doll);
 
         // Two other eyebrow options in a row, each naming another specular map.
@@ -446,20 +476,23 @@ test("an eyebrow swap re-points the brow carrier's specular to the new map's ful
             const option = type === undefined ? "" : CjsAvatarDataMgr.optionName(type._pdpID);
             if (option === "" || option === worn || swaps.includes(option)) continue;
 
-            const oldTarget = doll.targets.get(previous), oldJob = doll.jobs.get(previous);
+            const oldTarget = doll.targets.get(previous), oldJob = doll.jobs.get(previous), oldEffect = effect;
             definition.SetPart("eyebrows", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
             assert.equal(await factory.LoadRecords(definition), true);
             assert.equal(await factory.LoadModels(definition), true);
             factory.UpdateSlots(definition, doll, [ "eyebrows" ]);
+            await Commit(device, doll);
             await UntilGood(device, doll);
             await ComposeUntilDone(doll, context, jobs);
+            effect = brow();
+            parameter = effect.GetResourceByName(map);
+            assert.ok(effect !== oldEffect && CjsGraph.isDestructed(oldEffect), sex + ": " + option + " builds the brow carrier again; the old one ended");
             const path = parameter.resourcePath;
             if (path === previous) continue;
             swaps.push(option);
 
-            assert.equal(effect.GetResourceByName(map), parameter, sex + ": " + option + " re-points the same parameter");
             assert.ok(doll.jobs.has(path) && doll.targets.has(path), sex + ": " + option + "'s map is composed into a copy");
-            assert.equal(parameter.resource, doll.targets.get(path), sex + ": the brow samples " + option + "'s copy");
+            assert.ok(parameter.resource === doll.targets.get(path), sex + ": the brow samples " + option + "'s copy");
             assert.equal(doll._materialExpansions.has(previous) || doll.targets.has(previous) || doll.jobs.has(previous), false,
                 sex + ": the old map's copy is gone");
             assert.equal(oldTarget.wrappedRenderTarget, null, sex + ": the old copy's target is released");

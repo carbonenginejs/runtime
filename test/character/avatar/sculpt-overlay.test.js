@@ -412,10 +412,9 @@ test("a sculpt pick shows the regions' bare skin, joins their decal areas to the
         await Until(device, () => doll.IsGood(), sex + "'s doll");
         const generic = mgr.GetGenericData();
 
-        // The doll's body carriers with their meshes, as the avatar factory reads them for an update (`_ReadBodyUpdate`).
+        // The doll's body carriers with their meshes: each carrier's slot, named by its model's path (`BeginSculptPick`'s read).
         const root = mgr.GetGenericData().sexes.find(entry => entry.name === sex).root;
-        const built = doll.GetSlot(factory.GetArchetypeName()).built;
-        const carriers = doll.build.rules.carriers.map(carrier => ({ carrier, meshes: factory._GetBuiltModel(factory._dataMgr.GetPartModelData(root + carrier.path, ""), built).meshes }));
+        const carriers = doll.build.rules.carriers.map(carrier => ({ carrier, meshes: Array.from(doll.GetSlot(factory._dataMgr.GetPartModelData(root + carrier.path, "")).built) }));
 
         const meshes = Array.from(doll.model.GetMeshes());
         const displays = meshes.map(mesh => mesh.display), lists = meshes.map(mesh => [ Array.from(mesh.opaqueAreas), Array.from(mesh.decalAreas) ]);

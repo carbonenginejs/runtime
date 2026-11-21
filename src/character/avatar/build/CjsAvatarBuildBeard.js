@@ -57,9 +57,10 @@ export class CjsAvatarBuildBeard
 
     /**
      * Updates the step's part types in a built doll (`CjsAvatarFactory.UpdateSlots`): each style read again is built
-     * again (`setup`), on the doll's head meshes, its new slot ending the old one's shells; each whose item stayed takes
-     * its new layers, its shells staying (`CjsAvatarBuildLayer.updateLayers`).
-     * @param {CjsAvatarBuildData} data What the factory read for the update: the doll's head meshes among it.
+     * again (`setup`), its shells on the generic head the update built again with it (the body step's head reads the
+     * beard, so it builds on clean areas), its new slot replacing the old one when the update is put in; each whose item
+     * stayed takes its new layers, its shells staying (`CjsAvatarBuildLayer.updateLayers`).
+     * @param {CjsAvatarBuildData} data What the factory read for the update: the new head's meshes among it.
      * @param {CjsAvatarDataBuildStep} step The step: its part types.
      * @param {CjsAvatarDoll} doll The doll to update.
      * @returns {void}
@@ -68,6 +69,31 @@ export class CjsAvatarBuildBeard
     {
         CjsAvatarBuildBeard.setup(data, step, doll);
         CjsAvatarBuildLayer.updateLayers(data, step, doll);
+    }
+
+    /**
+     * Nothing to do once an update is in (`CjsAvatarDoll.CommitUpdate`): the step's new slots are drawn from then on.
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The step.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static commit(data, step, doll)
+    {
+    }
+
+    /**
+     * The slots the step holds once an update is in, in the order a build joins their meshes: its part types the rules
+     * wear, in order. A slot no step names is taken out (`CjsAvatarFactory._TakeOutUnnamed`); the meshes are ordered by
+     * these (`CjsAvatarDoll.OrderMeshes`).
+     * @param {CjsAvatarBuildData} data What the factory read: the rules.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {string[]}
+     */
+    static slotNames(data, step, doll)
+    {
+        return step.partTypes.filter(name => data.rules.parts.includes(name));
     }
 
     /**

@@ -173,6 +173,23 @@ function CaptureErrors(t)
     return lines;
 }
 
+/**
+ * Puts a doll's pending update in once its slots are good, as the avatar does at its visibility query (`CjsAvatar.SetLOD`),
+ * ticking the device's preparation between asks.
+ * @returns {Promise<boolean>} Whether the model gained or lost a mesh (`CjsAvatarDoll.CommitUpdate`).
+ */
+async function Commit(device, doll)
+{
+    for (let i = 0; i < 12000; i++)
+    {
+        device._PreparePendingResources();
+        if (!doll.IsUpdatePending()) return false;
+        if (doll.IsUpdateGood()) return doll.CommitUpdate();
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error("the update never became good");
+}
+
 /** Ticks the device's preparation until the doll is good, letting loads progress between ticks. */
 async function UntilGood(device, doll)
 {
@@ -555,6 +572,7 @@ test("glasses worn and taken off in place compose their outputs and then release
 
     const worn = await Wearing(factory, "female", { glasses: GATE.female.glasses });
     factory.UpdateSlots(worn, doll, [ "glasses" ]);
+    await Commit(gpu.device, doll);
     await UntilGood(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     const composed = names.filter(name => doll.GetTarget(name) !== null);
@@ -562,6 +580,7 @@ test("glasses worn and taken off in place compose their outputs and then release
     for (const name of composed) assert.equal(doll.jobs.get(name).status, TriRenderJob.Status.RJ_DONE, name);
 
     factory.UpdateSlots(definition, doll, [ "glasses" ]);
+    await Commit(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     assert.deepEqual(names.filter(name => doll.GetTarget(name) !== null || doll.jobs.has(name)), [], "taken off: released");
     assert.equal(doll.layers.some(entry => composed.includes(entry.output)), false, "their layers left the composition");
@@ -584,9 +603,10 @@ test("a hair option set on the default doll is colourised in today's default pal
         const avatar = await controller.LoadDefault(sex);
         t.after(() => avatar.Destruct());
         await controller.LoadOptionData("hair");
-        assert.equal(await controller.SetOption("hair", GATE[sex].hair), null);
+        assert.equal(await controller.SetOption("hair", GATE[sex].hair), undefined);
         await controller.SetEnabled("hair", true);
-        const doll = avatar.GetBackDoll();
+        const doll = avatar.GetFrontDoll();
+        await Commit(gpu.device, doll);
         await UntilGood(gpu.device, doll);
         await ComposeUntilDone(doll, gpu.context, gpu.jobs);
 

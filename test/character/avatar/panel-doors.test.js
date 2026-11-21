@@ -128,31 +128,26 @@ async function UntilGood(device, doll)
 }
 
 /**
- * A controller holding a definition, its records loaded, whose builds are stood in for: a part change records the doll
- * it would hand the avatar and a new avatar is a marker, so the definition's edits are what the test reads.
+ * A controller holding a definition, its records loaded, whose doll updates are stood in for: each edit's update
+ * (`_UpdateDoll`) is counted and takes the flags, and a new avatar would be a marker, so the definition's edits are what
+ * the test reads (the doll updates are the edit tests').
  */
 async function Editing(definition)
 {
-    const { controller, factory, mgr } = Controller(), calls = { backDolls: 0, avatars: 0 };
+    const { controller, factory, mgr } = Controller(), calls = { updates: 0, avatars: 0 };
     controller._definition = definition;
     await factory.LoadRecords(definition);
-    controller._avatar = { SetBackDoll: () => { calls.backDolls++; }, GetBackDoll: () => null, GetFrontDoll: () => null };
-    controller._BuildDoll = () =>
+    controller._avatar = { GetFrontDoll: () => null };
+    controller._UpdateDoll = () =>
     {
+        calls.updates++;
         controller._ClearChangedParts();
-        return null;
     };
     controller._Build = () =>
     {
         controller._ClearChangedParts();
         calls.avatars++;
         return { avatar: calls.avatars };
-    };
-    // An in-place edit writes the part only; the doll update is the edit tests'.
-    controller._SetPartValues = (partTypeName, values) =>
-    {
-        CjsGraph.set(definition.GetPart(partTypeName), values);
-        controller._ClearChangedParts();
     };
     return { controller, factory, mgr, calls };
 }
@@ -447,7 +442,7 @@ test("a secondary palette gives its areas over the palette's, as Graphene's Pale
     await assert.rejects(controller.SetSecondaryPalette("eyeshadow", "res:/graphics/character/female/paperdoll/no/such.color"));
 });
 
-test("a part reset restores the sex's default, and a foundation change builds a new avatar, both sexes", { skip: resources.skip ?? false, timeout: 1800000 }, async t =>
+test("a part reset restores the sex's default, and a foundation change is an edit of the same avatar, both sexes", { skip: resources.skip ?? false, timeout: 1800000 }, async t =>
 {
     await Content(t);
     for (const sex of [ "female", "male" ])
@@ -458,14 +453,14 @@ test("a part reset restores the sex's default, and a foundation change builds a 
         // Edits over default parts and a part the default does not wear.
         await controller.LoadOptionData("hair");
         const hair = factory.ListOptionNames(sex, "hair")[1];
-        assert.equal(await controller.SetOption("hair", hair), null);
+        assert.equal(await controller.SetOption("hair", hair), undefined);
         await controller.SetEnabled("hair", true);
         const skin = factory.GetPaletteListData(sex, "skin", definition.GetPart("skin").option);
         await controller.SetPalette("skin", skin.at(-1).path);
         controller.SetSculpt({ fatShape: 0.5 });
         assert.notDeepEqual(Values(definition.GetPart("skin")), Values(defaults.GetPart("skin")));
 
-        assert.equal(await controller.ResetPart("skin"), null);
+        assert.equal(await controller.ResetPart("skin"), undefined);
         assert.deepEqual(Values(definition.GetPart("skin")), Values(defaults.GetPart("skin")), sex + " skin");
         await controller.ResetPart("hair");
         assert.deepEqual(Values(definition.GetPart("hair")), Values(defaults.GetPart("hair") ?? new CjsAvatarPart()), sex + " hair");
@@ -473,15 +468,18 @@ test("a part reset restores the sex's default, and a foundation change builds a 
         assert.deepEqual(Values(definition.GetPart("archetype")), Values(defaults.GetPart("archetype")), sex + " sculpt");
         assert.equal(calls.avatars, 0);
 
-        // Another foundation is a new avatar, not a back doll; resetting it is another.
+        // Another foundation of the sex is one more edit of the same avatar (the skeleton and updater are the sex's); so is
+        // resetting it.
         await controller.LoadOptionData("archetype");
         const archetypes = factory.ListOptionNames(sex, "archetype"), other = archetypes.find(value => value !== definition.GetPart("archetype").option);
         assert.ok(factory.HasOptionData(sex, "archetype", other));
-        const before = calls.backDolls, avatar = await controller.SetOption("archetype", other);
-        assert.deepEqual(avatar, { avatar: 1 });
-        assert.equal(calls.backDolls, before);
+        const before = calls.updates;
+        assert.equal(await controller.SetOption("archetype", other), undefined, sex + ": no new avatar");
+        assert.equal(calls.updates, before + 1, sex + ": one update of the doll");
         assert.equal(definition.GetPart("archetype").option, other);
-        assert.deepEqual(await controller.ResetPart("archetype"), { avatar: 2 });
+        assert.equal(await controller.ResetPart("archetype"), undefined);
+        assert.equal(calls.updates, before + 2);
+        assert.equal(calls.avatars, 0, sex + ": no avatar built");
         assert.deepEqual(Values(definition.GetPart("archetype")), Values(defaults.GetPart("archetype")), sex + " archetype");
     }
 });
@@ -525,9 +523,13 @@ test("the morph groups and fitting weights, both sexes' default dolls, equal Gra
         // Graphene's catalogue (CjsPaperDollMorphController.js:98-109): each target name, its trailing digits cut, the
         // archetype targets left out; body where a head, body or brow mesh carries it (archetypeMorphs.js:3, 41-46).
         const archetypes = new Set(factory._dataMgr.ListArchetypeMorphNames(sex)), catalogue = new Map();
-        const bodyMeshes = new Set([ ...doll.GetSlot("archetype").built ]);
-        const brow = doll.GetSlot(factory._dataMgr.GetBrowCarrierData(factory._GetFoundation(definition)).modelPath);
-        if (brow !== null) for (const mesh of brow.built) bodyMeshes.add(mesh);
+        // The body is the body step's slots: each carrier's, the generic head's and the brow carrier's, by their model paths.
+        const bodyMeshes = new Set();
+        for (const name of factory._GetBodySlotNames(definition, doll.build.rules))
+        {
+            const slot = doll.GetSlot(name);
+            if (slot !== null) for (const mesh of slot.built) bodyMeshes.add(mesh);
+        }
         for (const path of doll.GetMorphBakePaths())
         {
             const morphs = doll.GetMorphBake(path), geometry = morphs.slot.built[0];

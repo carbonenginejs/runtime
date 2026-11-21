@@ -1,6 +1,8 @@
-// What in-place edits end and keep (character plan, layer 10 review fixes): an edit of values no paper doll rule reads
-// (a part's own colours, the sculpt) goes through `CjsAvatarFactory.UpdateValues` without loading records; the sculpt
-// keys each morph in lower case, as its bake does; the controller clears the part flags only once its update returned;
+// What in-place edits end and keep (character plan, layer 10 review fixes; Rules: Edits build only what they touch):
+// every edit but a sex switch ends in one door, `CjsAvatarFactory.UpdateSlots`, a colour, sculpt, archetype or part
+// edit alike, and none builds a doll; an edit of values no record names (a part's own colours, the sculpt) loads no
+// records; the sculpt keys each morph in lower case, as its bake does; the controller clears the part flags only once
+// its update returned;
 // a mesh dependant whose model did not load has no slot, and hiding it is no error; and the doll ends what an edit drops:
 // a recomposed tattoo layer's effect, its bake's effect and its bake target, and a full-colour copy no area samples any
 // more, so editing over and over leaves as many live effects and render targets as it started with.
@@ -106,6 +108,23 @@ function CaptureErrors(t)
     return lines;
 }
 
+/**
+ * Puts a doll's pending update in once its slots are good, as the avatar does at its visibility query (`CjsAvatar.SetLOD`),
+ * ticking the device's preparation between asks.
+ * @returns {Promise<boolean>} Whether the model gained or lost a mesh (`CjsAvatarDoll.CommitUpdate`).
+ */
+async function Commit(device, doll)
+{
+    for (let i = 0; i < 12000; i++)
+    {
+        device._PreparePendingResources();
+        if (!doll.IsUpdatePending()) return false;
+        if (doll.IsUpdateGood()) return doll.CommitUpdate();
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error("the update never became good");
+}
+
 /** Ticks the device's preparation until the doll is good, letting loads progress between ticks. */
 async function UntilGood(device, doll)
 {
@@ -154,17 +173,17 @@ function StandIn(definition, answers)
         GetSculptLimitData: () => [ { name: "fatshape", min: -1, max: 1 } ],
         GetDefaultMorphData: () => [ { name: "thinshape", value: 0.25 } ],
         GetSculptRangeData: () => 2,
+        HasPartTypeData: () => true,
+        HasOptionData: () => true,
         LoadRecords: async () => { calls.push([ "LoadRecords" ]); return true; },
-        UpdateSlots: (...args) => { calls.push([ "UpdateSlots", args[1], args[2] ]); return answers.UpdateSlots(); },
-        UpdateValues: (...args) => { calls.push([ "UpdateValues", args[1], args[2] ]); }
+        LoadModels: async () => { calls.push([ "LoadModels" ]); return true; },
+        UpdateSlots: (...args) => { calls.push([ "UpdateSlots", args[1], args[2] ]); answers.UpdateSlots(); },
+        BuildFromDefinition: () => assert.fail("an edit builds no doll")
     };
     const controller = new CjsAvatarController();
     controller.SetFactory(factory);
     controller._definition = definition;
-    controller._avatar = {
-        GetBackDoll: () => null, GetFrontDoll: () => doll, ResetAnimationBindings: () => calls.push([ "ResetAnimationBindings" ]),
-        HideSculptZone: () => calls.push([ "HideSculptZone" ])
-    };
+    controller._avatar = { GetFrontDoll: () => doll };
     return { controller, calls, doll };
 }
 
@@ -180,18 +199,18 @@ function Definition()
     return definition;
 }
 
-test("SetSculpt keys each morph in lower case and updates values without loading records", t =>
+test("SetSculpt keys each morph in lower case and updates the doll without loading records", t =>
 {
     // Held to the limits, so a limit spelt otherwise clamps (panel-doors.test.js covers the free default).
     CjsAvatarController.characterSculptRestricted = true;
     t.after(() => { CjsAvatarController.characterSculptRestricted = false; });
     const definition = Definition(), archetype = definition.GetPart("archetype");
-    const { controller, calls, doll } = StandIn(definition, { UpdateSlots: () => assert.fail("a sculpt edit reads no rule") });
+    const { controller, calls, doll } = StandIn(definition, { UpdateSlots: () => {} });
 
     // A caller's spelling of a morph the part holds: one key, taken out at 0.
     controller.SetSculpt({ fatShape: 0 });
     assert.deepEqual(Object.fromEntries(archetype.sculpt), { cheeksupper_rightshape: 0.75 });
-    assert.deepEqual(calls, [ [ "UpdateValues", doll, [ "archetype" ] ] ], "no record load, no full update");
+    assert.deepEqual(calls, [ [ "UpdateSlots", doll, [ "archetype" ] ] ], "no record load: the one door");
     assert.equal(archetype.IsDirty(), false, "the flags are taken");
 
     // Any spelling, clamped to the limit the files spell otherwise.
@@ -207,20 +226,21 @@ test("SetSculpt keys each morph in lower case and updates values without loading
     assert.deepEqual(Array.from(archetype.sculpt.keys()).sort(), [ "cheeksupper_rightshape", "fatshape", "thinshape" ]);
 });
 
-test("SetColors updates values without loading records; an update that throws leaves the part flags set", async () =>
+test("SetColors updates the doll without loading records; an update that throws leaves the part flags set", async () =>
 {
     const definition = Definition(), skin = definition.GetPart("skin");
-    let fail = true;
-    const { controller, calls, doll } = StandIn(definition, { UpdateSlots: () => { if (fail) throw new Error("update failed"); return true; } });
+    let fail = false;
+    const { controller, calls, doll } = StandIn(definition, { UpdateSlots: () => { if (fail) throw new Error("update failed"); } });
 
     const white = [ 1, 1, 1, 1 ];
     controller.SetColors("skin", [ white, white, white ], [ white, white, white ]);
-    assert.deepEqual(calls, [ [ "UpdateValues", doll, [ "skin" ] ] ]);
+    assert.deepEqual(calls, [ [ "UpdateSlots", doll, [ "skin" ] ] ]);
     assert.equal(skin.customColors, true);
     assert.equal(skin.IsDirty(), false);
 
-    // A palette edit reads the rules: it runs the full update, after which the flags are cleared, and not before.
+    // A palette edit loads its records first; the flags are cleared once the update ran, and not before.
     calls.length = 0;
+    fail = true;
     await assert.rejects(controller.SetColorVariation("skin", "pale"), /update failed/u);
     assert.equal(skin.IsDirty(), true, "the failed update's part is still flagged");
     assert.equal(definition.IsDirty(), true);
@@ -228,10 +248,26 @@ test("SetColors updates values without loading records; an update that throws le
     fail = false;
     await controller.SetColorVariation("skin", "dark");
     assert.deepEqual(calls.filter(call => call[0] === "UpdateSlots").map(call => call[2]), [ [ "skin" ], [ "skin" ] ], "the next update still sees the part");
+    assert.ok(calls.filter(call => call[0] === "LoadRecords").length === 2, "each palette edit loaded its records");
     assert.equal(skin.IsDirty(), false);
-    assert.ok(calls.some(call => call[0] === "ResetAnimationBindings"), "a shown doll that gained or lost a mesh resets its bindings");
-    const order = calls.map(call => call[0]).filter(name => name === "HideSculptZone" || name === "UpdateSlots");
-    assert.deepEqual(order, [ "HideSculptZone", "UpdateSlots", "HideSculptZone", "UpdateSlots" ], "the sculpt highlight is hidden before each slot update");
+});
+
+test("colour, sculpt, archetype and part edits all end in the one door, UpdateSlots; none builds a doll or returns an avatar", async () =>
+{
+    const definition = Definition();
+    const { controller, calls, doll } = StandIn(definition, { UpdateSlots: () => {} });
+    const white = [ 1, 1, 1, 1 ];
+
+    controller.SetColors("skin", [ white, white, white ], [ white, white, white ]);
+    controller.SetSculpt({ fatShape: 0.25 });
+    assert.equal(await controller.SetOption("archetype", "archetypes/b"), undefined, "another foundation is an edit of the same avatar");
+    await controller.SetTuck("skin", 1);
+
+    const updates = calls.filter(call => call[0] === "UpdateSlots");
+    assert.ok(updates.every(call => call[1] === doll), "every update is of the shown doll");
+    assert.deepEqual(updates.slice(0, 4).map(call => call[2]), [ [ "skin" ], [ "archetype" ], [ "archetype" ], [ "skin" ] ], "one update per edit, of what it flagged");
+    assert.deepEqual(calls.slice(2, 5).map(call => call[0]), [ "LoadRecords", "LoadRecords", "LoadModels" ], "a part edit loads its records and models first");
+    assert.equal(definition.GetPart("archetype").option, "archetypes/b");
 });
 
 /**
@@ -285,6 +321,7 @@ test("a mesh dependant whose model did not load has no slot, and hiding it is no
     await factory.LoadRecords(definition);
     await factory.LoadModels(definition);
     factory.UpdateSlots(definition, doll, [ partTypeName ]);
+    await Commit(device, doll);
     assert.equal(doll.build.rules.dependants[index].shown, false, "the doll was built from the new rules");
     assert.equal(doll.GetSlot(partTypeName), null);
     assert.equal(doll.GetSlot(dependant.entry.path), null);
@@ -343,7 +380,8 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
     {
         const colour = [ i / 4, 0.25, 0.5, 1 ];
         CjsGraph.set(tattoo, { customColors: true, color1: colour, color2: colour, color3: colour, specularColor1: colour, specularColor2: colour, specularColor3: colour });
-        factory.UpdateValues(definition, doll, [ "tattoo" ]);
+        factory.UpdateSlots(definition, doll, [ "tattoo" ]);
+        assert.equal(doll.IsUpdatePending(), false, "edit " + i + ": a colour edit is in at once");
         tattoo.ClearDirty();
         for (const entry of doll.layers) seen.add(entry);
         assert.deepEqual(Held(doll), start, "edit " + i + ": as many layers, targets and jobs");
