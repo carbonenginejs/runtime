@@ -30,7 +30,7 @@ import { CjsAvatarPart } from "../CjsAvatarPart.js";
 import { CjsAvatarDefinition } from "../CjsAvatarDefinition.js";
 import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
 import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.js";
-import { CjsGr2Format } from "../../../resource/formats/gr2/CjsGr2Format.js";
+import { CjsGrannyCurves } from "../../../trinity/curves/track/CjsGrannyCurves.js";
 import { CjsYamlFormat } from "../../../resource/formats/yaml/CjsYamlFormat.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -3849,52 +3849,69 @@ export class CjsAvatarDataMgr
 
     /**
      * Where a clip's root motion starts: where one bone stands on the ground plane in the clip's model space at its
-     * first key. The bone's model transform is its chain of local transforms from the skeleton's root, each its track's
-     * first key, or its rest transform where the clip has no track for it, built from rotation and translation only:
-     * these skeletons' scale/shear is identity, and Granny composes it first (skill gotcha 8), so it moves no bone's
-     * place. The clip is read through resMan (`ReadResource`) with our GR2 reader's CMF form; async, as that read is.
-     * Null, logged, for a clip that cannot be read.
+     * first key. The bone's model transform is its chain of local transforms from the root of the file's first model's
+     * skeleton, each its track's value at time 0 in that model's track group, or its rest transform where the group has
+     * no track for it, built from rotation and translation only: these skeletons' scale/shear is identity, and Granny
+     * composes it first (skill gotcha 8), so it moves no bone's place.
+     *
+     * The clip is resMan's resource on the route the updater plays it from (`rawRoute`, the factory's
+     * `animationRoute`), so the factory's load (`CjsAvatarFactory.LoadAnimation`) finds it good and the file is read
+     * and decoded once. Its tracks are sampled with the Granny curve sampler the updater samples them with
+     * (`CjsGrannyCurves`, `Tr2GrannyAnimation._sampleAtLocalTime`). Async, as resMan's `FetchResource` is in the
+     * browser. Null, logged, for a clip that does not load.
      *
      * Ours (extensions register: the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer`
      * samples every track as authored).
      * @param {string} path The clip's `res:` path.
      * @param {string} bone The bone's name.
      * @returns {Promise<{ x: number, z: number }|null>}
-     * @throws {Error} For a clip whose skeleton lacks the bone, or a curve that is not linear float32.
+     * @throws {Error} For a clip whose skeleton lacks the bone, whose animation has no track group for its model, or
+     *   whose curve cannot be decoded.
      */
     static async readClipMotion(path, bone)
     {
-        let cmf;
+        let file;
         try
         {
-            cmf = CjsGr2Format.read(await blue.resMan.ReadResource(path), { emit: "cmf" });
+            file = (await blue.resMan.FetchResource(path, { ex: CjsAvatarDataMgr.rawRoute })).GetGrannyFile();
         }
         catch (error)
         {
             CcpLog.CCP_LOGERR("Avatar catalogue: the movement clip %s could not be read: %s", path, error.message);
             return null;
         }
-        const skeleton = cmf.skeletons[0], animation = cmf.animations[0];
-        const index = skeleton.bones.indexOf(bone);
+        const model = file.models[0], bones = model.skeleton.bones, animation = file.animations[0];
+        const index = bones.findIndex(value => value.name === bone);
         if (index < 0) throw new Error("Avatar catalogue: the movement clip " + path + " has no bone " + bone);
+        const group = animation.trackGroups.find(value => value.name === model.name);
+        if (group === undefined) throw new Error("Avatar catalogue: the movement clip " + path + " has no track group for its model " + model.name);
 
-        const key = (name, type) =>
+        const duration = CjsGrannyCurves.getAnimationDuration(animation);
+        const sample = (out, curve, dimension) =>
         {
-            const channel = animation.channels.find(value => value.target === name && value.targetType === type);
-            if (channel === undefined) return null;
-            const curve = animation.curves[channel.curveIndex];
-            if (curve.knotType !== "Float32" || curve.valueType !== "Float32") throw new Error("Avatar catalogue: " + path + " has a " + curve.valueType + " curve");
-            return new Float32Array(Uint8Array.from(curve.values).buffer).slice(0, curve.valueDimension); // alloc: once per clip, at load
+            const decoded = CjsGrannyCurves.decodeGrannyCurve(curve, dimension);
+            if (decoded === null) throw new Error("Avatar catalogue: the movement clip " + path + " has a curve that cannot be decoded");
+            return CjsGrannyCurves.sampleGrannyCurve(out, decoded, 0, false, duration);
         };
 
-        const world = mat4.create(), local = mat4.create(), chain = []; // alloc: once per clip, at load
-        // A root bone's parent is the unsigned -1 (0xFFFFFFFF), past the last bone.
-        for (let i = index; i < skeleton.bones.length; i = skeleton.parents[i]) chain.unshift(i);
+        const world = mat4.create(), local = mat4.create(), position = vec3.create(), rotation = quat.create(), chain = []; // alloc: once per clip, at load
+        // A root bone's parent is -1.
+        for (let i = index; i >= 0; i = bones[i].parentIndex) chain.unshift(i);
         for (const i of chain)
         {
-            const name = skeleton.bones[i], rest = skeleton.restTransforms[i];
-            const position = key(name, "BonePosition") ?? rest.position, rotation = key(name, "BoneRotation") ?? rest.rotation;
-            mat4.fromRotationTranslation(local, quat.normalize(quat.create(), rotation), vec3.clone(position)); // alloc: once per clip bone, at load
+            const rest = bones[i], track = CjsGrannyCurves.findTransformTrack(group, rest.name);
+            if (track === null)
+            {
+                // The projection leaves out a rest member its flags do not set, which is Granny's identity.
+                vec3.copy(position, rest.position ?? vec3.create()); // alloc: once per clip bone with no rest position, at load
+                quat.copy(rotation, rest.orientation ?? quat.create()); // alloc: once per clip bone with no rest orientation, at load
+            }
+            else
+            {
+                sample(position, track.position, 3);
+                sample(rotation, track.orientation, 4);
+            }
+            mat4.fromRotationTranslation(local, quat.normalize(rotation, rotation), position);
             // Carbon (row-vector): local * parentWorld, the local applied first.
             mat4.multiply(world, world, local);
         }
