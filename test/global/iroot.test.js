@@ -10,14 +10,14 @@ class RootTestObject extends IRoot
 {
   value = 7;
 }
+CjsSchema.exposure.mapInterface()(RootTestObject);
 meta.define(RootTestObject, {
   name: "IRootTestObject", chainTo: IRoot, fields: [{ name: "value", type: { kind: "float32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 } }]
 });
-CjsSchema.exposure.mapInterface()(RootTestObject);
 
 class RootTestChild extends RootTestObject {}
-meta.define(RootTestChild, { name: "IRootTestChild", chainTo: RootTestObject });
 CjsSchema.exposure.mapInterface()(RootTestChild);
+meta.define(RootTestChild, { name: "IRootTestChild", chainTo: RootTestObject });
 
 const classes = new BlueClasses();
 
@@ -54,8 +54,8 @@ test("instance and service queries honor explicit exposure instead of method inh
   assert.equal(classes.QueryThisInterface(value, Hidden, value.constructor, 1), null);
   // Existing classes have not yet migrated to extends IRoot.
   class Legacy {}
-  meta.define(Legacy, { name: "IRootLegacySelf" });
   CjsSchema.exposure.mapInterface()(Legacy);
+  meta.define(Legacy, { name: "IRootLegacySelf" });
   const legacy = new Legacy();
   assert.equal(classes.QueryThisInterface(legacy, Legacy, legacy.constructor), legacy);
   assert.equal(classes.QueryThisInterface(legacy, IRoot, legacy.constructor, 1), legacy,

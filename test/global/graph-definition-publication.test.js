@@ -47,26 +47,13 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
     assert.equal(BeClasses, null);
 });
 
-test("graph publication resolves a late exposure parent when the record compiles", () =>
+test("a chain parent that is not defined yet refuses the define", () =>
 {
     class Parent { inherited = 0; }
     class Child extends Parent { value = 0; }
-    CjsSchema.exposure.define({ name: "GraphPublishedRawChild", chainTo: Parent, fields: {
+    assert.throws(() => CjsSchema.exposure.define({ name: "GraphPublishedRawChild", chainTo: Parent, fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
-    } })(Child);
-    const info = ClassInfo.getData(Child);
-    assert.throws(() => CjsGraph.getClassInfo(Child), /Missing class definition for exposure parent/);
-
-    CjsSchema.exposure.define({ name: "GraphPublishedRawParent", fields: {
-        inherited: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
-    } })(Parent);
-    const child = CjsGraph.from(Child, { value: 3 });
-
-    assert.equal(CjsGraph.getClassInfo(Child), info);
-    assert.equal(info.parentClassInfo, ClassInfo.exposeToBlue(Parent));
-    assert.ok(info.compiled.members.includes(info.parentClassInfo.memberTable[0]));
-    assert.equal(CjsGraph.set(child, { inherited: 6 }).inherited, 6);
-    assert.deepEqual(CjsGraph.get(child), { value: 3, inherited: 6 });
+    } })(Child), /GraphPublishedRawChild: its exposure parent is not defined/);
 });
 
 test("lifetime-only and standalone graph records retain their own publication paths", () =>
@@ -101,7 +88,7 @@ test("operational errors have no class records or Blue registrations", () =>
         assert.equal(ClassInfo.getData(CjsUnusedMethodError), null);
         assert.equal(getRegisteredConstructor("CjsError"), null);
         assert.equal(getRegisteredConstructor("CjsUnusedMethodError"), null);
-        ClassInfo.compile();
+        ClassInfo.rebuild();
         assert.equal(new CjsUnusedMethodError("Example", "Unused").className, "Example");
     ` ], { encoding: "utf8", timeout: 30000, windowsHide: true });
 });

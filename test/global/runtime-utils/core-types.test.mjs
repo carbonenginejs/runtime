@@ -102,9 +102,9 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
     class DerivedItem extends BaseItem {}
     CjsSchema.defineField(DerivedItem, "extra", "type", { kind: "string" });
     CjsSchema.defineField(DerivedItem, "extra", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    meta.exposureChainTo(BaseItem)(DerivedItem);
     CjsSchema.defineField(DerivedItem, "extra", "edit", { read: true, write: true, persist: true });
     meta.define(DerivedItem, { name: "CloneDerivedItem" });
-    meta.exposureChainTo(BaseItem)(DerivedItem);
 
     class Owner {}
     CjsSchema.defineField(Owner, "view", "type", { kind: "rootRef", className: "CloneBaseItem" });
@@ -646,6 +646,7 @@ test("GetValues export options control persistence, type tags and refs", () => {
     class ExportChildSpecial extends ExportChild
     {
     }
+    meta.exposureChainTo(ExportChild)(ExportChildSpecial);
     CjsSchema.exposure.define({
         name: "ExportChildSpecial",
         fields: [
@@ -653,7 +654,6 @@ test("GetValues export options control persistence, type tags and refs", () => {
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
     })(ExportChildSpecial);
-    meta.exposureChainTo(ExportChild)(ExportChildSpecial);
 
     class ExportRoot
     {
@@ -795,6 +795,7 @@ test("from and singular imports honor polymorphic _type", () => {
     {
         extra = 0;
     }
+    meta.exposureChainTo(PolyBase)(PolySpecial);
     CjsSchema.exposure.define({
         name: "PolySpecial",
         fields: [
@@ -802,7 +803,6 @@ test("from and singular imports honor polymorphic _type", () => {
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "extra", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
     })(PolySpecial);
-    meta.exposureChainTo(PolyBase)(PolySpecial);
 
     class PolyHost
     {
@@ -915,6 +915,7 @@ test("list items honor an explicit _type on input", () => {
     class MapChildAlt extends MapChild
     {
     }
+    meta.exposureChainTo(MapChild)(MapChildAlt);
     CjsSchema.exposure.define({
         name: "MapChildAlt",
         fields: [
@@ -922,7 +923,6 @@ test("list items honor an explicit _type on input", () => {
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
     })(MapChildAlt);
-    meta.exposureChainTo(MapChild)(MapChildAlt);
 
     class MapHost
     {

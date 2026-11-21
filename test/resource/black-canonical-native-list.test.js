@@ -34,8 +34,8 @@ const field = (type, notify = false) => ({ type, exposure: { macro: "MAP_ATTRIBU
 meta.define(Item, { name: "BlackNativeListItem", interfaces: [ INotify ], fields: {
     value: field({ kind: "uint32" }, true), parent: field({ kind: "rootRef", className: "BlackNativeListOwner" })
 } });
-meta.define(WrongItem, { name: "BlackNativeListWrongItem" });
 CjsSchema.exposure.mapInterface()(WrongItem);
+meta.define(WrongItem, { name: "BlackNativeListWrongItem" });
 meta.define(Owner, { name: "BlackNativeListOwner", interfaces: [ INotify ], fields: {
     items: field({ kind: "list", itemType: "BlackNativeListItem" }, true),
     after: field({ kind: "uint32" }),
@@ -186,8 +186,8 @@ test("ordinary list, array and set retain their prior null and reference behavio
 });
 
 class UnmappedList extends BlueList {}
-meta.define(UnmappedList, { name: "BlackNativeUnmappedList" });
 CjsSchema.exposure.mapInterface()(UnmappedList);
+meta.define(UnmappedList, { name: "BlackNativeUnmappedList" });
 test("Array inheritance without an exact IList mapping keeps the ordinary population path", () => {
     const list = new UnmappedList(Item);
     const { observer } = begin(list);

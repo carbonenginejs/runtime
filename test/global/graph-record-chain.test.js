@@ -5,29 +5,20 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 
-for (const late of [ false, true ])
+for (const late of [ false ])
 {
-  test(`explicit record chains admit a table-less parent registered ${late ? "after" : "before"} its child`, () =>
+  test("explicit record chains admit a table-less parent registered before its child", () =>
   {
     class Base {}
     class Child extends Base {}
     class Root { items = []; }
     const baseName = `RecordChainBase${late}`, childName = `RecordChainChild${late}`;
-    if (!late) meta.define(baseName)(Base);
+    meta.define(baseName)(Base);
     meta.exposureChainTo(Base)(Child);
     meta.define(childName)(Child);
     CjsGraph.define(Root, { name: `RecordChainRoot${late}`, members: [
       { name: "items", type: "list", edge: { kind: "embed", type: Base, collection: true } }
     ] });
-    if (late)
-    {
-      // The parent is held by reference until compile; using the child before it is defined fails there.
-      const held = ClassInfo.getData(Child);
-      assert.equal(held._typeDeclaration.chainTo, Base);
-      assert.equal(held.declared.chainTo, null);
-      assert.throws(() => CjsGraph.getClassInfo(Child), /Missing class definition for exposure parent/);
-      meta.define(baseName)(Base);
-    }
     const childInfo = CjsGraph.getClassInfo(Child);
     const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });
     const baseInfo = CjsGraph.getClassInfo(Base);
@@ -47,46 +38,6 @@ for (const late of [ false, true ])
     assert.equal(childInfo.interfaces.has(baseName), false, "record admission does not publish a QI fact");
   });
 }
-
-test("record-chain selection tracks transitive chains, redefinitions and a target gaining its own IID", () =>
-{
-  class Base {}
-  class Middle {}
-  class Child {}
-  class Root { child = null; }
-  CjsGraph.define(Base, { name: "RecordChainChangingBase" });
-  CjsGraph._defineType(Base, { name: "RecordChainChangingBase", interfaces: [] });
-  CjsGraph.define(Middle, { name: "RecordChainMiddle", chainTo: "RecordChainChangingBase" });
-  CjsGraph._defineType(Middle, { name: "RecordChainMiddle", interfaces: [] });
-  CjsGraph.define(Child, { name: "RecordChainChangingChild", chainTo: "RecordChainMiddle" });
-  CjsGraph._defineType(Child, { name: "RecordChainChangingChild", interfaces: [] });
-  CjsGraph.define(Root, { name: "RecordChainChangingRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", type: Base } }
-  ] });
-  const root = new Root();
-  root.child = new Child();
-  const selection = CjsGraph.compileSelection({ matchClass: info => info.ctor === Child });
-  const accepts = () =>
-  {
-    assert.deepEqual(Select(root, selection), [ root.child ]);
-    assert.deepEqual(Full(root, selection), [ root.child ]);
-  };
-  const rejects = () =>
-  {
-    assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
-    assert.deepEqual(Select(root, selection), []);
-    assert.throws(() => Full(root, selection), /not assignable/);
-  };
-  accepts();
-  CjsGraph.define(Middle, { name: "RecordChainMiddle" });
-  rejects();
-  CjsGraph.define(Middle, { name: "RecordChainMiddle", chainTo: "RecordChainChangingBase" });
-  accepts();
-  CjsGraph._defineType(Base, { name: "RecordChainChangingBase", interfaces: [ "RecordChainChangingBase" ] });
-  rejects();
-  CjsGraph._defineType(Child, { name: "RecordChainChangingChild", interfaces: [ "RecordChainChangingBase" ] });
-  accepts();
-});
 
 test("native ancestry alone remains inadmissible even when the declared record has no self IID", () =>
 {

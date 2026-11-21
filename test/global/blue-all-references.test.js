@@ -13,6 +13,7 @@ class Node
 {
   constructor(name) { this.name = name; }
 }
+be.mapInterface(Marked)(Node);
 meta.define(Node, {
   name: "AllReferencesTestNode",
   members: [
@@ -21,13 +22,12 @@ meta.define(Node, {
     { name: "byName", key: "byName", type: { kind: "map", valueType: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
   ]
 });
-be.mapInterface(Marked)(Node);
 
 /** A class whose exposure chains to Node's, so its chain is two classes long. */
 class Leaf extends Node {}
-meta.define(Leaf, { name: "AllReferencesTestLeaf" });
 be.mapInterface()(Leaf);
 be.exposureChainTo(Node)(Leaf);
+meta.define(Leaf, { name: "AllReferencesTestLeaf" });
 
 const MARKED = "AllReferencesTestMarked";
 

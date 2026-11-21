@@ -5,11 +5,9 @@
 //
 // A class's declarations are collected while it is declared and kept on its record when it is defined
 // (`ClassInfo._schemaDeclarations`). They are transient: read only by the CjsSchema view; removed at step 8b. Until
-// then the compile reads them too, for a recompile and for a subclass's inherited rows.
+// then the compile reads them too, for a subclass's inherited rows.
 //
-// A late change to a registered class - a chain, an interface or a base declared at module bottom after define -
-// recompiles it into the same ClassInfo object, so whatever holds it sees the change, and so do the classes that chain
-// to it.
+// A class's chain, interfaces and bases are declared before its define; nothing recompiles a class.
 //
 // Bridge: what the compile needs from above global/blueexposure (the graph's definition and member compile, the graph
 // type table, compose's tables and the transport rule) is installed by CjsSchema at load (installClassInfoCompile),
@@ -47,8 +45,6 @@ let isTransportedDeclaration = null;
 /** Ownership of the graph view on the existing record; explicit standalone definitions carry no mark. */
 const SCHEMA_DEFINITION = Symbol("schema graph definition");
 
-/** Every class compiled so far, for a late change to a base class to reach its subclasses. */
-const COMPILED = new Set();
 
 /**
  * The nearest superclass with a registered name, where a class's own rows end.
@@ -82,8 +78,6 @@ function findDescriptor(prototype, key)
   return null;
 }
 
-/** The classes whose ClassInfo chains to each class's, so a recompile reaches them. */
-const CHAINED_FROM = new WeakMap();
 
 // ---------------------------------------------------------------------------------------------------------------
 // A class's declarations: what its decorators, its definition and its bag declared, collected while it is declared
@@ -539,8 +533,9 @@ function declaredMemberUI(Constructor, ci)
 }
 
 /**
- * Compiles a class into its ClassInfo, or recompiles it into the one it already has: its Blue facts through
- * `ClassInfo.define`, from its declarations, then the graph's definition.
+ * Compiles a class into its ClassInfo, once, at its define: its Blue facts through `ClassInfo.define`, from its
+ * declarations, then the graph's definition. What depends on another class is built on the record's first lookup
+ * (`ClassInfo.ready`, `ClassInfo.rebuild`).
  *
  * The class's own rows are what it declares, and what unregistered helper classes
  * between it and its nearest registered JS ancestor declare. `parentClassInfo`
@@ -555,8 +550,6 @@ function compileRecord(Constructor)
   registerGraphLifetime(Constructor);
   const schema = declaredSchema(Constructor);
   const ci = ClassInfo.getData(Constructor);
-  COMPILED.add(Constructor);
-  const previousParent = ci.parentClassInfo?.ctor ?? null;
 
   // The class's own facts beside its rows.
   ci.interface = schema.interface === true;
@@ -587,27 +580,20 @@ function compileRecord(Constructor)
   // registers, has not.
   const interfaces = [];
   for (const Interface of ownMappedInterfaces(Constructor)) interfaces.push(getRegisteredClassName(Interface));
-  const Chained = exposureChainTo(Constructor);
   ClassInfo.define(Constructor, {
     interfaces,
-    chainTo: Chained,
+    chainTo: exposureChainTo(Constructor),
     members: orderByRows(Constructor, declared.filter(member => member.exposure)).filter(member => own.has(member.declaringClass)),
     methods: schema.methods
   });
-  if (previousParent && previousParent !== Chained) CHAINED_FROM.get(previousParent)?.delete(Constructor);
-  if (Chained) (CHAINED_FROM.get(Chained) ?? CHAINED_FROM.set(Chained, new Set()).get(Chained)).add(Constructor);
 
   const graphRows = new Map();
   for (const row of ci.memberTable) graphRows.set(ci.declarationOf(row), row);
 
-  // The class is declared: the graph holds its definition from here, and again after each recompile.
+  // The class is declared: the graph holds its definition from here.
   if (getRegisteredConstructor(schema.className) === Constructor
     && (ci.declared === null || ci.declared[SCHEMA_DEFINITION] === true))
     publishGraphDefinition(Constructor, schema.className, schema, ci, graphRows);
-
-  // The classes chaining to this one see its new rows through parentClassInfo; their own derived state
-  // (method tables, persisted members) is rebuilt.
-  for (const Child of CHAINED_FROM.get(Constructor) ?? []) if (ClassInfo._byType.get(Child)?.exposed) compileRecord(Child);
   return ci;
 }
 
@@ -818,41 +804,6 @@ export function registerClassInfo(registration)
 }
 
 /**
- * Recompiles a class whose ClassInfo has been compiled, into the same object, from its declarations read again (a
- * method row mapped after its define); nothing for one that has not.
- *
- * @param {Function} Constructor The class.
- * @returns {void}
- */
-export function recompileClassInfo(Constructor)
-{
-  if (!COMPILED.has(Constructor)) return;
-  compileRecord(Constructor);
-}
-
-/**
- * A decorator changed a class's bases, interfaces or chain: recompile it and
- * every compiled subclass, which may read its tables. Lifetime bases register
- * even for unexposed infrastructure; value ClassInfo still waits for define.
- *
- * @param {Function} Changed The class.
- */
-function onExposureChanged(Changed)
-{
-  // Unexposed infrastructure can compose native bases without ever defining a Blue class.
-  registerGraphLifetime(Changed);
-  for (const Constructor of COMPILED)
-  {
-    for (let type = Constructor; type && type !== Function.prototype; type = Object.getPrototypeOf(type))
-    {
-      if (type !== Changed) continue;
-      compileRecord(Constructor);
-      break;
-    }
-  }
-}
-
-/**
  * What the compile needs from above global/blueexposure, which CjsSchema installs (the bridge in this file's header,
  * until graph plan step 10 moves _defineType, _record and cast onto ClassInfo).
  *
@@ -861,7 +812,7 @@ function onExposureChanged(Changed)
  * @property {object} graphTypes The graph's type table, GRAPH_TYPES.
  * @property {object} graphMemberFlags The graph's member flags, GraphMemberFlags.
  * @property {object} compose blue/compose/interface.js: baseList, exposureChainTo, mappedInterfaces,
- *   ownMappedInterfaces, registerGraphType and setExposureChangeListener.
+ *   ownMappedInterfaces and registerGraphType.
  * @property {(field: object) => boolean} isTransportedDeclaration blue/compose/fieldFlags.js's transport rule.
  */
 
@@ -879,7 +830,6 @@ export function installClassInfoCompile(host)
   GraphMemberFlags = host.graphMemberFlags;
   ({ baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType } = host.compose);
   isTransportedDeclaration = host.isTransportedDeclaration;
-  host.compose.setExposureChangeListener(onExposureChanged);
   VarEntry.structureResolver = structureLayout;
   VarEntry.typeNames = GRAPH_TYPES;
 }

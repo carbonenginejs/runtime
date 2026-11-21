@@ -28,6 +28,8 @@ for (const declarations of [ false, true ])
             Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
             OnModified(member) { this.calls.push([ member, this.value ]); return true; }
         }
+        be.mapInterface(INotify)(Host);
+        be.mapInterface(IInitialize)(Host);
         CjsSchema.exposure.define({ name, fields: {
             value: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.int32 ]
         } })(Host);
@@ -38,23 +40,7 @@ for (const declarations of [ false, true ])
             assert.deepEqual(host.calls, calls);
         };
 
-        expect([]);
-        be.mapInterface(INotify)(Host);
-        expect([ [ "value", 7 ] ]);
         const classes = new BlueClasses();
-        const notify = classes.GetClassRegistration("INotify");
-        try
-        {
-            classes.UnregisterClasses([ { name: "INotify" } ]);
-            expect([]);
-        }
-        finally
-        {
-            classes.RegisterClasses([ notify ]);
-        }
-        expect([ [ "value", 7 ] ]);
-
-        be.mapInterface(IInitialize)(Host);
         expect([ [ "initialize", 7 ] ]);
         expect([], { initialize: false });
         expect([], {}, false);
@@ -100,8 +86,8 @@ for (const declarations of [ false, true ])
         };
         class Invalid extends Host {}
         class UnnamedTableless {}
-        const invalid = define(Invalid, "Invalid");
         be.mapInterface(UnnamedTableless)(Invalid);
+        const invalid = define(Invalid, "Invalid");
         assert.throws(() => read(invalid, 9), {
             name: "TypeError",
             message: "Reader interface mappings require a declared class identity."
@@ -115,8 +101,8 @@ for (const declarations of [ false, true ])
         class Valid extends Host {}
         class UnnamedTemplate {}
         be.mapInterface()(UnnamedTemplate);
-        const valid = define(Valid, "Valid");
         be.mapInterface(UnnamedTemplate)(Valid);
+        const valid = define(Valid, "Valid");
         assert.equal(read(valid, 7).value, 7);
         assert.throws(() => read(valid, 9), error => error === failure);
         assert.deepEqual(calls, [ 7, 9 ]);

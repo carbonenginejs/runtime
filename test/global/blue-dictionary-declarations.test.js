@@ -16,8 +16,8 @@ const write = (target, options = {}) => new DictWriter().WriteObject(target, {},
 const notifier = calls =>
 {
   class Notifier { OnModified(name) { calls.push(name); return true; } }
-  meta.define(Notifier, { name: identity(), members: [] });
   CjsSchema.exposure.mapInterface(INotify)(Notifier);
+  meta.define(Notifier, { name: identity(), members: [] });
   return new Notifier();
 };
 
@@ -89,8 +89,8 @@ test("persisted property-only and legacy accessor declarations call through thei
   assert.deepEqual(write(live), { publicValue: 5 });
   assert.throws(() => read(live, { actual: 8 }), /Invalid attribute/);
   class Legacy extends Live {}
-  meta.define(Legacy, { name: identity(), fields: [scalar("extra")] });
   meta.exposureChainTo(Live)(Legacy);
+  meta.define(Legacy, { name: identity(), fields: [scalar("extra")] });
   const legacy = new Legacy();
   read(legacy, { publicValue: 2, extra: 7 });
   assert.equal(legacy.extra, 7);

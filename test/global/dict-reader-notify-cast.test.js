@@ -28,8 +28,8 @@ function Probe(name, interfaces)
     Initialize() { return true; }
   };
   schemaMeta.decorateField(Probed, "speed", meta.mapAttribute(meta.READWRITE | meta.NOTIFY), storage.float32);
-  meta.define(name)(Probed);
   for (const Interface of interfaces) CjsSchema.exposure.mapInterface(Interface)(Probed);
+  meta.define(name)(Probed);
   return Probed;
 }
 

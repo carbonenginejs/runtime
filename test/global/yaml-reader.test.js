@@ -120,8 +120,8 @@ test("native anchor identifier compares only the first eight bytes", () => {
 test("Initialize runs child before parent and suppresses mapped member notifications", () => {
   const calls = [];
   class Root { value = 0; child = null; Initialize() { calls.push(this.value); } OnModified() { calls.push("notify"); } }
-  const name = register(Root, { value: "int32", child: "rootRef" });
   CjsSchema.exposure.mapInterface(IInitialize, INotify)(Root);
+  const name = register(Root, { value: "int32", child: "rootRef" });
   const text = `type: ${name}\nvalue: 1\nchild: {type: ${name}, value: 2}`;
   read(text);
   assert.deepEqual(calls, [2, 1]);
@@ -229,10 +229,13 @@ test("typed pointers use exposed interfaces rather than inheritance alone", () =
   const leaf = register(Leaf, { value: "int32" });
   class Root { child = null; }
   const root = register(Root, { child: { kind: "rootRef", className: leaf } });
-  const text = `type: ${root}\nchild: {type: ${leaf}, value: 8}`;
-  assert.throws(() => read(text), /Incorrect type for member/);
-  CjsSchema.exposure.mapInterface()(Leaf);
-  assert.equal(read(text).child.value, 8);
+  assert.throws(() => read(`type: ${root}\nchild: {type: ${leaf}, value: 8}`), /Incorrect type for member/);
+  class Exposed { value = 0; }
+  CjsSchema.exposure.mapInterface()(Exposed);
+  const exposed = register(Exposed, { value: "int32" });
+  class Owner { child = null; }
+  const owner = register(Owner, { child: { kind: "rootRef", className: exposed } });
+  assert.equal(read(`type: ${owner}\nchild: {type: ${exposed}, value: 8}`).child.value, 8);
 });
 
 test("cached proxies retain builders and inner markers without eager construction", () => {
@@ -336,8 +339,8 @@ test("binary decoding writes bytes into a bounded wider typed allocation", () =>
 
 test("initialization follows the requested IID registration through removal and restoration", () => {
   class Root { initialized = 0; Initialize() { this.initialized++; return true; } }
-  const name = register(Root, {});
   CjsSchema.exposure.mapInterface(IInitialize)(Root);
+  const name = register(Root, {});
   const text = `type: ${name}\n`;
   const classes = new BlueClasses();
   const registration = classes.GetClassRegistration("IInitialize");

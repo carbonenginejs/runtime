@@ -46,21 +46,21 @@ class ResourceDerived extends ResourceBase
 {
     _cache = new ResourceLeaf();
 }
+meta.exposureChainTo(ResourceBase)(ResourceDerived);
 meta.define(ResourceDerived, { name: "ResourceBlackCopyDerived", members: [
     member("cache", "rootRef", {
         key: "_cache", type: { kind: "rootRef", className: "ResourceBlackCopyLeaf", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 0 }, edit: {}
     })
 ] });
-meta.exposureChainTo(ResourceBase)(ResourceDerived);
 
 class ResourceProperty extends ResourceBase
 {
     get cache() { throw new Error("resource property getter must not run"); }
 }
+meta.exposureChainTo(ResourceBase)(ResourceProperty);
 CjsSchema.exposure.define({ name: "ResourceBlackCopyProperty", properties: [
     { exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 }, name: "cache", key: "cache", type: { kind: "rootRef", runtimeOnly: true }, property: { persisted: false } }
 ] })(ResourceProperty);
-meta.exposureChainTo(ResourceBase)(ResourceProperty);
 
 test("Copier preserves a destination resource and clone keeps its constructor resource", () =>
 {

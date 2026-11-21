@@ -25,8 +25,8 @@ CjsSchema.exposure.define({
 })(Item);
 
 class UnexposedItem extends Item {}
-meta.define(UnexposedItem, { name: "TestBlueListUnexposedItem" });
 CjsSchema.exposure.mapInterface()(UnexposedItem);
+meta.define(UnexposedItem, { name: "TestBlueListUnexposedItem" });
 
 // This test class fixes the generic constructor arguments. Production generic
 // dispatch and stored-list preservation need their explicit Copier integration;

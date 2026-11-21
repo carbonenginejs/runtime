@@ -87,13 +87,13 @@ class FilterOwner extends FilterBase
   cache = { retained: true };
   hiddenPersisted = "old";
 }
+meta.exposureChainTo(FilterBase)(FilterOwner);
 meta.define(FilterOwner, { name: "BlueReaderFilterOwner", fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   readonly: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
   cache: { type: { kind: "rootRef", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   hiddenPersisted: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { hidden: true, persist: true, persistOnly: true } }
 } });
-meta.exposureChainTo(FilterBase)(FilterOwner);
 
 class Notified
 {
@@ -106,17 +106,17 @@ meta.define(Notified, { name: "BlueReaderPlainNotified", interfaces: [ INotify ]
 } });
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped. It maps value itself, as Carbon's table would have to.
+CjsSchema.exposure.mapInterface()(UnexposedNotify);
 meta.define(UnexposedNotify, { name: "BlueReaderPlainUnexposedNotify", fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
 } });
-CjsSchema.exposure.mapInterface()(UnexposedNotify);
 
 class LegacyOwner extends Owner
 {
   SetValues(values, options) { this.legacyCall = { values, options }; }
 }
-meta.define(LegacyOwner, { name: "BlueReaderPlainLegacyOwner" });
 meta.exposureChainTo(Owner)(LegacyOwner);
+meta.define(LegacyOwner, { name: "BlueReaderPlainLegacyOwner" });
 
 test("YamlReader preserves declared list ownership and initializes children before list completion", () =>
 {

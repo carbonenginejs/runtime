@@ -94,12 +94,11 @@ test("ICustomPersist preserves concrete methods and keeps nominal composition se
   }
   const originals = methods.map(method => Persist.prototype[method]);
   CjsSchema.exposure.inherit(ICustomPersist)(Persist);
+  CjsSchema.exposure.mapInterface(ICustomPersist)(Persist);
   meta.define(Persist, { name: "TestBlueCustomPersistProvider" });
   const instance = new Persist();
   assert.deepEqual(methods.map(method => Persist.prototype[method]), originals);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
-  assert.equal(mappedInterfaces(Persist).has(ICustomPersist), false);
-  CjsSchema.exposure.mapInterface(ICustomPersist)(Persist);
   assert.deepEqual(Array.from(mappedInterfaces(Persist)), [ExposureRoot, Persist, ICustomPersist]);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.deepEqual(calls, [], "nominal/query declarations must not invoke persistence callbacks");

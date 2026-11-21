@@ -11,7 +11,7 @@ import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
 
-test("QI requires the requested IID's own registration, including late mapped names", () =>
+test("QI requires the requested IID's own registration", () =>
 {
   class Contract {}
   class Holder {}
@@ -25,8 +25,6 @@ test("QI requires the requested IID's own registration, including late mapped na
   assert.equal(classes.QueryThisInterface(value, InheritedName, Holder, silent), null);
   assert.equal(classes.QueryThisInterface(value, Spoof, Holder, silent), null);
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), null);
-  meta.define(Late, { name: "QILateMappedContract" });
-  assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), value);
   assert.equal(CjsGraph.cast(value, Contract), null, "mapping an IID does not add a native base");
 
 });
@@ -41,9 +39,10 @@ test("QI discovers inherited tables without changing an active traversal and obs
   class Root {}
   meta.define(First, { name: "QIDiscoveryFirst" });
   meta.define(Later, { name: "QIDiscoveryLater" });
+  CjsSchema.exposure.mapInterface(Later)(Parent);
   meta.define(Parent, { name: "QIDiscoveryParent", interfaces: [ First ] });
-  meta.define(Explicit, { name: "QIDiscoveryExplicit" });
   CjsSchema.exposure.mapInterface()(Explicit);
+  meta.define(Explicit, { name: "QIDiscoveryExplicit" });
   CjsGraph.define(Root, { name: "QIDiscoveryTraversalRoot" });
   const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
   const revision = CjsGraph._revision;
@@ -60,7 +59,6 @@ test("QI discovers inherited tables without changing an active traversal and obs
   assert.equal(CjsGraph.cast(explicit, Parent), explicit);
   assert.equal(classes.QueryThisInterface(explicit, Parent, Explicit, silent), null, "native bases do not bypass the own table");
   assert.equal(classes.QueryThisInterface(explicit, First, Parent, silent), explicit, "the supplied type controls the query");
-  CjsSchema.exposure.mapInterface(Later)(Parent);
   assert.equal(classes.QueryThisInterface(value, Later, Child, silent), value);
   assert.equal(classes.QueryThisInterface(explicit, Later, Explicit, silent), null);
 });
@@ -335,8 +333,8 @@ test("QueryThisInterface walks the exposure table and chain, logging a miss unle
   class Parent {}
   meta.define(Parent, { name: "QtiParent", interfaces: [ IThing ] });
   class Child extends Parent {}
-  meta.define(Child, { name: "QtiChild", chainTo: Parent });
   CjsSchema.exposure.mapInterface()(Child);
+  meta.define(Child, { name: "QtiChild", chainTo: Parent });
   class Unrelated {}
   meta.define(Unrelated, { name: "QtiUnrelated" });
 

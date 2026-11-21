@@ -170,12 +170,11 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     class Consumer extends Operations {}
     const methods = hasReset ? [ ...required, "Reset" ] : required;
     CjsSchema.exposure.inherit(Contract)(Consumer);
+    CjsSchema.exposure.mapInterface(Contract)(Consumer);
     meta.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}` });
     const instance = new Consumer();
     for (const method of methods) assert.equal(instance[method], Operations.prototype[method]);
     assert.equal(CjsGraph.cast(instance, Contract), instance);
-    assert.deepEqual(Array.from(mappedInterfaces(Consumer)), []);
-    CjsSchema.exposure.mapInterface(Contract)(Consumer);
     assert.deepEqual(Array.from(mappedInterfaces(Consumer)), [ExposureRoot, Consumer, Contract]);
     if (base)
     {

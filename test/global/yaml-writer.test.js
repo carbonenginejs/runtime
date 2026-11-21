@@ -40,8 +40,8 @@ test("type first, persisted members only, defaults omitted with native tolerance
 test("registered factory defaults preserve YAML values and are not initialized", () => {
   let factoryCalls = 0, initialized = 0;
   class Root { value = 1; Initialize() { initialized++; } }
-  register(Root, { value: "int32" });
   CjsSchema.exposure.mapInterface(IInitialize)(Root);
+  register(Root, { value: "int32" });
   const name = CjsSchema.getClassName(Root), saved = blue.classes.GetClassRegistration(name);
   const root = new Root();
   try

@@ -16,13 +16,13 @@ const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const itemName = "BlueListReaderItem";
 
 class Item { value = 0; }
-meta.define(Item, { name: itemName, fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 CjsSchema.exposure.mapInterface()(Item);
+meta.define(Item, { name: itemName, fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 
 class WrongItem extends Item {}
 // No chain: it is not an Item to the list. It maps value itself, as Carbon's table would have to.
-meta.define(WrongItem, { name: "BlueListReaderWrongItem", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 CjsSchema.exposure.mapInterface()(WrongItem);
+meta.define(WrongItem, { name: "BlueListReaderWrongItem", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 
 class Owner
 {
@@ -421,10 +421,10 @@ test("two declared fields addressing the same IList supersede its earlier pendin
       this.items.SetNotify(observer);
     }
   }
+  meta.exposureChainTo(Owner)(AliasedOwner);
   meta.define(AliasedOwner, { name: "BlueListReaderAliasedOwner", fields: {
     replacement: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
-  meta.exposureChainTo(Owner)(AliasedOwner);
   const owner = new DictReader().CreateObject({
     _type: "BlueListReaderAliasedOwner",
     items: [ { _ref: "late" } ],
@@ -476,8 +476,8 @@ test("CreateObject failure also cancels this reader's deferred list writes", () 
       this.items.SetNotify(observer);
     }
   }
-  meta.define(CapturedOwner, { name: "BlueListReaderCapturedOwner" });
   meta.exposureChainTo(Owner)(CapturedOwner);
+  meta.define(CapturedOwner, { name: "BlueListReaderCapturedOwner" });
   const reader = new DictReader({ importContext: anchors, strict: true });
   assert.throws(() => reader.CreateObject({ _type: "BlueListReaderCapturedOwner", items: [ { value: 1 }, { _ref: "late" } ], unknown: 1 }), /Invalid attribute/u);
   anchors.register("late", MakeItem(2));

@@ -91,32 +91,3 @@ test("GetRtti projects visible members before methods in the declared exposure c
     assert.equal(unchained.FindMethod("baseMethod"), null);
 });
 
-test("a held RTTI view follows its ClassInfo after recompilation and returns fresh wrappers", () =>
-{
-    class Base { value = 1; }
-    CjsSchema.exposure.define({ name: "BlueRttiSourceLiveBase", fields: {
-        value: [ be.mapAttribute(be.READ), type.uint32 ]
-    } })(Base);
-    class Child extends Base {}
-    CjsSchema.exposure.define({ name: "BlueRttiSourceLiveChild" })(Child);
-
-    const classes = new BlueClasses();
-    const info = ClassInfo.exposeToBlue(Child);
-    const held = classes.GetRtti(info);
-    assert.equal(held.FindAttribute("value"), null);
-
-    CjsSchema.exposure.exposureChainTo(Base)(Child);
-    assert.equal(ClassInfo.exposeToBlue(Child), info);
-    const current = classes.GetRtti(info);
-    assert.notEqual(current, held, "GetRtti caches a facade until recompilation");
-    assert.equal(classes.GetRtti(info), current);
-
-    const first = held.FindAttribute("value");
-    const second = held.FindAttribute("value");
-    assert.ok(first instanceof BlueRttiValue);
-    assert.ok(second instanceof BlueRttiValue);
-    assert.notEqual(first, second);
-    assert.equal(first.var, info.parentClassInfo.memberTable[0]);
-    assert.equal(second.var, first.var);
-    assert.equal(current.FindMethod("value").var, first.var);
-});

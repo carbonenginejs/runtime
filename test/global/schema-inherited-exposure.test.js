@@ -9,7 +9,7 @@ import { getClassRegistration } from "../../src/blue/exposure/classes/registry.j
 
 // decorator-upgrade.md § 00 "Inherited members mapped by a subclass": every be.map* decorator also works above a class, naming a member
 // the class inherits. The row lands in the subclass's own table, the base's table keeps what it had, and the name is required.
-// Attribute and property rows run before the class registers, so they sit below `@be.define` (nearest the class); method rows may sit anywhere.
+// Every row runs before the class registers, so it sits below `@be.define` (nearest the class): its define builds the tables once.
 
 const beUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
 const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
@@ -25,8 +25,8 @@ test("a method mapped above a subclass lands in the subclass's own table, not th
     const { Base, Sub, Other } = await load(`
       @meta.define("InhBase")
       export class Base { @meta.noop Rebuild() { return 1; } @meta.noop Other() { return 2; } }
-      @be.mapMethodAndWrap("Rebuild")
       @be.define("InhSub")
+      @be.mapMethodAndWrap("Rebuild")
       export class Sub extends Base {}
       @be.define("InhOther")
       export class Other extends Base {}`);
@@ -45,19 +45,19 @@ test("methods take an array of names, and every method macro kind records its ow
 {
     const { Sub } = await load(`
       export class Base { A() {} B() {} C() {} D() {} }
+      @be.define("InhArrSub")
       @be.mapMethod("D")
       @be.mapMethodAsMethod("C")
       @be.mapMethodAndWrapOptionalArgs(2, "B")
       @be.mapMethodAndWrap(["A"])
-      @be.define("InhArrSub")
       export class Sub extends Base {}`);
     const macros = Object.fromEntries(CjsSchema.getSchema(Sub).methods.map(m => [ m.name, m.exposure?.macro ]));
     assert.deepEqual(macros, { A: "MAP_METHOD_AND_WRAP", B: "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", C: "MAP_METHOD_AS_METHOD", D: "MAP_METHOD" });
     assert.equal(CjsSchema.getSchema(Sub).methods.find(m => m.name === "B").exposure.numOptional, 2);
     const two = await load(`
       export class Base { A() {} B() {} }
-      @be.mapMethodAndWrap(["A", "B"])
       @be.define("InhTwoSub")
+      @be.mapMethodAndWrap(["A", "B"])
       export class Sub extends Base {}`);
     assert.deepEqual(CjsSchema.getSchema(two.Sub).methods.map(m => m.name).sort(), [ "A", "B" ]);
 });

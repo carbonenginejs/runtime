@@ -85,24 +85,6 @@ test("GetTypeInfo returns class, interface, member and method records (TypeInfo.
   assert.throws(() => blue.classes.GetTypeInfo(undefined), /Value is not a Blue object/);
 });
 
-test("type information omits unresolved IIDs and reports them after registration", () =>
-{
-  class Late {}
-  class LateHolder {}
-  CjsSchema.exposure.define({ name: "TypeInfoLateHolder", interfaces: [ Late ] })(LateHolder);
-  const value = new LateHolder();
-  const before = blue.classes.GetTypeInfo(value)[1];
-  const listedBefore = blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoLateHolder")[1];
-
-  meta.define(Late, { name: "TypeInfoLateContract" });
-  const after = blue.classes.GetTypeInfo(value)[1];
-  const listedAfter = blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoLateHolder")[1];
-  assert.deepEqual(after, { IRoot: 0, TypeInfoLateHolder: 0, TypeInfoLateContract: 0 });
-  assert.deepEqual(listedAfter, after);
-  assert.deepEqual(before, { IRoot: 0, TypeInfoLateHolder: 0 }, "an unresolved constructor is not an IID named null");
-  assert.deepEqual(listedBefore, before);
-});
-
 test("type information does not advertise a registered IID from an unregistered name collision", () =>
 {
   class Contract {}

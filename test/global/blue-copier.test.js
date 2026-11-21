@@ -262,6 +262,7 @@ test("canonical members copy backing keys and indexes without invoking live prop
     set label(_value) { throw new Error("live setter must not run"); }
     OnModified(name) { this.changes.push(name); return true; }
   }
+  CjsSchema.exposure.mapInterface(INotify)(CopierStoredSlots);
   meta.define(CopierStoredSlots, {
     name: "CopierStoredSlots",
     members: [
@@ -272,7 +273,6 @@ test("canonical members copy backing keys and indexes without invoking live prop
     // A persisted property is size 0, so Copier.cpp:165-177 compares no bytes and skips it.
     properties: [ { exposure: { macro: "MAP_PROPERTY_PERSISTED", flags: 19 }, name: "label", key: "label", type: { kind: "wstring" }, property: { persisted: true } } ]
   });
-  CjsSchema.exposure.mapInterface(INotify)(CopierStoredSlots);
   const source = new CopierStoredSlots();
   source._slots = [ 12, 34, 999 ];
   source._label = "wide label";
@@ -296,17 +296,17 @@ test("same-name inherited members copy derived first without merging declaration
     changes = [];
     OnModified(name) { this.changes.push([ name, this.derivedValue, this.baseValue ]); return true; }
   }
+  CjsSchema.exposure.mapInterface(INotify)(CopierStoredBase);
   meta.define(CopierStoredBase, {
     name: "CopierStoredBase",
     members: [ { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "value", key: "baseValue", type: { kind: "int32" }, edit: { persist: true } } ]
   });
-  CjsSchema.exposure.mapInterface(INotify)(CopierStoredBase);
   class CopierStoredDerived extends CopierStoredBase { derivedValue = 0; }
+  meta.exposureChainTo(CopierStoredBase)(CopierStoredDerived);
   meta.define(CopierStoredDerived, {
     name: "CopierStoredDerived",
     members: [ { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "value", key: "derivedValue", type: { kind: "int32" }, edit: { persist: true } } ]
   });
-  meta.exposureChainTo(CopierStoredBase)(CopierStoredDerived);
   const source = Object.assign(new CopierStoredDerived(), { derivedValue: 2, baseValue: 1 });
   const copy = blue.classes.CopyTo(source, null);
   assert.deepEqual(copy.changes, [ [ "value", 2, 0 ], [ "value", 2, 1 ] ], "Copier.cpp:151-169 walks each native member table");
@@ -438,8 +438,8 @@ test("registered initialization survives an explicit inherited exposure chain", 
   }
   meta.define(CopierMappedBase, { name: "CopierMappedBase", interfaces: [ IInitialize ], fields: {} });
   class CopierMappedDerived extends CopierMappedBase {}
-  meta.define(CopierMappedDerived, { name: "CopierMappedDerived", fields: {} });
   meta.exposureChainTo(CopierMappedBase)(CopierMappedDerived);
+  meta.define(CopierMappedDerived, { name: "CopierMappedDerived", fields: {} });
   assert.equal(blue.classes.CopyTo(new CopierMappedDerived(), null).initialized, 1);
 });
 
@@ -548,11 +548,11 @@ for (const [ name, stamp, notify, expected ] of [
       Initialize() { this.calls.push("initialize"); return true; }
       AssignTo(other) { other.calls.push("assign"); return true; }
     }
+    if (notify) CjsSchema.exposure.mapInterface(INotify)(CopierUnregisteredMapping);
     CjsSchema.exposure.define({
       name: `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`, interfaces: [ UnregisteredContract ],
       fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] }
     })(CopierUnregisteredMapping);
-    if (notify) CjsSchema.exposure.mapInterface(INotify)(CopierUnregisteredMapping);
 
     const source = Object.assign(new CopierUnregisteredMapping(), { value: 7 });
     const dest = new CopierUnregisteredMapping();

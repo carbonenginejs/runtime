@@ -17,7 +17,6 @@ import {
     mappedInterfaces,
     ownMappedInterfaces,
     registerGraphType,
-    setExposureChangeListener,
     setInterfaceClassResolver
 } from "../compose/interface.js";
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
@@ -76,7 +75,6 @@ import {
     installClassInfoCompile,
     isRegisteredClass,
     orderByRows,
-    recompileClassInfo,
     registerClassInfo,
     sealDeclarations
 } from "../../global/blueexposure/compileRecord.js";
@@ -1655,10 +1653,11 @@ function defineMemberMetadata(Constructor, listKey, mapKey, name, namespace, val
     // flattened provenance map (subclasses registered since do not see it).
     if (listKey === "methods" && schema.registered)
     {
+        // A method row is the class's mPyMethodTable, which its define built once: it goes in the class's bag.
+        if (namespace === "exposure")
+            throw new TypeError(`${schema.className}.${String(name)}: a method row mapped after the class's define; put it in the class's bag.`);
         const effective = schema.effectiveMethodsByName.get(name);
         schema.effectiveMethodsByName.set(name, mergeMemberMetadata(effective ? { ...effective } : { name }, item));
-        // A method row mapped after define (one above `@be.define`, or an interface's decorateMethod call) enters mPyMethodTable.
-        recompileClassInfo(Constructor);
     }
 }
 
@@ -2400,7 +2399,7 @@ installClassInfoCompile({
     graph: CjsGraph,
     graphTypes: GRAPH_TYPES,
     graphMemberFlags: GraphMemberFlags,
-    compose: { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType, setExposureChangeListener },
+    compose: { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType },
     isTransportedDeclaration
 });
 

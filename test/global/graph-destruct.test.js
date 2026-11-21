@@ -233,20 +233,6 @@ test("destructors follow the base list, never the exposure chain or method looku
   assert.equal(calls, 1, "Child inherits the method but has no destructor of its own");
 });
 
-test("late base replacement invalidates cached teardown and hooks own idempotence", () =>
-{
-  let released = 0;
-  class Base {} class Child { held = true; }
-  CjsGraph.define(Base, { name: "DestructLateBase", capabilities: [ "destruct" ] });
-  CjsGraph.define(Child, { name: "DestructLateChild", capabilities: [ "destruct" ], bases: [ Base ] });
-  const object = new Child();
-  CjsGraph.finalDelete(object);
-  CjsGraph.define(Base, { name: "DestructLateBase", capabilities: [ "destruct" ], destructor() { if (this.held) { this.held = false; released++; } } });
-  CjsGraph.finalDelete(object);
-  CjsGraph.finalDelete(object);
-  assert.equal(released, 1);
-});
-
 test("malformed ancestry fails when the record compiles; malformed definitions fail where they are written", () =>
 {
   class A {} class B {}

@@ -146,7 +146,8 @@ export class CjsGraph
       }
       const declared = { ...definition, members, interfaces: definition.interfaces ?? [] };
 
-      const lifetime = info.lifetimeExplicit ? info.lifetime : {
+      // A lifetime declared before the definition (defineLifetime) stays.
+      const lifetime = info.lifetime ?? {
         name, bases: declared.bases ?? [], destructor: declared.destructor ?? null,
         capabilities: this.checkCapabilities(declared.capabilities ?? [], name)
       };
@@ -402,8 +403,6 @@ export class CjsGraph
     {
       this._replace(info, info.declared, { name, bases: bases.slice(), destructor, capabilities: capabilities.slice() });
     }
-    // Only once the lifetime is in: a later define keeps an explicit lifetime in place of building its own.
-    info.lifetimeExplicit = true;
     return info;
   }
 

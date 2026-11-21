@@ -275,8 +275,7 @@ export class VarEntry
 
   /**
    * Ours: the member's editor facts (`meta.ui`, `ClassInfoUI.setData`), or null when it has none. Carbon writes them
-   * as `:jessica-*:` lines in `mDescription` (BlueTypes.h:329); ours are VarEntryUI's fields. A recompile keeps them,
-   * as it keeps the row.
+   * as `:jessica-*:` lines in `mDescription` (BlueTypes.h:329); ours are VarEntryUI's fields. Set once.
    *
    * @type {import("./VarEntryUI.js").VarEntryUI|null}
    */
@@ -758,13 +757,12 @@ export class VarEntry
    *   cannot say (index, sign, count, edge facts); a row of ours (`meta.*`, no macro) is BLUE_IMPOSTER.
    * @param {Function} Constructor The class, for a property's accessors.
    * @param {object} member The member's declaration.
-   * @param {VarEntry} [entry] The row to fill: a new one, or the member's own from before a recompile.
    * @returns {VarEntry} The row.
    * @throws {TypeError} When the element index is not an integer.
    */
-  static create__Member(Constructor, member, entry = new VarEntry())
+  static create__Member(Constructor, member)
   {
-    const type = member.type;
+    const type = member.type, entry = new VarEntry();
     entry.name = member.name;
     entry.key = member.key ?? member.name;
     const declared = VarEntry.declaredMemberType(type, member.key);
@@ -787,8 +785,6 @@ export class VarEntry
     entry.structClass = declared.structClass;
     entry.iid = VarEntry.rowIid(type, declared);
 
-    // Carbon's mDescription text is the member's UI description; a recompiled row keeps its ui.
-    entry.description = entry.ui !== null && entry.ui.description !== null ? entry.ui.description : "";
     // Blue's stamp comes only from Carbon's exposure (`be`, which names its macro); ours (no macro) is in the table but
     // not Blue's.
     entry.origin = typeof member.exposure?.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;

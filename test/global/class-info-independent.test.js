@@ -32,20 +32,15 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
   assert.equal(ClassInfo.hasData(Parent), true);
   assert.equal(parent.pyMethodTable[0].method, method);
   // Explicit rows are complete class data, even without Graph's values declaration.
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.deepEqual(parent.compiled.members, [ row ]);
   assert.deepEqual(child.compiled.members, [ row ]);
   assert.deepEqual(child.bases, [ Parent ]);
   assert.deepEqual([ ...child.interfaces ], [ "IParent" ]);
   ClassInfo.setData(Child, { interfaceTable: [ "IChild" ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.deepEqual([ ...child.interfaces ], [ "IChild", "IParent" ]);
   assert.equal(child.entries.get("amount"), row);
-  const next = Object.assign(new VarEntry(), { name: "next", key: "next", flags: EDITFLAGS.PERSIST });
-  assert.equal(ClassInfo.setData(Parent, { memberTable: [ next ] }), parent);
-  ClassInfo.compile();
-  assert.deepEqual(child.compiled.members, [ next ]);
-  assert.equal(parent.entriesWithOurs.get("next"), next);
 });
 
 test("ClassInfo can populate and compile with imports of Schema and Graph forbidden", () =>
@@ -62,7 +57,7 @@ test("ClassInfo can populate and compile with imports of Schema and Graph forbid
     const method = () => 7;
     const info = new ClassInfo(Example, { name: 'IndependentExample' });
     ClassInfo.setData(Example, { memberTable: [{ name: 'value', key: 'value' }], pyMethodTable: [{ method }] });
-    ClassInfo.compile();
+    ClassInfo.rebuild();
     if (ClassInfo.getData(Example) !== info || info.compiled.members[0].name !== 'value' || info.pyMethodTable[0].method !== method) throw new Error('record changed');`;
   const result = spawnSync(process.execPath, [ "--import", "data:text/javascript," + encodeURIComponent(bootstrap), "--input-type=module", "--eval", source ], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
@@ -88,9 +83,6 @@ test("class identity cannot be duplicated or updated after definition", async ()
   assert.equal(held.ctor, Registered);
   assert.equal(held.classId, "ClassInfoStoreRegistered");
   assert.equal(held.iid, "ClassInfoStoreRegistered");
-  const revision = CjsGraph._revision;
-  ClassInfo.compile();
-  assert.ok(CjsGraph._revision > revision, "Graph selections see central compilation changes");
   assert.equal(ClassInfo.getData(Registered), held);
 });
 
@@ -102,7 +94,7 @@ test("an unrecorded native ancestor and a registered interface name pass through
   class Owner extends NativeBase {}
   const info = new ClassInfo(Owner, { name: "PassThroughOwner" });
   ClassInfo.setData(Owner, { interfaceTable: [ "PassThroughInterface" ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.deepEqual(info.bases, [ NativeBase ]);
   assert.deepEqual([ ...info.interfaces ], [ "PassThroughInterface" ]);
   assert.equal(ClassInfo.getData(NativeBase), null, "compiling makes no record for the ancestor");

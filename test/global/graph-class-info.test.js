@@ -10,7 +10,7 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];
 
-test("graph cast compiles secondary bases on use and tracks later changes", () =>
+test("graph cast compiles secondary bases on use", () =>
 {
   class First {}
   class Second {}
@@ -34,21 +34,6 @@ test("graph cast compiles secondary bases on use and tracks later changes", () =
   assert.equal(CjsGraph.cast(child, First), child);
   assert.equal(info.bases, bases);
   assert.equal(CjsGraph._revision, revision);
-  CjsGraph._defineType(Parent, { bases: [ Second ], interfaces: [ "CastChangedInterface" ] });
-  ClassInfo.compile();
-  assert.equal(CjsGraph.cast(child, First), null);
-  assert.equal(CjsGraph.cast(child, Second), child);
-  assert.deepEqual([ ...info.interfaces ], [ "CastChangedInterface" ]);
-  CjsGraph._defineType(Parent, { bases: [ Child ] });
-  assert.throws(() => ClassInfo.compile(), /cycle/);
-  CjsGraph._defineType(Parent, { bases: [ Second ], interfaces: [ "CastChangedInterface" ] });
-  ClassInfo.compile();
-  assert.equal(CjsGraph.cast(child, Second), child);
-  class OwnInterface {}
-  new ClassInfo(OwnInterface, { name: "CastOwnInterface" });
-  CjsGraph.define(Child, { name: "CastDiscoveredChild", interfaces: [ "CastOwnInterface" ] });
-  ClassInfo.compile();
-  assert.deepEqual([ ...info.interfaces ], [ "CastDiscoveredChild", "CastOwnInterface" ]);
 });
 
 test("unwired graph cast preserves null, native/unregistered and invalid-contract behavior", () =>
@@ -69,23 +54,6 @@ test("unwired graph cast preserves null, native/unregistered and invalid-contrac
   assert.equal(ClassInfo.getData(NativeChild), null);
 });
 
-test("mapped constructor references resolve to their registered IDs once their class is defined", () =>
-{
-  class NamedParent {}
-  class Mapped extends NamedParent {}
-  class Holder {}
-  new ClassInfo(NamedParent, { name: "GraphLateNameParent" });
-  new ClassInfo(Holder, { name: "GraphLateNameHolder" });
-  const holder = CjsGraph._defineType(Holder, { interfaces: [ Mapped ] });
-  ClassInfo.compile();
-  assert.deepEqual([ ...holder.interfaces ], [], "an undefined mapping names nothing yet");
-  assert.equal(ClassInfo.getData(Mapped), null);
-  new ClassInfo(Mapped, { name: "GraphLateNameMapped" });
-  ClassInfo.compile();
-  assert.deepEqual([ ...holder.interfaces ], [ "GraphLateNameMapped" ]);
-  assert.deepEqual(holder.bases, []);
-});
-
 test("type closures are independent of values and lifetime, and distinguish bases from mapped interfaces", () =>
 {
   class Root {}
@@ -99,7 +67,7 @@ test("type closures are independent of values and lifetime, and distinguish base
   CjsGraph._defineType(Secondary, { bases: [ Root ], interfaces: [ "GraphTypeSecondary" ] });
   CjsGraph._defineType(Root, { interfaces: [ "GraphTypeRoot" ] });
   const info = CjsGraph._defineType(Derived, { bases: [ Secondary ], interfaces: [ "GraphTypeDerived", "GraphMapped" ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.deepEqual(info.bases, [ Root, Secondary ]);
   assert.deepEqual([ ...info.interfaces ], [ "GraphTypeDerived", "GraphMapped" ]);
   assert.equal(info.bases.includes(Mapped), false);
@@ -109,13 +77,13 @@ test("type closures are independent of values and lifetime, and distinguish base
   assert.equal(CjsGraph.hasLifetime(Derived), false);
 
   CjsGraph.define(Derived, { name: "GraphTypeDerived", members: [], interfaces: [ "GraphTypeRoot" ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.equal(ClassInfo.getData(Derived), info);
   assert.deepEqual([ ...info.interfaces ], [ "GraphTypeDerived", "GraphMapped" ], "value registration preserves explicit exposure facts");
   assert.deepEqual(info.bases, [ Root, Secondary ]);
 });
 
-test("transitive secondary bases and native intermediates recompile without lifetime work", () =>
+test("transitive secondary bases and native intermediates compile without lifetime work", () =>
 {
   class First {}
   class Second {}
@@ -131,17 +99,9 @@ test("transitive secondary bases and native intermediates recompile without life
   new ClassInfo(ViaSecondary, { name: "GraphTransitiveSecondary" });
   const secondary = CjsGraph._defineType(ViaSecondary, { bases: [ Intermediate ] });
   CjsGraph._defineType(Parent, { bases: [ First ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.deepEqual(child.bases, [ Intermediate, Parent, First ]);
   assert.deepEqual(secondary.bases, [ Intermediate, Parent, First ]);
-  CjsGraph._defineType(First, { bases: [ Second ] });
-  ClassInfo.compile();
-  assert.deepEqual(child.bases, [ Intermediate, Parent, First, Second ]);
-  CjsGraph._defineType(Parent, { bases: [ Second ] });
-  ClassInfo.compile();
-  assert.deepEqual(child.bases, [ Intermediate, Parent, Second ]);
-  assert.deepEqual(secondary.bases, [ Intermediate, Parent, Second ]);
-  assert.equal(CjsGraph.hasLifetime(Child), false);
 });
 
 test("diamonds flatten once while direct lifetime base order stays intact", () =>
@@ -155,13 +115,13 @@ test("diamonds flatten once while direct lifetime base order stays intact", () =
   new ClassInfo(Right, { name: "GraphDiamondRight" });
   new ClassInfo(Diamond, { name: "GraphDiamond" });
   CjsGraph.defineLifetime(Diamond, { bases: [ Left, Right ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const info = ClassInfo.getData(Diamond);
   assert.deepEqual(info.bases, [ Left, Shared, Right ]);
   assert.deepEqual(info.lifetime.bases, [ Left, Right ]);
 });
 
-test("absent tables inherit native exposure; own tables follow only their explicit chain", () =>
+test("a table-less class inherits its native parent's exposure", () =>
 {
   class Parent {}
   class Child extends Parent {}
@@ -171,73 +131,8 @@ test("absent tables inherit native exposure; own tables follow only their explic
   new ClassInfo(Chained, { name: "GraphInterfaceChain" });
   CjsGraph._defineType(Parent, { interfaces: [ "GraphInterfaceParent" ] });
   const child = CjsGraph._defineType(Child, {});
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceParent" ]);
-  CjsGraph._defineType(Parent, { interfaces: [ "GraphInterfaceChain" ] });
-  ClassInfo.compile();
-  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceChain" ]);
-  CjsGraph._defineType(Child, { interfaces: [] });
-  ClassInfo.compile();
-  assert.deepEqual([ ...child.interfaces ], []);
-  CjsGraph._defineType(Chained, { interfaces: [ "GraphInterfaceChain" ] });
-  CjsGraph._defineType(Child, { interfaces: [ "GraphInterfaceChild" ], chainTo: Chained });
-  ClassInfo.compile();
-  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceChild", "GraphInterfaceChain" ]);
-  assert.equal(child.interfaces.has("GraphInterfaceParent"), false);
-  CjsGraph._defineType(Chained, { interfaces: [ "GraphInterfaceParent" ] });
-  ClassInfo.compile();
-  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceChild", "GraphInterfaceParent" ]);
-});
-
-test("failed ancestry or exposure replacement leaves every published closure and dependency usable", () =>
-{
-  class Base {}
-  class Child extends Base {}
-  class Next {}
-  new ClassInfo(Base, { name: "GraphRollbackBase" });
-  new ClassInfo(Child, { name: "GraphRollbackChild" });
-  new ClassInfo(Next, { name: "GraphRollbackUpdated" });
-  const base = CjsGraph._defineType(Base, { interfaces: [ "GraphRollbackBase" ] });
-  const child = CjsGraph._defineType(Child, {});
-  ClassInfo.compile();
-  const held = [ base.bases, base.interfaces, child.bases, child.interfaces ];
-  CjsGraph._defineType(Base, { bases: [ Child ] });
-  assert.throws(() => ClassInfo.compile(), /cycle/);
-  CjsGraph._defineType(Base, { interfaces: [], chainTo: Child });
-  assert.throws(() => ClassInfo.compile(), /cycle/);
-  assert.deepEqual([ base.bases, base.interfaces, child.bases, child.interfaces ], held);
-  assert.equal(base.bases, held[0]);
-  assert.equal(child.interfaces, held[3]);
-  CjsGraph._defineType(Base, { bases: [ Next ], interfaces: [ "GraphRollbackUpdated" ] });
-  ClassInfo.compile();
-  assert.deepEqual(child.bases, [ Base, Next ]);
-  assert.deepEqual([ ...child.interfaces ], [ "GraphRollbackUpdated" ]);
-});
-
-test("ordinary graph definitions build and atomically replace closures without explicit type facts", () =>
-{
-  class Base {}
-  class Child extends Base {}
-  class Secondary {}
-  class InitialInterface {}
-  class ReplacementInterface {}
-  new ClassInfo(Secondary, { name: "GraphDirectSecondary" });
-  new ClassInfo(InitialInterface, { name: "GraphDirectInterface" });
-  new ClassInfo(ReplacementInterface, { name: "GraphDirectReplacement" });
-  CjsGraph.define(Base, { name: "GraphDirectTypeBase", bases: [ Secondary ], interfaces: [ "GraphDirectInterface" ] });
-  const child = CjsGraph.define(Child, { name: "GraphDirectTypeChild", chainTo: "GraphDirectTypeBase" });
-  ClassInfo.compile();
-  assert.deepEqual(child.bases, [ Base, Secondary ]);
-  assert.deepEqual([ ...child.interfaces ], [ "GraphDirectTypeChild", "GraphDirectTypeBase", "GraphDirectInterface" ]);
-  const bases = child.bases, interfaces = child.interfaces;
-  CjsGraph.define(Base, { name: "GraphDirectTypeBase", bases: [ "GraphTypeMissing" ] });
-  assert.throws(() => ClassInfo.compile(), /Missing class definition: GraphTypeMissing/);
-  assert.equal(child.bases, bases);
-  assert.equal(child.interfaces, interfaces);
-  CjsGraph.define(Base, { name: "GraphDirectTypeBase", interfaces: [ "GraphDirectReplacement" ] });
-  ClassInfo.compile();
-  assert.deepEqual(child.bases, [ Base ]);
-  assert.deepEqual([ ...child.interfaces ], [ "GraphDirectTypeChild", "GraphDirectTypeBase", "GraphDirectReplacement" ]);
 });
 
 
@@ -254,7 +149,7 @@ test("source declarations and compiled members share one stable class record", (
   ] };
   const info = CjsGraph.define(Example, declaration);
   assert.equal(info.constructor, ClassInfo);
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const built = info.compiled;
   assert.deepEqual(built.members.map(member => member.name), [ "value" ]);
   assert.equal(info.declared.members[0].key, "storedValue");
@@ -282,7 +177,7 @@ test("compilation preserves derived precedence and authored member order", () =>
   const info = CjsGraph.define(Derived, { name: "GraphOrderDerived", chainTo: "GraphOrderBase", members: [
     { name: "own", type: "float32" }, { name: "shared", key: "derivedValue", type: "float32" }
   ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const compiled = CjsGraph.getClassInfo(Derived).compiled;
   assert.deepEqual(compiled.members.map(member => member.name), ["own", "shared", "shared", "baseOnly"]);
   assert.equal(CjsGraph._FindEntry(info, "shared").key, "derivedValue");
@@ -292,25 +187,21 @@ test("compilation preserves derived precedence and authored member order", () =>
   assert.equal(info.declared.members.length, 2);
 });
 
-test("compilation requires the named parent and rebuilds descendants after updates", () =>
+test("compilation requires the named parent", () =>
 {
   class Parent {}
   class Child extends Parent {}
   class Grandchild extends Child {}
   const info = CjsGraph.define(Child, { name: "GraphLateChild", chainTo: "GraphLateParent", members: [{ name: "child", type: "float32" }] });
   const grand = CjsGraph.define(Grandchild, { name: "GraphLateGrandchild", chainTo: "GraphLateChild", members: [{ name: "grand", type: "float32" }] });
-  assert.throws(() => ClassInfo.compile(), /Missing class definition for exposure parent: GraphLateParent/);
+  assert.throws(() => ClassInfo.rebuild(), /Missing class definition for exposure parent: GraphLateParent/);
   assert.equal(ClassInfo.getData(Parent), null);
   CjsGraph.define(Parent, { name: "GraphLateParent", members: [{ name: "parent", type: "float32" }] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.deepEqual(namesOf(grand), ["grand", "child", "parent"]);
-
-  CjsGraph.define(Parent, { name: "GraphLateParent", members: [{ name: "replaced", type: "float32" }] });
-  ClassInfo.compile();
-  assert.deepEqual(namesOf(grand), ["grand", "child", "replaced"]);
   assert.throws(() => CjsGraph.define(Child, { name: "GraphRenamedChild" }), /cannot be renamed/);
   assert.equal(CjsGraph.getClassInfo("GraphLateChild"), info);
-  assert.deepEqual(namesOf(grand), ["grand", "child", "replaced"]);
+  assert.deepEqual(namesOf(grand), ["grand", "child", "parent"]);
 });
 
 test("failed registration does not mutate published definitions", () =>
@@ -318,7 +209,7 @@ test("failed registration does not mutate published definitions", () =>
   class Good {}
   class Other {}
   const info = CjsGraph.define(Good, { name: "GraphValidation", members: [{ name: "x", type: "float32" }] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const before = CjsGraph.getClassInfo(Good).compiled;
   assert.throws(() => CjsGraph.define(Other, { name: "GraphValidation", members: [] }), TypeError);
   assert.throws(() => CjsGraph.define(Good, { name: "GraphValidation", members: [
@@ -336,13 +227,13 @@ test("untyped members share the throwing Invalid handler until explicitly define
   const info = CjsGraph.define(Untyped, { name: "GraphDefaultHandler", members: [
     { name: "first" }, { name: "second" }
   ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const members = CjsGraph.getClassInfo(Untyped).compiled.members;
   assert.equal(members[0].type, VARTYPE.INVALID);
   assert.equal(members[0].handler, members[1].handler);
     assert.throws(() => members[0].handler.Get({}, "first"), /Invalid type handler.*first/);
   CjsGraph.define(Untyped, { name: "GraphDefaultHandler", members: [{ name: "first", type: "float32" }] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   assert.equal(CjsGraph.getClassInfo(Untyped), info);
   assert.equal(info.compiled.members[0].handler.constructor, CjsGraphTypeFloat);
 });
@@ -353,7 +244,7 @@ test("a member lookup accepts object-prototype names without collision", () =>
   CjsGraph.define(Names, { name: "GraphSpecialNames", members: [
     { name: "__proto__", type: "float32" }, { name: "constructor", type: "float32" }
   ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const info = CjsGraph.getClassInfo(Names);
   assert.equal(CjsGraph._FindEntry(info, "__proto__").name, "__proto__");
   assert.equal(CjsGraph._FindEntry(info, "constructor").name, "constructor");
@@ -377,7 +268,7 @@ test("policy can skip a hidden derived candidate without losing the visible base
   class Hidden extends Visible {}
   CjsGraph.define(Visible, { name: "GraphVisibleBase", members: [{ name: "x", key: "base", type: "float32" }] });
   CjsGraph.define(Hidden, { name: "GraphHiddenDerived", chainTo: "GraphVisibleBase", members: [{ name: "x", key: "derived", type: "float32", flags: EDITFLAGS.HIDDEN }] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const candidates = CjsGraph.getClassInfo(Hidden).compiled.members.filter(member => member.name === "x");
   assert.deepEqual(candidates.map(member => member.key), ["derived", "base"]);
   assert.equal(candidates.find(member => (member.flags & EDITFLAGS.HIDDEN) === 0).key, "base");
@@ -387,7 +278,7 @@ test("a definition that throws leaves the rows handed in as they were", () =>
 {
   class Rowed {}
   const info = CjsGraph.define(Rowed, { name: "GraphRowed", members: [ { name: "value", type: "float32" } ] });
-  ClassInfo.compile();
+  ClassInfo.rebuild();
   const row = info.declared.members[0];
   const held = { ...row };
   const same = () => { for (const key of Object.keys(held)) assert.equal(row[key], held[key], key); };

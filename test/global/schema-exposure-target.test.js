@@ -230,9 +230,9 @@ test("separate Stage-3 interface maps preserve native row order while imperative
     assert.deepEqual([...mappedInterfaces(Sample)], [IRoot, Sample, First, Second]);
 
     class Imperative {}
-    exposure.define("Goal4bOrderedImperative")(Imperative);
     exposure.mapInterface(First)(Imperative);
     exposure.mapInterface(Second)(Imperative);
+    exposure.define("Goal4bOrderedImperative")(Imperative);
     assert.deepEqual([...mappedInterfaces(Imperative)], [IRoot, Imperative, First, Second]);
 
     class Legacy {}

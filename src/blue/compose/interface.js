@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CJS_CLASS_NAME } from "./className.js";
 
@@ -31,7 +32,7 @@ import { CJS_CLASS_NAME } from "./className.js";
 // see `onInstalled`.
 
 /**
- * Publishes only own type facts, even before the schema installs its change listener.
+ * Publishes only own type facts.
  *
  * JavaScript records secondary bases and exposure separately from value/lifetime definitions. The implicit IRoot remains a name; only self and explicit mappings publish constructor references.
  *
@@ -56,9 +57,24 @@ export function registerGraphType(Constructor)
     });
 }
 
+/**
+ * A class's bases, interfaces and chain are declared before its define, which builds its record from them once
+ * (ClassInfo.define); one declared after is refused.
+ *
+ * @param {Function} Constructor The class.
+ * @param {string} what What is declared, for the message.
+ * @throws {TypeError} When the class is already defined.
+ */
+function RejectAfterDefine(Constructor, what)
+{
+    if (ClassInfo.getData(Constructor)?.exposed === true)
+        throw new TypeError(`${ClassInfo.getData(Constructor).classId}: ${what} declared after the class's define; put it in the class's bag.`);
+}
+
 /** Publish added direct bases before installing members; a rejected closure leaves the declaration intact. */
 function DeclareBases(Constructor, bases)
 {
+    RejectAfterDefine(Constructor, "a base");
     Object.defineProperty(Constructor, BASES, { value: [ ...baseList(Constructor), ...bases ], configurable: true });
     registerGraphType(Constructor);
 }
@@ -79,7 +95,6 @@ export function installInterface(Constructor, Contract, onInstalled = null)
     if (typeof Contract !== "function" || !Contract.prototype) throw new TypeError("carbon.inherit requires a base class.");
     DeclareBases(Constructor, [ Contract ]);
     InstallMembers(Constructor, Contract, onInstalled);
-    exposureChanged(Constructor);
     return Constructor;
 }
 
@@ -88,6 +103,7 @@ function EditInterfaceTable(Constructor, decoratorName, edit)
 {
     if (typeof Constructor !== "function" || !Constructor.prototype)
         throw new TypeError(`carbon.${decoratorName} requires a class constructor.`);
+    RejectAfterDefine(Constructor, `its ${decoratorName}`);
     const previous = Object.getOwnPropertyDescriptor(Constructor, MAPPED);
     const table = OwnInterfaceTable(Constructor, decoratorName);
     const interfaces = [ ...table.interfaces ], chainTo = table.chainTo;
@@ -105,7 +121,6 @@ function EditInterfaceTable(Constructor, decoratorName, edit)
         else delete Constructor[MAPPED];
         throw error;
     }
-    exposureChanged(Constructor);
 }
 
 let resolveInterfaceClass = () => null;
@@ -121,22 +136,6 @@ let resolveInterfaceClass = () => null;
 export function setInterfaceClassResolver(resolveClass)
 {
     resolveInterfaceClass = resolveClass;
-}
-
-let exposureChanged = () => {};
-
-/**
- * Supplies the schema's recompile, called with a class whose bases, mapped
- * interfaces or chain a decorator has just changed. Compose cannot import the
- * schema; a change after registration (a module-bottom call) must still reach
- * the class's compiled ClassInfo.
- *
- * @param {function(Function): void} listener Called with the changed class.
- * @returns {void}
- */
-export function setExposureChangeListener(listener)
-{
-    exposureChanged = listener;
 }
 
 /** Members every class already answers, which a contract must never overwrite. */
@@ -400,7 +399,6 @@ export function carbonInheritDecorator(Contracts, onInstalled = null)
         DeclareBases(Constructor, bases);
 
         for (const Contract of bases) InstallMembers(Constructor, Contract, onInstalled);
-        exposureChanged(Constructor);
     };
 }
 

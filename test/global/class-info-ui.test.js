@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
-import { recompileClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
 import * as graph from "../../src/global/graph/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
@@ -188,24 +187,6 @@ test("a member is found by exposed name along the chain, the class's own row fir
   assert.equal(ClassInfo.getData(Derived).memberTable[0].ui.label, "Extra");
   assert.equal(ClassInfo.getData(Base).memberTable[1].ui.label, "Inherited", "FindEntry walks to the base's row");
   assert.deepEqual(ClassInfoUI.getData(Derived).members.map(member => member.name), [ "extra" ], "getData lists the class's own table");
-});
-
-test("a recompile keeps the row, its ui and its description", () =>
-{
-  const Host = host("ClassInfoUIRecompile");
-  const info = ClassInfo.getData(Host), row = info.memberTable[0];
-  ClassInfoUI.setData(Host, { members: { plain: { label: "Kept" } } });
-  const plain = info.memberTable[1], plainUI = plain.ui;
-
-  recompileClassInfo(Host);
-  assert.equal(info.memberTable[0], row, "the same row");
-  assert.equal(row.description, "Glow strength");
-  assert.equal(row.ui.group, "Lighting");
-  assert.equal(info.memberTable[1].ui, plainUI);
-  assert.equal(info.memberTable[1].ui.label, "Kept");
-
-  ClassInfo.compile();
-  assert.equal(info.memberTable[0].ui.description, "Glow strength");
 });
 
 test("a Carbon member description converts each :jessica-*: format", () =>

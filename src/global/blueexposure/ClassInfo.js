@@ -41,6 +41,8 @@ export class ClassInfo
     ClassInfo._byType.set(Constructor, this);
     // Every class has its record; the name finds the first, as Carbon's registry keeps the first (BlueClasses.cpp:266-280).
     if (!ClassInfo._byName.has(name)) ClassInfo._byName.set(name, this);
+    // Built on its first lookup, or by `rebuild` (stage 2).
+    ClassInfo.unbuilt.add(this);
   }
 
 
@@ -205,12 +207,6 @@ export class ClassInfo
    */
   interfaces = new Set();
 
-  /** Whether type closures have been compiled, including a type-only record with no member definition. */
-  _typeCompiled = false;
-
-  /** The definition revision this record was last compiled at. */
-  _compiledAt = -1;
-
   /**
    * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
    * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.
@@ -228,13 +224,6 @@ export class ClassInfo
    * @type {{name: (string|null), bases: Array, destructor: (Function|null), capabilities: string[]}|null}
    */
   lifetime = null;
-
-  /**
-   * Whether lifetime data was supplied separately from the class definition.
-   *
-   * @type {boolean}
-   */
-  lifetimeExplicit = false;
 
   /**
    * Ours: the compiled teardown, built with `compiled`, or null for a class with no lifetime.
@@ -329,8 +318,36 @@ export class ClassInfo
   /** Named definitions share the constructor's record. */
   static _byName = new Map();
 
-  /** Changes when compiled class information changes. */
+  /**
+   * Counts definitions, for the graph: a walk or selection that started before one is rebuilt or refused.
+   *
+   * Carbon builds its tables once.
+   *
+   * @type {number}
+   */
   static _revision = 0;
+
+  /**
+   * The records not built yet: each new record, and one whose facts `setData` changed. A lookup builds one
+   * (`ready`), and `rebuild` builds them all.
+   *
+   * Carbon builds a class's ClassInfo once, on its first ExposeToBlue (BlueExposureMacrosPython.h:23-24).
+   *
+   * @type {Set<ClassInfo>}
+   */
+  static unbuilt = new Set();
+
+  /**
+   * The records built so far: every record not in `unbuilt`.
+   *
+   * @returns {ClassInfo[]} The records, in the order they were made.
+   */
+  static get built()
+  {
+    const built = [];
+    for (const info of this._byType.values()) if (!this.unbuilt.has(info)) built.push(info);
+    return built;
+  }
 
   /** Returns existing class data without creating a record. */
   static getData(Constructor)
@@ -344,7 +361,7 @@ export class ClassInfo
     return this.getData(Constructor) !== null;
   }
 
-  /** Assigns declarations to an existing record without changing its identity. */
+  /** Assigns declarations to an existing record without changing its identity; the record is built again on its next lookup. */
   static setData(type, data)
   {
     const info = this.getData(type);
@@ -353,62 +370,94 @@ export class ClassInfo
       throw new TypeError("ClassInfo identity is established by its constructor.");
     Object.assign(info, data);
     if ("interfaceTable" in data) info.exposed = true;
-    info._typeCompiled = false;
     info._entries = null;
     info._entriesWithOurs = null;
+    this.unbuilt.add(info);
     this._revision++;
     return info;
   }
 
   /**
-   * Returns the record compiled against the current definitions, compiling it if a definition changed since.
+   * A record, built: the lookup of a class's information builds it the first time, its dependencies first.
    *
-   * Each record compiles from declarations alone, so one record is rebuilt without its neighbours.
+   * Carbon: ExposeToBlue (blueexposure/include/BlueExposureMacrosPython.h:23-24), which builds the ClassInfo on its
+   *   first call and returns it from then on.
    *
    * @param {ClassInfo} info The record.
    * @returns {ClassInfo} The record.
    */
   static ready(info)
   {
-    if (info._compiledAt !== this._revision) this._compileRecords([ info ]);
+    if (this.unbuilt.has(info)) this._build(info, new Set());
     return info;
   }
 
   /**
-   * Compiles stored rows and type relationships without constructing instances.
+   * Builds every record not built yet (stage 2), each one's dependencies first. Nothing to build returns at once.
    *
-   * Carbon's static tables need no JavaScript traversal compilation.
+   * Carbon builds each class on its first ExposeToBlue, so it has no whole-registry build.
    *
    * @returns {void}
+   * @throws {TypeError} When a record's exposure parent is not defined, or the chain has a cycle.
    */
-  static compile()
+  static rebuild()
   {
-    this._revision++;
-    this._compileRecords(this._byType.values());
-    for (const info of this._byType.values())
-    {
-      info._entries = null;
-      info._entriesWithOurs = null;
-    }
+    for (const info of this.unbuilt) this._build(info, new Set());
   }
 
-  /** Rebuilds traversal and type tables for the supplied records. */
-  static _compileRecords(records)
+  /**
+   * Builds one record: first what it depends on (its exposure parent, and the defined classes of its interface table),
+   * then the parent's methods in its method table, then its compiled tables (`_compile`), its bases, its interfaces and
+   * its teardown.
+   *
+   * Carbon: EXPOSURE_CHAINTO (blueexposure/include/BlueExposureMacros.h:136-138), whose `_parentclass::ClassType_()`
+   *   builds the parent first; BlueRegisterPyMethodDefs (blueexposure/BlueUtil.cpp:323-330), which then appends the
+   *   parent's methods.
+   *
+   * @adapted a method's name enters the table once (Carbon appends the parent's table whole), and the compiled
+   *   tables, bases and interfaces are ours.
+   * @param {ClassInfo} info The record.
+   * @param {Set<ClassInfo>} building The records being built further down this build, for a cycle.
+   * @returns {void}
+   * @throws {TypeError} When the exposure parent is not defined, or the chain has a cycle.
+   */
+  static _build(info, building)
   {
-    const built = [];
-    for (const info of records)
+    if (!this.unbuilt.has(info)) return;
+    if (building.has(info)) throw new TypeError("Cyclic class exposure chain.");
+    building.add(info);
+
+    const chainTo = info.declared?.chainTo ?? null;
+    const parent = chainTo ? this.getData(chainTo) : info.parentClassInfo;
+    if (chainTo && parent === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof chainTo === "string" ? chainTo : "a constructor"}`);
+    if (parent !== null) this._build(parent, building);
+    for (const name of info.interfaceTable)
     {
-      built.push([ info, info.declared || info.exposed || info.parentClassInfo || info.memberTable.length ? this._compile(info) : null, this._compileBases(info), this._compileInterfaces(info), info.lifetime ? this._compileTeardown(info) : null ]);
+      const record = this._byName.get(name) ?? null;
+      if (record !== null && !building.has(record)) this._build(record, building);
     }
-    for (const [ info, compiled, bases, interfaces, teardown ] of built)
+
+    // BlueRegisterPyMethodDefs: the class's own MAP_METHOD* rows (the define's), then the parent's along the chain.
+    if (info.parentClassInfo !== null)
     {
-      info.compiled = compiled;
-      info.bases = bases;
-      info.interfaces = interfaces;
-      info.teardown = teardown;
-      info._typeCompiled = true;
-      info._compiledAt = this._revision;
+      const names = new Set();
+      for (const method of info.pyMethodTable) names.add(method.name);
+      for (const method of info.parentClassInfo.pyMethodTable)
+      {
+        if (names.has(method.name)) continue;
+        names.add(method.name);
+        info.pyMethodTable.push(method);
+      }
     }
+
+    this.unbuilt.delete(info);
+    info.compiled = info.declared || info.exposed || info.parentClassInfo || info.memberTable.length ? this._compile(info) : null;
+    info.bases = this._compileBases(info);
+    info.interfaces = this._compileInterfaces(info);
+    info.teardown = info.lifetime ? this._compileTeardown(info) : null;
+    info._entries = null;
+    info._entriesWithOurs = null;
+    building.delete(info);
   }
 
   /**
@@ -484,17 +533,15 @@ export class ClassInfo
 
 
   /**
-   * Builds a class's Blue facts from its exposure, into the record its define made: the class's own interface table
-   * (IRoot, then the class, then each MAP_INTERFACE), its own rows in its bag's order, its exposure parent and its
-   * method table. Each row is one `VarEntry.create__Member`.
+   * Builds a class's Blue facts from its exposure (stage 1), into the record its define made: the class's own interface
+   * table (IRoot, then the class, then each MAP_INTERFACE), its own rows in its bag's order, its exposure parent and
+   * its own methods. Each row is one `VarEntry.create__Member`. What depends on another class is built on the record's
+   * first lookup (`_build`), and the record joins `unbuilt`.
    *
    * Carbon: EXPOSURE_BEGIN_IMP through EXPOSURE_END_IMPL, the body of ExposeToBlue
-   *   (blueexposure/include/BlueExposureMacrosPython.h:23-70); BlueRegisterPyMethodDefs
-   *   (blueexposure/BlueUtil.cpp:307-330), which appends the parents' methods along mParentClassInfo.
+   *   (blueexposure/include/BlueExposureMacrosPython.h:23-70).
    *
-   * @adapted the exposure is the class's declarations, read into the record its define made, and a method's name
-   *   enters the method table once (Carbon appends every parent's table whole); a member already in the table keeps
-   *   its row object, refilled, so whatever holds the row sees the change.
+   * @adapted the exposure is the class's declarations, read into the record its define made.
    * @param {Function} Constructor The class.
    * @param {{interfaces: string[], chainTo: (Function|null), members: object[], methods: object[]}} definition The
    *   class's own MAP_INTERFACE names (IRoot and the class first, IRoot put first when missing; empty for a class
@@ -511,23 +558,23 @@ export class ClassInfo
     ci.interfaceTable = interfaces.slice();
     if (ci.interfaceTable.length && ci.interfaceTable[0] !== "IRoot") ci.interfaceTable.unshift("IRoot");
     ci.parentClassInfo = chainTo === null ? null : ClassInfo.getData(chainTo);
+    // EXPOSURE_CHAINTO names a class that is already exposed (BlueExposureMacros.h:136-138).
+    if (chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
 
     // One row per MAP_* line, in the table's order. Two rows under one name are both kept, as both are in Carbon's.
-    const previous = ci.memberTable;
     ci.memberTable = [];
     ci._declarations = new Map();
     for (const member of members)
     {
-      const key = member.key ?? member.name, index = member.index ?? -1;
-      const at = previous.findIndex(row => row.name === member.name && row.key === key && row.index === index);
-      const row = VarEntry.create__Member(Constructor, member, at < 0 ? new VarEntry() : ClassInfo._takeRow(previous, at));
+      const row = VarEntry.create__Member(Constructor, member);
       row.owner = ci;
       ci.memberTable.push(row);
       ci._declarations.set(row, member);
     }
 
     // The MAP_METHOD* rows, each name with its macro and MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in
-    // the method's signature (BlueExposureMacrosPython.h:140-145); 0 for the other macros. Then the parent's table.
+    // the method's signature (BlueExposureMacrosPython.h:140-145); 0 for the other macros. The build appends the
+    // parent's (`_build`).
     ci.pyMethodTable = [];
     const names = new Set();
     for (const method of methods)
@@ -542,41 +589,16 @@ export class ClassInfo
         ci.pyMethodTable.push({ name, key: method.name, origin, macro: exposure.macro ?? null, numOptional: exposure.numOptional ?? 0 });
       }
     }
-    for (const method of ci.parentClassInfo?.pyMethodTable ?? [])
-    {
-      if (names.has(method.name)) continue;
-      names.add(method.name);
-      ci.pyMethodTable.push(method);
-    }
 
     ci._entries = null;
     ci._entriesWithOurs = null;
     ci.rtti = null;
+    ClassInfo.unbuilt.add(ci);
     return ci;
   }
 
   /**
-   * A row a recompile refills, taken out of the class's rows from before it. What the row resolved on a first read,
-   * and what the factory sets only for some members, is cleared.
-   *
-   * @param {VarEntry[]} previous The class's rows before the recompile.
-   * @param {number} at The row's place in them.
-   * @returns {VarEntry} The row.
-   */
-  static _takeRow(previous, at)
-  {
-    const row = previous[at];
-    previous.splice(at, 1);
-    // The setter clears the chooser's source as well as its rows.
-    row.chooserTable = null;
-    row.getProperty = null;
-    row.setProperty = null;
-    row._structure = undefined;
-    return row;
-  }
-
-  /**
-   * The class's information.
+   * The class's information, built on its first lookup (`ready`), as Carbon's ExposeToBlue builds it on its first call.
    * Carbon: ExposeToBlue (blueexposure/include/BlueExposureMacrosPython.h:20-67)
    *
    * @adapted one static takes the class, where Carbon generates one `ExposeToBlue` per class from its macros. A C++
@@ -590,7 +612,7 @@ export class ClassInfo
     for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
     {
       const info = ClassInfo.getData(type);
-      if (info !== null) return info;
+      if (info !== null) return ClassInfo.ready(info);
     }
     throw new TypeError("Missing class definition.");
   }

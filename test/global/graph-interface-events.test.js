@@ -178,25 +178,6 @@ test("mapped list notifications preserve the array and event order on live edits
     assert.deepEqual(omitted.events, [], "an own table without IListNotify overrides a copied flag");
 });
 
-test("public exposure edits change event eligibility on already defined graph values", () =>
-{
-    class Edited
-    {
-        value = 0;
-        events = [];
-        Initialize() { this.events.push("initialize"); return true; }
-        OnModified(name) { this.events.push(name); return true; }
-    }
-    defineEvents(Edited, "GraphInterfaceEdited", []);
-    const held = CjsGraph.from(Edited, { value: 1 }, { allowedOrigins: ClassInfo.typedOrigins });
-    assert.deepEqual(held.events, []);
-    CjsSchema.exposure.mapInterface(INotify)(Edited);
-    CjsGraph.set(held, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
-    assert.deepEqual(held.events, [ "value" ]);
-    CjsSchema.exposure.mapInterface(IInitialize)(Edited);
-    assert.deepEqual(CjsGraph.from(Edited, { value: 3 }, { allowedOrigins: ClassInfo.typedOrigins }).events, [ "initialize" ]);
-});
-
 test("Blue declarations supply events through the shared interface record", () =>
 {
     class Item { value = 0; }

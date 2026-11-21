@@ -112,12 +112,12 @@ test("native default is derived declarations before inherited storage, even unde
     {
         get child() { throw new Error("live getter was invoked"); }
     }
+    meta.exposureChainTo(Base)(Derived);
     meta.define(Derived, { name: "BlueTraversalDerived", members: [
         { name: "own", key: "_ownChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ], properties: [
         { name: "child", key: "child", type: { kind: "rootRef", className: Graph }, property: { persisted: false }, exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 } }
     ] });
-    meta.exposureChainTo(Base)(Derived);
     const root = new Derived();
     root.name = "root";
     root._baseChild = new Graph("base");

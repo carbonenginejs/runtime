@@ -65,6 +65,7 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   const getDebugOptions = DebugRenderable.prototype.GetDebugOptions;
   const renderDebugInfo = DebugRenderable.prototype.RenderDebugInfo;
   CjsSchema.exposure.inherit(ITr2DebugRenderable)(DebugRenderable, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ITr2DebugRenderable)(DebugRenderable);
   meta.define(DebugRenderable, { name: "TestSharedDebugRenderableProvider" });
 
   const renderable = new DebugRenderable();
@@ -72,7 +73,6 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   assert.equal(DebugRenderable.prototype.RenderDebugInfo, renderDebugInfo);
   assert.equal(CjsGraph.cast(renderable, ITr2DebugRenderable), renderable);
   assert.equal(CjsGraph.cast({ GetDebugOptions() {}, RenderDebugInfo() {} }, ITr2DebugRenderable), null);
-  assert.equal(mappedInterfaces(DebugRenderable).has(ITr2DebugRenderable), false);
 
   const options = new Set(["Other provider"]);
   const renderer = {};
@@ -84,7 +84,6 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   assert.equal(calls[1], options);
   assert.equal(calls[2], renderer);
 
-  CjsSchema.exposure.mapInterface(ITr2DebugRenderable)(DebugRenderable);
   assert.deepEqual(mappedInterfaces(DebugRenderable), new Set([ExposureRoot, DebugRenderable, ITr2DebugRenderable]));
   assert.equal("Initialize" in renderable, false);
   assert.equal("SetValues" in renderable, false);
@@ -194,6 +193,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   const implementations = ["HasOption", "IsSelected__Root", "GetColorForOption", "SetColorForOption"]
     .map(name => [name, Renderer.prototype[name]]);
   CjsSchema.exposure.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ITr2DebugRenderer2)(Renderer);
   meta.define(Renderer, { name: "TestSharedDebugRendererQueries" });
   const renderer = new Renderer();
   for (const [name, implementation] of implementations) assert.equal(Renderer.prototype[name], implementation);
@@ -211,8 +211,6 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   assert.equal(calls[0][1], owner);
   assert.equal(calls[4][2], color);
   assert.equal(CjsGraph.cast(renderer, ITr2DebugRenderer2), renderer);
-  assert.equal(mappedInterfaces(Renderer).has(ITr2DebugRenderer2), false);
-  CjsSchema.exposure.mapInterface(ITr2DebugRenderer2)(Renderer);
   assert.deepEqual(mappedInterfaces(Renderer), new Set([ExposureRoot, Renderer, ITr2DebugRenderer2]));
   assert.throws(() => renderer.DrawAxis(owner, mat4.create(), 0), /TestSharedDebugRendererQueries does not implement ITr2DebugRenderer2\.DrawAxis\(owner, transform, effect\)/u);
   assert.equal("GetRawRoot" in renderer, false);

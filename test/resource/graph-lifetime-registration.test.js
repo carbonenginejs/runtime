@@ -45,21 +45,6 @@ test("registration preserves inherited legacy Destruct until its owner is migrat
   assert.equal(Object.hasOwn(Derived.prototype, "Destruct"), false);
 });
 
-test("late composed-base registration invalidates an already used teardown list", () =>
-{
-  const calls = [];
-  class Owner { _Destructor() { calls.push("own"); } }
-  class Late { _Destructor() { calls.push("late"); } }
-  meta.define("LifetimeBridgeLateOwner")(Owner);
-  meta.define("LifetimeBridgeLateBase")(Late);
-  // The runner reads the list with no state in the way.
-  const object = new Owner();
-  CjsGraph.finalDelete(object);
-  meta.inherit(Late)(Owner);
-  CjsGraph.finalDelete(object);
-  assert.deepEqual(calls, [ "own", "own", "late" ]);
-});
-
 
 test("a direct native GPU-buffer import can destruct before the device service loads", () =>
 {

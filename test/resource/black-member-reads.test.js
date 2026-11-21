@@ -31,11 +31,11 @@ test("inherited members read from the narrow and wide tables, by index, into the
   class Base {}
   class Record extends Base { get narrow() { throw new Error("live getter must not run"); } }
   meta.define(Base, { name: "BlackReadsBase", members: [ member("narrow", "string", { key: "_narrow" }) ] });
+  meta.exposureChainTo(Base)(Record);
   meta.define(Record, {
     name: "BlackReadsRecord", members: [ member("wide", "wstring") ],
     properties: [ { exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 }, name: "narrow", key: "narrow", type: { kind: "uint32" }, property: { persisted: false } } ]
   });
-  meta.exposureChainTo(Base)(Record);
   const f = new Fixture();
   f.S("narrow table");
   f.W("wide table Ω");
@@ -266,13 +266,13 @@ test("a list member keeps the owner's IList, its observer, and duplicate childre
 class FilterBase { inheritedHidden = "retained"; }
 meta.define(FilterBase, { name: "BlackReadsFilterBase", fields: { inheritedHidden: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 class FilterOwner extends FilterBase { value = 0; readonly = 4; cache = { retained: true }; hiddenPersisted = "old"; }
+meta.exposureChainTo(FilterBase)(FilterOwner);
 meta.define(FilterOwner, { name: "BlackReadsFilterOwner", fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   readonly: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
   cache: { type: { kind: "rootRef", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   hiddenPersisted: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { hidden: true, persist: true, persistOnly: true } }
 } });
-meta.exposureChainTo(FilterBase)(FilterOwner);
 
 test("only persisted members read: a READ member and an unknown name fail; a chained parent's member and HIDDEN with PERSIST read", () =>
 {
@@ -293,8 +293,8 @@ class Notified { value = 0; notifications = []; OnModified(name) { this.notifica
 meta.define(Notified, { name: "BlackReadsPlainNotified", interfaces: [ INotify ], fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped; it maps value itself, as Carbon's table would have to.
-meta.define(UnexposedNotify, { name: "BlackReadsPlainUnexposedNotify", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
 CjsSchema.exposure.mapInterface()(UnexposedNotify);
+meta.define(UnexposedNotify, { name: "BlackReadsPlainUnexposedNotify", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
 
 test("OnModified is called only on a class that maps INotify", () =>
 {

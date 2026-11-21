@@ -12,7 +12,6 @@ await ImportAllDistModules();
 // What the readers read: each class's ClassInfo record (its persisted VarEntry rows).
 const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
 const { CjsSchema } = await import("../../npm/dist/blue/schema/CjsSchema.js");
-const { recompileClassInfo } = await import("../../npm/dist/global/blueexposure/compileRecord.js");
 const { declaredMemberType, declaredTypes } = (await import("../../npm/dist/global/blueexposure/VarEntry.js")).VarEntry;
 const { IRootReaderBase } = await import("../../npm/dist/blue/format/IRootReaderBase.js");
 
@@ -159,31 +158,3 @@ test("the graph's compile writes the storage and classes the schema's compile wr
   assert.deepEqual(differences.slice(0, 40), [], `${differences.length} of ${compared} differ`);
 });
 
-test("a recompile keeps every row, so the graph's definition still lists the readers' rows", () =>
-{
-  const swapped = [];
-  let kept = 0;
-
-  for (const { name, type } of getClassRegistrations())
-  {
-    const before = [ ...ClassInfo.exposeToBlue(type).memberTable ];
-    recompileClassInfo(type);
-    const table = ClassInfo.exposeToBlue(type).memberTable;
-
-    if (table.length !== before.length) swapped.push(`${name}: ${before.length} rows became ${table.length}`);
-    for (let i = 0; i < before.length; i++)
-    {
-      if (table[i] === before[i]) kept++;
-      else swapped.push(`${name}.${before[i].name}`);
-    }
-  }
-
-  for (const { name, type } of getClassRegistrations())
-  {
-    const members = persisted(type);
-    for (const [ member, entry ] of ClassInfo.exposeToBlue(type).entries) if (members[member] !== entry) swapped.push(`${name}.${member}: the graph holds another row`);
-  }
-
-  assert.ok(kept > 4000, `kept ${kept}`);
-  assert.deepEqual(swapped.slice(0, 40), []);
-});

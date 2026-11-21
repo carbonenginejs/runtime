@@ -622,3 +622,6 @@ Object.defineProperty(BlueList, Symbol.species, { value: Array });
 be.inherit(IList, ICopierCustomAssignment)(BlueList, { kind: "class" });
 be.mapInterface(IList)(BlueList);
 be.mapInterface(ICopierCustomAssignment)(BlueList);
+// BlueList has no define (Carbon exposes it nameless), so its lifetime is declared here, after its base list: the
+// array and its C++ bases, whose destruct capability reaches it.
+CjsGraph.defineLifetime(BlueList, { name: "BlueList", bases: [ Array, IList, ICopierCustomAssignment ] });

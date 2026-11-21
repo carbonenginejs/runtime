@@ -5,7 +5,7 @@ import { CjsGraph } from "../../src/global/graph/index.js";
 
 const matchClass = info => info.declared.resource === true;
 
-test("selection uses published interface chains and invalidates when their mappings change", () =>
+test("selection uses published interface chains", () =>
 {
   class Contract {}
   class ExposureParent {}
@@ -23,12 +23,6 @@ test("selection uses published interface chains and invalidates when their mappi
   root.child = new Implementation();
   assert.deepEqual(CjsGraph.getClassInfo(Implementation).declared.interfaces, [], "the old declaration array is not the admission source");
   const selection = CjsGraph.compileSelection({ matchClass });
-  sameIdentities(Select(root, selection), [ root.child ]);
-  sameIdentities(Full(root, selection), [ root.child ]);
-  CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [] });
-  assert.deepEqual(Select(root, selection), []);
-  assert.throws(() => Full(root, selection), /not assignable/);
-  CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [ "SelectFlatContract" ] });
   sameIdentities(Select(root, selection), [ root.child ]);
   sameIdentities(Full(root, selection), [ root.child ]);
 });

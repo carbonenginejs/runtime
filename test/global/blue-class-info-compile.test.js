@@ -28,7 +28,7 @@ test("the registration carries the class's ClassInfo, compiled at define", () =>
   assert.equal(registration.classInfo.memberTable[0].editFlags, EDITFLAGS.READWRITE | EDITFLAGS.PERSIST);
 });
 
-test("a late chain and interface recompile into the ClassInfo already held", () =>
+test("a chain or interface declared after the class's define is refused: the define built the record once", () =>
 {
   class LateChainBase
   {
@@ -45,22 +45,12 @@ test("a late chain and interface recompile into the ClassInfo already held", () 
   be.define("LateChainChild")(LateChainChild);
 
   const held = ClassInfo.exposeToBlue(LateChainChild);
-  assert.equal(held.parentClassInfo, null);
-  assert.equal(held.entries.has("size"), false);
-
-  be.exposureChainTo(LateChainBase)(LateChainChild);
-  assert.equal(ClassInfo.exposeToBlue(LateChainChild), held);
-  assert.equal(getClassRegistration("LateChainChild").classInfo, held);
-  assert.equal(held.parentClassInfo, ClassInfo.exposeToBlue(LateChainBase));
-  assert.equal(held.entries.has("size"), true);
-
   const notify = blue.classes.GetClassRegistration("INotify").type;
-  const instance = new LateChainChild();
-  assert.equal(blue.classes.QueryThisInterface(instance, notify, LateChainChild, 1), null);
-  be.mapInterface(notify)(LateChainChild);
+  assert.throws(() => be.exposureChainTo(LateChainBase)(LateChainChild), /LateChainChild: its chainTo declared after the class's define/);
+  assert.throws(() => be.mapInterface(notify)(LateChainChild), /LateChainChild: its interface declared after the class's define/);
   assert.equal(ClassInfo.exposeToBlue(LateChainChild), held);
-  assert.ok(held.interfaceTable.includes("INotify"));
-  assert.equal(blue.classes.QueryThisInterface(instance, notify, LateChainChild, 1), instance);
+  assert.equal(held.parentClassInfo, null);
+  assert.equal(held.interfaceTable.includes("INotify"), false);
 });
 
 test("an enum that registers after its class resolves on first read", () =>
