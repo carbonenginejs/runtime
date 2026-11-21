@@ -168,7 +168,7 @@ export class CjsAvatarDataPartType
 
     /**
      * How a part type's look is composed (`blend`; `CjsAvatarSources.getLayers` switches on it), each value a
-     * `PaperDollBlend` name as the data writes it: `PROJECTION`, a projection's layer; `DECAL`, `COLORIZE`, `MATERIAL`
+     * `Blend` name as the data writes it: `PROJECTION`, a projection's layer; `DECAL`, `COLORIZE`, `MATERIAL`
      * and `MESH`, the layers of its maps.
      */
     static Blend = { DECAL: "DECAL", COLORIZE: "COLORIZE", MATERIAL: "MATERIAL", PROJECTION: "PROJECTION", MESH: "MESH" };
@@ -264,7 +264,7 @@ export class CjsAvatarDataPartType
     suppresses = [];
 
     /**
-     * How the part type's look is composed (`Blend`), as a `PaperDollBlend` name: `DECAL`, `COLORIZE`, `MATERIAL`,
+     * How the part type's look is composed (`Blend`): `DECAL`, `COLORIZE`, `MATERIAL`,
      * `PROJECTION` or `MESH`; empty for a part type that composes nothing (the archetype).
      */
     @type.enum("Blend")
@@ -272,7 +272,7 @@ export class CjsAvatarDataPartType
     blend = "";
 
     /**
-     * Where a colourised part type's palette files live, as a `PaperDollPalettes` name: `OWN` (each option's own) or
+     * Where a colourised part type's palette files live: `OWN` (each option's own) or
      * `CATALOG` (the category's catalog); empty when the part type states none.
      */
     @type.string
