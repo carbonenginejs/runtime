@@ -21,6 +21,7 @@ export { CjsAvatarDataOperation } from "./data/CjsAvatarDataOperation.js";
 export { CjsAvatarDataOperationTexture } from "./data/CjsAvatarDataOperationTexture.js";
 export { CjsAvatarDataBuildStep } from "./data/CjsAvatarDataBuildStep.js";
 export { CjsAvatarDataBinding } from "./data/CjsAvatarDataBinding.js";
+export { CjsAvatarDataAreaBatch } from "./data/CjsAvatarDataAreaBatch.js";
 export { CjsAvatarDataAreaConsumer } from "./data/CjsAvatarDataAreaConsumer.js";
 export { CjsAvatarDataAnimationLayer } from "./data/CjsAvatarDataAnimationLayer.js";
 export { CjsAvatarDataSculptZone } from "./data/CjsAvatarDataSculptZone.js";

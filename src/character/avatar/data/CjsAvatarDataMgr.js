@@ -164,6 +164,12 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  */
 
 /**
+ * One `areaBatches` row of a part type, compiled once in `SetData` (`areaBatchData`): the pattern the area effect's name
+ * must match (null for any), the authored batch type it must have (null for any) and the batch type it is drawn in.
+ * @typedef {{ effect: ?RegExp, batchType: ?number, drawBatchType: number }} CjsAvatarAreaBatchRow
+ */
+
+/**
  * A part folder's metadata, decoded (`decodeMetadata`): the file, the parts it occludes and depends on, its utility
  * shapes, its dependants with their weights, and the two scalar fields as the file states them.
  * @typedef {{ metadataPath: string, occludes: string[], dependants: string[], shapes: { requests: object[],
@@ -353,6 +359,13 @@ export class CjsAvatarDataMgr
     _areaShaderData = null;
 
     /**
+     * Each part type's `areaBatches` rows compiled for matching (`areaBatchData`), by part type name, built in `SetData`
+     * as `_areaShaderData` is; a part type with no rows has none.
+     * @type {Map<string, CjsAvatarAreaBatchRow[]>}
+     */
+    _areaBatchData = new Map();
+
+    /**
      * Every model the catalogue loaded, by its `res:` path: its authored values, as resMan built it without initializing
      * (`LoadModelData`).
      * @type {Map<string, object>}
@@ -462,6 +475,7 @@ export class CjsAvatarDataMgr
         this._genericData = null;
         this._textureRoles = null;
         this._areaShaderData = null;
+        this._areaBatchData = new Map();
         this._UnregisterBuilders();
         this._sourceKinds = null;
         this._sourcePaths = null;
@@ -509,6 +523,7 @@ export class CjsAvatarDataMgr
         for (const sex of data.generic.sexes) this._defaultMorphData.set(sex.name, sex.defaultMorphs.map(entry => ({ name: entry.name.toLowerCase(), value: entry.value })));
         this._textureRoles = CjsAvatarDataMgr.textureRoleSet(data.generic);
         this._areaShaderData = CjsAvatarDataMgr.areaShaderData(data.generic, this._textureRoles);
+        this._areaBatchData = CjsAvatarDataMgr.areaBatchData(data.partType);
         CcpLog.CCP_LOGNOTICE("Avatar catalogue: loaded generics");
         return true;
     }
@@ -1654,6 +1669,30 @@ export class CjsAvatarDataMgr
             meshes.push({ name: mesh.name, meshIndex: mesh.meshIndex, geometry: mesh.geometryResPath, areas });
         }
         return { model: path, meshes };
+    }
+
+    /**
+     * The batch type each area of a part's model is drawn in, by its part type's `areaBatches` rows: the
+     * `drawBatchType` of the first row whose effect pattern matches the area's effect name and whose batch type, where
+     * it names one, is the area's authored one; the authored batch type where no row matches, and for every area of a
+     * part type with no rows. An area without an effect has the effect name "".
+     *
+     * Ours (extensions register): the client's baked characters draw a hair style's areas in batches other than its
+     * `.black` authors (`res:/graphics/character/unique/characterselect/<name>/unique.black`); the rows are that rule as
+     * data.
+     * @param {string} partType The part type's name.
+     * @param {Array<{ batchType: number, effect: string }>} records The areas' records (`GetModelAreaData`), in order.
+     * @returns {number[]} A `TriBatchType` per record, in order.
+     */
+    GetAreaBatchData(partType, records)
+    {
+        const rows = this._areaBatchData.get(partType);
+        if (rows === undefined) return records.map(record => record.batchType);
+        return records.map(record =>
+        {
+            const row = rows.find(value => (value.effect === null || value.effect.test(record.effect)) && (value.batchType === null || value.batchType === record.batchType));
+            return row === undefined ? record.batchType : row.drawBatchType;
+        });
     }
 
     /**
@@ -4114,6 +4153,43 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Each part type's `areaBatches` rows compiled for matching (`GetAreaBatchData`), by part type name: the effect
+     * pattern (`areaBatchPattern`) and the batch type names as `TriBatchType` values. A part type with no rows is left
+     * out. The names are checked first (`checkVocabulary`).
+     * @param {CjsAvatarDataPartType[]} partTypes The part types.
+     * @returns {Map<string, CjsAvatarAreaBatchRow[]>}
+     */
+    static areaBatchData(partTypes)
+    {
+        const data = new Map();
+        for (const partType of partTypes)
+        {
+            if (partType.areaBatches.length === 0) continue;
+            data.set(partType.name, partType.areaBatches.map(row => ({
+                effect: CjsAvatarDataMgr.areaBatchPattern("Part type " + partType.name, row.effect),
+                batchType: row.batchType === "" ? null : TriBatchType[row.batchType],
+                drawBatchType: TriBatchType[row.drawBatchType]
+            })));
+        }
+        return data;
+    }
+
+    /**
+     * An `areaBatches` row's effect pattern, compiled with the `u` flag as the generic's other patterns are; null for "",
+     * which matches any effect.
+     * @param {string} owner The part type the row belongs to, which an error names.
+     * @param {string} pattern The pattern.
+     * @returns {?RegExp}
+     * @throws {Error} For a pattern that does not compile.
+     */
+    static areaBatchPattern(owner, pattern)
+    {
+        if (pattern === "") return null;
+        try { return new RegExp(pattern, "u"); }
+        catch (error) { throw new Error(owner + " has an area batch effect pattern that does not compile: " + JSON.stringify(pattern) + " (" + error.message + ")"); }
+    }
+
+    /**
      * A part folder's metadata decoded for the rules, as today's library hands it (`CjsCharacterLibraryManager.FetchPartMetadata`,
      * `CjsCharacterLibraryManager.js:910-924`): its occludes, dependants and utility shapes (`CjsAvatarRules.decodeModifiers`),
      * its dependants outside the utility shapes with their weights (`CjsAvatarRules.dependantWeight`), and the record's two
@@ -4187,6 +4263,8 @@ export class CjsAvatarDataMgr
      * `paletteLabel` and `blend` (`CjsAvatarDataPartType`; empty is no rule), each target output's `baseType`
      * (`CjsAvatarDataOutput.BaseType`) and each operation texture's `valueType`
      * (`CjsAvatarDataOperationTexture.ValueType`) and, for a role binding, its role (`Role`). The doors switch on these, so a misspelt one would read as no rule.
+     * Each part type's `areaBatches` row names `TriBatchType` names (its `batchType` "" for any) and an effect pattern
+     * that compiles (`areaBatchPattern`), or it would pick or move nothing without saying so.
      * It also refuses `neutral` on an output another output names as its base (`BaseType.output`): such an output is
      * composed for the output over it, and `CjsAvatarSources.getNeutralLayers` gives a neutral layer only to an output an
      * area samples; and a section map (`CjsAvatarDataGeneric.sectionMap`) that places a section other than once, or a
@@ -4194,8 +4272,8 @@ export class CjsAvatarDataMgr
      * @param {CjsAvatarDataPartType[]} partTypes The part types.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {void}
-     * @throws {Error} For a value its class does not list, for a `neutral` output another output names as its base, and
-     *   for a section the section map does not place exactly once.
+     * @throws {Error} For a value its class does not list, for an effect pattern that does not compile, for a `neutral`
+     *   output another output names as its base, and for a section the section map does not place exactly once.
      */
     static checkVocabulary(partTypes, generic)
     {
@@ -4270,6 +4348,12 @@ export class CjsAvatarDataMgr
             for (const choice of partType.paletteOrder) known(owner, "paletteOrder", choice, CjsAvatarDataPartType.PaletteOrder, false);
             for (const field of partType.sectionFields) known(owner, "section field", field, fields, false);
             known(owner, "blend", partType.blend, CjsAvatarDataPartType.Blend, true);
+            for (const row of partType.areaBatches)
+            {
+                known(owner, "area batch batchType", row.batchType, Object.keys(TriBatchType), true);
+                known(owner, "area batch drawBatchType", row.drawBatchType, Object.keys(TriBatchType), false);
+                CjsAvatarDataMgr.areaBatchPattern(owner, row.effect);
+            }
         }
         const bases = new Set();
         for (const target of generic.targetOrder)

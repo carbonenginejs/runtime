@@ -214,24 +214,46 @@ export class CjsAvatarBuildLayer
     }
 
     /**
+     * Moves each built area whose `drawBatchType` is not the batch type it authors into that batch type's list of its
+     * mesh, through the mesh's area lists (`Tr2MeshBase.RemoveArea`, `AddArea`), appended in the model's order.
+     *
+     * Ours (extensions register): the client's baked characters draw a hair style's areas in other batches than its
+     * `.black` authors (`res:/graphics/character/unique/characterselect/<name>/unique.black`); the catalogue gives
+     * each area's batch from its part type's `areaBatches` rows (`CjsAvatarDataMgr.GetAreaBatchData`).
+     * @param {Array<{ mesh: Tr2Mesh, area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { batchType: number }, drawBatchType: number }>} areas
+     *   The built areas, each with its catalogue record and the batch type it is drawn in (`CjsAvatarFactory._CreateModel`).
+     * @returns {void}
+     */
+    static drawAreas(areas)
+    {
+        for (const { mesh, area, record, drawBatchType } of areas)
+        {
+            if (drawBatchType === record.batchType) continue;
+            mesh.RemoveArea(record.batchType, area);
+            mesh.AddArea(drawBatchType, area);
+        }
+    }
+
+    /**
      * Routes built areas into consumer groups by a part type's `areaConsumers`: each area's effect joins the group of the
      * first row whose region is the area's atlas region (the catalogue's record of it) and whose batch type, where it
-     * names one, is the area's; an area no row matches is not drawn.
+     * names one, is the batch type the area is drawn in (`drawBatchType`, `drawAreas`); an area no row matches is not
+     * drawn.
      *
      * Ours: today's per-area binding of a hair style's and an accessory's areas by region
      * (`CjsPaperDollHairSource.GetAreaBindings`, `CjsPaperDollHairSource.js:261-281`; `CjsPaperDollInstance.js:2129-2156`),
      * its region lists and batch split now data.
      * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
      * @param {import("../data/CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer[]} rows The part type's rows.
-     * @param {Array<{ area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { region: string, batchType: number } }>} areas
-     *   The built areas, each with its catalogue record (`CjsAvatarFactory._CreateModel`).
+     * @param {Array<{ area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { region: string }, drawBatchType: number }>} areas
+     *   The built areas, each with its catalogue record and the batch type it is drawn in (`CjsAvatarFactory._CreateModel`).
      * @returns {void}
      */
     static addAreaConsumers(data, rows, areas)
     {
-        for (const { area, record } of areas)
+        for (const { area, record, drawBatchType } of areas)
         {
-            const row = rows.find(value => value.region === record.region && (value.batchType === "" || TriBatchType[value.batchType] === record.batchType));
+            const row = rows.find(value => value.region === record.region && (value.batchType === "" || TriBatchType[value.batchType] === drawBatchType));
             if (row === undefined) area.display = false;
             else if (area.effect !== null) CjsAvatarBuildLayer.addConsumers(data, row.consumer, [ area.effect ]);
         }

@@ -27,7 +27,10 @@ export class CjsAvatarDataAreaConsumer
     @type.string
     region = "";
 
-    /** The area's batch type, a `TriBatchType` name (`TRIBATCHTYPE_OPAQUE`); "" for any. */
+    /**
+     * The batch type the area is drawn in, a `TriBatchType` name (`TRIBATCHTYPE_OPAQUE`): its authored one, or the one
+     * its part type's `areaBatches` give; "" for any.
+     */
     @type.string
     batchType = "";
 

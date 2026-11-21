@@ -6,6 +6,7 @@ import "./CjsCharacterDataParameter.js";
 import "./CjsCharacterDataParameterFloat.js";
 import "./CjsAvatarDataBakeValue.js";
 import "./CjsAvatarDataAreaConsumer.js";
+import "./CjsAvatarDataAreaBatch.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
@@ -13,6 +14,7 @@ import "./CjsAvatarDataAreaConsumer.js";
  * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
  * @typedef {import("./CjsAvatarDataBakeValue.js").CjsAvatarDataBakeValue} CjsAvatarDataBakeValue
  * @typedef {import("./CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer} CjsAvatarDataAreaConsumer
+ * @typedef {import("./CjsAvatarDataAreaBatch.js").CjsAvatarDataAreaBatch} CjsAvatarDataAreaBatch
  */
 
 
@@ -79,6 +81,7 @@ import "./CjsAvatarDataAreaConsumer.js";
         [ meta.ATTR, "bakeDecalFloats", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "areaConsumers", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "areaBatches", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "optionPalette", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "secondaryPaletteFallback", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteMenu", meta.READWRITE | meta.PERSIST ],
@@ -442,6 +445,16 @@ export class CjsAvatarDataPartType
      */
     @type.list("CjsAvatarDataAreaConsumer")
     areaConsumers = [];
+
+    /**
+     * The batch type each built area is drawn in, each area the first row it matches by its effect name and authored
+     * batch type; an area no row matches stays in its authored batch. `areaConsumers` route an area by the batch type it
+     * is drawn in. Applied to parts read while the `characterAreaBatches` setting is on
+     * (`CjsAvatarFactory.characterAreaBatches`). Empty: every area is drawn as its `.black` authors it.
+     * @type {CjsAvatarDataAreaBatch[]}
+     */
+    @type.list("CjsAvatarDataAreaBatch")
+    areaBatches = [];
 
     /**
      * What the part's chosen palettes do when its option changes (`OptionPalette`); empty for no rule, as `keep`.

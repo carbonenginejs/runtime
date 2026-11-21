@@ -89,7 +89,9 @@ export class CjsAvatarBuildGarment
      * garment's own skin piece, as the client's baked characters build it), and taking the support maps
      * a fitted part takes (`supportMaps`) and joining its part type's consumer group (`consumer`, where it names one) or,
      * where the part type routes its areas (`areaConsumers`: hair, the accessories), the group its region and batch type
-     * route it to, an area routed to none not drawn (`CjsAvatarBuildLayer.addAreaConsumers`); and its bake layers. A
+     * route it to, an area routed to none not drawn (`CjsAvatarBuildLayer.addAreaConsumers`); each area first drawn in the
+     * batch type the catalogue gives it (`drawBatchType`, its part type's `areaBatches`; `CjsAvatarBuildLayer.drawAreas`),
+     * by which it is routed; and its bake layers. A
      * failed part (its model did not load, or it ships none where its step requires one) is logged and builds nothing:
      * the rules already left it out.
      *
@@ -116,6 +118,7 @@ export class CjsAvatarBuildGarment
         const slot = new CjsAvatarDollSlot();
         if (read.model !== null)
         {
+            CjsAvatarBuildLayer.drawAreas(read.model.areas);
             CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(read.model.meshes), data.generic.garmentEffects);
             CjsAvatarBuildLayer.addModel(data, slot, doll, read.model.meshes, data.supportMaps, read.partType.consumer, true);
             if (read.partType.areaConsumers.length > 0) CjsAvatarBuildLayer.addAreaConsumers(data, read.partType.areaConsumers, read.model.areas);

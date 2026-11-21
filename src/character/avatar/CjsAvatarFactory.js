@@ -1,3 +1,4 @@
+import { meta, SettingCategory } from "#schema";
 import { blue } from "#blue";
 import { normalizeResourcePath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
@@ -132,9 +133,11 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
 
 /**
  * A model's meshes, made real for a build (`CjsAvatarFactory._CreateModel`): its path, its meshes, and each area with
- * the catalogue's record of it (its region, its setup).
- * @typedef {{ path: string, meshes: Tr2Mesh[], areas: Array<{ mesh: Tr2Mesh, area: Tr2MeshArea, record: CjsAvatarModelArea }> }}
- *   CjsAvatarBuildModel
+ * the catalogue's record of it (its region, its setup) and the batch type it is drawn in (`drawBatchType`, a
+ * `TriBatchType`): its authored one, or for a part's model the one its part type's `areaBatches` give
+ * (`CjsAvatarDataMgr.GetAreaBatchData`).
+ * @typedef {{ path: string, meshes: Tr2Mesh[],
+ *   areas: Array<{ mesh: Tr2Mesh, area: Tr2MeshArea, record: CjsAvatarModelArea, drawBatchType: number }> }} CjsAvatarBuildModel
  */
 
 /**
@@ -219,6 +222,20 @@ export class CjsAvatarFactory
 
     /** The class's registered name; never `Function.name`. The factory is a manager, not on the graph. */
     static className = "CjsAvatarFactory";
+
+    /**
+     * Whether a part's areas are drawn in the batch types its part type's `areaBatches` give (`GetAreaBatchData`), and
+     * routed to their consumer groups by those batch types, else as their `.black` authors them. On by default: the
+     * hair's row draws a style's main hair mesh transparent, as the client's baked characters draw it. Read each time a part's model is read
+     * (`_ReadPart`), so a change shows on the parts built after it (the hair, once its style is built again). Ours
+     * (extensions register).
+     * @type {boolean}
+     */
+    @meta.setting({
+        name: "characterAreaBatches",
+        category: SettingCategory.CHARACTERS
+    })
+    static characterAreaBatches = true;
 
     /** @type {CjsAvatarDataMgr|null} The catalogue, handed in; nothing else holds it. */
     _dataMgr = null;
@@ -2314,7 +2331,8 @@ export class CjsAvatarFactory
      * One part a build step builds, read from the catalogue: its rules, its settings, where its item is
      * (`CjsAvatarDataMgr.GetOptionFolderData`), what the sources read for it (its maps, its palettes, the generic's
      * targets and coverage clears), and, where its step says so, its model (`GetPartModelData`, made real by `_CreateModel` for its
-     * part type's category) and its effect (`GetBeardEffectData`, set up as the generic's `beardEffectBatch`). The
+     * part type's category, each area with the batch type its part type draws it in while `characterAreaBatches` is on,
+     * `GetAreaBatchData`) and its effect (`GetBeardEffectData`, set up as the generic's `beardEffectBatch`). The
      * archetype's is its settings and the targets: the body build adds the foundation's maps. A failed part's is where
      * its item is and its failure.
      * @param {CjsAvatarDefinition} definition The definition.
@@ -2331,6 +2349,11 @@ export class CjsAvatarFactory
         if (read.partType.archetype || read.failure !== null) return read;
 
         if (step.partModels) read.model = this._CreateModel(this._dataMgr.GetPartModelData(read.partName, read.variation), read.partType.category);
+        if (read.model !== null && CjsAvatarFactory.characterAreaBatches)
+        {
+            const drawn = this._dataMgr.GetAreaBatchData(name, read.model.areas.map(entry => entry.record));
+            for (let i = 0; i < drawn.length; i++) read.model.areas[i].drawBatchType = drawn[i];
+        }
         if (step.partEffects) read.effect = this._CreateEffect(this._dataMgr.GetBeardEffectData(read.partName, read.variation), read.partType.category,
             TriBatchType[generic.beardEffectBatch]);
         return read;
@@ -2517,7 +2540,7 @@ export class CjsAvatarFactory
         const meshes = Array.from(source.meshes, mesh => CjsGraph.clone(mesh)), areas = [];
         for (let i = 0; i < records.length; i++)
         {
-            for (const pair of CjsAvatarFactory.pairAreas(meshes[i], records[i])) areas.push({ mesh: meshes[i], ...pair });
+            for (const pair of CjsAvatarFactory.pairAreas(meshes[i], records[i])) areas.push({ mesh: meshes[i], ...pair, drawBatchType: pair.record.batchType });
         }
         return { path, meshes, areas };
     }
