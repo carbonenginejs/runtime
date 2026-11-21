@@ -1,4 +1,4 @@
-// The doll's sRGB copies of its composed outputs (CjsAvatarDoll._UpdatePublications). Carbon samples a composed target
+// The doll's sRGB copies of its composed outputs (CjsAvatarDollPublisher.Update). Carbon samples a composed target
 // through an sRGB view of it (Tr2TextureALDx11.cpp:650-660), as WebGPU does; WebGL2 has no views, so a doll made with
 // `characterPublishSrgb` on (the library turns it on for WebGL2) reads each composed output back through the texture
 // pipeline (CjsTexturePipelineStepPublishSrgb) and a later update binds the same bytes, uploaded as sRGB, to each
@@ -6,7 +6,7 @@
 // which outputs are copied, the swap, the commit gate, a stale copy dropped, and the owner contract.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarCompositor, CjsAvatarDoll } from "../../../npm/dist/character/index.js";
+import { CjsAvatarCompositor, CjsAvatarDoll, CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import {
     Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, TriTextureParameter, trinity
@@ -87,10 +87,10 @@ function Effect(resources, effectResource)
  */
 function Doll(publish = true)
 {
-    const previous = CjsAvatarDoll.characterPublishSrgb;
-    CjsAvatarDoll.characterPublishSrgb = publish;
+    const previous = CjsAvatarDollPublisher.characterPublishSrgb;
+    CjsAvatarDollPublisher.characterPublishSrgb = publish;
     const doll = new CjsAvatarDoll();
-    CjsAvatarDoll.characterPublishSrgb = previous;
+    CjsAvatarDollPublisher.characterPublishSrgb = previous;
 
     for (const [ name, mips ] of [ [ "colour", true ], [ "normal", false ] ])
     {
@@ -149,10 +149,10 @@ function CaptureErrors(t)
 
 test("the switch is off by default; a doll made with it off copies, scans and links nothing, and composes without waiting", async t =>
 {
-    assert.equal(CjsAvatarDoll.characterPublishSrgb, false);
+    assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, false);
     const { context, jobs } = Setup(t);
     const { doll, diffuse, normal } = Doll(false);
-    const scans = t.mock.method(doll, "_GetSrgbParameters");
+    const scans = t.mock.method(doll._publisher, "_GetSrgbParameters");
 
     Frame(doll, context, jobs);
     assert.equal(doll.IsComposed(), true, "composed once its jobs ran");
@@ -161,8 +161,8 @@ test("the switch is off by default; a doll made with it off copies, scans and li
     await Publish(doll, context, jobs);
 
     assert.equal(scans.mock.callCount(), 0, "no reflection scan");
-    assert.equal(doll.publishedTargets.size, 0);
-    assert.equal(doll._publishing.size, 0);
+    assert.equal(doll._publisher.publishedTargets.size, 0);
+    assert.equal(doll._publisher._publishing.size, 0);
     assert.deepEqual(blue.resMan.notify.GetByOwner(doll), [], "no link");
     assert.equal(diffuse.resource, doll.GetTarget("colour"));
     assert.equal(normal.resource, doll.GetTarget("normal"));
@@ -183,7 +183,7 @@ test("a composed output a parameter samples as sRGB is copied and swapped in; on
     await Settle();
     Frame(doll, context, jobs);
 
-    const published = doll.publishedTargets.get("colour");
+    const published = doll._publisher.publishedTargets.get("colour");
     assert.notEqual(published, undefined);
     assert.equal(diffuse.resource, published);
     assert.equal(published.GetPath(), "");
@@ -193,18 +193,18 @@ test("a composed output a parameter samples as sRGB is copied and swapped in; on
     assert.deepEqual(blue.resMan.notify.GetByOwner(doll).map(link => link.resource), [ published ], "the copy is linked to the doll");
 
     assert.equal(normal.resource, doll.GetTarget("normal"));
-    assert.equal(doll.publishedTargets.has("normal"), false);
+    assert.equal(doll._publisher.publishedTargets.has("normal"), false);
 
     // Settled: later frames copy nothing again.
     Frame(doll, context, jobs);
     await Settle();
     Frame(doll, context, jobs);
-    assert.equal(doll.publishedTargets.get("colour"), published);
+    assert.equal(doll._publisher.publishedTargets.get("colour"), published);
 
     // A recompose makes a new copy, which the parameter takes; the old one is released.
     doll.MarkOutput("colour");
     await Publish(doll, context, jobs);
-    const next = doll.publishedTargets.get("colour");
+    const next = doll._publisher.publishedTargets.get("colour");
     assert.notEqual(next, published);
     assert.equal(diffuse.resource, next);
     assert.equal(published.GetBitmap(), null, "the replaced copy is shut down");
@@ -223,7 +223,7 @@ test("the doll is composed only once each output's copy has settled at its curre
     await Settle();
     Frame(doll, context, jobs);
     assert.equal(doll.IsComposed(), true, "copied, and the linear output settled with nothing to copy");
-    const first = doll.publishedTargets.get("colour");
+    const first = doll._publisher.publishedTargets.get("colour");
 
     // An edit recomposes: until the new revision's copy is in, the doll is not composed, so `SetLOD` does not commit
     // the edit with the previous revision's copy.
@@ -236,7 +236,7 @@ test("the doll is composed only once each output's copy has settled at its curre
     assert.equal(doll.IsComposed(), false, "settled but not applied yet");
     Frame(doll, context, jobs);
     assert.equal(doll.IsComposed(), true);
-    assert.notEqual(doll.publishedTargets.get("colour"), first);
+    assert.notEqual(doll._publisher.publishedTargets.get("colour"), first);
 
     // New consumers may sample an output settled with nothing to copy: the doll looks again before it is composed.
     const linear = Parameter("NormalMap", doll.GetTarget("normal"));
@@ -246,7 +246,7 @@ test("the doll is composed only once each output's copy has settled at its curre
     await Settle();
     Frame(doll, context, jobs);
     assert.equal(doll.IsComposed(), true);
-    assert.equal(linear.resource, doll.publishedTargets.get("normal"));
+    assert.equal(linear.resource, doll._publisher.publishedTargets.get("normal"));
 });
 
 test("a copy waits while the reflection it needs loads, or while an expired effect resource is requested again", async t =>
@@ -257,12 +257,12 @@ test("a copy waits while the reflection it needs loads, or while an expired effe
 
     await Publish(doll, context, jobs);
     assert.equal(diffuse.resource, doll.GetTarget("colour"));
-    assert.equal(doll.publishedTargets.size, 0);
+    assert.equal(doll._publisher.publishedTargets.size, 0);
     assert.equal(doll.IsComposed(), false);
 
     effectRes.loading = false;
     await Publish(doll, context, jobs);
-    const first = doll.publishedTargets.get("colour");
+    const first = doll._publisher.publishedTargets.get("colour");
     assert.equal(diffuse.resource, first);
 
     // Expiry lets go of the effect resource (`Tr2Effect.RemoveCachedData`): not ready, not failed, so the output is not
@@ -270,15 +270,15 @@ test("a copy waits while the reflection it needs loads, or while an expired effe
     effect.effectResource = null;
     doll.MarkOutput("colour");
     await Publish(doll, context, jobs);
-    assert.equal(doll._publishedRevisions.get("colour") === doll._revisions.get("colour"), false, "not settled");
+    assert.equal(doll._publisher._publishedRevisions.get("colour") === doll._publisher._revisions.get("colour"), false, "not settled");
     assert.equal(doll.IsComposed(), false);
     assert.equal(diffuse.resource, first, "the previous copy stays bound");
 
     effect.effectResource = effectRes;
     await Publish(doll, context, jobs);
     assert.equal(doll.IsComposed(), true);
-    assert.notEqual(doll.publishedTargets.get("colour"), first);
-    assert.equal(diffuse.resource, doll.publishedTargets.get("colour"));
+    assert.notEqual(doll._publisher.publishedTargets.get("colour"), first);
+    assert.equal(diffuse.resource, doll._publisher.publishedTargets.get("colour"));
 
     // An effect with no path has no effect resource to wait for: it samples nothing.
     effect.effectResource = null;
@@ -301,23 +301,23 @@ test("a mark while a copy is made drops its result, and the output is copied aga
 
     Frame(doll, context, jobs);
     assert.equal(diffuse.resource, colour, "the stale copy is dropped");
-    assert.equal(doll.publishedTargets.size, 0);
+    assert.equal(doll._publisher.publishedTargets.size, 0);
     assert.deepEqual(blue.resMan.notify.GetByOwner(doll), []);
 
     Frame(doll, context, jobs);
     await Settle();
     Frame(doll, context, jobs);
-    assert.equal(diffuse.resource, doll.publishedTargets.get("colour"));
+    assert.equal(diffuse.resource, doll._publisher.publishedTargets.get("colour"));
 });
 
 test("a failed copy is logged once for its revision, settles the output, and is tried again only when it composes again", async t =>
 {
     const { context, jobs } = Setup(t);
     const errors = CaptureErrors(t);
-    const previous = CjsAvatarDoll.publishPipeline;
+    const previous = CjsAvatarDollPublisher.publishPipeline;
     let calls = 0;
-    CjsAvatarDoll.publishPipeline = { Execute: () => { calls++; return Promise.reject(new Error("no readback")); } };
-    t.after(() => { CjsAvatarDoll.publishPipeline = previous; });
+    CjsAvatarDollPublisher.publishPipeline = { Execute: () => { calls++; return Promise.reject(new Error("no readback")); } };
+    t.after(() => { CjsAvatarDollPublisher.publishPipeline = previous; });
     const { doll, diffuse } = Doll();
 
     await Publish(doll, context, jobs);
@@ -344,7 +344,7 @@ test("a full-colour copy's expansion binds the current sRGB copy, never the line
     const { context, jobs } = Setup(t);
     const { doll, diffuse } = Doll();
     await Publish(doll, context, jobs);
-    const published = doll.publishedTargets.get("colour");
+    const published = doll._publisher.publishedTargets.get("colour");
     assert.equal(diffuse.resource, published);
 
     // "colour" stands for the full-colour copy of a texture of that path: the doll has its job, so expanding binds it.
@@ -361,22 +361,22 @@ test("RemoveCachedData releases a copy and puts its parameters back; the next up
     const colour = doll.GetTarget("colour");
 
     await Publish(doll, context, jobs);
-    const published = doll.publishedTargets.get("colour");
+    const published = doll._publisher.publishedTargets.get("colour");
     assert.equal(diffuse.resource, published);
 
     // resMan expires the unrenewed link and hands the doll RemoveCachedData.
     const [ link ] = blue.resMan.notify.GetByOwner(doll);
     blue.resMan.notify.Update(link.lastUsed + blue.resMan.GetLinkExpirySeconds() * 1000 + 1);
     assert.equal(diffuse.resource, colour);
-    assert.equal(doll.publishedTargets.size, 0);
+    assert.equal(doll._publisher.publishedTargets.size, 0);
     assert.equal(published.GetBitmap(), null);
     assert.deepEqual(blue.resMan.notify.GetByOwner(doll), []);
 
     Frame(doll, context, jobs);
     await Settle();
     Frame(doll, context, jobs);
-    assert.notEqual(doll.publishedTargets.get("colour"), undefined);
-    assert.equal(diffuse.resource, doll.publishedTargets.get("colour"));
+    assert.notEqual(doll._publisher.publishedTargets.get("colour"), undefined);
+    assert.equal(diffuse.resource, doll._publisher.publishedTargets.get("colour"));
 });
 
 test("releasing an output moves its copy's parameters back first, and destroys a copy still being made as it settles", async t =>
@@ -386,7 +386,7 @@ test("releasing an output moves its copy's parameters back first, and destroys a
     const colour = doll.GetTarget("colour");
 
     await Publish(doll, context, jobs);
-    const published = doll.publishedTargets.get("colour");
+    const published = doll._publisher.publishedTargets.get("colour");
     doll.ReleaseOutput("colour");
     assert.equal(diffuse.resource, colour, "no parameter holds the shut-down copy");
     assert.equal(published.GetBitmap(), null);
@@ -396,7 +396,7 @@ test("releasing an output moves its copy's parameters back first, and destroys a
     const { doll: other } = Doll();
     Frame(other, context, jobs);
     Frame(other, context, jobs);
-    const publishing = other._publishing.get("colour");
+    const publishing = other._publisher._publishing.get("colour");
     assert.notEqual(publishing, undefined);
     const destroyed = t.mock.method(publishing.bitmap, "Destroy");
     other.ReleaseOutput("colour");
@@ -404,7 +404,7 @@ test("releasing an output moves its copy's parameters back first, and destroys a
     await Settle();
     assert.equal(destroyed.mock.callCount(), 1);
     Frame(other, context, jobs);
-    assert.equal(other.publishedTargets.size, 0);
+    assert.equal(other._publisher.publishedTargets.size, 0);
 });
 
 test("IsGood renews a copy's link, and the debug draw keeps the copy to put back", async t =>
@@ -413,7 +413,7 @@ test("IsGood renews a copy's link, and the debug draw keeps the copy to put back
     const { doll, diffuse } = Doll();
 
     await Publish(doll, context, jobs);
-    const published = doll.publishedTargets.get("colour");
+    const published = doll._publisher.publishedTargets.get("colour");
 
     const before = blue.resMan.notify.GetByOwner(doll)[0].lastUsed;
     blue.resMan.activityTime = before + 5000;
@@ -425,7 +425,7 @@ test("IsGood renews a copy's link, and the debug draw keeps the copy to put back
     diffuse.SetResource(doll.GetTarget("normal"));
     doll.MarkOutput("colour");
     await Publish(doll, context, jobs);
-    const next = doll.publishedTargets.get("colour");
+    const next = doll._publisher.publishedTargets.get("colour");
     assert.equal(diffuse.resource, doll.GetTarget("normal"));
     assert.equal(doll._debugSaved.get(diffuse).original, next);
 

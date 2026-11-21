@@ -191,7 +191,7 @@ function LayersByOutput(doll)
 function Shape(doll)
 {
     const outputs = new Map(Array.from(doll.targets, ([ name, texture ]) => [ texture, "output:" + name ]));
-    for (const [ name, texture ] of doll.publishedTargets) outputs.set(texture, "output:" + name);
+    for (const [ name, texture ] of doll._publisher.publishedTargets) outputs.set(texture, "output:" + name);
     return doll.model.GetMeshes().map(mesh => ({
         name: mesh.name, geometry: mesh.geometryResPath, index: mesh.meshIndex, display: mesh.display,
         areas: mesh.GetAllAreas().map(area => ({

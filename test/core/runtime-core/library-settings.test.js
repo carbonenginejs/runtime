@@ -4,7 +4,7 @@ import { BlueOS } from "../../../npm/dist/blue/index.js";
 import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
-import { CjsAvatarDoll } from "../../../npm/dist/character/index.js";
+import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 // Registers the backend-categorised settings (webgpuMaxBufferSize, webgl2LightAveraging).
 import "../../../npm/dist/core/platform/Tr2PlatformInfo.js";
 
@@ -124,15 +124,15 @@ for (const [ backend, on ] of [ [ "webgpu", false ], [ null, false ], [ "webgl2"
   test(`the avatar's sRGB copies are off by default, and ${on ? "on" : "stay off"} once a ${backend ?? "stub"} device is attached`, async t =>
   {
     // A class static: a WebGL2 attach earlier in this realm (the test above) left it on.
-    const previous = CjsAvatarDoll.characterPublishSrgb;
-    t.after(() => { CjsAvatarDoll.characterPublishSrgb = previous; });
+    const previous = CjsAvatarDollPublisher.characterPublishSrgb;
+    t.after(() => { CjsAvatarDollPublisher.characterPublishSrgb = previous; });
     assert.equal(Tr2Renderer.getSettings().GetSettingInfo("characterPublishSrgb").default, false);
-    CjsAvatarDoll.characterPublishSrgb = false;
+    CjsAvatarDollPublisher.characterPublishSrgb = false;
     const library = new CjsLibrary();
     t.after(() => library.Shutdown());
     await library.Initialize({ os: new BlueOS() });
     library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub(), backend });
-    assert.equal(CjsAvatarDoll.characterPublishSrgb, on);
+    assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, on);
     assert.equal(Tr2Renderer.getSettings().GetValue("characterPublishSrgb"), on);
     assert.equal(library.GetSettingAvailability("characterPublishSrgb").available, backend !== "webgpu");
   });
