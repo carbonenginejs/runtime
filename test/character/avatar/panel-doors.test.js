@@ -317,9 +317,14 @@ test("the sections, outfit, ranges, shape controls, sculpt groups and sexes equa
         name: section.name, title: section.title, neutral: section.neutral, availableOnly: section.availableOnly, colors: section.colors
     })), LITERALS.sections);
     assert.deepEqual(factory.GetOutfitData(), LITERALS.outfit);
-    const ranges = LITERALS.ranges.map(range => ({ ...range, step: Math.fround(range.step) }));
+    // Graphene's strength range was 0 to 2; the data's is 0 to 1 (operator ruling, runtime 4d49b5a18), so it is compared
+    // apart, as the sculpt range is below.
+    const ranges = LITERALS.ranges.filter(range => range.name !== "strength").map(range => ({ ...range, step: Math.fround(range.step) }));
     const partRanges = controller.GetValueRangeData().filter(range => ranges.some(row => row.name === range.name));
     assert.deepEqual(partRanges.map(range => ({ ...range, step: Math.fround(range.step) })), ranges);
+    assert.equal(LITERALS.ranges.find(range => range.name === "strength").max, 2);
+    const strength = controller.GetValueRangeData().find(range => range.name === "strength");
+    assert.ok(strength.min === 0 && strength.max === 1, "the data's strength range is 0 to 1");
 
     // Graphene's SCULPT_RANGE is 2, for testing; the shipped data is 1.
     assert.equal(LITERALS.sculptRange, 2);
