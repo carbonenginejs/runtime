@@ -19,6 +19,7 @@ import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache }
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2Controller, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, Tr2TimelineController, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
+import { TriGrannyRes } from "../../../npm/dist/trinity/resources/geometry/granny/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -435,4 +436,28 @@ test("a movement states file that cannot be read is logged, and the character an
     assert.notEqual(avatar.animationUpdater.GetAnimationLayer(null).queue.length, 0, "the base layer plays");
     assert.throws(() => controller.SetMovementState("FORWARD"), /no movement/u);
     assert.equal(controller.GetMovementListData(), null, "a panel lists no movement");
+});
+
+test("a clip's root motion starts at the first key of the clip's own animation in its file, not the file's first", async t =>
+{
+    // A file of two animations whose motion bone starts in different places, under a Root that moves.
+    const curve = (values, dimension) => ({ format: 1, degree: 1, knots: [ 0, 1 ], controls: values.concat(values), dimension });
+    const track = (name, x, z) => ({ name, position: curve([ x, 0, z ], 3), orientation: curve([ 0, 0, 0, 1 ], 4) });
+    const animation = (x, z) => ({ name: "clip", duration: 1, trackGroups: [ { name: "Root", transformTracks: [ track("Root", 10, 20), track("Hips", x, z) ] } ] });
+    const clip = new TriGrannyRes();
+    // The payload a load leaves (TriGrannyRes._DoLoad): the GR2 projection.
+    clip._grannyFile = {
+        models: [ { name: "Root", skeleton: { bones: [ { name: "Root", parentIndex: -1 }, { name: "Hips", parentIndex: 0, position: [ 0, 1, 0 ], orientation: [ 0, 0, 0, 1 ] } ] } } ],
+        animations: [ animation(1, 2), animation(3, 4) ]
+    };
+
+    const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: () => { throw new Error("no file is read"); } } });
+    const routes = [];
+    t.mock.method(resMan, "FetchResource", async (path, options) => { routes.push(options.ex); return clip; });
+    const previous = installBlueServices({ resMan }, false);
+    t.after(() => installBlueServices(previous, previous.running));
+
+    assert.deepEqual(await CjsAvatarDataMgr.readClipMotion("res:/clip.gr2", 0, "Hips"), { x: 11, z: 22 });
+    assert.deepEqual(await CjsAvatarDataMgr.readClipMotion("res:/clip.gr2", 1, "Hips"), { x: 13, z: 24 }, "the second animation's first key");
+    assert.deepEqual(routes, [ CjsAvatarDataMgr.rawRoute, CjsAvatarDataMgr.rawRoute ], "the resource the updater plays");
 });

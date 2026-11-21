@@ -2736,7 +2736,7 @@ export class CjsAvatarDataMgr
             if (clip === undefined) throw new Error("Avatar catalogue: movement clip " + row.clip + " is not a base layer choice of " + sex);
             return { state: row.state, fromState: row.fromState, executeRotation: row.executeRotation, clip, start: null };
         });
-        const starts = await Promise.all(clips.map(row => CjsAvatarDataMgr.readClipMotion(row.clip.path, generic.movementBone)));
+        const starts = await Promise.all(clips.map(row => CjsAvatarDataMgr.readClipMotion(row.clip.path, row.clip.index, generic.movementBone)));
         if (starts.includes(null)) return false;
         for (let i = 0; i < clips.length; i++) clips[i].start = starts[i];
 
@@ -3848,11 +3848,12 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * Where a clip's root motion starts: where one bone stands on the ground plane in the clip's model space at its
-     * first key. The bone's model transform is its chain of local transforms from the root of the file's first model's
-     * skeleton, each its track's value at time 0 in that model's track group, or its rest transform where the group has
-     * no track for it, built from rotation and translation only: these skeletons' scale/shear is identity, and Granny
-     * composes it first (skill gotcha 8), so it moves no bone's place.
+     * Where a clip's root motion starts: where one bone stands on the ground plane in the clip's model space at the
+     * first key of its animation (its `index` in the file, the one its play action plays). The bone's model transform
+     * is its chain of local transforms from the root of the file's first model's skeleton, each its track's value at
+     * time 0 in that model's track group, or its rest transform where the group has no track for it, built from
+     * rotation and translation only: these skeletons' scale/shear is identity, and Granny composes it first (skill
+     * gotcha 8), so it moves no bone's place.
      *
      * The clip is resMan's resource on the route the updater plays it from (`rawRoute`, the factory's
      * `animationRoute`), so the factory's load (`CjsAvatarFactory.LoadAnimation`) finds it good and the file is read
@@ -3863,12 +3864,13 @@ export class CjsAvatarDataMgr
      * Ours (extensions register: the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer`
      * samples every track as authored).
      * @param {string} path The clip's `res:` path.
+     * @param {number} index The clip's animation in the file (`CjsAvatarAnimationClip.index`).
      * @param {string} bone The bone's name.
      * @returns {Promise<{ x: number, z: number }|null>}
      * @throws {Error} For a clip whose skeleton lacks the bone, whose animation has no track group for its model, or
      *   whose curve cannot be decoded.
      */
-    static async readClipMotion(path, bone)
+    static async readClipMotion(path, index, bone)
     {
         let file;
         try
@@ -3880,9 +3882,9 @@ export class CjsAvatarDataMgr
             CcpLog.CCP_LOGERR("Avatar catalogue: the movement clip %s could not be read: %s", path, error.message);
             return null;
         }
-        const model = file.models[0], bones = model.skeleton.bones, animation = file.animations[0];
-        const index = bones.findIndex(value => value.name === bone);
-        if (index < 0) throw new Error("Avatar catalogue: the movement clip " + path + " has no bone " + bone);
+        const model = file.models[0], bones = model.skeleton.bones, animation = file.animations[index];
+        const boneIndex = bones.findIndex(value => value.name === bone);
+        if (boneIndex < 0) throw new Error("Avatar catalogue: the movement clip " + path + " has no bone " + bone);
         const group = animation.trackGroups.find(value => value.name === model.name);
         if (group === undefined) throw new Error("Avatar catalogue: the movement clip " + path + " has no track group for its model " + model.name);
 
@@ -3896,7 +3898,7 @@ export class CjsAvatarDataMgr
 
         const world = mat4.create(), local = mat4.create(), position = vec3.create(), rotation = quat.create(), chain = []; // alloc: once per clip, at load
         // A root bone's parent is -1.
-        for (let i = index; i >= 0; i = bones[i].parentIndex) chain.unshift(i);
+        for (let i = boneIndex; i >= 0; i = bones[i].parentIndex) chain.unshift(i);
         for (const i of chain)
         {
             const rest = bones[i], track = CjsGrannyCurves.findTransformTrack(group, rest.name);
