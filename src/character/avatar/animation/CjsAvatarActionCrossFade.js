@@ -4,6 +4,7 @@ import { quat } from "#math/quat";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { ITr2ControllerAction } from "../../../trinity/controllers/action/ITr2ControllerAction.js";
+import { CjsControllerExpressionProgram } from "../../../trinity/controllers/expression/CjsControllerExpressionProgram.js";
 import { ITr2PoseModifier } from "../../../trinity/core/animation/ITr2PoseModifier.js";
 import { ITr2Updateable } from "../../../trinity/core/ITr2Updateable.js";
 import { CjsAvatarActionCarry } from "./CjsAvatarActionCarry.js";
@@ -14,9 +15,9 @@ import { CjsAvatarActionCarry } from "./CjsAvatarActionCarry.js";
  */
 
 /**
- * The cross-fade of a movement transition (`CjsAvatarBuildMovement`): when its state starts, it keeps the pose last
- * drawn and, for `blendTime` seconds of the avatar's animation time (`CjsAvatar.GetAnimationTime`, which a pause
- * holds), blends each bone from that pose to the one the updater samples, as one of the avatar's pose producers
+ * The cross-fade of a movement state (`CjsAvatarBuildMovement`): when its state starts, or its event handler runs, it
+ * keeps the pose last drawn and, for `blendTime` seconds of the avatar's animation time (`CjsAvatar.GetAnimationTime`,
+ * which a pause holds), blends each bone from that pose to the one the updater samples, as one of the avatar's pose producers
  * (`CjsAvatar.AddPoseModifier`, at `poseOrder`). It is a producer only while it fades: it joins at Start and leaves
  * once the fade is done, from its update as the controller's updateable. The fade outlives its state: a transition
  * hands over to its next state at once, or when its clip ends, while its fade runs on.
@@ -40,9 +41,17 @@ import { CjsAvatarActionCarry } from "./CjsAvatarActionCarry.js";
 export class CjsAvatarActionCrossFade extends ITr2ControllerAction
 {
 
-    /** Seconds the fade takes: the transition's `blendTime`; 0 fades nothing. */
-    @type.float32
-    blendTime = 0;
+    /**
+     * The seconds the fade takes, as an expression over its controller's variables, compiled when the fade is linked
+     * and evaluated as it starts, as `Tr2ActionSetValue` carries its value (`m_value` and `m_evaluator`,
+     * `Tr2ActionSetValue.h:41-43`, `Tr2ActionSetValue.cpp:23`): a number (`"0.5"`), or a variable a transition sets
+     * (`"MovementBlend"`). 0 or less fades nothing.
+     */
+    @type.string
+    blendTime = "";
+
+    /** The compiled `blendTime` (`CjsControllerExpressionProgram`); null while the fade is not linked. */
+    _program = null;
 
     /** The fade's pose order among the avatar's pose producers (`CjsAvatar.AddPoseModifier`). */
     @type.int32
@@ -56,6 +65,9 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
 
     /** The avatar's animation time the fade started at, in seconds. */
     _startTime = 0;
+
+    /** Seconds the running fade takes: `blendTime`'s value as it started. */
+    _duration = 0;
 
     /** The kept pose's bone count; a pose of another length is not faded. */
     _boneCount = 0;
@@ -75,14 +87,27 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     static scratch = { mat4_0: mat4.create(), mat4_1: mat4.create(), mat4_2: mat4.create(), vec3_0: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), vec3_1: vec3.fromValues(0, 1, 0), vec3_2: vec3.create(), vec2_0: vec2.create() };
 
     /**
+     * Compiles `blendTime` for the controller, as `Tr2ActionSetValue::Link` compiles its value.
+     * @param {Tr2Controller} controller The controller.
+     * @returns {void}
+     */
+    Link(controller)
+    {
+        this._program = CjsControllerExpressionProgram.Compile(this.blendTime, { allowEmpty: false });
+    }
+
+    /**
      * Keeps the pose last drawn and the avatar's place, and joins the avatar's pose producers and the controller's
-     * updateables. With no blend time, or no pose drawn yet, nothing fades.
+     * updateables. With no blend time, or no pose drawn yet, nothing fades. A fade still running starts again from the
+     * pose drawn now, which it drew.
      * @param {Tr2Controller} controller The controller; its owner is the avatar.
      * @returns {void}
+     * @throws {Error} For a `blendTime` that does not compile or evaluate: the data's mistake shows where it happens.
      */
     Start(controller)
     {
-        if (this.blendTime <= 0) return;
+        const duration = Number(this._program.Evaluate(controller.GetExpressionContext(controller.GetOwner(), null, { action: this })));
+        if (!(duration > 0)) return;
         const avatar = controller.GetOwner(), transforms = avatar.GetAnimationController().GetAnimationTransforms();
         if (transforms.length === 0) return;
 
@@ -101,6 +126,7 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
         this._avatar = avatar;
         this._controller = controller;
         this._startTime = avatar.GetAnimationTime();
+        this._duration = duration;
         avatar.AddPoseModifier(this, this.poseOrder);
         controller.RegisterUpdateable(this);
     }
@@ -121,7 +147,7 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
         if (this._avatar === null || bones.length !== count) return;
         if (this._pending) this._MakeLocal(skeleton.parents);
 
-        const share = (this._avatar.GetAnimationTime() - this._startTime) / this.blendTime;
+        const share = (this._avatar.GetAnimationTime() - this._startTime) / this._duration;
         if (share >= 1) return;
         const positions = this._positions, rotations = this._rotations, scratch = CjsAvatarActionCrossFade.scratch;
         for (let i = 0; i < count; i++)
@@ -142,17 +168,19 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
      */
     Update(realTime, simTime)
     {
-        if (this._avatar === null || this._avatar.GetAnimationTime() - this._startTime < this.blendTime) return;
+        if (this._avatar === null || this._avatar.GetAnimationTime() - this._startTime < this._duration) return;
         this._Leave();
     }
 
     /**
-     * Leaves the avatar and the controller, so a fade still running ends with the controller's link.
+     * Leaves the avatar and the controller, so a fade still running ends with the controller's link
+     * (`CjsAvatar.OnDestruct` unlinks the avatar's controllers), and drops the compiled `blendTime`.
      * @returns {void}
      */
     Unlink()
     {
         if (this._avatar !== null) this._Leave();
+        this._program = null;
     }
 
     /**

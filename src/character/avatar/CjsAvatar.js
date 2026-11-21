@@ -556,6 +556,18 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
+     * `ITr2ControllerOwner::HandleControllerEvent` (`ITr2ControllerOwner.h:21-23`): hands an event to every controller
+     * the avatar owns, each running its handlers of that name while it plays (`Tr2Controller.cpp:280-293`), as a space
+     * object hands its events to its controllers (`EveSpaceObject2.cpp:4310-4314`).
+     * @param {string} name The event's name.
+     * @returns {void}
+     */
+    HandleControllerEvent(name)
+    {
+        for (let i = 0; i < this.controllers.length; i++) this.controllers[i].HandleEvent(name);
+    }
+
+    /**
      * `ITr2ControllerOwner::GetBindingRoots` (`ITr2ControllerOwner.h:28-31`), Carbon's default: the avatar is the root
      * `Owner`, which a timeline's `Tr2ActionSetExternalControllerVariable` names to reach the avatar's variables.
      * @param {object} out The roots by name, written.

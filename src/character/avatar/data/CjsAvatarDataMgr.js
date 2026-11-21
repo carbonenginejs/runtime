@@ -146,16 +146,18 @@ import { vec3 } from "#math/vec3";
 /**
  * A movement transition into a state, as the movement states file gives it: the state it comes from (null for any
  * state, the file's absent `fromState`), its blend time, the turn it is taken for (null for any turn, an absent
- * `targetRotation`) within its tolerance (0 when absent), and the turn it executes (0 when absent).
+ * `targetRotation`) within its tolerance (0 when absent), and the turn it executes (0 when absent); and the seconds the
+ * fade from its clip's end into the state it hands over to takes: its blend time, an emote's `returnBlendTime`.
  * @typedef {{ fromState: ?string, blendTime: number, targetRotation: ?number, tolerance: number,
- *   executeRotation: number }} CjsAvatarMovementTransition
+ *   executeRotation: number, handOverBlendTime: number }} CjsAvatarMovementTransition
  */
 
 /**
- * A movement state the character can be in: its name, its speed (a share of the file's `baseSpeed`), its heading in
- * model space, and the file's transitions into it from states the character can be in.
- * @typedef {{ name: string, speed: number, heading: number[], transitions: CjsAvatarMovementTransition[] }}
- *   CjsAvatarMovementState
+ * A movement state the character can be asked for: its name, its speed (a share of the file's `baseSpeed`), its
+ * heading in model space, the file's transitions into it from states the character can be in, and the state an emote
+ * hands the character back to (null for a state of the file, which the character stays in).
+ * @typedef {{ name: string, speed: number, heading: number[], transitions: CjsAvatarMovementTransition[],
+ *   returnState: ?string }} CjsAvatarMovementState
  */
 
 /**
@@ -173,18 +175,19 @@ import { vec3 } from "#math/vec3";
 
 /**
  * The names of the movement controller's variables (the generic's `movementStateVariable` and the others).
- * @typedef {{ state: string, turn: string, request: string, rotation: string, handOver: string }} CjsAvatarMovementVariables
+ * @typedef {{ state: string, turn: string, request: string, rotation: string, handOver: string, blend: string }}
+ *   CjsAvatarMovementVariables
  */
 
 /**
  * A sex's movement (`GetMovementData`): the group's name and `baseSpeed`, the start state, the motion bone, the
  * cross-fade's pose order, whether its controllers throttle, the controller's variable names, the states the character
- * can be in (each with a loop clip, in the file's order), the clips, the sequences, and the sequences a save and a load
- * play.
+ * can be asked for (each of the file's with a loop clip, in the file's order, then its emotes), the clips, the
+ * sequences, the sequences a save and a load play, and the event a base-layer clip pick fires with its fade's seconds.
  * @typedef {{ name: string, baseSpeed: number, startState: string, motionBone: string, poseOrder: number,
  *   updateThrottle: boolean, variables: CjsAvatarMovementVariables, states: CjsAvatarMovementState[],
- *   clips: CjsAvatarMovementClip[], sequences: CjsAvatarMovementSequence[], saveSequence: string, loadSequence: string }}
- *   CjsAvatarMovementData
+ *   clips: CjsAvatarMovementClip[], sequences: CjsAvatarMovementSequence[], saveSequence: string, loadSequence: string,
+ *   clipEvent: string, clipBlendTime: number }} CjsAvatarMovementData
  */
 
 /**
@@ -2695,8 +2698,11 @@ export class CjsAvatarDataMgr
      * `movementGroup`'s static states that have a loop clip for the sex, in the file's order, with their speeds,
      * headings and the transitions into them from those states; the sex's `movementClips`, each clip one of the base
      * layer's choices ("" its default) with the motion bone's (`movementBone`) place at its first key, read from the
-     * clip file through resMan (`readClipMotion`); the sex's `movementSequences`; and the generic's start state,
-     * variables and save and load sequences. A file that cannot be read is logged, and the sex's movement stays unread.
+     * clip file through resMan (`readClipMotion`); the sex's `movementEmotes`, as states after the file's, each with its
+     * one transition from its `fromState`, its clip the start clip of its graph's emote node and its fades the
+     * `Duration`s of the graph's transitions into that node and back (`readGraph`, `graphTransition`); the sex's
+     * `movementSequences`; and the generic's start state, variables, save and load sequences and base-layer clip event.
+     * A file that cannot be read is logged, and the sex's movement stays unread.
      *
      * The file leaves a key out for its default: no `fromState` is a transition from any state, no `targetRotation` one
      * for any turn, no `tolerance` or `executeRotation` 0. Every transition in it holds until its clip ends
@@ -2708,7 +2714,8 @@ export class CjsAvatarDataMgr
      * @param {string} sex The sex's name.
      * @returns {Promise<boolean>} Whether the sex's movement is known; async, as resMan's `ReadResource` is.
      * @throws {Error} For a clip row whose clip is not a base layer choice, a group the file lacks, a start state with no
-     *   loop clip, or a transition that may be interrupted.
+     *   loop clip, a transition that may be interrupted, an emote whose states the character cannot be in, or an emote
+     *   whose graph lacks its nodes or one transition between them.
      */
     async LoadMovementData(sex)
     {
@@ -2737,6 +2744,25 @@ export class CjsAvatarDataMgr
             if (clip === undefined) throw new Error("Avatar catalogue: movement clip " + row.clip + " is not a base layer choice of " + sex);
             return { state: row.state, fromState: row.fromState, executeRotation: row.executeRotation, clip, start: null };
         });
+
+        // The emotes: each its graph's emote node's start clip, and the graph's fades into the node and back.
+        const emotes = [];
+        for (const row of generic.movementEmotes.filter(value => value.sex === sex))
+        {
+            const graph = await CjsAvatarDataMgr.readGraph(row.graph);
+            if (graph === null) return false;
+            const nodes = CjsAvatarDataMgr.graphNodes(graph), source = CjsAvatarDataMgr.graphNode(nodes, row.source, row.graph), emote = CjsAvatarDataMgr.graphNode(nodes, row.emote, row.graph);
+            const start = emote.containerToken.ChildTokens[emote.state_machineToken.StartState].Variant;
+            clips.push({ state: row.name, fromState: row.fromState, executeRotation: 0, clip: CjsAvatarDataMgr.graphClip(graph, row.graph, start), start: null });
+            emotes.push({
+                name: row.name, speed: 0, heading: [ 0, 0, 0 ], returnState: row.returnState,
+                transitions: [ {
+                    fromState: row.fromState, blendTime: CjsAvatarDataMgr.graphTransition(source, emote, row.graph), targetRotation: null, tolerance: 0,
+                    executeRotation: 0, handOverBlendTime: CjsAvatarDataMgr.graphTransition(emote, source, row.graph)
+                } ]
+            });
+        }
+
         const starts = await Promise.all(clips.map(row => CjsAvatarDataMgr.readClipMotion(row.clip.path, row.clip.index, generic.movementBone)));
         if (starts.includes(null)) return false;
         for (let i = 0; i < clips.length; i++) clips[i].start = starts[i];
@@ -2749,12 +2775,22 @@ export class CjsAvatarDataMgr
             transitions: state.transitions.filter(transition => transition.fromState === undefined || names.includes(transition.fromState)).map(transition =>
             {
                 if (transition.maxInterruptPercent !== 0) throw new Error("Avatar catalogue: " + state.name + " has a transition that may be interrupted");
+                // Ours: the file gives the fade into a transition's clip; its fade out, into the loop handed over to,
+                // is taken to be the same.
                 return {
                     fromState: transition.fromState ?? null, blendTime: transition.blendTime, targetRotation: transition.targetRotation ?? null,
-                    tolerance: transition.tolerance ?? 0, executeRotation: transition.executeRotation ?? 0
+                    tolerance: transition.tolerance ?? 0, executeRotation: transition.executeRotation ?? 0, handOverBlendTime: transition.blendTime
                 };
-            })
+            }),
+            returnState: null
         }));
+
+        // The emotes, after the file's states.
+        for (const emote of emotes)
+        {
+            if (!names.includes(emote.transitions[0].fromState) || !names.includes(emote.returnState)) throw new Error("Avatar catalogue: the movement emote " + emote.name + " of " + sex + " comes from or returns to a state the character cannot be in");
+            states.push(emote);
+        }
 
         const sequences = generic.movementSequences.filter(row => row.sex === sex).map(row => ({
             name: row.name, startsAtHome: row.startsAtHome, offset: Array.from(row.offset), offsetYaw: row.offsetYaw,
@@ -2765,9 +2801,10 @@ export class CjsAvatarDataMgr
             poseOrder: generic.movementPoseOrder, updateThrottle: generic.movementUpdateThrottle,
             variables: {
                 state: generic.movementStateVariable, turn: generic.movementTurnVariable, request: generic.movementRequestVariable,
-                rotation: generic.movementRotationVariable, handOver: generic.movementHandOverVariable
+                rotation: generic.movementRotationVariable, handOver: generic.movementHandOverVariable, blend: generic.movementBlendVariable
             },
-            states, clips, sequences, saveSequence: generic.movementSaveSequence, loadSequence: generic.movementLoadSequence
+            states, clips, sequences, saveSequence: generic.movementSaveSequence, loadSequence: generic.movementLoadSequence,
+            clipEvent: generic.movementClipEvent, clipBlendTime: generic.movementClipBlendTime
         });
         return true;
     }
@@ -3775,6 +3812,22 @@ export class CjsAvatarDataMgr
             output = input.OtherNodeEdge;
         }
         return { node, output };
+    }
+
+    /**
+     * The seconds a graph's transition from one node to another blends over (`transitionToken.Duration`), the one
+     * transition among the first node's (`nodeToken.Transitions`) that ends at the second.
+     * @param {object} from The node the transition leaves.
+     * @param {object} to The node it ends at.
+     * @param {string} graph The graph's `res:` path, for the error.
+     * @returns {number}
+     * @throws {Error} For no transition, or several, from the one node to the other.
+     */
+    static graphTransition(from, to, graph)
+    {
+        const found = from.nodeToken.Transitions.filter(value => value.Variant.transitionToken.EndNode === to);
+        if (found.length !== 1) throw new Error("Animation graph " + graph + " has " + found.length + " transitions from " + CjsAvatarDataMgr.graphNodeName(from) + " to " + CjsAvatarDataMgr.graphNodeName(to));
+        return found[0].Variant.transitionToken.Duration;
     }
 
     /**

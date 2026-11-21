@@ -27,6 +27,7 @@ export { CjsAvatarDataAnimationLayer } from "./data/CjsAvatarDataAnimationLayer.
 export { CjsAvatarDataMovementClip } from "./data/CjsAvatarDataMovementClip.js";
 export { CjsAvatarDataMovementSequence } from "./data/CjsAvatarDataMovementSequence.js";
 export { CjsAvatarDataMovementStep } from "./data/CjsAvatarDataMovementStep.js";
+export { CjsAvatarDataMovementEmote } from "./data/CjsAvatarDataMovementEmote.js";
 export { CjsAvatarDataSculptZone } from "./data/CjsAvatarDataSculptZone.js";
 export { CjsAvatarDataSculptZoneMap } from "./data/CjsAvatarDataSculptZoneMap.js";
 export { CjsAvatarDataOutfitPart } from "./data/CjsAvatarDataOutfitPart.js";

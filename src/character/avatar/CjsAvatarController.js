@@ -1522,23 +1522,38 @@ export class CjsAvatarController
      * the avatar factory loads the clip's file (`CjsAvatarFactory.LoadAnimationClip`), then the avatar plays it on the
      * layer (`CjsAvatar.SetAnimationLayerClip`). A clip that does not load is logged and the layer plays on as before.
      * The clip plays as authored, its root motion included: Carbon's layer samples every track it has
-     * (`Tr2GrannyAnimationLayer.cpp:663-680`) and moves no model.
+     * (`Tr2GrannyAnimationLayer.cpp:663-680`) and moves no model. A base-layer clip (layer "", Carbon's unnamed layer)
+     * replaces the whole pose, so the pick first fires the movement's clip event on the avatar's controllers
+     * (`CjsAvatar.HandleControllerEvent`), whose handler fades from the pose drawn into the clip
+     * (`CjsAvatarBuildMovement`); a character with no movement takes the clip without a fade. A base-layer pick is
+     * refused, with nothing changed, while the movement plays a transition clip held until it ends, as a movement
+     * request is: the hold waits on that clip. The fade runs on the avatar's animation time, so a pick while the
+     * animation is paused keeps showing the pose drawn, and fades into the clip once it plays again.
      * @param {string} layerName The layer's name.
      * @param {string} clipName The clip's name.
-     * @returns {Promise<boolean>} Whether the clip plays.
+     * @returns {Promise<boolean>} Whether the clip plays; false for a clip that does not load, or a base-layer pick
+     *   while a transition clip holds.
      * @throws {Error} With no avatar loaded, or for a layer or clip the avatar does not have.
      */
     async SetAnimationLayerClip(layerName, clipName)
     {
-        const avatar = this._GetLoadedAvatar();
-        if (!await this._factory.LoadAnimationClip(this._GetLoadedDefinition(), layerName, clipName)) return false;
+        const avatar = this._GetLoadedAvatar(), definition = this._GetLoadedDefinition();
+        if (!await this._factory.LoadAnimationClip(definition, layerName, clipName)) return false;
+
+        const movement = layerName === "" ? this._factory.GetMovementData(definition.sex) : null;
+        if (movement !== null)
+        {
+            if (this._IsMovementHeld(avatar, movement)) return false;
+            avatar.HandleControllerEvent(movement.clipEvent);
+        }
         avatar.SetAnimationLayerClip(layerName, clipName);
         return true;
     }
 
     /**
      * Requests a movement state of the avatar, as the movement states file names them (`FORWARD` walks, `IDLE`
-     * stops), turned by `turn`, which chooses the transition (a 180 turns about before walking): sets the turn, the
+     * stops) or an emote of the catalogue (`EMOTE` plays its clip once and hands back),
+     * turned by `turn`, which chooses the transition (a 180 turns about before walking): sets the turn, the
      * state and the request on the avatar's controllers (`CjsAvatar.SetControllerVariable`), whose movement controller
      * takes it at its next update (`CjsAvatarBuildMovement`). Refused, with nothing set, while the movement plays a
      * transition clip that holds until it ends (`Tr2SyncToAnimation`). A request for the state held changes nothing. The

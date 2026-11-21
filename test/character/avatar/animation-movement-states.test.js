@@ -2,7 +2,8 @@
 // through resMan, built into a Tr2Controller whose state machine plays each state's loop and each transition's clip
 // (Tr2ActionPlayMeshAnimation), holds a transition until its clip ends (Tr2SyncToAnimation), chooses the transition
 // by the turn asked for with the file's conditions, fades over the file's blend times and carries the root motion
-// (our two actions), and plays the named sequences on Tr2TimelineControllers, both sexes.
+// (our two actions), plays the catalogue's emote once and hands back, fades every hand-over onto a base-layer pose
+// (a clip's end into a loop, a base-layer clip pick), and plays the named sequences on Tr2TimelineControllers, both sexes.
 //
 // The expectations are the data's, not the code's: the file's speed times the time walked, the file's turns, the
 // clip's own length (the layer's remaining time when it starts), and a motion bone that never steps further in one
@@ -39,6 +40,65 @@ const BASE_SPEED = 1.6;
 const STEP = BASE_SPEED / 30 + 0.01;
 
 let index = null;
+
+/**
+ * Every bone's world place this frame: the avatar's transform times the bone's model transform
+ * (`GetAnimationTransforms`), x, y, z a bone.
+ * @param {object} avatar The avatar.
+ * @returns {Float64Array}
+ */
+function PoseWorld(avatar)
+{
+    const bones = avatar.animationUpdater.GetAnimationTransforms(), out = new Float64Array(bones.length * 3), world = new Float32Array(16);
+    for (let i = 0; i < bones.length; i++)
+    {
+        mat4.multiply(world, avatar.transform, bones[i]);
+        out.set(world.subarray(12, 15), i * 3);
+    }
+    return out;
+}
+
+/**
+ * The farthest any bone moved between two poses (`PoseWorld`), in metres.
+ * @param {Float64Array} a A pose.
+ * @param {Float64Array} b Another.
+ * @returns {number}
+ */
+function PoseStep(a, b)
+{
+    let largest = 0;
+    for (let i = 0; i < a.length; i += 3) largest = Math.max(largest, Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]));
+    return largest;
+}
+
+/**
+ * The most any bone may move in a frame of a fade over `frames` frames from the frame `start`: twice the fade's own
+ * share of the change from the pose before it to the pose after it, plus twice the most the clip moves a bone in the
+ * frames after the fade. A fade that runs much faster than its data's time moves further in its frames.
+ * @param {Float64Array[]} poses Each frame's pose (`PoseWorld`).
+ * @param {number[]} steps Each frame's pose step (`PoseStep`).
+ * @param {number} start The fade's first frame.
+ * @param {number} frames The fade's frames, its data's time at 30 frames a second.
+ * @returns {{ bound: number, largest: number }} The bound, and the most any bone moved in a frame of the fade.
+ */
+function FadeSpeed(poses, steps, start, frames)
+{
+    const change = PoseStep(poses[start - 1], poses[start + frames]), clip = Math.max(...steps.slice(start + frames + 1, start + frames + 11));
+    return { bound: 2 * change / frames + 2 * clip, largest: Math.max(...steps.slice(start, start + frames)) };
+}
+
+/**
+ * Whether a hand-over popped: the farthest any bone moved into the frame it happened in, against the most any bone
+ * moved in each of the frames that follow, which the fade and the clip move it by. A pose that jumps at the switch
+ * moves further in that one frame than in the frames after it.
+ * @param {number[]} steps The pose steps (`PoseStep`) from the switch frame on.
+ * @param {number} [after=5] The frames after the switch compared.
+ * @returns {{ step: number, next: number }}
+ */
+function HandOverStep(steps, after = 5)
+{
+    return { step: steps[0], next: Math.max(...steps.slice(1, after + 1)) };
+}
 
 /**
  * Installs Blue's services reading the character content and the animation files from tools-core, for one test
@@ -160,7 +220,9 @@ async function LoadDefault(t, device, controller, sex)
  * A frame driver: the device tick, then the scene's update, at 30 frames a second, BeOS's frame time with them.
  * `Run(done)` drives until `done()` holds and answers the largest step of the motion bone's ground place into a frame
  * where the movement's state changed (a request taken, a hand-over), from the place drawn before the first; the largest
- * step of any frame, which the clips' own motion sets, is kept as `largest`.
+ * step of any frame, which the clips' own motion sets, is kept as `largest`, each frame's pose step (`PoseStep`) as
+ * `poseSteps`, each pose as `poses` (one more: the pose before the first frame), and each state change, its frame's place
+ * in `poseSteps` and the state entered, as `switches`.
  * @param {TriDevice} device The device.
  * @param {{ now: number }} clock BeOS's frame time.
  * @param {Tr2InteriorScene} scene The scene.
@@ -181,15 +243,25 @@ function Driver(device, clock, scene, avatar)
         Run(done, limit = 900)
         {
             const machine = Movement(avatar).machine;
-            let previous = HipsWorld(avatar), state = machine.currentState, jump = 0;
+            let previous = HipsWorld(avatar), pose = PoseWorld(avatar), state = machine.currentState, jump = 0;
             driver.largest = 0;
+            driver.poseSteps = [];
+            driver.poses = [ pose ];
+            driver.switches = [];
             for (let i = 0; i < limit && !done(); i++)
             {
                 driver.Step();
-                const now = HipsWorld(avatar), step = Math.hypot(now[0] - previous[0], now[2] - previous[2]);
-                if (machine.currentState !== state) jump = Math.max(jump, step);
+                const now = HipsWorld(avatar), step = Math.hypot(now[0] - previous[0], now[2] - previous[2]), posed = PoseWorld(avatar);
+                if (machine.currentState !== state)
+                {
+                    jump = Math.max(jump, step);
+                    driver.switches.push({ index: driver.poseSteps.length, name: machine.currentState.name });
+                }
+                driver.poseSteps.push(PoseStep(pose, posed));
+                driver.poses.push(posed);
                 driver.largest = Math.max(driver.largest, step);
                 previous = now;
+                pose = posed;
                 state = machine.currentState;
             }
             assert.equal(done(), true, "the condition held within " + limit + " frames");
@@ -257,7 +329,7 @@ test("the movement is the file's, read through resMan, built into Carbon's contr
         const { avatar } = await LoadDefault(t, device, controller, sex);
         const data = mgr.GetMovementData(sex);
         assert.equal(data.baseSpeed, BASE_SPEED);
-        assert.deepEqual(data.states.map(state => [ state.name, state.speed ]), [ [ "IDLE", 0 ], [ "FORWARD", 1 ] ], "the states with a loop clip, in the file's order");
+        assert.deepEqual(data.states.map(state => [ state.name, state.speed, state.returnState ]), [ [ "IDLE", 0, null ], [ "FORWARD", 1, null ], [ "EMOTE", 0, "IDLE" ] ], "the states with a loop clip, in the file's order, then the emote");
         const forward = data.states[1].transitions;
         assert.deepEqual(forward.filter(row => row.fromState === "IDLE").map(row => [ row.targetRotation, row.executeRotation ]),
             [ [ 45, 45 ], [ 315, -45 ], [ 90, 90 ], [ 270, -90 ], [ 135, 135 ], [ 225, -135 ], [ 191.25, -180 ], [ 168.75, 180 ] ]);
@@ -265,22 +337,37 @@ test("the movement is the file's, read through resMan, built into Carbon's contr
         assert.deepEqual(data.states[0].transitions.map(row => [ row.fromState, row.blendTime ]), [ [ null, 0.5 ] ]);
 
         const { movement, machine } = Movement(avatar);
-        assert.deepEqual(movement.variables.map(variable => variable.name), [ "MovementState", "MovementTurn", "MovementRequest", "MovementRotation", "MovementHandOver" ]);
-        assert.equal(movement.variables[0].enumValues, "0=IDLE,1=FORWARD");
+        assert.deepEqual(movement.variables.map(variable => variable.name), [ "MovementState", "MovementTurn", "MovementRequest", "MovementRotation", "MovementHandOver", "MovementBlend" ]);
+        assert.equal(movement.variables[0].enumValues, "0=IDLE,1=FORWARD,2=EMOTE");
+        assert.equal(machine.GetStateByName("EMOTE"), null, "an emote has no loop");
+        assert.deepEqual(movement.eventHandlers.map(handler => [ handler.name, handler.actions.length, Number(handler.actions[0].blendTime) ]), [ [ data.clipEvent, 1, data.clipBlendTime ] ], "the clip pick's fade");
+        assert.equal(machine.GetStateByName("IDLE").actions[0].blendTime, "MovementBlend", "a loop fades over the seconds its transition set");
         assert.equal(movement.isPlaying, true);
         assert.equal(machine.currentState, machine.startState, "it starts in its start state");
         assert.equal(machine.startState, machine.GetStateByName(data.startState), "the start state is the loop of the state the data names");
 
-        // The idle loop's transitions: to FORWARD, the eight turned ones from IDLE, then the one from any state.
+        // The idle loop's transitions: to FORWARD, the eight turned ones from IDLE, then the one from any state; then the emote.
         const idle = machine.GetStateByName("IDLE");
-        assert.equal(idle.transitions.length, 9);
+        assert.equal(idle.transitions.length, 10);
+        assert.equal(idle.transitions[9].condition, "MovementRequest == 1 && MovementState == 2");
+        const emote = machine.GetStateByName(idle.transitions[9].name), emoteRow = data.states[2].transitions[0];
+        assert.notEqual(emote.finalizer, null, "the emote holds until its clip ends");
+        assert.equal(emote.transitions[0].name, "IDLE", "and hands back to the idle");
+        assert.equal(Number(emote.actions[0].blendTime), emoteRow.blendTime, "fading in over its blend time");
+        assert.ok(emote.actions.some(action => action.path === "MovementState" && Number(action.value) === 0), "and setting the state asked for back to the idle");
+
+        // The emote is the graph's: its node's clip, and its transitions' Durations in and back.
+        const emoteClip = data.clips.find(row => row.state === "EMOTE");
+        assert.equal(emoteClip.clip.path, sex === "female" ? "res:/animation_gstate/female/granny/fem_emote_turns.gr2" : "res:/animation_gstate/male/granny/male_emote_happyjump.gr2", "the Emote node's clip");
+        assert.deepEqual([ emoteRow.blendTime, emoteRow.handOverBlendTime ], sex === "female" ? [ 1, 1 ] : [ Math.fround(0.1), 1 ], "the graph's Durations");
+        assert.ok(emote.actions.some(action => action.path === "MovementBlend" && Number(action.value) === emoteRow.handOverBlendTime), "and setting the idle's fade to its return blend");
         assert.equal(idle.transitions[7].condition, "MovementRequest == 1 && MovementState == 1 && abs(mod(MovementTurn - 168.75 + 540, 360) - 180) <= 11.25");
         assert.equal(idle.transitions[8].condition, "MovementRequest == 1 && MovementState == 1");
         const turning = machine.GetStateByName(idle.transitions[7].name);
         assert.equal(turning.finalizer !== null, sex === "female", "a transition with a clip holds until it ends");
         assert.equal(turning.transitions[0].name, "FORWARD");
         assert.deepEqual(avatar.controllers.slice(1).map(value => CjsGraph.cast(value, Tr2TimelineController).name), [ "exit", "enter" ]);
-        assert.deepEqual(controller.GetMovementListData(), { state: "IDLE", states: [ "IDLE", "FORWARD" ], sequences: [ "exit", "enter" ], saveSequence: "exit", loadSequence: "enter" });
+        assert.deepEqual(controller.GetMovementListData(), { state: "IDLE", states: [ "IDLE", "FORWARD", "EMOTE" ], sequences: [ "exit", "enter" ], saveSequence: "exit", loadSequence: "enter" });
     }
 });
 
@@ -373,12 +460,15 @@ test("a turning start plays once on Carbon's play action, refuses a request mid-
     const resumed = Math.hypot(Place(avatar)[0] - paused[0], Place(avatar)[1] - paused[1]);
     assert.ok(Math.abs(resumed - BASE_SPEED / 2) < 0.06, "half a second's walk after resuming: " + resumed.toFixed(3));
 
-    // Stopping: the stop clip, held to its end, then idle, no jump.
+    // Stopping: the stop clip, held to its end, then idle, no jump; the idle fades in from the clip's last frame.
     assert.equal(controller.SetMovementState("IDLE"), true);
     jump = drive.Run(() => machine.currentState.name === "IDLE");
     assert.ok(jump < STEP, "no jump into or out of the stop: " + jump.toFixed(3));
+    const stopFrame = drive.frame;
+    assert.equal(avatar.poseModifier.producers.length, 1, "the idle fades in");
+    drive.Run(() => drive.frame >= stopFrame + 5);
     assert.equal(controller.GetMovementListData().state, "IDLE");
-    drive.Run(() => drive.frame >= pauseFrame + 120);
+    drive.Run(() => drive.frame >= stopFrame + 30);
     assert.equal(avatar.poseModifier.producers.length, 0, "the fades have left");
     assert.deepEqual(errors.filter(line => /^Avatar (animation|catalogue|movement)/u.test(line)), [], "no animation errors");
 });
@@ -411,14 +501,132 @@ test("the exit and enter sequences on Carbon's timeline, both sexes: exit turns 
         assert.equal(controller.PlayMovementSequence("enter"), true);
         const placed = Place(avatar), enter = data.sequences.find(row => row.name === "enter");
         assert.ok(Math.abs(Math.hypot(placed[0] - home[0], placed[1] - home[1]) - Math.hypot(enter.offset[0], enter.offset[1])) < 1e-4, sex + ": placed off by its offset");
-        const enterFrame = drive.frame, end = enter.steps[enter.steps.length - 1].time;
-        jump = drive.Run(() => (drive.frame - enterFrame) / 30 > end && machine.currentState.name === "IDLE");
-        const back = Place(avatar), from = Math.hypot(back[0] - home[0], back[1] - home[1]);
-        t.diagnostic(sex + " enter: ends " + from.toFixed(3) + " m from where it stood, " + (back[0] - home[0]).toFixed(3) + ", " + (back[1] - home[1]).toFixed(3) + "; hips step at a switch " + jump.toFixed(3) + " m, largest " + drive.largest.toFixed(3) + " m");
+        // Enter's last step asks for the emote once the character has stopped: it plays once, then the idle again.
+        const enterFrame = drive.frame, final = enter.steps[enter.steps.length - 1], end = final.time;
+        const emoteRow = data.states.find(state => state.name === final.state), emoteClip = data.clips.find(row => row.state === final.state);
+        assert.equal(emoteRow.returnState, "IDLE", sex + ": enter ends with an emote");
+        jump = drive.Run(() => (drive.frame - enterFrame) / 30 > end && machine.currentState.name !== "IDLE");
+        const emoting = machine.currentState, layer = avatar.animationUpdater.GetAnimationLayer(null), played = layer.queue[0];
+        assert.ok(emoting.name.startsWith("IDLE>" + final.state), sex + ": the emote's state: " + emoting.name);
+        assert.equal(played.loopCount, 1, sex + ": the emote plays once");
+        const settled = Place(avatar), emoteFrame = drive.frame - 1, length = layer.GetAnimationRemainingTime() + 1 / 30;
+        jump = Math.max(jump, drive.Run(() => machine.currentState.name === "IDLE"));
+        const emoted = (drive.frame - emoteFrame) / 30;
+        assert.ok(emoted >= length - 1e-6 && emoted <= length + 2 / 30, sex + ": handed back as the clip ended: " + emoted.toFixed(3) + " s for " + length.toFixed(3) + " s");
+        assert.equal(controller.GetMovementListData().state, "IDLE", sex + ": the state reads the idle again");
+        drive.Run(() => drive.frame >= emoteFrame + emoted * 30 + 60);
+        assert.equal(machine.currentState.name, "IDLE", sex + ": back in the idle, and it stays");
+        assert.equal(layer.queue[0].loopCount, 0, sex + ": the idle loops");
+
+        const back = Place(avatar), from = Math.hypot(back[0] - home[0], back[1] - home[1]), drift = Math.hypot(back[0] - settled[0], back[1] - settled[1]);
+        t.diagnostic(sex + " enter: emote " + emoteClip.clip.name + " held " + emoted.toFixed(3) + " s for " + length.toFixed(3) + " s; ends " + from.toFixed(3) + " m from where it stood, " + (back[0] - home[0]).toFixed(3) + ", " + (back[1] - home[1]).toFixed(3) + ", the emote moved it " + drift.toFixed(3) + " m; hips step at a switch " + jump.toFixed(3) + " m, largest " + drive.largest.toFixed(3) + " m");
+        assert.ok(drift < STEP, sex + ": the emote leaves the character where it stood: " + drift.toFixed(3));
         assert.ok(from < 0.1, sex + ": enter ends where the character stood: " + from.toFixed(3));
         assert.ok(AngleBetween(back[2], home[2]) < 1e-3, sex + ": facing as it faced");
+        assert.ok(jump < STEP, sex + ": no jump: " + jump.toFixed(3));
         scene.RemoveDynamic(avatar);
     }
+});
+
+test("every hand-over onto a base-layer pose fades from the pose drawn: the stop clip's end into the idle, the emote's end into the idle, and a base-layer clip picked",
+    { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, clock } = Device(t);
+    for (const sex of [ "female", "male" ])
+    {
+        const { controller, mgr } = Controller();
+        const { avatar, scene } = await LoadDefault(t, device, controller, sex);
+        const drive = Driver(device, clock, scene, avatar), { machine } = Movement(avatar), data = mgr.GetMovementData(sex);
+        drive.Run(() => drive.frame > 10);
+
+        // The stop clip and the emote each hand over into the idle loop as their clip ends.
+        assert.equal(controller.PlayMovementSequence("enter"), true);
+        const enterFrame = drive.frame, end = data.sequences.find(row => row.name === "enter").steps.at(-1).time;
+        const intoIdle = () => drive.switches.filter(row => row.name === "IDLE"), fadeFrames = Math.ceil(data.states.find(row => row.returnState !== null).transitions[0].handOverBlendTime * 30) + 14;
+        drive.Run(() => (drive.frame - enterFrame) / 30 > end && intoIdle().length === 2 && drive.poseSteps.length > intoIdle()[1].index + fadeFrames, 1200);
+        assert.equal(intoIdle().length, 2, sex + ": the stop's end and the emote's end");
+        const handOvers = [ data.states.find(row => row.name === "IDLE").transitions[0].handOverBlendTime, data.states.find(row => row.returnState !== null).transitions[0].handOverBlendTime ];
+        for (let i = 0; i < 2; i++)
+        {
+            const row = intoIdle()[i], { step, next } = HandOverStep(drive.poseSteps.slice(row.index));
+            const { bound, largest } = FadeSpeed(drive.poses, drive.poseSteps, row.index, Math.round(handOvers[i] * 30));
+            t.diagnostic(sex + " into the idle at frame " + row.index + ": pose step " + step.toFixed(4) + " m, the frames after it at most " + next.toFixed(4) + " m; the fade's frames at most " + largest.toFixed(4) + " m against " + bound.toFixed(4));
+            assert.ok(step <= next, sex + ": no pose jump into the idle: " + step.toFixed(4) + " against " + next.toFixed(4));
+            assert.ok(largest <= bound, sex + ": the fade takes its data's time: " + largest.toFixed(4) + " against " + bound.toFixed(4));
+        }
+        assert.equal(avatar.poseModifier.producers.length, 0, sex + ": the fades have left");
+
+        // A base-layer clip picked: the first choice that is not the one playing.
+        const body = controller.GetAnimationListData().find(row => row.layer === "");
+        const pick = body.clips.find(clip => clip.name !== body.clip && !data.clips.some(row => row.clip.name === clip.name));
+        assert.equal(await controller.SetAnimationLayerClip("", pick.name), true);
+        assert.equal(avatar.poseModifier.producers.length, 1, sex + ": the pick fades");
+        const pickFrame = drive.frame, pickFrames = Math.round(data.clipBlendTime * 30);
+        drive.Run(() => drive.frame >= pickFrame + pickFrames + 12);
+        const { step, next } = HandOverStep(drive.poseSteps), { bound, largest } = FadeSpeed(drive.poses, drive.poseSteps, 0 + 1, pickFrames - 1);
+        t.diagnostic(sex + " pick " + pick.name + ": pose step " + step.toFixed(4) + " m, the frames after it at most " + next.toFixed(4) + " m; the fade's frames at most " + largest.toFixed(4) + " m against " + bound.toFixed(4));
+        // The pick starts its fade between frames, so its first frame is already one frame into the fade, as the next are.
+        assert.ok(step <= next * 1.25, sex + ": no pose jump into the clip picked: " + step.toFixed(4) + " against " + next.toFixed(4));
+        assert.ok(largest <= bound, sex + ": the pick's fade takes its data's time: " + largest.toFixed(4) + " against " + bound.toFixed(4));
+        assert.equal(avatar.poseModifier.producers.length, 0, sex + ": the pick's fade has left");
+        scene.RemoveDynamic(avatar);
+    }
+});
+
+test("a base-layer pick while the emote holds is refused and the emote completes; a second emote plays; a pick while paused holds the pose drawn and fades once played again",
+    { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, clock } = Device(t);
+    const { controller, mgr } = Controller();
+    const { avatar, scene } = await LoadDefault(t, device, controller, "female");
+    const drive = Driver(device, clock, scene, avatar), { machine } = Movement(avatar), data = mgr.GetMovementData("female");
+    const layer = avatar.animationUpdater.GetAnimationLayer(null);
+    const body = controller.GetAnimationListData().find(row => row.layer === "");
+    const picks = body.clips.filter(clip => clip.name !== body.clip && !data.clips.some(row => row.clip.name === clip.name));
+    drive.Run(() => drive.frame > 10);
+
+    for (const round of [ 1, 2 ])
+    {
+        // The emote, asked for from the idle: a pick part way is refused and changes nothing.
+        assert.equal(controller.SetMovementState("EMOTE"), true);
+        drive.Run(() => machine.currentState.name.startsWith("IDLE>EMOTE"));
+        const playing = layer.queue[0];
+        assert.equal(playing.loopCount, 1, round + ": the emote plays once");
+        drive.Run(() => drive.frame % 30 === 0);
+        assert.equal(await controller.SetAnimationLayerClip("", picks[0].name), false, round + ": a pick while the emote holds is refused");
+        drive.Step();
+        assert.equal(layer.queue[0], playing, round + ": the emote plays on");
+        assert.equal(controller.SetMovementState("FORWARD"), false, round + ": and so is a movement request");
+
+        // It completes, hands back, and the state reads the idle.
+        drive.Run(() => machine.currentState.name === "IDLE");
+        assert.equal(controller.GetMovementListData().state, "IDLE", round + ": the state reads the idle");
+        assert.equal(layer.queue[0].loopCount, 0, round + ": the idle loops");
+        const idleFrame = drive.frame;
+        drive.Run(() => drive.frame >= idleFrame + 40);
+        assert.equal(avatar.poseModifier.producers.length, 0, round + ": the fades have left");
+    }
+
+    // Later requests work: a pick, then paused: a pick holds the pose drawn, and fades once played again.
+    assert.equal(await controller.SetAnimationLayerClip("", picks[0].name), true, "a pick after the emote plays");
+    const playFrame = drive.frame;
+    drive.Run(() => drive.frame >= playFrame + 30);
+    controller.TogglePauseAnimations(true);
+    const pausedFrame = drive.frame;
+    drive.Run(() => drive.frame >= pausedFrame + 3);
+    assert.equal(await controller.SetAnimationLayerClip("", picks[1].name), true, "a pick while paused plays");
+    drive.Run(() => drive.frame >= pausedFrame + 15);
+    assert.ok(Math.max(...drive.poseSteps) < 1e-4, "paused, the pose drawn holds: " + Math.max(...drive.poseSteps));
+    assert.equal(avatar.poseModifier.producers.length, 1, "the pick's fade waits");
+    controller.TogglePauseAnimations(false);
+    const resumed = drive.frame;
+    drive.Run(() => drive.frame >= resumed + Math.round(data.clipBlendTime * 30) + 3);
+    assert.ok(Math.max(...drive.poseSteps) > 1e-4, "played again, it fades into the clip picked");
+    assert.equal(avatar.poseModifier.producers.length, 0, "and the fade leaves");
+    assert.equal(controller.SetMovementState("FORWARD"), true, "a movement request after it is taken");
+    scene.RemoveDynamic(avatar);
 });
 
 test("a movement states file that cannot be read is logged, and the character animates without movement",

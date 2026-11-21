@@ -21,6 +21,7 @@ import "./CjsAvatarDataBinding.js";
 import "./CjsAvatarDataAnimationLayer.js";
 import "./CjsAvatarDataMovementClip.js";
 import "./CjsAvatarDataMovementSequence.js";
+import "./CjsAvatarDataMovementEmote.js";
 import "./CjsAvatarDataSculptZone.js";
 import "./CjsAvatarDataSculptZoneMap.js";
 import "./CjsAvatarDataSculptControl.js";
@@ -243,10 +244,14 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "movementRequestVariable", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementRotationVariable", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementHandOverVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementBlendVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementClipEvent", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementClipBlendTime", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementSaveSequence", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementLoadSequence", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementClips", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementSequences", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementEmotes", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropEffect", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropParameters", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropMapParameter", meta.READWRITE | meta.PERSIST ],
@@ -1291,6 +1296,29 @@ export class CjsAvatarDataGeneric
     @type.string
     movementHandOverVariable = "";
 
+    /**
+     * The movement controller's variable a transition sets to the seconds the fade into its destination's loop takes
+     * as it hands over (`CjsAvatarActionCrossFade.blendVariable`): its blend time when it plays a clip, whose last frame
+     * the loop's first does not meet, 0 when it plays none, as its own fade covers the switch.
+     */
+    @type.string
+    movementBlendVariable = "";
+
+    /**
+     * The controller event a pick of another base-layer clip fires on the avatar's controllers
+     * (`CjsAvatar.HandleControllerEvent`), whose handler on the movement controller fades the pose into the clip picked.
+     */
+    @type.string
+    movementClipEvent = "";
+
+    /**
+     * Seconds the fade into a base-layer clip picked takes (`movementClipEvent`). Ours, a setting: no Carbon door
+     * and no content blend a pick. The creator graphs' machines hold `AnyTransitionDuration` 0.25, but none sets
+     * `AllowAnyTransition`, so that value is likely the editor's default rather than authored.
+     */
+    @type.float32
+    movementClipBlendTime = 0.25;
+
     /** The movement sequence a host plays when it saves a character (`exit`); "" for none. */
     @type.string
     movementSaveSequence = "";
@@ -1312,6 +1340,13 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsAvatarDataMovementSequence")
     movementSequences = [];
+
+    /**
+     * Each sex's emotes: states the character passes through and is handed back from (`CjsAvatarBuildMovement`).
+     * @type {import("./CjsAvatarDataMovementEmote.js").CjsAvatarDataMovementEmote[]}
+     */
+    @type.list("CjsAvatarDataMovementEmote")
+    movementEmotes = [];
 
     /**
      * The effect a backdrop draws with, as the interior scene's `backgroundEffect` (`CjsAvatarBackdrop`): a `res:` path.
