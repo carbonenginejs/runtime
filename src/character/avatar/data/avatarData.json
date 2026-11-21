@@ -426,7 +426,7 @@
     "sculptMorphLabelSeparator": "_",
     "sculptMorphLabelJoin": " ",
     "partValueRanges": [
-      { "name": "strength", "min": 0, "max": 2, "step": 0.01 },
+      { "name": "strength", "min": 0, "max": 1, "step": 0.01 },
       { "name": "weight", "min": 0, "max": 1, "step": 0.01 },
       { "name": "layerWeight", "min": 0, "max": 1, "step": 0.05 }
     ],
