@@ -152,6 +152,16 @@ export class ClassInfo
   interface = false;
 
   /**
+   * Ours: whether the class is Carbon's exposure (`be.define`, `be.interface`) rather than ours (`meta.define`).
+   * lint-exposure-chains reads it, to hold a Carbon class's chain to Carbon's EXPOSURE_CHAINTO.
+   *
+   * Carbon exposes only its own classes.
+   *
+   * @type {boolean}
+   */
+  blue = false;
+
+  /**
    * Ours: the Carbon methods the class declares it does not use (`define({ unused })`), which throw when called.
    *
    * Carbon has every method it declares.

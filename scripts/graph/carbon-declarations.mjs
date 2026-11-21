@@ -127,7 +127,7 @@ if (process.env.CARBON_DECL_PROBE)
 await load("index.js");
 for (const entry of [ "trinity/index.js", "sof/index.js", "audio/index.js", "character/index.js" ]) await load(entry);
 await load("blue/index.js");
-const { CjsSchema } = await load("blue/schema/index.js");
+const { getRegisteredClassName } = await load("global/blueexposure/className.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { getClassRegistrations, getRegisteredConstructor } = await load("global/blueexposure/registry.js");
@@ -135,7 +135,7 @@ const { baseList, hasOwnInterfaceTable, ownMappedInterfaces, exposureChainTo } =
 CjsGraph.setMetadataStore(BeObjectMetadata);
 console.log = () => {};
 
-const nameOf = K => (typeof K === "function" && CjsSchema.getClassName(K)) || (K && K.name) || "<anonymous>";
+const nameOf = K => (typeof K === "function" && getRegisteredClassName(K)) || (K && K.name) || "<anonymous>";
 function* lineage(C)
 {
   for (let type = C; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type)) yield type;

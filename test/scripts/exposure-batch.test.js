@@ -20,10 +20,11 @@ test("runtime capture uses actual table order and preserves duplicates, indexes,
 {
     class Fixture {}
     const rows = [ { name: "second", key: "values", index: 2, editFlags: 3 }, { name: "first", key: "first", index: -1, editFlags: 1 }, { name: "second", key: "other", index: -1, editFlags: 1 } ];
-    const ci = { memberTable: rows, declarationOf: row => ({ exposure: { macro: row.name === "first" ? "MAP_ATTRIBUTE_WITH_CHOOSER" : "MAP_ATTRIBUTE", flags: 1, ...(row.name === "first" ? { chooser: null } : {}) } }),
-        interfaceTable: [ "IRoot", "Fixture" ], pyMethodTable: [ { name: "inherited", key: "Inherited", origin: 1 } ] };
-    const schema = { methods: [ { name: "Run", exposure: { macro: "MAP_METHOD_AND_WRAP", name: "RunNow", aliases: [ { macro: "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", name: "RunLater", numOptional: 2 } ] } } ] };
-    const result = captureRuntime(Fixture, { getDeclaredSchema: () => schema, getClassName: C => C.name }, { exposeToBlue: () => ci }, () => []);
+    const ci = { classId: "Fixture", memberTable: rows, interfaceTable: [ "IRoot", "Fixture" ], pyMethodTable: [ { name: "inherited", key: "Inherited", origin: 1 } ] };
+    const bag = { members: [ { kind: "ATTR_INDEX", name: "second", flags: 1, key: "values" }, { kind: "METHOD", name: "RunNow", mode: "WRAP", key: "Run" },
+        { kind: "ATTR_CHOOSER", name: "first", flags: 1, chooser: null, key: "first" }, { kind: "ATTR", name: "second", flags: 1, key: "other" },
+        { kind: "METHOD", name: "RunLater", mode: "WRAP_OPTIONAL_ARGS", numOptional: 2, key: "Run" } ] };
+    const result = captureRuntime(Fixture, { exposeToBlue: () => ci }, () => [], C => C.name, bag);
     assert.deepEqual(result.members.map(r => r.name), [ "second", "first", "second" ]);
     assert.equal(result.members[0].index, 2);
     assert.equal(result.members[0].flags, 3);

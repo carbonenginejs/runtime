@@ -15,6 +15,9 @@ const traverse = traverseModule.default ?? traverseModule;
 const runtimeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const modes = { MAP_METHOD: null, MAP_METHOD_AND_WRAP: "WRAP", MAP_METHOD_AND_WRAP_OPTIONAL_ARGS: "WRAP_OPTIONAL_ARGS", MAP_METHOD_AS_METHOD: "AS_METHOD" };
 const properties = { MAP_PROPERTY: "PROP", MAP_PROPERTY_READONLY: "PROP_RO", MAP_PROPERTY_PERSISTED: "PROP_PERSISTED" };
+/** The macro of each bag row kind, and of each method mode (`readRow`'s spellings). */
+const ROW_MACROS = { ATTR: "MAP_ATTRIBUTE", ATTR_INDEX: "MAP_ATTRIBUTE", ATTR_CHOOSER: "MAP_ATTRIBUTE_WITH_CHOOSER", PROP: "MAP_PROPERTY", PROP_RO: "MAP_PROPERTY_READONLY", PROP_PERSISTED: "MAP_PROPERTY_PERSISTED" };
+const METHOD_MACROS = Object.fromEntries(Object.entries(modes).map(([ macro, mode ]) => [ mode, macro ]));
 const hash = value => createHash("sha256").update(value).digest("hex");
 const json = file => JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -72,29 +75,34 @@ export function normalizeExposure(name, key, exposure, index = -1)
     };
 }
 
-/** Capture compiled order, aliases and dispatch separately; no instance construction or source-order inference. */
-export function captureRuntime(Constructor, Schema, ClassInfo, baseList)
+/**
+ * Capture compiled order, aliases and dispatch separately; no instance construction. The table holds one row per member
+ * row of the bag, in its order, so each row's macro and flags as written come from the bag's row (`readBags`); a class with
+ * no bag has no rows. The methods are the bag's method rows, in its order.
+ */
+export function captureRuntime(Constructor, ClassInfo, baseList, nameOf, bag)
 {
     const ci = ClassInfo.exposeToBlue(Constructor);
-    const schema = Schema.getDeclaredSchema(Constructor);
-    const members = ci.memberTable.map(row =>
+    const authored = (bag?.members ?? []).filter(row => row.kind in ROW_MACROS);
+    if (authored.length !== ci.memberTable.length) throw new Error(`${ci.classId}: ${ci.memberTable.length} table rows, ${authored.length} bag rows`);
+    const members = ci.memberTable.map((row, i) =>
     {
-        const exposure = ci.declarationOf(row).exposure;
+        if (authored[i].name !== row.name) throw new Error(`${row.name}: the bag's row ${i} is ${authored[i].name}`);
+        const exposure = { macro: ROW_MACROS[authored[i].kind], flags: authored[i].flags, ...(authored[i].kind === "ATTR_CHOOSER" ? { chooser: authored[i].chooser } : {}) };
         const member = normalizeExposure(row.name, row.key, exposure, row.index);
         if (!Number.isSafeInteger(row.editFlags)) throw new Error(`${row.name}: unreadable compiled edit flags`);
         return { ...member, flags: row.editFlags, declarationFlags: exposure.flags };
     });
     const methods = [];
-    for (const method of schema.methods ?? [])
+    for (const row of bag?.members ?? [])
     {
-        if (!method.exposure) continue;
-        for (const exposure of [ method.exposure, ...(method.exposure.aliases ?? []) ])
-            methods.push(normalizeExposure(exposure.name ?? method.name, method.name, exposure));
+        if (row.kind !== "METHOD") continue;
+        methods.push(normalizeExposure(row.name, row.key, { macro: METHOD_MACROS[row.mode ?? null], ...(row.numOptional === undefined ? {} : { numOptional: row.numOptional }) }));
     }
     const accessors = Object.entries(Object.getOwnPropertyDescriptors(Constructor.prototype)).filter(([, d]) => d.get).map(([ key ]) => key);
     return {
         members, methods, interfaces: ci.interfaceTable.slice(), chainTo: ci.parentClassInfo?.classId ?? null,
-        bases: baseList(Constructor).map(Base => Schema.getClassName(Base)),
+        bases: baseList(Constructor).map(Base => nameOf(Base)),
         pyMethods: ci.pyMethodTable.map(row => ({ name: row.name, key: row.key, origin: row.origin })), accessors
     };
 }
@@ -189,7 +197,7 @@ async function main(argv)
     const dist = path.resolve(runtimeRoot, options.dist ?? "npm/dist");
     const load = file => import(pathToFileURL(path.join(dist, file)).href);
     await load("blue/index.js");
-    const { CjsSchema } = await load("blue/schema/CjsSchema.js");
+    const { getRegisteredClassName } = await load("global/blueexposure/className.js");
     const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
     const { baseList } = await load("blue/compose/interface.js");
     const result = {
@@ -219,12 +227,12 @@ async function main(argv)
             item.distHash = hash(readFileSync(path.join(dist, moduleFile)));
             const module = await load(moduleFile);
             const Constructor = module[entry.export ?? declaration.className];
-            if (typeof Constructor !== "function" || CjsSchema.getClassName(Constructor) !== entry.name) throw new Error("Requested class is not exported and registered under its expected name");
+            if (typeof Constructor !== "function" || getRegisteredClassName(Constructor) !== entry.name) throw new Error("Requested class is not exported and registered under its expected name");
             const rows = donorRowsFor(reports, entry.name);
             readOptionalArgCounts(new Map([ [ entry.name, rows ] ]), provenance.carbonRoot);
             if (rows.some(row => row.macro === "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS" && !Number.isSafeInteger(row.numOptional))) throw new Error("Unresolved donor optional-argument count");
             item.donorRows = rows;
-            item.runtime = captureRuntime(Constructor, CjsSchema, ClassInfo, baseList);
+            item.runtime = captureRuntime(Constructor, ClassInfo, baseList, getRegisteredClassName, declaration.bag);
             item.findings = compareRuntime(entry.name, item.runtime, rows);
             if (declaration.bag)
             {

@@ -17,25 +17,25 @@ const distBundle = path.join(distScratch, "dist-bundle.mjs");
 function entryText(kind) {
   const base = kind === "source" ? "../../src/character/index.js" : "../../dist/character/index.js";
   return `
-import { CjsSchema } from "#schema";
+import { ClassInfo } from "#blue";
 import * as character from "${base}";
 
 export function capture() {
   const entries = [];
 
   for (const [name, Class] of Object.entries(character)) {
-    const schema = typeof Class === "function" ? CjsSchema.getSchema(Class) : null;
+    const info = typeof Class === "function" && ClassInfo.getData(Class)?.exposed ? ClassInfo.exposeToBlue(Class) : null;
 
-    if (!schema?.className) continue;
+    if (info === null) continue;
 
     const value = new Class();
     entries.push([name, {
-      className: schema.className,
-      fields: schema.fields.map(field => ({
-        name: field.name,
-        type: field.type,
-        persist: field.edit?.persist === true,
-        value: value[field.name]
+      className: info.classId,
+      fields: info.compiled.members.map(row => ({
+        name: row.name,
+        type: row.type,
+        flags: row.flags,
+        value: value[row.key]
       }))
     }]);
   }
@@ -46,7 +46,7 @@ export function capture() {
   return JSON.parse(JSON.stringify(Object.fromEntries(entries), (_key, value) => {
     if (value && typeof value === "object" && !ArrayBuffer.isView(value))
     {
-      if (seen.has(value)) return "[seen " + (CjsSchema.getClassName(value.constructor) ?? "object") + "]";
+      if (seen.has(value)) return "[seen " + (ClassInfo.getData(value.constructor)?.classId ?? "object") + "]";
       seen.add(value);
     }
     if (value instanceof Map) return Object.fromEntries(value);

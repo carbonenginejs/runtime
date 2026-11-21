@@ -18,13 +18,13 @@ const distEntry = path.join(distScratch, "dist-entry.mjs");
 function entryText(kind) {
   const base = kind === "source" ? "../../src/audio/index.js" : "../../dist/audio/index.js";
   return `
-import { CjsSchema } from "#schema";
+import { ClassInfo } from "#blue";
 import * as audio from "${base}";
 
 // Compare declared constructor identities and list contents across module graphs.
 // Native BlueLists carry constructor/notify implementation state outside their items.
 function captureData(value, seen = new Map()) {
-  if (typeof value === "function") return { constructorName: CjsSchema.getClassName(value) || value.name };
+  if (typeof value === "function") return { constructorName: ClassInfo.getData(value)?.classId || value.name };
   if (!value || typeof value !== "object" || ArrayBuffer.isView(value)) return value;
   if (seen.has(value)) return seen.get(value);
   if (Array.isArray(value)) {
@@ -49,24 +49,23 @@ function captureData(value, seen = new Map()) {
 
 export function capture() {
   return Object.fromEntries(Object.entries(audio).flatMap(([name, Class]) => {
-    const schema = typeof Class === "function" ? CjsSchema.getSchema(Class) : null;
-    // getSchema returns an export shape for ANY function; a non-null className
-    // is the schema-registration signal that marks a model constructor. Plain
-    // factory exports (audioMetadataFromSoundbanksInfo) must not be new-ed.
-    if (!schema?.className) return [];
+    // A class record of its own marks a model constructor. Plain factory exports
+    // (audioMetadataFromSoundbanksInfo) have none and must not be new-ed.
+    const info = typeof Class === "function" && ClassInfo.getData(Class)?.exposed ? ClassInfo.exposeToBlue(Class) : null;
+    if (info === null) return [];
     // A registered value class whose constructor requires its document
     // (CjsAudioLibrary validates one) has no defaults to compare; both graphs
     // must then refuse construction with the same message.
     let value = null, constructError = null;
     try { value = new Class(); } catch (error) { constructError = String(error?.message ?? error); }
     return [[name, {
-      className: schema.className,
+      className: info.classId,
       constructError,
-      fields: schema.fields.map(field => ({
-        name: field.name,
-        type: captureData(field.type),
-        persist: field.edit?.persist === true,
-        value: value === null ? undefined : captureData(value[field.name])
+      fields: info.compiled.members.map(row => ({
+        name: row.name,
+        type: row.type,
+        flags: row.flags,
+        value: value === null ? undefined : captureData(value[row.key])
       }))
     }]];
   }));

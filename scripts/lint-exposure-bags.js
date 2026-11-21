@@ -229,7 +229,7 @@ function readRow(node)
         case "ATTR":
             return { kind, name, flags: flagValue(rest[0]), key: literal(rest[1]) ?? name };
         case "ATTR_CHOOSER":
-            return { kind, name, flags: flagValue(rest[0]), key: literal(rest[2]) ?? name };
+            return { kind, name, flags: flagValue(rest[0]), chooser: rest[1]?.type === "NullLiteral" ? null : literal(rest[1]), key: literal(rest[2]) ?? name };
         case "ATTR_INDEX":
             return { kind, name, flags: flagValue(rest[0]), key: literal(rest[2]) ?? null };
         case "METHOD":

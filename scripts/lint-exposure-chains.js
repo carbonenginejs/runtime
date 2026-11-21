@@ -139,7 +139,8 @@ async function check(carbon)
     for (const [ name, fn ] of quiet) console[name] = fn;
 
     const load = file => import(pathToFileURL(path.join(DIST, file)).href);
-    const { CjsSchema } = await load("blue/schema/index.js");
+    const { getRegisteredClassName } = await load("global/blueexposure/className.js");
+    const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
     const { getClassRegistrations } = await load("global/blueexposure/registry.js");
     const { exposureChainTo, hasOwnInterfaceTable } = await load("blue/compose/interface.js");
 
@@ -147,15 +148,15 @@ async function check(carbon)
     for (const { type } of getClassRegistrations())
     {
         let parent = Object.getPrototypeOf(type);
-        while (typeof parent === "function" && parent !== Function.prototype && !CjsSchema.getClassName(parent)) parent = Object.getPrototypeOf(parent);
+        while (typeof parent === "function" && parent !== Function.prototype && !getRegisteredClassName(parent)) parent = Object.getPrototypeOf(parent);
         if (typeof parent !== "function" || parent === Function.prototype) continue;
 
-        const name = CjsSchema.getClassName(type);
-        const schema = CjsSchema.getSchema(type);
-        if (schema.interface === true) continue;
+        const name = getRegisteredClassName(type);
+        const info = ClassInfo.getData(type);
+        if (info.interface) continue;
         const own = hasOwnInterfaceTable(type) ? exposureChainTo(type) : null;
-        const ownName = own ? CjsSchema.getClassName(own) : null;
-        if (schema.blue === true)
+        const ownName = own ? getRegisteredClassName(own) : null;
+        if (info.blue)
         {
             const block = carbon.get(name) ?? RETIRED_BLOCKS.get(name);
             if (!block) findings.push(`${name}: a Carbon class with no EXPOSURE_BEGIN in Carbon's sources.`);
@@ -163,7 +164,7 @@ async function check(carbon)
                 findings.push(`${name}: chains to ${ownName ?? "nothing"}; Carbon's ${block.chainTo ? `EXPOSURE_CHAINTO( ${block.chainTo} )` : "EXPOSURE_END()"} at ${block.at}.`);
             continue;
         }
-        const parentName = CjsSchema.getClassName(parent);
+        const parentName = getRegisteredClassName(parent);
         if (!own) findings.push(`${name}: extends ${parentName} and declares no exposure chain.`);
         else if (own !== parent) findings.push(`${name}: extends ${parentName} but chains to ${ownName}.`);
     }

@@ -1,9 +1,12 @@
-// Fails when a schema field references a class or nominal interface identity
+// Fails when a class's row references a class or nominal interface identity
 // that no combined-runtime layer declares.
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { CjsSchema } from "../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../npm/dist/global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../npm/dist/global/blueexposure/VarEntry.js";
+import { getRegisteredClassName } from "../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../npm/dist/global/blueexposure/registry.js";
 
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,8 +25,8 @@ const MODULES = [
   [ "tools", "tools/index.js" ]
 ];
 
-// Field kinds whose type carries a class identity rather than a primitive.
-const REFERENCE_KEYS = [ "className", "itemType", "keyType", "valueType" ];
+// Where a row names a class: the classes it may hold (`edgeType`), its item row's, and a structure list's item class.
+const ReferencedClasses = row => [ [ "edgeType", row.edgeType ], [ "itemType", row.item?.edgeType ?? [] ], [ "structClass", [ row.structClass ] ] ];
 const CLASS_IDENTITY = /^[A-Z]/;
 const INTERFACE_IDENTITY = /^I[A-Z]/;
 
@@ -73,7 +76,7 @@ for (const [ layer, relativeModule ] of modules)
     if (seenConstructors.has(value)) continue;
     seenConstructors.add(value);
 
-    const className = CjsSchema.getClassName(value);
+    const className = getRegisteredClassName(value);
     if (!className) continue;
 
     declared.add(className);
@@ -86,32 +89,35 @@ const references = [];
 for (const entry of classes.sort((a, b) =>
   `${a.layer}/${a.className}`.localeCompare(`${b.layer}/${b.className}`)))
 {
-  let schema = null;
+  let info = null;
 
   try
   {
-    schema = CjsSchema.getSchema(entry.Constructor);
+    info = ClassInfo.exposeToBlue(entry.Constructor);
   }
   catch
   {
     continue;
   }
 
-  for (const field of schema?.fields ?? [])
+  for (const row of info.compiled.members)
   {
-    for (const key of REFERENCE_KEYS)
+    const named = new Set();
+    for (const [ key, identities ] of ReferencedClasses(row))
+    for (const identity of identities)
     {
-      const identity = field.type?.[key];
+      if (named.has(identity)) continue;
+      named.add(identity);
       if (typeof identity !== "string" || !CLASS_IDENTITY.test(identity)) continue;
 
       references.push({
         layer: entry.layer,
         className: entry.className,
-        field: field.name,
-        kind: field.type?.kind ?? "",
+        field: row.name,
+        kind: VarEntry.typeNameOf(row),
         slot: key,
         identity,
-        resolved: Boolean(CjsSchema.getConstructor(identity)) || declared.has(identity)
+        resolved: Boolean(getRegisteredConstructor(identity)) || declared.has(identity)
       });
     }
   }

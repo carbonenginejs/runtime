@@ -31,7 +31,7 @@ function walk(dir, files = [])
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
 await load("blue/index.js");
-const { CjsSchema } = await load("blue/schema/index.js");
+const { getRegisteredClassName } = await load("global/blueexposure/className.js");
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
@@ -73,7 +73,7 @@ async function readBytes(path)
 
 // ---- tracing: every Initialize, OnModified, OnListModified, recorded and not run.
 let tracing = false, trace = [];
-const nameOf = object => CjsSchema.getClassName(object.constructor) ?? "?";
+const nameOf = object => getRegisteredClassName(object.constructor) ?? "?";
 const seenFns = new Set();
 for (const { type } of getClassRegistrations())
 {

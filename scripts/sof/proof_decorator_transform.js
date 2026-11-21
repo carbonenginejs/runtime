@@ -28,13 +28,11 @@ const lightSetItemFields = [
 
 function entryText(kind) {
   const sofBase = kind === "source" ? "../../src/sof" : "../../npm/dist/sof";
-  const schemaEntry = kind === "source"
-    ? "#schema"
-    : "../../npm/dist/blue/schema/index.js";
+  const blueEntry = kind === "source" ? "#blue" : "../../npm/dist/blue/index.js";
   const hullBase = `${sofBase}/hull`;
   const sharedBase = hullBase.replace("/hull", "/shared");
   return `
-import { CjsSchema } from "${schemaEntry}";
+import { ClassInfo } from "${blueEntry}";
 import { EveSOFDataTransform } from "${sharedBase}/EveSOFDataTransform.js";
 import { EveSOFDataMgr } from "${sofBase}/EveSOFDataMgr.js";
 import { EveSOFDataHullLightSetItem } from "${hullBase}/EveSOFDataHullLightSetItem.js";
@@ -49,13 +47,15 @@ function valueOf(value) {
   return value;
 }
 
+function rowRecord(row) {
+  return { name: row.name, key: row.key, index: row.index, type: row.type, editFlags: row.editFlags, flags: row.flags, origin: row.origin };
+}
+
 function fieldRecord(Constructor, instance, fieldName) {
-  const field = CjsSchema.getField(Constructor, fieldName);
+  const row = ClassInfo.exposeToBlue(Constructor).compiled.members.find(member => member.key === fieldName) ?? null;
   return {
     name: fieldName,
-    type: field?.type || null,
-    edit: field?.edit || null,
-    schema: field?.schema || null,
+    row: row === null ? null : rowRecord(row),
     value: valueOf(instance[fieldName]),
   };
 }
@@ -65,14 +65,12 @@ export function capture() {
   const mgr = new EveSOFDataMgr();
   const lightSetItem = new EveSOFDataHullLightSetItem();
   return {
-    transformClass: CjsSchema.getSchema(EveSOFDataTransform),
+    transformClass: ClassInfo.exposeToBlue(EveSOFDataTransform).compiled.members.map(rowRecord),
     mgrClass: {
-      className: CjsSchema.getSchema(EveSOFDataMgr).className,
-      family: CjsSchema.getSchema(EveSOFDataMgr).family,
+      className: ClassInfo.exposeToBlue(EveSOFDataMgr).classId,
     },
     lightSetItemClass: {
-      className: CjsSchema.getSchema(EveSOFDataHullLightSetItem).className,
-      family: CjsSchema.getSchema(EveSOFDataHullLightSetItem).family,
+      className: ClassInfo.exposeToBlue(EveSOFDataHullLightSetItem).classId,
     },
     fields: Object.fromEntries(fields.map((field) => [
       field,

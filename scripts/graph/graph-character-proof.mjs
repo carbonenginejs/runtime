@@ -29,7 +29,7 @@ function walk(dir, files = [])
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
 await load("blue/index.js");
-const { CjsSchema } = await load("blue/schema/index.js");
+const { getRegisteredClassName } = await load("global/blueexposure/className.js");
 const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { CjsCharacterObjectBuilder } = await load("character/formats/CjsCharacterObjectBuilder.js");
@@ -126,7 +126,7 @@ for (const entry of all)
 
   try
   {
-    const className = CjsSchema.getClassName(original.constructor);
+    const className = getRegisteredClassName(original.constructor);
     const values = CjsGraph.get(original, { full: true, persistOnly: false, ...reading });
 
     const built = CjsGraph.from(null, { _type: className, ...values }, { skipEvents: true });
@@ -202,7 +202,7 @@ for (const path of all.filter(entry => entry.includes("/spaceobjectfactory/hulls
     metadata.get += countMetadata(bag);
     if (valueDiff(bag, values, "", Number.MIN_VALUE)) (stats.examples.metadata ??= `${path} ${valueDiff(bag, values, "", Number.MIN_VALUE)}`);
 
-    const built = CjsGraph.from(null, { _type: CjsSchema.getClassName(hull.constructor), ...bag }, { skipEvents: true });
+    const built = CjsGraph.from(null, { _type: getRegisteredClassName(hull.constructor), ...bag }, { skipEvents: true });
     const held = built.decalSets.flatMap(set => set?.items ?? []).filter(Boolean);
     held.forEach((item, index) =>
     {

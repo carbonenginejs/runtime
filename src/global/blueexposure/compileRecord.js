@@ -540,6 +540,7 @@ function compileRecord(Constructor)
 
   // The class's own facts beside its rows.
   ci.interface = schema.interface === true;
+  ci.blue = declarationsOf(Constructor)?.blue === true;
   ci.unused = schema.unused ? [ ...schema.unused ] : [];
   // A setting registers when its static initialises, which may follow the define; meta's setting adds a later one.
   ci.settings = getSettings().filter(entry => entry.owner === Constructor);

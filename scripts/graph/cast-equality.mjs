@@ -25,7 +25,7 @@ await load("index.js");
 for (const entry of [ "trinity/index.js", "sof/index.js", "audio/index.js", "character/index.js" ]) await load(entry);
 
 const { blue } = await load("blue/index.js");
-const { CjsSchema } = await load("blue/schema/index.js");
+const { getRegisteredClassName } = await load("global/blueexposure/className.js");
 const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
@@ -79,7 +79,7 @@ function* lineage(C)
 /** A contract's label: its registered name, marked when the name is not its own registration. */
 function label(K)
 {
-  const name = CjsSchema.getClassName(K);
+  const name = getRegisteredClassName(K);
   if (name === null) return `${K.name || "<anonymous>"} (no name)`;
   return getRegisteredConstructor(name) === K ? name : `${K.name || "<anonymous>"} (named ${name}, unregistered)`;
 }
@@ -148,7 +148,7 @@ function newCast(probe, K)
 // The design's QueryThisInterface: the riid's registered name in each interfaceTable up parentClassInfo.
 function newQI(C, K)
 {
-  const iid = CjsSchema.getClassName(K);
+  const iid = getRegisteredClassName(K);
   if (iid === null || getRegisteredConstructor(iid) !== K) return false;
   for (let ci = ClassInfo.exposeToBlue(C); ci; ci = ci.parentClassInfo) if (ci.interfaceTable.includes(iid)) return true;
   return false;
@@ -181,7 +181,7 @@ for (const [ C, name ] of classes)
   for (const K of contracts)
   {
     pairs++;
-    const kName = CjsSchema.getClassName(K);
+    const kName = getRegisteredClassName(K);
     // isType takes a name: asked only where the contract is that name's registration.
     const own = kName !== null && getRegisteredConstructor(kName) === K;
 
@@ -234,7 +234,7 @@ function print(title, groups)
 }
 
 log(`classes ${classes.size}, contracts ${contracts.size}, pairs ${pairs}, ${((Date.now() - started) / 1000).toFixed(1)} s`);
-const unregistered = [ ...contracts ].filter(K => getRegisteredConstructor(CjsSchema.getClassName(K)) !== K);
+const unregistered = [ ...contracts ].filter(K => getRegisteredConstructor(getRegisteredClassName(K)) !== K);
 log(`contracts not registered under their own name (isType not asked): ${unregistered.length}: ${unregistered.map(label).sort().join("; ")}`);
 log(`A old cast vs new cast: ${countA}`);
 log(`B old QueryThisInterface vs new: ${countB}`);
