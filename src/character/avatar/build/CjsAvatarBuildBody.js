@@ -193,7 +193,9 @@ export class CjsAvatarBuildBody
     /**
      * Joins one body carrier's meshes to the doll in a slot named by its model's path, shown or not (`showCarrier`):
      * every carrier is built, so a garment that shows or hides one builds that carrier again (`update`); every
-     * carrier's backing areas lose their cutout weight (`clearBackingCutout`); every area takes the foundation's body
+     * carrier's backing areas lose their cutout weight (`clearBackingCutout`); every area draws the generic's
+     * `bodyEffects` replacement of the effect file it authors, where it has one (`CjsAvatarBuildLayer.swapEffects`), as
+     * the client's baked characters draw every DoubleLinear area; every area takes the foundation's body
      * maps and the generic's `bodyMaps` over them, but those the binding table binds over for the group
      * (`CjsAvatarBuildLayer.unboundMaps`), and joins the body carriers' consumer group (`consumers`); and a nude
      * carrier's areas the composed cut mask clips take the generic's `cutMaskClipValue` (`cutMaskClipEffects`), the clip
@@ -221,6 +223,7 @@ export class CjsAvatarBuildBody
         const generic = data.generic;
 
         CjsAvatarBuildBody.clearBackingCutout(model.meshes, generic);
+        CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(model.meshes), generic.bodyEffects);
 
         const slot = new CjsAvatarDollSlot(), maps = { ...data.foundation.bindings.body };
         for (const entry of generic.bodyMaps) maps[entry.name] = entry.value;
@@ -234,9 +237,11 @@ export class CjsAvatarBuildBody
     }
 
     /**
-     * Joins the generic head's meshes to the doll, in a slot named by its model's path: its eye-wet area takes the
-     * borrowed effect, and every other area its maps: a skin mesh (the sex's `headSkinMeshes`) the foundation's head maps
-     * and the support maps a fitted part takes; any other the generic head's support maps of the generic's
+     * Joins the generic head's meshes to the doll, in a slot named by its model's path: every area first draws the
+     * generic's `bodyEffects` replacement of the effect file it authors, where it has one
+     * (`CjsAvatarBuildLayer.swapEffects`; the lashes, the eye shadow and the tear ducts, as the client's baked characters
+     * draw them); its eye-wet area takes the borrowed effect, and every other area its maps: a skin mesh (the sex's
+     * `headSkinMeshes`) the foundation's head maps and the support maps a fitted part takes; any other the generic head's support maps of the generic's
      * `headSupportMaps` channels, and then an eye mesh (the sex's `headEyeMeshes`) the generic's `eyeMaps`, any other the
      * support maps, a lash mesh (the sex's `headLashMeshes`) with the generic's `lashMaps` over them, each parameter the
      * eyelash map of its use (`headMaps`). Each mesh's areas join their consumer group (`consumers`): skin, eyes, lashes,
@@ -265,6 +270,7 @@ export class CjsAvatarBuildBody
             return found[0];
         });
         const skin = named(sex.headSkinMeshes), eyes = named(sex.headEyeMeshes), lashes = named(sex.headLashMeshes);
+        CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(model.meshes), data.generic.bodyEffects);
 
         // The eye-wet area draws the reference's effect, and takes nothing else.
         let wet = null;
@@ -349,8 +355,9 @@ export class CjsAvatarBuildBody
 
     /**
      * Joins the foundation's brow carrier's meshes to the doll, shown while a worn part type is the carrier's
-     * (`carrier`, the eyebrows): every area takes the brow carrier's maps (`browMaps`), but those the binding table binds
-     * over for its group (`CjsAvatarBuildLayer.unboundMaps`), and joins the brow carrier's
+     * (`carrier`, the eyebrows): every area draws the generic's `bodyEffects` replacement of the effect file it authors,
+     * where it has one (`CjsAvatarBuildLayer.swapEffects`), and takes the brow carrier's maps (`browMaps`), but those
+     * the binding table binds over for its group (`CjsAvatarBuildLayer.unboundMaps`), and joins the brow carrier's
      * consumer group, whose diffuse is the composed brow output. Its meshes and maps are one slot, named by its model's
      * path, so another eyebrow item builds the brow carrier again and the doll drops its links to the maps no effect
      * samples any more (`CjsAvatarDoll.SetSlot`).
@@ -371,6 +378,7 @@ export class CjsAvatarBuildBody
         }
         const { consumers } = CjsAvatarBuildBody, slot = new CjsAvatarDollSlot();
         const maps = CjsAvatarBuildLayer.unboundMaps(data.generic, consumers.brow, CjsAvatarBuildBody.browMaps(data));
+        CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(brow.model.meshes), data.generic.bodyEffects);
         const effects = CjsAvatarBuildLayer.addModel(data, slot, doll, brow.model.meshes, {}, consumers.brow, brow.shown);
         for (const effect of effects) slot.SetEffectTextures(effect, maps);
         doll.SetSlot(brow.path, slot);

@@ -1,5 +1,6 @@
 import { meta } from "#schema";
 import { TriBatchType } from "#consts/graphics";
+import { normalizeResPath } from "#utils/path";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
@@ -23,7 +24,8 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * their textures held by path; once every step has run, `compose` hands every slot's layers to the compositor and
  * `bind` binds the composed outputs to the areas that sample them. Which part types use it is data: the build order's
  * step names them. It also holds what every build class that draws meshes shares: joining meshes to the doll
- * (`addModel`) and naming their effects as a consumer group (`effectsOf`, `addConsumers`).
+ * (`addModel`), naming their effects as a consumer group (`effectsOf`, `addConsumers`) and drawing an area with a
+ * replacement effect file (`swapEffects`).
  *
  * Moved from today's sources' wiring (Graphene `TrinityCharacter.js:1520-1573`), whose sources are
  * `CjsAvatarSources` since layer 6.
@@ -176,6 +178,27 @@ export class CjsAvatarBuildLayer
             for (const area of mesh.GetAllAreas()) if (area.effect !== null && !effects.includes(area.effect)) effects.push(area.effect);
         }
         return effects;
+    }
+
+    /**
+     * Points each effect at the file a replacement row names for its path, compared in the catalogue's form: as Carbon
+     * normalises a res path (`normalizeResPath`), as the rows are authored. An effect no row names keeps its file. Shared
+     * by every build class that draws an effect in place of the one its area authors (the drape's
+     * `meshDependantEffects`, the body's `bodyEffects`).
+     *
+     * Moved from `CjsAvatarBuildDrape.swapEffect`, the drape's swap.
+     * @param {Tr2Effect[]} effects The effects.
+     * @param {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue[]} replacements
+     *   Each authored effect path, normalised (`name`), and the path drawn in its place (`value`).
+     * @returns {void}
+     */
+    static swapEffects(effects, replacements)
+    {
+        for (const effect of effects)
+        {
+            const path = normalizeResPath(effect.effectFilePath), replacement = replacements.find(entry => entry.name === path);
+            if (replacement !== undefined) effect.SetEffectPathName(replacement.value);
+        }
     }
 
     /**

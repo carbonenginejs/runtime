@@ -1,5 +1,4 @@
 import { meta } from "#schema";
-import { normalizeResPath } from "#utils/path";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
@@ -62,7 +61,7 @@ export class CjsAvatarBuildDrape
             }
 
             const slot = new CjsAvatarDollSlot();
-            for (const effect of CjsAvatarBuildLayer.effectsOf(model.meshes)) CjsAvatarBuildDrape.swapEffect(effect, data.generic.meshDependantEffects);
+            CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(model.meshes), data.generic.meshDependantEffects);
             CjsAvatarBuildLayer.addModel(data, slot, doll, model.meshes, data.supportMaps, entry.path, true);
             doll.SetSlot(entry.path, slot);
         }
@@ -106,20 +105,6 @@ export class CjsAvatarBuildDrape
     static slotNames(data, step, doll)
     {
         return data.dependants.filter(dependant => dependant.shown).map(dependant => dependant.entry.path);
-    }
-
-    /**
-     * Points an effect at the file a replacement row names for its path, compared in the catalogue's form: as Carbon
-     * normalises a res path (`normalizeResPath`), as the rows are authored.
-     * @param {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} effect The effect.
-     * @param {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue[]} replacements
-     *   Each authored effect path, normalised (`name`), and the path drawn in its place (`value`).
-     * @returns {void}
-     */
-    static swapEffect(effect, replacements)
-    {
-        const path = normalizeResPath(effect.effectFilePath), replacement = replacements.find(entry => entry.name === path);
-        if (replacement !== undefined) effect.SetEffectPathName(replacement.value);
     }
 
 }
