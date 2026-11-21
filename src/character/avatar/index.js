@@ -30,6 +30,7 @@ export { CjsAvatarDataSculptGroup } from "./data/CjsAvatarDataSculptGroup.js";
 export { CjsAvatarDataSection } from "./data/CjsAvatarDataSection.js";
 export { CjsAvatarDataValueRange } from "./data/CjsAvatarDataValueRange.js";
 export { CjsAvatarDataBakeValue } from "./data/CjsAvatarDataBakeValue.js";
+export { CjsAvatarDataEffectSetup } from "./data/CjsAvatarDataEffectSetup.js";
 export { CjsCharacterGeneric } from "./data/CjsCharacterGeneric.js";
 export { CjsCharacterDataBodyCarrier } from "./data/CjsCharacterDataBodyCarrier.js";
 export { CjsCharacterDataCategory } from "./data/CjsCharacterDataCategory.js";

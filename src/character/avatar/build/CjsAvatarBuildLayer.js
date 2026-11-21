@@ -25,7 +25,7 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * `bind` binds the composed outputs to the areas that sample them. Which part types use it is data: the build order's
  * step names them. It also holds what every build class that draws meshes shares: joining meshes to the doll
  * (`addModel`), naming their effects as a consumer group (`effectsOf`, `addConsumers`) and drawing an area with a
- * replacement effect file (`swapEffects`).
+ * replacement effect file and its setup (`swapEffects`).
  *
  * Moved from today's sources' wiring (Graphene `TrinityCharacter.js:1520-1573`), whose sources are
  * `CjsAvatarSources` since layer 6.
@@ -182,22 +182,34 @@ export class CjsAvatarBuildLayer
 
     /**
      * Points each effect at the file a replacement row names for its path, compared in the catalogue's form: as Carbon
-     * normalises a res path (`normalizeResPath`), as the rows are authored. An effect no row names keeps its file. Shared
-     * by every build class that draws an effect in place of the one its area authors (the drape's
+     * normalises a res path (`normalizeResPath`), as the rows are authored. An effect no row names keeps its file. A
+     * swapped effect then takes the generic's setup for the file it draws, where `swapEffectSetups` keys one: its textures
+     * by path, held by the slot (`CjsAvatarDollSlot.SetEffectTextures`), and its Vector4 parameters, over what the area
+     * authors. Shared by every build class that draws an effect in place of the one its area authors (the drape's
      * `meshDependantEffects`, the body's `bodyEffects`, a garment's `garmentEffects`).
      *
      * Moved from `CjsAvatarBuildDrape.swapEffect`, the drape's swap.
+     * @param {CjsAvatarBuildData} data What the factory read for the build: the generic's `swapEffectSetups`.
+     * @param {CjsAvatarDollSlot} slot The slot that holds the effects' meshes and maps.
      * @param {Tr2Effect[]} effects The effects.
      * @param {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue[]} replacements
      *   Each authored effect path, normalised (`name`), and the path drawn in its place (`value`).
      * @returns {void}
      */
-    static swapEffects(effects, replacements)
+    static swapEffects(data, slot, effects, replacements)
     {
         for (const effect of effects)
         {
             const path = normalizeResPath(effect.effectFilePath), replacement = replacements.find(entry => entry.name === path);
-            if (replacement !== undefined) effect.SetEffectPathName(replacement.value);
+            if (replacement === undefined) continue;
+            effect.SetEffectPathName(replacement.value);
+
+            const setup = data.generic.swapEffectSetups.find(entry => entry.effect === replacement.value);
+            if (setup === undefined) continue;
+            const textures = {};
+            for (const texture of setup.textures) textures[texture.name] = texture.resFilePath;
+            slot.SetEffectTextures(effect, textures);
+            for (const parameter of setup.parameters) effect.SetParameter__Vector4(parameter.name, parameter.value);
         }
     }
 

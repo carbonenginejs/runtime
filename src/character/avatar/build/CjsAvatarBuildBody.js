@@ -223,9 +223,10 @@ export class CjsAvatarBuildBody
         const generic = data.generic;
 
         CjsAvatarBuildBody.clearBackingCutout(model.meshes, generic);
-        CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(model.meshes), generic.bodyEffects);
+        const slot = new CjsAvatarDollSlot();
+        CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(model.meshes), generic.bodyEffects);
 
-        const slot = new CjsAvatarDollSlot(), maps = { ...data.foundation.bindings.body };
+        const maps = { ...data.foundation.bindings.body };
         for (const entry of generic.bodyMaps) maps[entry.name] = entry.value;
         const effects = CjsAvatarBuildLayer.addModel(data, slot, doll, model.meshes, maps, CjsAvatarBuildBody.consumers.carriers, true);
         CjsAvatarBuildBody.showCarrier(carrier, model.meshes, generic);
@@ -270,7 +271,8 @@ export class CjsAvatarBuildBody
             return found[0];
         });
         const skin = named(sex.headSkinMeshes), eyes = named(sex.headEyeMeshes), lashes = named(sex.headLashMeshes);
-        CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(model.meshes), data.generic.bodyEffects);
+        const { consumers } = CjsAvatarBuildBody, slot = new CjsAvatarDollSlot();
+        CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(model.meshes), data.generic.bodyEffects);
 
         // The eye-wet area draws the reference's effect, and takes nothing else.
         let wet = null;
@@ -283,7 +285,6 @@ export class CjsAvatarBuildBody
         }
 
         const { head, eye, rest, lash } = CjsAvatarBuildBody.headMaps(data);
-        const { consumers } = CjsAvatarBuildBody, slot = new CjsAvatarDollSlot();
         for (const mesh of model.meshes)
         {
             const meshes = [ mesh ];
@@ -378,7 +379,7 @@ export class CjsAvatarBuildBody
         }
         const { consumers } = CjsAvatarBuildBody, slot = new CjsAvatarDollSlot();
         const maps = CjsAvatarBuildLayer.unboundMaps(data.generic, consumers.brow, CjsAvatarBuildBody.browMaps(data));
-        CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(brow.model.meshes), data.generic.bodyEffects);
+        CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(brow.model.meshes), data.generic.bodyEffects);
         const effects = CjsAvatarBuildLayer.addModel(data, slot, doll, brow.model.meshes, {}, consumers.brow, brow.shown);
         for (const effect of effects) slot.SetEffectTextures(effect, maps);
         doll.SetSlot(brow.path, slot);

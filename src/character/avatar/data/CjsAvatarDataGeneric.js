@@ -27,6 +27,7 @@ import "./CjsAvatarDataValueRange.js";
 import "./CjsAvatarDataSection.js";
 import "./CjsAvatarDataSectionField.js";
 import "./CjsAvatarDataOutfitPart.js";
+import "./CjsAvatarDataEffectSetup.js";
 
 /**
  * @typedef {import("./CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
@@ -147,6 +148,7 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "meshDependantEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "garmentEffects", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "swapEffectSetups", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyeRegion", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardSourceBatches", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardAreaName", meta.READWRITE | meta.PERSIST ],
@@ -688,6 +690,16 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataNamedValue")
     garmentEffects = [];
+
+    /**
+     * The setup an area whose effect a row of `meshDependantEffects`, `bodyEffects` or `garmentEffects` replaces takes
+     * for the effect it then draws, keyed by that path (`effect`): the lookups and values the effect samples that the
+     * area's own file, authored for another effect, does not hold (`CjsAvatarBuildLayer.swapEffects`). An effect no row
+     * keys takes none.
+     * @type {import("./CjsAvatarDataEffectSetup.js").CjsAvatarDataEffectSetup[]}
+     */
+    @type.list("CjsAvatarDataEffectSetup")
+    swapEffectSetups = [];
 
     /** The output region whose foundation maps are the eye meshes' own: the base of the composed eyes. */
     @type.string

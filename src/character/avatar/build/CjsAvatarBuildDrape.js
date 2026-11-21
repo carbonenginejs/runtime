@@ -61,7 +61,7 @@ export class CjsAvatarBuildDrape
             }
 
             const slot = new CjsAvatarDollSlot();
-            CjsAvatarBuildLayer.swapEffects(CjsAvatarBuildLayer.effectsOf(model.meshes), data.generic.meshDependantEffects);
+            CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(model.meshes), data.generic.meshDependantEffects);
             CjsAvatarBuildLayer.addModel(data, slot, doll, model.meshes, data.supportMaps, entry.path, true);
             doll.SetSlot(entry.path, slot);
         }

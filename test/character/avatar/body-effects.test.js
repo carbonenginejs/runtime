@@ -6,7 +6,10 @@
 // (`res:/graphics/character/unique/characterselect/<name>/unique.black`) through resMan, keys each baked area by its
 // geometry, mesh index and area index, and checks a built doll of each sex against them: every body area the bakes
 // build on an avatar BRDF effect draws the effect they build it on. The drape and the torso areas it lies on then draw one effect (the drape's seam), and the lashes draw the effect whose Shadow pass clips
-// by the composed lash alpha.
+// by the composed lash alpha. Every swapped area, the drape's and the trousers' skin piece's too, takes the setup the
+// generic keys by the effect it draws (`generic.swapEffectSetups`): each texture by path, the one resMan holds for it,
+// and each value; each setup value is what every baked area on that effect holds, alike in all the bakes, and some of
+// it is not in the area's own file, so the rows are needed.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -153,13 +156,15 @@ function FileName(effect)
 /**
  * The baked characters' areas: by area key, the effect file every bake that builds the area builds it on, without the
  * compressed-normal ending (`PlainName`).
- * A key the bakes disagree on (an older bake over another geometry of the same path) is left out and counted.
+ * A key the bakes disagree on (an older bake over another geometry of the same path) is left out and counted. Also,
+ * by plain effect file, every value its baked areas hold, each texture's path and each parameter's value by name
+ * (`BakedValue`), with the number of areas built on it and the number holding each name.
  * @param {string[]} paths The build's character paths.
- * @returns {Promise<{ areas: Map<string, string>, bakes: number, mixed: number }>}
+ * @returns {Promise<{ areas: Map<string, string>, values: Map<string, { count: number, names: Map<string, Set<string>>, counts: Map<string, number> }>, bakes: number, mixed: number }>}
  */
 async function BakedAreas(paths)
 {
-    const seen = new Map(), bakes = paths.filter(path => BAKES.test(path));
+    const seen = new Map(), values = new Map(), bakes = paths.filter(path => BAKES.test(path));
     for (const path of bakes)
     {
         const baked = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
@@ -168,26 +173,96 @@ async function BakedAreas(paths)
             for (const area of mesh.GetAllAreas())
             {
                 if (area.effect === null) continue;
-                const key = AreaKey(mesh.geometryResPath, mesh.meshIndex, area.index);
+                const key = AreaKey(mesh.geometryResPath, mesh.meshIndex, area.index), plain = PlainName(area.effect);
                 if (!seen.has(key)) seen.set(key, new Set());
-                seen.get(key).add(PlainName(area.effect));
+                seen.get(key).add(plain);
+
+                if (!values.has(plain)) values.set(plain, { count: 0, names: new Map(), counts: new Map() });
+                const held = values.get(plain);
+                held.count++;
+                for (const item of [ ...area.effect.resources, ...area.effect.parameters ])
+                {
+                    if (!held.names.has(item.name)) held.names.set(item.name, new Set());
+                    held.names.get(item.name).add(BakedValue(item));
+                    held.counts.set(item.name, (held.counts.get(item.name) ?? 0) + 1);
+                }
             }
         }
     }
     const areas = new Map();
     let mixed = 0;
-    for (const [ key, values ] of seen)
+    for (const [ key, files ] of seen)
     {
-        if (values.size === 1) areas.set(key, values.values().next().value);
+        if (files.size === 1) areas.set(key, files.values().next().value);
         else mixed++;
     }
-    return { areas, bakes: bakes.length, mixed };
+    return { areas, values, bakes: bakes.length, mixed };
+}
+
+/**
+ * A baked or set value as one string: a texture's path, normalised and lowercase; a parameter's four components.
+ * @param {object} item A texture parameter (its `resourcePath`) or a value parameter (its `value`).
+ * @returns {string}
+ */
+function BakedValue(item)
+{
+    if (typeof item.resourcePath === "string") return item.resourcePath === "" ? "" : normalizeResPath(item.resourcePath).toLowerCase();
+    if (item.value === undefined) return "";
+    return Array.from(typeof item.value === "number" ? [ item.value ] : item.value).join(",");
+}
+
+/**
+ * Checks that an effect drawing a replacement takes the setup the generic keys by its path: each texture by path,
+ * sampling the one resMan holds for it, and each Vector4 value.
+ * @param {object} effect The built area's effect.
+ * @param {object[]} setups The generic's `swapEffectSetups`.
+ * @param {string} label What the assertions name.
+ * @returns {object} The setup.
+ */
+function AssertSetup(effect, setups, label)
+{
+    const path = normalizeResPath(effect.effectFilePath), setup = setups.find(entry => entry.effect === path);
+    assert.ok(setup !== undefined, label + " draws " + path + ", which the generic sets up");
+    for (const texture of setup.textures)
+    {
+        const parameter = effect.GetResourceByName(texture.name);
+        assert.ok(parameter !== null && parameter.resourcePath === texture.resFilePath, label + " binds " + texture.name + " to " + texture.resFilePath);
+        assert.ok(parameter.GetResource() === blue.resMan.GetResource(texture.resFilePath), label + " samples resMan's " + texture.resFilePath);
+    }
+    for (const value of setup.parameters)
+    {
+        const parameter = effect.FindParameterByName(value.name);
+        assert.ok(parameter !== null && BakedValue(parameter) === BakedValue(value), label + " sets " + value.name + " to " + BakedValue(value));
+    }
+    return setup;
+}
+
+/**
+ * Whether an authored effect lacks or differs from any of a setup's textures or values.
+ * @param {object} effect The authored area's effect (the catalogue's copy).
+ * @param {object} setup The setup.
+ * @returns {boolean}
+ */
+function SetupDiffers(effect, setup)
+{
+    for (const texture of setup.textures)
+    {
+        const parameter = effect.GetResourceByName(texture.name);
+        if (parameter === null || BakedValue(parameter) !== BakedValue({ resourcePath: texture.resFilePath })) return true;
+    }
+    for (const value of setup.parameters)
+    {
+        const parameter = effect.FindParameterByName(value.name);
+        if (parameter === null || BakedValue(parameter) !== BakedValue(value)) return true;
+    }
+    return false;
 }
 
 /**
  * Each built area of the body step (its effect in one of the body's consumer groups), with the effect path its model
- * authors (the catalogue's copy, `GetModelData`, paired by mesh and by batch type and position) and its area key.
- * @returns {Array<{ slot: string, mesh: object, area: object, authored: string, key: string }>}
+ * authors (the catalogue's copy, `GetModelData`, paired by mesh and by batch type and position), that effect, and its
+ * area key.
+ * @returns {Array<{ slot: string, mesh: object, area: object, authored: string, authoredEffect: object, key: string }>}
  */
 function BodyAreas(doll, mgr)
 {
@@ -212,7 +287,7 @@ function BodyAreas(doll, mgr)
                     if (area.effect === null || !effects.has(area.effect)) continue;
                     rows.push({
                         slot: name, mesh, area, authored: normalizeResPath(authoredAreas[i].effect.effectFilePath),
-                        key: AreaKey(mesh.geometryResPath, mesh.meshIndex, area.index)
+                        authoredEffect: authoredAreas[i].effect, key: AreaKey(mesh.geometryResPath, mesh.meshIndex, area.index)
                     });
                 }
             }
@@ -240,6 +315,25 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
         const replacement = rows.find(row => SKIN_DOUBLE.test(row.value.slice(row.value.lastIndexOf("/") + 1))).value;
         assert.ok(rows.length > 0, "the generic names a body effect replacement");
         const replaced = path => rows.find(row => row.name === path);
+
+        // Every effect a row swaps to has its setup, and each of its textures and values is what every baked area on that
+        // effect holds, alike in all the bakes.
+        const setups = generic.swapEffectSetups;
+        for (const value of new Set([ ...rows, ...garmentRows, ...generic.meshDependantEffects ].map(row => row.value)))
+        {
+            const setup = setups.find(entry => entry.effect === value), plain = value.slice(value.lastIndexOf("/") + 1);
+            assert.ok(setup !== undefined && setup.textures.length + setup.parameters.length > 0, "the generic sets up " + value);
+            const baked = bakes.values.get(plain);
+            assert.ok(baked !== undefined && baked.count > 0, "the bakes build areas on " + plain);
+            const items = [ ...setup.textures.map(texture => ({ name: texture.name, value: BakedValue({ resourcePath: texture.resFilePath }) })),
+                ...setup.parameters.map(parameter => ({ name: parameter.name, value: BakedValue(parameter) })) ];
+            for (const { name, value: held } of items)
+            {
+                const values = baked.names.get(name);
+                assert.ok(values !== undefined && baked.counts.get(name) === baked.count && values.size === 1 && values.has(held),
+                    plain + " " + name + ": every one of the bakes' " + baked.count + " areas holds " + held);
+            }
+        }
 
         const definition = factory.ReadDefault(sex);
         for (const [ name, option ] of Object.entries({ ...TOPS[sex], bottomOuter: TROUSERS[sex] }))
@@ -271,6 +365,18 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
             assert.ok(PlainName(area.effect) === baked, sex + " " + slot + " " + mesh.name + " " + area.name + " draws " + PlainName(area.effect) + " as the bakes do: " + baked);
         }
         assert.ok(swapped > 0 && matched > 0 && matchedSwapped > 0, sex + " body areas were swapped and checked against the bakes");
+
+        // Every swapped body area takes its effect's setup, and each setup holds something some area's own file lacks.
+        const needed = new Set(), checked = new Map();
+        for (const { mesh, area, authored, authoredEffect } of body)
+        {
+            if (replaced(authored) === undefined) continue;
+            const setup = AssertSetup(area.effect, setups, sex + " " + mesh.name + " " + area.name);
+            checked.set(setup.effect, (checked.get(setup.effect) ?? 0) + 1);
+            if (SetupDiffers(authoredEffect, setup)) needed.add(setup.effect);
+        }
+        for (const row of rows) assert.ok(checked.has(row.value) && needed.has(row.value), sex + " body areas drawing " + row.value + " take a setup their files lack");
+        t.diagnostic(sex + ": setups on " + Array.from(checked, ([ effect, count ]) => count + " " + effect.slice(effect.lastIndexOf("/") + 1)).join(", "));
         t.diagnostic(sex + ": " + body.length + " body areas, " + swapped + " swapped, " + matched + " built in the bakes, " + matchedSwapped + " of them on SinglePassSkin_Double");
 
         // The drape and the carrier areas that author DoubleLinear (the torso area under the drape's top edge among them)
@@ -281,7 +387,12 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
             if (!dependant.shown) continue;
             for (const mesh of doll.GetSlot(dependant.path).built.filter(item => typeof item.GetAreas === "function"))
             {
-                for (const area of mesh.GetAllAreas()) if (area.effect !== null) drapes.push(normalizeResPath(area.effect.effectFilePath));
+                for (const area of mesh.GetAllAreas())
+                {
+                    if (area.effect === null) continue;
+                    drapes.push(normalizeResPath(area.effect.effectFilePath));
+                    AssertSetup(area.effect, setups, sex + " drape " + mesh.name + " " + area.name);
+                }
             }
         }
         const carriers = new Set(doll.consumers.get(CjsAvatarBuildBody.consumers.carriers));
@@ -311,7 +422,9 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
                 if (area.effect === null) continue;
                 const built = normalizeResPath(area.effect.effectFilePath);
                 assert.ok(garmentRows.find(row => row.name === built) === undefined, sex + " trousers " + mesh.name + " " + area.name + " draws " + built + ", which a row replaces");
-                if (garmentRows.some(row => row.value === built)) garmentSwapped++;
+                if (!garmentRows.some(row => row.value === built)) continue;
+                garmentSwapped++;
+                AssertSetup(area.effect, setups, sex + " trousers " + mesh.name + " " + area.name);
             }
         }
         assert.ok(garmentSwapped > 0, sex + " the trousers' skin piece draws the replacement");
