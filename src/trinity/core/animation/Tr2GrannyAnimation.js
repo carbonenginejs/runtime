@@ -269,6 +269,13 @@ export class Tr2GrannyAnimation extends IRoot
   _lastSampleTime = null;
 
   /**
+   * The renderer's animation clock (Tr2Renderer.GetAnimationTime) at the last sample, or null before the first: a
+   * reading below it marks the device clock's hourly recentre since (see _AnimationTimeSince). Ours, beside
+   * `_lastSampleTime`.
+   */
+  _lastSampleDeviceTime = null;
+
+  /**
    * Carbon m_poseModifier (Tr2GrannyAnimation.h:230): a NON-OWNING
    * ITr2PoseModifier registration - the modifier must outlive it or be
    * cleared with SetPoseModifier(null) before it goes away.
@@ -1017,22 +1024,34 @@ export class Tr2GrannyAnimation extends IRoot
   {
     const animationTime = this._GetAnimationTime();
     const deltaTime = this._lastSampleTime === null ? 0 : this._AnimationTimeSince(this._lastSampleTime);
-    if (this._Sample(deltaTime)) this._lastSampleTime = animationTime;
+    if (this._Sample(deltaTime))
+    {
+      this._lastSampleTime = animationTime;
+      this._lastSampleDeviceTime = Tr2Renderer.GetAnimationTime();
+    }
   }
 
   /**
-   * Seconds of this controller's animation time since an earlier reading of it, across the device clock's hourly
-   * recentre: the difference is handed to the device's own wrap (Tr2Renderer.GetAnimationTimeElapsed) as an
-   * elapsed time ending now.
+   * Seconds of this controller's animation time since its last sample: the difference of the two readings. When the
+   * device clock has gone back since that sample (`_lastSampleDeviceTime`), it recentred (TriDevice.cpp:823-830), and a
+   * negative difference is crossed through the device's own wrap (Tr2Renderer.GetAnimationTimeElapsed), as Carbon's
+   * rebase of its players keeps their time running. Any other negative difference is taken as 0.
    *
-   * Our layers advance by differences of the clock; Carbon's players are rebased at the recentre instead.
+   * Our layers advance by differences of the clock; Carbon's players hold start times and are rebased at the recentre.
+   * Unpausing derives the clock again as `now - (now - pauseTime)` (TogglePauseAnimations), which can round one step
+   * below the time the paused samples held: that difference is no recentre, so it is not wrapped by the hour.
    *
-   * @param {number} earlier An earlier _GetAnimationTime() reading.
-   * @returns {number} Seconds, never negative across one recentre.
+   * @adapted a negative difference outside a recentre is 0, as Carbon's tick clamps a negative delta to 0 (TriDevice.cpp:812-816)
+   * @param {number} earlier The last sample's _GetAnimationTime() reading (`_lastSampleTime`).
+   * @returns {number} Seconds, never negative.
    */
   _AnimationTimeSince(earlier)
   {
-    return Tr2Renderer.GetAnimationTimeElapsed(Tr2Renderer.GetAnimationTime() - (this._GetAnimationTime() - earlier));
+    const elapsed = this._GetAnimationTime() - earlier;
+    if (elapsed >= 0) return elapsed;
+
+    if (Tr2Renderer.GetAnimationTime() < this._lastSampleDeviceTime) return Tr2Renderer.GetAnimationTimeElapsed(Tr2Renderer.GetAnimationTime() - elapsed);
+    return 0;
   }
 
   /**

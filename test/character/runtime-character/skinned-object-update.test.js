@@ -113,6 +113,33 @@ test("The hourly recentre of the device clock is crossed, not run backwards (Tri
   });
 });
 
+test("An unpause, a rebuild and a play, then a pause, in one frame: each layer starts at 0, not an hour late, and the first paused sample does not advance it an hour", () =>
+{
+  withClock(setTime =>
+  {
+    // These two clock readings make `now - (now - pauseTime)` round one step below pauseTime.
+    const pauseTime = 5.907084735007684, now = 21.910839877163145;
+    const animation = createAnimation();
+    setTime(pauseTime);
+    animation.PrePhysicsAnimation(0, null);
+    animation.PlayAnimation("Move", true, 0, 0, 1, false);
+    animation.TogglePauseAnimations(true);
+    animation.PrePhysicsAnimation(0, null);
+
+    setTime(now);
+    animation.TogglePauseAnimations(false);
+    animation.Initialize();
+    animation.PlayAnimation("Move", true, 0, 0, 1, false);
+    animation.TogglePauseAnimations(true);
+    const request = animation._baseLayer.queue[0];
+    close(request.elapsed, 0, "the play starts at 0");
+
+    setTime(now + 1 / 60);
+    animation.PrePhysicsAnimation(0, null);
+    close(request.elapsed, 0, "the first paused sample holds it at 0");
+  });
+});
+
 test("Update(dt) still advances by its delta for the space objects' updaters", () =>
 {
   const animation = createAnimation();
