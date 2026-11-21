@@ -1129,7 +1129,8 @@ export class CjsAvatarFactory
      * part type the sex's default DNA or the recipe names gets a part: its default's values with its entry's values
      * over them, unless the default is not overridable, as `CjsCharacterFactory.merge` lays a DNA over the defaults
      * (`CjsCharacterFactory.js:100-118`). An entry no part applies is kept in the definition's `modifiers` and logged;
-     * the rest of the recipe reads.
+     * the rest of the recipe reads. A kept entry below the utility-shape folder that names no utility shape is not
+     * checked here: the fitting throws for it, as it does for a metadata entry (`CjsAvatarRules.fitting`).
      *
      * Modelled on: `EveSOF::CreateDna` (`EveSOF.cpp:576-589`), which reads a DNA against the data manager and logs what
      * it cannot find (`EveSOFDNA.cpp:235-302`).
@@ -1392,8 +1393,9 @@ export class CjsAvatarFactory
     /**
      * Reads what the paper doll rules apply to a definition from the catalogue, its records loaded (`LoadRecords`):
      * the generic, every part type's rules in the catalogue's order, where each option is, the decoded metadata of
-     * every folder the rules read that the catalogue holds, and the sex's body carriers. The records are the catalogue's
-     * own, which the rules read and never change.
+     * every folder the rules read that the catalogue holds, the sex's body carriers, and the definition's kept recipe
+     * entries that are utility shapes (`GetRecipeShapeData`). The records are the catalogue's own, which the rules read
+     * and never change.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {CjsAvatarRulesData}
      * @throws {Error} For a body carrier's metadata entry no rule reads (`GetBodyCarrierData`).
@@ -1413,7 +1415,11 @@ export class CjsAvatarFactory
         {
             if (this._dataMgr.HasPartData(name)) metadata.set(name, this._dataMgr.GetPartMetadataData(name));
         }
-        return { generic, partTypes, options, metadata, carriers: this._dataMgr.GetBodyCarrierData(definition.sex) };
+        return {
+            generic, partTypes, options, metadata,
+            carriers: this._dataMgr.GetBodyCarrierData(definition.sex),
+            recipeShapes: this._dataMgr.GetRecipeShapeData(definition.modifiers)
+        };
     }
     /**
      * Runs the paper doll rules over a definition whose records are loaded: reads what they apply from the catalogue

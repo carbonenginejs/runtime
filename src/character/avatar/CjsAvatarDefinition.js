@@ -26,7 +26,8 @@ export class CjsAvatarDefinition
     /**
      * The recipe's entries that no part applies, as read: an entry whose path is in no part type's category, one no
      * option of its part type presets, one a later entry for the same part type replaces, and one over a part that is
-     * not overridable. Each is logged when read; none is dropped.
+     * not overridable. Each is logged when read; none is dropped. The fitting applies the entries below the utility-shape
+     * folder as requests (`CjsAvatarRules.fitting`), and they hold through every edit: they describe the outfit as read.
      * @type {CjsCharacterRecipeModifier[]}
      */
     modifiers = [];

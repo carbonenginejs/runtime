@@ -666,6 +666,20 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * A recipe's kept entries that are utility shapes (below the generic's `utilityShapeFolder`), each decoded
+     * (`decodeModifier`), in order: the fitting requests the recipe states (`CjsAvatarRules.fitting`). New objects.
+     *
+     * Ours: the entries come decoded as a part's metadata entries do (`GetPartMetadataData`), so the rules parse no path.
+     * @param {Array<{ path: string, weight: ?number }>} modifiers The recipe's kept entries (`CjsAvatarDefinition.modifiers`).
+     * @returns {CjsAvatarModifier[]}
+     */
+    GetRecipeShapeData(modifiers)
+    {
+        const folder = this._genericData.utilityShapeFolder;
+        return modifiers.map(modifier => CjsAvatarDataMgr.decodeModifier(modifier, folder)).filter(modifier => modifier.utility);
+    }
+
+    /**
      * Where one option of a part type is for a sex: for an option a recipe names by folder (no `option`), that folder
      * and variation (`FetchRecipeOption`, `CjsCharacterLibraryManager.js:1768-1774`); for a part type whose options are
      * `.type`s, the item that offers the option's `.type` (the folder its `types/` folder sits in) and the part folder

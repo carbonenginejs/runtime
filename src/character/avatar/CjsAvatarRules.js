@@ -26,6 +26,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  *   each option's part folder and variation folder, each dependant's folder and variation folder, and each body
  *   carrier's folder.
  * @property {CjsAvatarBodyCarrier[]} carriers The sex's body carriers (`CjsAvatarDataMgr.GetBodyCarrierData`).
+ * @property {CjsAvatarModifier[]} recipeShapes The definition's kept recipe entries (`CjsAvatarDefinition.modifiers`)
+ *   below the utility-shape folder, decoded (`CjsAvatarDataMgr.decodeModifier`): fitting requests at their weight.
  */
 
 /**
@@ -65,8 +67,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @property {CjsAvatarCarrier[]} carriers The body carriers, each shown or not.
  * @property {Array<{ path: string, owner: string, diffuseOwner: string, shown: boolean, state: number }>} dependants
  *   Each drawn dependant mesh's state.
- * @property {{ weights: Object<string, number>, suppressed: string[], conflicts: string[], inactive: string[],
- *   cyclic: string[] }} fitting The fitting weights.
+ * @property {{ weights: Object<string, number> }} fitting The fitting weights, by lower-case morph target name.
  */
 
 
@@ -118,9 +119,9 @@ export class CjsAvatarRules
         const worn = CjsAvatarRules._Worn(state, excluded).map(item => item.name);
         const parts = worn.filter(name => !suppressed.includes(name));
 
-        // The worn parts as fitting items, each with the shapes of the dependants that are there.
+        // Every worn part is a fitting item, suppressed or not, with the shapes of every dependant it lists.
         const ownOccludes = parts.map(name => state.resolved.get(name).ownOccludes);
-        const items = worn.map(name => CjsAvatarRules.createGarmentFittingItem(name, state.partTypes.get(name).partCategory, state.resolved.get(name), ownOccludes));
+        const items = worn.map(name => CjsAvatarRules.createGarmentFittingItem(name, state.partTypes.get(name).partCategory, state.resolved.get(name)));
 
         // Only the parts still drawn hide body carriers; each shown carrier is a fitting item too.
         const drawn = items.filter(item => !suppressed.includes(item.owner));
@@ -132,7 +133,7 @@ export class CjsAvatarRules
             if (shown) items.push(CjsAvatarRules.createFittingItem(carrier.part, carrier.category, carrier));
         }
 
-        const fitting = CjsAvatarRules.fitting(generic.bakeOrder, items, { suppressed, cyclic });
+        const fitting = CjsAvatarRules.fitting(items, data.recipeShapes);
 
         // The values the dependant meshes read: each owner's option while it is worn, and its state member.
         const value = {};
@@ -258,8 +259,14 @@ export class CjsAvatarRules
 
     /**
      * A dependant's metadata, decoded: its folder's version for the owner's variation where that folder has one, else
-     * its own; null where neither holds one. Ported from `CjsCharacterLibraryManager.FetchDependantPart`
-     * (`CjsCharacterLibraryManager.js:880-891`) over the catalogue's records.
+     * its own; null where neither holds one. Its utility shapes are its own folder's. Ported from
+     * `CjsCharacterLibraryManager.FetchDependantPart` (`CjsCharacterLibraryManager.js:880-891`) over the catalogue's
+     * records.
+     * @adapted the shapes are the own folder's, never the version's: the client's character-select output applies the own folder's.
+     *   All 24 character-select `blendshapes.yaml` with a recipe agree: Civire female
+     *   wears `pantscf01` v1, and the client applies `waisttucking/standard`'s tuck occlusions, not `v1`'s hip pinches.
+     *   The version's occludes are kept as the old library kept them (`rules.test.js`, A-V28); no client output tells
+     *   the two apart, and `waisttucking/standard/v1` occluding a drape the client still draws points the other way.
      * @param {string} root The sex's paper doll root.
      * @param {string} path The dependant's modifier path as the catalogue decodes it, lower-case
      *   (`accessories/masks/mask_big_f`; `CjsAvatarDataMgr.decodeModifier`).
@@ -273,7 +280,11 @@ export class CjsAvatarRules
         const folder = root + path;
         const metadata = CjsAvatarRules._FirstMetadata(data, variation ? [ folder + "/" + variation, folder ] : [ folder ]);
         if (metadata === null) return null;
-        return { path, metadataPath: metadata.metadataPath, ...CjsAvatarRules.decodeModifiers(metadata, path) };
+
+        // The version's occludes; the own folder's shapes.
+        const own = CjsAvatarRules._FirstMetadata(data, [ folder ]);
+        const shapes = own === null ? { requests: [], occlusions: [] } : CjsAvatarRules.decodeModifiers(own, path).shapes;
+        return { path, metadataPath: metadata.metadataPath, ...CjsAvatarRules.decodeModifiers(metadata, path), shapes };
     }
 
     /**
@@ -509,7 +520,7 @@ export class CjsAvatarRules
 
     /**
      * The utility shapes a worn part's dependants add to its fitting (the tuck rule): every dependant's utility-shape
-     * requests and its occlusions, which protect no owner. Moved from `CjsPaperDollInstance.dependantShapes`
+     * requests and its occlusions. Moved from `CjsPaperDollInstance.dependantShapes`
      * (`CjsPaperDollInstance.js:823-826`).
      * @param {Array<{ shapes: { requests: object[], occlusions: object[] } }>} dependants The dependants, decoded.
      * @returns {{ requests: object[], occlusions: object[] }} The shapes to add.
@@ -532,8 +543,8 @@ export class CjsAvatarRules
     }
 
     /**
-     * Which of a worn part's dependants are there for the tuck rule (`dependantShapes`): the same ones whose mesh draws
-     * (`dependantMeshShown`), those no worn, unsuppressed part's own `occludesModifiers` remove. Moved from
+     * Which of a worn part's dependants draw (`dependantMeshShown`): those no worn, unsuppressed part's own
+     * `occludesModifiers` remove. The fitting counts every listed dependant, drawn or not. Moved from
      * `CjsPaperDollInstance.shownDependants` (`CjsPaperDollInstance.js:859-862`).
      * @template {{ path: string }} T
      * @param {T[]} dependants The part's dependants, each with its lower-case modifier path.
@@ -558,13 +569,13 @@ export class CjsAvatarRules
     }
 
     /**
-     * Labels one worn item's own and promoted utility shapes for the fitting walk. Its own occlusions protect no
-     * owner; promoted dependant occlusions keep their decoded protection. Moved from
+     * Labels one worn item's own and promoted utility shapes for the fitting walk. Moved from
      * `CjsPaperDollInstance.CreateFittingItem` (`CjsPaperDollInstance.js:891-904`), camel-cased as a static.
+     * @adapted an occlusion carries no protected owner: every occlusion subtracts (`resolveUtilityShapes`).
      * @param {string} owner The wearing part type or carrier part.
      * @param {string} category The item's category.
      * @param {{ path: string, occludes: string[], utility: { requests: object[], occlusions: object[] } }} record The worn option or carrier.
-     * @param {?{ requests: object[], occlusions: object[] }} [promoted] Shown dependant shapes.
+     * @param {?{ requests: object[], occlusions: object[] }} [promoted] The shapes of every dependant the item lists.
      * @returns {{ owner: string, category: string, path: string, occludes: string[], requests: object[], occlusions: object[] }} The fitting item.
      */
     static createFittingItem(owner, category, record, promoted = null)
@@ -575,71 +586,60 @@ export class CjsAvatarRules
             path: record.path,
             occludes: record.occludes,
             requests: [ ...record.utility.requests, ...(promoted ? promoted.requests : []) ].map(request => ({ ...request, owner })),
-            occlusions: [
-                ...record.utility.occlusions.map(occlusion => ({ ...occlusion, protectedOwner: null, owner })),
-                ...(promoted ? promoted.occlusions : []).map(occlusion => ({ ...occlusion, owner }))
-            ]
+            occlusions: [ ...record.utility.occlusions, ...(promoted ? promoted.occlusions : []) ].map(occlusion => ({ ...occlusion, owner }))
         };
     }
 
     /**
-     * One worn option's fitting item, with the shapes of its dependants that are there. Moved from
+     * One worn option's fitting item, with the shapes of every dependant it lists. Moved from
      * `CjsPaperDollInstance.CreateGarmentFittingItem` (`CjsPaperDollInstance.js:914-920`), camel-cased as a static.
      * @adapted the category is handed in, the part type's, for `CjsCharacterLibraryManager.partCategory(member)`.
+     * @adapted every dependant, drawn or not, for the shown ones: the client's character-select output applies the shapes of an occluded dependant.
+     *   Gallente female: `bootsgf01` occludes `dependants/boottucking`, and `pinchbootankleshape` is still 1 - 1 from it.
      * @param {string} member The wearing part type.
      * @param {string} category Its category (`partCategory`).
      * @param {CjsAvatarOptionFacts} option The worn option's facts.
-     * @param {string[][]} ownOccludes The worn, unsuppressed parts' own occludes.
      * @returns {object} The fitting item, with the option's dependant paths.
      */
-    static createGarmentFittingItem(member, category, option, ownOccludes)
+    static createGarmentFittingItem(member, category, option)
     {
-        const kept = CjsAvatarRules.shownDependants(option.fitting.promoted.dependants, ownOccludes);
-        const shapes = { requests: kept.flatMap(dependant => dependant.requests), occlusions: kept.flatMap(dependant => dependant.occlusions) };
+        const listed = option.fitting.promoted.dependants;
+        const shapes = { requests: listed.flatMap(dependant => dependant.requests), occlusions: listed.flatMap(dependant => dependant.occlusions) };
         return { ...CjsAvatarRules.createFittingItem(member, category, { ...option, utility: option.fitting.utility }, shapes), dependants: option.dependants };
     }
 
     /**
-     * The fitting of the worn items (the worn parts and the shown body carriers): every item is active unless the
-     * suppression walk suppressed its owner. The active items' utility shapes resolve by `resolveUtilityShapes`: an
-     * occluded shape is dropped, and a conflict between weighted settings goes to the part later in the bake order; a
-     * body carrier has none. Differing weights left unresolved apply nothing. Moved from `CjsPaperDollInstance.fitting`
-     * (`CjsPaperDollInstance.js:938-953`).
-     * @adapted a part's layer is its place in the catalogue's bake order, for `CjsPaperDollDefinition.GetLayer`'s rank:
-     *   the order replaces the ranks (character plan, Rules), so two parts never share one.
-     * @param {string[]} bakeOrder The part types in bake order (the generic's).
+     * The fitting of the worn items (every worn part, suppressed or not, and the shown body carriers) and the
+     * definition's recipe shapes: the recipe's requests first, then each item's, resolved by `resolveUtilityShapes`.
+     * Moved from `CjsPaperDollInstance.fitting` (`CjsPaperDollInstance.js:938-953`).
+     * @adapted a suppressed part still fits, and the recipe's utility-shape entries are requests: the client's character-select output applies both.
+     *   Amarr female: `shirtaf01`, suppressed by `jacketaf01`, still gives its hip pinches 1 - 1; Intaki male
+     *   has `pinchinnershape` 1, which only its recipe names. No layer orders anything: the weights add.
      * @param {Array<{ owner: string, requests: object[], occlusions: object[] }>} items The worn items.
-     * @param {{ suppressed: string[], cyclic: string[] }} suppression The suppression walk.
-     * @returns {{ weights: Object<string, number>, suppressed: string[], conflicts: string[], inactive: string[],
-     *   cyclic: string[] }} The morph weights by lower-case target name, the modifier paths with suppressed requests,
-     *   the paths in conflict, the suppressed items' owners and the walk's cyclic parts.
+     * @param {CjsAvatarModifier[]} recipeShapes The definition's recipe entries below the utility-shape folder, decoded.
+     * @returns {{ weights: Object<string, number> }} The morph weights by lower-case target name.
+     * @throws {Error} For a recipe entry that names no utility shape.
      */
-    static fitting(bakeOrder, items, suppression)
+    static fitting(items, recipeShapes)
     {
-        const { suppressed, cyclic } = suppression;
-        const active = items.filter(item => !suppressed.includes(item.owner));
-        const layer = owner => bakeOrder.includes(owner) ? bakeOrder.indexOf(owner) : null;
-        const groups = CjsAvatarRules.resolveUtilityShapes(active.flatMap(item => item.requests), active.flatMap(item => item.occlusions), layer);
-        const weights = {};
-        for (const group of groups)
+        const requests = recipeShapes.map(modifier =>
         {
-            if (group.conflict) continue;
-            for (const request of group.retained) weights[request.targetName] = request.weight;
-        }
-        return {
-            weights,
-            suppressed: groups.filter(group => group.suppressed.length).map(group => group.modifierPath),
-            conflicts: groups.filter(group => group.conflict).map(group => group.modifierPath),
-            inactive: items.filter(item => suppressed.includes(item.owner)).map(item => item.owner),
-            cyclic
-        };
+            const request = CjsAvatarRules.decodeUtilityShape(modifier);
+            if (request === null) throw new Error("No paper doll rule for the recipe entry " + modifier.path);
+            return request;
+        });
+        for (const item of items) for (const request of item.requests) requests.push(request);
+
+        const weights = {};
+        for (const shape of CjsAvatarRules.resolveUtilityShapes(requests, items.flatMap(item => item.occlusions))) weights[shape.targetName] = shape.weight;
+        return { weights };
     }
 
     /**
      * A part's or dependant's `metadata.yaml` lists, resolved: `occludes` and `dependants` are the entries that are not
      * utility shapes, cut to their paths; `shapes` the utility requests (`decodeUtilityShape`) and occlusions
-     * (`decodeUtilityOcclusion`). A dependant's every `dependantModifiers` entry is a utility request (the tuck rule),
-     * and its occlusions protect no owner. Every entry decodes or throws. Moved from
+     * (`decodeUtilityOcclusion`). A dependant's every `dependantModifiers` entry is a utility request (the tuck rule).
+     * Every entry decodes or throws. Moved from
      * `CjsCharacterLibraryManager.decodeModifiers` (`CjsCharacterLibraryManager.js:846-867`).
      * @adapted the catalogue decodes each entry once (`CjsAvatarDataMgr.decodeModifier`), so no path is read here; an
      *   error names the dependant by its whole path, not its first two folders.
@@ -664,7 +664,7 @@ export class CjsAvatarRules
         {
             const occlusion = CjsAvatarRules.decodeUtilityOcclusion(entry);
             if (occlusion === null) throw missing("occludesModifiers", entry);
-            occlusions.push(dependant ? { ...occlusion, protectedOwner: null } : occlusion);
+            occlusions.push(occlusion);
         }
         return { occludes: cut(metadata.occludesModifiers), dependants: dependant ? [] : cut(metadata.dependantModifiers), shapes: { requests, occlusions } };
     }
@@ -710,14 +710,14 @@ export class CjsAvatarRules
     }
 
     /**
-     * One `occludesModifiers` entry as a utility-shape occlusion. A weighted entry sets the named morph to that weight
-     * while its item is worn; one that states no weight suppresses it (weight null). Moved from
+     * One `occludesModifiers` entry as a utility-shape occlusion: it subtracts its weight from the named morph while its
+     * item is worn, and one that states no weight subtracts 1 (weight null; `resolveUtilityShapes`). Moved from
      * `CjsCharacterAppearanceResolver.decodeUtilityOcclusion` (`CjsCharacterAppearanceResolver.js:107-113`).
      * @adapted the entry comes decoded (`CjsAvatarDataMgr.decodeModifier`); a typed relation's path is not taken: no
      *   avatar caller has one, and it would need decoding here.
      * @param {CjsAvatarModifier} modifier The entry, decoded.
      * @returns {{modifierPath: string, targetName: string, weight: ?number}|null} The lower-case normalized path, the
-     *   morph's name in lower case and the weight it sets (null for none); null when not a utility shape.
+     *   morph's name in lower case and the weight it subtracts (null for none); null when not a utility shape.
      */
     static decodeUtilityOcclusion(modifier)
     {
@@ -726,72 +726,42 @@ export class CjsAvatarRules
     }
 
     /**
-     * Applies the utility-shape rule to the active selections' requests and occlusions, grouped by path in
-     * first-request order, then the paths only a weighted occlusion names. A weighted occlusion sets its morph to its
-     * weight while its item is worn, exactly as authored: the path retains that setting, as `{ modifierPath,
-     * targetName, weight, owner }`, and every request of it is suppressed. Otherwise a request is suppressed by any
-     * unweighted occlusion of its path, unless that occlusion's `protectedOwner` is the request's owner, and requests
-     * left with differing weights are a conflict and request nothing; otherwise all are retained. Moved from
+     * Applies the utility-shape rule: one morph per path some request names, in first-request order, at the highest
+     * weight its requests ask for, less the weight of every occlusion of its path, in order (one that states no weight
+     * subtracts 1). The result can be negative or above 1, and a path only occlusions name is not a morph. Moved from
      * `CjsCharacterAppearanceResolver.resolveUtilityShapes` (`CjsCharacterAppearanceResolver.js:139-188`).
-     * @param {{modifierPath: string, weight: number, owner: any}[]} requests Decoded requests, each with its owner.
-     * @param {{modifierPath: string, targetName: string, weight: ?number, protectedOwner: any, owner?: any}[]} occlusions
-     *   Decoded occlusions; `protectedOwner` is null when none, `owner` the item that sets a weight.
-     * @param {?(owner: any) => ?number} [layer=null] Each owner's layer. When worn items set one morph to different
-     *   weights, the one in the highest layer wins. Ours, provisional: no metadata orders two weighted settings of one morph.
-     * @returns {{modifierPath: string, suppressed: object[], retained: object[], conflict: boolean}[]} One record per path.
-     * @throws {Error} For worn items setting one morph to different weights when no single highest layer holds one.
+     * @adapted the weights add, for "a weighted occlusion sets its weight, an unweighted one removes, differing requests conflict": the client's output adds.
+     *   Highest request rather than last is our choice: no client output tells the two apart.
+     *   The character-select `blendshapes.yaml` files hold `pinchhipsshape` 0.99 under the drape's `#0.01`,
+     *   `tucklowshape` -0.38 for a `###0.62` request the waist tuck occludes, and `pinchtuckshape` -1 for two
+     *   requests and two occlusions. No occlusion is protected, and no layer orders two of them.
+     * @param {{modifierPath: string, targetName: string, weight: number}[]} requests Decoded requests.
+     * @param {{modifierPath: string, weight: ?number}[]} occlusions Decoded occlusions.
+     * @returns {{modifierPath: string, targetName: string, weight: number}[]} One record per requested path.
      */
-    static resolveUtilityShapes(requests, occlusions, layer = null)
+    static resolveUtilityShapes(requests, occlusions)
     {
-        const grouped = new Map();
-
+        // Each requested path once, at its highest request.
+        const shapes = [], byPath = new Map();
         for (const request of requests)
         {
-            if (!grouped.has(request.modifierPath)) grouped.set(request.modifierPath, []);
-            grouped.get(request.modifierPath).push(request);
+            const shape = byPath.get(request.modifierPath);
+            if (shape === undefined)
+            {
+                const added = { modifierPath: request.modifierPath, targetName: request.targetName, weight: request.weight };
+                byPath.set(request.modifierPath, added);
+                shapes.push(added);
+            }
+            else if (request.weight > shape.weight) shape.weight = request.weight;
         }
+
+        // Every occlusion of a requested path subtracts.
         for (const occlusion of occlusions)
         {
-            if (occlusion.weight !== null && !grouped.has(occlusion.modifierPath)) grouped.set(occlusion.modifierPath, []);
+            const shape = byPath.get(occlusion.modifierPath);
+            if (shape !== undefined) shape.weight -= occlusion.weight === null ? 1 : occlusion.weight;
         }
-
-        const result = [];
-        for (const [ modifierPath, values ] of grouped)
-        {
-            const matchingOcclusions = occlusions.filter(value =>
-                value.modifierPath === modifierPath);
-            let settings = matchingOcclusions.filter(value => value.weight !== null);
-            if (settings.length)
-            {
-                if (layer !== null && new Set(settings.map(value => value.weight)).size > 1)
-                {
-                    const ranks = settings.map(value => layer(value.owner));
-                    if (ranks.every(rank => rank !== null))
-                    {
-                        const top = Math.max(...ranks);
-                        settings = settings.filter((value, index) => ranks[index] === top);
-                    }
-                }
-                if (new Set(settings.map(value => value.weight)).size > 1)
-                    throw new Error("No paper doll rule for " + modifierPath + " set to " + settings.map(value => value.weight).join(" and ") + " at once");
-                const { targetName, weight, owner } = settings[0];
-                result.push({ modifierPath, suppressed: [ ...values ], retained: [ { modifierPath, targetName, weight, owner } ], conflict: false });
-                continue;
-            }
-            const suppressed = [];
-            const retained = [];
-
-            for (const value of values)
-            {
-                if (matchingOcclusions.some(occlusion =>
-                    occlusion.protectedOwner === null
-                    || occlusion.protectedOwner !== value.owner)) suppressed.push(value);
-                else retained.push(value);
-            }
-
-            result.push({ modifierPath, suppressed, retained, conflict: new Set(retained.map(value => value.weight)).size > 1 });
-        }
-        return result;
+        return shapes;
     }
 
 }

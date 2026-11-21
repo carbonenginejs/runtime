@@ -2,7 +2,8 @@
 // body carriers, dependant meshes and fitting from a definition and the catalogue copies the factory reads, and never
 // changes the definition. A part's edit through the attribute set flags that part and its definition's bit only.
 //
-// The real-content test compares, for every shipped recipe, apply against today's statics (`CjsPaperDollInstance`)
+// The real-content test compares, for every shipped recipe, apply against today's statics (`CjsPaperDollInstance`),
+// all but the fitting, which the old statics compute by another rule (fitting-oracle.test.js holds the client's),
 // over the same recipe: the definition the new reader reads is laid onto today's `CjsPaperDollDefinition`, whose
 // options are configured from today's library (`FetchOptions`) and resolved as today's garment source resolves them
 // (`CjsPaperDollMaterialSource._Resolve`: `FetchOptionPart`, `FetchDependantPart`, `FetchRecipeOption`). Today's
@@ -95,7 +96,7 @@ test("the rules compute the effective outfit and never change the definition", (
             metadata.set(root + item, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + item + "/metadata.yaml",
                 occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] }, generic.utilityShapeFolder));
         }
-        return { generic, partTypes, options, metadata, carriers: [] };
+        return { generic, partTypes, options, metadata, carriers: [], recipeShapes: [] };
     };
     const option = item => item.slice(item.lastIndexOf("/") + 1);
 
@@ -126,22 +127,26 @@ test("the rules compute the effective outfit and never change the definition", (
     assert.deepEqual(covered.suppressed, [], "not held, so not worn, so not suppressed");
 });
 
-test("weighted utility occlusions set their weight; unweighted ones remove; differing requests apply nothing", () =>
+test("utility weights add: the highest request, less every occlusion; an unweighted occlusion counts 1", () =>
 {
-    // A-V31: today's rule sets the morph to the occlusion's weight (`#0.25` gives 0.25, not "leaves 75%"); an
-    // unweighted occlusion removes a foreign request. B-48: requests that differ, unresolved, apply nothing.
-    const request = (owner, weight) => ({ modifierPath: "utilityshapes/pushdrapeshape", targetName: "pushdrapeshape", weight, owner });
-    const occlusion = (owner, weight) => ({ modifierPath: "utilityshapes/pushdrapeshape", targetName: "pushdrapeshape", weight, protectedOwner: null, owner });
-    const bakeOrder = [ "topMiddle", "outer" ];
+    // The client's character-select output (fitting-oracle.test.js): `#0.01` under a request of 1 leaves 0.99, a
+    // `###0.62` request the waist tuck occludes is -0.38, and a path only occlusions name is no morph.
+    const request = (owner, weight) => ({ modifierPath: "utilityshapes/pinchtuckshape", targetName: "pinchtuckshape", weight, owner });
+    const occlusion = (owner, weight) => ({ modifierPath: "utilityshapes/pinchtuckshape", targetName: "pinchtuckshape", weight, owner });
     const items = list => list.map(([ owner, requests, occlusions ]) => ({ owner, requests, occlusions }));
-    const fitting = list => CjsAvatarRules.fitting(bakeOrder, items(list), { suppressed: [], cyclic: [] });
-    assert.deepEqual(fitting([ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "outer", [], [ occlusion("outer", 0.25) ] ] ]).weights, { pushdrapeshape: 0.25 });
-    assert.deepEqual(fitting([ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "outer", [], [ occlusion("outer", null) ] ] ]).weights, {});
-    const conflict = fitting([ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "outer", [ request("outer", 0.5) ], [] ] ]);
-    assert.deepEqual(conflict.weights, {});
-    assert.deepEqual(conflict.conflicts, [ "utilityshapes/pushdrapeshape" ]);
-    // Two weighted settings: the part later in the bake order wins.
-    assert.deepEqual(fitting([ [ "topMiddle", [], [ occlusion("topMiddle", 0.25) ] ], [ "outer", [], [ occlusion("outer", 0) ] ] ]).weights, { pushdrapeshape: 0 });
+    const fitting = (list, recipe = []) => CjsAvatarRules.fitting(items(list), recipe).weights;
+    assert.deepEqual(fitting([ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "outer", [], [ occlusion("outer", 0.25) ] ] ]), { pinchtuckshape: 0.75 });
+    assert.deepEqual(fitting([ [ "bottomOuter", [ request("bottomOuter", 0.62) ], [ occlusion("bottomOuter", null) ] ] ]), { pinchtuckshape: -0.38 });
+    assert.deepEqual(fitting([ [ "outer", [], [ occlusion("outer", 0.25) ] ] ]), {});
+
+    // A path asked for twice applies its highest request once, not its last; each occlusion still counts.
+    const twice = [ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "bottomOuter", [ request("bottomOuter", 0.5) ], [ occlusion("bottomOuter", null) ] ],
+        [ "topinner/torso_nude", [], [ occlusion("topinner/torso_nude", null) ] ] ];
+    assert.deepEqual(fitting(twice), { pinchtuckshape: -1 });
+
+    // A recipe's utility-shape entry is a request too.
+    const recipe = [ CjsAvatarDataMgr.decodeModifier({ path: "utilityshapes/PinchInnerShape", weight: 1 }, "utilityshapes") ];
+    assert.deepEqual(fitting([], recipe), { pinchinnershape: 1 });
 });
 
 /**
@@ -307,7 +312,9 @@ test("for every shipped recipe, apply equals today's statics over the same recip
             failures.push(label + ": today's answer was not recorded");
             continue;
         }
-        for (const key of [ "error", "parts", "suppressed", "cyclic", "carriers", "dependants", "fitting" ])
+        // The fitting is not compared: today's rule set a weighted occlusion's weight, and the client's own output adds
+        // (fitting-oracle.test.js).
+        for (const key of [ "error", "parts", "suppressed", "cyclic", "carriers", "dependants" ])
         {
             const left = JSON.stringify(ours[key]), right = JSON.stringify(today[key]);
             if (left === right) continue;
