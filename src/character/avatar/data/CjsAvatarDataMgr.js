@@ -1066,8 +1066,9 @@ export class CjsAvatarDataMgr
      * its part ships a mesh (`requiresModel`) leaves out each whose part folder holds no model (`GetPartModelData`); the
      * archetype leaves out each archetype that is not an offered foundation (`_IsOfferedFoundation`), as the old
      * `FetchFoundationOptions` did, and offers none until the bloodline heads that say so are loaded
-     * (`CjsAvatarFactory.LoadOptionData`, `LoadFoundationData`): the panel's doors count the choices loaded
-     * (`CjsAvatarController.GetSectionData`), so a section asked before then shows no Item field, not an error.
+     * (`CjsAvatarFactory.LoadOptionData`, `CjsAvatarFactory._ReadRecipeEntry`, `LoadFoundationData`): the panel's doors
+     * count the choices loaded (`CjsAvatarController.GetSectionData`), so a section asked before then shows no Item
+     * field, not an error.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @returns {CjsAvatarOption[]} New objects.

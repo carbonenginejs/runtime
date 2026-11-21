@@ -1363,10 +1363,12 @@ export class CjsAvatarFactory
      * Resolves one recipe entry through the catalogue, as the old reader did (`CjsCharacterFactory.readRecipe`,
      * `CjsCharacterFactory.js:291-347`, with `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`,
      * `CjsCharacterLibraryManager.js:1734-1777`). Its part type is the one whose category holds its folder. Its option:
-     * among the part type's options (`CjsAvatarDataMgr.GetOptionData`), for the archetype, its folder below the root,
-     * when that is an item; for a part type whose options are `.type`s, the first (by path) that names the entry's
-     * folder and variation and, where it names a colour variant, the entry's colour variation; otherwise the item that
-     * is its folder. With no option: an entry
+     * for the archetype, its folder below the root, when that is a foundation the sex is offered
+     * (`CjsAvatarDataMgr.HasOptionData`, as `SetOption` checks one), where the old reader took any item, so an archetype
+     * the foundation refuses is kept and the sex's default archetype stays; otherwise among the part type's options
+     * (`CjsAvatarDataMgr.GetOptionData`): for a part type whose options are `.type`s, the first (by path) that names
+     * the entry's folder and variation and, where it names a colour variant, the entry's colour variation; otherwise
+     * the item that is its folder. With no option: an entry
      * naming its part type's bare state turns the part off, and an entry of a part type that takes a recipe option
      * names its folder and variation when the catalogue has that folder. The entry's folder, variation and colour
      * variation are read in lower case once, as the catalogue decodes res paths and options, and compared as they are.
@@ -1396,18 +1398,21 @@ export class CjsAvatarFactory
         const partType = this._dataMgr.GetPartTypeData(partTypeName);
 
         let option = null;
-        const listed = await this._GetOptions(sex, partTypeName, partType, options);
-        if (partType.options === CjsAvatarDataPartType.Options.type)
+        if (partType.archetype)
         {
-            const wanted = variation || defaultVariation;
-            const found = listed.find(value => value.part === lower && (value.variation || defaultVariation) === wanted
-                && (!value.colorVariant || value.colorVariant === colorVariation));
-            if (found !== undefined) option = found.name;
+            // A foundation the sex is offered, as `SetOption` takes one (`HasOptionData`). The bloodline heads say which,
+            // so they load first, as `LoadOptionData` loads them.
+            await this._dataMgr.LoadPartData(this._dataMgr.ListFolderNames(root + this._dataMgr.GetGenericData().bloodlineHeadFolder));
+            if (this._dataMgr.HasOptionData(sex, partTypeName, lower)) option = lower;
         }
         else
         {
-            const found = listed.find(value => value.part === lower);
-            if (found !== undefined) option = partType.archetype ? found.part : found.name;
+            const listed = await this._GetOptions(sex, partTypeName, partType, options), wanted = variation || defaultVariation;
+            const found = partType.options === CjsAvatarDataPartType.Options.type
+                ? listed.find(value => value.part === lower && (value.variation || defaultVariation) === wanted
+                    && (!value.colorVariant || value.colorVariant === colorVariation))
+                : listed.find(value => value.part === lower);
+            if (found !== undefined) option = found.name;
         }
 
         if (partType.archetype && option !== null) return { partType: partTypeName, values: CjsAvatarFactory._EntryValues(entry, { option }) };
