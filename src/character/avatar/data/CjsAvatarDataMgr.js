@@ -30,6 +30,11 @@ import { CjsAvatarPart } from "../CjsAvatarPart.js";
 import { CjsAvatarDefinition } from "../CjsAvatarDefinition.js";
 import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
 import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.js";
+import { CjsGr2Format } from "../../../resource/formats/gr2/CjsGr2Format.js";
+import { CjsYamlFormat } from "../../../resource/formats/yaml/CjsYamlFormat.js";
+import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
+import { vec3 } from "#math/vec3";
 
 /**
  * @typedef {import("./CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
@@ -136,6 +141,50 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * layers first name them, and its layers in the generic's order.
  * @typedef {{ additiveBlendMode: boolean, graphs: CjsAvatarAnimationGraph[], layers: CjsAvatarAnimationLayer[] }}
  *   CjsAvatarAnimationData
+ */
+
+/**
+ * A movement transition into a state, as the movement states file gives it: the state it comes from (null for any
+ * state, the file's absent `fromState`), its blend time, the turn it is taken for (null for any turn, an absent
+ * `targetRotation`) within its tolerance (0 when absent), and the turn it executes (0 when absent).
+ * @typedef {{ fromState: ?string, blendTime: number, targetRotation: ?number, tolerance: number,
+ *   executeRotation: number }} CjsAvatarMovementTransition
+ */
+
+/**
+ * A movement state the character can be in: its name, its speed (a share of the file's `baseSpeed`), its heading in
+ * model space, and the file's transitions into it from states the character can be in.
+ * @typedef {{ name: string, speed: number, heading: number[], transitions: CjsAvatarMovementTransition[] }}
+ *   CjsAvatarMovementState
+ */
+
+/**
+ * A movement clip row, its clip resolved among the base layer's choices and the motion bone's ground place at its
+ * first key, in model space (`readClipMotion`).
+ * @typedef {{ state: string, fromState: string, executeRotation: number, clip: CjsAvatarAnimationClip,
+ *   start: { x: number, z: number } }} CjsAvatarMovementClip
+ */
+
+/**
+ * A movement sequence: its name, whether it starts at the character's home and where from it, and its steps.
+ * @typedef {{ name: string, startsAtHome: boolean, offset: number[], offsetYaw: number, steps: Array<{ time: number, state: string, turn: number }> }}
+ *   CjsAvatarMovementSequence
+ */
+
+/**
+ * The names of the movement controller's variables (the generic's `movementStateVariable` and the others).
+ * @typedef {{ state: string, turn: string, request: string, rotation: string, handOver: string }} CjsAvatarMovementVariables
+ */
+
+/**
+ * A sex's movement (`GetMovementData`): the group's name and `baseSpeed`, the start state, the motion bone, the
+ * cross-fade's pose order, whether its controllers throttle, the controller's variable names, the states the character
+ * can be in (each with a loop clip, in the file's order), the clips, the sequences, and the sequences a save and a load
+ * play.
+ * @typedef {{ name: string, baseSpeed: number, startState: string, motionBone: string, poseOrder: number,
+ *   updateThrottle: boolean, variables: CjsAvatarMovementVariables, states: CjsAvatarMovementState[],
+ *   clips: CjsAvatarMovementClip[], sequences: CjsAvatarMovementSequence[], saveSequence: string, loadSequence: string }}
+ *   CjsAvatarMovementData
  */
 
 /**
@@ -414,6 +463,12 @@ export class CjsAvatarDataMgr
     _animationData = new Map();
 
     /**
+     * Each sex's movement data, decoded once (`LoadMovementData`).
+     * @type {Map<string, CjsAvatarMovementData>}
+     */
+    _movementData = new Map();
+
+    /**
      * Each light rig the catalogue read, by its `res:` path: its authored values, as resMan built it (`LoadLightData`).
      * @type {Map<string, object>}
      */
@@ -495,6 +550,7 @@ export class CjsAvatarDataMgr
         this._defaultMorphData.clear();
         this._sculptZoneData.clear();
         this._animationData.clear();
+        this._movementData.clear();
         this._lightData.clear();
         this._backdropData = null;
 
@@ -2615,6 +2671,101 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Reads a sex's movement data once, its animation layers read first (`LoadAnimationData`): the movement states
+     * file (`movementStatesFile`) through resMan (`ReadResource`, read as YAML with `movementMaxAliasCount`), its
+     * `movementGroup`'s static states that have a loop clip for the sex, in the file's order, with their speeds,
+     * headings and the transitions into them from those states; the sex's `movementClips`, each clip one of the base
+     * layer's choices ("" its default) with the motion bone's (`movementBone`) place at its first key, read from the
+     * clip file through resMan (`readClipMotion`); the sex's `movementSequences`; and the generic's start state,
+     * variables and save and load sequences. A file that cannot be read is logged, and the sex's movement stays unread.
+     *
+     * The file leaves a key out for its default: no `fromState` is a transition from any state, no `targetRotation` one
+     * for any turn, no `tolerance` or `executeRotation` 0. Every transition in it holds until its clip ends
+     * (`maxInterruptPercent` 0, which `Tr2SyncToAnimation` is); one that may be interrupted part way has no Carbon
+     * finalizer and is refused.
+     *
+     * Ours (extensions register: movement on Carbon's controllers). The file is the client's
+     * (`res:/animation/movementstates.yaml`), read by its Python movement code; Carbon has no reader for it.
+     * @param {string} sex The sex's name.
+     * @returns {Promise<boolean>} Whether the sex's movement is known; async, as resMan's `ReadResource` is.
+     * @throws {Error} For a clip row whose clip is not a base layer choice, a group the file lacks, a start state with no
+     *   loop clip, or a transition that may be interrupted.
+     */
+    async LoadMovementData(sex)
+    {
+        if (this._movementData.has(sex)) return true;
+        if (!await this.LoadAnimationData(sex)) return false;
+
+        const generic = this._genericData;
+        let groups;
+        try
+        {
+            groups = CjsYamlFormat.read(await blue.resMan.ReadResource(generic.movementStatesFile), { maxAliasCount: generic.movementMaxAliasCount });
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the movement states %s could not be read: %s", generic.movementStatesFile, error.message);
+            return false;
+        }
+        const group = groups.find(value => value.name === generic.movementGroup);
+        if (group === undefined) throw new Error("Avatar catalogue: " + generic.movementStatesFile + " has no group " + generic.movementGroup);
+
+        // The clips: each row's clip among the base layer's choices, and where its motion bone starts.
+        const body = this._animationData.get(sex).layers.find(layer => layer.layer === "");
+        const clips = generic.movementClips.filter(row => row.sex === sex).map(row =>
+        {
+            const clip = body.clips.find(value => value.name === (row.clip === "" ? body.clip : row.clip));
+            if (clip === undefined) throw new Error("Avatar catalogue: movement clip " + row.clip + " is not a base layer choice of " + sex);
+            return { state: row.state, fromState: row.fromState, executeRotation: row.executeRotation, clip, start: null };
+        });
+        const starts = await Promise.all(clips.map(row => CjsAvatarDataMgr.readClipMotion(row.clip.path, generic.movementBone)));
+        if (starts.includes(null)) return false;
+        for (let i = 0; i < clips.length; i++) clips[i].start = starts[i];
+
+        // The states the character can be in: those with a loop clip, and the transitions between them.
+        const names = group.staticStates.map(state => state.name).filter(name => clips.some(row => row.state === name && row.fromState === ""));
+        if (!names.includes(generic.movementStartState)) throw new Error("Avatar catalogue: the movement start state " + generic.movementStartState + " has no loop clip for " + sex);
+        const states = group.staticStates.filter(state => names.includes(state.name)).map(state => ({
+            name: state.name, speed: state.speed, heading: state.heading,
+            transitions: state.transitions.filter(transition => transition.fromState === undefined || names.includes(transition.fromState)).map(transition =>
+            {
+                if (transition.maxInterruptPercent !== 0) throw new Error("Avatar catalogue: " + state.name + " has a transition that may be interrupted");
+                return {
+                    fromState: transition.fromState ?? null, blendTime: transition.blendTime, targetRotation: transition.targetRotation ?? null,
+                    tolerance: transition.tolerance ?? 0, executeRotation: transition.executeRotation ?? 0
+                };
+            })
+        }));
+
+        const sequences = generic.movementSequences.filter(row => row.sex === sex).map(row => ({
+            name: row.name, startsAtHome: row.startsAtHome, offset: Array.from(row.offset), offsetYaw: row.offsetYaw,
+            steps: row.steps.map(step => ({ time: step.time, state: step.state, turn: step.turn }))
+        }));
+        this._movementData.set(sex, {
+            name: group.name, baseSpeed: group.baseSpeed, startState: generic.movementStartState, motionBone: generic.movementBone,
+            poseOrder: generic.movementPoseOrder, updateThrottle: generic.movementUpdateThrottle,
+            variables: {
+                state: generic.movementStateVariable, turn: generic.movementTurnVariable, request: generic.movementRequestVariable,
+                rotation: generic.movementRotationVariable, handOver: generic.movementHandOverVariable
+            },
+            states, clips, sequences, saveSequence: generic.movementSaveSequence, loadSequence: generic.movementLoadSequence
+        });
+        return true;
+    }
+
+    /**
+     * A sex's movement data, read (`LoadMovementData`): a copy; null for a sex whose movement is not read, so its
+     * character animates without movement.
+     * @param {string} sex The sex's name.
+     * @returns {CjsAvatarMovementData|null}
+     */
+    GetMovementData(sex)
+    {
+        const data = this._movementData.get(sex);
+        return data === undefined ? null : structuredClone(data);
+    }
+
+    /**
      * Reads the sculpt limits file of an archetype's bloodline (`_GetSculptLimitPath`) through resMan, so
      * `GetSculptLimitData` answers synchronously; first the records its bloodline is found by (the heads and the
      * archetype, as `LoadFoundationData` loads them). A file already read is not read again; one that does not load is
@@ -3676,6 +3827,60 @@ export class CjsAvatarDataMgr
             index: spec.AnimationIndex,
             speed: source.anim_sourceToken.Speed
         };
+    }
+
+    /**
+     * Where a clip's root motion starts: where one bone stands on the ground plane in the clip's model space at its
+     * first key. The bone's model transform is its chain of local transforms from the skeleton's root, each its track's
+     * first key, or its rest transform where the clip has no track for it, built from rotation and translation only:
+     * these skeletons' scale/shear is identity, and Granny composes it first (skill gotcha 8), so it moves no bone's
+     * place. The clip is read through resMan (`ReadResource`) with our GR2 reader's CMF form; async, as that read is.
+     * Null, logged, for a clip that cannot be read.
+     *
+     * Ours (extensions register: the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer`
+     * samples every track as authored).
+     * @param {string} path The clip's `res:` path.
+     * @param {string} bone The bone's name.
+     * @returns {Promise<{ x: number, z: number }|null>}
+     * @throws {Error} For a clip whose skeleton lacks the bone, or a curve that is not linear float32.
+     */
+    static async readClipMotion(path, bone)
+    {
+        let cmf;
+        try
+        {
+            cmf = CjsGr2Format.read(await blue.resMan.ReadResource(path), { emit: "cmf" });
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the movement clip %s could not be read: %s", path, error.message);
+            return null;
+        }
+        const skeleton = cmf.skeletons[0], animation = cmf.animations[0];
+        const index = skeleton.bones.indexOf(bone);
+        if (index < 0) throw new Error("Avatar catalogue: the movement clip " + path + " has no bone " + bone);
+
+        const key = (name, type) =>
+        {
+            const channel = animation.channels.find(value => value.target === name && value.targetType === type);
+            if (channel === undefined) return null;
+            const curve = animation.curves[channel.curveIndex];
+            if (curve.knotType !== "Float32" || curve.valueType !== "Float32") throw new Error("Avatar catalogue: " + path + " has a " + curve.valueType + " curve");
+            return new Float32Array(Uint8Array.from(curve.values).buffer).slice(0, curve.valueDimension); // alloc: once per clip, at load
+        };
+
+        const world = mat4.create(), local = mat4.create(), chain = []; // alloc: once per clip, at load
+        // A root bone's parent is the unsigned -1 (0xFFFFFFFF), past the last bone.
+        for (let i = index; i < skeleton.bones.length; i = skeleton.parents[i]) chain.unshift(i);
+        for (const i of chain)
+        {
+            const name = skeleton.bones[i], rest = skeleton.restTransforms[i];
+            const position = key(name, "BonePosition") ?? rest.position, rotation = key(name, "BoneRotation") ?? rest.rotation;
+            mat4.fromRotationTranslation(local, quat.normalize(quat.create(), rotation), vec3.clone(position)); // alloc: once per clip bone, at load
+            // Carbon (row-vector): local * parentWorld, the local applied first.
+            mat4.multiply(world, world, local);
+        }
+        return { x: world[12], z: world[14] };
     }
 
     /**

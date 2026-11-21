@@ -1,7 +1,12 @@
 import { meta, type } from "#schema";
 import { blue } from "#blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
+import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
+import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2GrannyAnimationOwner.js";
+import { ITr2ControllerOwner } from "../../trinity/controllers/ITr2ControllerOwner.js";
+import { Tr2TimelineController } from "../../trinity/controllers/timeline/Tr2TimelineController.js";
 import "./CjsAvatarSculptOverlay.js";
 import "./animation/CjsAvatarPoseModifier.js";
 
@@ -56,9 +61,18 @@ import "./animation/CjsAvatarPoseModifier.js";
  * Its debug draw (`debugMode`) is read each frame and handed to the doll, which binds each drawn area's own effect to
  * flat maps while it is on and puts back what each bound when it goes off (`CjsAvatarDoll.SetDebugMode`). Ours
  * (extensions register: the avatar's debug draw).
+ *
+ * It owns controllers as a space object does (`controllers`, `AddController`): the movement states'
+ * `Tr2Controller` and a `Tr2TimelineController` per movement sequence, which the movement build adds
+ * (`CjsAvatarBuildMovement`). It links them to itself, updates them each frame and hands them its variables
+ * (`ITr2ControllerOwner`), and their actions find its updater through Carbon's `ITr2GrannyAnimationOwner`
+ * (`GetAnimationController`). Its animation pauses as Carbon's updater does (`TogglePauseAnimations`), its updater and
+ * timelines with it, and its actions read its animation time (`GetAnimationTime`). Ours (extensions register: movement
+ * on Carbon's controllers).
  */
 @meta.define({
     name: "CjsAvatar",
+    inherit: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner ],
     chainTo: Tr2IntSkinnedObject
 })
 export class CjsAvatar extends Tr2IntSkinnedObject
@@ -116,6 +130,32 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {ITr2Updateable[]}
      */
     _updateables = [];
+
+    /**
+     * The controllers the avatar owns, linked to it as they are added (`AddController`) and updated each frame
+     * (`PrePhysicsUpdate`): the movement states' `Tr2Controller` and its sequences' `Tr2TimelineController`s. Carbon's
+     * `EveSpaceObject2::m_controllers` (`EveSpaceObject2.cpp:296-312, 654-657`). Empty for none.
+     * @type {import("../../trinity/controllers/ITr2Controller/ITr2Controller.js").ITr2Controller[]}
+     */
+    @type.list("ITr2Controller")
+    controllers = [];
+
+    /**
+     * The place the character stood at its first movement request: x, z and its heading in degrees
+     * (`CjsAvatarActionCarry.readPlace`), which a movement sequence that starts at home starts from
+     * (`CjsAvatarController.PlayMovementSequence`); null before. Ours (extensions register: movement on Carbon's controllers).
+     * @type {import("#math/vec3").vec3|null}
+     */
+    movementHome = null;
+
+    /** Whether the avatar's animation is paused (`TogglePauseAnimations`); Carbon's `m_paused` (`Tr2GrannyAnimation.h:238`). */
+    _paused = false;
+
+    /** The animation time pausing held, in seconds; Carbon's `m_pauseTime` (`Tr2GrannyAnimation.h:239`). */
+    _pauseTime = 0;
+
+    /** Seconds of renderer animation time spent paused; Carbon's `m_totalPauseOffset` (`Tr2GrannyAnimation.h:240`). */
+    _totalPauseOffset = 0;
 
     /**
      * The sculpt zone highlight, shown on the doll (`ShowSculptZone`), which the controller hands the avatar
@@ -479,6 +519,103 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
+     * `ITr2GrannyAnimationOwner::GetAnimationController` (`Tr2GrannyAnimation.h:31-35`): the avatar's animation updater,
+     * which a controller's play action and its clip finalizer drive (`Tr2ActionPlayMeshAnimation.cpp:46-58`,
+     * `Tr2SyncToAnimation`), as a space object answers it (`EveSpaceObject2.h:454`).
+     * @returns {import("../../trinity/core/animation/Tr2GrannyAnimation.js").Tr2GrannyAnimation|null}
+     */
+    GetAnimationController()
+    {
+        return this.animationUpdater;
+    }
+
+    /**
+     * `ITr2ControllerOwner::AddController` (`ITr2ControllerOwner.h:33`): adds a controller to `controllers` and links
+     * it to the avatar, as a space object's list does on an insert (`EveSpaceObject2.cpp:296-306`). It is not started:
+     * its owner starts it.
+     * @param {import("../../trinity/controllers/ITr2Controller/ITr2Controller.js").ITr2Controller} controller The controller.
+     * @returns {void}
+     */
+    AddController(controller)
+    {
+        this.controllers.push(controller);
+        controller.Link(this);
+    }
+
+    /**
+     * `ITr2ControllerOwner::SetControllerVariable` (`ITr2ControllerOwner.h:12-14`): sets a variable on every controller the
+     * avatar owns, each ignoring a name it lacks (`Tr2Controller.cpp:272-278`), as a space object hands its variables to
+     * its controllers (`EveSpaceObject2.cpp:4284-4298`).
+     * @param {string} name The variable's name.
+     * @param {number} value Its value.
+     * @returns {void}
+     */
+    SetControllerVariable(name, value)
+    {
+        for (let i = 0; i < this.controllers.length; i++) this.controllers[i].SetVariable(name, value);
+    }
+
+    /**
+     * `ITr2ControllerOwner::GetBindingRoots` (`ITr2ControllerOwner.h:28-31`), Carbon's default: the avatar is the root
+     * `Owner`, which a timeline's `Tr2ActionSetExternalControllerVariable` names to reach the avatar's variables.
+     * @param {object} out The roots by name, written.
+     * @returns {object} `out`.
+     */
+    GetBindingRoots(out)
+    {
+        out.Owner = this;
+        return out;
+    }
+
+    /**
+     * Pauses or resumes the avatar's animation: holds its animation time, as Carbon's updater holds its own
+     * (`Tr2GrannyAnimation.cpp:2029-2046`), and hands the toggle on to its updater and to each timeline it owns
+     * (`Tr2TimelineController::Pause`, `Resume`, `Tr2TimelineController.cpp:663-671`), as the updater hands it to its
+     * layers. Resuming sets the offset to the time spent paused, as Carbon's does.
+     *
+     * Modelled on: Tr2GrannyAnimation::TogglePauseAnimations (trinity/trinity/Tr2GrannyAnimation.cpp:2029-2046)
+     * @param {boolean} pause Whether to pause.
+     * @returns {void}
+     */
+    TogglePauseAnimations(pause)
+    {
+        if (this._paused && !pause)
+        {
+            this._paused = false;
+            this._totalPauseOffset = Tr2Renderer.GetAnimationTime() - this._pauseTime;
+            this._pauseTime = 0;
+        }
+        else if (!this._paused && pause)
+        {
+            this._paused = true;
+            this._pauseTime = Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
+        }
+
+        this.animationUpdater.TogglePauseAnimations(pause);
+        for (let i = 0; i < this.controllers.length; i++)
+        {
+            const timeline = CjsGraph.cast(this.controllers[i], Tr2TimelineController);
+            if (timeline === null) continue;
+            if (pause) timeline.Pause();
+            else timeline.Resume();
+        }
+    }
+
+    /**
+     * The avatar's animation time, in seconds: the renderer's animation clock (`Tr2Renderer::GetAnimationTime`,
+     * `Tr2Renderer.h:188`) less the time spent paused, or the time pausing held. Its movement actions keep time by it.
+     *
+     * Modelled on: Tr2GStateAnimation::GetAnimationTime (trinity/trinity/Tr2GStateAnimation.cpp:1255-1273)
+     * Exposed there, private on `Tr2GrannyAnimation` (`Tr2GrannyAnimation.h:175, 237`).
+     * @returns {number}
+     */
+    GetAnimationTime()
+    {
+        if (this._paused) return this._pauseTime;
+        return Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
+    }
+
+    /**
      * Sets the value of the graph parameter a layer's weight is, by its parameters node and name (`Controls`,
      * `EmotionsAmount`): the `value` of that `Tr2GStateParameter` (`SetValue`), which `PrePhysicsUpdate` gives the layer
      * as its weight. Each layer's parameter is its own, so setting one leaves the others as they are. It does not write
@@ -542,6 +679,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      *
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
      * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's (extensions register: the avatar's debug draw)
+     * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657; extensions register: movement on Carbon's controllers)
      * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's (extensions register: the avatar's plugin doors); Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
      * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's (extensions register: graph parameters give layer weights); Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
@@ -556,6 +694,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             this._front.SetDebugMode(this.debugMode);
             this._front.Update(time);
         }
+
+        // Carbon's space object updates its controllers in its update (EveSpaceObject2.cpp:654-657); full detail.
+        for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Update(1);
 
         const updateables = this._updateables;
         if (updateables.length > 0)
@@ -577,7 +718,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the doll
-     * first, then the doll it holds, which drops its notify links; empties its updateables and its pose
+     * first, then the doll it holds, which drops its notify links; unlinks its controllers, which stops them and lets
+     * their actions leave the avatar (`Tr2Controller::Unlink`, `Tr2Controller.cpp:158-195`); empties its updateables and its pose
      * modifier's producers, which are the plugins' and are not ended, and ends the pose modifier, which unhooks it
      * from the updater (`CjsAvatarPoseModifier.OnDestruct`); then its animation updater, once the avatar is
      * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
@@ -594,6 +736,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
         if (this._front) this._front.Destruct();
         this._front = null;
+
+        for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Unlink();
+        this.controllers.length = 0;
 
         // The plugins are not the avatar's: both lists are emptied, and the pose modifier ends, unhooked.
         this._updateables = [];

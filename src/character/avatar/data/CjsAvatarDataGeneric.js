@@ -19,6 +19,8 @@ import "./CjsAvatarDataTarget.js";
 import "./CjsAvatarDataOperation.js";
 import "./CjsAvatarDataBinding.js";
 import "./CjsAvatarDataAnimationLayer.js";
+import "./CjsAvatarDataMovementClip.js";
+import "./CjsAvatarDataMovementSequence.js";
 import "./CjsAvatarDataSculptZone.js";
 import "./CjsAvatarDataSculptZoneMap.js";
 import "./CjsAvatarDataSculptControl.js";
@@ -228,6 +230,22 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "animationClipLabelPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "animationClipLabelSeparator", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "animationClipLabelJoin", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementStatesFile", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementGroup", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementMaxAliasCount", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementStartState", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementBone", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementPoseOrder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementUpdateThrottle", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementStateVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementTurnVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementRequestVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementRotationVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementHandOverVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementSaveSequence", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementLoadSequence", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementClips", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementSequences", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropEffect", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropParameters", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropMapParameter", meta.READWRITE | meta.PERSIST ],
@@ -1197,6 +1215,95 @@ export class CjsAvatarDataGeneric
     /** What joins the words of an animation clip's label (`animationClipLabelPattern`). */
     @type.string
     animationClipLabelJoin = "";
+
+    /**
+     * The movement states file: its groups' static states, each with its speed, heading and transitions
+     * (`CjsAvatarDataMgr.LoadMovementData`), read through resMan.
+     */
+    @type.path
+    movementStatesFile = "";
+
+    /** The group of the movement states file the character's states are read from (`MOVING`). */
+    @type.string
+    movementGroup = "";
+
+    /** The most YAML aliases the movement states file may use (its transitions share values through them). */
+    @type.uint32
+    movementMaxAliasCount = 0;
+
+    /**
+     * The movement state the character starts in, its state machine's start state (`Tr2StateMachine::m_startState`,
+     * `Tr2StateMachine.h:46`): a static state of the file with a loop clip (`IDLE`).
+     */
+    @type.string
+    movementStartState = "";
+
+    /**
+     * The bone a movement clip's root motion is read from (`CjsAvatarActionCarry`): the pelvis, which a turning start
+     * moves and a stop clip moves with its root.
+     */
+    @type.string
+    movementBone = "";
+
+    /** The pose order of the movement's cross-fade among the avatar's pose producers (`CjsAvatarActionCrossFade`). */
+    @type.int32
+    movementPoseOrder = 0;
+
+    /**
+     * Whether the movement's controllers update at their throttled rate (`EveThrottleable::m_updateThrottle`); off, they
+     * update every frame, so a transition hands over on the frame its clip ends.
+     */
+    @type.boolean
+    movementUpdateThrottle = false;
+
+    /**
+     * The movement controller's variable that names the state requested: an enum variable whose values are the states'
+     * places in the movement data (`Tr2ControllerFloatVariable::m_enumValues`).
+     */
+    @type.string
+    movementStateVariable = "";
+
+    /** The movement controller's variable that holds the turn requested, in degrees. */
+    @type.string
+    movementTurnVariable = "";
+
+    /** The movement controller's trigger variable: 1 for a request not yet taken, set back to 0 by the transition taking it. */
+    @type.string
+    movementRequestVariable = "";
+
+    /** The movement controller's variable a transition sets to its `executeRotation`, which the next state's carry turns by. */
+    @type.string
+    movementRotationVariable = "";
+
+    /**
+     * The movement controller's variable a transition sets to 1 as it starts and a state sets back to 0, which the
+     * transition hands over on. A transition held to its clip stays active once it hands over, and starts again only
+     * when its hand-over condition fails (`Tr2StateMachineState.cpp:190-203`), so the condition must fail on its way in.
+     */
+    @type.string
+    movementHandOverVariable = "";
+
+    /** The movement sequence a host plays when it saves a character (`exit`); "" for none. */
+    @type.string
+    movementSaveSequence = "";
+
+    /** The movement sequence a host plays when it loads a character (`enter`); "" for none. */
+    @type.string
+    movementLoadSequence = "";
+
+    /**
+     * Each sex's movement clips: each state's loop and each transition's clip (`CjsAvatarDataMgr.GetMovementData`).
+     * @type {import("./CjsAvatarDataMovementClip.js").CjsAvatarDataMovementClip[]}
+     */
+    @type.list("CjsAvatarDataMovementClip")
+    movementClips = [];
+
+    /**
+     * Each sex's named movement sequences (`CjsAvatarController.PlayMovementSequence`).
+     * @type {import("./CjsAvatarDataMovementSequence.js").CjsAvatarDataMovementSequence[]}
+     */
+    @type.list("CjsAvatarDataMovementSequence")
+    movementSequences = [];
 
     /**
      * The effect a backdrop draws with, as the interior scene's `backgroundEffect` (`CjsAvatarBackdrop`): a `res:` path.

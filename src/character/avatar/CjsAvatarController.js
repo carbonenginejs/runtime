@@ -7,6 +7,8 @@ import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsCharacterRecipeModifier } from "../model/source/CjsCharacterRecipeModifier.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
+import { vec3 } from "#math/vec3";
+import { CjsAvatarActionCarry } from "./animation/CjsAvatarActionCarry.js";
 import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js";
 
 /**
@@ -1476,6 +1478,116 @@ export class CjsAvatarController
     }
 
     /**
+     * Requests a movement state of the avatar, as the movement states file names them (`FORWARD` walks, `IDLE`
+     * stops), turned by `turn`, which chooses the transition (a 180 turns about before walking): sets the turn, the
+     * state and the request on the avatar's controllers (`CjsAvatar.SetControllerVariable`), whose movement controller
+     * takes it at its next update (`CjsAvatarBuildMovement`). Refused, with nothing set, while the movement plays a
+     * transition clip that holds until it ends (`Tr2SyncToAnimation`). A request for the state held changes nothing. The
+     * first request or sequence keeps where the avatar stands as its home (`CjsAvatar.movementHome`).
+     * @param {string} state The state's name.
+     * @param {number} [turn=0] The turn, in degrees, 0 to 360.
+     * @returns {boolean} False while a transition clip plays.
+     * @throws {Error} With no avatar loaded, a sex with no movement, or a state its character cannot be in.
+     */
+    SetMovementState(state, turn = 0)
+    {
+        const avatar = this._GetLoadedAvatar(), data = this._GetMovementData(), value = data.states.findIndex(row => row.name === state);
+        if (value < 0) throw new Error("Avatar movement: the character cannot be in " + state);
+        if (this._IsMovementHeld(avatar, data)) return false;
+        CjsAvatarController._keepMovementHome(avatar);
+
+        avatar.SetControllerVariable(data.variables.turn, turn);
+        avatar.SetControllerVariable(data.variables.state, value);
+        avatar.SetControllerVariable(data.variables.request, 1);
+        return true;
+    }
+
+    /**
+     * Plays a named movement sequence of the avatar, the catalogue's `movementSequences`: stops any other, puts a
+     * sequence that starts at home at the avatar's home moved and turned by its start offset (`CjsAvatarActionCarry`),
+     * and starts its timeline
+     * (`Tr2TimelineController::Start`), whose steps request their states at their times. Refused, with nothing done,
+     * while the movement plays a transition clip that holds until it ends.
+     * @param {string} name The sequence's name, as `GetMovementListData` lists it.
+     * @returns {boolean} False while a transition clip plays.
+     * @throws {Error} With no avatar loaded, a sex with no movement, or a sequence it does not have.
+     */
+    PlayMovementSequence(name)
+    {
+        const avatar = this._GetLoadedAvatar(), data = this._GetMovementData(), sequence = data.sequences.find(row => row.name === name);
+        if (sequence === undefined) throw new Error("Avatar movement: no sequence " + name);
+        if (this._IsMovementHeld(avatar, data)) return false;
+
+        CjsAvatarController._keepMovementHome(avatar);
+        for (const other of data.sequences) avatar.controllers.find(controller => controller.name === other.name).Stop();
+        if (sequence.startsAtHome)
+        {
+            const home = avatar.movementHome;
+            CjsAvatarActionCarry.place(avatar, home[0], home[1], home[2]);
+            CjsAvatarActionCarry.move(avatar, sequence.offset[0], sequence.offset[1], sequence.offsetYaw);
+        }
+        avatar.controllers.find(controller => controller.name === name).Start();
+        return true;
+    }
+
+    /**
+     * The avatar's movement, for a panel and a host: the state last requested (the movement controller's state
+     * variable), the states the character can be in, the sequences it can play, and the sequences a save and a load
+     * play ("" for none); null for a character with no movement (its movement states could not be read).
+     * @returns {{ state: string, states: string[], sequences: string[], saveSequence: string, loadSequence: string }|null} New objects.
+     * @throws {Error} With no avatar loaded.
+     */
+    GetMovementListData()
+    {
+        const avatar = this._GetLoadedAvatar(), data = this._factory.GetMovementData(this._GetLoadedDefinition().sex);
+        if (data === null) return null;
+        const controller = avatar.controllers.find(value => value.name === data.name);
+        return {
+            state: data.states[controller.GetFloatVariableByName(data.variables.state)].name,
+            states: data.states.map(row => row.name),
+            sequences: data.sequences.map(row => row.name),
+            saveSequence: data.saveSequence,
+            loadSequence: data.loadSequence
+        };
+    }
+
+    /**
+     * Keeps the avatar's place as its movement home (`CjsAvatar.movementHome`) at its first movement request.
+     * @param {import("./CjsAvatar.js").CjsAvatar} avatar The avatar.
+     * @returns {void}
+     */
+    static _keepMovementHome(avatar)
+    {
+        if (avatar.movementHome === null) avatar.movementHome = CjsAvatarActionCarry.readPlace(avatar, vec3.create());
+    }
+
+    /**
+     * The loaded avatar's sex's movement (`CjsAvatarFactory.GetMovementData`).
+     * @returns {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementData}
+     * @throws {Error} For a sex with no movement.
+     */
+    _GetMovementData()
+    {
+        const data = this._factory.GetMovementData(this._GetLoadedDefinition().sex);
+        if (data === null) throw new Error("Avatar movement: the character has no movement");
+        return data;
+    }
+
+    /**
+     * Whether the avatar's movement holds its state until a clip ends: its state machine's current state has a
+     * finalizer that does not let it transition yet (`ITr2StateMachineStateFinalizer::CanTransition`,
+     * `Tr2StateMachineState.cpp:293-321`).
+     * @param {import("./CjsAvatar.js").CjsAvatar} avatar The avatar.
+     * @param {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementData} data Its movement.
+     * @returns {boolean}
+     */
+    _IsMovementHeld(avatar, data)
+    {
+        const controller = avatar.controllers.find(value => value.name === data.name), state = controller.stateMachines[0].currentState;
+        return state.finalizer !== null && !state.finalizer.CanTransition(controller);
+    }
+
+    /**
      * Sets the value of the graph parameter a layer's weight is, by its parameters node and name, as
      * `GetAnimationListData` lists them (`Controls`/`EmotionsAmount`, `Controls`/`BreathingAmount`, `Visemes`/`AA`), on
      * the avatar (`CjsAvatar.SetParameterObjectValue`). Each weight is its own: setting one leaves the others.
@@ -1504,15 +1616,16 @@ export class CjsAvatarController
     }
 
     /**
-     * Pauses or resumes the avatar's animation: Carbon's door on its animation updater
-     * (`Tr2GrannyAnimation::TogglePauseAnimations`, `Tr2GrannyAnimation.cpp:2029-2046`).
+     * Pauses or resumes the avatar's animation, its movement with it: the avatar holds its animation time and hands the
+     * toggle to its updater, Carbon's door (`Tr2GrannyAnimation::TogglePauseAnimations`, `Tr2GrannyAnimation.cpp:2029-2046`),
+     * and to its timelines (`CjsAvatar.TogglePauseAnimations`).
      * @param {boolean} pause Whether to pause.
      * @returns {void}
      * @throws {Error} With no avatar loaded.
      */
     TogglePauseAnimations(pause)
     {
-        this._GetLoadedAvatar().animationUpdater.TogglePauseAnimations(pause);
+        this._GetLoadedAvatar().TogglePauseAnimations(pause);
     }
 
     /**

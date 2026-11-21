@@ -18,6 +18,7 @@ import { CjsAvatarRules } from "./CjsAvatarRules.js";
 import { CjsAvatarSculptOverlay } from "./CjsAvatarSculptOverlay.js";
 import { CjsAvatarSculptPick } from "./CjsAvatarSculptPick.js";
 import { CjsAvatarPoseModifier } from "./animation/CjsAvatarPoseModifier.js";
+import { CjsAvatarBuildMovement } from "./build/CjsAvatarBuildMovement.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 import { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";
 import { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
@@ -1225,6 +1226,18 @@ export class CjsAvatarFactory
     }
 
     /**
+     * A sex's movement, read (`LoadAnimation`), asked of the catalogue (`CjsAvatarDataMgr.GetMovementData`): the states
+     * its character can be in, in the order its controller's state variable numbers them, its sequences, the
+     * controller's variable names, and the sequences a save and a load play. Null for a sex whose movement is not read.
+     * @param {string} sex The sex's name.
+     * @returns {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementData|null} A copy.
+     */
+    GetMovementData(sex)
+    {
+        return this._dataMgr.GetMovementData(sex);
+    }
+
+    /**
      * What a part's chosen palettes do when its option changes (`CjsAvatarDataPartType.optionPalette`), whether its
      * part type has a secondary palette, and the secondary palette it takes then (`secondaryPaletteFallback`), for the
      * controller's option edit.
@@ -1731,10 +1744,12 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Has the catalogue read the sex's animation layers (`CjsAvatarDataMgr.LoadAnimationData`), then loads through
-     * resMan what `SetupAnimation` plays: the foundation's skeleton, each layer's default clip and its additive base, on the route the
+     * Has the catalogue read the sex's animation layers and movement (`CjsAvatarDataMgr.LoadAnimationData`,
+     * `LoadMovementData`), then loads through resMan what `SetupAnimation` plays: the foundation's skeleton, each layer's
+     * default clip and its additive base, and each movement clip, on the route the
      * updater requests its resources on (`animationRoute`), so the build that follows finds them good and names its
-     * clips. The records must be loaded (`LoadRecords`).
+     * clips. The records must be loaded (`LoadRecords`). A movement that cannot be read is logged by the catalogue and
+     * left out, and the character animates without it.
      *
      * Ours: Graphene's clip and skeleton waits (`authoredAnimation.js:107-123`), moved ahead of the synchronous build as
      * `LoadModels` moves the models.
@@ -1745,14 +1760,16 @@ export class CjsAvatarFactory
     async LoadAnimation(definition)
     {
         if (!await this._dataMgr.LoadAnimationData(definition.sex)) return false;
+        await this._dataMgr.LoadMovementData(definition.sex);
 
-        const data = this._dataMgr.GetAnimationData(definition.sex);
+        const data = this._dataMgr.GetAnimationData(definition.sex), movement = this._dataMgr.GetMovementData(definition.sex);
         const paths = [ this._GetFoundation(definition).skeleton ];
         for (const layer of data.layers)
         {
             paths.push(CjsAvatarFactory._getDefaultClip(layer).path);
             if (layer.base !== null && !paths.includes(layer.base.path)) paths.push(layer.base.path);
         }
+        if (movement !== null) for (const row of movement.clips) if (!paths.includes(row.clip.path)) paths.push(row.clip.path);
         const results = await Promise.allSettled(paths.map(path => blue.resMan.Ready(blue.resMan.GetResource(path, { ex: CjsAvatarFactory.animationRoute }))));
 
         let loaded = true;
@@ -1806,8 +1823,9 @@ export class CjsAvatarFactory
      * takes the updater as `animationUpdater`, the graph instances as `gStateAnimations`, and the layer rows
      * (`CjsAvatar.SetAnimationLayers`), which pair each row that names a parameter with its object, add the named layers
      * and their masks, play each clip and set each control parameter and base (`SetLayerBaseAnimation`), now and after
-     * every rebuild of the updater's rig. It also gives the avatar a `CjsAvatarPoseModifier` as `poseModifier`, with no
-     * producers and not hooked: the avatar hooks it into the updater at its first producer (`AddPoseModifier`).
+     * every rebuild of the updater's rig. It also gives the avatar a `CjsAvatarPoseModifier` as `poseModifier`, not
+     * hooked until a producer joins, and, where the sex's movement was read (`GetMovementData`), its movement on
+     * Carbon's controllers (`CjsAvatarBuildMovement`).
      *
      * Ours: what Graphene's `createAuthoredAnimation` sets up (`authoredAnimation.js:117-232`), on one updater with
      * Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`) in place of a sampler per clip and a blending pose modifier.
@@ -1846,6 +1864,9 @@ export class CjsAvatarFactory
         avatar.gStateAnimations = animations;
         avatar.poseModifier = new CjsAvatarPoseModifier();
         avatar.SetAnimationLayers(data.layers);
+
+        const movement = this._dataMgr.GetMovementData(definition.sex);
+        if (movement !== null) CjsAvatarBuildMovement.setup(avatar, movement);
     }
 
     /**

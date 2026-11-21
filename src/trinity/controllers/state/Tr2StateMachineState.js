@@ -318,6 +318,8 @@ export class Tr2StateMachineState
     {
       return null;
     }
+    // CE-245 quirk (Tr2StateMachineState.cpp:190-203, reproduced): a finalizing state that hands over to `next` stays active
+    // and finalizing, so Start returns early when the state is entered again (cpp:266-270) and its actions do not run.
     if (this._isFinalizing)
     {
       const next = this._GetNextState();
