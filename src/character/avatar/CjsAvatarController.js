@@ -518,13 +518,10 @@ export class CjsAvatarController
      * (`CjsAvatarDataPartType.OptionPalette`): a chosen palette stays under `keep`, and under `listed` while the new
      * option offers it (`GetPaletteListData`); otherwise it gives way, with the recipe's colour variation, so the part
      * type's rule picks the new option's (`CjsAvatarDataMgr.GetPartPaletteData`). A part with none chosen takes the
-     * new option's. A secondary palette the new option does not offer, where it offers any, gives way; a part left with
-     * none takes its part type's `secondaryPaletteFallback` (`CjsAvatarDataPartType.SecondaryPaletteFallback`) of the
-     * new option's secondary palettes, else none. The new option's records must be loaded (`LoadRecords`).
+     * new option's. Its secondary palette is the one the new option gives it (`_GetSecondaryPalette`). The new option's
+     * records must be loaded (`LoadRecords`).
      *
-     * Ours: Graphene's option-change rule (`characterComponentEditing.js:115-135`), its switches now part type data;
-     * its default secondary palette (`paletteMenus.js:139-143`, the hair source's `defaultSecondaryPalette`,
-     * `CjsPaperDollHairSource.js:76-85`) is the `secondaryPaletteFallback` rule.
+     * Ours: Graphene's option-change rule (`characterComponentEditing.js:115-135`), its switches now part type data.
      * @param {CjsAvatarDefinition} definition The definition the part is in: the controller's, or a copy of it (`_Apply`).
      * @param {string} partTypeName The part type's name.
      * @returns {void}
@@ -532,23 +529,64 @@ export class CjsAvatarController
     _ApplyOptionPalettes(definition, partTypeName)
     {
         const part = definition.GetPart(partTypeName), Rule = CjsAvatarDataPartType.OptionPalette;
-        const { optionPalette, secondaryPalettes, secondaryPaletteFallback } = this._factory.GetOptionPaletteData(partTypeName), values = {};
-        const offered = list => list.flatMap(entry => entry.paths);
+        const { optionPalette } = this._factory.GetOptionPaletteData(partTypeName), values = {};
 
         const kept = part.palette !== "" && optionPalette !== Rule.reset
-            && (optionPalette !== Rule.listed || offered(this.GetPaletteListData(partTypeName, part.option)).includes(part.palette));
+            && (optionPalette !== Rule.listed || this.GetPaletteListData(partTypeName, part.option).flatMap(entry => entry.paths).includes(part.palette));
         if (!kept && (part.palette !== "" || part.colorVariation !== ""))
         {
             values.palette = "";
             values.colorVariation = "";
         }
 
-        const menu = secondaryPalettes ? this.GetSecondaryPaletteListData(partTypeName, part.option) : [], secondaries = offered(menu);
-        let secondary = part.secondaryPalette;
-        if (secondary !== "" && secondaries.length > 0 && !secondaries.includes(secondary)) secondary = "";
-        if (secondary === "" && secondaryPaletteFallback === CjsAvatarDataPartType.SecondaryPaletteFallback.first && menu.length > 0) secondary = menu[0].path;
+        const secondary = this._GetSecondaryPalette(partTypeName, part.option, part.secondaryPalette);
         if (secondary !== part.secondaryPalette) values.secondaryPalette = secondary;
         if (Object.keys(values).length > 0) CjsGraph.set(part, values);
+    }
+
+    /**
+     * The secondary palette a part holds once its option changed or its palettes take over from its own colours
+     * (`_ApplyOptionPalettes`, `_AddSecondaryPalette`): the one it holds, unless the option does not offer it where it
+     * offers any; a part left with none takes its part type's `secondaryPaletteFallback`
+     * (`CjsAvatarDataPartType.SecondaryPaletteFallback`) of the option's secondary palettes, else none. With none, the
+     * areas the secondary palettes set are left to the compose effect's own constants
+     * (`CjsAvatarCompositor.setValues` writes no colour for an area no palette sets). The option's records must be loaded
+     * (`LoadRecords`).
+     *
+     * Ours: Graphene's default secondary palette (`paletteMenus.js:139-143`, the hair source's `defaultSecondaryPalette`,
+     * `CjsPaperDollHairSource.js:76-85`), its rule now part type data.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The part's option.
+     * @param {string} secondary The secondary palette the part holds, or "".
+     * @returns {string} The secondary palette's `res:` path, or "".
+     */
+    _GetSecondaryPalette(partTypeName, option, secondary)
+    {
+        const { secondaryPalettes, secondaryPaletteFallback } = this._factory.GetOptionPaletteData(partTypeName);
+        const menu = secondaryPalettes ? this.GetSecondaryPaletteListData(partTypeName, option) : [], secondaries = menu.flatMap(entry => entry.paths);
+
+        if (secondary !== "" && secondaries.length > 0 && !secondaries.includes(secondary)) secondary = "";
+        if (secondary === "" && secondaryPaletteFallback === CjsAvatarDataPartType.SecondaryPaletteFallback.first && menu.length > 0) secondary = menu[0].path;
+        return secondary;
+    }
+
+    /**
+     * Adds to a palette edit's values (`SetPalette`, `SetColorVariation`), which turn the part's own colours off, the
+     * secondary palette the part then holds (`_GetSecondaryPalette`): its own colours set every area until now, and a
+     * part with none would leave the areas a secondary palette sets to the compose effect's own constants.
+     * @param {string} partTypeName The part type's name.
+     * @param {Object<string, *>} values The edit's values.
+     * @returns {Object<string, *>} The values given, added to.
+     * @throws {Error} For a part type the definition has no part for.
+     */
+    _AddSecondaryPalette(partTypeName, values)
+    {
+        const part = this._definition.GetPart(partTypeName);
+        if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
+
+        const secondary = this._GetSecondaryPalette(partTypeName, part.option, part.secondaryPalette);
+        if (secondary !== part.secondaryPalette) values.secondaryPalette = secondary;
+        return values;
     }
 
     /**
@@ -558,7 +596,8 @@ export class CjsAvatarController
      * otherwise choose by name, so the part draws what its part type's rule gives with none chosen
      * (`CjsAvatarDataMgr.GetPartPaletteData`). The part's own colours give way to the palette (`customColors` off), as
      * today's palette edit resets them (Graphene `characterComponentEditing.js:100-106`), and are kept for
-     * `SetCustomColors` (`_KeepCustomColors`).
+     * `SetCustomColors` (`_KeepCustomColors`). A part with no secondary palette takes the one its option gives it
+     * (`_AddSecondaryPalette`), as an option change gives it.
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
      *   loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -572,13 +611,14 @@ export class CjsAvatarController
         if (palette !== "" && !this._factory.HasPaletteData(palette)) throw new Error("Avatar edit: the catalogue holds no palette " + palette);
         const values = { palette, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) };
         if (palette === "") values.colorVariation = "";
-        this._SetPartValues(partTypeName, values);
+        this._SetPartValues(partTypeName, this._AddSecondaryPalette(partTypeName, values));
     }
 
     /**
      * Sets a part's colour variation (`_SetPartValues`): a colour edit. The part type's
      * palette rule resolves the name (`CjsAvatarDataMgr.GetPartPaletteData`); the part's own colours give way to it
-     * (`customColors` off) and are kept for `SetCustomColors` (`_KeepCustomColors`).
+     * (`customColors` off) and are kept for `SetCustomColors` (`_KeepCustomColors`). A part with no secondary palette
+     * takes the one its option gives it (`_AddSecondaryPalette`).
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
      *   loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -589,7 +629,8 @@ export class CjsAvatarController
     async SetColorVariation(partTypeName, colorVariation)
     {
         await this._factory.LoadRecords(this._definition);
-        this._SetPartValues(partTypeName, { colorVariation, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) });
+        const values = { colorVariation, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) };
+        this._SetPartValues(partTypeName, this._AddSecondaryPalette(partTypeName, values));
     }
 
     /**

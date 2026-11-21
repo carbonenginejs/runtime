@@ -127,9 +127,9 @@ export class CjsAvatarDataPartType
     static OptionPalette = { keep: "keep", listed: "listed", reset: "reset" };
 
     /**
-     * The secondary palette a part takes when its option changes and it has none, or one the new option does not offer
-     * (`secondaryPaletteFallback`; `CjsAvatarController.SetOption`): `first`, the option's first secondary palette
-     * (`CjsAvatarDataMgr.GetSecondaryPaletteListData`).
+     * The secondary palette a part takes when its option changes, or a palette edit turns its own colours off, and it has
+     * none, or one the option does not offer (`secondaryPaletteFallback`; `CjsAvatarController._GetSecondaryPalette`):
+     * `first`, the option's first secondary palette (`CjsAvatarDataMgr.GetSecondaryPaletteListData`).
      */
     static SecondaryPaletteFallback = { first: "first" };
 
@@ -465,8 +465,8 @@ export class CjsAvatarDataPartType
     optionPalette = "";
 
     /**
-     * The secondary palette the part takes when its option changes and it has none, or one the new option does not
-     * offer (`SecondaryPaletteFallback`); empty for none. Ours: the old hair default secondary palette, the style's first
+     * The secondary palette the part takes when its option changes, or a palette edit turns its own colours off, and it
+     * has none, or one the option does not offer (`SecondaryPaletteFallback`); empty for none. Ours: the old hair default secondary palette, the style's first
      * palette that does not set area 1 (`CjsPaperDollHairSource.js:76-85`), which Graphene's option change applies
      * (`characterComponentEditing.js:124-130`, `paletteMenus.js:139-143`), moved into data.
      */
