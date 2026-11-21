@@ -5,6 +5,22 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { EveSOFDataGenericString } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
 import { EveSOFDataHullBanner } from "../../../npm/dist/sof/hull/EveSOFDataHullBanner.js";
 import { EveSOFDataParameterColor } from "../../../npm/dist/sof/shared/EveSOFDataParameterColor.js";
+import { meta, type } from "../../../npm/dist/blue/schema/index.js";
+
+// Small classes whose rows the edits name: a list, an indexed element, a read-only string, a map and a set.
+class EditItems { items = []; }
+meta.decorateField(EditItems, "items", type.list("EveSOFDataGenericString"));
+meta.define({ name: "EditManagerTestItems", members: [ [ meta.ATTR, "items", meta.READWRITE ] ] })(EditItems);
+class EditIndexed { data = [ 0, 0 ]; }
+meta.decorateField(EditIndexed, "data", type.float32.array());
+meta.define({ name: "EditManagerTestIndexed", members: [ [ meta.ATTR_INDEX, "y", meta.READWRITE, 1, "data" ] ] })(EditIndexed);
+class EditReadOnly { str = ""; }
+meta.decorateField(EditReadOnly, "str", type.string);
+meta.define({ name: "EditManagerTestReadOnly", members: [ [ meta.ATTR, "str", meta.READ ] ] })(EditReadOnly);
+class EditCollections { map = new Map(); set = new Set(); }
+meta.decorateField(EditCollections, "map", type.map("EveSOFDataGenericString"));
+meta.decorateField(EditCollections, "set", type.set("EveSOFDataGenericString"));
+meta.define({ name: "EditManagerTestCollections", members: [ [ meta.ATTR, "map", meta.READWRITE ], [ meta.ATTR, "set", meta.READWRITE ] ] })(EditCollections);
 
 test("SOF definition edits use one direct receiver and ignore equal writes", () =>
 {
@@ -30,9 +46,9 @@ test("vectors retain backing storage and receipt values survive subsequent edits
 
 test("admitted list operations preserve identities and report membership/order", () =>
 {
-  const a = {}, b = {}, target = { items: [a, b] }, changes = [];
-  const schema = { getSchema: () => ({ properties: [] }), getField: (_type, name) => name === "items" ? { name, type: { kind: "list" } } : null };
-  const manager = new CjsSOFEditManager({ schema, receive: change => changes.push(change) });
+  const a = {}, b = {}, target = new EditItems(), changes = [];
+  target.items.push(a, b);
+  const manager = new CjsSOFEditManager({ receive: change => changes.push(change) });
   const result = manager.Apply(target, ["items"], () => { target.items.reverse(); return b; }, null, "move");
   assert.equal(result, b);
   assert.deepEqual(changes[0].changes[0].before, [a, b]);
@@ -44,9 +60,8 @@ test("admitted list operations preserve identities and report membership/order",
 
 test("indexed declared fields read the indexed value and partial failures are reported", () =>
 {
-  const target = { data: [0, 0] }, changes = [], failure = new Error("setter failed");
-  const schema = { getSchema: () => ({ properties: [] }), getField: (_type, name) => ({ name, key: "data", index: 1, type: { kind: "float32" } }) };
-  const manager = new CjsSOFEditManager({ schema, receive: change => changes.push(change) });
+  const target = new EditIndexed(), changes = [], failure = new Error("setter failed");
+  const manager = new CjsSOFEditManager({ receive: change => changes.push(change) });
   assert.throws(() => manager.Apply(target, ["y", "y"], () => { target.data[1] = 2; throw failure; }), error => error === failure);
   assert.deepEqual(changes[0].changes, [{ name: "y", kind: "float32", before: 0, after: 2 }]);
   assert.throws(() => manager.Apply(target, ["y"], () => { throw failure; }), error => error === failure);
@@ -59,16 +74,16 @@ test("unknown and read-only fields are rejected before mutation", () =>
   const manager = new CjsSOFEditManager({ receive: change => changes.push(change) });
   assert.throws(() => manager.SetValues(target, { str: "changed", absent: 3 }), /Unknown/);
   assert.equal(target.str, "");
-  const schema = { getSchema: () => ({ properties: [] }), getField: () => ({ name: "str", edit: { read: true }, type: { kind: "string" } }) };
-  assert.throws(() => new CjsSOFEditManager({ schema }).SetValues(target, { str: "changed" }), /not editable/);
+  assert.throws(() => new CjsSOFEditManager().SetValues(new EditReadOnly(), { str: "changed" }), /not editable/);
   assert.equal(changes.length, 0);
 });
 
 test("map and set mutations snapshot membership and order without cloning objects", () =>
 {
-  const a = {}, b = {}, target = { map: new Map([[a, 1]]), set: new Set([a, b]) }, changes = [];
-  const schema = { getSchema: () => ({ properties: [] }), getField: (_type, name) => ({ name, type: { kind: name } }) };
-  const manager = new CjsSOFEditManager({ schema, receive: change => changes.push(change) });
+  const a = {}, b = {}, target = new EditCollections(), changes = [];
+  target.map.set(a, 1);
+  target.set.add(a).add(b);
+  const manager = new CjsSOFEditManager({ receive: change => changes.push(change) });
   manager.Apply(target, ["map", "set"], () => { target.map.set(a, 2); target.set.delete(a); target.set.add(a); });
   const [map, set] = changes[0].changes;
   assert.equal(map.before.get(a), 1);

@@ -1,6 +1,7 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { isPlainObject } from "../../global/blueexposure/type.js";
 // Source: blue/src/IRootReader.h
 // Source: blue/src/IRootReader.cpp
 //
@@ -35,7 +36,6 @@ import { getRegisteredConstructor } from "../../global/blueexposure/registry.js"
 // what it wrote. ClassInfo's `entries` and `entriesWithOurs` hold only PERSIST
 // rows, which is fewer than the values path reads.
 import { meta } from "#schema";
-import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { carbonTypeOfEntry, coerceCarbonMathInto, coerceCarbonTypedArrayInto, normalizeCarbonValue } from "../schema/types/index.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { GraphMemberFlags } from "../../global/blueexposure/graphTypes.js";
@@ -183,7 +183,7 @@ export class IRootReaderBase
       if (changed !== undefined) return changed;
     }
 
-    const source = omitRuntimeValues(this.ReadValue(), type);
+    const source = IRootReaderBase.omitRuntimeValues(this.ReadValue(), type);
 
     // Objects nested inside a value (a raw struct's records): resolved in
     // place and assigned as read, since normalizing would copy the records a
@@ -454,6 +454,124 @@ export class IRootReaderBase
     view = { entries, byName };
     VALUES_ENTRIES.set(compiled, view);
     return view;
+  }
+
+  /**
+   * Removes the runtime-only members (`type.resource`) from plain values, down through nested values a member
+   * declares to hold objects: what a read or write must not carry. A value with nothing to remove is returned as it
+   * is; otherwise a copy, never the source changed. A key is found as `getEntries` finds it, by exposed name, else by
+   * the storage key of a row with no index.
+   *
+   * Ours: Carbon's members are all persisted by their flags; a runtime-only member is the values interchange's.
+   *
+   * @param {*} value Incoming value.
+   * @param {*} type The member's type descriptor (`carbonTypeOfEntry`), or a class.
+   * @returns {*} The value, or a copy with the runtime-only members left out.
+   */
+  static omitRuntimeValues(value, type)
+  {
+    const kind = type?.kind;
+    const declared = IRootReaderBase._declaredClass(type);
+    if (!declared && !CONTAINER_KINDS.has(kind)) return value;
+    if (CONTAINER_KINDS.has(kind) && (Array.isArray(value) || value instanceof Set))
+    {
+      let changed = false;
+      const items = Array.from(value, item =>
+      {
+        const next = IRootReaderBase.omitRuntimeValues(item, type.itemType);
+        changed ||= next !== item;
+        return next;
+      });
+      return changed ? value instanceof Set ? new Set(items) : items : value;
+    }
+    if (kind === "map" && value instanceof Map)
+    {
+      let changed = false;
+      const items = Array.from(value, ([ key, item ]) =>
+      {
+        const next = IRootReaderBase.omitRuntimeValues(item, type.valueType);
+        changed ||= next !== item;
+        return [ key, next ];
+      });
+      return changed ? new Map(items) : value;
+    }
+    if (!isPlainObject(value)) return value;
+    // An opaque source-shaped carrier is a reference (cloneCarbonValue).
+    if (typeof value._sourceClassName === "string") return value;
+
+    const Constructor = (typeof value._type === "string" && getRegisteredConstructor(value._type)) || declared;
+    let descriptors = null;
+    for (const key of Object.keys(value))
+    {
+      const row = IRootReaderBase._valuesEntry(Constructor, key);
+      if (row !== null && (row.flags & GraphMemberFlags.RUNTIMEONLY) !== 0)
+      {
+        descriptors ||= Object.getOwnPropertyDescriptors(value);
+        delete descriptors[key];
+        continue;
+      }
+      const childType = row !== null ? carbonTypeOfEntry(row) : kind === "map" ? type.valueType : null;
+      if (!IRootReaderBase._holdsRuntimeValues(childType, new Set())) continue;
+      const item = value[key];
+      const next = IRootReaderBase.omitRuntimeValues(item, childType);
+      if (next === item) continue;
+      descriptors ||= Object.getOwnPropertyDescriptors(value);
+      descriptors[key] = { value: next, writable: true, enumerable: true, configurable: true };
+    }
+    return descriptors ? Object.create(Object.getPrototypeOf(value), descriptors) : value;
+  }
+
+  /**
+   * The row a values key names on a class: `getEntries`' by exposed name, else the row with that storage key and no
+   * index. Null for a class with no record, or no such row.
+   *
+   * @param {Function|null|undefined} Constructor The class.
+   * @param {string} key The values key.
+   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry|null} The row.
+   */
+  static _valuesEntry(Constructor, key)
+  {
+    if (typeof Constructor !== "function") return null;
+    const { entries, byName } = IRootReaderBase.getEntries(Constructor);
+    const named = byName.get(key);
+    if (named !== undefined) return named;
+    for (const entry of entries) if (entry.key === key && entry.index === -1) return entry;
+    return null;
+  }
+
+  /**
+   * Whether values of a type may hold a runtime-only member: a container's items, or a class with such a row, or a
+   * row holding one, along its values rows.
+   *
+   * @param {*} type A type descriptor, or a class.
+   * @param {Set<Function>} seen The classes already asked, for a cycle.
+   * @returns {boolean} Whether they may.
+   */
+  static _holdsRuntimeValues(type, seen)
+  {
+    if (CONTAINER_KINDS.has(type?.kind)) return IRootReaderBase._holdsRuntimeValues(type.valueType ?? type.itemType, seen);
+    const Constructor = IRootReaderBase._declaredClass(type);
+    if (!Constructor || seen.has(Constructor)) return false;
+    seen.add(Constructor);
+    for (const row of IRootReaderBase.getEntries(Constructor).entries)
+    {
+      if ((row.flags & GraphMemberFlags.RUNTIMEONLY) !== 0 || IRootReaderBase._holdsRuntimeValues(carbonTypeOfEntry(row), seen)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The class a type descriptor holds: a class, a registered name, or an object type's class.
+   *
+   * @param {*} type The type.
+   * @returns {Function|null} The class, or null.
+   */
+  static _declaredClass(type)
+  {
+    if (typeof type === "function") return type;
+    const className = typeof type === "string" ? type
+      : type !== null && typeof type === "object" && (type.kind === "rootRef" || type.kind === "root") ? type.className ?? null : null;
+    return typeof className === "function" ? className : className ? getRegisteredConstructor(className) : null;
   }
 
   /**

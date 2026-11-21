@@ -1,4 +1,4 @@
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { PaperDollTarget } from "./paperDollOrder.js";
 import { INotify } from "../../blue/exposure/INotify.js";
@@ -176,15 +176,15 @@ export class CjsPaperDollComponent
         return this.option !== "" && !this.IsResolved(this.option) ? this.ResolveOption(this.option) : null;
     }
 
-    /** The component's declared colour inputs used by the selected option. */
+    /** The component's colour input rows used by the selected option, in the order a UI shows them. */
     GetControls()
     {
         const areas = this.GetColorAreas();
         if (!areas.length) return [];
 
         const order = ["palette", "secondaryPalette", "customColors", "color1", "color2", "color3"];
-        return CjsSchema.getSchema(this.constructor).members
-            .filter(field => order.includes(field.key))
+        return ClassInfo.exposeToBlue(this.constructor).compiled.members
+            .filter(field => field.role !== "property" && order.includes(field.key))
             .filter(field => !/^color\d$/.test(field.key) || areas.includes(Number(field.key.slice(5))))
             .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     }

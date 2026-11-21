@@ -6,7 +6,7 @@ import { exposure as be } from "#be";
 //
 // Blue's dictionary reader: builds objects from, and reads values into
 // objects from, a plain dictionary - the values bag every `SetValues` and
-// `from` takes. CjsSchema routes values operations to this reader and DictWriter.
+// `from` takes.
 //
 // OUR SPELLING OF BLUE'S DOCUMENT. Carbon's dictionary names its class under
 // `type`, and YAML marks shared objects with anchors and aliases. Our bag
@@ -44,8 +44,6 @@ import { exposure as be } from "#be";
 // Each public operation owns fresh anchors. After references resolve, mapped
 // IInitialize runs once on its factory results, dependencies first. Existing
 // roots, embedded storage and supplied live objects remain borrowed.
-import { CjsSchema } from "#schema";
-import { omitRuntimeValues } from "../../schema/CjsSchema.js";
 import { CARBON_TYPE, carbonTypeOfEntry, coerceCarbonValuesInto, normalizeCarbonTypeDescriptor, normalizeCarbonValue } from "../../schema/types/index.js";
 import { GraphMemberFlags } from "../../../global/blueexposure/graphTypes.js";
 import { IRoot } from "../../exposure/IRoot.js";
@@ -56,6 +54,7 @@ import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.j
 import { createInstance, getClassRegistration, getRegisteredConstructor, BeClasses } from "../../../global/blueexposure/registry.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { getRegisteredClassName } from "../../../global/blueexposure/className.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { readerInterfaces } from "../../schema/hydration.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
@@ -211,7 +210,7 @@ export class DictReader extends IRootReaderBase
       if (this._options.declarations === true && DictReader._IsReference(source)) this._ThrowError("ReadInto requires member values, not a root _ref");
       if (typeof source._type === "string" && !CjsGraph.isType(instance, source._type))
       {
-        this._ThrowError(`Values with _type "${source._type}" cannot apply to a ${CjsSchema.getClassName(instance.constructor) ?? "value"}`);
+        this._ThrowError(`Values with _type "${source._type}" cannot apply to a ${getRegisteredClassName(instance.constructor) ?? "value"}`);
       }
       if (source._id !== undefined && source._id !== null) this._anchors.register(source._id, instance);
 
@@ -275,7 +274,7 @@ export class DictReader extends IRootReaderBase
 
     const typeName = source._type;
     const Constructor = this._ResolveClass(typeName, Declared);
-    this._contextStack[this._contextStack.length - 1] += `(${CjsSchema.getClassName(Constructor)})`;
+    this._contextStack[this._contextStack.length - 1] += `(${getRegisteredClassName(Constructor)})`;
 
     // A class's own `from` is its factory; it reads through a reader sharing
     // this one's anchors.
@@ -293,7 +292,7 @@ export class DictReader extends IRootReaderBase
       const { createFn } = ClassInfo.getData(Constructor);
       instance = createFn ? createFn() : null;
     }
-    if (!instance) this._ThrowError(`Failed to create an instance of ${CjsSchema.getClassName(Constructor) || source._type || "an unregistered class"}`);
+    if (!instance) this._ThrowError(`Failed to create an instance of ${getRegisteredClassName(Constructor) || source._type || "an unregistered class"}`);
     // Shared references resolve before each created object receives its mapped
     // native Initialize, dependencies first. Borrowed/default objects are not owned.
     this._anchors.registerCreated(instance, () =>
@@ -512,7 +511,7 @@ export class DictReader extends IRootReaderBase
     const records = source ?? [];
     if (!Array.isArray(records)) this._ThrowError(`Struct list ${field.name} requires an array`);
     const className = field.structClass;
-    const Item = CjsSchema.getConstructor(className);
+    const Item = getRegisteredConstructor(className);
     if (!Item) this._ThrowError(`Struct list ${field.name}: class ${className} is not registered`);
     const list = Array.isArray(current) ? current : [];
     const anchors = this._anchors;
@@ -543,7 +542,7 @@ export class DictReader extends IRootReaderBase
       if (DictReader._IsReference(record)) aliases.push({ id: record._ref, item });
       else
       {
-        const liveType = CjsSchema.getClassName(record.constructor);
+        const liveType = getRegisteredClassName(record.constructor);
         if (liveType && !CjsGraph.isType(record, className))
           this._ThrowError(`Struct list ${field.name} requires ${className}, not ${liveType}`);
         // Flat (refs: false): this export is read into the document being read,
@@ -619,7 +618,7 @@ export class DictReader extends IRootReaderBase
   {
     const source = this._currentSource;
     return source !== null && typeof source === "object" && !DictReader._IsPlainObject(source) && !Array.isArray(source)
-      && CjsSchema.getClassName(source.constructor) !== null;
+      && getRegisteredClassName(source.constructor) !== null;
   }
 
   /** Whether the current source is a bag naming its class. */
@@ -814,7 +813,7 @@ export class DictReader extends IRootReaderBase
     }
     if (typeof source._type === "string" && !CjsGraph.isType(current, source._type))
     {
-      this._ThrowError(`Expected type '${CjsSchema.getClassName(current.constructor)}' but got object of type '${source._type}'`);
+      this._ThrowError(`Expected type '${getRegisteredClassName(current.constructor)}' but got object of type '${source._type}'`);
     }
 
     // The embedded object reads through its own SetValues when it has one,
@@ -850,7 +849,7 @@ export class DictReader extends IRootReaderBase
   {
     const declared = itemClassName ?? (field ? carbonTypeOfEntry(field).className ?? null : null);
     if (this._options.declarations === true) return this._CreateObjectInternal(declared);
-    const Declared = declared ? CjsSchema.getConstructor(declared) : null;
+    const Declared = declared ? getRegisteredConstructor(declared) : null;
     return this._CreateObjectInternal(Declared);
   }
 
@@ -896,7 +895,7 @@ export class DictReader extends IRootReaderBase
       const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
       const itemType = carbonTypeOfEntry(field).itemType;
       const itemClassName = typeof itemType === "string" || typeof itemType === "function" ? itemType : itemType?.className ?? null;
-      const holdsObjects = (itemClassName && CjsSchema.getConstructor(itemClassName))
+      const holdsObjects = (itemClassName && getRegisteredConstructor(itemClassName))
         || (Array.isArray(current) && current.some(DictReader._IsObjectItem));
       if (holdsObjects && Array.isArray(current) && !created && BeClasses.QueryThisInterface(instance, IListNotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
       {
@@ -915,12 +914,12 @@ export class DictReader extends IRootReaderBase
     // holds objects when its items say so: an alias, a `_type` bag, or a live
     // object, which the value path would clone into a plain one.
     const holdsObjects = (this._options.declarations === true && typeof itemClassName === "function")
-      || (itemClassName && CjsSchema.getConstructor(itemClassName)) || source.some(DictReader._IsObjectItem)
+      || (itemClassName && getRegisteredConstructor(itemClassName)) || source.some(DictReader._IsObjectItem)
       || (source.length === 0 && Array.isArray(current) && current.some(DictReader._IsObjectItem));
 
     if (!holdsObjects)
     {
-      const values = omitRuntimeValues(source, type);
+      const values = IRootReaderBase.omitRuntimeValues(source, type);
       // Each element into the storage the member holds, as Carbon fills each FLOATARRAY row (DictReader.cpp:370-393);
       // a property takes its value through its setter.
       const filled = field.role === "member" ? coerceCarbonValuesInto(current, values, type) : null;
@@ -980,13 +979,12 @@ export class DictReader extends IRootReaderBase
     if (this._options.declarations === true || !(source instanceof Map || DictReader._IsPlainObject(source))) return undefined;
     const valueType = carbonTypeOfEntry(field).valueType;
     const valueClassName = typeof valueType === "string" || typeof valueType === "function" ? valueType : valueType?.className ?? null;
-    const Declared = typeof valueClassName === "function" ? valueClassName : valueClassName ? CjsSchema.getConstructor(valueClassName) : null;
+    const Declared = typeof valueClassName === "function" ? valueClassName : valueClassName ? getRegisteredConstructor(valueClassName) : null;
     if (!Declared) return undefined;
     // An interface or abstract value class cannot be built for a value that names no `_type`; the value read keeps
     // such a map as it was.
-    const declared = CjsSchema.getSchema(Declared);
-    if (declared.interface === true || declared.abstract === true) return undefined;
-    const className = CjsSchema.getClassName(Declared);
+    if ((ClassInfo.getData(Declared)?.flags & BlueClasses.Flags.DISABLE_PYTHON_CONSTRUCTION) !== 0) return undefined;
+    const className = getRegisteredClassName(Declared);
 
     const dict = new Map();
     const entries = source instanceof Map ? Array.from(source) : Object.entries(source);
@@ -1356,7 +1354,7 @@ export class DictReader extends IRootReaderBase
       return this._HasDeclaredReferences(type.kind === "map" ? type.valueType : type.itemType);
     }
     return type?.kind === "rootRef" || typeof type === "function"
-      || (typeof type === "string" && !!CjsSchema.getConstructor(type));
+      || (typeof type === "string" && !!getRegisteredConstructor(type));
   }
 
   /** Reads only supported declared collection shapes; opaque values keep existing coercion. */
@@ -1430,7 +1428,7 @@ export class DictReader extends IRootReaderBase
   {
     if (typeof typeName === "string")
     {
-      const Named = CjsSchema.getConstructor(typeName);
+      const Named = getRegisteredConstructor(typeName);
       if (!Named) this._ThrowError(`Type '${typeName}' not found in the Blue class registry`);
       return Named;
     }
@@ -1493,7 +1491,7 @@ export class DictReader extends IRootReaderBase
             for (let i = 0; i < value.GetSize(); i++) visitValue(value.GetAt(i));
             return;
           }
-          if (CjsSchema.getClassName(value.constructor)) { visit(value); return; }
+          if (getRegisteredClassName(value.constructor)) { visit(value); return; }
           if (containers.has(value)) return;
           containers.add(value);
           if (value instanceof Map || value instanceof Set)
@@ -1546,7 +1544,7 @@ export class DictReader extends IRootReaderBase
   _ResolveRegistration(typeName, Declared)
   {
     const requested = typeof typeName === "string" ? typeName : typeof Declared === "string" ? Declared
-      : typeof Declared === "function" ? CjsSchema.getClassName(Declared) : null;
+      : typeof Declared === "function" ? getRegisteredClassName(Declared) : null;
     const registration = getClassRegistration(requested);
     if (!registration) this._ThrowError(`Type '${requested ?? "<missing>"}' not found in the Blue class registry`);
     if (typeof typeName !== "string" && typeof Declared === "function" && registration.type !== Declared)
@@ -1650,7 +1648,7 @@ export class DictReader extends IRootReaderBase
     if (ArrayBuffer.isView(current) || ArrayBuffer.isView(source)) return IRootReaderBase.areEquivalent(current, source);
     if (!current || !DictReader._IsPlainObject(source) || typeof current !== "object") return false;
     if (Object.hasOwn(source, "_id") || Object.hasOwn(source, "_ref")) return false;
-    if (CjsSchema.getClassName(current.constructor))
+    if (getRegisteredClassName(current.constructor))
     {
       if (source._type !== undefined && !CjsGraph.isType(current, source._type)) return false;
       const declarations = IRootReaderBase.getEntries(current.constructor);
@@ -1692,7 +1690,7 @@ export class DictReader extends IRootReaderBase
   static _IsObjectItem(item)
   {
     if (DictReader._IsPlainObject(item)) return item._ref !== undefined || typeof item._type === "string";
-    return item !== null && typeof item === "object" && CjsSchema.getClassName(item.constructor) !== null;
+    return item !== null && typeof item === "object" && getRegisteredClassName(item.constructor) !== null;
   }
 
   /**
@@ -1880,7 +1878,7 @@ export function CreateAnchorTable()
           for (let i = value.GetSize() - 1; i >= 0; i--) visitValue(value.GetAt(i));
           return;
         }
-        if (CjsSchema.getClassName(value.constructor)) { visit(value); return; }
+        if (getRegisteredClassName(value.constructor)) { visit(value); return; }
         if (containers.has(value)) return;
         containers.add(value);
         if (value instanceof Map || value instanceof Set)

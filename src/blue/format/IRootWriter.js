@@ -22,7 +22,6 @@ import { VARTYPE } from "../../global/consts/blue.js";
 import { exposure as be } from "#be";
 import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
-import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { carbonTypeOfEntry, exportCarbonValue } from "../schema/types/index.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
 import { BeClasses, createInstance } from "../../global/blueexposure/registry.js";
@@ -245,7 +244,7 @@ export class IRootWriter extends IRoot
    */
   WriteNestedValue(value, type = null)
   {
-    value = omitRuntimeValues(value, type);
+    value = IRootReaderBase.omitRuntimeValues(value, type);
     if (value instanceof Map)
     {
       this.WriteRecordBegin();

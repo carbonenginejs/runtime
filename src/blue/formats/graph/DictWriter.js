@@ -24,7 +24,8 @@
 //   never ends. A flat copy of a large shared graph can be gigabytes (the
 //   mdeha01 hangar passed 12 GB).
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { getRegisteredClassName } from "../../../global/blueexposure/className.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 
@@ -237,7 +238,7 @@ export class DictWriter extends IRootWriter
     if (!limit || this._estimatedBytes <= limit) return;
     CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("blue"),
       "GetValues of %s wrote about %d MB (warning above %d MB); refs: %s",
-      CjsSchema.getClassName(instance.constructor) ?? "unregistered object",
+      getRegisteredClassName(instance.constructor) ?? "unregistered object",
       Math.round(this._estimatedBytes / 1048576), Math.round(limit / 1048576),
       this._options.refs === false ? "false - shared objects were written at every reference" : "on");
   }

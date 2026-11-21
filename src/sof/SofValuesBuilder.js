@@ -1,7 +1,8 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp
 //
 // Split out of EveSOF.js, where it was a second module-private class.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { IsModelValuesReference, IsModelValuesRoot, VALUES_LITERAL_DOLLAR_REF } from "./sofValues.js";
 
 
@@ -175,9 +176,10 @@ export class SofValuesBuilder
    * A node becomes `{ _type, ...fields, ...raw }`; a node reached more than
    * once gets an `_id` on its first emission and is a `{ _ref }` afterwards.
    * Ids are allocated in emission order. The output is sparse unless
-   * `options.populateDefaults` is true, which overlays the defaults of class
-   * families the caller has registered (`CjsSchema.applyDefaults`), without
-   * constructing anything.
+   * `options.populateDefaults` is true: the values are then built into objects
+   * of the class families the caller has registered, without Initialize, and
+   * written back in full (`CjsGraph.from`, `CjsGraph.get`), every member a
+   * class exposes with its value, each object with its `_type`.
    *
    * @param {object} [options] Output options.
    * @param {boolean} [options.populateDefaults] Overlay registered class defaults.
@@ -203,7 +205,8 @@ export class SofValuesBuilder
     {
       throw new TypeError("EveSOF populateDefaults option must be a boolean.");
     }
-    return populateDefaults ? CjsSchema.applyDefaults(values) : values;
+    if (!populateDefaults) return values;
+    return CjsGraph.get(CjsGraph.from(null, values, { initialize: false }), { full: true, persistOnly: false, forceTypeTags: true });
   }
 
   /** Counts how many times each node is reached from `value`. */

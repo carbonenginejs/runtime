@@ -1,6 +1,8 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
+import { carbonTypeOfEntry } from "../../blue/schema/types/index.js";
+import { EDITFLAGS } from "../../global/consts/blue.js";
 import { vec4 } from "#math/vec4";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../../blue/exposure/INotify.js";
@@ -37,12 +39,8 @@ const VALUE = meta.READWRITE | meta.NOTIFY;
  * @param {object|null} edit Schema member edit flags, or null.
  * @returns {number}
  */
-function EditFlags(edit)
-{
-    if (!edit) return 0;
-    return (edit.read ? meta.READ : 0) | (edit.write ? meta.WRITE : 0) | (edit.notify ? meta.NOTIFY : 0)
-        | (edit.hidden ? meta.HIDDEN : 0) | (edit.persist ? meta.PERSIST : 0) | (edit.rpersist ? meta.RPERSIST : 0);
-}
+/** A row's edit flags a UI is told: its access, notify, hidden and persist bits, of Carbon's macro and ours. */
+const EDIT_BITS = EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.NOTIFY | EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST;
 
 /** Wrappers made so far; each takes the next as its id. */
 let wrapperCount = 0;
@@ -438,12 +436,13 @@ export class TnySpaceObject extends ICjsGraphRoot
         const interfaces = {};
         for (const name of this._Interfaces()) interfaces[name] = 0;
         const members = {};
-        for (const member of CjsSchema.getSchema(this.constructor).members)
+        // Every stored row the class's exposure chain holds, the class first; a later name replaces an earlier one.
+        for (const member of ClassInfo.exposeToBlue(this.constructor).compiled.members)
         {
-            if (this[member.key] === null && member.key !== "identity") continue;
+            if (member.role === "property" || (this[member.key] === null && member.key !== "identity")) continue;
             const range = this.constructor.ranges[member.key];
-            members[member.name] = { type: member.type?.kind ?? member.type, iid_name: "", iid_ver: 0, description: "",
-                editflags: EditFlags(member.edit), min: range ? range[0] : null, max: range ? range[1] : null,
+            members[member.name] = { type: carbonTypeOfEntry(member).kind, iid_name: "", iid_ver: 0, description: "",
+                editflags: member.flags & EDIT_BITS, min: range ? range[0] : null, max: range ? range[1] : null,
                 choosers: this._Choices(member.key) };
         }
         return [ classInfo, interfaces, members, this._Methods() ];

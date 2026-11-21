@@ -1,6 +1,8 @@
 import { CjsCharacterLibraryConfiguration } from "../avatar/data/CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterGeneric } from "../avatar/data/CjsCharacterGeneric.js";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
+import { carbonTypeOfEntry } from "../../blue/schema/types/index.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // The record classes the kinds name (by class name) register themselves on import.
@@ -323,9 +325,11 @@ function ValidateModelValue(value, Constructor, label)
         return;
     }
 
-    const schema = CjsSchema.getSchema(Constructor);
-    // Incoming records use exposed document names, not JavaScript storage keys.
-    const fields = new Map([ ...schema.members, ...schema.properties ].map(field => [ field.name, field ]));
+    // Incoming records use exposed document names, not JavaScript storage keys: the class's rows, the nearest of a
+    // name first, its live properties included.
+    const info = ClassInfo.exposeToBlue(Constructor), fields = new Map();
+    for (const row of info.compiled.members) if (!fields.has(row.name)) fields.set(row.name, row);
+    for (let level = info; level !== null; level = level.parentClassInfo) for (const row of level.memberTable) if (!fields.has(row.name)) fields.set(row.name, row);
 
     for (const key of Object.keys(value))
     {
@@ -341,7 +345,7 @@ function ValidateModelValue(value, Constructor, label)
             throw new TypeError(`${label} contains unsupported field ${JSON.stringify(key)}`);
         }
 
-        ValidateFieldValue(value[key], field.type, `${label}.${key}`);
+        ValidateFieldValue(value[key], carbonTypeOfEntry(field), `${label}.${key}`);
     }
 }
 

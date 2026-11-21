@@ -18,7 +18,6 @@ import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { CjsCharacterMorphCorrections } from "../model/morph/CjsCharacterMorphCorrections.js";
 import { CjsCharacterAppearanceResolver } from "../model/resolution/CjsCharacterAppearanceResolver.js";
 import { PaperDollPaletteKind } from "./characterPalettes.js";
-import { CjsSchema } from "#schema";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { TriBatchType } from "#consts/graphics";
@@ -2164,10 +2163,13 @@ export class CjsCharacterLibraryManager
         if (ArrayBuffer.isView(value)) return value.slice();
         if (Array.isArray(value)) return value.map(CjsCharacterLibraryManager.copy);
         if (value instanceof Map) return new Map(Array.from(value, ([ key, item ]) => [ key, CjsCharacterLibraryManager.copy(item) ]));
-        if (CjsGraph._findTypeInfo(value.constructor) !== null)
+        const info = CjsGraph._findTypeInfo(value.constructor);
+        if (info !== null)
         {
-            const result = new value.constructor();
-            for (const field of CjsSchema.getSchema(value.constructor).fields) result[field.name] = CjsCharacterLibraryManager.copy(value[field.name]);
+            // Each member the class's rows store, once by its storage key.
+            const result = new value.constructor(), keys = new Set();
+            for (const row of info.compiled.members) keys.add(row.key);
+            for (const key of keys) result[key] = CjsCharacterLibraryManager.copy(value[key]);
             return result;
         }
         return Object.fromEntries(Object.entries(value).map(([ key, item ]) => [ key, CjsCharacterLibraryManager.copy(item) ]));

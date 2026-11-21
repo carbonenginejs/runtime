@@ -5,7 +5,7 @@
  * from it is the caller's choice.
  *
  * SOF imports no Trinity or audio classes and needs no class registry. Output
- * is sparse; `{ populateDefaults: true }` applies `CjsSchema` defaults from the
+ * is sparse; `{ populateDefaults: true }` writes it back in full through the
  * class families the caller has already imported. Every model in a values
  * fragment a resolver returns must carry `_type`. A build is deterministic for a given catalog,
  * DNA and `buildTime`.

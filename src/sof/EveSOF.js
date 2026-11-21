@@ -1006,8 +1006,8 @@ export class EveSOF extends IRoot
    *
    * The output is sparse by default: it carries what SOF set, and class
    * defaults belong to whoever constructs. Pass `populateDefaults: true` to
-   * overlay defaults from the class families the caller has registered with
-   * `CjsSchema`; SOF still does not import those families. The audio emitter is
+   * build them into the class families the caller has registered and write them
+   * back in full; SOF still does not import those families. The audio emitter is
    * ordinary declared data, an `AudEmitter` node in
    * `TriObserverLocal.observer`, so either form is a complete rebuild source.
    */

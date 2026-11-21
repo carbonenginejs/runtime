@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../blue/schema/CjsSchema.js";
+import { carbonTypeOfEntry } from "../../blue/schema/types/index.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -101,7 +101,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
 {
     const className = ClassInfo.exposeToBlue(Constructor).classId;
     const lists = sourceLists[className] ?? {};
-    const fields = new Map(CjsSchema.getSchema(Constructor).fields.map(field => [ field.name, field.type ]));
+    const fields = MemberTypes(Constructor);
 
     // Renamed keys first, so their nulls normalize by the field they fill.
     const named = {};
@@ -134,7 +134,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
         {
             // A whole-number field takes a keyed mapping's keys as numbers (a vertex index).
             const Item = RecordClass(fields.get(key)?.itemType);
-            const keyKind = Item && form.keyed !== undefined ? CjsSchema.getSchema(Item).fields.find(field => field.name === form.keyed)?.type.kind : undefined;
+            const keyKind = Item && form.keyed !== undefined ? MemberTypes(Item).get(form.keyed)?.kind : undefined;
             const numeric = [ "int8", "int16", "int32", "uint8", "uint16", "uint32" ].includes(keyKind);
             result[key] = ReadRecordList(className + "." + key, value, form, numeric);
         }
@@ -171,6 +171,18 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
         }
     }
     return result;
+}
+
+/**
+ * The type of each of a class's rows by exposed name (`carbonTypeOfEntry`), the nearest row of a name first.
+ * @param {Function} Constructor A registered class.
+ * @returns {Map<string, object>} The types.
+ */
+function MemberTypes(Constructor)
+{
+    const types = new Map();
+    for (const row of ClassInfo.exposeToBlue(Constructor).compiled.members) if (!types.has(row.name)) types.set(row.name, carbonTypeOfEntry(row));
+    return types;
 }
 
 /**
