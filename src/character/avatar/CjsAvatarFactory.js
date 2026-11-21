@@ -806,7 +806,7 @@ export class CjsAvatarFactory
      * through `CjsCharacterObjectBuilder`, which reads it with the character format, with `recipeConfiguration`.
      * `CjsLibrary` calls it on every startup, once Blue's services are installed.
      *
-     * Ours (non-carbon-extensions.md § *The shared character library*): as the character formats register
+     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): as the character formats register
      * themselves (`CjsCharacterObjectBuilder.registerObjectBuilders`), after Carbon's modules
      * (`BLUE_REGISTER_RESOURCE_EXTENSION`, `IBlueResMan.h:151`).
      * @param {object} resMan The resource manager.

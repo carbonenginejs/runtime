@@ -4,7 +4,7 @@
  * reader configuration names its kinds' values (`CjsCharacterLibraryConfiguration.kinds`, the avatar factory's
  * `recipeConfiguration`). `PART` is the catalogue's join of a part folder, which has no file of its own.
  *
- * Ours (non-carbon-extensions.md § *The shared character library*): the client's paper doll
+ * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): the client's paper doll
  * is Python, so Carbon has no counterpart.
  */
 export const CjsCharacterPdpType = Object.freeze({

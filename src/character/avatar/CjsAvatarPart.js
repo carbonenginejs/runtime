@@ -70,7 +70,7 @@ export class CjsAvatarPart
     /**
      * @type {boolean} Set when a value its layers draw changes (`OnModified`); cleared with the rebuild flag. Beside
      *   the rebuild flag as `Tr2Material` marks its constants apart from its textures: `MarkConstantBuffersDirty`
-     *   (`Tr2Material.cpp:335-360`) for a value, `ResourceChanged` (`Tr2Material.cpp:321-333`) for what it binds.
+     *   (`Tr2Material.cpp:336-362`) for a value, `ResourceChanged` (`Tr2Material.cpp:321-334`) for what it binds.
      */
     _valuesDirty = false;
 

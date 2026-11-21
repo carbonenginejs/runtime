@@ -107,7 +107,7 @@ export class CjsCharacterColorVariation extends CjsCharacterRecord
      * wherever the pattern uses its B channel (31 of 31 shipped palettes), and the area colours match the names
      * (`stealth` dark, `white` white, `blueorange` blue and orange) where `colors` do not (`stealth` area 2 is red).
      *
-     * Ours (non-carbon-extensions.md § *The shared character library*): moved from Graphene's
+     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): moved from Graphene's
      * `palettes.js` (`PatternOf`).
      *
      * @param {CjsCharacterColorVariation} value The palette.

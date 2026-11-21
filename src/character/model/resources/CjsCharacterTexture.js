@@ -29,7 +29,7 @@ export class CjsCharacterTexture extends CjsCharacterRecord
      * A loaded texture's encoding code, as the colourize blit reads it: 0 single-channel (L8), 4 two-channel
      * (L8A8), 2 BGRX, 6 RGBA.
      *
-     * Ours (non-carbon-extensions.md § *The shared character library*): moved from Graphene's
+     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): moved from Graphene's
      * `textureComposer.js` (`encoding`) with the material-mask decode.
      *
      * @param {object} texture A ready texture resource.
@@ -50,7 +50,7 @@ export class CjsCharacterTexture extends CjsCharacterRecord
      * loaded as B8G8R8X8, is opaque). An area counts if any pixel gives it weight. Head tattoos select area 1
      * only; lipstick_04 and _05 select 1 and 2.
      *
-     * Ours (non-carbon-extensions.md § *The shared character library*): moved from Graphene's
+     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): moved from Graphene's
      * `zoneAreas.js` (`AreasOfZone`) unchanged.
      *
      * @param {object} texture A ready zone texture with its loaded bitmap.
@@ -95,7 +95,7 @@ export class CjsCharacterTexture extends CjsCharacterRecord
      * ship grey and grey+alpha details, which the blit reads through its detailmap_L8/_L8A8 flags), RGBA/RGB or
      * compact L8 zones, transparent overlay, UseMask=0.
      *
-     * Ours (non-carbon-extensions.md § *The shared character library*): moved from Graphene's
+     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): moved from Graphene's
      * `usedColourAreas.js` unchanged.
      *
      * @param {object} detail The detail texture, with its CPU bitmap.

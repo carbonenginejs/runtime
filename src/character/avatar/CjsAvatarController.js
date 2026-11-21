@@ -964,7 +964,7 @@ export class CjsAvatarController
      *
      * Ours: the definition's bit read as a container reads its own before it rebuilds
      * (`Tr2Sprite2dContainer.cpp:166, 186`), the parts' two flags deciding the work, as `Tr2Material` marks its constants
-     * (`MarkConstantBuffersDirty`, `Tr2Material.cpp:335-360`) apart from what it binds (`ResourceChanged`, `:321-333`).
+     * (`MarkConstantBuffersDirty`, `Tr2Material.cpp:336-362`) apart from what it binds (`ResourceChanged`, `:321-334`).
      * The container clears its bit after the work, only once it has captured (`:186`, `:202`), so a capture that fails
      * is tried again next frame; it fails by a return value, and nothing there throws. A pass of ours that throws would
      * throw every frame and stop the avatar's later updateables with it, so the bit is cleared first.

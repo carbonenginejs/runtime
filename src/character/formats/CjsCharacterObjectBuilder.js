@@ -128,8 +128,8 @@ export class CjsCharacterObjectBuilder
      * The `ex` the character `.yaml` kinds load under: a character `.yaml` routes as `.yaml` + `character`,
      * so plain `.yaml` stays the generic reader's.
      *
-     * Ours (non-carbon-extensions.md § *The shared character library*; Ruru, 2026-11-01): Carbon's `ex` is a
-     * resource factory suffix; the character `.yaml` files have no extension of their own to register.
+     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*; Ruru, 2026-11-01): Carbon's `ex`
+     * is a resource factory suffix; the character `.yaml` files have no extension of their own to register.
      */
     static ex = "character";
 
@@ -186,7 +186,7 @@ export class CjsCharacterObjectBuilder
      * configuration (`getExtensions`), which LoadObject prefers. Each build asks `kindOf` which configured kind the
      * path is.
      *
-     * Ours (non-carbon-extensions.md § *The shared character library*): the character formats register
+     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): the character formats register
      * themselves, as Carbon modules register their own extensions (`BLUE_REGISTER_RESOURCE_EXTENSION`,
      * `IBlueResMan.h:151`); the avatar catalogue (`CjsAvatarDataMgr`) calls this with its configuration.
      *
