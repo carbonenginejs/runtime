@@ -12,7 +12,8 @@ await ImportAllDistModules();
 // What the readers read: each class's ClassInfo record (its persisted VarEntry rows).
 const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
 const { CjsSchema } = await import("../../npm/dist/blue/schema/CjsSchema.js");
-const { recompileClassInfo, declaredMemberType, declaredTypes } = await import("../../npm/dist/global/blueexposure/compileRecord.js");
+const { recompileClassInfo } = await import("../../npm/dist/global/blueexposure/compileRecord.js");
+const { declaredMemberType, declaredTypes } = (await import("../../npm/dist/global/blueexposure/VarEntry.js")).VarEntry;
 const { IRootReaderBase } = await import("../../npm/dist/blue/format/IRootReaderBase.js");
 
 /**

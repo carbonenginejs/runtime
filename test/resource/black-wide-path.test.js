@@ -6,7 +6,7 @@ import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { declaredMemberType } from "../../npm/dist/global/blueexposure/compileRecord.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { EveSOFDataHullLightSetTexturedPointLight } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
@@ -19,7 +19,7 @@ test("wpath maps to STDWSTRING and keeps its path meaning", () =>
   const field = CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "texturePath");
   assert.deepEqual(field.type, { kind: "wpath", accepts: [ "TriTextureRes" ] });
   assert.equal(ClassInfo.exposeToBlue(EveSOFDataHullLightSetTexturedPointLight).entries.get("texturePath").type, VARTYPE.STDWSTRING);
-  assert.equal(declaredMemberType({ kind: "path", accepts: [] }).type, VARTYPE.STDSTRING);
+  assert.equal(VarEntry.declaredMemberType({ kind: "path", accepts: [] }).type, VARTYPE.STDSTRING);
 });
 
 test("the client's data.black textured point light path reads from the wide table", { skip: sofData.skip ?? false }, async () =>

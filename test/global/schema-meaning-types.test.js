@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
 import { normalizeCarbonValue, coerceCarbonMathInto } from "../../src/blue/schema/types/carbonTypes.js";
-import { declaredMemberType } from "../../src/global/blueexposure/compileRecord.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
 import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
@@ -78,7 +78,7 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
   } });
   assert.equal(CjsSchema.getField(Pointers, "strong").type.kind, "rootRef");
   assert.equal(CjsSchema.getField(Pointers, "weak").type.kind, "rootWeak");
-  assert.equal(declaredMemberType(CjsSchema.getField(Pointers, "weak").type).type, VARTYPE.IROOTWEAKREF);
+  assert.equal(VarEntry.declaredMemberType(CjsSchema.getField(Pointers, "weak").type).type, VARTYPE.IROOTWEAKREF);
   for (const [ type, message ] of [
     [ { kind: "objectRef", className: "X" }, /"objectRef" is retired; Carbon's name is "rootRef"/ ],
     [ { kind: "model", className: "X" }, /"model" is retired; Carbon's name is "rootRef"/ ],
@@ -97,10 +97,10 @@ test("component labels require valid explicit declarations; type.custom is gone"
   assert.equal(Object.hasOwn(meta.ui, "readOnly"), false, "editability is Blue WRITE; Carbon has no read-only annotation");
   assert.throws(() => VarEntryUI.normalizeComponents(["x", 2]), /string labels/);
   assert.throws(() => VarEntryUI.normalizeComponents(["a", "b", "c", "d", "e"]), /four/);
-  assert.equal(declaredMemberType({ kind: "uint32", binary: true }).type, VARTYPE.BINARYBLOCK);
+  assert.equal(VarEntry.declaredMemberType({ kind: "uint32", binary: true }).type, VARTYPE.BINARYBLOCK);
   // A typed array has its trait's VARTYPE, ours from 100 where Carbon has none (graph plan 2.2); Blue's readers refuse ours.
-  assert.equal(declaredMemberType({ kind: "typedArray", arrayType: "Uint32Array" }).type, VARTYPE.UINT32ARRAY);
-  assert.equal(declaredMemberType({ kind: "typedArray", arrayType: "Float32Array", length: 96 }).length, 96);
+  assert.equal(VarEntry.declaredMemberType({ kind: "typedArray", arrayType: "Uint32Array" }).type, VARTYPE.UINT32ARRAY);
+  assert.equal(VarEntry.declaredMemberType({ kind: "typedArray", arrayType: "Float32Array", length: 96 }).length, 96);
 });
 
 test("abstract methods throw while subclass implementations are preserved", () =>

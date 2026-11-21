@@ -9,7 +9,7 @@ import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
-import * as compileRecordModule from "../../src/global/blueexposure/compileRecord.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { exposure as be } from "#be";
 
 // A ported std::vector of objects says how it holds each item, as the C++ element type does:
@@ -298,7 +298,7 @@ test("a class's defaults keep their own element storage, so an in-place write do
 
 test("Blue's own row holds an object array's count, before the graph writes", () =>
 {
-  const { declaredMemberType } = compileRecordModule;
+  const { declaredMemberType } = VarEntry;
   assert.equal(declaredMemberType(declared("fixed")).length, 3);
   assert.equal(declaredMemberType(declared("embedded")).length, 0);
 });

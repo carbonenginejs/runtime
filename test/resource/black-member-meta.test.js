@@ -9,7 +9,8 @@ import "../../npm/dist/sof/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
 import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { declaredMemberType, structureLayout } from "../../npm/dist/global/blueexposure/compileRecord.js";
+import { structureLayout } from "../../npm/dist/global/blueexposure/compileRecord.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
@@ -24,11 +25,11 @@ const offsets = structure => structure.fields.map(field => [ field.name, field.o
 
 test("declared types give Carbon's VARTYPE, a container's interface and its storage", () =>
 {
-  assert.equal(declaredMemberType({ kind: "root" }).type, VARTYPE.IROOT);
-  assert.equal(declaredMemberType({ kind: "rootRef" }).type, VARTYPE.IROOTPTR);
-  assert.equal(declaredMemberType({ kind: "rootWeak" }).type, VARTYPE.IROOTWEAKREF);
+  assert.equal(VarEntry.declaredMemberType({ kind: "root" }).type, VARTYPE.IROOT);
+  assert.equal(VarEntry.declaredMemberType({ kind: "rootRef" }).type, VARTYPE.IROOTPTR);
+  assert.equal(VarEntry.declaredMemberType({ kind: "rootWeak" }).type, VARTYPE.IROOTWEAKREF);
   // A container's IID is the interface Carbon's reader casts it to (BlueTypeTraits.h:376-389, IRootReader.cpp:160-187).
-  const facts = declared => { const { type, collection, iid } = declaredMemberType(declared); return { type, collection, iid }; };
+  const facts = declared => { const { type, collection, iid } = VarEntry.declaredMemberType(declared); return { type, collection, iid }; };
   assert.deepEqual(facts({ kind: "list", itemType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "list", iid: "IList" });
   assert.deepEqual(facts({ kind: "map", valueType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "map", iid: "IBlueDict" });
   assert.deepEqual(facts({ kind: "set", itemType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "set", iid: null });
@@ -37,22 +38,22 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
   // A std::vector of values is STD_VECTOR too; a list of values has our VALUES, as Carbon has none, which Blue's
   // readers have no handler for.
   assert.deepEqual(facts({ kind: "array", itemType: "vec4" }), { type: VARTYPE.STD_VECTOR, collection: "array", iid: null });
-  assert.equal(declaredMemberType({ kind: "array", itemType: "uint32", length: 4 }).length, 4);
+  assert.equal(VarEntry.declaredMemberType({ kind: "array", itemType: "uint32", length: 4 }).length, 4);
   assert.deepEqual(facts({ kind: "list", itemType: { kind: "float32" } }), { type: VARTYPE.VALUES, collection: "list", iid: null });
   // A value type's IID: Carbon's for a Quaternion, Color and Matrix (BlueTypeTraits.h:432-457), ours for a path.
   assert.deepEqual(facts({ kind: "color" }), { type: VARTYPE.FLOATARRAY, collection: null, iid: "Color" });
-  assert.equal(declaredMemberType({ kind: "quat" }).iid, "Rotation");
-  assert.equal(declaredMemberType({ kind: "mat4" }).iid, "Matrix");
-  assert.equal(declaredMemberType({ kind: "vec4" }).iid, null);
+  assert.equal(VarEntry.declaredMemberType({ kind: "quat" }).iid, "Rotation");
+  assert.equal(VarEntry.declaredMemberType({ kind: "mat4" }).iid, "Matrix");
+  assert.equal(VarEntry.declaredMemberType({ kind: "vec4" }).iid, null);
   assert.deepEqual(facts({ kind: "path" }), { type: VARTYPE.STDSTRING, collection: null, iid: "Path" });
   assert.deepEqual(facts({ kind: "wpath" }), { type: VARTYPE.STDWSTRING, collection: null, iid: "Path" });
   assert.deepEqual(facts({ kind: "expression" }), { type: VARTYPE.STDSTRING, collection: null, iid: "Expression" });
   assert.deepEqual(facts({ kind: "string" }), { type: VARTYPE.STDSTRING, collection: null, iid: null });
   // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK is the only binary block (BlueExposureMacros.h:157-161).
-  assert.equal(declaredMemberType({ kind: "uint8", binary: true }).type, VARTYPE.BINARYBLOCK);
-  assert.equal(declaredMemberType({ kind: "typedArray", arrayType: "Uint32Array" }).type, VARTYPE.UINT32ARRAY);
+  assert.equal(VarEntry.declaredMemberType({ kind: "uint8", binary: true }).type, VARTYPE.BINARYBLOCK);
+  assert.equal(VarEntry.declaredMemberType({ kind: "typedArray", arrayType: "Uint32Array" }).type, VARTYPE.UINT32ARRAY);
   // A runtime-only member has no VARTYPE, so a file naming it fails with Carbon's "Invalid attribute type".
-  assert.equal(declaredMemberType({ kind: "rootRef", runtimeOnly: true }).type, VARTYPE.INVALID);
+  assert.equal(VarEntry.declaredMemberType({ kind: "rootRef", runtimeOnly: true }).type, VARTYPE.INVALID);
 });
 
 test("persisted members keep their declared key and table order", () =>

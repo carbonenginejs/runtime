@@ -1,4 +1,5 @@
 import { EDITFLAGS } from "../consts/blue.js";
+import { VarEntry } from "./VarEntry.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
 // Source: blueexposure/include/BlueExposureMacrosPython.h:20-67 (ExposeToBlue, EXPOSURE_BEGIN_IMP, EXPOSURE_END_IMPL)
 //
@@ -481,6 +482,98 @@ export class ClassInfo
     return allowedOrigins.includes(ClassInfo.Origin.CJS);
   }
 
+
+  /**
+   * Builds a class's Blue facts from its exposure, into the record its define made: the class's own interface table
+   * (IRoot, then the class, then each MAP_INTERFACE), its own rows in its bag's order, its exposure parent and its
+   * method table. Each row is one `VarEntry.create__Member`.
+   *
+   * Carbon: EXPOSURE_BEGIN_IMP through EXPOSURE_END_IMPL, the body of ExposeToBlue
+   *   (blueexposure/include/BlueExposureMacrosPython.h:23-70); BlueRegisterPyMethodDefs
+   *   (blueexposure/BlueUtil.cpp:307-330), which appends the parents' methods along mParentClassInfo.
+   *
+   * @adapted the exposure is the class's declarations, read into the record its define made, and a method's name
+   *   enters the method table once (Carbon appends every parent's table whole); a member already in the table keeps
+   *   its row object, refilled, so whatever holds the row sees the change.
+   * @param {Function} Constructor The class.
+   * @param {{interfaces: string[], chainTo: (Function|null), members: object[], methods: object[]}} definition The
+   *   class's own MAP_INTERFACE names (IRoot and the class first, IRoot put first when missing; empty for a class
+   *   with no table), its EXPOSURE_CHAINTO class or null, its exposed member and property declarations in table
+   *   order, and its own method declarations.
+   * @returns {ClassInfo} The record.
+   */
+  static define(Constructor, { interfaces, chainTo, members, methods })
+  {
+    const ci = ClassInfo.getData(Constructor);
+    ci.exposed = true;
+
+    // EXPOSURE_BEGIN_IMP pushes IRoot, then the class (BlueExposureMacrosPython.h:31-42); MAP_INTERFACE follows.
+    ci.interfaceTable = interfaces.slice();
+    if (ci.interfaceTable.length && ci.interfaceTable[0] !== "IRoot") ci.interfaceTable.unshift("IRoot");
+    ci.parentClassInfo = chainTo === null ? null : ClassInfo.getData(chainTo);
+
+    // One row per MAP_* line, in the table's order. Two rows under one name are both kept, as both are in Carbon's.
+    const previous = ci.memberTable;
+    ci.memberTable = [];
+    ci._declarations = new Map();
+    for (const member of members)
+    {
+      const key = member.key ?? member.name, index = member.index ?? -1;
+      const at = previous.findIndex(row => row.name === member.name && row.key === key && row.index === index);
+      const row = VarEntry.create__Member(Constructor, member, at < 0 ? new VarEntry() : ClassInfo._takeRow(previous, at));
+      row.owner = ci;
+      ci.memberTable.push(row);
+      ci._declarations.set(row, member);
+    }
+
+    // The MAP_METHOD* rows, each name with its macro and MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in
+    // the method's signature (BlueExposureMacrosPython.h:140-145); 0 for the other macros. Then the parent's table.
+    ci.pyMethodTable = [];
+    const names = new Set();
+    for (const method of methods)
+    {
+      if (!method.exposure) continue;
+      const origin = typeof method.exposure.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
+      for (const exposure of [ method.exposure, ...(method.exposure.aliases ?? []) ])
+      {
+        const name = exposure.name ?? method.name;
+        if (names.has(name)) continue;
+        names.add(name);
+        ci.pyMethodTable.push({ name, key: method.name, origin, macro: exposure.macro ?? null, numOptional: exposure.numOptional ?? 0 });
+      }
+    }
+    for (const method of ci.parentClassInfo?.pyMethodTable ?? [])
+    {
+      if (names.has(method.name)) continue;
+      names.add(method.name);
+      ci.pyMethodTable.push(method);
+    }
+
+    ci._entries = null;
+    ci._entriesWithOurs = null;
+    ci.rtti = null;
+    return ci;
+  }
+
+  /**
+   * A row a recompile refills, taken out of the class's rows from before it. What the row resolved on a first read,
+   * and what the factory sets only for some members, is cleared.
+   *
+   * @param {VarEntry[]} previous The class's rows before the recompile.
+   * @param {number} at The row's place in them.
+   * @returns {VarEntry} The row.
+   */
+  static _takeRow(previous, at)
+  {
+    const row = previous[at];
+    previous.splice(at, 1);
+    // The setter clears the chooser's source as well as its rows.
+    row.chooserTable = null;
+    row.getProperty = null;
+    row.setProperty = null;
+    row._structure = undefined;
+    return row;
+  }
 
   /**
    * The class's information.
