@@ -1,5 +1,5 @@
 {
-  "description": "Which paper doll category each paper doll part reads, which only the library loads, through CjsCharacterLibraryManager.partCategory: each paper doll part (a CjsPaperDollDefinition member) and the category path it reads; a recipe entry in a category below that path with a maps rule and no part of its own is the part's too (tattoo: tattoo/head; skin: skintone/basic). The shipped table only: a library's generic overrides category rules, not which category a part reads. Ours: the client's paper doll is Python. Edit freely: the engine reads this file as data.",
+  "description": "Which category path each avatar part type reads, loaded only by CjsAvatarDataMgr.shippedData, for a part type whose avatarData.json row names none: each part type and the category path it reads; a recipe entry in a category below that path with a maps rule and no part of its own is the part type's too (tattoo: tattoo/head; skin: skintone/basic; CjsAvatarDataMgr.categoryRules). Ours: the client's paper doll is Python. Edit freely: the engine reads this file as data.",
   "parts": {
     "eyes": "makeup/eyes",
     "eyebrows": "makeup/eyebrows",

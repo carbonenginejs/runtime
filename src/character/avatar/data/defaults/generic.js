@@ -5,9 +5,8 @@ const accessoryOptionSources = [ "accessories/glasses", "accessories/earslow", "
     "accessories/lips", "accessories/chin", "accessories/brow", "accessories/masks", "accessories/ears", "accessories/piercings" ];
 
 /**
- * The character library's shipped generic: `CjsCharacterGeneric`'s starting values, in its own values shape, built
- * once with the graph (`CjsGraph.from`) and overridden by an installed library's generic. Edit freely: the engine
- * reads it as data.
+ * The avatar catalogue's shipped generic, in `CjsCharacterGeneric`'s values shape: `CjsAvatarDataMgr.shippedData`
+ * reads its rules and `CjsCharacterLibraryConfiguration` its indexing. Edit freely: the engine reads it as data.
  *
  * Ours (no Carbon counterpart), modelled on Carbon's one SOF data file (`EveSOFDataMgr::LoadData`,
  * EveSOFDataMgr.cpp:592-611): the client's paper doll is Python.
@@ -22,7 +21,7 @@ export const genericDefaults = {
     hairTargetSize: [ 1024, 1024 ],
     hairScalpTargetSize: [ 2048, 1024 ],
     beardLengthTargetSize: [ 2048, 1024 ],
-    // Ordinary garment bindings and optional-part failure policy, owned by the library.
+    // Ordinary garment bindings and optional-part failure policy, owned by the catalogue.
     garmentRegion: "body",
     garmentDiffuseMap: "DiffuseMap",
     garmentSurfaceMaps: [ "NormalMap", "SpecularMap" ],
@@ -46,10 +45,10 @@ export const genericDefaults = {
     sculptingLimitsPattern: "res:/graphics/character/global/facesetup/scultpinglimits/{head}_{sex}_blendshape_limits.yaml",
     sculptingLimitsDefault: "res:/graphics/character/global/facesetup/scultpinglimits/default_blendshape_limits.yaml",
 
-    // How the parts library finds each paper doll category's options, maps, palettes and colour
+    // How the catalogue finds each paper doll category's options, maps, palettes and colour
     // areas, by its path below the sex's paper doll root. Ours: the client's paper doll is Python. Derived: the
     // content does not state these rules. Each was found from the content (build 3670638) and from the sources that
-    // read it before the parts library did (character-structure-and-plugins.md R5). options: type, one option per
+    // read it before the old library did (character-structure-and-plugins.md R5). options: type, one option per
     // .type, named by its file; folder, one option per first-level folder, whose .types name the bloodlines that wear
     // it (underwear: telling it from the content would mean reading every .type); self, the category folder is its one
     // option (skin tone). maps: name, a variation's map replaces the part folder's of the same name (map decals);
@@ -75,8 +74,7 @@ export const genericDefaults = {
     // both moved from Graphene, derived). defaultColors: the colours of areas 1 to 3 for an option that takes no
     // palette; the lashes ship none, and are black (moved from Graphene's demo palette, derived). In the generic's own
     // shape: `categories`, a CjsCharacterDataCategory each, keyed by `name`, the category path. Which category each
-    // paper doll part reads is partCategories.json. Edit freely: the library reads this as data; a library's
-    // generic categories override it by name.
+    // part type reads is partCategories.json. Edit freely: the catalogue reads this as data.
     categories: [
         { name: "makeup/aging", options: "type", maps: "name", palettes: "own", areas: "none" },
         { name: "makeup/augmentations", options: "type", maps: "name", palettes: "own", areas: "none" },
@@ -264,11 +262,11 @@ export const genericDefaults = {
         { name: "archetypes", options: "folder", maps: "", palettes: "", areas: "" }
     ],
 
-    // Each character area shader's generic data, which only the library loads and resolves
-    // (CjsCharacterLibraryManager); the paper doll sets the result, in the shape of Carbon's EveSOFDataGenericShader.
+    // Each character area shader's generic data, which only the catalogue loads and resolves
+    // (CjsAvatarDataMgr.GetEffectSetup); the doll sets the result, in the shape of Carbon's EveSOFDataGenericShader.
     // Ours: the client's paper doll is Python, so no Carbon source states these. shader: the shader file name,
     // lowercase. parameters: kept for Carbon's shape and left empty (Carbon filters hull parameters by it; the paper
-    // doll has none). Every shader a character area uses has an entry (the library refuses a model with a shader that
+    // doll has none). Every shader a character area uses has an entry (the catalogue refuses a model with a shader that
     // has none, where Carbon stops building that batch type); the eye, hair and portrait shaders need nothing.
     // defaultTextures: a texture fills the slot of that name where the area leaves it empty or has none; an authored
     // binding is kept. List only textures the shader samples: the compiled glass and portrait shaders sample neither
@@ -291,7 +289,7 @@ export const genericDefaults = {
     // none, and the compiled 0 drew the black below the hem). A value is four floats; a float parameter reads the first,
     // and a one-component shader constant (DecalClip) is written [ value, 0, 0, 0 ].
     // In the generic's own shape: `areaShaders`, a CjsCharacterDataShader each, keyed by `shader`; a library's generic
-    // shader replaces the shipped one of its name. Edit freely: the library reads this file as data.
+    // shader replaces the shipped one of its name. Edit freely: the catalogue reads this file as data.
     areaShaders: [
         {
             shader: "skinnedavatarfurshells.fx",
@@ -435,12 +433,12 @@ export const genericDefaults = {
     ],
 
     // Each character sex's resource facts, in the generic's own shape (CjsCharacterGeneric.sexes, a
-    // CjsCharacterDataSex each), which only the library loads (CjsCharacterLibraryManager.GetSexFacts): `name`, the
+    // CjsCharacterDataSex each), which only the catalogue loads (CjsAvatarDataMgr._GetSex): `name`, the
     // sex; `root`, the paper doll content root every category path is relative to; `skeleton`, the master skeleton the
     // character is skinned to; `defaultMorphs`, morph weights every character of the sex starts from, under any sculpt
     // (the eye-missing morphs at these weights seat the eyeball against the lids, which the shipped idle poses leave
     // proud of them; our setting: neither Carbon nor the client has default morph weights). Ours: the client's paper
-    // doll is Python. Edit freely: the library reads this as data. `genericHead`: the generic head's folder below
+    // doll is Python. Edit freely: the catalogue reads this as data. `genericHead`: the generic head's folder below
     // the root. `headSkinMeshes`: the generic head's face-skin meshes, carrying the composed head maps and sculpt-zone
     // UVs (both shipped generic heads: meshShape, geometry mesh 0); moved from Graphene's name/index tests for R6.
     // `headEyeMeshes` and `headLashMeshes`: the meshes receiving the composed iris and lash materials, replacing
@@ -449,7 +447,7 @@ export const genericDefaults = {
     // `body`: the nude body's folder below the root. `bodyFallbacks`: for each foundation texture
     // (`region.Channel`) an archetype does not ship, the folder below the root that supplies it. `eyeWetReference` and
     // `eyeWetMesh`, a workaround: the generic head's eye-wet mesh (`eyeWetMesh`) takes the effect of the matching area
-    // of a baked character-select model (`eyeWetReference`; CjsCharacterLibraryManager.FetchEyeWet).
+    // of a baked character-select model (`eyeWetReference`; CjsAvatarDataMgr.GetEyeWetData).
     // Eyelash category, option and target dimensions move the creator's existing selection into data. These are
     // our defaults, not authored content rules: both sexes previously took eyelashes_01 and composed at 2048x1024.
     sexes: [
@@ -498,8 +496,8 @@ export const genericDefaults = {
     ],
 
     // Which name rules give an archetype its bloodline and morph target, in the generic's own
-    // shape (CjsCharacterGeneric.bloodlineRule and bloodlineMorphTargetRule), which only the library loads
-    // (CjsCharacterLibraryManager.FetchBloodline). `bloodlineRule`: `headFolderLastWord`, the bloodline is the last
+    // shape (CjsCharacterGeneric.bloodlineRule and bloodlineMorphTargetRule), which only the catalogue loads
+    // (CjsAvatarDataMgr._GetBloodline). `bloodlineRule`: `headFolderLastWord`, the bloodline is the last
     // word of the folder of the head that depends on the archetype (`head/caldari_deteis` is `deteis`).
     // `bloodlineMorphTargetRule`: `archetypeCodeUpperShape`, the archetype's code in capitals then `Shape`
     // (`archetypes/cdshape` is `CDShape`). Derived: no content record names an archetype's head, bloodline or morph.
@@ -508,8 +506,8 @@ export const genericDefaults = {
 
     bloodlineMorphTargetRule: "archetypeCodeUpperShape",
 
-    // The paper doll texture tables the parts library reads every map name by
-    // (CjsCharacterTextureRoles, through CjsCharacterLibraryManager.GetTextureRoles), in the generic's own shape.
+    // The paper doll texture tables the catalogue reads every map name by
+    // (CjsCharacterTextureRoles, built in CjsAvatarDataMgr.SetData), in the generic's own shape.
     // `textureRoles`: the role of each suffix (a CjsCharacterDataTextureRole each: the property it draws into, what
     // its channels hold, the composition operation or the role it is an input of, an empty `operation` or `inputOf`
     // being none, replace or add, whether it is drawn through the option's diffuse coverage, its sources, and the
@@ -520,7 +518,6 @@ export const genericDefaults = {
     // atlasRegions.js). `textureGarmentMaps`: the garment map names, searched folder first, then size tier, then name,
     // `<part>` the part folder's name and `*` any name. The five are one set: an installed library holding texture
     // roles replaces them whole, and must hold all five. Ours: Carbon ships no paper doll, and the client's is Python.
-    // Only the library loads this file.
     textureRoles: [
         {
             name: "d",
@@ -733,8 +730,8 @@ export const genericDefaults = {
     // the colourised detail is drawn into (2048, the old body target's size). diffuseOwner optionally names a different
     // garment supplying that detail: the bottom requests the waist tuck mesh, but the top paints it. An empty state
     // selects the folder's own model. Its areas take the setup the
-    // library resolves for its category (FetchModelAreas over `areaShaders`, whose drape rule sets TransformUV0 and
-    // DecalClip). Edit freely: the library reads this as data.
+    // catalogue resolves for its category (GetModelAreaData over `areaShaders`, whose drape rule sets TransformUV0 and
+    // DecalClip). Edit freely: the catalogue reads this as data.
     meshDependants: [
         {
             path: "dependants/drape/standard",
@@ -759,7 +756,7 @@ export const genericDefaults = {
     // the later part in its group. Ours: the client's paper doll is Python and no metadata states it. The top and the
     // over top: no shipped recipe wears both (63 recipes, build 3687575: 30 with a top, 6 with an over top, none with
     // both), and both list dependants/drape, so wearing both brought two drapes whose shapes conflict, so they are not
-    // worn together. Edit freely: the library reads this as data.
+    // worn together. Edit freely: the catalogue reads this as data.
     exclusiveParts: [
         { members: [ { str: "topMiddle" }, { str: "topOuter" } ] }
     ],
@@ -782,7 +779,7 @@ export const genericDefaults = {
     // draws an unpainted atlas corner; the shells poke through tight tops. backingCutout: every carrier's opaque and
     // decal areas whose cutout colour parameter has a weight above alpha are set to alpha, so the backing areas draw
     // the composite instead of darkening towards their cutout colour (the male torso's backing has no separate shell).
-    // Edit freely: the library reads this as data.
+    // Edit freely: the catalogue reads this as data.
     // In the generic: parts is bodyCarriers, garmentDependants is bodyCarrierGarmentDependants, and each group is plain
     // fields (cutMaskClip*, meshCopy*, shellsDraw, backingCutout*). A library that holds body carriers replaces them all,
     // and must give every name and a share and position scale above 0.
@@ -798,20 +795,20 @@ export const genericDefaults = {
     shellsDraw: false,
     backingCutoutParameter: "MaterialCutoutColor", backingCutoutAlpha: 0,
 
-    // The library's indexing: which files it lists, what each is, and how its reader lays a file onto its record.
+    // The catalogue's indexing: which files it lists, what each is, and how its reader lays a file onto its record.
     // Ours: the client's paper doll is Python. sourceRoots: the res: folders it indexes; sourceExcludes: what below them
     // it never indexes. sourceTypes: each source type's record class, the file shape it stores (CjsCharacterPdpType),
     // and its layout: envelope (the file is the record's value, its name the path), generic (its records are the
     // generic's), slots (an envelope tuple's fields in order), pathOnly (indexed, never read), derived (made by the
-    // library: a part join). sourceRows: which res: pattern is which source type; plain .yaml files say nothing of what
-    // they are, so their folder and name do. sourceBlackPatterns: the .black/.red resources indexed by path (a pattern
-    // without its extension); sourceStaticNames: the res:/staticdata/<name>.fsdbinary files indexed by path.
+    // catalogue: a part join). sourceRows: which res: pattern is which source type; plain .yaml files say nothing of
+    // what they are, so their folder and name do. sourceBlackPatterns: the .black/.red resources indexed by path (a
+    // pattern without its extension); sourceStaticNames: the res:/staticdata/<name>.fsdbinary files indexed by path.
     // sourceListForms (normalizeCharacterYamlValues): per record class and file key, a positional form (the key's list
     // fills these fields in order) or a records form (the key becomes a list of records: keyed, a mapping whose key
     // fills that field; value, the field a whole value fills; tuple / tupleByLength, the fields a tuple fills, rest the
-    // trailing items). Incarna's interiors and shader descriptions are not the character library's.
+    // trailing items). Incarna's interiors and shader descriptions are not the catalogue's.
     // In the generic's own shape. CjsCharacterLibraryConfiguration reads the shipped generic's; an installed library's
-    // generic does not change the indexing yet. Edit freely: the library reads this as data.
+    // generic does not change the indexing yet. Edit freely: the catalogue reads this as data.
     sourceRoots: [ "res:/graphics/character/", "res:/animation/", "res:/animation_gstate/", "res:/dx9/model/character/", "res:/dx9/scene/postprocess/", "res:/ui/texture/charactercreation/backdrops/", "res:/staticdata/" ],
     sourceExcludes: [ "**/*.py", "**/*.pickle", "**/*.apb", "**/*.16", "**/*.64", "**/*.128", "**/*.256", "**/*.512", "**/*.1024" ],
     sourceTypes: [
