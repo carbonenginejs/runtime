@@ -1,12 +1,13 @@
 // The edit doors (character plan, layer 10a): the catalogue's `Has<Type>Data` doors the controller checks an edit
 // with, as `EveSOFDNA::ValidateContent` checks a DNA's names (EveSOFDNA.cpp:130-199); the lists Graphene's panel
-// shows (tuck states, option colour areas, sculpt limits, sculpt zones), each equal to what today's code computes from
-// the same records; the controller handing each on to the avatar factory; and the archetype part's sculpt map,
-// round-tripping through the values a definition is read from and written to.
+// shows: the tuck states, option colour areas and sculpt limits, each equal to the old library's answers for the same
+// records, and the sculpt zones, equal to Graphene's own tables before the cutover (graphene 126c990^
+// sculptPicking.js:13-28, pinned below as literals); the controller handing each on to the avatar factory; and the
+// archetype part's sculpt map, round-tripping through the values a definition is read from and written to.
 //
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
-// Today's library's answers
+// The old library's answers
 // are a fixture, `fixtures/edit-doors/old-library.json.gz` (`CjsCharacterLibraryManager.FetchSculptingLimits`,
 // `FetchOptions`, `FetchPalettes`, `FetchColorAreas`, and the tuck states Graphene's rule makes over
 // `FetchMeshDependants` and `FetchOptionPart`), captured at runtime cbde4be24 by `fixtures/capture/edit-doors.mjs`.
@@ -213,7 +214,33 @@ test("the sculpt zones and each sex's region patterns are shipped content, and e
     for (const region of sculpt.regions) assert.ok(indexed.has(region.zoneMap), "the " + region.name + " zone map " + region.zoneMap + " is not shipped");
     assert.deepEqual(sculpt.regions.map(region => region.name), [ "head", "body" ]);
 
-    for (const region of sculpt.regions) assert.ok(region.zones.length > 0, "the " + region.name + " region lists its zones");
+});
+
+test("the sculpt zone maps and tables, both sexes, equal Graphene's before the cutover", () =>
+{
+    // Graphene's HEAD_ZONE_MAP, BODY_ZONE_MAP, HEAD_ZONES and BODY_ZONES (graphene 126c990^ sculptPicking.js:13-28).
+    const HEAD_ZONE_MAP = "res:/graphics/character/global/facesetup/sculptzones.png";
+    const BODY_ZONE_MAP = "res:/graphics/character/global/facesetup/bodysculptzones.png";
+    const HEAD_ZONES = new Map([
+        [ 10, "Nose" ], [ 20, "NoseTip" ], [ 30, "Nostrils" ], [ 40, "CheeksUpper" ], [ 50, "Jaw" ], [ 60, "Chin" ],
+        [ 70, "MouthCorner" ], [ 80, "LowerLip" ], [ 91, "UpperLip" ], [ 101, "InnerBrow" ], [ 111, "OuterBrow" ], [ 120, "Ears" ],
+        [ 130, "Eyes" ], [ 141, "CheeksMiddle" ], [ 150, "NoseBone" ], [ 170, "EyesOuter" ], [ 180, "JawCheek" ]
+    ]);
+    const BODY_ZONES = new Map([
+        [ 10, "Legs" ], [ 20, "Abs" ], [ 30, "Pelvis" ], [ 40, "Shoulders" ], [ 50, "Chest" ], [ 60, "Feet" ], [ 70, "Neck" ]
+    ]);
+    const zones = table => Array.from(table, ([ value, location ]) => ({ value, location }));
+    const expected = [
+        { name: "head", zoneMap: HEAD_ZONE_MAP, zones: zones(HEAD_ZONES) },
+        { name: "body", zoneMap: BODY_ZONE_MAP, zones: zones(BODY_ZONES) }
+    ];
+
+    const mgr = Catalogue();
+    for (const sex of mgr.GetGenericData().sexes)
+    {
+        const regions = mgr.GetSculptData(sex.name).regions.map(({ name, zoneMap, zones }) => ({ name, zoneMap, zones }));
+        assert.deepEqual(regions, expected, sex.name);
+    }
 });
 
 test("every archetype's sculpt limits, both sexes, equal today's library's", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
