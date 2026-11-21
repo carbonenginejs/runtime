@@ -7,6 +7,8 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { type } from "../../npm/dist/blue/schema/index.js";
 
 await ImportAllDistModules();
 
@@ -165,7 +167,7 @@ test("a member declared by a Carbon alias names the class it stands for, and a p
 {
   // Carbon's OnTextureChangeEvent is Tr2Event<> (ITr2TextureProvider.h:14): a walk passes through the event.
   const seen = [];
-  CjsGraph.traverse(create("Tr2TextureReference"), (object, info) => { seen.push(info.declared.name); });
+  CjsGraph.traverse(create("Tr2TextureReference"), (object, info) => { seen.push(info.classId); });
   assert.deepEqual(seen.filter(name => name === "Tr2Event"), [ "Tr2Event" ]);
 
   // A Carbon-private member is `_` and its name, a key the graph can read; a #private one is not.
@@ -372,7 +374,7 @@ test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its ar
 
 test("instance data publishes its own-values capability at class definition", () =>
 {
-  assert.equal(CjsGraph.getClassInfo("Tr2RuntimeInstanceData").declared.ownValues, true);
+  assert.equal(CjsGraph.getClassInfo("Tr2RuntimeInstanceData").ctor.ownValues, true);
 });
 
 test("Graph construction retains instance-data layout and rows", () =>
@@ -405,9 +407,13 @@ test("instance-data construction packs rows without initialization or device pub
   assert.equal(quiet.__state, undefined);
   const normal = CjsGraph.from("Tr2RuntimeInstanceData", values);
   class Holder { data = null; }
-  CjsGraph.define(Holder, { name: "GraphInstanceDataHolder", members: [
-    { name: "data", type: "rootRef", edge: { kind: "ref", type: Constructor } }
-  ] });
+  meta.decorateField(Holder, "data", type.object.ref(Constructor));
+  meta.define({
+    name: "GraphInstanceDataHolder",
+    members: [
+      [ meta.ATTR, "data", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holder);
   const nested = CjsGraph.from(Holder, { data: values }, { allowedOrigins: ClassInfo.typedOrigins }).data;
   const importContext = CreateAnchorTable(), allocated = [];
   const register = importContext.registerCreated;

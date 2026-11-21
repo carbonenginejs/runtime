@@ -65,9 +65,9 @@ test("PERSISTONLY stays readable, and RPERSIST loads without being written back"
 
 test("the base list and the exposure chain are separate facts", () =>
 {
-  const { declared } = CjsGraph.getClassInfo(Thing);
-  assert.deepEqual(declared.bases, [ Parent, Face ]);
-  assert.equal(declared.chainTo, "GraphFlagsChained");
+  const info = CjsGraph.getClassInfo(Thing);
+  assert.deepEqual([ Object.getPrototypeOf(Thing), ...info.baseList ], [ Parent, Face ]);
+  assert.equal(info.parentClassInfo, CjsGraph.getClassInfo(Chained));
   assert.deepEqual(ClassInfoCompile.getExposureChain(CjsGraph.getClassInfo(Thing)), [ CjsGraph.getClassInfo(Thing), CjsGraph.getClassInfo(Chained) ],
     "member lookup follows the chain, never the base list");
 });

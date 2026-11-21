@@ -43,7 +43,7 @@ test("QI discovers inherited tables without changing an active traversal and obs
   meta.define(Parent, { name: "QIDiscoveryParent", interfaces: [ First ] });
   CjsSchema.exposure.mapInterface()(Explicit);
   meta.define(Explicit, { name: "QIDiscoveryExplicit" });
-  CjsGraph.define(Root, { name: "QIDiscoveryTraversalRoot" });
+  meta.define({ name: "QIDiscoveryTraversalRoot" })(Root);
   const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
   const revision = CjsGraph._revision;
   assert.equal(CjsGraph.traverse(new Root(), () => {

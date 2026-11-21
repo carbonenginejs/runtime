@@ -256,6 +256,8 @@ test("composition without an exact IList mapping retains the ordinary array path
 {
   class UnexposedList extends BlueList { static className = "ReaderUnexposedList"; }
   CjsSchema.exposure.mapInterface()(UnexposedList);
+  // Its own table, read by its define, is what the reader asks: not BlueList's.
+  meta.define({ name: "ReaderUnexposedList" })(UnexposedList);
   const { owner, observer } = Setup();
   const list = new UnexposedList(Item, { className: itemName });
   list.SetNotify(observer);

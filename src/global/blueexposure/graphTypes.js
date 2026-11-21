@@ -1,3 +1,5 @@
+// The graph's type table and member flags, as data. VarEntry.create__Member fills a row's graph facts from it, so it
+// sits here below the graph, as Carbon's type traits are blueexposure's (blueexposure/include/BlueTypeTraits.h).
 // VARTYPE lives with Blue's other shared enums (global/consts/blue.js); re-exported here for the graph's importers.
 export { VARTYPE } from "../consts/blue.js";
 import { VARTYPE } from "../consts/blue.js";

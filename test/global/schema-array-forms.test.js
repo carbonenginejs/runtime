@@ -11,7 +11,7 @@ const { VARTYPE } = await ImportDist("global/consts/blue.js");
 const { CjsGraph, GraphMemberFlags } = await ImportDist("global/graph/index.js");
 
 /** The graph's row for a member of a defined class. */
-const graphRow = (Class, name) => CjsGraph.getClassInfo(Class).declared.members.find(row => row.name === name);
+const graphRow = (Class, name) => CjsGraph.getClassInfo(Class).compiled.ownMembers.find(row => row.name === name);
 
 test("a counted typed array is one flat array, its count on the row Blue and the graph share", () =>
 {

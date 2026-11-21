@@ -4,7 +4,6 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import * as graph from "../../src/global/graph/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
 import { CjsGraph as DistGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
@@ -16,7 +15,8 @@ import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2ConstantEffectParameter } from "../../npm/dist/trinity/shader/parameter/Tr2ConstantEffectParameter.js";
 import { TriTextureParameter } from "../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
 
-const { CjsGraph } = graph;
+// The graph the family's own defines describe: the one the built runtime walks.
+const CjsGraph = DistGraph;
 
 // Fetch through tools-core /eve/3569502/resources/dx9/scene/universe/ into an external directory.
 // No game bytes are committed. Compares the graph with DictWriter and DictReader from outside:
@@ -29,7 +29,6 @@ const fixtures = [
   [ "g01_cube", "0c2fbab3084277efa912807defc6e81f39afb0f6b36b03748e145ca4c7658f8a" ],
   [ "m01_cube", "0177243c92779e94936510b804e9dfa9b592e4288a2496b0a77fc1c04b6807c9" ]
 ];
-const family = [ EveSpaceScene, Tr2Effect, Tr2ConstantEffectParameter, TriTextureParameter ];
 const persistOnly = { persistOnly: true };
 const quiet = { notify: false, markDirty: false, reuseObjects: true, persistOnly: true };
 // The old values path for these options: Blue's dictionary reader with live lists, telling no one.
@@ -40,32 +39,6 @@ function persisted(ctor)
 {
   return CjsSchema.getSchema(ctor).members.filter(member =>
     !member.type?.runtimeOnly && (member.edit?.persist || member.edit?.persistOnly));
-}
-
-/** External adapter for this bounded family, not a production Blue adapter. */
-function registerFamily()
-{
-  for (const ctor of family)
-  {
-    const members = persisted(ctor).map(member =>
-    {
-      const { kind, className, itemType } = member.type;
-      const collection = kind === "list" || kind === "structList";
-      const object = kind === "rootRef" || kind === "root" || kind === "rootWeak" || kind === "rawStruct";
-      const child = collection ? className ?? itemType : className;
-      assert.ok(Object.hasOwn(graph.GRAPH_TYPES, kind), `unreviewed member kind ${kind}`);
-
-      return {
-        name: member.name, key: member.key, index: member.index,
-        type: collection ? "list" : kind,
-        edge: collection || object ? {
-          kind: kind === "rawStruct" || kind === "structList" ? "embed" : "ref",
-          collection, type: known.get(child) ?? null
-        } : null
-      };
-    });
-    CjsGraph.define(ctor, { name: CjsSchema.getClassName(ctor), members });
-  }
 }
 
 function read(name, hash)
@@ -156,9 +129,6 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
   skip: !corpus && "Set CJS_GRAPH_SCENE_CORPUS to the externally fetched four-scene directory."
 }, context =>
 {
-  const start = performance.now();
-  registerFamily();
-  const defined = performance.now();
 
   for (const [ name, hash ] of fixtures)
   {
@@ -218,8 +188,6 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
 
     context.diagnostic(JSON.stringify({ scene: name, phase: "first get, compiling member tables", ms: +(compiled - first).toFixed(3) }));
   }
-
-  context.diagnostic(JSON.stringify({ phase: "define family", ms: +(defined - start).toFixed(3) }));
 
   if (!process.env.CJS_GRAPH_VALUE_BENCH) return;
 

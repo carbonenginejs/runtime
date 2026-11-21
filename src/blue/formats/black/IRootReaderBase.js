@@ -22,7 +22,7 @@
 // and the cast decides only between a mapped IList and a plain array.
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { VARTYPE } from "../../../global/graph/graphTypes.js";
+import { VARTYPE } from "../../../global/blueexposure/graphTypes.js";
 import { ICustomPersist } from "../../exposure/ICustomPersist.js";
 import { IList } from "../../exposure/IList.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";

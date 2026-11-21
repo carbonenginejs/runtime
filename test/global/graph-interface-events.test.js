@@ -9,14 +9,17 @@ import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { BLUELISTEVENT, EDITFLAGS } from "../../src/global/consts/blue.js";
 
 const NOTIFIED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY;
-const valueMembers = [ { name: "value", type: "float32", flags: NOTIFIED } ];
+const PERSISTED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
 
-/** Declares exposure and values independently, without copying event eligibility into the values definition. */
-function defineEvents(ctor, name, interfaces, definition = {})
+/**
+ * Defines a class whose events come from its own exposure table alone: the interfaces it maps, and its rows, each
+ * `[ key, type, flags ]` (a notified float32 `value` when none are given).
+ */
+function defineEvents(ctor, name, interfaces, members = [ [ "value", type.float32, NOTIFIED ] ])
 {
+    for (const [ key, declared ] of members) meta.decorateField(ctor, key, declared);
     CjsSchema.exposure.mapInterface(...interfaces)(ctor);
-    meta.define(ctor, { name });
-    CjsGraph.define(ctor, { name, members: valueMembers, ...definition });
+    meta.define({ name, members: members.map(([ key, , flags ]) => [ meta.ATTR, key, flags ]) })(ctor);
 }
 
 test("a schema-mapped initializer runs through direct graph creation without duplicated event flags", () =>
@@ -27,8 +30,8 @@ test("a schema-mapped initializer runs through direct graph creation without dup
         events = [];
         Initialize() { this.events.push([ "initialize", this.value ]); return true; }
     }
-    meta.define(Started, { name: "GraphInterfaceStarted", interfaces: [ IInitialize ] });
-    CjsGraph.define(Started, { name: "GraphInterfaceStarted", members: [ { name: "value", type: "float32" } ] });
+    meta.decorateField(Started, "value", type.float32);
+    meta.define({ name: "GraphInterfaceStarted", interfaces: [ IInitialize ], members: [ [ meta.ATTR, "value", PERSISTED ] ] })(Started);
 
     const made = CjsGraph.from(Started, { value: 7 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.equal(made.value, 7);
@@ -44,9 +47,7 @@ test("mapped notifications observe all written values and respect equal, quiet a
         events = [];
         OnModified(name) { this.events.push([ name, this.value, this.quiet ]); return true; }
     }
-    defineEvents(Observed, "GraphInterfaceObserved", [ INotify ], {
-        members: [ ...valueMembers, { name: "quiet", type: "float32" } ]
-    });
+    defineEvents(Observed, "GraphInterfaceObserved", [ INotify ], [ [ "value", type.float32, NOTIFIED ], [ "quiet", type.float32, PERSISTED ] ]);
     const made = CjsGraph.from(Observed, { value: 2, quiet: 4 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(made.events, [ [ "value", 2, 4 ] ]);
     made.events.length = 0;
@@ -93,7 +94,7 @@ test("an explicit exposure chain supplies events while an own table suppresses i
     defineEvents(Parent, "GraphInterfaceEventParent", [ IInitialize, INotify ]);
     class Chained extends Parent {}
     CjsSchema.exposure.exposureChainTo(Parent)(Chained);
-    defineEvents(Chained, "GraphInterfaceEventChained", [], { chainTo: "GraphInterfaceEventParent", members: [] });
+    defineEvents(Chained, "GraphInterfaceEventChained", [], []);
     const chained = CjsGraph.from(Chained, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(chained.events, [ "initialize" ]);
     chained.events.length = 0;
@@ -101,7 +102,7 @@ test("an explicit exposure chain supplies events while an own table suppresses i
     assert.deepEqual(chained.events, [ "value" ]);
 
     class Suppressed extends Parent {}
-    defineEvents(Suppressed, "GraphInterfaceEventSuppressed", [], { initialize: true, notify: true });
+    defineEvents(Suppressed, "GraphInterfaceEventSuppressed", []);
     const suppressed = CjsGraph.from(Suppressed, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     CjsGraph.set(suppressed, { value: 3 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(suppressed.events, []);
@@ -115,7 +116,7 @@ test("native interface inheritance alone cannot authorize initialization", () =>
         events = [];
         Initialize() { this.events.push("initialize"); return true; }
     }
-    defineEvents(NativeOnly, "GraphInterfaceNativeOnly", [], { initialize: true });
+    defineEvents(NativeOnly, "GraphInterfaceNativeOnly", []);
     assert.deepEqual(CjsGraph.from(NativeOnly, { value: 7 }).events, []);
 });
 
@@ -131,9 +132,7 @@ for (const spoofInitialize of [ false, true ])
             Initialize() { this.events.push("initialize"); return true; }
             OnModified(name) { this.events.push(name); return true; }
         }
-        defineEvents(Observed, `GraphInterfaceSpoof${spoofInitialize}`, spoofInitialize ? [ Spoof, INotify ] : [ Spoof ], {
-            initialize: true, notify: true
-        });
+        defineEvents(Observed, `GraphInterfaceSpoof${spoofInitialize}`, spoofInitialize ? [ Spoof, INotify ] : [ Spoof ]);
         assert.deepEqual(CjsGraph.from(Observed, { value: 1 }).events, spoofInitialize ? [ "value" ] : []);
         assert.deepEqual(CjsGraph.from(Observed, { value: 2 }, { initialize: false }).events, spoofInitialize ? [ "value" ] : []);
     });
@@ -149,9 +148,7 @@ test("mapped list notifications preserve the array and event order on live edits
         events = [];
         OnListModified(event, key, key2, item, list) { this.events.push([ event, key, item?.value ?? null, list.length ]); }
     }
-    defineEvents(Owner, "GraphInterfaceListOwner", [ IListNotify ], {
-        members: [ { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Item } } ]
-    });
+    defineEvents(Owner, "GraphInterfaceListOwner", [ IListNotify ], [ [ "items", type.list("GraphInterfaceListItem"), PERSISTED ] ]);
     const made = CjsGraph.from(Owner, { items: [ { value: 1 } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     const held = made.items;
     assert.deepEqual(made.events, [], "a newly created owner fills an ordinary array without events");
@@ -169,10 +166,7 @@ test("mapped list notifications preserve the array and event order on live edits
     assert.deepEqual(target.events, [ [ BLUELISTEVENT.BELIST_LOADFINISHED, 0, null, 1 ] ]);
 
     class Omitted extends Owner {}
-    defineEvents(Omitted, "GraphInterfaceListOmitted", [], {
-        listNotify: true,
-        members: [ { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Item } } ]
-    });
+    defineEvents(Omitted, "GraphInterfaceListOmitted", [], [ [ "items", type.list("GraphInterfaceListItem"), PERSISTED ] ]);
     const omitted = new Omitted();
     CjsGraph.set(omitted, { items: [ { value: 4 } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(omitted.events, [], "an own table without IListNotify overrides a copied flag");

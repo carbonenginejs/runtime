@@ -2,9 +2,9 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
+import { INotify } from "../../src/blue/exposure/INotify.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
-import { meta } from "../../src/blue/schema/index.js";
-import { type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 
 // Preorder over blue.EnumerateChildren, once per object.
@@ -42,17 +42,25 @@ function embeddedFillFixture(initializable, shape)
         Initialize() { calls.push({ object: this, method: "Initialize" }); }
         OnModified(member) { calls.push({ object: this, method: member }); }
     }
-    CjsGraph.define(Leaf, { name: `${name}Leaf`, initialize: initializable, notify: true, members:
-        [ "value", "unchanged" ].map(member => ({ name: member, type: "int32", flags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY })) });
+    const notified = meta.READWRITE | meta.PERSIST | meta.NOTIFY;
+    meta.decorateField(Leaf, "value", type.int32);
+    meta.decorateField(Leaf, "unchanged", type.int32);
+    meta.define({
+        name: `${name}Leaf`,
+        interfaces: initializable ? [ IInitialize, INotify ] : [ INotify ],
+        members: [ [ meta.ATTR, "value", notified ], [ meta.ATTR, "unchanged", notified ] ]
+    })(Leaf);
     class Root
     {
         source = new Leaf();
         target = shape === "held" ? new Leaf() : shape === "rows" ? [] : null;
     }
-    CjsGraph.define(Root, { name, members: [
-        { name: "source", type: "root", edge: { kind: "embed", type: Leaf } },
-        { name: "target", type: shape === "rows" ? "list" : "root", edge: { kind: "embed", collection: shape === "rows", type: Leaf } }
-    ] });
+    meta.decorateField(Root, "source", type.object.embed(`${name}Leaf`));
+    meta.decorateField(Root, "target", shape === "rows" ? type.object.embed.array(`${name}Leaf`) : type.object.embed(`${name}Leaf`));
+    meta.define({
+        name,
+        members: [ [ meta.ATTR, "source", meta.READWRITE | meta.PERSIST ], [ meta.ATTR, "target", meta.READWRITE | meta.PERSIST ] ]
+    })(Root);
     return { Root, calls };
 }
 
@@ -363,10 +371,10 @@ test("capabilities are declared in a definition: IRoot declares once, and the gr
     assert.throws(() => CjsGraph.destruct(new Value()), /CapabilityPlainValue does not declare the destruct capability/);
     assert.doesNotThrow(() => CjsGraph.finalDelete(new Value()));
 
-    // A class with nothing to end has the record its definition gives the graph, which ends nothing.
+    // A class with nothing to end has no lifetime, and ending one runs nothing.
     class Inert {}
     meta.define(Inert, { name: "CapabilityInert" });
-    assert.equal(CjsGraph.hasLifetime(Inert), true);
+    assert.equal(CjsGraph.hasLifetime(Inert), false);
     assert.doesNotThrow(() => CjsGraph.finalDelete(new Inert()));
     assert.equal(CjsGraph.hasLifetime(Value), true);
     assert.throws(() => CjsGraph.destruct(new Inert()), /does not declare the destruct capability/);
@@ -453,8 +461,12 @@ test("review: an aliased embedded target merges its bag and deferred fill once",
                     Initialize() { calls.push([this, "Initialize", this.value]); }
                     OnModified(member) { calls.push([this, member, this.value]); }
                 }
-                CjsGraph.define(Leaf, { name: `${name}Leaf`, initialize: initializable, notify: true,
-                    members: [{ name: "value", type: "int32", flags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY }] });
+                meta.decorateField(Leaf, "value", type.int32);
+                meta.define({
+                    name: `${name}Leaf`,
+                    interfaces: initializable ? [ IInitialize, INotify ] : [ INotify ],
+                    members: [ [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST | meta.NOTIFY ] ]
+                })(Leaf);
                 let original;
                 class Root
                 {
@@ -463,8 +475,11 @@ test("review: an aliased embedded target merges its bag and deferred fill once",
                     target = this.first;
                     constructor() { original = this.target; }
                 }
-                CjsGraph.define(Root, { name, members: ["source", "first", "target"].map(member =>
-                    ({ name: member, type: "root", edge: { kind: "embed", type: Leaf } })) });
+                for (const member of [ "source", "first", "target" ]) meta.decorateField(Root, member, type.object.embed(`${name}Leaf`));
+                meta.define({
+                    name,
+                    members: [ "source", "first", "target" ].map(member => [ meta.ATTR, member, meta.READWRITE | meta.PERSIST ])
+                })(Root);
                 const values = { first: { value: 3 }, target: { _ref: 1 }, source: { _id: 1, value: 7 } };
                 const root = creating ? CjsGraph.from(Root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize }) : new Root();
                 if (!creating) CjsGraph.set(root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize });

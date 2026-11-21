@@ -3,9 +3,10 @@ import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot } from "../../src/global/graph/index.js";
 import { BlueWeakHelper } from "../../src/global/blueexposure/BlueWeakHelper.js";
 import { BlueWeakRef } from "../../src/blue/exposure/BlueWeakRef.js";
+import { meta } from "../../src/blue/schema/index.js";
 
 class Target extends ICjsGraphRoot {}
-CjsGraph.define(Target, { name: "BlueWeakRefTestTarget", capabilities: [ "destruct" ] });
+meta.define({ name: "BlueWeakRefTestTarget", capabilities: [ "destruct" ] })(Target);
 
 /** The target's registered references, as its helper holds them. */
 const refsOf = target => target.__cjs === null || target.__cjs.weak === null ? [] : target.__cjs.weak._refs;
@@ -142,11 +143,8 @@ test("A destructed or destructing object is not referred to and gains no entry",
 
   const seen = [];
   class Ending extends ICjsGraphRoot {}
-  CjsGraph.define(Ending, {
-    name: "BlueWeakRefTestEnding",
-    capabilities: [ "destruct" ],
-    destructor() { const late = BlueWeakRef.create__IRoot(this); seen.push(late.Get()); }
-  });
+  Ending.prototype._Destructor = function () { const late = BlueWeakRef.create__IRoot(this); seen.push(late.Get()); };
+  meta.define({ name: "BlueWeakRefTestEnding", capabilities: [ "destruct" ] })(Ending);
   new Ending().Destruct();
   assert.deepEqual(seen, [ null ], "assigning during the object's own destruction refers to nothing");
 });

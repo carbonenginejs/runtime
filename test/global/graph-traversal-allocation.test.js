@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PerformanceObserver } from "node:perf_hooks";
 import { CjsGraph } from "../../src/global/graph/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 
 const CHILD = "CJS_WALK_ALLOCATION_CHILD";
 
@@ -49,19 +50,35 @@ async function Measure()
   class Base { next = null; }
   class Node extends Base { leaves = new Map(); tags = new Set(); record = {}; shared = null; }
   class Root { nodes = []; }
-  CjsGraph.define(Leaf, { name: "AllocationLeaf" });
-  CjsGraph.define(Base, { name: "AllocationBase", members: [
-    { name: "next", type: "rootRef", edge: { kind: "ref", type: Base } }
-  ] });
-  CjsGraph.define(Node, { name: "AllocationNode", chainTo: "AllocationBase", members: [
-    { name: "leaves", type: "rootRef", edge: { kind: "embed", type: Leaf, collection: "map" } },
-    { name: "tags", type: "rootRef", edge: { kind: "embed", type: Leaf, collection: "set" } },
-    { name: "record", type: "rootRef", edge: { kind: "embed", type: Leaf } },
-    { name: "shared", type: "rootRef", edge: { kind: "ref", type: Leaf } }
-  ] });
-  CjsGraph.define(Root, { name: "AllocationRoot", members: [
-    { name: "nodes", type: "rootRef", edge: { kind: "embed", type: Base, collection: true } }
-  ] });
+  meta.define({ name: "AllocationLeaf" })(Leaf);
+  meta.decorateField(Base, "next", type.object.ref("AllocationBase"));
+  meta.define({
+    name: "AllocationBase",
+    members: [
+      [ meta.ATTR, "next", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Base);
+  meta.decorateField(Node, "leaves", type.map("AllocationLeaf"));
+  meta.decorateField(Node, "tags", type.set("AllocationLeaf"));
+  meta.decorateField(Node, "record", type.object.embed("AllocationLeaf"));
+  meta.decorateField(Node, "shared", type.object.ref("AllocationLeaf"));
+  meta.define({
+    name: "AllocationNode",
+    chainTo: Base,
+    members: [
+      [ meta.ATTR, "leaves", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "tags", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "record", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "shared", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
+  meta.decorateField(Root, "nodes", type.object.embed.array("AllocationBase"));
+  meta.define({
+    name: "AllocationRoot",
+    members: [
+      [ meta.ATTR, "nodes", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
 
   const root = new Root(), shared = new Leaf();
   for (let i = 0; i < 500; i++)

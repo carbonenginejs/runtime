@@ -1,6 +1,5 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CJS_CLASS_NAME } from "./className.js";
 
 // Source: blueexposure MAP_INTERFACE (BlueExposureMacros.h:171) - Carbon's multiple-inheritance declaration,
 // e.g. `BLUE_CLASS( Tr2RenderContext ) : public Tr2RenderContextBase,
@@ -32,34 +31,8 @@ import { CJS_CLASS_NAME } from "./className.js";
 // see `onInstalled`.
 
 /**
- * Publishes only own type facts.
- *
- * JavaScript records secondary bases and exposure separately from value/lifetime definitions. The implicit IRoot remains a name; only self and explicit mappings publish constructor references.
- *
- * @param {Function} Constructor The declared class.
- * @returns {object} The shared class record.
- */
-export function registerGraphType(Constructor)
-{
-    const name = Object.hasOwn(Constructor, CJS_CLASS_NAME) ? Constructor[CJS_CLASS_NAME]
-        : Object.hasOwn(Constructor, "className") && typeof Constructor.className === "string" ? Constructor.className : null;
-    // An unnamed class publishes when it is defined; nothing is recorded for it before then.
-    if (name === null) return null;
-    const own = hasOwnInterfaceTable(Constructor);
-    return CjsGraph._defineType(Constructor, {
-        classId: name,
-        // A stable spelling alone is not an IID: an unregistered class can repeat another class's name.
-        // Keep its constructor references so actual registration can supply the name later.
-        name: name !== null && resolveInterfaceClass(name) === Constructor ? name : null,
-        bases: baseList(Constructor),
-        interfaces: own ? [ "IRoot", ...Constructor[MAPPED].interfaces ] : null,
-        chainTo: own ? exposureChainTo(Constructor) : null
-    });
-}
-
-/**
- * A class's bases, interfaces and chain are declared before its define, which builds its record from them once
- * (ClassInfo.define); one declared after is refused.
+ * A class's bases, interfaces and chain are declared before its define, which reads them into its record once
+ * (ClassInfo.define: interfaceTable, parentClassInfo, baseList); one declared after is refused.
  *
  * @param {Function} Constructor The class.
  * @param {string} what What is declared, for the message.
@@ -71,16 +44,15 @@ function RejectAfterDefine(Constructor, what)
         throw new TypeError(`${ClassInfo.getData(Constructor).classId}: ${what} declared after the class's define; put it in the class's bag.`);
 }
 
-/** Publish added direct bases before installing members; a rejected closure leaves the declaration intact. */
+/** Records added direct bases before installing members. */
 function DeclareBases(Constructor, bases)
 {
     RejectAfterDefine(Constructor, "a base");
     Object.defineProperty(Constructor, BASES, { value: [ ...baseList(Constructor), ...bases ], configurable: true });
-    registerGraphType(Constructor);
 }
 
 /**
- * Installs one secondary base and publishes its declaration, independently of schema registration.
+ * Installs one secondary base and records it in the class's base list, independently of schema registration.
  *
  * JavaScript has no native multiple inheritance.
  *
@@ -98,7 +70,7 @@ export function installInterface(Constructor, Contract, onInstalled = null)
     return Constructor;
 }
 
-/** Publish an edited own exposure table, restoring its declaration if closure validation rejects it. */
+/** Edits an own exposure table, restoring its declaration if the edit rejects it. */
 function EditInterfaceTable(Constructor, decoratorName, edit)
 {
     if (typeof Constructor !== "function" || !Constructor.prototype)
@@ -110,7 +82,6 @@ function EditInterfaceTable(Constructor, decoratorName, edit)
     try
     {
         edit(table);
-        registerGraphType(Constructor);
     }
     catch (error)
     {

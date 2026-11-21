@@ -42,6 +42,8 @@ class UnloadableThing
   ReloadWhenReferenced() { this.reloads++; }
 }
 CjsSchema.exposure.inherit(IUnloadable)(UnloadableThing, { kind: "class" });
+// Its define reads its base list into its record, which the proxy's cast answers from.
+CjsSchema.meta.define({ name: "ProxyUnloadableThing" })(UnloadableThing);
 
 /** Drives `BeOS->GetInfo()->mRealTime` for the duration of one test. */
 function realClock(t, start = 1000, os = blue.os)

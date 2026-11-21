@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 let serial = 0;
 function register(fields, size)
@@ -56,7 +56,7 @@ test("all donor storage names imply their schema types without redundant decorat
     }
 });
 
-test("declared.layout fields hold Carbon's Be::BlueStructureDataType code and the schema type name", () =>
+test("a structure list's layout fields hold Carbon's Be::BlueStructureDataType code and the schema type name", () =>
 {
     // blueexposure/include/IBlueStructureList.h:49-110.
     const codes = [
@@ -68,7 +68,11 @@ test("declared.layout fields hold Carbon's Be::BlueStructureDataType code and th
     for (const [native, typeName, size, code] of codes)
     {
         const info = register({ value: meta.struct[native](0) }, size);
-        const [field] = CjsGraph.getClassInfo(info.className).declared.layout.fields;
+        // The layout a structure list's row reads (VarEntry.structure).
+        class Holder { items = []; }
+        meta.decorateField(Holder, "items", type.structList(info.className));
+        meta.define({ name: `${info.className}Holder`, members: [ [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ] ] })(Holder);
+        const [field] = ClassInfo.exposeToBlue(Holder).memberTable[0].structure.fields;
         assert.deepEqual([field.name, field.offset, field.dataType, field.typeName], ["value", 0, code, typeName], native);
     }
 });

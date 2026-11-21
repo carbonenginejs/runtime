@@ -1128,7 +1128,7 @@ export class YamlReader extends IRootReaderBase
   {
     const list = holder[key];
     const Constructor = entry.structure.Item;
-    const layout = entry.structClass ? CjsGraph.getClassInfo(entry.structClass).declared.layout?.fields ?? null : null;
+    const layout = entry.structure?.fields ?? null;
     if (!layout) this._ReportError("Structure list has no declared BlueStructureDefinition");
     this._GetNextEvent();
     this._VerifyEvent("MAPPING_START");

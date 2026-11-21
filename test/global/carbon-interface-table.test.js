@@ -68,6 +68,8 @@ test("without its own table a class answers with its JS parent's; its own table 
   class Child extends Parent { static className = "OwnTableChild"; }
   be.inherit(AdditionalBase)(Child);
   be.mapInterface(Parent)(Child);
+  // Its define reads its base list into its record, which cast answers from.
+  meta.define({ name: "OwnTableChild" })(Child);
   const child = new Child();
   assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, Parent]);
   assert.equal(mappedInterfaces(Child).has(IInitialize), false, "a listed class is one IID, not an exposure parent");
@@ -245,17 +247,16 @@ test("canonical reader completion honors the same table without changing member 
 test("flat interface membership inherits an absent own table but stops at an explicit own table", async () =>
 {
   const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
-  const { carbonInterfaceDecorator, registerGraphType } = await import("../../src/blue/compose/interface.js");
-  class Contract { static className = "ClosureAbsentContract"; }
-  class Parent { static className = "ClosureAbsentParent"; }
-  class Inherited extends Parent { static className = "ClosureAbsentInherited"; }
-  class Explicit extends Parent { static className = "ClosureAbsentExplicit"; }
-  const { registerClass } = await import("../../src/blue/exposure/classes/registry.js");
-  for (const Constructor of [ Contract, Parent, Inherited, Explicit ]) registerClass({ name: Constructor.className, type: Constructor });
-  registerGraphType(Contract);
-  carbonInterfaceDecorator([ Contract ])(Parent);
-  registerGraphType(Inherited);
+  const { carbonInterfaceDecorator } = await import("../../src/blue/compose/interface.js");
+  class Contract {}
+  class Parent {}
+  class Inherited extends Parent {}
+  class Explicit extends Parent {}
+  meta.define({ name: "ClosureAbsentContract" })(Contract);
+  meta.define({ name: "ClosureAbsentParent", interfaces: [ Contract ] })(Parent);
+  meta.define({ name: "ClosureAbsentInherited" })(Inherited);
   carbonInterfaceDecorator([])(Explicit);
+  meta.define({ name: "ClosureAbsentExplicit" })(Explicit);
   const inherited = ClassInfo.ready(ClassInfo.getData(Inherited)), explicit = ClassInfo.ready(ClassInfo.getData(Explicit));
   assert.ok(inherited.compiled.interfaces.has("ClosureAbsentContract"));
   assert.ok(inherited.compiled.interfaces.has("ClosureAbsentParent"));
@@ -276,22 +277,18 @@ test("schema compilation publishes names and closures before the values adapter 
     CjsSchema.exposure.define("CompileEarlyInterface")(Interface);
     CjsSchema.exposure.define({ name: "CompileEarlyReceiver", inherit: [Interface], interfaces: [Interface] })(Early);
     const info = ClassInfo.ready(ClassInfo.getData(Early));
-    assert.equal(info.declared.name, "CompileEarlyReceiver", "schema compilation publishes values without an adapter");
+    assert.equal(info.classId, "CompileEarlyReceiver");
     assert.ok(info.compiled.bases.includes(Interface));
     assert.ok(info.compiled.interfaces.has("CompileEarlyReceiver"));
     assert.ok(info.compiled.interfaces.has("CompileEarlyInterface"));
   ` ], { stdio: "pipe" });
 });
 
-test("rejected exposure cycle preserves the own-table distinction and published closure", async () =>
+test("a rejected exposure cycle leaves the class with no own table", async () =>
 {
-  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
-  const { carbonChainToDecorator, hasOwnInterfaceTable, registerGraphType } = await import("../../src/blue/compose/interface.js");
+  const { carbonChainToDecorator, hasOwnInterfaceTable } = await import("../../src/blue/compose/interface.js");
   class Parent { static className = "ClosureCycleParent"; }
   class Child extends Parent {}
-  registerGraphType(Parent);
-  const before = ClassInfo.ready(ClassInfo.getData(Parent)).compiled.interfaces;
   assert.throws(() => carbonChainToDecorator(Child)(Parent), /cycle/i);
   assert.equal(hasOwnInterfaceTable(Parent), false);
-  assert.equal(ClassInfo.ready(ClassInfo.getData(Parent)).compiled.interfaces, before);
 });

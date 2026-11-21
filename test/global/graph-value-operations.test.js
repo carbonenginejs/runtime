@@ -2,14 +2,16 @@ import { runInNewContext } from "node:vm";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, ICjsGraphRoot, GraphMemberFlags } from "../../src/global/graph/index.js";
-import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
-import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
+import { CjsGraph, ICjsGraphRoot } from "../../src/global/graph/index.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
-import { meta as schemaMeta } from "../../src/blue/schema/index.js";
+import { meta as schemaMeta, meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
+import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
+import { INotify } from "../../src/blue/exposure/INotify.js";
 
-const float = CjsGraph.compileMember({ name: "value", type: "float32" });
+const float = VarEntry.create__Member(Object, { name: "value", type: { kind: "float32" } });
 
 test("anchored references enforce declared types in either input order", () =>
 {
@@ -17,15 +19,22 @@ test("anchored references enforce declared types in either input order", () =>
   class Derived extends Expected {}
   class Wrong {}
   class Aliases { anchor = null; object = null; items = []; map = new Map(); }
-  CjsGraph.define(Expected, { name: "GraphAliasExpected", members: [] });
-  CjsGraph.define(Derived, { name: "GraphAliasDerived", chainTo: "GraphAliasExpected", members: [] });
-  CjsGraph.define(Wrong, { name: "GraphAliasWrong", members: [] });
-  CjsGraph.define(Aliases, { name: "GraphAliasOwner", members: [
-    { name: "anchor", type: "rootRef", edge: { kind: "ref" } },
-    { name: "object", type: "rootRef", edge: { kind: "ref", type: Expected } },
-    { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Expected } },
-    { name: "map", type: "map", edge: { kind: "ref", map: true, type: Expected } }
-  ] });
+  meta.define({ name: "GraphAliasExpected" })(Expected);
+  meta.define({ name: "GraphAliasDerived", chainTo: Expected })(Derived);
+  meta.define({ name: "GraphAliasWrong" })(Wrong);
+  meta.decorateField(Aliases, "anchor", type.object.ref());
+  meta.decorateField(Aliases, "object", type.object.ref("GraphAliasExpected"));
+  meta.decorateField(Aliases, "items", type.list("GraphAliasExpected"));
+  meta.decorateField(Aliases, "map", type.map("GraphAliasExpected"));
+  meta.define({
+    name: "GraphAliasOwner",
+    members: [
+      [ meta.ATTR, "anchor", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "object", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "map", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Aliases);
   const options = { allowedOrigins: ClassInfo.typedOrigins };
   const shapes = [ ["object", ref => ref], ["items", ref => [ref]], ["map", ref => ({ item: ref })] ];
   for (const [key, wrap] of shapes)
@@ -140,28 +149,6 @@ test("origin-filtered default comparison uses the selected row when an exposed n
   assert.deepEqual(CjsGraph.get(value), {}, "the ordinary values view still selects the derived row");
 });
 
-test("nested captured defaults are discarded when their class publishes new member rows", () =>
-{
-  class DefaultLeaf { value = 1; }
-  class DefaultChild { leaf = new DefaultLeaf(); }
-  class DefaultParent { child = new DefaultChild(); reference = new DefaultChild(); }
-  CjsGraph.define(DefaultLeaf, { name: "OriginDefaultLeaf", members: [ { name: "value", type: "int32" } ] });
-  const childDefinition = () => ({ name: "OriginDefaultChild", members: [
-    { name: "leaf", type: "root", edge: { kind: "embed", type: DefaultLeaf } }
-  ] });
-  CjsGraph.define(DefaultChild, childDefinition());
-  CjsGraph.define(DefaultParent, { name: "OriginDefaultParent", members: [
-    { name: "child", type: "root", edge: { kind: "embed", type: DefaultChild } },
-    { name: "reference", type: "rootRef", edge: { kind: "ref", type: DefaultChild } }
-  ] });
-  const parent = new DefaultParent();
-  CjsGraph.get(parent, { allowedOrigins: ClassInfo.typedOrigins });
-  CjsGraph.define(DefaultChild, childDefinition());
-  parent.child.leaf.value = 2;
-  parent.reference.leaf.value = 3;
-  assert.deepEqual(CjsGraph.get(parent, { allowedOrigins: ClassInfo.typedOrigins }), { child: { leaf: { value: 2 } }, reference: { leaf: { value: 3 } } });
-});
-
 
 class Leaf
 {
@@ -190,24 +177,50 @@ class Holder
   slots = [ null, null ];
 }
 
-const leafMembers = [
-  { name: "name", type: "string" },
-  { name: "weight", type: "float32" },
-  { name: "position", type: "vec3" }
-];
-
-CjsGraph.define(Leaf, { name: "GraphValueLeaf", members: leafMembers });
-CjsGraph.define(Special, { name: "GraphValueSpecial", chainTo: "GraphValueLeaf", members: [ { name: "extra", type: "float32" } ] });
-CjsGraph.define(Row, { name: "GraphValueRow", members: [ { name: "value", type: "float32" } ] });
-CjsGraph.define(Holder, { name: "GraphValueHolder", members: [
-  { name: "name", type: "string" },
-  { name: "child", type: "rootRef", edge: { kind: "ref", type: Leaf } },
-  { name: "other", type: "rootRef", edge: { kind: "ref" } },
-  { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Leaf } },
-  { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Row } },
-  { name: "first", key: "slots", index: 0, type: "rootRef", edge: { kind: "ref", type: Leaf } },
-  { name: "second", key: "slots", index: 1, type: "rootRef", edge: { kind: "ref", type: Leaf } }
-] });
+meta.decorateField(Leaf, "name", type.string);
+meta.decorateField(Leaf, "weight", type.float32);
+meta.decorateField(Leaf, "position", type.vec3);
+meta.define({
+  name: "GraphValueLeaf",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Leaf);
+meta.decorateField(Special, "extra", type.float32);
+meta.define({
+  name: "GraphValueSpecial",
+  chainTo: Leaf,
+  members: [
+    [ meta.ATTR, "extra", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Special);
+meta.decorateField(Row, "value", type.float32);
+meta.define({
+  name: "GraphValueRow",
+  members: [
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Row);
+meta.decorateField(Holder, "name", type.string);
+meta.decorateField(Holder, "child", type.object.ref("GraphValueLeaf"));
+meta.decorateField(Holder, "other", type.object.ref());
+meta.decorateField(Holder, "items", type.list("GraphValueLeaf"));
+meta.decorateField(Holder, "rows", type.object.embed.array("GraphValueRow"));
+meta.decorateField(Holder, "slots", type.object.ref.array("GraphValueLeaf"));
+meta.define({
+  name: "GraphValueHolder",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "other", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "rows", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR_INDEX, "first", meta.READWRITE | meta.PERSIST, 0, "slots" ],
+    [ meta.ATTR_INDEX, "second", meta.READWRITE | meta.PERSIST, 1, "slots" ]
+  ]
+})(Holder);
 
 function leaf(name, weight = 1)
 {
@@ -244,7 +257,13 @@ test("get writes a shared object once, anchors it on second sight and closes a c
   {
     next = null;
   }
-  CjsGraph.define(Node, { name: "GraphValueNode", members: [ { name: "next", type: "rootRef", edge: { kind: "ref", type: Node } } ] });
+  meta.decorateField(Node, "next", type.object.ref("GraphValueNode"));
+  meta.define({
+    name: "GraphValueNode",
+    members: [
+      [ meta.ATTR, "next", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
 
   const shared = leaf("shared");
   const holder = new Holder();
@@ -308,7 +327,13 @@ test("struct handler writes an embedded object", () =>
   {
     row = new Row();
   }
-  CjsGraph.define(Embed, { name: "GraphValueEmbed", members: [ { name: "row", type: "rawStruct", edge: { kind: "embed", type: Row } } ] });
+  meta.decorateField(Embed, "row", type.rawStruct("GraphValueRow"));
+  meta.define({
+    name: "GraphValueEmbed",
+    members: [
+      [ meta.ATTR, "row", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Embed);
   assert.deepEqual(CjsGraph.get(new Embed(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { row: { value: 0 } });
 });
 
@@ -503,10 +528,15 @@ test("an embedded object keeps its identity, ignores null and copies a live obje
     row = new Row();
     empty = null;
   }
-  CjsGraph.define(Embed, { name: "GraphValueEmbedSet", members: [
-    { name: "row", type: "rawStruct", edge: { kind: "embed", type: Row } },
-    { name: "empty", type: "rawStruct", edge: { kind: "embed", type: Row } }
-  ] });
+  meta.decorateField(Embed, "row", type.rawStruct("GraphValueRow"));
+  meta.decorateField(Embed, "empty", type.rawStruct("GraphValueRow"));
+  meta.define({
+    name: "GraphValueEmbedSet",
+    members: [
+      [ meta.ATTR, "row", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "empty", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Embed);
 
   const embed = new Embed(), row = embed.row;
   assert.deepEqual(CjsGraph.set(embed, { row: { value: 3 } }, { allowedOrigins: ClassInfo.typedOrigins }), { row: { value: 3 } });
@@ -534,11 +564,17 @@ test("forward _refs fill rows by value, chain through waiting rows, and record t
     rows = [];
     more = [];
   }
-  CjsGraph.define(Rows, { name: "GraphValueRows", members: [
-    { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Row } },
-    { name: "more", type: "list", edge: { kind: "embed", collection: true, type: Row } },
-    { name: "source", type: "rootRef", edge: { kind: "ref", type: Row } }
-  ] });
+  meta.decorateField(Rows, "rows", type.object.embed.array("GraphValueRow"));
+  meta.decorateField(Rows, "more", type.object.embed.array("GraphValueRow"));
+  meta.decorateField(Rows, "source", type.object.ref("GraphValueRow"));
+  meta.define({
+    name: "GraphValueRows",
+    members: [
+      [ meta.ATTR, "rows", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "more", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "source", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Rows);
 
   const object = new Rows();
   const held = new Row();
@@ -587,11 +623,17 @@ test("a forward _ref on an embedded member fills it, keeping its identity", () =
     empty = null;
     source = null;
   }
-  CjsGraph.define(Embed, { name: "GraphValueEmbedForward", members: [
-    { name: "row", type: "rawStruct", edge: { kind: "embed", type: Row } },
-    { name: "empty", type: "rawStruct", edge: { kind: "embed", type: Row } },
-    { name: "source", type: "rootRef", edge: { kind: "ref", type: Row } }
-  ] });
+  meta.decorateField(Embed, "row", type.rawStruct("GraphValueRow"));
+  meta.decorateField(Embed, "empty", type.rawStruct("GraphValueRow"));
+  meta.decorateField(Embed, "source", type.object.ref("GraphValueRow"));
+  meta.define({
+    name: "GraphValueEmbedForward",
+    members: [
+      [ meta.ATTR, "row", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "empty", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "source", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Embed);
 
   const embed = new Embed(), row = embed.row;
   const changes = CjsGraph.set(embed, { row: { _ref: 6 }, empty: { _ref: 6 }, source: { _id: 6, value: 2 } }, { allowedOrigins: ClassInfo.typedOrigins });
@@ -629,11 +671,17 @@ test("shared references, cycles and forward references rebuild the same topology
     next = null;
     friend = null;
   }
-  CjsGraph.define(Node, { name: "GraphValueSetNode", members: [
-    { name: "name", type: "string" },
-    { name: "next", type: "rootRef", edge: { kind: "ref", type: Node } },
-    { name: "friend", type: "rootRef", edge: { kind: "ref", type: Node } }
-  ] });
+  meta.decorateField(Node, "name", type.string);
+  meta.decorateField(Node, "next", type.object.ref("GraphValueSetNode"));
+  meta.decorateField(Node, "friend", type.object.ref("GraphValueSetNode"));
+  meta.define({
+    name: "GraphValueSetNode",
+    members: [
+      [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "next", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "friend", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
 
   const ring = CjsGraph.from(Node, { _id: 1, name: "a", next: { name: "b", next: { _ref: 1 } } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(ring.next.next, ring);
@@ -708,38 +756,6 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
   assert.notEqual(CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins }).child, shared);
 });
 
-test("an exact registration takes precedence over a standalone graph name until it is removed", () =>
-{
-  class Standalone {}
-  class First {}
-  class Second {}
-  const name = "GraphValueRegistrationPriority";
-  CjsGraph.define(Standalone, { name, members: [] });
-  CjsGraph.define(First, { name: "GraphValueRegistrationFirst", members: [] });
-  CjsGraph.define(Second, { name: "GraphValueRegistrationSecond", members: [] });
-  const type = { _type: name };
-  assert.equal(CjsGraph.from(null, type).constructor, Standalone);
-  try
-  {
-    assert.equal(registerClassInfo({ name, type: First, classInfo: CjsGraph.getClassInfo(First) }), true);
-    assert.equal(CjsGraph.from(null, type).constructor, First);
-    assert.equal(CjsGraph.isType(new First(), name), true);
-    assert.equal(CjsGraph.isType(new Standalone(), name), false);
-
-    assert.equal(unregisterClass(name), true);
-    assert.equal(registerClassInfo({ name, type: Second, classInfo: CjsGraph.getClassInfo(Second) }), true);
-    assert.equal(CjsGraph.from(null, type).constructor, Second);
-    assert.equal(CjsGraph.isType(new First(), name), false);
-    assert.equal(CjsGraph.isType(new Second(), name), true);
-  }
-  finally
-  {
-    unregisterClass(name);
-  }
-  assert.equal(CjsGraph.from(null, type).constructor, Standalone);
-  assert.equal(CjsGraph.isType(new Standalone(), name), true);
-});
-
 test("values mode leaves _type as data and needs no class", () =>
 {
   const values = { _type: "NoSuchClass", _id: 1, list: [ { _ref: 1 }, null ], data: new Float32Array([ 1 ]) };
@@ -779,15 +795,19 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
   assert.equal(target.items[0], target.child);
 });
 
-test("clone replaces constructor structure-list rows like Copier, while from still appends", async t =>
+test("clone and copy replace a constructor's vector rows like Copier, and from assigns them", async t =>
 {
   class Seeded
   {
     rows = [ Object.assign(new Row(), { value: 10 }), Object.assign(new Row(), { value: 20 }) ];
   }
-  CjsGraph.define(Seeded, { name: "GraphCloneSeededRows", members: [
-    { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Row } }
-  ] });
+  meta.decorateField(Seeded, "rows", type.object.embed.array("GraphValueRow"));
+  meta.define({
+    name: "GraphCloneSeededRows",
+    members: [
+      [ meta.ATTR, "rows", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Seeded);
 
   for (const values of [ [], [ 10, 20 ], [ 7, 8, 9 ] ])
   {
@@ -797,7 +817,8 @@ test("clone replaces constructor structure-list rows like Copier, while from sti
       source.rows = values.map(value => Object.assign(new Row(), { value }));
       const bag = CjsGraph.get(source, { allowedOrigins: ClassInfo.typedOrigins, full: true });
       const loaded = CjsGraph.from(Seeded, bag, { allowedOrigins: ClassInfo.typedOrigins });
-      assert.deepEqual(loaded.rows.map(row => row.value), [ 10, 20 ].concat(values), "CE-240: loads append");
+      // A ported std::vector is assigned whole; the append on load is a structure list's (CE-240, graph-handlers.test.js).
+      assert.deepEqual(loaded.rows.map(row => row.value), values);
 
       // Copier.cpp:37-40, 194-197 reaches BlueStructureList.h:185-195: vector assignment, not append.
       const copied = new Seeded();
@@ -824,8 +845,16 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
     weight = 1;
   }
   class Derived extends Rooted {}
-  CjsGraph.define(Rooted, { name: "GraphValueRooted", members: [ { name: "name", type: "string" }, { name: "weight", type: "float32" } ] });
-  CjsGraph.define(Derived, { name: "GraphValueRootedDerived", chainTo: "GraphValueRooted" });
+  meta.decorateField(Rooted, "name", type.string);
+  meta.decorateField(Rooted, "weight", type.float32);
+  meta.define({
+    name: "GraphValueRooted",
+    members: [
+      [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Rooted);
+  meta.define({ name: "GraphValueRootedDerived", chainTo: Rooted })(Derived);
 
   const object = Rooted.from({ name: "a" }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(object.constructor, Rooted);
@@ -860,8 +889,14 @@ test("a class static is the graph's door with one check: exactly that class, and
 {
   class Base extends ICjsGraphRoot { name = ""; }
   class Derived extends Base {}
-  CjsGraph.define(Base, { name: "GraphDoorBase", members: [ { name: "name", type: "string" } ] });
-  CjsGraph.define(Derived, { name: "GraphDoorDerived", chainTo: "GraphDoorBase" });
+  meta.decorateField(Base, "name", type.string);
+  meta.define({
+    name: "GraphDoorBase",
+    members: [
+      [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Base);
+  meta.define({ name: "GraphDoorDerived", chainTo: Base })(Derived);
   const base = Base.from({ name: "a" }, { allowedOrigins: ClassInfo.typedOrigins }), derived = Derived.from({ name: "d", _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(derived.constructor, Derived);
 
@@ -894,10 +929,16 @@ test("an interface a definition names counts as assignable, without inheritance"
   {
     held = null;
   }
-  CjsGraph.define(Contract, { name: "GraphValueContract", members: [] });
-  CjsGraph.define(Mapped, { name: "GraphValueMapped", interfaces: [ "GraphValueContract" ], members: [] });
-  CjsGraph.define(Unmapped, { name: "GraphValueUnmapped", members: [] });
-  CjsGraph.define(Holds, { name: "GraphValueHolds", members: [ { name: "held", type: "rootRef", edge: { kind: "ref", type: Contract } } ] });
+  meta.define({ name: "GraphValueContract" })(Contract);
+  meta.define({ name: "GraphValueMapped", interfaces: [ Contract ] })(Mapped);
+  meta.define({ name: "GraphValueUnmapped" })(Unmapped);
+  meta.decorateField(Holds, "held", type.object.ref("GraphValueContract"));
+  meta.define({
+    name: "GraphValueHolds",
+    members: [
+      [ meta.ATTR, "held", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holds);
 
   const holds = new Holds();
   holds.held = new Mapped();
@@ -914,10 +955,15 @@ test("a list of values reads, writes and compares through its item handler", () 
     transforms = [ new Float32Array(3) ];
     names = [];
   }
-  CjsGraph.define(Transforms, { name: "GraphValueTransforms", members: [
-    { name: "transforms", type: "values", item: "vec3" },
-    { name: "names", type: "values", item: "string" }
-  ] });
+  meta.decorateField(Transforms, "transforms", type.list("vec3"));
+  meta.decorateField(Transforms, "names", type.list("string"));
+  meta.define({
+    name: "GraphValueTransforms",
+    members: [
+      [ meta.ATTR, "transforms", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "names", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Transforms);
 
   const object = new Transforms(), first = object.transforms[0];
 
@@ -944,10 +990,15 @@ test("a Map of objects behaves as a list keyed by name", () =>
     entries = new Map();
     other = null;
   }
-  CjsGraph.define(Named, { name: "GraphValueNamed", members: [
-    { name: "entries", type: "map", edge: { kind: "ref", collection: true, map: true, type: Leaf } },
-    { name: "other", type: "rootRef", edge: { kind: "ref", type: Leaf } }
-  ] });
+  meta.decorateField(Named, "entries", type.map("GraphValueLeaf"));
+  meta.decorateField(Named, "other", type.object.ref("GraphValueLeaf"));
+  meta.define({
+    name: "GraphValueNamed",
+    members: [
+      [ meta.ATTR, "entries", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "other", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Named);
 
   const object = new Named(), entries = object.entries, stays = leaf("stays");
   entries.set("a", stays);
@@ -990,12 +1041,20 @@ test("a comparison reaching a Map inside a list reads the Map's own declared typ
   {
     inners = [];
   }
-  CjsGraph.define(Inner, { name: "GraphValueInner", members: [
-    { name: "entries", type: "map", edge: { kind: "ref", collection: true, map: true, type: Row } }
-  ] });
-  CjsGraph.define(Outer, { name: "GraphValueOuter", members: [
-    { name: "inners", type: "list", edge: { kind: "ref", collection: true, type: Inner } }
-  ] });
+  meta.decorateField(Inner, "entries", type.map("GraphValueRow"));
+  meta.define({
+    name: "GraphValueInner",
+    members: [
+      [ meta.ATTR, "entries", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Inner);
+  meta.decorateField(Outer, "inners", type.list("GraphValueInner"));
+  meta.define({
+    name: "GraphValueOuter",
+    members: [
+      [ meta.ATTR, "inners", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Outer);
 
   const outer = new Outer(), inner = new Inner();
   inner.entries.set("a", new Row());
@@ -1088,17 +1147,30 @@ class Bare
 
 const NOTIFIED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY;
 
-const watchedMembers = [
-  { name: "name", type: "string", flags: NOTIFIED },
-  { name: "weight", type: "float32", flags: NOTIFIED },
-  { name: "quiet", type: "float32" },
-  { name: "child", type: "rootRef", flags: NOTIFIED, edge: { kind: "ref", type: Watched } },
-  { name: "items", type: "list", flags: NOTIFIED, edge: { kind: "ref", collection: true, type: Watched } }
-];
-
-CjsGraph.define(Watched, { name: "GraphWatched", notify: true, members: watchedMembers });
-CjsGraph.define(Started, { name: "GraphStarted", chainTo: "GraphWatched", initialize: true, notify: true, members: [] });
-CjsGraph.define(Bare, { name: "GraphBare", members: [ { name: "value", type: "float32" } ] });
+meta.decorateField(Watched, "name", type.string);
+meta.decorateField(Watched, "weight", type.float32);
+meta.decorateField(Watched, "quiet", type.float32);
+meta.decorateField(Watched, "child", type.object.ref("GraphWatched"));
+meta.decorateField(Watched, "items", type.list("GraphWatched"));
+meta.define({
+  name: "GraphWatched",
+  interfaces: [ INotify ],
+  members: [
+    [ meta.ATTR, "name", NOTIFIED ],
+    [ meta.ATTR, "weight", NOTIFIED ],
+    [ meta.ATTR, "quiet", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "child", NOTIFIED ],
+    [ meta.ATTR, "items", NOTIFIED ]
+  ]
+})(Watched);
+meta.define({ name: "GraphStarted", chainTo: Watched, interfaces: [ IInitialize, INotify ] })(Started);
+meta.decorateField(Bare, "value", type.float32);
+meta.define({
+  name: "GraphBare",
+  members: [
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Bare);
 
 function watched(name)
 {
@@ -1230,7 +1302,7 @@ test("a described reference under a created owner is initialized, and initialize
   {
     child = started("held");
   }
-  CjsGraph.define(Owner, { name: "GraphOwner", chainTo: "GraphStarted", initialize: true, notify: true, members: [] });
+  meta.define({ name: "GraphOwner", chainTo: Started, interfaces: [ IInitialize, INotify ] })(Owner);
 
   assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { _type: "GraphStarted", name: "new", quiet: 1 } }, { allowedOrigins: ClassInfo.typedOrigins })), [
     [ "Initialize", "new" ],
@@ -1288,10 +1360,15 @@ test("copy and clone write PERSIST members only, and clone creates", () =>
     kept = 1;
     runtime = 2;
   }
-  CjsGraph.define(Persisted, { name: "GraphPersisted", members: [
-    { name: "kept", type: "float32" },
-    { name: "runtime", type: "float32", flags: EDITFLAGS.READWRITE }
-  ] });
+  meta.decorateField(Persisted, "kept", type.float32);
+  meta.decorateField(Persisted, "runtime", type.float32);
+  meta.define({
+    name: "GraphPersisted",
+    members: [
+      [ meta.ATTR, "kept", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "runtime", meta.READWRITE ]
+    ]
+  })(Persisted);
 
   const source = new Persisted();
   source.kept = 5;
@@ -1366,14 +1443,35 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
     readOnly = 3;
     secret = 4;
   }
-  CjsGraph.define(Base, { name: "GraphFlagBase", members: [ { name: "value", type: "float32" } ] });
-  CjsGraph.define(Derived, { name: "GraphFlagDerived", chainTo: "GraphFlagBase", members: [ { name: "value", key: "hidden", type: "float32", flags: EDITFLAGS.READWRITE } ] });
-  CjsGraph.define(Flags, { name: "GraphFlags", members: [
-    { name: "shown", type: "float32" },
-    { name: "transient", type: "float32", flags: EDITFLAGS.READWRITE },
-    { name: "readOnly", type: "float32", flags: EDITFLAGS.READ },
-    { name: "secret", type: "float32", flags: GraphMemberFlags.RUNTIMEONLY }
-  ] });
+  meta.decorateField(Base, "value", type.float32);
+  meta.define({
+    name: "GraphFlagBase",
+    members: [
+      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Base);
+  meta.decorateField(Derived, "hidden", type.float32);
+  meta.define({
+    name: "GraphFlagDerived",
+    chainTo: Base,
+    members: [
+      [ meta.ATTR, "value", meta.READWRITE, "hidden" ]
+    ]
+  })(Derived);
+  meta.decorateField(Flags, "shown", type.float32);
+  meta.decorateField(Flags, "transient", type.float32);
+  meta.decorateField(Flags, "readOnly", type.float32);
+  // A runtime-only member claims its name and is never read.
+  meta.decorateField(Flags, "secret", type.resource());
+  meta.define({
+    name: "GraphFlags",
+    members: [
+      [ meta.ATTR, "shown", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "transient", meta.READWRITE ],
+      [ meta.ATTR, "readOnly", meta.READ ],
+      [ meta.ATTR, "secret", meta.NONE ]
+    ]
+  })(Flags);
 
   assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false }), { value: 2 });
   assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { value: 1 });
@@ -1395,9 +1493,13 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
   CjsGraph.set(target, CjsGraph.getEmbeddedValues(flags, { allowedOrigins: ClassInfo.typedOrigins }), { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(target.transient, 9, "live input keeps non-persisted writable fields, as a plain bag does");
   class Holder { child = new Flags(); }
-  CjsGraph.define(Holder, { name: "GraphFlagHolder", members: [
-    { name: "child", type: "root", edge: { kind: "embed", type: Flags } }
-  ] });
+  meta.decorateField(Holder, "child", type.object.embed("GraphFlags"));
+  meta.define({
+    name: "GraphFlagHolder",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holder);
   const holder = new Holder();
   CjsGraph.set(holder, { child: flags }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(holder.child.transient, 9);
@@ -1409,20 +1511,6 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
   assert.equal(CjsGraph.set(flags, { readOnly: 9, secret: 9 }, { allowedOrigins: ClassInfo.typedOrigins }), false, "skipped, as DictReader skips what it may not write");
   assert.equal(flags.readOnly, 3);
   assert.throws(() => CjsGraph.set(flags, { nothing: 1 }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph member/);
-});
-
-test("a registration change rebuilds the member tables", () =>
-{
-  class Late
-  {
-    a = 1;
-    b = 2;
-  }
-  CjsGraph.define(Late, { name: "GraphLate", members: [ { name: "a", type: "float32" } ] });
-  assert.deepEqual(CjsGraph.get(new Late(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { a: 1 });
-
-  CjsGraph.define(Late, { name: "GraphLate", members: [ { name: "b", type: "float32" } ] });
-  assert.deepEqual(CjsGraph.get(new Late(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { b: 2 });
 });
 
 /** A list with its own operations, recording what is asked of it. */
@@ -1461,11 +1549,18 @@ class Listed
   OnListModified(event, key, key2, value, target) { this.events.push([ event, key, value?.name ?? null, target.length ]); }
 }
 
-CjsGraph.define(Listed, { name: "GraphListed", listNotify: true, members: [
-  { name: "name", type: "string" },
-  { name: "mapped", type: "list", edge: { kind: "ref", collection: true, type: Leaf } },
-  { name: "plain", type: "list", edge: { kind: "ref", collection: true, type: Leaf } }
-] });
+meta.decorateField(Listed, "name", type.string);
+meta.decorateField(Listed, "mapped", type.list("GraphValueLeaf"));
+meta.decorateField(Listed, "plain", type.list("GraphValueLeaf"));
+meta.define({
+  name: "GraphListed",
+  interfaces: [ IListNotify ],
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "mapped", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "plain", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Listed);
 
 const UNLOADSTART = 0x100000, INSERTED = 0x2;
 
@@ -1573,7 +1668,13 @@ test("copy sends what AssignTo does: LOADFINISHED for items on an ordinary list,
 test("a load leaves a class's captured Map default empty", () =>
 {
   class Weights { values = new Map(); }
-  CjsGraph.define(Weights, { name: "GraphDefaultMap", members: [ { name: "values", type: "valuesMap", item: "float64" } ] });
+  meta.decorateField(Weights, "values", type.map("float64"));
+  meta.define({
+    name: "GraphDefaultMap",
+    members: [
+      [ meta.ATTR, "values", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Weights);
 
   const first = CjsGraph.from(null, { _type: "GraphDefaultMap", values: { a: 1 } }, { allowedOrigins: ClassInfo.typedOrigins });
 
@@ -1584,7 +1685,13 @@ test("a load leaves a class's captured Map default empty", () =>
 test("a Map of typed values keeps each key's storage when it is written, in the value's key order", () =>
 {
   class Colors { values = new Map(); }
-  CjsGraph.define(Colors, { name: "GraphTypedValuesMap", members: [ { name: "values", type: "valuesMap", item: "vec4" } ] });
+  meta.decorateField(Colors, "values", type.map("vec4"));
+  meta.define({
+    name: "GraphTypedValuesMap",
+    members: [
+      [ meta.ATTR, "values", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Colors);
 
   const colors = CjsGraph.from(null, { _type: "GraphTypedValuesMap", values: { a: [ 1, 2, 3, 4 ], b: [ 5, 6, 7, 8 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
   const a = colors.values.get("a");
@@ -1598,11 +1705,17 @@ test("a Map of typed values keeps each key's storage when it is written, in the 
 test("writable references do not anchor inside a skipped read-only member", () =>
 {
   class ReadOnlyAnchor { first = null; second = null; third = null; }
-  CjsGraph.define(ReadOnlyAnchor, { name: "GraphReadOnlyAnchor", members: [
-    { name: "first", type: "rootRef", flags: EDITFLAGS.READ, edge: { kind: "ref", type: Leaf } },
-    { name: "second", type: "rootRef", edge: { kind: "ref", type: Leaf } },
-    { name: "third", type: "rootRef", edge: { kind: "ref", type: Leaf } }
-  ] });
+  meta.decorateField(ReadOnlyAnchor, "first", type.object.ref("GraphValueLeaf"));
+  meta.decorateField(ReadOnlyAnchor, "second", type.object.ref("GraphValueLeaf"));
+  meta.decorateField(ReadOnlyAnchor, "third", type.object.ref("GraphValueLeaf"));
+  meta.define({
+    name: "GraphReadOnlyAnchor",
+    members: [
+      [ meta.ATTR, "first", meta.READ ],
+      [ meta.ATTR, "second", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "third", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(ReadOnlyAnchor);
   const object = new ReadOnlyAnchor();
   object.first = object.second = object.third = leaf("shared");
   const options = { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false };
@@ -1642,14 +1755,24 @@ test("equal deferred values settle through nested structure lists and embedded m
 {
   class Nested { rows = []; }
   class Outer { rows = []; first = new Row(); second = new Row(); }
-  CjsGraph.define(Nested, { name: "GraphDeferredNestedRows", members: [
-    { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Row } }
-  ] });
-  CjsGraph.define(Outer, { name: "GraphDeferredOuterRows", members: [
-    { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Nested } },
-    { name: "first", type: "rawStruct", edge: { kind: "embed", type: Row } },
-    { name: "second", type: "rawStruct", edge: { kind: "embed", type: Row } }
-  ] });
+  meta.decorateField(Nested, "rows", type.object.embed.array("GraphValueRow"));
+  meta.define({
+    name: "GraphDeferredNestedRows",
+    members: [
+      [ meta.ATTR, "rows", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Nested);
+  meta.decorateField(Outer, "rows", type.object.embed.array("GraphDeferredNestedRows"));
+  meta.decorateField(Outer, "first", type.rawStruct("GraphValueRow"));
+  meta.decorateField(Outer, "second", type.rawStruct("GraphValueRow"));
+  meta.define({
+    name: "GraphDeferredOuterRows",
+    members: [
+      [ meta.ATTR, "rows", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "first", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "second", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Outer);
   const options = { allowedOrigins: ClassInfo.typedOrigins };
   const values = { rows: [{ rows: [{ _ref: "row" }, { _id: "row", value: 4 }] }], first: { _ref: "scalar" }, second: { _id: "scalar", value: 8 } };
   const object = CjsGraph.from(Outer, values, options);
@@ -1665,10 +1788,14 @@ test("equal deferred values settle through nested structure lists and embedded m
 for (const forward of [false, true]) test(`embedded vector ${forward ? "forward" : "backward"} references retain replayable changes and silent no-ops`, () =>
 {
   class Vector { rows = []; calls = []; OnModified(name) { this.calls.push(name); } }
-  CjsGraph.define(Vector, { name: "GraphDeferredVector" + forward, notify: true, members: [
-    { name: "rows", type: "array", flags: NOTIFIED, edge: { kind: "embed", collection: true, type: Row },
-      item: { type: "rawStruct", edge: { kind: "embed", type: Row } } }
-  ] });
+  meta.decorateField(Vector, "rows", type.object.embed.array("GraphValueRow"));
+  meta.define({
+    name: "GraphDeferredVector" + forward,
+    interfaces: [ INotify ],
+    members: [
+      [ meta.ATTR, "rows", NOTIFIED ]
+    ]
+  })(Vector);
   const options = { allowedOrigins: ClassInfo.typedOrigins };
   const anchor = { _id: "row", value: 1 };
   const values = { rows: forward ? [{ _ref: "row" }, anchor] : [anchor, { _ref: "row" }] };

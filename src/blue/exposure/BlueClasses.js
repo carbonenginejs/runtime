@@ -822,8 +822,7 @@ export class BlueClasses extends IBlueClasses
    *
    * Carbon: Find (blueexposure/include/Find.h:57)
    *
-   * @adapted constructor references in the canonical declaration retain interface identity;
-   *   named entries resolve through the registry, including the current implicit IRoot.
+   * @adapted the table's entries are registered names, resolved through the registry.
    * @param {object|null} obj Root object.
    * @param {string} iidName Interface name.
    * @returns {object[]} Objects mapping the interface.
@@ -846,11 +845,10 @@ export class BlueClasses extends IBlueClasses
       {
         for (let Constructor = current.constructor; typeof Constructor === "function" && Constructor !== Function.prototype; Constructor = Object.getPrototypeOf(Constructor))
         {
-          const interfaces = ClassInfo._byType.get(Constructor)?._typeDeclaration?.interfaces;
+          const record = ClassInfo._byType.get(Constructor);
           // A JavaScript subclass with no own table uses its native parent's; an own table never follows chainTo.
-          if (interfaces === null || interfaces === undefined) continue;
-          if (interfaces.some(entry => (typeof entry === "string" ? getRegisteredConstructor(entry) : entry) === Interface))
-            result.push(current);
+          if (record === undefined || !record.exposed || record.interfaceTable.length === 0) continue;
+          if (record.interfaceTable.some(name => getRegisteredConstructor(name) === Interface)) result.push(current);
           break;
         }
       }

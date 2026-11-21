@@ -157,7 +157,7 @@ function findRecord(Constructor)
 
 /**
  * The row of the member a JavaScript key names: each record along the class's `extends` chain, derived first, read
- * through its typed rows (`declared.members`: Carbon's, ours and unexposed ones). These
+ * through its typed rows (`compiled.ownMembers`: Carbon's, ours and unexposed ones). These
  * helpers add to and remove from the member the object holds, not a Blue exposure: EveChildExplosion holds
  * EveChildContainer's `objects` without chaining to its exposure. It is the typed walk of
  * `CjsGraph.enumerateChildren`, stopped at the first row of the key.
@@ -171,8 +171,8 @@ function findMemberRow(Constructor, key)
     for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
     {
         const record = ClassInfo.getData(type);
-        if (record === null || record.declared === null) continue;
-        for (const row of record.declared.members) if (row.key === key && row.index === -1) return row;
+        if (record === null || !record.exposed) continue;
+        for (const row of ClassInfo.ready(record).compiled.ownMembers) if (row.key === key && row.index === -1) return row;
     }
     return null;
 }

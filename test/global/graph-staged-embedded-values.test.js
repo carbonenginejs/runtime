@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph, ClassInfo } from "../../src/global/graph/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 
 class Leaf { value = -1; }
 class List extends Array
@@ -28,16 +29,33 @@ class List extends Array
 }
 class Bag { items = new List(new Leaf()); }
 class Root { copy = new Bag(); middle = new Bag(); source = null; leaf = null; }
-CjsGraph.define(Leaf, { name: "StagedEmbeddedLeaf", members: [{ name: "value", type: "int32" }] });
-CjsGraph.define(Bag, { name: "StagedEmbeddedBag", members: [
-  { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Leaf } }
-] });
-CjsGraph.define(Root, { name: "StagedEmbeddedRoot", members: [
-  { name: "copy", type: "rawStruct", edge: { kind: "embed", type: Bag } },
-  { name: "middle", type: "rawStruct", edge: { kind: "embed", type: Bag } },
-  { name: "source", type: "rootRef", edge: { kind: "ref", type: Bag } },
-  { name: "leaf", type: "rootRef", edge: { kind: "ref", type: Leaf } }
-] });
+meta.decorateField(Leaf, "value", type.int32);
+meta.define({
+  name: "StagedEmbeddedLeaf",
+  members: [
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Leaf);
+meta.decorateField(Bag, "items", type.list("StagedEmbeddedLeaf"));
+meta.define({
+  name: "StagedEmbeddedBag",
+  members: [
+    [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Bag);
+meta.decorateField(Root, "copy", type.rawStruct("StagedEmbeddedBag"));
+meta.decorateField(Root, "middle", type.rawStruct("StagedEmbeddedBag"));
+meta.decorateField(Root, "source", type.object.ref("StagedEmbeddedBag"));
+meta.decorateField(Root, "leaf", type.object.ref("StagedEmbeddedLeaf"));
+meta.define({
+  name: "StagedEmbeddedRoot",
+  members: [
+    [ meta.ATTR, "copy", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "middle", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "source", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "leaf", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Root);
 const options = { allowedOrigins: ClassInfo.typedOrigins };
 
 for (const create of [false, true]) for (const reverse of [false, true])

@@ -6,7 +6,7 @@ import { BlueVariable } from "../blueexposure/BlueVariable.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphState } from "./CjsGraphState.js";
-import { GRAPH_METADATA_KEY, GRAPH_TYPES, GraphMemberFlags, GraphOperation, VARTYPE } from "./graphTypes.js";
+import { GRAPH_METADATA_KEY, GraphMemberFlags, GraphOperation, VARTYPE } from "../blueexposure/graphTypes.js";
 import { getGraphHandler } from "./types/index.js";
 
 /**
@@ -28,7 +28,7 @@ function CopyItem(item)
 export class CjsGraph
 {
 
-  /** One record per class: the bridge's one store, which Blue's compile fills too. */
+  /** One record per class: ClassInfo's store, which each class's define fills (ClassInfo.define). */
   static _classes = ClassInfo._byType;
 
   /** The edgeType of a member that declares no class. */
@@ -58,9 +58,6 @@ export class CjsGraph
   /** Number of currently active synchronous traversals. */
   static _traversalDepth = 0;
 
-  /** A member's flags when its definition gives none. */
-  static _defaultFlags = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
-
   /** The flags of a member no value operation reads. */
   static _unread = GraphMemberFlags.BINARY | GraphMemberFlags.RUNTIMEONLY;
 
@@ -75,123 +72,6 @@ export class CjsGraph
 
   /** The teardown of an object whose class has no lifetime record: nothing to run. */
   static _noTeardown = { destruct: false, onDestruct: false, destructors: [] };
-
-  /**
-   * Registers or replaces a class's own definition while retaining its class-info identity.
-   * Definition shape: { name, members: [{ name, key?, type?, edge?, flags? }], interfaces? }.
-   * A member's type is a GRAPH_TYPES name; one with no type describes and walks, and refuses
-   * every value operation. flags holds its Be::EDITFLAGS and GraphMemberFlags, READWRITE | PERSIST
-   * by default. item names the type of a values list, length a length of its own, and options
-   * anything rare. Rows created here are CJS; exposed declarations supply their canonical row.
-   * edge is { kind, type?, collection?, map? }: type is a class, a name or a list of them, the
-   * first being the declared one, and collection is true or "list", "array", "set" or "map".
-   * interfaces names classes an instance also counts as without inheriting from them.
-   * bases is its C++ base list and chainTo the class its exposure table continues into, or null.
-   * destructor is this level's own _Destructor, its C++ destructor body, or null; a base's belongs to the base.
-   * capabilities lists ClassInfoCompile.Capability names; destruct reaches every class below along the base list.
-   * OnDestruct is no definition key: it is a method of the class, found by ordinary dispatch.
-   * initialize, notify and listNotify say instances take Initialize, OnModified and
-   * OnListModified. ownValues says instances hold values that are not members,
-   * through GetOwnValues, SetOwnValues and IsOwnValues. customPersist, list, proxy and abstract are
-   * facts for readers, and layout a structure record's { size, boundaries, fields }.
-   * The class's record is whole when this returns: its members by name and its teardown are built here, and
-   * rebuilt for every class derived from it. A base given by a name must already be defined. A class defined
-   * again under another name is no longer reached by a class that chains to the old name, which loses its rows.
-   * A definition that throws leaves the record, and every row handed in, as it was.
-   *
-   * Compiles each member to one flat object; authored default values are not cloned.
-   */
-  static define(ctor, definition)
-  {
-    if (typeof ctor !== "function") throw new TypeError("Graph class requires a constructor.");
-    const name = definition.name;
-    if (typeof name !== "string" || !name) throw new TypeError("Graph class requires a stable name.");
-    if (definition.onDestruct !== undefined) throw new TypeError("Graph onDestruct is not a definition key: write OnDestruct on the class.");
-    if (definition.destructor != null && typeof definition.destructor !== "function")
-      throw new TypeError("Graph destructor must be a function or null.");
-    const existing = this._classes.get(ctor);
-    if (existing && existing.classId !== name) throw new TypeError("Class identity cannot be renamed by a definition update.");
-    const named = this._names.get(name);
-    if (named && named !== existing) throw new TypeError(`Graph class name already registered: ${name}`);
-
-    const members = [];
-    const names = new Set();
-    // Each row handed in, and what it held before this definition filled it.
-    const rows = [], held = [];
-    const info = existing ?? new ClassInfo(ctor, definition);
-
-    try
-    {
-      for (const member of definition.members ?? [])
-      {
-        if (typeof member.name !== "string" || !member.name) throw new TypeError("Graph member requires a name.");
-        if (names.has(member.name)) throw new TypeError(`Duplicate graph member: ${name}.${member.name}`);
-        if (member.index !== undefined && (!Number.isSafeInteger(member.index) || member.index < 0))
-          throw new TypeError(`Graph member index must be a non-negative integer: ${name}.${member.name}`);
-        names.add(member.name);
-
-        if (member.row !== undefined)
-        {
-          rows.push(member.row);
-          held.push({ ...member.row });
-        }
-        members.push(this.compileMember(member));
-      }
-      const declared = { ...definition, members, interfaces: definition.interfaces ?? [] };
-
-      // A lifetime declared before the definition (defineLifetime) stays.
-      const lifetime = info.lifetime ?? {
-        name, bases: declared.bases ?? [], destructor: declared.destructor ?? null,
-        capabilities: ClassInfoCompile.checkCapabilities(declared.capabilities ?? [], name)
-      };
-      // A row the record already held has its owner from the class that made it.
-      for (let i = 0; i < members.length; i++) if (members[i].owner === null) members[i].owner = info;
-      this._replace(info, declared, lifetime);
-    }
-    catch (error)
-    {
-      for (let i = 0; i < rows.length; i++) Object.assign(rows[i], held[i]);
-      throw error;
-    }
-
-    return info;
-  }
-
-  /** Collects declarations; ClassInfo.compile resolves them after definitions are supplied. */
-  static _replace(info, declared, lifetime, typeDeclaration = info._typeDeclaration)
-  {
-    ClassInfo.setData(info.ctor, { declared, lifetime, _typeDeclaration: typeDeclaration });
-  }
-
-  /**
-   * Publishes own type facts without claiming values or lifecycle behavior. Values definitions keep these facts.
-   *
-   * Hosts normalize their declarations here; the graph imports no schema or exposure decorators.
-   *
-   * @param {Function} ctor The constructor.
-   * @param {{classId?: string|null, name?: string|null, bases?: Function[], interfaces?: (string|Function)[]|null, chainTo?: Function|string|null}} definition
-   *   Own facts; classId names the record when it has none yet, name is the registered IID.
-   * @returns {ClassInfo} The shared record, with closures built atomically for it and its dependents.
-   */
-  static _defineType(ctor, { classId = null, name = null, bases = [], interfaces = null, chainTo = null })
-  {
-    if (typeof ctor !== "function") throw new TypeError("Graph type requires a constructor.");
-    if (name !== null && (typeof name !== "string" || !name)) throw new TypeError("Graph type name must be a stable name or null.");
-    if (!Array.isArray(bases) || bases.some(base => typeof base !== "function")) throw new TypeError("Graph type bases must be constructors.");
-    if (interfaces !== null && (!Array.isArray(interfaces) || interfaces.some(item => typeof item !== "function" && (typeof item !== "string" || !item))))
-      throw new TypeError("Graph interfaces must be registered IID names or constructor references.");
-    if (chainTo !== null && typeof chainTo !== "function" && (typeof chainTo !== "string" || !chainTo))
-      throw new TypeError("Graph exposure parent must be a constructor or registered name.");
-    if (interfaces === null && chainTo !== null) throw new TypeError("Graph exposure parent requires an own interface table.");
-    const info = this._record(ctor, classId ?? name);
-    const previous = info._typeDeclaration;
-    if (previous && previous.name === name && previous.chainTo === chainTo
-      && previous.bases.length === bases.length && previous.bases.every((base, index) => base === bases[index])
-      && (previous.interfaces === null ? interfaces === null : interfaces !== null
-        && previous.interfaces.length === interfaces.length && previous.interfaces.every((item, index) => item === interfaces[index]))) return info;
-    this._replace(info, info.declared, info.lifetime, { name, bases: bases.slice(), interfaces: interfaces?.slice() ?? null, chainTo });
-    return info;
-  }
 
   /**
    * Returns a value when its native or declared base ancestry contains the contract.
@@ -241,10 +121,10 @@ export class CjsGraph
   }
 
   /**
-   * A class's record; a declaration that names its class makes it when there is none yet.
+   * A class's record; a lifetime that names its class makes it when there is none yet.
    *
    * Only a named declaration creates a record; nothing is made for an unknown class. A defined class's record is
-   * made first by its define, so the compose declarations and lifetimes inside the define find it here.
+   * made first by its define.
    *
    * @param {Function} ctor The constructor.
    * @param {string|null} name The declared name.
@@ -259,64 +139,6 @@ export class CjsGraph
   }
 
   /**
-   * Compiles one member definition to the row every walk reads. A definition that names a `row`
-   * the record already holds has that row filled, not copied: its maker's name, key, index,
-   * VARTYPE, IID and sign stay, and only the graph's own fields are written.
-   * Modelled on: Be::VarEntry (blueexposure/include/BlueTypes.h:326-376).
-   *
-   * One shape: the type's data copied flat, then name, flags and edge. JS keys replace offsets.
-   */
-  static compileMember(member)
-  {
-    const entry = member.type === undefined ? GRAPH_TYPES.invalid : GRAPH_TYPES[member.type];
-    const flags = member.flags ?? this._defaultFlags;
-    if (!entry) throw new TypeError(`Unknown graph type: ${member.type}`);
-
-    const edge = member.edge ? this._compileEdge(member.edge) : null;
-
-    let row = member.row;
-    if (row === undefined)
-    {
-      row = new VarEntry();
-      row.origin = ClassInfo.Origin.CJS;
-      row.name = member.name;
-      row.key = member.key ?? member.name;
-      row.index = member.index ?? -1;
-      // Checked once here, as the compile checks Blue's rows; beMapMemberOffset trusts it.
-      if (!Number.isInteger(row.index)) throw new TypeError(`Member ${row.name} has an invalid storage index.`);
-      row.type = (flags & GraphMemberFlags.BINARY) !== 0 ? VARTYPE.BINARYBLOCK : entry.storage;
-      row.signed = entry.signed === true;
-      // The IID the definition gives (a container's interface, a reference's class), else the type's own.
-      row.iid = member.iid ?? entry.iid ?? null;
-      row.enumType = member.enumType ?? null;
-    }
-    row.role = member.role ?? "attribute";
-    // A value Carbon persists through a Blue math wrapper (an IROOT row whose type stores a value) is held as that value:
-    // its variable is the value's type's.
-    row.variable = BlueVariable.getBlueVariableFromVarType(row.type === VARTYPE.IROOT && entry.storage !== VARTYPE.IROOT ? entry.storage : row.type);
-    row.direct = entry.direct === true;
-    row.length = member.length ?? entry.length ?? 0;
-    row.bits = entry.bits ?? 0;
-    row.ctor = entry.ctor ?? null;
-    row.check = entry.check ?? null;
-    row.item = this._compileItem(member);
-    row.flags = flags;
-    row.options = member.options ?? null;
-    row.edgeKind = edge === null ? null : edge.kind;
-    row.edgeType = edge === null ? this._noTypes : edge.types;
-    row.collection = edge === null ? member.collection ?? null : edge.collection;
-    return row;
-  }
-
-  /** The compiled row for a member's items, or null; the declaration is a type name, or { type, item } for a nested list. */
-  static _compileItem(member)
-  {
-    if (member.item === undefined) return null;
-
-    return this.compileMember(typeof member.item === "string" ? { name: member.name, type: member.item } : { ...member.item, name: member.name });
-  }
-
-  /**
    * Supplies the object metadata store: GetMetadata(object) and Set(object, key, value).
    *
    * The graph imports nothing of Blue; Blue hands over BeObjectMetadata.
@@ -327,11 +149,14 @@ export class CjsGraph
   }
 
   /**
-   * Whether a constructor already has a definition.
+   * Whether a constructor has a definition of its own (`ClassInfo.define`), which makes it a class the graph walks.
+   *
+   * @param {Function} ctor The constructor.
+   * @returns {boolean} True when its record is exposed.
    */
   static isDefined(ctor)
   {
-    return this._classes.get(ctor)?.declared != null;
+    return this._classes.get(ctor)?.exposed === true;
   }
 
   /**
@@ -340,7 +165,7 @@ export class CjsGraph
    * A class with nothing to end has none: see defineLifetime's caller.
    *
    * @param {Function} ctor The constructor.
-   * @returns {boolean} True when defineLifetime or define has recorded one.
+   * @returns {boolean} True when defineLifetime or the class's define has recorded one.
    */
   static hasLifetime(ctor)
   {
@@ -356,7 +181,7 @@ export class CjsGraph
    * @param {Function} ctor The constructor.
    * @param {{name?: string|null, bases?: Function[], destructor?: Function|null, capabilities?: string[]}} definition
    *   The class's stable name for messages, its own ancestry, _Destructor and declared capabilities.
-   * @returns {ClassInfo} The shared record, retained by subsequent full definitions.
+   * @returns {ClassInfo} The shared record; the record is built again on its next lookup.
    */
   static defineLifetime(ctor, { name = null, bases = [], destructor = null, capabilities = [], onDestruct })
   {
@@ -372,16 +197,13 @@ export class CjsGraph
       && previous.bases.length === bases.length && previous.bases.every((base, i) => base === bases[i])
       && previous.capabilities.length === capabilities.length
       && previous.capabilities.every((capability, i) => capability === capabilities[i]);
-    if (!same)
-    {
-      this._replace(info, info.declared, { name, bases: bases.slice(), destructor, capabilities: capabilities.slice() });
-    }
+    if (!same) ClassInfo.setData(ctor, { lifetime: { name, bases: bases.slice(), destructor, capabilities: capabilities.slice() } });
     return info;
   }
 
   /**
-   * Returns a class's record, which define built. A class with no definition of its own answers with its nearest
-   * defined ancestor's, as a C++ subclass with no exposure inherits its parent's ExposeToBlue.
+   * Returns a class's record, built. A class with no definition of its own answers with its nearest defined
+   * ancestor's, as a C++ subclass with no exposure inherits its parent's ExposeToBlue.
    *
    * Accepts a registered constructor or stable declared name; unknown classes fail.
    */
@@ -389,8 +211,8 @@ export class CjsGraph
   {
     let info = null;
     if (typeof type === "string") info = this._names.get(type);
-    else for (let ctor = type; typeof ctor === "function" && ctor !== Function.prototype && !info?.declared; ctor = Object.getPrototypeOf(ctor)) info = this._classes.get(ctor);
-    if (!info?.declared) throw new TypeError(typeof type === "string" ? `Unknown graph class: ${type}` : "Unknown graph class.");
+    else for (let ctor = type; typeof ctor === "function" && ctor !== Function.prototype && !info?.exposed; ctor = Object.getPrototypeOf(ctor)) info = this._classes.get(ctor);
+    if (!info?.exposed) throw new TypeError(typeof type === "string" ? `Unknown graph class: ${type}` : "Unknown graph class.");
     return ClassInfo.ready(info);
   }
 
@@ -406,7 +228,7 @@ export class CjsGraph
   static door(ctor, object)
   {
     if (object === null || typeof object !== "object" || object.constructor !== ctor)
-      throw new TypeError(`${this.getClassInfo(ctor).declared.name} takes exactly its own class.`);
+      throw new TypeError(`${this.getClassInfo(ctor).classId} takes exactly its own class.`);
     return object;
   }
 
@@ -421,7 +243,7 @@ export class CjsGraph
    */
   static doorValues(ctor, values)
   {
-    const name = this.getClassInfo(ctor).declared.name;
+    const name = this.getClassInfo(ctor).classId;
     if (values !== null && values !== undefined && values._type !== undefined && values._type !== name)
       throw new TypeError(`${name} takes values of its own class, not _type ${values._type}.`);
     return values;
@@ -507,7 +329,7 @@ export class CjsGraph
   }
 
   /**
-   * The name a message gives a class: its lifetime record's or its definition's.
+   * The name a message gives a class: its lifetime record's or its record's.
    *
    * Never Function.name, which a minifier rewrites.
    *
@@ -517,7 +339,7 @@ export class CjsGraph
   static _lifetimeName(ctor)
   {
     const info = this._classes.get(ctor);
-    return info?.lifetime?.name ?? info?.declared?.name ?? "A class with no graph record";
+    return info?.lifetime?.name ?? info?.classId ?? "A class with no graph record";
   }
 
   /**
@@ -647,8 +469,8 @@ export class CjsGraph
       for (let type = obj.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
       {
         const record = ClassInfo.getData(type);
-        if (record === null || record.declared === null) continue;
-        for (const row of record.declared.members)
+        if (record === null || !record.exposed) continue;
+        for (const row of ClassInfo.ready(record).compiled.ownMembers)
         {
           const at = `${row.key}\u0000${row.index}`;
           if (walked.has(at)) continue;
@@ -834,7 +656,7 @@ export class CjsGraph
     {
       for (let i = 0; i < list.length; i++)
       {
-        if (!this._FindEntry(info, list[i])) throw new TypeError(`Unknown graph member: ${info.declared.name}.${list[i]}`);
+        if (!this._FindEntry(info, list[i])) throw new TypeError(`Unknown graph member: ${info.classId}.${list[i]}`);
       }
     }
 
@@ -869,8 +691,8 @@ export class CjsGraph
 
       if (!member)
       {
-        if (this._reserved.has(name) || this._FindEntry(info, name) || info.declared.ownValues === true) continue;
-        throw new TypeError(`Unknown graph member: ${info.declared.name}.${name}`);
+        if (this._reserved.has(name) || this._FindEntry(info, name) || info.ctor.ownValues === true) continue;
+        throw new TypeError(`Unknown graph member: ${info.classId}.${name}`);
       }
 
       const value = values[name], stored = this._readMember(object, member);
@@ -993,7 +815,7 @@ export class CjsGraph
 
     const bag = {};
     if (options.refs) (options.readOnly ? options.writtenReadOnly : options.written).set(object, bag);
-    if (options.forceTypeTags || (options.typeTags && (type.length === 0 || this.getClassInfo(type[0]) !== info))) bag._type = info.declared.name;
+    if (options.forceTypeTags || (options.typeTags && (type.length === 0 || this.getClassInfo(type[0]) !== info))) bag._type = info.classId;
 
     if (this._metadata !== null && options.metadata)
     {
@@ -1017,7 +839,7 @@ export class CjsGraph
       bag[member.name] = this._getMember(object, member, options);
     }
 
-    if (info.declared.ownValues === true) Object.assign(bag, object.GetOwnValues());
+    if (info.ctor.ownValues === true) Object.assign(bag, object.GetOwnValues());
 
     return bag;
   }
@@ -1032,7 +854,7 @@ export class CjsGraph
     const info = this._getObjectInfo(object, type);
 
     if (values._type !== undefined && !this.isType(object, values._type))
-      throw new TypeError(`Expected ${info.declared.name} but got _type ${values._type}`);
+      throw new TypeError(`Expected ${info.classId} but got _type ${values._type}`);
 
     const initialize = options.initialize, declined = options.declined;
     const initializing = options.creating || options.operation === GraphOperation.COPY;
@@ -1055,7 +877,7 @@ export class CjsGraph
   static createObject(values, type, options)
   {
     const declared = type[0] ?? null;
-    const typeName = values._type ?? (typeof declared === "function" ? this.getClassInfo(declared).declared.name : declared);
+    const typeName = values._type ?? (typeof declared === "function" ? this.getClassInfo(declared).classId : declared);
     if (!typeName) throw new TypeError("Graph value names no class: it has no _type, and its member declares none.");
 
     const object = this._create(typeName);
@@ -1173,7 +995,7 @@ export class CjsGraph
 
     if (options.creating) return false;
     const info = this._getObjectInfo(owner, this._noTypes);
-    return info._typeDeclaration !== null ? info.compiled.interfaces.has("IListNotify") : info.declared.listNotify;
+    return info.compiled.interfaces.has("IListNotify");
   }
 
   /** Whether a value is a _ref. */
@@ -1210,7 +1032,7 @@ export class CjsGraph
       if (!member)
       {
         if (this._reserved.has(name) || this._FindEntry(info, name)) continue;
-        if (info.declared.ownValues === true) return object.IsOwnValues(value);
+        if (info.ctor.ownValues === true) return object.IsOwnValues(value);
         return false;
       }
 
@@ -1328,7 +1150,7 @@ export class CjsGraph
   {
     const { compiled } = info;
 
-    if (compiled.defaults === null) compiled.defaults = this._captureValues(this._create(info.declared.name), info);
+    if (compiled.defaults === null) compiled.defaults = this._captureValues(this._create(info.classId), info);
 
     return compiled.defaults;
   }
@@ -1484,13 +1306,13 @@ export class CjsGraph
         const entry = this._reserved.has(name) ? null : this._FindEntry(info, name);
         // A values bag carries no binary block: Carbon's DictReader throws on one (DictReader.cpp:719-722).
         if (entry && (entry.flags & GraphMemberFlags.BINARY) !== 0) throw new TypeError("DictReader does not support binary blocks");
-        if (this._reserved.has(name) || entry || info.declared.ownValues === true) continue;
-        throw new TypeError(`Unknown graph member: ${info.declared.name}.${name}`);
+        if (this._reserved.has(name) || entry || info.ctor.ownValues === true) continue;
+        throw new TypeError(`Unknown graph member: ${info.classId}.${name}`);
       }
 
       const value = values[name];
       if (options.validate && value !== null && !this.valueIsValid(value, member))
-        throw new TypeError(`Invalid value for graph member: ${info.declared.name}.${name}`);
+        throw new TypeError(`Invalid value for graph member: ${info.classId}.${name}`);
 
       const holder = member.index < 0 ? object : object[member.key];
       const key = member.index < 0 ? member.key : member.index;
@@ -1531,7 +1353,7 @@ export class CjsGraph
       if (!copying && member.collection === null && result !== true && this.isPlain(result)) (nested ??= []).push(name);
     }
 
-    if (info.declared.ownValues === true && !object.IsOwnValues(values))
+    if (info.ctor.ownValues === true && !object.IsOwnValues(values))
     {
       object.SetOwnValues(values);
       ownChanged = true;
@@ -1586,7 +1408,7 @@ export class CjsGraph
       case VARTYPE.IROOTWEAKREF:
         return getGraphHandler("object");
       case VARTYPE.IROOT:
-        // A value persisted through a Blue math wrapper holds no object: its variable is the value's (compileMember).
+        // A value persisted through a Blue math wrapper holds no object: its variable is the value's (VarEntry.create__Member).
         if (member.edgeKind === null && member.collection === null) return null;
         if (member.collection === "list") return getGraphHandler("list");
         if (member.collection === "map") return getGraphHandler("map");
@@ -1737,9 +1559,7 @@ export class CjsGraph
   static _notify(object, info, names, all = false)
   {
     const INotify = this._names.get("INotify")?.ctor;
-    const notify = info._typeDeclaration !== null
-      ? info.compiled.interfaces.has("INotify") || (INotify !== undefined && info.compiled.bases.includes(INotify))
-      : info.declared.notify;
+    const notify = info.compiled.interfaces.has("INotify") || (INotify !== undefined && info.compiled.bases.includes(INotify));
     if (!notify) return;
 
     const { members } = info.compiled;
@@ -1874,7 +1694,7 @@ export class CjsGraph
     if (stored === null || value === null) return stored === value;
 
     if (options.validate && !this.valueIsValid(value, member))
-      throw new TypeError(`Invalid value for graph member: ${member.owner.classId || member.owner.declared.name}.${member.name}`);
+      throw new TypeError(`Invalid value for graph member: ${member.owner.classId}.${member.name}`);
 
     if (member.edgeKind === null) return this.valueIsUnchanged(stored, value, member);
     if (member.collection === "map") return this.valueIsUnchanged(stored, value, member, options);
@@ -1969,7 +1789,7 @@ export class CjsGraph
       else
       {
         const info = registered ?? (type.length ? this._getObjectInfo(object, type) : null);
-        if (info?.declared)
+        if (info?.exposed)
         {
           // Dependency discovery is a walk, so typed-only rows participate too.
           const table = this._getMemberTable(info, GraphOperation.GET, {});
@@ -2091,8 +1911,8 @@ export class CjsGraph
     }
     const { object, info } = entry;
 
-    // Independently declared exposure owns event eligibility; graph-only definitions keep their explicit flags.
-    const initialize = info._typeDeclaration !== null ? info.compiled.interfaces.has("IInitialize") : info.declared.initialize;
+    // The class's exposure decides: a class that maps IInitialize is initialized (DictReader.cpp:163-169).
+    const initialize = info.compiled.interfaces.has("IInitialize");
     if (entry.initialize && initialize)
     {
       object.Initialize();
@@ -2528,30 +2348,6 @@ export class CjsGraph
   }
 
   /**
-   * Snapshots an explicit object/struct edge; an empty type list is dynamic.
-   *
-   * Ownership is retained independently of collection shape and target class.
-   */
-  static _compileEdge(edge)
-  {
-    if (edge.kind !== "embed" && edge.kind !== "ref" && edge.kind !== "refWeak" && edge.kind !== "weak")
-      throw new TypeError("Graph edge requires embed, ref, refWeak or weak ownership.");
-
-    const types = edge.type == null ? this._noTypes : Array.isArray(edge.type) ? edge.type.slice() : [ edge.type ];
-    for (const type of types)
-    {
-      if (typeof type !== "function" && typeof type !== "string")
-        throw new TypeError("Graph edge type requires a constructor or registered name.");
-    }
-
-    const collection = edge.map === true ? "map" : edge.collection === true ? "list" : edge.collection || null;
-    if (collection !== null && collection !== "list" && collection !== "array" && collection !== "set" && collection !== "map")
-      throw new TypeError("Graph edge collection must be list, array, set or map.");
-
-    return { kind: edge.kind, types, collection };
-  }
-
-  /**
    * Resolves actual classes, using the declared type only for plain struct storage.
    * Modelled on: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:203).
    * @adapted JavaScript accepts exact records and explicit member-chain parents without a self IID; interface targets use the compiled IID set.
@@ -2570,11 +2366,11 @@ export class CjsGraph
       for (let i = 0; i < types.length; i++)
       {
         const declared = this.getClassInfo(types[i]);
-        if (info === declared || info.compiled.interfaces.has(declared.declared.name)) return info;
-        if (!declared.compiled.interfaces.has(declared.declared.name) && info.compiled.chain.includes(declared)) return info;
+        if (info === declared || info.compiled.interfaces.has(declared.classId)) return info;
+        if (!declared.compiled.interfaces.has(declared.classId) && info.compiled.chain.includes(declared)) return info;
       }
 
-      throw new TypeError(`Graph edge is not assignable to ${this.getClassInfo(types[0]).declared.name}: holds ${info.declared.name}.`);
+      throw new TypeError(`Graph edge is not assignable to ${this.getClassInfo(types[0]).classId}: holds ${info.classId}.`);
     }
 
     if (plain) throw new TypeError("Graph edge has no declared type for a plain object.");
@@ -2594,7 +2390,7 @@ export class CjsGraph
 
     for (const info of this._classes.values())
     {
-      if (!info.declared) continue;
+      if (!info.exposed) continue;
       ClassInfo.ready(info);
       const full = this._selectEdges(info, selection);
       const matches = !!selection.matchClass(info);
@@ -2611,7 +2407,7 @@ export class CjsGraph
       // getClassInfo resolves a type to its nearest defined record, as _getObjectInfo admits it.
       for (const parent of ClassInfoCompile.getExposureChain(info))
       {
-        if (parent.declared && !ClassInfo.ready(parent).compiled.interfaces.has(parent.declared.name)) admitted.add(parent);
+        if (parent.exposed && !ClassInfo.ready(parent).compiled.interfaces.has(parent.classId)) admitted.add(parent);
       }
       for (const name of info.compiled.interfaces)
       {
@@ -2634,7 +2430,7 @@ export class CjsGraph
         const known = types.map(type =>
         {
           const target = typeof type === "string" ? this._names.get(type) : this._classes.get(type);
-          return target?.declared ? target : null;
+          return target?.exposed ? target : null;
         });
         const targets = types.length !== 0 && known.every(Boolean) ? known.flatMap(target => descendants.get(target) ?? []) : null;
         row.dependencies.push({ member, targets });
@@ -2650,7 +2446,7 @@ export class CjsGraph
             queue.push(row);
           }
           if (diagnostics) diagnostics.push({
-            className: row.info.declared.name, member: member.name,
+            className: row.info.classId, member: member.name,
             reason: types.length === 0 ? "dynamic" : "unregistered target"
           });
         }

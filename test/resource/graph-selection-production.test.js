@@ -67,8 +67,8 @@ const isResource = info => info.ctor.resourceHandlerMode === ResourceHandlerMode
 /** Two more selections: effects and curves, matched by registered name. */
 const PLANS = {
   resources: Plan(isResource),
-  effects: Plan(info => info.declared.name === "Tr2Effect"),
-  curves: Plan(info => info.declared.name.endsWith("Curve"))
+  effects: Plan(info => info.classId === "Tr2Effect"),
+  curves: Plan(info => info.classId.endsWith("Curve"))
 };
 const compiled = Object.fromEntries(Object.entries(PLANS).map(([ name, plan ]) => [ name, CjsGraph.compileSelection(plan) ]));
 

@@ -45,6 +45,7 @@ function WithInterfaces(Base, ...Interfaces)
   // Named for the record its declaration makes.
   const Composed = class extends Base { static className = `With${Interfaces.map(Interface => Interface.className).join("")}`; };
   CjsSchema.exposure.inherit(...Interfaces)(Composed);
+  CjsSchema.meta.define({ name: Composed.className })(Composed);
   return Composed;
 }
 

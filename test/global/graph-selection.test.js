@@ -2,8 +2,10 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 
-const matchClass = info => info.declared.resource === true;
+// A test class that a selection matches says so in a static.
+const matchClass = info => info.ctor.resource === true;
 
 test("selection uses published interface chains", () =>
 {
@@ -11,17 +13,19 @@ test("selection uses published interface chains", () =>
   class ExposureParent {}
   class Implementation {}
   class Root { child = null; }
-  CjsGraph.define(Contract, { name: "SelectFlatContract" });
-  CjsGraph.define(ExposureParent, { name: "SelectFlatParent" });
-  CjsGraph.define(Implementation, { name: "SelectFlatImplementation", resource: true });
-  CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [ "SelectFlatContract" ] });
-  CjsGraph._defineType(Implementation, { name: "SelectFlatImplementation", interfaces: [], chainTo: ExposureParent });
-  CjsGraph.define(Root, { name: "SelectFlatRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", type: Contract } }
-  ] });
+  meta.define({ name: "SelectFlatContract" })(Contract);
+  meta.define({ name: "SelectFlatParent", interfaces: [ Contract ] })(ExposureParent);
+  Implementation.resource = true;
+  meta.define({ name: "SelectFlatImplementation", chainTo: ExposureParent })(Implementation);
+  meta.decorateField(Root, "child", type.object.ref("SelectFlatContract"));
+  meta.define({
+    name: "SelectFlatRoot",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.child = new Implementation();
-  assert.deepEqual(CjsGraph.getClassInfo(Implementation).declared.interfaces, [], "the old declaration array is not the admission source");
   const selection = CjsGraph.compileSelection({ matchClass });
   sameIdentities(Select(root, selection), [ root.child ]);
   sameIdentities(Full(root, selection), [ root.child ]);
@@ -31,11 +35,15 @@ test("plain structs and exact declared instances remain reachable without any ex
 {
   class Struct {}
   class Root { child = null; }
-  CjsGraph.define(Struct, { name: "SelectUnexposedStruct", resource: true });
-  CjsGraph._defineType(Struct, { interfaces: [] });
-  CjsGraph.define(Root, { name: "SelectUnexposedStructRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "embed", type: Struct } }
-  ] });
+  Struct.resource = true;
+  meta.define({ name: "SelectUnexposedStruct" })(Struct);
+  meta.decorateField(Root, "child", type.object.embed("SelectUnexposedStruct"));
+  meta.define({
+    name: "SelectUnexposedStructRoot",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root(), selection = CjsGraph.compileSelection({ matchClass });
   for (const value of [ {}, Object.create(null), new Struct() ])
   {
@@ -44,54 +52,66 @@ test("plain structs and exact declared instances remain reachable without any ex
     sameIdentities(Full(root, selection), [ value ]);
   }
   class Derived extends Struct {}
-  CjsGraph.define(Derived, { name: "SelectUnexposedDerived", resource: true });
-  CjsGraph._defineType(Derived, { interfaces: [] });
+  Derived.resource = true;
+  meta.define({ name: "SelectUnexposedDerived" })(Derived);
   root.child = new Derived();
   assert.throws(() => Select(root, selection), /not assignable/);
   assert.throws(() => Full(root, selection), /not assignable/);
 });
 
-test("mapped implementations remain reachable without native inheritance across redefinitions", () =>
+test("mapped implementations are reachable without native inheritance, unmapped ones are not", () =>
 {
   class Contract {}
   class Implementation {}
+  class Mapped {}
   class Root { child = null; }
-  CjsGraph.define(Contract, { name: "SelectMappedContract" });
-  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", resource: true });
-  CjsGraph.define(Root, { name: "SelectMappedRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", type: Contract } }
-  ] });
+  meta.define({ name: "SelectMappedContract" })(Contract);
+  Implementation.resource = true;
+  meta.define({ name: "SelectUnmappedImplementation" })(Implementation);
+  meta.decorateField(Root, "child", type.object.ref("SelectMappedContract"));
+  meta.define({
+    name: "SelectMappedRoot",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.child = new Implementation();
   const selection = CjsGraph.compileSelection({ matchClass });
   assert.deepEqual(Select(root, selection), []);
   assert.throws(() => Full(root, selection), /not assignable/);
-  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [ "SelectMappedContract" ], resource: true });
+  // A class that maps the contract, defined later: the plan is compiled again.
+  Mapped.resource = true;
+  meta.define({ name: "SelectMappedImplementation", interfaces: [ Contract ] })(Mapped);
+  root.child = new Mapped();
   assert.deepEqual(Select(root, selection), [ root.child ]);
   assert.deepEqual(Full(root, selection), [ root.child ]);
-  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [], resource: true });
-  assert.deepEqual(Select(root, selection), []);
-  assert.throws(() => Full(root, selection), /not assignable/);
-  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [ "SelectMappedContract" ], resource: true });
-  assert.deepEqual(Select(root, selection), [ root.child ]);
 });
 
-test("lifetime-only declarations remain unknown value edges until full registration", () =>
+test("an edge to a class not yet defined is an unknown edge until the class's define", () =>
 {
   class Resource {}
   class Late { resource = null; }
   class Root { late = null; }
-  CjsGraph.defineLifetime(Late, { name: "SelectionLifetimeLate" });
-  CjsGraph.define(Resource, { name: "SelectionLifetimeResource", resource: true });
-  CjsGraph.define(Root, { name: "SelectionLifetimeRoot", members: [
-    { name: "late", type: "rootRef", edge: { kind: "ref", type: Late } }
-  ] });
+  Resource.resource = true;
+  meta.define({ name: "SelectionLifetimeResource" })(Resource);
+  meta.decorateField(Root, "late", type.object.ref("SelectionLifetimeLate"));
+  meta.define({
+    name: "SelectionLifetimeRoot",
+    members: [
+      [ meta.ATTR, "late", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const diagnostics = [];
   const selection = CjsGraph.compileSelection({ matchClass }, diagnostics);
   assert.ok(diagnostics.some(row => row.className === "SelectionLifetimeRoot" && row.member === "late"));
-  CjsGraph.define(Late, { name: "SelectionLifetimeLate", members: [
-    { name: "resource", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
+  meta.decorateField(Late, "resource", type.object.ref("SelectionLifetimeResource"));
+  meta.define({
+    name: "SelectionLifetimeLate",
+    members: [
+      [ meta.ATTR, "resource", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Late);
   const root = new Root();
   root.late = new Late();
   root.late.resource = new Resource();
@@ -110,19 +130,35 @@ test("cached resource selection matches full DFS identities/order while skipping
   class Dry { children = []; }
   class Link { next = null; resource = null; }
   class Root { dry = null; path = null; direct = null; }
-  CjsGraph.define(Resource, { name: "SelectResource", resource: true });
-  CjsGraph.define(Dry, { name: "SelectDry", members: [
-    { name: "children", type: "rootRef", edge: { kind: "embed", type: Dry, collection: true } }
-  ] });
-  CjsGraph.define(Link, { name: "SelectLink", members: [
-    { name: "next", type: "rootRef", edge: { kind: "ref", type: Link } },
-    { name: "resource", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
-  CjsGraph.define(Root, { name: "SelectRoot", members: [
-    { name: "dry", type: "rootRef", edge: { kind: "embed", type: Dry } },
-    { name: "path", type: "rootRef", edge: { kind: "embed", type: Link } },
-    { name: "direct", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
+  Resource.resource = true;
+  meta.define({ name: "SelectResource" })(Resource);
+  meta.decorateField(Dry, "children", type.object.embed.array("SelectDry"));
+  meta.define({
+    name: "SelectDry",
+    members: [
+      [ meta.ATTR, "children", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Dry);
+  meta.decorateField(Link, "next", type.object.ref("SelectLink"));
+  meta.decorateField(Link, "resource", type.object.ref("SelectResource"));
+  meta.define({
+    name: "SelectLink",
+    members: [
+      [ meta.ATTR, "next", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "resource", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Link);
+  meta.decorateField(Root, "dry", type.object.embed("SelectDry"));
+  meta.decorateField(Root, "path", type.object.embed("SelectLink"));
+  meta.decorateField(Root, "direct", type.object.ref("SelectResource"));
+  meta.define({
+    name: "SelectRoot",
+    members: [
+      [ meta.ATTR, "dry", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "direct", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root(), first = new Link(), second = new Link(), dry = new Dry();
   root.dry = dry;
   dry.children = [new Dry(), new Dry(), dry];
@@ -154,15 +190,26 @@ test("dynamic edges and registered subclasses cannot produce false negative reac
   class Base {}
   class Derived extends Base { resource = null; }
   class Root { typed = null; dynamic = null; }
-  CjsGraph.define(Resource, { name: "SelectDynamicResource", resource: true });
-  CjsGraph.define(Base, { name: "SelectDynamicBase" });
-  CjsGraph.define(Derived, { name: "SelectDynamicDerived", chainTo: "SelectDynamicBase", members: [
-    { name: "resource", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
-  CjsGraph.define(Root, { name: "SelectDynamicRoot", members: [
-    { name: "typed", type: "rootRef", edge: { kind: "ref", type: Base } },
-    { name: "dynamic", type: "rootRef", edge: { kind: "ref" } }
-  ] });
+  Resource.resource = true;
+  meta.define({ name: "SelectDynamicResource" })(Resource);
+  meta.define({ name: "SelectDynamicBase" })(Base);
+  meta.decorateField(Derived, "resource", type.object.ref("SelectDynamicResource"));
+  meta.define({
+    name: "SelectDynamicDerived",
+    chainTo: Base,
+    members: [
+      [ meta.ATTR, "resource", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Derived);
+  meta.decorateField(Root, "typed", type.object.ref("SelectDynamicBase"));
+  meta.decorateField(Root, "dynamic", type.object.ref());
+  meta.define({
+    name: "SelectDynamicRoot",
+    members: [
+      [ meta.ATTR, "typed", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "dynamic", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.typed = new Derived();
   root.typed.resource = new Resource();
@@ -181,14 +228,24 @@ test("reachability propagates through mutually recursive class declarations", ()
   class A { b = null; }
   class B { a = null; resource = null; }
   class Resource {}
-  CjsGraph.define(A, { name: "SelectCycleA", members: [
-    { name: "b", type: "rootRef", edge: { kind: "ref", type: B } }
-  ] });
-  CjsGraph.define(B, { name: "SelectCycleB", members: [
-    { name: "a", type: "rootRef", edge: { kind: "ref", type: A } },
-    { name: "resource", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
-  CjsGraph.define(Resource, { name: "SelectCycleResource", resource: true });
+  meta.decorateField(A, "b", type.object.ref("SelectCycleB"));
+  meta.define({
+    name: "SelectCycleA",
+    members: [
+      [ meta.ATTR, "b", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(A);
+  meta.decorateField(B, "a", type.object.ref("SelectCycleA"));
+  meta.decorateField(B, "resource", type.object.ref("SelectCycleResource"));
+  meta.define({
+    name: "SelectCycleB",
+    members: [
+      [ meta.ATTR, "a", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "resource", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(B);
+  Resource.resource = true;
+  meta.define({ name: "SelectCycleResource" })(Resource);
   const root = new A();
   root.b = new B();
   root.b.a = root;
@@ -202,34 +259,49 @@ test("manual prototype ancestry requires an exposed IID for typed-edge admission
 {
   class Base {}
   class Derived {}
+  class Mapped {}
   class Root { child = null; }
   Object.setPrototypeOf(Derived.prototype, Base.prototype);
-  CjsGraph.define(Base, { name: "SelectPrototypeBase" });
-  CjsGraph.define(Derived, { name: "SelectPrototypeDerived", resource: true });
-  CjsGraph.define(Root, { name: "SelectPrototypeRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", type: Base } }
-  ] });
+  Object.setPrototypeOf(Mapped.prototype, Base.prototype);
+  meta.define({ name: "SelectPrototypeBase" })(Base);
+  Derived.resource = true;
+  meta.define({ name: "SelectPrototypeDerived" })(Derived);
+  meta.decorateField(Root, "child", type.object.ref("SelectPrototypeBase"));
+  meta.define({
+    name: "SelectPrototypeRoot",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.child = new Derived();
   const selection = CjsGraph.compileSelection({ matchClass });
   assert.deepEqual(Select(root, selection), []);
   assert.throws(() => Full(root, selection), /not assignable/);
-  CjsGraph.define(Derived, { name: "SelectPrototypeDerived", interfaces: [ "SelectPrototypeBase" ], resource: true });
+  // One that maps the base, defined later: the plan is compiled again.
+  Mapped.resource = true;
+  meta.define({ name: "SelectPrototypeMapped", interfaces: [ Base ] })(Mapped);
+  root.child = new Mapped();
   sameIdentities(Select(root, selection), [root.child]);
   sameIdentities(Full(root, selection), [root.child]);
 });
 
-test("late registration and redefinition rebuild negative reachability and class matches", () =>
+test("late registration rebuilds negative reachability and class matches", () =>
 {
   class Base {}
   class Derived extends Base {}
   class Root { child = null; unresolved = null; }
   class Later {}
-  CjsGraph.define(Base, { name: "SelectLateBase" });
-  CjsGraph.define(Root, { name: "SelectLateRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", type: Base } },
-    { name: "unresolved", type: "rootRef", edge: { kind: "ref", type: "SelectLateTarget" } }
-  ] });
+  meta.define({ name: "SelectLateBase" })(Base);
+  meta.decorateField(Root, "child", type.object.ref("SelectLateBase"));
+  meta.decorateField(Root, "unresolved", type.object.ref("SelectLateTarget"));
+  meta.define({
+    name: "SelectLateRoot",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "unresolved", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.child = new Base();
   const diagnostics = [];
@@ -237,15 +309,14 @@ test("late registration and redefinition rebuild negative reachability and class
   assert.deepEqual(Select(root, selection), []);
   assert.ok(diagnostics.some(row => row.className === "SelectLateRoot" && row.reason === "unregistered target"));
 
-  CjsGraph.define(Derived, { name: "SelectLateDerived", chainTo: "SelectLateBase", resource: true });
-  CjsGraph.define(Later, { name: "SelectLateTarget", resource: true });
+  Derived.resource = true;
+  meta.define({ name: "SelectLateDerived", chainTo: Base })(Derived);
+  Later.resource = true;
+  meta.define({ name: "SelectLateTarget" })(Later);
   root.child = new Derived();
   root.unresolved = new Later();
   sameIdentities(Select(root, selection), [root.child, root.unresolved]);
-
-  CjsGraph.define(Derived, { name: "SelectLateDerived", chainTo: "SelectLateBase", resource: false });
-  sameIdentities(Select(root, selection), [root.unresolved]);
-  sameIdentities(Full(root, selection), [root.unresolved]);
+  sameIdentities(Full(root, selection), [root.child, root.unresolved]);
 });
 
 test("selection retains hidden-derived fallback order, weak-edge policy and matching roots", () =>
@@ -253,15 +324,28 @@ test("selection retains hidden-derived fallback order, weak-edge policy and matc
   class Resource {}
   class Base { baseX = null; }
   class Root extends Base { y = null; weak = null; }
-  CjsGraph.define(Resource, { name: "SelectPolicyResource", resource: true });
-  CjsGraph.define(Base, { name: "SelectPolicyBase", members: [
-    { name: "x", key: "baseX", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
-  CjsGraph.define(Root, { name: "SelectPolicyRoot", chainTo: "SelectPolicyBase", resource: true, members: [
-    { name: "x", key: "hiddenX", flags: EDITFLAGS.HIDDEN, type: "rootRef", edge: { kind: "ref", type: Resource } },
-    { name: "y", type: "rootRef", edge: { kind: "ref", type: Resource } },
-    { name: "weak", type: "rootRef", edge: { kind: "weak", type: Resource } }
-  ] });
+  Resource.resource = true;
+  meta.define({ name: "SelectPolicyResource" })(Resource);
+  meta.decorateField(Base, "baseX", type.object.ref("SelectPolicyResource"));
+  meta.define({
+    name: "SelectPolicyBase",
+    members: [
+      [ meta.ATTR, "x", meta.READWRITE | meta.PERSIST, "baseX" ]
+    ]
+  })(Base);
+  Root.resource = true;
+  meta.decorateField(Root, "hiddenX", type.object.ref("SelectPolicyResource"));
+  meta.decorateField(Root, "y", type.object.ref("SelectPolicyResource"));
+  meta.decorateField(Root, "weak", type.object.weak("SelectPolicyResource"));
+  meta.define({
+    name: "SelectPolicyRoot",
+    chainTo: Base,
+    members: [
+      [ meta.ATTR, "x", meta.HIDDEN, "hiddenX" ],
+      [ meta.ATTR, "y", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "weak", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.y = new Resource();
   root.baseX = new Resource();
@@ -282,12 +366,19 @@ test("typed edges are validated even after the same identity was visited through
   class Resource {}
   class Other {}
   class Root { dynamic = null; typed = null; }
-  CjsGraph.define(Resource, { name: "SelectActual", resource: true });
-  CjsGraph.define(Other, { name: "SelectWrongType", resource: true });
-  CjsGraph.define(Root, { name: "SelectWrongRoot", members: [
-    { name: "dynamic", type: "rootRef", edge: { kind: "ref" } },
-    { name: "typed", type: "rootRef", edge: { kind: "ref", type: Other } }
-  ] });
+  Resource.resource = true;
+  meta.define({ name: "SelectActual" })(Resource);
+  Other.resource = true;
+  meta.define({ name: "SelectWrongType" })(Other);
+  meta.decorateField(Root, "dynamic", type.object.ref());
+  meta.decorateField(Root, "typed", type.object.ref("SelectWrongType"));
+  meta.define({
+    name: "SelectWrongRoot",
+    members: [
+      [ meta.ATTR, "dynamic", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "typed", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.dynamic = root.typed = new Resource();
   const selection = CjsGraph.compileSelection({ matchClass });
@@ -303,12 +394,18 @@ test("full traversal rejects a shared plain struct declared as two different cla
   class A {}
   class B {}
   class Root { a = null; b = null; }
-  CjsGraph.define(A, { name: "SelectStructA" });
-  CjsGraph.define(B, { name: "SelectStructB", resource: true });
-  CjsGraph.define(Root, { name: "SelectStructRoot", members: [
-    { name: "a", type: "rootRef", edge: { kind: "embed", type: A } },
-    { name: "b", type: "rootRef", edge: { kind: "embed", type: B } }
-  ] });
+  meta.define({ name: "SelectStructA" })(A);
+  B.resource = true;
+  meta.define({ name: "SelectStructB" })(B);
+  meta.decorateField(Root, "a", type.object.embed("SelectStructA"));
+  meta.decorateField(Root, "b", type.object.embed("SelectStructB"));
+  meta.define({
+    name: "SelectStructRoot",
+    members: [
+      [ meta.ATTR, "a", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "b", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.a = root.b = {};
   assert.throws(() => CjsGraph.traverse(root, () => {}), /conflicting declared types/);
@@ -320,18 +417,22 @@ test("full traversal rejects a shared plain struct declared as two different cla
 test("selection compilation rejects mutation and retries a failed revision rebuild safely", () =>
 {
   class Root {}
-  CjsGraph.define(Root, { name: "SelectMutationRoot", resource: true });
+  class Other {}
+  Root.resource = true;
+  meta.define({ name: "SelectMutationRoot" })(Root);
   let mutate = false;
   const selection = CjsGraph.compileSelection({ matchClass(info)
   {
+    // A define while the plan compiles changes the declarations under it.
     if (mutate)
     {
       mutate = false;
-      CjsGraph.define(Root, { name: "SelectMutationRoot", resource: true });
+      meta.define({ name: "SelectMutationOther" })(Other);
     }
     return matchClass(info);
   } });
-  CjsGraph.define(Root, { name: "SelectMutationRoot", resource: true });
+  // A later define: the plan is compiled again before its next walk.
+  meta.define({ name: "SelectMutationLater" })(class Later {});
   mutate = true;
   assert.throws(() => Select(new Root(), selection), /changed during selection compilation/);
   assert.equal(CjsGraph._traversalDepth, 0);
@@ -343,10 +444,15 @@ test("nested selection from a getter uses independent operation state", () =>
 {
   class Resource {}
   class Root { nested = false; }
-  CjsGraph.define(Resource, { name: "SelectNestedResource", resource: true });
-  CjsGraph.define(Root, { name: "SelectNestedRoot", members: [
-    { name: "resource", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
+  Resource.resource = true;
+  meta.define({ name: "SelectNestedResource" })(Resource);
+  meta.decorateField(Root, "resource", type.object.ref("SelectNestedResource"));
+  meta.define({
+    name: "SelectNestedRoot",
+    members: [
+      [ meta.ATTR, "resource", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root(), resource = new Resource(), nested = [];
   const selection = CjsGraph.compileSelection({ matchClass });
   Object.defineProperty(root, "resource", { get()

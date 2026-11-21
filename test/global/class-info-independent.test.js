@@ -4,6 +4,7 @@ import test from "node:test";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { meta } from "../../src/blue/schema/index.js";
 
 test("ClassInfo owns direct data assignment and compiles shared rows without constructing instances", () =>
 {
@@ -68,7 +69,7 @@ test("class identity cannot be duplicated or updated after definition", async ()
   const { CjsGraph } = await import("../../src/global/graph/CjsGraph.js");
   class Registered {}
   class Direct {}
-  CjsGraph.define(Registered, { name: "ClassInfoStoreRegistered" });
+  meta.define({ name: "ClassInfoStoreRegistered" })(Registered);
   const held = CjsGraph.getClassInfo(Registered);
   assert.throws(() => new ClassInfo(Registered, { name: "AnotherClassId" }), /constructor is already defined/);
   // A second class under a taken name keeps the first, as BlueClasses::RegisterSingleClass does (BlueClasses.cpp:266-280).

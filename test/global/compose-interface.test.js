@@ -15,6 +15,8 @@ test("live cast follows secondary bases transitively while interface mappings st
   installInterface(Middle, Leaf);
   installInterface(Concrete, Middle);
   CjsSchema.exposure.mapInterface(MappedOnly)(Concrete);
+  meta.define({ name: "LiveCastMiddle" })(Middle);
+  meta.define({ name: "LiveCastConcrete" })(Concrete);
   const value = new Concrete();
   assert.equal(CjsGraph.cast(value, Leaf), value);
   assert.equal(cast(value, Leaf), value);
@@ -23,25 +25,23 @@ test("live cast follows secondary bases transitively while interface mappings st
   assert.equal(mappedInterfaces(Concrete).has(MappedOnly), true);
 });
 
-test("casting during a walk preserves its revision, but a real definition invalidates it", () =>
+test("casting during a walk preserves its revision, but a definition invalidates it", () =>
 {
   class Root {}
   class Parent {}
   class Child extends Parent {}
   class First {}
-  class Second {}
-  CjsGraph.define(Root, { name: "LiveCastTraversalRoot" });
-  CjsGraph._defineType(Parent, { classId: "LiveCastTraversalParent", bases: [ First ] });
+  class Other {}
+  meta.define({ name: "LiveCastTraversalRoot" })(Root);
+  meta.define({ name: "LiveCastTraversalParent", inherit: [ First ] })(Parent);
   const child = new Child(), root = new Root(), revision = CjsGraph._revision;
   assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsGraph.cast(child, First), child); }), 1);
   assert.equal(CjsGraph._revision, revision);
   assert.equal(ClassInfo.getData(Child), null, "a lookup never makes a record for the undeclared subclass");
   assert.throws(() => CjsGraph.traverse(root, () => {
-    CjsGraph._defineType(Parent, { bases: [ Second ] });
+    meta.define({ name: "LiveCastTraversalOther" })(Other);
   }), /Graph declarations changed during traversal/);
   assert.ok(CjsGraph._revision > revision);
-  assert.equal(CjsGraph.cast(child, First), null);
-  assert.equal(CjsGraph.cast(child, Second), child);
 });
 
 // Carbon declares additional bases with MAP_INTERFACE; JS has one `extends`
@@ -212,6 +212,7 @@ test("cast returns the value when the contract was composed", () =>
 {
   class Thing extends Base { static className = "CastComposedThing"; }
   installInterface(Thing, Contract);
+  meta.define({ name: "CastComposedThing" })(Thing);
 
   const thing = new Thing();
   assert.equal(CjsGraph.cast(thing, Contract), thing);
@@ -230,6 +231,7 @@ test("cast answers for a subclass that was never itself decorated", () =>
 {
   class Thing extends Base { static className = "CastSubclassThing"; }
   installInterface(Thing, Contract);
+  meta.define({ name: "CastSubclassThing" })(Thing);
   class Sub extends Thing {}
 
   const sub = new Sub();
@@ -242,9 +244,11 @@ test("declaring a contract on a subclass does not reach back into the parent", (
 
   class Parent extends Base { static className = "CastReachParent"; }
   installInterface(Parent, Contract);
+  meta.define({ name: "CastReachParent" })(Parent);
 
   class Child extends Parent { static className = "CastReachChild"; }
   installInterface(Child, Other);
+  meta.define({ name: "CastReachChild" })(Child);
 
   assert.ok(CjsGraph.cast(new Child(), Other), "the child has both");
   assert.ok(CjsGraph.cast(new Child(), Contract), "including the inherited one");
@@ -306,6 +310,7 @@ test("a declared base records its own bases, as dynamic_cast walks them", () =>
   class Impl { static className = "DeclaredBaseImpl"; }
 
   CjsSchema.exposure.inherit(ILeaf)(Impl, { kind: "class" });
+  meta.define({ name: "DeclaredBaseImpl" })(Impl);
 
   const impl = new Impl();
 
@@ -340,6 +345,7 @@ test("a CONCRETE ancestor is recorded too, because Carbon really derives that wa
   class Impl { static className = "ConcreteAncestorImpl"; }
 
   CjsSchema.exposure.inherit(IFace)(Impl, { kind: "class" });
+  meta.define({ name: "ConcreteAncestorImpl" })(Impl);
 
   const impl = new Impl();
   assert.equal(typeof impl.Heavy, "function", "the concrete base's members arrive");
@@ -391,18 +397,18 @@ test("a declaration on an ANCESTOR of the named base is carried too", () =>
   assert.equal(CjsSchema.getMethod(Impl, "Own")?.impl?.status, undefined, "a real body is not abstract");
 });
 
-test("direct composition publishes transitive bases without a values definition or destructor", async () =>
+test("a define's base list reaches its bases' own, with no destructor", () =>
 {
-  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
   class Leaf {}
   class Middle { static className = "DirectCompositionMiddle"; }
   class Concrete { static className = "DirectCompositionConcrete"; }
   installInterface(Middle, Leaf);
+  meta.define({ name: "DirectCompositionMiddle" })(Middle);
   installInterface(Concrete, Middle);
+  meta.define({ name: "DirectCompositionConcrete" })(Concrete);
   const info = ClassInfo.ready(ClassInfo.getData(Concrete));
   assert.ok(info.compiled.bases.includes(Middle));
   assert.ok(info.compiled.bases.includes(Leaf));
-  assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);
 });
 
@@ -412,17 +418,19 @@ test("a secondary-base cycle fails when the record compiles", () =>
   class Second { static className = "CycleSecond"; SecondOnly() {} }
   installInterface(First, Second);
   installInterface(Second, First);
+  meta.define({ name: "CycleFirst" })(First);
+  meta.define({ name: "CycleSecond" })(Second);
   assert.throws(() => CjsGraph.cast(new Second(), First), /cycl/i);
 });
 
-test("legacy and bag inheritance publish the same transitive base facts", async () =>
+test("legacy and bag inheritance give the same transitive base facts", () =>
 {
-  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
   class Leaf {}
   class Middle { static className = "ComposeClosureMiddle"; }
   class Legacy {}
   class Bag {}
   installInterface(Middle, Leaf);
+  meta.define({ name: "ComposeClosureMiddle" })(Middle);
   CjsSchema.exposure.inherit(Middle)(Legacy);
   CjsSchema.exposure.define("ComposeClosureLegacy")(Legacy);
   CjsSchema.exposure.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);

@@ -38,7 +38,7 @@ import { meta } from "#schema";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { carbonTypeOfEntry, coerceCarbonMathInto, coerceCarbonTypedArrayInto, normalizeCarbonValue } from "../schema/types/index.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
-import { GraphMemberFlags } from "../../global/graph/graphTypes.js";
+import { GraphMemberFlags } from "../../global/blueexposure/graphTypes.js";
 import { mappedInterfaces } from "../compose/interface.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
 import { IRootReaderException } from "./IRootReaderException.js";

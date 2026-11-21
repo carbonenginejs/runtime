@@ -497,8 +497,8 @@ export class YamlWriter extends IRootWriter
   }
 
   /**
-   * Emits BlueStructureDefinition and rows. Adapted: the item class's
-   * `declared.layout` (its `meta.struct` record as BlueStructureDefinition
+   * Emits BlueStructureDefinition and rows. Adapted: the row's `structure`
+   * (the item class's `meta.struct` record as BlueStructureDefinition
    * holds it) and record fields replace native byte offsets; each item member
    * is written by its schema type name, not by a switch on m_dataType.
    * Only layouts supported by the runtime's meta.struct can be instantiated.
@@ -511,7 +511,7 @@ export class YamlWriter extends IRootWriter
 
   _WriteStructureList(list, entry)
   {
-    const fields = entry.structClass ? CjsGraph.getClassInfo(entry.structClass).declared.layout?.fields ?? null : null;
+    const fields = entry.structure?.fields ?? null;
     if (!fields) throw new Error("YamlWriter: struct list has no declared BlueStructureDefinition.");
     this._AddMappingStartEvent();
     this._WriteMemberName("structure");

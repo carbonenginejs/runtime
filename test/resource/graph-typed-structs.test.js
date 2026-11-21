@@ -7,6 +7,7 @@ import { Tr2ConstantEffectParameter } from "../../npm/dist/trinity/shader/parame
 import { Locator } from "../../npm/dist/trinity/eve/locator/Locator.js";
 import { EveSofDataMeshInstance } from "../../npm/dist/sof/shared/EveSofDataMeshInstance.js";
 import { Tr2SamplerOverride } from "../../npm/dist/trinity/shader/sampler/Tr2SamplerOverride.js";
+import { meta, type } from "../../npm/dist/blue/schema/index.js";
 
 // Carbon declares these as structure-list records, without an IRoot query interface:
 // Curves/Tr2CurveScalar.h:54; Shader/Tr2EffectDescription.h:273; Shader/Tr2Effect.h:23,41;
@@ -24,16 +25,17 @@ for (const [ name, Record ] of records)
 {
   test(`${name} admits its exact declared record without a self IID in full and pruned walks`, () =>
   {
-    class Root { child = null; }
-    const info = CjsGraph.getClassInfo(Record), value = new Record(), root = new Root();
-    assert.equal(info.declared.name, name);
+    const info = CjsGraph.getClassInfo(Record), value = new Record();
+    assert.equal(info.classId, name);
     assert.equal(info.compiled.interfaces.has(name), false);
-    root.child = value;
-    for (const type of [ Record, name ])
+    // The member's class as a constructor, then as its name.
+    for (const [ index, target ] of [ Record, name ].entries())
     {
-      CjsGraph.define(Root, { name: `ExactStructRoot${name}`, members: [
-        { name: "child", type: "rootRef", edge: { kind: "embed", type } }
-      ] });
+      class Root { child = null; }
+      meta.decorateField(Root, "child", type.object.embed(target));
+      meta.define({ name: `ExactStructRoot${name}${index}`, members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(Root);
+      const root = new Root();
+      root.child = value;
       const selection = CjsGraph.compileSelection({ matchClass: candidate => candidate === info });
       const visited = [];
       assert.equal(CjsGraph.traverse(root, object => { visited.push(object); }), 2);

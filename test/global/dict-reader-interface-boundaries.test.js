@@ -145,6 +145,8 @@ test("deferred list completion rechecks destination admission at completion time
   // observer notification plus the ordinary-array branch's explicit owner callback.
   class OmittedList extends BlueList { static className = "BoundaryOmittedList"; }
   be.mapInterface()(OmittedList);
+  // Its own table, read by its define, is what the reader asks: not BlueList's.
+  CjsSchema.meta.define({ name: "BoundaryOmittedList" })(OmittedList);
   const OmittedOwner = ownerClass("BoundaryDeferredOmittedOwner", () => {
     const value = new OmittedList(Item, {className: "BoundaryItem"});
     value.push(new Item());

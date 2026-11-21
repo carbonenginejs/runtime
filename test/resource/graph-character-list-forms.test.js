@@ -9,6 +9,7 @@ import { CjsCharacterLibraryConfiguration } from "../../npm/dist/character/avata
 import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsCharacterObjectBuilder.js";
 // The shipped configuration validates every character source class, as the public builder entry does.
 import "../../npm/dist/character/index.js";
+import { meta, type } from "../../npm/dist/blue/schema/index.js";
 
 test("real character list forms retain QI facts while their declared record chain admits both forms", () =>
 {
@@ -20,15 +21,17 @@ test("real character list forms retain QI facts while their declared record chai
   {
     const info = CjsGraph.getClassInfo(Type), value = new Type();
     assert.equal(info.parentClassInfo, base);
-    assert.equal(info._typeDeclaration.chainTo, CjsCharacterDataListForm);
-    assert.equal(info.declared.chainTo, base.declared.name);
-    assert.equal(info.compiled.interfaces.has(base.declared.name), false);
+    assert.equal(info.compiled.interfaces.has(base.classId), false);
     assert.equal(new BlueClasses().QueryThisInterface(value, CjsCharacterDataListForm, Type, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
     root.forms.push(value);
   }
-  CjsGraph.define(Root, { name: "CharacterListFormGraphRoot", members: [
-    { name: "forms", type: "list", edge: { kind: "embed", collection: true, type: CjsCharacterDataListForm } }
-  ] });
+  meta.decorateField(Root, "forms", type.object.embed.array(CjsCharacterDataListForm));
+  meta.define({
+    name: "CharacterListFormGraphRoot",
+    members: [
+      [ meta.ATTR, "forms", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const selection = CjsGraph.compileSelection({ matchClass: info => root.forms.some(value => value.constructor === info.ctor) });
   assert.equal(CjsGraph.traverse(root, () => {}), 3);
   assert.deepEqual(Select(root, selection), root.forms);

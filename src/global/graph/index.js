@@ -1,5 +1,5 @@
 // Independent graph foundation; no Blue, format or legacy model imports.
-export { VARTYPE, GraphMemberFlags, GraphOperation, GRAPH_METADATA_KEY, GRAPH_TYPES } from "./graphTypes.js";
+export { VARTYPE, GraphMemberFlags, GraphOperation, GRAPH_METADATA_KEY, GRAPH_TYPES } from "../blueexposure/graphTypes.js";
 export { CjsGraph } from "./CjsGraph.js";
 export { ClassInfo } from "../blueexposure/ClassInfo.js";
 export { VarEntry } from "../blueexposure/VarEntry.js";

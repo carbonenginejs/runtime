@@ -11,7 +11,7 @@ import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMeta
 // constants. A field decorator records into the transient decorator metadata (`context.metadata`), as `type` does;
 // a method decorator does the same in decorator syntax.
 //
-// A bridge, until graph plan step 10 moves _defineType, _record and cast onto ClassInfo: the define's body needs
+// A bridge, until graph plan step 10 moves _record and cast onto ClassInfo: the define's body needs
 // compose/interface.js and the graph, which this layer may not import, so it stays in blue/schema/CjsSchema.js and is
 // reached through installMetaBridge. What a decorator applies outside decorator syntax (a method, a class marker) goes
 // the same way, into the declarations the define compiles (compileRecord.js). The bag's application and the rest of

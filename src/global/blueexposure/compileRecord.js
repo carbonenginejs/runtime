@@ -9,9 +9,8 @@
 //
 // A class's chain, interfaces and bases are declared before its define; nothing recompiles a class.
 //
-// Bridge: what the compile needs from above global/blueexposure (the graph's definition and member compile, the graph
-// type table, compose's tables and the transport rule) is installed by CjsSchema at load (installClassInfoCompile),
-// until graph plan step 10 moves _defineType, _record and cast onto ClassInfo.
+// Bridge: what the compile needs from above global/blueexposure (compose's tables and the transport rule) is installed
+// by CjsSchema at load (installClassInfoCompile), until the define reads its bag alone (classinfo plan commit 5).
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { getRegisteredClassName } from "./className.js";
 import { ClassRegistrarNullFactory, getRegisteredConstructor, registerClass } from "./registry.js";
@@ -24,27 +23,14 @@ import { VarEntry } from "./VarEntry.js";
 
 // The bridge's installed host (installClassInfoCompile), named as the modules above export them.
 
-/** The graph (global/graph/CjsGraph.js): define and compileMember. */
-let CjsGraph = null;
-/** The graph's type table (global/graph/graphTypes.js). @type {object} */
-let GRAPH_TYPES = null;
-/** The graph's member flags (global/graph/graphTypes.js). @type {object} */
-let GraphMemberFlags = null;
 /** Compose's base list (blue/compose/interface.js). @type {(Constructor: Function) => Function[]} */
 let baseList = null;
 /** Compose's exposure parent (blue/compose/interface.js). @type {(Constructor: Function) => (Function|null)} */
 let exposureChainTo = null;
-/** Compose's interfaces, own and inherited (blue/compose/interface.js). @type {(Constructor: Function) => Set<Function>} */
-let mappedInterfaces = null;
 /** Compose's own interface table (blue/compose/interface.js). @type {(Constructor: Function) => Function[]} */
 let ownMappedInterfaces = null;
-/** Compose's graph type publication (blue/compose/interface.js). @type {(Constructor: Function) => void} */
-let registerGraphType = null;
 /** Whether values carry a declaration (blue/compose/fieldFlags.js). @type {(field: object) => boolean} */
 let isTransportedDeclaration = null;
-
-/** Ownership of the graph view on the existing record; explicit standalone definitions carry no mark. */
-const SCHEMA_DEFINITION = Symbol("schema graph definition");
 
 
 /**
@@ -534,8 +520,8 @@ function declaredMemberUI(Constructor, ci)
 }
 
 /**
- * Compiles a class into its ClassInfo, once, at its define: its Blue facts through `ClassInfo.define`, from its
- * declarations, then the graph's definition. What depends on another class is built on the record's first lookup
+ * Compiles a class into its ClassInfo, once, at its define: its Blue facts, base list and typed fields through
+ * `ClassInfo.define`, from its declarations. What depends on another class is built on the record's first lookup
  * (`ClassInfo.ready`, `ClassInfo.rebuild`).
  *
  * The class's own rows are what it declares, and what unregistered helper classes
@@ -544,10 +530,10 @@ function declaredMemberUI(Constructor, ci)
  *
  * @param {Function} Constructor The class.
  * @returns {ClassInfo} Its information, stored for `ClassInfo.exposeToBlue`.
+ * @throws {TypeError} For a structure field whose data type is not a Be::BlueStructureDataType.
  */
 function compileRecord(Constructor)
 {
-  registerGraphType(Constructor);
   ClassInfoCompile.registerLifetime(Constructor, baseList, declaredCapabilities);
   const schema = declaredSchema(Constructor);
   const ci = ClassInfo.getData(Constructor);
@@ -578,42 +564,43 @@ function compileRecord(Constructor)
   }
 
   // The own MAP_INTERFACE table as compose holds it; the define puts IRoot first when compose, defined before IRoot
-  // registers, has not.
+  // registers, has not. A spelling alone is no IID: a mapped class is entered only as the class registered under its
+  // name, as MAP_INTERFACE takes the interface's own IID (BlueExposureMacros.h:171-175).
   const interfaces = [];
-  for (const Interface of ownMappedInterfaces(Constructor)) interfaces.push(getRegisteredClassName(Interface));
+  for (const Interface of ownMappedInterfaces(Constructor))
+  {
+    const name = getRegisteredClassName(Interface);
+    if (Interface === Constructor || getRegisteredConstructor(name) === Interface) interfaces.push(name);
+  }
   ClassInfo.define(Constructor, {
     interfaces,
     chainTo: exposureChainTo(Constructor),
+    inherit: baseList(Constructor),
     members: orderByRows(Constructor, declared.filter(member => member.exposure)).filter(member => own.has(member.declaringClass)),
+    typed: typedFields(Constructor, schema, own),
     methods: schema.methods
   });
 
-  const graphRows = new Map();
-  for (const row of ci.memberTable) graphRows.set(ci.declarationOf(row), row);
-
-  // The class is declared: the graph holds its definition from here.
-  if (getRegisteredConstructor(schema.className) === Constructor
-    && (ci.declared === null || ci.declared[SCHEMA_DEFINITION] === true))
-    publishGraphDefinition(Constructor, schema.className, schema, ci, graphRows);
+  // A structure field's data type is a Be::BlueStructureDataType (IBlueStructureList.h:116-122).
+  for (const field of schema.structureDefinition?.members ?? [])
+  {
+    if (!Object.hasOwn(BlueStructureDataType, field.dataType)) throw new TypeError(`${schema.className}.${field.name}: ${field.dataType} is not a Be::BlueStructureDataType`);
+  }
   return ci;
 }
 
 /**
- * Publishes the graph's view of this compile's declarations and actual rows.
- *
- * Temporary selection and row associations are discarded; ClassInfo owns the resulting rows.
+ * A class's own typed fields that no row maps, for `ClassInfo.define`: of its own declarations (the class's and its
+ * unregistered helpers'), those values carry (`isTransportedDeclaration`), a name once, in member order
+ * (`orderByRows`), without exposure.
  *
  * @param {Function} Constructor The class.
- * @param {string} name Its graph name.
- * @param {object} schema The declarations already read by this compile.
- * @param {ClassInfo} ci The shared record.
- * @param {Map<object, VarEntry>} rows This compile's declaration-to-row associations.
- * @returns {ClassInfo} The shared record.
+ * @param {object} schema Its declarations (`declaredSchema`).
+ * @param {Set<Function>} own The classes whose declarations are its own.
+ * @returns {object[]} The declarations.
  */
-function publishGraphDefinition(Constructor, name, schema, ci, rows)
+function typedFields(Constructor, schema, own)
 {
-  const own = new Set(), Parent = registeredParent(Constructor);
-  for (let type = Constructor; type && type !== Parent; type = Object.getPrototypeOf(type)) own.add(type);
   const fields = [], names = new Set();
   for (const declarations of [ schema.members, schema.properties ])
   {
@@ -624,82 +611,14 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows)
       fields.push(field);
     }
   }
-  const ordered = orderByRows(Constructor, fields);
-  const carried = new Set(ordered.map(field => rows.get(field)));
-  for (const row of ci.memberTable)
-  {
-    if (!carried.has(row)) CjsGraph.compileMember({ ...graphMember(ci.declarationOf(row)), row });
-  }
-
-  const mapped = mappedInterfaces(Constructor), parent = Object.getPrototypeOf(Constructor);
-  const chained = exposureChainTo(Constructor), definition = schema.structureDefinition;
-  let layout = null;
-  if (definition)
-  {
-    const keys = new Map(schema.members.map(member => [ member.name, member.key ]));
-    layout = {
-      size: definition.size, boundaries: definition.boundaries ?? [],
-      // Each field as BlueStructureDefinition holds it (IBlueStructureList.h:116-122): m_name, m_dataType as its
-      // Be::BlueStructureDataType code, m_offset. typeName is the schema type name the YAML item write reads;
-      // type, signed and length are the field's type as a row holds it, as structureLayout reads it.
-      fields: definition.members.map(({ name: field, offset, dataType, type }) =>
-      {
-        const code = Object.hasOwn(BlueStructureDataType, dataType) ? BlueStructureDataType[dataType] : undefined;
-        if (code === undefined) throw new TypeError(`${name}.${field}: ${dataType} is not a Be::BlueStructureDataType`);
-        const declared = VarEntry.declaredMemberType({ kind: type });
-        return { name: field, key: keys.get(field), offset, dataType: code, typeName: type, type: declared.type, signed: declared.signed, length: declared.length };
-      })
-    };
-  }
-  return CjsGraph.define(Constructor, {
-    [SCHEMA_DEFINITION]: true,
-    name,
-    customPersist: mapped.has(getRegisteredConstructor("ICustomPersist")),
-    list: mapped.has(getRegisteredConstructor("IList")),
-    proxy: mapped.has(getRegisteredConstructor("IBlueObjectProxy")),
-    layout,
-    ownValues: Constructor.ownValues === true,
-    // The own table as registerGraphType published it; names resolve when the record compiles.
-    interfaces: ci._typeDeclaration?.interfaces?.slice() ?? [],
-    bases: parent === Function.prototype ? baseList(Constructor).slice() : [ parent, ...baseList(Constructor) ],
-    chainTo: chained === null ? null : getRegisteredClassName(chained),
-    members: ordered.map(field =>
-    {
-      const member = graphMember(field), row = rows.get(field);
-      if (row !== undefined) member.row = row;
-      return member;
-    })
-  });
-}
-
-/**
- * The graph fields of one declaration; Carbon's row fields remain on the supplied VarEntry.
- *
- * Uses the same type translation as the native member table.
- *
- * @param {object} field The declaration.
- * @returns {object} Graph member input.
- */
-function graphMember(field)
-{
-  const declared = VarEntry.declaredMemberType(field.type, field.key);
-  return {
-    name: field.name, key: field.key, index: field.index, role: field.role,
-    // The IID a row the graph makes holds; a row the compile made has it already.
-    iid: VarEntry.rowIid(field.type, declared),
-    // The enum a row the graph makes keeps; a row the compile made has it already.
-    enumType: field.enum?.enumType ?? null,
-    flags: VarEntry.getDeclaredEditFlags(field)
-      | (field.type?.binary === true ? GraphMemberFlags.BINARY : 0)
-      | (field.type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
-      | (field.type?.nullable === true ? GraphMemberFlags.NULLABLE : 0),
-    ...declared.graph
-  };
+  return orderByRows(Constructor, fields).filter(field => !field.exposure);
 }
 
 /**
  * A structure list's layout: the item class's `meta.struct` record, each field as
- * an entry the handlers read as a member.
+ * an entry the handlers read as a member, with the field as BlueStructureDefinition holds it
+ * (IBlueStructureList.h:116-122): `m_name`, `m_dataType` as its Be::BlueStructureDataType code (`dataType`) and
+ * `m_offset`; `typeName` is the field's type name, which the YAML item write reads.
  *
  * @param {string|Function} itemClass The item class, or its registered name.
  * @returns {{size: number, boundaries: number[], Item: Function, fields: object[], definition: object}} The layout.
@@ -723,7 +642,7 @@ export function structureLayout(itemClass)
     return {
       name: field.name, key: declaration.key, index: declaration.index ?? -1, type: type.type, notify: false, isProperty: false,
       signed: type.signed, length: type.length, iids: [], iid: type.iid, collection: type.collection, keepsNulls: false,
-      structure: null, offset: field.offset
+      structure: null, offset: field.offset, dataType: BlueStructureDataType[field.dataType], typeName: field.type
     };
   });
   return { size: definition.size, boundaries: definition.boundaries ?? [], Item, fields, definition };
@@ -773,15 +692,10 @@ export function registerClassInfo(registration)
 }
 
 /**
- * What the compile needs from above global/blueexposure, which CjsSchema installs (the bridge in this file's header,
- * until graph plan step 10 moves _defineType, _record and cast onto ClassInfo).
+ * What the compile needs from above global/blueexposure, which CjsSchema installs (the bridge in this file's header).
  *
  * @typedef {object} CompileHost
- * @property {object} graph CjsGraph: define and compileMember.
- * @property {object} graphTypes The graph's type table, GRAPH_TYPES.
- * @property {object} graphMemberFlags The graph's member flags, GraphMemberFlags.
- * @property {object} compose blue/compose/interface.js: baseList, exposureChainTo, mappedInterfaces,
- *   ownMappedInterfaces and registerGraphType.
+ * @property {object} compose blue/compose/interface.js: baseList, exposureChainTo and ownMappedInterfaces.
  * @property {(field: object) => boolean} isTransportedDeclaration blue/compose/fieldFlags.js's transport rule.
  */
 
@@ -794,11 +708,7 @@ export function registerClassInfo(registration)
  */
 export function installClassInfoCompile(host)
 {
-  CjsGraph = host.graph;
-  GRAPH_TYPES = host.graphTypes;
-  GraphMemberFlags = host.graphMemberFlags;
-  ({ baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType } = host.compose);
+  ({ baseList, exposureChainTo, ownMappedInterfaces } = host.compose);
   isTransportedDeclaration = host.isTransportedDeclaration;
   VarEntry.structureResolver = structureLayout;
-  VarEntry.typeNames = GRAPH_TYPES;
 }

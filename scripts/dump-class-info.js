@@ -22,6 +22,17 @@ if (!out)
 const modules = await ImportAllDistModules();
 const { ClassInfo } = await ImportDist("global/blueexposure/ClassInfo.js");
 const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
+const { structureLayout } = await ImportDist("global/blueexposure/compileRecord.js");
+
+/** A structure item class's layout as a struct-list row reads it (VarEntry.structure), else null. */
+function layoutOf(info)
+{
+  let layout;
+  try { layout = structureLayout(info.ctor); }
+  catch { return null; }
+  const fields = layout.fields.map(({ name, key, offset, dataType, typeName, type, signed, length }) => ({ name, key, offset, dataType, typeName, type, signed, length }));
+  return { size: layout.size, boundaries: layout.boundaries, fields };
+}
 
 /** Names a class by its record, else by its JS name. */
 const nameOf = fn => ClassInfo.getData(fn)?.classId ?? fn.name ?? "?";
@@ -66,7 +77,7 @@ for (const info of records)
       pyMethodTable: info.pyMethodTable,
       lifetime: info.lifetime,
       teardown: info.compiled.teardown,
-      layout: info.declared?.layout ?? null,
+      layout: layoutOf(info),
       settings: info.settings,
       ui: info.ui,
       interface: info.interface,

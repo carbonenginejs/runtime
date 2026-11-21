@@ -396,6 +396,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   for (const action of [first, second])
   {
     CjsSchema.exposure.mapInterface(ITr2ControllerAction)(action.constructor);
+    CjsSchema.meta.define({ name: action.constructor.className })(action.constructor);
     handler.actions.Append(action);
   }
   assertEquals(handler.GetName(), "activate");
@@ -405,6 +406,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   assertEquals(events.join(","), "first:link,second:link,first:start,second:start,first:stop,second:stop");
   const inserted = makeAction("inserted", events, controller);
   CjsSchema.exposure.mapInterface(ITr2ControllerAction)(inserted.constructor);
+  CjsSchema.meta.define({ name: inserted.constructor.className })(inserted.constructor);
   handler.actions.Append(inserted);
   assertEquals(events.at(-1), "inserted:link");
   handler.actions.Remove(2);
@@ -428,6 +430,7 @@ test("Tr2Controller links variables, events, callbacks, and updateables", () =>
   const handler = new Tr2ControllerEventHandler();
   handler.name = "ignite";
   CjsSchema.exposure.mapInterface(ITr2ControllerAction)(action.constructor);
+    CjsSchema.meta.define({ name: action.constructor.className })(action.constructor);
   handler.actions.Append(action);
   const stateMachine = {
     Link(value)

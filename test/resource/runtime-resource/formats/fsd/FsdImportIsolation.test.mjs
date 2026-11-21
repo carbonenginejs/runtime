@@ -17,7 +17,7 @@ const SHARED_FORMAT_MODULES = new Set([
     "global/consts/blue.js",
     "global/consts/ccpLog.js",
     "resource/format/workerOptions.js",
-    "global/graph/graphTypes.js",
+    "global/blueexposure/graphTypes.js",
     "global/logging/CcpLogChannel_t.js",
     "global/logging/ccpLog.js",
     "resource/format/CjsFormat.js",

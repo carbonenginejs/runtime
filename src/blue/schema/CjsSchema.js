@@ -16,7 +16,6 @@ import {
     exposureChainTo,
     mappedInterfaces,
     ownMappedInterfaces,
-    registerGraphType,
     setInterfaceClassResolver
 } from "../compose/interface.js";
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
@@ -79,7 +78,6 @@ import {
     sealDeclarations
 } from "../../global/blueexposure/compileRecord.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { GRAPH_TYPES, GraphMemberFlags } from "../../global/graph/graphTypes.js";
 
 
 // Compose stays below Blue; supply the existing registration lookup for lazy IRoot entries.
@@ -943,7 +941,9 @@ function combinedFieldDecorator(definition)
     const parts = Object.entries(definition).map(([namespace, value]) => ({ namespace, value }));
     // An attribute or property row applies as one unit, exposure first, behind a marker that says how many parts it holds: a second
     // row on the same member then registers its own exposed name instead of replacing the first (decorator-upgrade.md § 00).
-    const applied = isRowExposure(definition.exposure)
+    // An indexed row of ours names one element of its member's array, so it is a row of its own too (applyRowPart).
+    const indexed = definition.exposure?.origin === "ours" && definition.declaration?.index !== undefined;
+    const applied = isRowExposure(definition.exposure) || indexed
         ? [ { namespace: "row", value: { count: parts.length, index: definition.declaration?.index !== undefined } }, ...parts.filter(part => part.namespace === "exposure"), ...parts.filter(part => part.namespace !== "exposure") ]
         : parts;
     const decorators = applied.map(({namespace, value}) => fieldDecorator(namespace, value));
@@ -1478,7 +1478,7 @@ function defineCanonicalDeclaration(Constructor, definition, role)
  * The define's body: the class's declarations completed, checked and sealed, then its record built from its bag and
  * its declarations (compileRecord.js defineClassInfo). The record exists already: the define made it first
  * (openClassInfo). meta.define reaches this through the installed bridge (meta.js installMetaBridge), until graph plan
- * step 10 moves _defineType, _record and cast onto ClassInfo.
+ * step 10 moves _record and cast onto ClassInfo.
  *
  * @param {Function} Constructor The class.
  * @param {object} definition Its normalized definition.
@@ -2393,19 +2393,16 @@ function normalizeNamespaces(namespaces)
     return new Set(Array.isArray(namespaces) ? namespaces : [namespaces]);
 }
 
-// The compile's host (global/blueexposure/compileRecord.js): what it needs from above its layer, until graph plan
-// step 10 moves _defineType, _record and cast onto ClassInfo. Before the first define below.
+// The compile's host (global/blueexposure/compileRecord.js): what it needs from above its layer, until the define
+// reads its bag alone. Before the first define below.
 installClassInfoCompile({
-    graph: CjsGraph,
-    graphTypes: GRAPH_TYPES,
-    graphMemberFlags: GraphMemberFlags,
-    compose: { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType },
+    compose: { baseList, exposureChainTo, ownMappedInterfaces },
     isTransportedDeclaration
 });
 
 // The meta vocabulary's writers (global/blueexposure/meta.js): what a meta decorator applies outside decorator syntax,
-// and the define, whose body is this file's. A bridge until graph plan step 10 moves _defineType, _record and cast onto
-// ClassInfo, so the body can move down. Before the first define below.
+// and the define, whose body is this file's. A bridge until graph plan step 10 moves _record and cast onto ClassInfo,
+// so the body can move down. Before the first define below.
 installMetaBridge({
     method: defineMethodMetadata,
     classState: classStateMetadata,

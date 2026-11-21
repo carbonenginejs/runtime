@@ -47,7 +47,7 @@ import { exposure as be } from "#be";
 import { CjsSchema } from "#schema";
 import { omitRuntimeValues } from "../../schema/CjsSchema.js";
 import { CARBON_TYPE, carbonTypeOfEntry, coerceCarbonValuesInto, normalizeCarbonTypeDescriptor, normalizeCarbonValue } from "../../schema/types/index.js";
-import { GraphMemberFlags } from "../../../global/graph/graphTypes.js";
+import { GraphMemberFlags } from "../../../global/blueexposure/graphTypes.js";
 import { IRoot } from "../../exposure/IRoot.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";

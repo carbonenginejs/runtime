@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blueexposure/include/BlueListUtil.h:172-347,459-476,506-781
 import { BLUELISTEVENT } from "#consts/blue";
@@ -625,3 +626,13 @@ be.mapInterface(ICopierCustomAssignment)(BlueList);
 // BlueList has no define (Carbon exposes it nameless), so its lifetime is declared here, after its base list: the
 // array and its C++ bases, whose destruct capability reaches it.
 CjsGraph.defineLifetime(BlueList, { name: "BlueList", bases: [ Array, IList, ICopierCustomAssignment ] });
+// Carbon exposes BlueList_Impl and registers it nowhere: its ExposeToBlue fills a ClassInfo with IRoot, the list, IList
+// and ICopierCustomAssignment (BlueListUtil.h:237-242). Its methods and debugItems row are not ported.
+ClassInfo.define(BlueList, {
+  interfaces: [ "IRoot", "BlueList", "IList", "ICopierCustomAssignment" ],
+  chainTo: null,
+  inherit: [ IList, ICopierCustomAssignment ],
+  members: [],
+  typed: [],
+  methods: []
+});

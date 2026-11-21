@@ -2,10 +2,13 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, GRAPH_TYPES, VARTYPE, GraphMemberFlags, VarEntry } from "../../src/global/graph/index.js";
+import { CjsGraph, GRAPH_TYPES, VARTYPE, GraphMemberFlags } from "../../src/global/graph/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { meta, type } from "../../src/blue/schema/index.js";
+import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 
-/** A compiled member of a type, with its BlueVariable. */
-const member = (type, fields = {}) => CjsGraph.compileMember({ name: "value", type, ...fields });
+/** The row a typed field of a type makes, with its BlueVariable. */
+const member = (type, fields = {}) => VarEntry.create__Member(Object, { name: "value", type: { kind: type }, ...fields });
 
 /** Writes a value into a fresh holder through its row (CjsGraph.valueWrite). */
 function write(type, value, stored = null)
@@ -37,7 +40,7 @@ test("a compiled member is one flat shape, whatever its type", () =>
   const keys = Object.keys(member("float32"));
 
   for (const type of [ "vec3", "int8", "string", "rootRef", "list" ]) assert.deepEqual(Object.keys(member(type)), keys);
-  assert.deepEqual(Object.keys(CjsGraph.compileMember({ name: "value" })), keys, "no type is the same shape");
+  assert.deepEqual(Object.keys(VarEntry.create__Member(Object, { name: "value" })), keys, "no type is the same shape");
 });
 
 test("a script object and a callback are held by reference and equal only to themselves (AreEqual<PYOBJECT>, BlueVariable.cpp:601)", () =>
@@ -75,14 +78,13 @@ test("a compiled member is Carbon's row: its VARTYPE is type, with no type-name 
   assert.equal(member("float32", { index: 2, key: "stored" }).index, 2);
 });
 
-test("an edge type is always a list, the declared class first, and empty is dynamic", () =>
+test("an edge type is always a list of class names, the declared class first, and empty is dynamic", () =>
 {
-  class First {}
-  class Second {}
+  const reference = (className, accepts) => VarEntry.create__Member(Object, { name: "value", type: { kind: "rootRef", className, accepts } });
 
-  assert.deepEqual(member("rootRef", { edge: { kind: "ref" } }).edgeType, []);
-  assert.deepEqual(member("rootRef", { edge: { kind: "ref", type: First } }).edgeType, [ First ]);
-  assert.deepEqual(member("rootRef", { edge: { kind: "ref", type: [ First, Second ] } }).edgeType, [ First, Second ]);
+  assert.deepEqual(member("rootRef").edgeType, []);
+  assert.deepEqual(reference("First").edgeType, [ "First" ]);
+  assert.deepEqual(reference("First", [ "First", "Second" ]).edgeType, [ "First", "Second" ]);
   assert.equal(member("float32").edgeType.length, 0);
 });
 
@@ -95,11 +97,21 @@ test("a member holds what any listed class accepts, and anything else is refused
 
   for (const [ ctor, name ] of [ [ Effect, "ListedEffect" ], [ Material, "ListedMaterial" ], [ Other, "ListedOther" ] ])
   {
-    CjsGraph.define(ctor, { name, members: [ { name: "name", type: "string" } ] });
+    meta.decorateField(ctor, "name", type.string);
+    meta.define({
+      name: name,
+      members: [
+        [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]
+      ]
+    })(ctor);
   }
-  CjsGraph.define(Area, { name: "ListedArea", members: [
-    { name: "effect", type: "rootRef", edge: { kind: "ref", type: [ Effect, Material ] } }
-  ] });
+  meta.decorateField(Area, "effect", type.object.ref([ Effect, Material ]));
+  meta.define({
+    name: "ListedArea",
+    members: [
+      [ meta.ATTR, "effect", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Area);
 
   const area = new Area();
   area.effect = new Material();
@@ -114,10 +126,20 @@ test("a member that names a class nothing defines is refused by every read and w
   class Second { name = ""; }
   class Stranger { name = ""; }
   class Holder { either = null; }
-  CjsGraph.define(Second, { name: "UndefinedFirstSecond", members: [ { name: "name", type: "string" } ] });
-  CjsGraph.define(Holder, { name: "UndefinedFirstHolder", members: [
-    { name: "either", type: "rootRef", edge: { kind: "ref", type: [ "UndefinedFirstMissing", "UndefinedFirstSecond" ] } }
-  ] });
+  meta.decorateField(Second, "name", type.string);
+  meta.define({
+    name: "UndefinedFirstSecond",
+    members: [
+      [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Second);
+  meta.decorateField(Holder, "either", type.object.ref([ "UndefinedFirstMissing", "UndefinedFirstSecond" ]));
+  meta.define({
+    name: "UndefinedFirstHolder",
+    members: [
+      [ meta.ATTR, "either", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holder);
 
   // An object of the second, defined class: the first name is still asked, and it is a mistake.
   const holder = new Holder();
@@ -131,34 +153,42 @@ test("a member that names a class nothing defines is refused by every read and w
   assert.throws(() => CjsGraph.traverse(holder, () => {}), /Unknown graph class/);
 
   class Missing extends Second {}
-  CjsGraph.define(Missing, { name: "UndefinedFirstMissing", chainTo: "UndefinedFirstSecond", members: [] });
+  meta.define({ name: "UndefinedFirstMissing", chainTo: Second })(Missing);
   holder.either = new Second();
   assert.deepEqual(CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true, typeTags: true }).either, { _type: "UndefinedFirstSecond", name: "" });
 });
 
-test("a name's rows are listed derived first, and a class's facts stay in its declaration", () =>
+test("a name's rows are listed derived first", () =>
 {
   class Base { shared = 0; quiet = 0; }
   class Derived extends Base { own = 0; }
 
-  CjsGraph.define(Base, { name: "PersistBase", members: [
-    { name: "shared", key: "base", type: "float32" },
-    { name: "quiet", type: "float32", flags: EDITFLAGS.READWRITE }
-  ] });
-  CjsGraph.define(Derived, { name: "PersistDerived", chainTo: "PersistBase", proxy: true, customPersist: true, list: true, abstract: true,
-    layout: { size: 4, boundaries: [], fields: [] }, members: [
-      { name: "shared", key: "derived", type: "float32" },
-      { name: "skipped", type: "float32", flags: GraphMemberFlags.RUNTIMEONLY }
-    ] });
+  meta.decorateField(Base, "base", type.float32);
+  meta.decorateField(Base, "quiet", type.float32);
+  meta.define({
+    name: "PersistBase",
+    members: [
+      [ meta.ATTR, "shared", meta.READWRITE | meta.PERSIST, "base" ],
+      [ meta.ATTR, "quiet", meta.READWRITE ]
+    ]
+  })(Base);
+  meta.decorateField(Derived, "derived", type.float32);
+  // A runtime-only member claims its name and is never read.
+  meta.decorateField(Derived, "skipped", type.resource());
+  meta.define({
+    name: "PersistDerived",
+    chainTo: Base,
+    members: [
+      [ meta.ATTR, "shared", meta.READWRITE | meta.PERSIST, "derived" ],
+      [ meta.ATTR, "skipped", meta.NONE ]
+    ]
+  })(Derived);
 
-  const info = CjsGraph.getClassInfo(Derived), { compiled, declared } = info;
+  const info = CjsGraph.getClassInfo(Derived), { compiled } = info;
   assert.deepEqual(compiled.members.filter(member => member.name === "shared").map(member => member.key), [ "derived", "base" ]);
   assert.equal(CjsGraph._FindEntry(info, "quiet").flags, EDITFLAGS.READWRITE);
   assert.equal(CjsGraph._FindEntry(info, "skipped").flags, GraphMemberFlags.RUNTIMEONLY);
-  assert.deepEqual([ declared.proxy, declared.customPersist, declared.list, declared.abstract ], [ true, true, true, true ]);
-  assert.equal(declared.layout.size, 4);
-  assert.equal(declared.name, "PersistDerived");
-  assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "defaults", "interfaces", "members", "tables", "teardown" ], "the rows, their exposure chain, the cast closures, the teardown and what is built from them when asked");
+  assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "defaults", "interfaces", "members", "ownMembers", "tables", "teardown" ], "the rows, their exposure chain, the cast closures, the teardown and what is built from them when asked");
 });
 
 test("floating-point members take NaN and Infinity as numbers or as values' strings, and no other string", () =>
@@ -182,7 +212,15 @@ test("floating-point members take NaN and Infinity as numbers or as values' stri
   assert.equal(CjsGraph.valueIsValid("NaN", member("int32")), false, "an integer member takes no string");
 
   class Holder { weight = 1; position = new Float32Array(3); }
-  CjsGraph.define(Holder, { name: "FiniteHolder", members: [ { name: "weight", type: "float32" }, { name: "position", type: "vec3" } ] });
+  meta.decorateField(Holder, "weight", type.float32);
+  meta.decorateField(Holder, "position", type.vec3);
+  meta.define({
+    name: "FiniteHolder",
+    members: [
+      [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holder);
 
   const set = new Holder();
   CjsGraph.set(set, { weight: "NaN", position: [ 0, "Infinity", 0 ] }, { allowedOrigins: ClassInfo.typedOrigins });
@@ -195,7 +233,15 @@ test("floating-point members take NaN and Infinity as numbers or as values' stri
 test("a live float array takes a non-finite element over a finite one, and back, in both widths", () =>
 {
   class Live { v = new Float32Array(3); d = new Float64Array(3); }
-  CjsGraph.define(Live, { name: "NonFiniteLive", members: [ { name: "v", type: "vec3" }, { name: "d", type: "vec3d" } ] });
+  meta.decorateField(Live, "v", type.vec3);
+  meta.decorateField(Live, "d", type.vec3d);
+  meta.define({
+    name: "NonFiniteLive",
+    members: [
+      [ meta.ATTR, "v", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "d", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Live);
 
   for (const key of [ "v", "d" ])
   {
@@ -213,7 +259,13 @@ test("a live float array takes a non-finite element over a finite one, and back,
 
   // The same through a map of vec3: each item is written whatever AreEqual says.
   class LiveMap { m = new Map([ [ "x", new Float32Array(3) ] ]); }
-  CjsGraph.define(LiveMap, { name: "NonFiniteLiveMap", members: [ { name: "m", type: "valuesMap", item: "vec3" } ] });
+  meta.decorateField(LiveMap, "m", type.map("vec3"));
+  meta.define({
+    name: "NonFiniteLiveMap",
+    members: [
+      [ meta.ATTR, "m", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(LiveMap);
   for (const incoming of [ NaN, "NaN", Infinity ])
   {
     const object = new LiveMap();
@@ -227,10 +279,19 @@ test("a live float array takes a non-finite element over a finite one, and back,
 test("get writes a non-finite number as the string values carry it, and from reads it back", () =>
 {
   class Stored { weight = 1; twice = 2; position = new Float32Array(3); wide = new Float64Array(3); }
-  CjsGraph.define(Stored, { name: "FiniteStored", members: [
-    { name: "weight", type: "float32" }, { name: "twice", type: "float64" },
-    { name: "position", type: "vec3" }, { name: "wide", type: "vec3d" }
-  ] });
+  meta.decorateField(Stored, "weight", type.float32);
+  meta.decorateField(Stored, "twice", type.float64);
+  meta.decorateField(Stored, "position", type.vec3);
+  meta.decorateField(Stored, "wide", type.vec3d);
+  meta.define({
+    name: "FiniteStored",
+    members: [
+      [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "twice", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "wide", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Stored);
 
   assert.deepEqual(CjsGraph.get(new Stored(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { weight: 1, twice: 2, position: [ 0, 0, 0 ], wide: [ 0, 0, 0 ] });
 
@@ -409,7 +470,7 @@ test("standard and shared strings keep everything; C and reference strings stop 
 
 test("a member with no type takes no value and reads as None, as Carbon's INVALID does", () =>
 {
-  const entry = CjsGraph.compileMember({ name: "value" }), holder = { value: 1 };
+  const entry = VarEntry.create__Member(Object, { name: "value" }), holder = { value: 1 };
 
   assert.equal(entry.type, VARTYPE.INVALID);
   // ConvertFromPython<INVALID> returns false and ConvertToPython<INVALID> None (BlueVariable.cpp:137-146).
@@ -418,11 +479,6 @@ test("a member with no type takes no value and reads as None, as Carbon's INVALI
   assert.throws(() => CjsGraph.valueSet(holder, "value", 2, entry), /Invalid value for graph member/);
   assert.equal(CjsGraph.valueGet(holder, "value", entry), null);
   assert.equal(holder.value, 1);
-});
-
-test("an unknown type name fails at definition", () =>
-{
-  assert.throws(() => member("nothing"), /Unknown graph type: nothing/);
 });
 
 /** A class whose constructor sets what its field does not. */
@@ -451,13 +507,31 @@ class Plain
   static initialized = 0;
 }
 
-CjsGraph.define(Plain, { name: "DefaultPlain", initialize: true, members: [ { name: "value", type: "float32" } ] });
-CjsGraph.define(Defaulted, { name: "DefaultDefaulted", members: [
-  { name: "name", type: "string" }, { name: "weight", type: "float32" }, { name: "position", type: "vec3" },
-  { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Plain } },
-  { name: "child", type: "rootRef", edge: { kind: "ref", type: Plain } },
-  { name: "embedded", type: "root", edge: { kind: "embed", type: Plain } }
-] });
+meta.decorateField(Plain, "value", type.float32);
+meta.define({
+  name: "DefaultPlain",
+  interfaces: [ IInitialize ],
+  members: [
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Plain);
+meta.decorateField(Defaulted, "name", type.string);
+meta.decorateField(Defaulted, "weight", type.float32);
+meta.decorateField(Defaulted, "position", type.vec3);
+meta.decorateField(Defaulted, "items", type.list("DefaultPlain"));
+meta.decorateField(Defaulted, "child", type.object.ref("DefaultPlain"));
+meta.decorateField(Defaulted, "embedded", type.object.embed("DefaultPlain"));
+meta.define({
+  name: "DefaultDefaulted",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "embedded", meta.READWRITE | meta.PERSIST ]
+  ]
+})(Defaulted);
 
 test("get leaves out what a new instance holds, and full keeps it", () =>
 {
@@ -501,7 +575,13 @@ test("a held object is written, an empty list is not, and a list with items is",
 test("an embedded object at its defaults is left out, and one that differs is written", () =>
 {
   class Holder { embedded = new Plain(); }
-  CjsGraph.define(Holder, { name: "DefaultHolder", members: [ { name: "embedded", type: "root", edge: { kind: "embed", type: Plain } } ] });
+  meta.decorateField(Holder, "embedded", type.object.embed("DefaultPlain"));
+  meta.define({
+    name: "DefaultHolder",
+    members: [
+      [ meta.ATTR, "embedded", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holder);
 
   const object = new Holder();
   assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), {});
@@ -513,7 +593,14 @@ test("an embedded object at its defaults is left out, and one that differs is wr
 test("defaults come from the first object a door creates, or one spare with no Initialize, once", () =>
 {
   class Fresh { value = 1; constructor() { Fresh.built++; } static built = 0; Initialize() { Fresh.initialized++; } static initialized = 0; }
-  CjsGraph.define(Fresh, { name: "DefaultFresh", initialize: true, members: [ { name: "value", type: "float32" } ] });
+  meta.decorateField(Fresh, "value", type.float32);
+  meta.define({
+    name: "DefaultFresh",
+    interfaces: [ IInitialize ],
+    members: [
+      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Fresh);
 
   const first = new Fresh();
   assert.equal(Fresh.built, 1);
@@ -524,7 +611,13 @@ test("defaults come from the first object a door creates, or one spare with no I
   assert.equal(Fresh.built, 3, "the spare is only built once");
 
   class Door { value = 1; constructor() { Door.built++; } static built = 0; }
-  CjsGraph.define(Door, { name: "DefaultDoor", members: [ { name: "value", type: "float32" } ] });
+  meta.decorateField(Door, "value", type.float32);
+  meta.define({
+    name: "DefaultDoor",
+    members: [
+      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Door);
 
   const created = CjsGraph.from(Door, { value: 9 }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(Door.built, 1);
@@ -543,7 +636,7 @@ test("copy and clone never lose a member to a default", () =>
 
 test("a path takes any text with no control characters, empty included, and keeps its accepts", () =>
 {
-  const path = member("path", { options: { accepts: [ "TriTextureRes" ] } });
+  const path = VarEntry.create__Member(Object, { name: "value", type: { kind: "path", accepts: [ "TriTextureRes" ] } });
 
   for (const value of [ "", "res:/dx9/model/a.black", "RES:/A/B.DDS", "res:/a\\b.dds", "dynamic:/name", "a b.dds", "c:/x/y.tga" ])
   {
@@ -562,8 +655,22 @@ test("a held object a constructor built is written against what the constructor 
 {
   class Curve { scale = 1; offset = 0; }
   class Owner { curve = new Curve(); constructor() { this.curve.scale = 5; } }
-  CjsGraph.define(Curve, { name: "DefaultCurve", members: [ { name: "scale", type: "float32" }, { name: "offset", type: "float32" } ] });
-  CjsGraph.define(Owner, { name: "DefaultOwner", members: [ { name: "curve", type: "rootRef", edge: { kind: "ref", type: Curve } } ] });
+  meta.decorateField(Curve, "scale", type.float32);
+  meta.decorateField(Curve, "offset", type.float32);
+  meta.define({
+    name: "DefaultCurve",
+    members: [
+      [ meta.ATTR, "scale", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "offset", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Curve);
+  meta.decorateField(Owner, "curve", type.object.ref("DefaultCurve"));
+  meta.define({
+    name: "DefaultOwner",
+    members: [
+      [ meta.ATTR, "curve", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Owner);
 
   const object = new Owner();
   object.curve.scale = 1;
@@ -577,8 +684,20 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
 {
   class Row { value = 0; }
   class Rows { rows = [ Object.assign(new Row(), { value: 9 }) ]; }
-  CjsGraph.define(Row, { name: "DefaultRow", members: [ { name: "value", type: "float32" } ] });
-  CjsGraph.define(Rows, { name: "DefaultRows", members: [ { name: "rows", type: "structList", edge: { kind: "embed", collection: true, type: Row } } ] });
+  meta.decorateField(Row, "value", type.float32);
+  meta.define({
+    name: "DefaultRow",
+    members: [
+      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Row);
+  meta.decorateField(Rows, "rows", type.structList("DefaultRow"));
+  meta.define({
+    name: "DefaultRows",
+    members: [
+      [ meta.ATTR, "rows", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Rows);
 
   const object = new Rows();
   object.rows[0].value = 0;
@@ -590,13 +709,18 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
   assert.deepEqual(CjsGraph.from(Rows, bag, { allowedOrigins: ClassInfo.typedOrigins }).rows.map(row => row.value), [ 9, 0 ]);
 });
 
-test("a Map of plain values reads, writes and compares through its item, nested lists included", () =>
+test("a Map of plain values reads, writes and compares through its item, nested vectors included", () =>
 {
   class Maps { weights = new Map(); curves = new Map(); }
-  CjsGraph.define(Maps, { name: "ValuesMaps", members: [
-    { name: "weights", type: "valuesMap", item: "float64" },
-    { name: "curves", type: "valuesMap", item: { type: "values", item: "float64" } }
-  ] });
+  meta.decorateField(Maps, "weights", type.map("float64"));
+  meta.decorateField(Maps, "curves", type.map({ kind: "array", itemType: "float64" }));
+  meta.define({
+    name: "ValuesMaps",
+    members: [
+      [ meta.ATTR, "weights", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "curves", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Maps);
 
   const object = new Maps(), { weights } = object;
   object.weights.set("a", 1);
@@ -623,7 +747,13 @@ test("metadata travels with a get and a set through the store it is given, and c
     Set(object, key, value) { const row = table.get(object) ?? {}; row[key] = value; table.set(object, row); }
   };
   class Tagged { value = 1; }
-  CjsGraph.define(Tagged, { name: "MetadataTagged", members: [ { name: "value", type: "float32" } ] });
+  meta.decorateField(Tagged, "value", type.float32);
+  meta.define({
+    name: "MetadataTagged",
+    members: [
+      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Tagged);
 
   CjsGraph.setMetadataStore(store);
   try
@@ -649,12 +779,26 @@ test("diff says what set would change and writes nothing", () =>
 {
   class Part { value = 1; label = ""; }
   class Whole { part = new Part(); name = ""; items = []; }
-  CjsGraph.define(Part, { name: "DiffPart", members: [ { name: "value", type: "float32" }, { name: "label", type: "string" } ] });
-  CjsGraph.define(Whole, { name: "DiffWhole", members: [
-    { name: "part", type: "rootRef", edge: { kind: "ref", type: Part } },
-    { name: "name", type: "string" },
-    { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Part } }
-  ] });
+  meta.decorateField(Part, "value", type.float32);
+  meta.decorateField(Part, "label", type.string);
+  meta.define({
+    name: "DiffPart",
+    members: [
+      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "label", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Part);
+  meta.decorateField(Whole, "part", type.object.ref("DiffPart"));
+  meta.decorateField(Whole, "name", type.string);
+  meta.decorateField(Whole, "items", type.list("DiffPart"));
+  meta.define({
+    name: "DiffWhole",
+    members: [
+      [ meta.ATTR, "part", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Whole);
 
   const object = new Whole();
   assert.equal(CjsGraph.diff(object, { name: "", part: { value: 1 } }, { allowedOrigins: ClassInfo.typedOrigins }), false);

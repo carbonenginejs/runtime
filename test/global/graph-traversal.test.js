@@ -2,6 +2,7 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 
 test("typed edges require exact class or interface membership while unconstrained edges retain registered objects", () =>
 {
@@ -9,13 +10,14 @@ test("typed edges require exact class or interface membership while unconstraine
   class NativeOnly extends Base {}
   class Mapped {}
   class Root { child = null; }
-  CjsGraph.define(Base, { name: "WalkAdmissionBase" });
-  CjsGraph.define(NativeOnly, { name: "WalkAdmissionNative" });
-  CjsGraph.define(Mapped, { name: "WalkAdmissionMapped" });
-  CjsGraph._defineType(Mapped, { name: "WalkAdmissionMapped", interfaces: [ "WalkAdmissionBase" ] });
-  CjsGraph.define(Root, { name: "WalkAdmissionRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", type: Base } }
-  ] });
+  class AnyRoot { child = null; }
+  meta.define({ name: "WalkAdmissionBase" })(Base);
+  meta.define({ name: "WalkAdmissionNative" })(NativeOnly);
+  meta.define({ name: "WalkAdmissionMapped", interfaces: [ Base ] })(Mapped);
+  meta.decorateField(Root, "child", type.object.ref("WalkAdmissionBase"));
+  meta.define({ name: "WalkAdmissionRoot", members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(Root);
+  meta.decorateField(AnyRoot, "child", type.object.ref());
+  meta.define({ name: "WalkAdmissionAnyRoot", members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(AnyRoot);
   const root = new Root();
   root.child = new NativeOnly();
   assert.equal(CjsGraph.cast(root.child, Base), root.child);
@@ -23,13 +25,11 @@ test("typed edges require exact class or interface membership while unconstraine
   root.child = new Mapped();
   assert.equal(CjsGraph.cast(root.child, Base), null);
   assert.equal(CjsGraph.traverse(root, () => {}), 2);
-  CjsGraph.define(Root, { name: "WalkAdmissionRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref" } }
-  ] });
-  root.child = new NativeOnly();
-  assert.equal(CjsGraph.traverse(root, () => {}), 2);
-  root.child = {};
-  assert.throws(() => CjsGraph.traverse(root, () => {}), /no declared type for a plain object/);
+  const any = new AnyRoot();
+  any.child = new NativeOnly();
+  assert.equal(CjsGraph.traverse(any, () => {}), 2);
+  any.child = {};
+  assert.throws(() => CjsGraph.traverse(any, () => {}), /no declared type for a plain object/);
 });
 
 
@@ -38,18 +38,16 @@ test("exact declared records without an IID admit constructor, name and union ta
   class Record {}
   class Other {}
   class Derived extends Record {}
-  class Root { child = null; }
-  CjsGraph.define(Record, { name: "WalkUnexposedRecord" });
-  CjsGraph._defineType(Record, { interfaces: [] });
-  CjsGraph.define(Other, { name: "WalkOtherRecord" });
-  CjsGraph.define(Derived, { name: "WalkUnexposedDerived" });
-  CjsGraph._defineType(Derived, { interfaces: [] });
-  const root = new Root();
-  for (const type of [ Record, "WalkUnexposedRecord", [ Other, Record ] ])
+  meta.define({ name: "WalkUnexposedRecord" })(Record);
+  meta.define({ name: "WalkOtherRecord" })(Other);
+  meta.define({ name: "WalkUnexposedDerived" })(Derived);
+  // The member's class as a constructor, as its name, and in a union.
+  for (const [ index, target ] of [ Record, "WalkUnexposedRecord", [ Other, Record ] ].entries())
   {
-    CjsGraph.define(Root, { name: "WalkExactRecordRoot", members: [
-      { name: "child", type: "rootRef", edge: { kind: "embed", type } }
-    ] });
+    class Holder { child = null; }
+    meta.decorateField(Holder, "child", type.object.embed(target));
+    meta.define({ name: "WalkExactRecordRoot" + index, members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(Holder);
+    const root = new Holder();
     root.child = new Record();
     assert.equal(CjsGraph.traverse(root, () => {}), 2);
     root.child = new Derived();
@@ -63,12 +61,19 @@ test("exact declared records without an IID admit constructor, name and union ta
 test("declared traversal preserves DFS order, shares and cycles without reading undeclared values", () =>
 {
   class Node { child = null; links = []; observer = null; }
-  CjsGraph.define(Node, { name: "WalkNode", members: [
-    { name: "child", type: "rootRef", edge: { kind: "embed" } },
-    { name: "links", type: "rootRef", edge: { kind: "ref", collection: true } },
-    { name: "observer", type: "rootRef", edge: { kind: "weak" } },
-    { name: "leaf", type: "float32" }
-  ] });
+  meta.decorateField(Node, "child", type.object.embed());
+  meta.decorateField(Node, "links", type.list("rootRef"));
+  meta.decorateField(Node, "observer", type.object.weak());
+  meta.decorateField(Node, "leaf", type.float32);
+  meta.define({
+    name: "WalkNode",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "links", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "observer", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "leaf", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
   const root = new Node(), child = new Node(), shared = new Node(), weak = new Node();
   Object.assign(root, { child, links: [shared, child, null], observer: weak });
   Object.assign(child, { child: null, links: [shared, root] });
@@ -93,16 +98,28 @@ test("filtering precedes inherited name and edge selection without grouping orde
   class Base {}
   class Derived extends Base {}
   class Leaf {}
-  CjsGraph.define(Leaf, { name: "WalkLeaf" });
-  CjsGraph.define(Base, { name: "WalkBase", members: [
-    { name: "x", key: "baseX", type: "rootRef", edge: { kind: "embed" } },
-    { name: "shadow", key: "baseShadow", type: "rootRef", edge: { kind: "embed" } }
-  ] });
-  CjsGraph.define(Derived, { name: "WalkDerived", chainTo: "WalkBase", members: [
-    { name: "x", key: "hiddenX", type: "rootRef", flags: EDITFLAGS.HIDDEN, edge: { kind: "embed" } },
-    { name: "y", type: "rootRef", edge: { kind: "embed" } },
-    { name: "shadow", type: "float32" }
-  ] });
+  meta.define({ name: "WalkLeaf" })(Leaf);
+  meta.decorateField(Base, "baseX", type.object.embed());
+  meta.decorateField(Base, "baseShadow", type.object.embed());
+  meta.define({
+    name: "WalkBase",
+    members: [
+      [ meta.ATTR, "x", meta.READWRITE | meta.PERSIST, "baseX" ],
+      [ meta.ATTR, "shadow", meta.READWRITE | meta.PERSIST, "baseShadow" ]
+    ]
+  })(Base);
+  meta.decorateField(Derived, "hiddenX", type.object.embed());
+  meta.decorateField(Derived, "y", type.object.embed());
+  meta.decorateField(Derived, "shadow", type.float32);
+  meta.define({
+    name: "WalkDerived",
+    chainTo: Base,
+    members: [
+      [ meta.ATTR, "x", meta.HIDDEN, "hiddenX" ],
+      [ meta.ATTR, "y", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "shadow", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Derived);
   const root = new Derived();
   root.y = new Leaf();
   root.baseX = new Leaf();
@@ -119,27 +136,39 @@ test("explicit struct type, indexed storage and dynamic derived classes resolve 
   class Struct {}
   class Base {}
   class Derived extends Base {}
-  CjsGraph.define(Container, { name: "WalkContainer", members: [
-    { name: "part", key: "slots", index: 1, type: "rootRef", edge: { kind: "embed", type: "WalkStruct" } }
-  ] });
-  CjsGraph.define(Struct, { name: "WalkStruct", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", type: Base } }
-  ] });
-  CjsGraph.define(Base, { name: "WalkTypedBase" });
-  CjsGraph.define(Derived, { name: "WalkTypedDerived", chainTo: "WalkTypedBase" });
+  meta.decorateField(Container, "slots", type.object.embed.array("WalkStruct"));
+  meta.define({
+    name: "WalkContainer",
+    members: [
+      [ meta.ATTR_INDEX, "part", meta.READWRITE | meta.PERSIST, 1, "slots" ]
+    ]
+  })(Container);
+  meta.decorateField(Struct, "child", type.object.ref("WalkTypedBase"));
+  meta.define({
+    name: "WalkStruct",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Struct);
+  meta.define({ name: "WalkTypedBase" })(Base);
+  meta.define({ name: "WalkTypedDerived", chainTo: Base })(Derived);
   const child = new Derived(), struct = { child }, root = new Container();
   root.slots = [42, struct];
   const classes = [];
-  CjsGraph.traverse(root, (object, info) => { classes.push(info.declared.name); });
+  CjsGraph.traverse(root, (object, info) => { classes.push(info.classId); });
   assert.deepEqual(classes, ["WalkContainer", "WalkStruct", "WalkTypedDerived"]);
 });
 
 test("nested walks revisit finished outer nodes without overwriting outer pass marks", () =>
 {
   class Node { child = null; children = []; }
-  CjsGraph.define(Node, { name: "WalkNested", members: [
-    { name: "children", type: "rootRef", edge: { kind: "ref", collection: true } }
-  ] });
+  meta.decorateField(Node, "children", type.list("rootRef"));
+  meta.define({
+    name: "WalkNested",
+    members: [
+      [ meta.ATTR, "children", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
   const root = new Node(), a = new Node(), b = new Node();
   root.children = [a, b, a];
   a.children = [];
@@ -158,9 +187,13 @@ test("nested walks revisit finished outer nodes without overwriting outer pass m
 test("failure and pruning release reusable state and subsequent calls remain independent", () =>
 {
   class Node { child = null; children = []; }
-  CjsGraph.define(Node, { name: "WalkFailure", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref" } }
-  ] });
+  meta.decorateField(Node, "child", type.object.ref());
+  meta.define({
+    name: "WalkFailure",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
   const root = new Node();
   root.child = new Node();
   const failure = new Error("visitor failure");
@@ -192,13 +225,17 @@ test("unknown dynamic classes fail instead of silently hiding their descendants"
 {
   class Root {}
   class Later {}
-  CjsGraph.define(Root, { name: "WalkUnknownRoot", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref" } }
-  ] });
+  meta.decorateField(Root, "child", type.object.ref());
+  meta.define({
+    name: "WalkUnknownRoot",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Root);
   const root = new Root();
   root.child = new Later();
   assert.throws(() => CjsGraph.traverse(root, () => {}), /Unknown graph class/);
-  CjsGraph.define(Later, { name: "WalkLater" });
+  meta.define({ name: "WalkLater" })(Later);
   assert.equal(CjsGraph.traverse(root, () => {}), 2);
   root.child = 5;
   assert.throws(() => CjsGraph.traverse(root, () => {}), /requires an object/);
@@ -207,9 +244,13 @@ test("unknown dynamic classes fail instead of silently hiding their descendants"
 test("traversal is iterative for a deep chain and reuses the same frames on a warm call", () =>
 {
   class Node { child = null; children = []; }
-  CjsGraph.define(Node, { name: "WalkDeep", members: [
-    { name: "child", type: "rootRef", edge: { kind: "embed" } }
-  ] });
+  meta.decorateField(Node, "child", type.object.embed());
+  meta.define({
+    name: "WalkDeep",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
   const root = new Node();
   let node = root;
   for (let i = 1; i < 20000; i++) node = node.child = new Node();
@@ -220,25 +261,16 @@ test("traversal is iterative for a deep chain and reuses the same frames on a wa
   for (let i = 0; i < frames.length; i++) assert.equal(state.frames[i], frames[i]);
 });
 
-test("edge declarations are snapshotted and invalid definitions do not replace valid ones", () =>
-{
-  class Node { child = null; children = []; }
-  const edge = { kind: "embed", collection: true };
-  const info = CjsGraph.define(Node, { name: "WalkEdgeValidation", members: [{ name: "children", type: "rootRef", edge }] });
-  edge.kind = "weak";
-  assert.equal(info.declared.members[0].edgeKind, "embed");
-  assert.throws(() => CjsGraph.define(Node, { name: "WalkEdgeValidation", members: [
-    { name: "children", type: "rootRef", edge: { kind: "unknown" } }
-  ] }), /ownership/);
-  assert.equal(info.declared.members[0].edgeKind, "embed");
-});
-
 test("a failed nested visitor can be caught without changing the outer walk", () =>
 {
   class Node { child = null; children = []; }
-  CjsGraph.define(Node, { name: "WalkNestedFailure", members: [
-    { name: "child", type: "rootRef", edge: { kind: "embed" } }
-  ] });
+  meta.decorateField(Node, "child", type.object.embed());
+  meta.define({
+    name: "WalkNestedFailure",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
   const root = new Node();
   root.child = new Node();
   const visited = [];
@@ -251,27 +283,36 @@ test("a failed nested visitor can be caught without changing the outer walk", ()
   assert.equal(CjsGraph._traversalDepth, 0);
 });
 
-test("registration from a visitor fails before reading edges, then the new definition is usable", () =>
+test("a define from a visitor fails the walk before it reads more edges, and the next walk is usable", () =>
 {
   class Node { child = null; children = []; }
-  CjsGraph.define(Node, { name: "WalkMutation", members: [
-    { name: "child", type: "rootRef", edge: { kind: "embed" } }
-  ] });
+  class Other {}
+  meta.decorateField(Node, "child", type.object.embed());
+  meta.define({
+    name: "WalkMutation",
+    members: [
+      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
   const root = new Node();
   Object.defineProperty(root, "child", { get() { throw new Error("stale edge read"); } });
   assert.throws(() => CjsGraph.traverse(root, () =>
   {
-    CjsGraph.define(Node, { name: "WalkMutation" });
+    meta.define({ name: "WalkMutationOther" })(Other);
   }), /declarations changed/);
-  assert.equal(CjsGraph.traverse(root, () => {}), 1);
+  assert.equal(CjsGraph.traverse(new Node(), () => {}), 1);
 });
 
 test("getter errors clear state, and eligibility is selected once per encountered class", () =>
 {
   class Node { child = null; children = []; }
-  CjsGraph.define(Node, { name: "WalkAccess", members: [
-    { name: "children", type: "rootRef", edge: { kind: "ref", collection: true } }
-  ] });
+  meta.decorateField(Node, "children", type.list("rootRef"));
+  meta.define({
+    name: "WalkAccess",
+    members: [
+      [ meta.ATTR, "children", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Node);
   const root = new Node(), child = new Node();
   root.children = [child];
   Object.defineProperty(child, "children", { configurable: true, get() { throw new Error("read failed"); } });
@@ -289,42 +330,47 @@ test("getter errors clear state, and eligibility is selected once per encountere
 test("missing edges, sparse collections and invalid indexed storage fail instead of hiding data", () =>
 {
   class Node { child = null; }
-  CjsGraph.define(Node, { name: "WalkMissing", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref" } }
-  ] });
+  meta.decorateField(Node, "child", type.object.ref());
+  meta.define({ name: "WalkMissing", members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(Node);
   const root = new Node();
   delete root.child;
   assert.throws(() => CjsGraph.traverse(root, () => {}), /edge is undefined/);
 
-  CjsGraph.define(Node, { name: "WalkMissing", members: [
-    { name: "child", type: "rootRef", edge: { kind: "ref", collection: true } }
-  ] });
-  root.child = Array(1);
-  assert.throws(() => CjsGraph.traverse(root, () => {}), /requires an object/);
+  class Listed { child = null; }
+  meta.decorateField(Listed, "child", type.list("rootRef"));
+  meta.define({ name: "WalkMissingList", members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(Listed);
+  const listed = new Listed();
+  listed.child = Array(1);
+  assert.throws(() => CjsGraph.traverse(listed, () => {}), /requires an object/);
 
-  const indexed = { name: "child", type: "rootRef", index: 1, edge: { kind: "ref" } };
-  CjsGraph.define(Node, { name: "WalkMissing", members: [indexed] });
-  root.child = [null];
-  assert.throws(() => CjsGraph.traverse(root, () => {}), /outside its storage/);
-  root.child = { 1: null };
-  assert.throws(() => CjsGraph.traverse(root, () => {}), /outside its storage/);
-  assert.throws(() => CjsGraph.define(Node, { name: "WalkMissing", members: [
-    { ...indexed, index: -1 }
-  ] }), /non-negative integer/);
-  root.child = [null, null];
-  assert.equal(CjsGraph.traverse(root, () => {}), 1);
+  class Indexed { child = null; }
+  meta.decorateField(Indexed, "child", type.object.ref.array());
+  meta.define({ name: "WalkMissingIndexed", members: [ [ meta.ATTR_INDEX, "second", meta.READWRITE | meta.PERSIST, 1, "child" ] ] })(Indexed);
+  const indexed = new Indexed();
+  indexed.child = [null];
+  assert.throws(() => CjsGraph.traverse(indexed, () => {}), /outside its storage/);
+  indexed.child = { 1: null };
+  assert.throws(() => CjsGraph.traverse(indexed, () => {}), /outside its storage/);
+  indexed.child = [null, null];
+  assert.equal(CjsGraph.traverse(indexed, () => {}), 1);
 });
 
 test("the visitor is told where each object was found, and every later sighting is reported", () =>
 {
   class Leaf {}
   class Holder { first = null; items = []; byKey = new Map(); }
-  CjsGraph.define(Leaf, { name: "WalkWhereLeaf" });
-  CjsGraph.define(Holder, { name: "WalkWhereHolder", members: [
-    { name: "first", type: "rootRef", edge: { kind: "ref", type: Leaf } },
-    { name: "items", type: "rootRef", edge: { kind: "ref", type: Leaf, collection: true } },
-    { name: "byKey", type: "rootRef", edge: { kind: "ref", type: Leaf, collection: "map" } }
-  ] });
+  meta.define({ name: "WalkWhereLeaf" })(Leaf);
+  meta.decorateField(Holder, "first", type.object.ref("WalkWhereLeaf"));
+  meta.decorateField(Holder, "items", type.list("WalkWhereLeaf"));
+  meta.decorateField(Holder, "byKey", type.map("WalkWhereLeaf"));
+  meta.define({
+    name: "WalkWhereHolder",
+    members: [
+      [ meta.ATTR, "first", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "byKey", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holder);
   const holder = new Holder(), a = new Leaf(), b = new Leaf();
   holder.first = a;
   holder.items = [ b, a ];
@@ -347,11 +393,16 @@ test("Map and Set collections are walked by their values", () =>
 {
   class Leaf {}
   class Holder { byKey = new Map(); tags = new Set(); }
-  CjsGraph.define(Leaf, { name: "WalkCollectionLeaf" });
-  CjsGraph.define(Holder, { name: "WalkCollectionHolder", members: [
-    { name: "byKey", type: "rootRef", edge: { kind: "embed", type: Leaf, collection: "map" } },
-    { name: "tags", type: "rootRef", edge: { kind: "embed", type: Leaf, collection: "set" } }
-  ] });
+  meta.define({ name: "WalkCollectionLeaf" })(Leaf);
+  meta.decorateField(Holder, "byKey", type.map("WalkCollectionLeaf"));
+  meta.decorateField(Holder, "tags", type.set("WalkCollectionLeaf"));
+  meta.define({
+    name: "WalkCollectionHolder",
+    members: [
+      [ meta.ATTR, "byKey", meta.READWRITE | meta.PERSIST ],
+      [ meta.ATTR, "tags", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(Holder);
   const holder = new Holder(), a = new Leaf(), b = new Leaf();
   holder.byKey.set("a", a);
   holder.tags.add(b);

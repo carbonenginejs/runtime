@@ -49,6 +49,8 @@ class HolderManager extends IBlueResMan
   Shutdown() { throw new Error("installation must not retire borrowed services"); }
 }
 CjsSchema.exposure.inherit(IBlueEvents)(HolderManager);
+// Its define reads its base list into its record, which the holder's casts answer from.
+meta.define({ name: "HolderManager" })(HolderManager);
 
 class HolderOS extends IBlueOS
 {

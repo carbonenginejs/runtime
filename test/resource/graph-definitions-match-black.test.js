@@ -70,7 +70,7 @@ test("a class defines its own rows only, and the chain walk gives the readers' f
   for (const { name, type } of getClassRegistrations())
   {
     const info = CjsGraph.getClassInfo(type);
-    for (const row of info.declared.members)
+    for (const row of info.compiled.ownMembers)
     {
       if (row.owner === info) own++;
       else differences.push(`${name}.${row.name}: defined by ${name}, owned by ${row.owner.classId}`);
@@ -79,7 +79,7 @@ test("a class defines its own rows only, and the chain walk gives the readers' f
     // Each name once, the nearest class first: what the readers' own selection gives, in its order.
     const names = [ ...new Set(info.compiled.members.map(member => member.name)) ];
     const want = CjsSchema.getDictionaryDeclarations(type).fields.map(field => field.name);
-    inherited += names.length - new Set(info.declared.members.map(row => row.name)).size;
+    inherited += names.length - new Set(info.compiled.ownMembers.map(row => row.name)).size;
     if (names.join() !== want.join()) differences.push(`${name}: ${names.join()} / ${want.join()}`);
   }
 

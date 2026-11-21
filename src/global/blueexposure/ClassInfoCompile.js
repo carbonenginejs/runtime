@@ -1,7 +1,10 @@
 // Ours: what a class's ClassInfo compiles to for JavaScript (stage 3 of the class's build, ClassInfo._build), and the
 // lifetime facts the teardown compiles from.
+import { EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
+import { GraphMemberFlags } from "./graphTypes.js";
+import { VarEntry } from "./VarEntry.js";
 
 /**
  * Ours: a class's compiled information, `ClassInfo.compiled`: the rows the graph's walks and value operations read
@@ -14,8 +17,18 @@ import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
 export class ClassInfoCompile
 {
   /**
-   * Every row along the exposure chain, derived class first, a name as often as the chain declares it: the row itself,
-   * never a copy, so every table lists the same objects.
+   * The class's own rows as the graph reads them: its member table's rows that values carry (a property row only when
+   * it persists), a name once, then a CJS row for each typed field no row maps (`ClassInfo._typedFields`), made here.
+   *
+   * Carbon has a row only for what a macro exposes, and reads a property through its accessors.
+   *
+   * @type {import("./VarEntry.js").VarEntry[]}
+   */
+  ownMembers = [];
+
+  /**
+   * Every row along the exposure chain, each record's `ownMembers`, derived class first, a name as often as the chain
+   * declares it: the row itself, never a copy, so every table lists the same objects.
    *
    * Carbon's FindEntry walks mParentClassInfo on every lookup (IRootReader.cpp:304-318).
    *
@@ -81,13 +94,15 @@ export class ClassInfoCompile
    *
    * @param {ClassInfo} info The record.
    * @returns {ClassInfoCompile} Its compiled information.
-   * @throws {TypeError} For a cycle in the chain or the bases, or a base or exposure parent that is not defined.
+   * @throws {TypeError} For a cycle in the chain or the bases.
    */
   static compile(info)
   {
     const compiled = new ClassInfoCompile();
     compiled.chain = ClassInfoCompile.getExposureChain(info);
-    for (const owner of compiled.chain) for (const member of (owner.declared?.members ?? owner.memberTable)) compiled.members.push(member);
+    compiled.ownMembers = ClassInfoCompile._compileOwnMembers(info);
+    // The chain's parents are built first (ClassInfo._build).
+    for (const owner of compiled.chain) for (const member of (owner === info ? compiled : owner.compiled).ownMembers) compiled.members.push(member);
     compiled.bases = ClassInfoCompile._compileBases(info);
     compiled.interfaces = ClassInfoCompile._compileInterfaces(info);
     compiled.teardown = info.lifetime ? ClassInfoCompile.compileTeardown(info) : null;
@@ -95,34 +110,60 @@ export class ClassInfoCompile
   }
 
   /**
-   * The exposure chain's records, the class first: each `mParentClassInfo`, or a graph definition's `chainTo`.
+   * The class's own rows as the graph reads them (`ownMembers`). A property row (MAP_PROPERTY*, with an accessor) is
+   * carried only when it persists or is runtime-only, as values carry a property declaration (fieldFlags.js
+   * isTransportedDeclaration); a name is taken once. A CJS row is made for each typed field no row maps.
+   *
+   * @param {ClassInfo} info The record.
+   * @returns {import("./VarEntry.js").VarEntry[]} The rows.
+   */
+  static _compileOwnMembers(info)
+  {
+    const rows = [], names = new Set();
+    for (const row of info.memberTable)
+    {
+      if (row.role === "property" && row.isProperty && (row.editFlags & EDITFLAGS.PERSIST) === 0 && (row.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
+      if (names.has(row.name)) continue;
+      names.add(row.name);
+      rows.push(row);
+    }
+
+    for (const field of info._typedFields)
+    {
+      const row = VarEntry.create__Member(info.ctor, field);
+      row.owner = info;
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  /**
+   * The exposure chain's records, the class first: each `mParentClassInfo`.
    *
    * Carbon: ClassInfo::mParentClassInfo, set by EXPOSURE_CHAINTO (blueexposure/include/BlueExposureMacros.h:136-138).
    *
    * @param {ClassInfo} info The record.
    * @returns {ClassInfo[]} The chain.
-   * @throws {TypeError} For a cycle, or a chain parent that is not defined.
+   * @throws {TypeError} For a cycle.
    */
   static getExposureChain(info)
   {
     const chain = [];
-    for (let owner = info; owner;)
+    for (let owner = info; owner !== null; owner = owner.parentClassInfo)
     {
       if (chain.includes(owner)) throw new TypeError("Cyclic class exposure chain.");
       chain.push(owner);
-      const parent = owner.declared?.chainTo;
-      owner = parent ? ClassInfo.getData(parent) : owner.parentClassInfo;
-      if (parent && owner === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof parent === "string" ? parent : "a constructor"}`);
     }
     return chain;
   }
 
   /**
-   * Every native and declared base, once, without reading previously compiled closures.
+   * Every native and declared base, once, without reading previously compiled closures: each class's JavaScript parent
+   * and its own base list (`ClassInfo.baseList`; a record with no define has its lifetime's).
    *
    * @param {ClassInfo} info The class whose bases are built.
    * @returns {Function[]} Every base, with native ancestry visited first. Lifetime order stays separate.
-   * @throws {TypeError} For a cycle, or a base named but not defined.
+   * @throws {TypeError} For a cycle.
    */
   static _compileBases(info)
   {
@@ -133,13 +174,11 @@ export class ClassInfoCompile
       if (visited.has(ctor)) return;
       visiting.add(ctor);
       const record = ClassInfo.getData(ctor);
-      const own = record?._typeDeclaration?.bases ?? record?.declared?.bases ?? record?.lifetime?.bases ?? [];
+      const own = record === null ? [] : record.exposed ? record.baseList : record.lifetime?.bases ?? [];
       const native = Object.getPrototypeOf(ctor);
       const direct = typeof native === "function" && native !== Function.prototype ? [ native, ...own ] : own;
-      for (const base of direct)
+      for (const parent of direct)
       {
-        const parent = typeof base === "string" ? ClassInfo.getData(base)?.ctor : base;
-        if (typeof parent !== "function") throw new TypeError(`Missing class definition: ${String(base)}`);
         if (visiting.has(parent)) throw new TypeError("Graph base ancestry contains a cycle.");
         if (!visited.has(parent))
         {
@@ -155,14 +194,15 @@ export class ClassInfoCompile
   }
 
   /**
-   * Own IID names and the exposure chain's; a class without a table inherits its JavaScript parent's table.
+   * Own IID names and the exposure chain's: each record's interface table, then its exposure parent's; a class with
+   * no table answers with its exposure parent's, else its JavaScript parent's.
    *
    * Carbon: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:388-400).
    *
    * @adapted every native interface offset is the same object; membership is compiled once.
    * @param {ClassInfo} info The class whose exposed interfaces are built.
    * @returns {Set<string>} Registered IID names, without importing mapped classes' tables or base ancestry.
-   * @throws {TypeError} For a cycle, or an exposure parent that is not defined.
+   * @throws {TypeError} For a cycle.
    */
   static _compileInterfaces(info)
   {
@@ -173,24 +213,11 @@ export class ClassInfoCompile
       if (visiting.has(ctor)) throw new TypeError("Graph exposure chain contains a cycle.");
       visiting.add(ctor);
       const record = ClassInfo.getData(ctor);
-      const own = record?._typeDeclaration;
-      const names = own ? own.interfaces : record?.declared ? [ record.declared.name, ...record.declared.interfaces ] : record?.exposed ? record.interfaceTable : null;
-      if (names === null) visit(record?.parentClassInfo?.ctor ?? Object.getPrototypeOf(ctor));
+      if (record === null || !record.exposed || record.interfaceTable.length === 0) visit(record?.parentClassInfo?.ctor ?? Object.getPrototypeOf(ctor));
       else
       {
-        for (const item of names)
-        {
-          // A constructor not yet defined adds its IID when it is.
-          const name = typeof item === "string" ? item : ClassInfo.getData(item)?.iid;
-          if (name) interfaces.add(name);
-        }
-        const parent = own ? own.chainTo : record.declared?.chainTo ?? record.parentClassInfo?.ctor;
-        if (parent)
-        {
-          const target = ClassInfo.getData(parent);
-          if (target === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof parent === "string" ? parent : "a constructor"}`);
-          visit(target.ctor);
-        }
+        for (const name of record.interfaceTable) interfaces.add(name);
+        if (record.parentClassInfo !== null) visit(record.parentClassInfo.ctor);
       }
       visiting.delete(ctor);
     };

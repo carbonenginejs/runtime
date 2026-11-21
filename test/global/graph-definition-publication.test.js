@@ -29,8 +29,9 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
     assert.equal(CjsGraph.isDefined(Host), true);
     const info = ClassInfo.exposeToBlue(Host);
     assert.equal(CjsGraph.getClassInfo(Host), info);
-    const byName = new Map(info.declared.members.map(row => [ row.name, row ]));
-    assert.deepEqual([...byName.keys()], [ "value", "privateValue", "saved" ]);
+    const byName = new Map(info.compiled.ownMembers.map(row => [ row.name, row ]));
+    // The member table's rows, then the typed field no row maps.
+    assert.deepEqual([...byName.keys()], [ "value", "saved", "privateValue" ]);
     for (const row of info.memberTable)
     {
         assert.equal(byName.get(row.name), row);
@@ -56,20 +57,12 @@ test("a chain parent that is not defined yet refuses the define", () =>
     } })(Child), /GraphPublishedRawChild: its exposure parent is not defined/);
 });
 
-test("lifetime-only and standalone graph records retain their own publication paths", () =>
+test("a lifetime-only record is not defined", () =>
 {
     class LifetimeOnly {}
-    const lifetime = CjsGraph.defineLifetime(LifetimeOnly, { name: "GraphPublishedLifetimeOnly" });
+    CjsGraph.defineLifetime(LifetimeOnly, { name: "GraphPublishedLifetimeOnly" });
     assert.equal(CjsGraph.hasLifetime(LifetimeOnly), true);
     assert.equal(CjsGraph.isDefined(LifetimeOnly), false);
-    assert.equal(lifetime.declared, null);
-
-    class Standalone { value = 0; }
-    const standalone = CjsGraph.define(Standalone, { name: "GraphPublishedStandalone", members: [
-        { name: "value", type: "uint32" }
-    ] });
-    assert.equal(CjsGraph.getClassInfo(Standalone), standalone);
-    assert.equal(CjsGraph.from(Standalone, { value: 6 }, { allowedOrigins: ClassInfo.typedOrigins }).value, 6);
 });
 
 test("operational errors have no class records or Blue registrations", () =>

@@ -44,7 +44,7 @@ import { createInstance, getRegisteredConstructor } from "../../global/blueexpos
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { carbonTypeOfEntry, cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
-import { GraphMemberFlags } from "../../global/graph/graphTypes.js";
+import { GraphMemberFlags } from "../../global/blueexposure/graphTypes.js";
 import { ICopier } from "./ICopier.js";
 import { IInitialize } from "./IInitialize.js";
 import { INotify } from "./INotify.js";

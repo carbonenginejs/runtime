@@ -169,19 +169,32 @@ export class ClassInfo
   ctor = null;
 
   /**
-   * Whether an exposure definition has been supplied for this record.
-   * Creating a record alone does not declare an exposure table.
+   * Whether an exposure definition has been supplied for this record (`define`): the record is then a class the graph
+   * walks. Creating a record alone (a lifetime) does not.
    *
    * @type {boolean}
    */
   exposed = false;
 
   /**
-   * The class definition data, or null when only type identity or lifetime has been declared.
+   * Ours: the class's own C++ base list beside its JavaScript parent (`inherit`), as its define read it.
    *
-   * @type {object|null}
+   * Carbon's ClassInfo has no base list: C++ RTTI holds it.
+   *
+   * @type {Function[]}
    */
-  declared = null;
+  baseList = [];
+
+  /**
+   * Ours: the class's own typed fields that no row maps, as their `@type` declarations (name, key, index, role, type
+   * and enum), in the class's member order, from which the compile builds the CJS rows (`ClassInfoCompile.ownMembers`).
+   * Filled by the define.
+   *
+   * Carbon has a row only for what a macro exposes.
+   *
+   * @type {object[]}
+   */
+  _typedFields = [];
 
   /**
    * Ours: what the record compiles to for JavaScript (`ClassInfoCompile`): the rows along the exposure chain, the
@@ -192,16 +205,6 @@ export class ClassInfo
    * @type {import("./ClassInfoCompile.js").ClassInfoCompile|null}
    */
   compiled = null;
-
-  /**
-   * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
-   * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.
-   *
-   * Type identity can be declared independently of member and lifetime definitions. Interface constructor references retain dependencies before their own stable names register.
-   *
-   * @type {{name: string|null, bases: Function[], interfaces: (string|Function)[]|null, chainTo: Function|string|null}|null}
-   */
-  _typeDeclaration = null;
 
   /**
    * Ours: what ends an instance: the class's base list, its own `_Destructor` and its declared capabilities.
@@ -298,7 +301,8 @@ export class ClassInfo
   static _byName = new Map();
 
   /**
-   * Counts definitions, for the graph: a walk or selection that started before one is rebuilt or refused.
+   * Counts definitions (`define`, `setData`), for the graph: a walk or selection that started before one is rebuilt or
+   * refused.
    *
    * Carbon builds its tables once.
    *
@@ -397,7 +401,7 @@ export class ClassInfo
    * @param {ClassInfo} info The record.
    * @param {Set<ClassInfo>} building The records being built further down this build, for a cycle.
    * @returns {void}
-   * @throws {TypeError} When the exposure parent is not defined, or the chain has a cycle.
+   * @throws {TypeError} When the chain has a cycle.
    */
   static _build(info, building)
   {
@@ -405,10 +409,7 @@ export class ClassInfo
     if (building.has(info)) throw new TypeError("Cyclic class exposure chain.");
     building.add(info);
 
-    const chainTo = info.declared?.chainTo ?? null;
-    const parent = chainTo ? this.getData(chainTo) : info.parentClassInfo;
-    if (chainTo && parent === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof chainTo === "string" ? chainTo : "a constructor"}`);
-    if (parent !== null) this._build(parent, building);
+    if (info.parentClassInfo !== null) this._build(info.parentClassInfo, building);
     // An interface record appends nothing into this class, so a cycle through interface tables is skipped, not refused.
     for (const name of info.interfaceTable)
     {
@@ -512,21 +513,24 @@ export class ClassInfo
   /**
    * Builds a class's Blue facts from its exposure (stage 1), into the record its define made: the class's own interface
    * table (IRoot, then the class, then each MAP_INTERFACE), its own rows in its bag's order, its exposure parent and
-   * its own methods. Each row is one `VarEntry.create__Member`. What depends on another class is built on the record's
-   * first lookup (`_build`), and the record joins `unbuilt`.
+   * its own methods; and ours beside them, its C++ base list and its typed fields no row maps. Each row is one
+   * `VarEntry.create__Member`. What depends on another class is built on the record's first lookup (`_build`), and the
+   * record joins `unbuilt`.
    *
    * Carbon: EXPOSURE_BEGIN_IMP through EXPOSURE_END_IMPL, the body of ExposeToBlue
    *   (blueexposure/include/BlueExposureMacrosPython.h:23-70).
    *
-   * @adapted the exposure is the class's declarations, read into the record its define made.
+   * @adapted the exposure is the class's declarations, read into the record its define made, with the base list and
+   *   typed fields C++ keeps in its type.
    * @param {Function} Constructor The class.
-   * @param {{interfaces: string[], chainTo: (Function|null), members: object[], methods: object[]}} definition The
-   *   class's own MAP_INTERFACE names (IRoot and the class first, IRoot put first when missing; empty for a class
-   *   with no table), its EXPOSURE_CHAINTO class or null, its exposed member and property declarations in table
-   *   order, and its own method declarations.
+   * @param {{interfaces: string[], chainTo: (Function|null), inherit: Function[], members: object[], typed: object[], methods: object[]}} definition
+   *   The class's own MAP_INTERFACE names (IRoot and the class first, IRoot put first when missing; empty for a class
+   *   with no table), its EXPOSURE_CHAINTO class or null, its C++ bases beside its JavaScript parent, its exposed
+   *   member and property declarations in table order, its typed field declarations no row maps, in member order, and
+   *   its own method declarations.
    * @returns {ClassInfo} The record.
    */
-  static define(Constructor, { interfaces, chainTo, members, methods })
+  static define(Constructor, { interfaces, chainTo, inherit, members, typed, methods })
   {
     const ci = ClassInfo.getData(Constructor);
     ci.exposed = true;
@@ -537,6 +541,8 @@ export class ClassInfo
     ci.parentClassInfo = chainTo === null ? null : ClassInfo.getData(chainTo);
     // EXPOSURE_CHAINTO names a class that is already exposed (BlueExposureMacros.h:136-138).
     if (chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
+    ci.baseList = inherit.slice();
+    ci._typedFields = typed.slice();
 
     // One row per MAP_* line, in the table's order. Two rows under one name are both kept, as both are in Carbon's.
     ci.memberTable = [];
@@ -571,6 +577,7 @@ export class ClassInfo
     ci._entriesWithOurs = null;
     ci.rtti = null;
     ClassInfo.unbuilt.add(ci);
+    ClassInfo._revision++;
     return ci;
   }
 
