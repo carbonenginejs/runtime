@@ -19,8 +19,8 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
  * region's highlight effect, lighting the zone under the pointer and a ring around the pressed point.
  *
  * It holds one effect per region (`transparentEffects`, in the generic's `sculptZoneMaps` order), each the generic's
- * `sculptOverlayEffect` with the region's zone map and the pattern bound, and the generic's `sculptOverlayParameters`
- * over its authored values. `Show` adds a copy of each of the region's areas, drawn with the region's effect, to its
+ * `sculptOverlayEffect` with the region's zone map and its pattern for the avatar's sex bound, and the generic's
+ * `sculptOverlayParameters` over its authored values. `Show` adds a copy of each of the region's areas, drawn with the region's effect, to its
  * mesh's transparent areas, and `Hide` removes them, as `EveSpaceObject2::AddOverlayEffect` and `RemoveOverlayEffect`
  * add and remove an overlay (`EveSpaceObject2.cpp:3318-3335`). A region's areas are those whose effect is in its
  * consumer group (`CjsAvatarDoll.consumers`), so the copies follow the doll as built. The copies are transparent areas
@@ -71,14 +71,17 @@ export class CjsAvatarSculptOverlay
 
     /**
      * Makes each region's effect from the generic: the `sculptOverlayEffect`, the region's zone map bound to
-     * `sculptZoneMapParameter` and the `sculptPattern` to `sculptPatternParameter`, then each of the
-     * `sculptOverlayParameters`. resMan loads the effect; its copies draw once it is good.
+     * `sculptZoneMapParameter` and its pattern for the sex (`CjsAvatarDataMgr.GetSculptData`, the generic's
+     * `sculptPattern`) to `sculptPatternParameter`, then each of the `sculptOverlayParameters`. resMan loads the
+     * effect; its copies draw once it is good.
      *
      * Ours: Graphene's per-region effect (`sculptPicking.js:284-296`), its literals now the generic's.
      * @param {CjsAvatarDataGeneric} generic The generic.
+     * @param {{ regions: Array<{ name: string, pattern: string }> }} sculpt The sculpt zones for the avatar's sex
+     *   (`CjsAvatarDataMgr.GetSculptData`): each region's pattern, by its name.
      * @returns {void}
      */
-    Setup(generic)
+    Setup(generic, sculpt)
     {
         this._zoneParameter = generic.sculptZoneParameter;
         this._positionParameter = generic.sculptPositionParameter;
@@ -88,7 +91,7 @@ export class CjsAvatarSculptOverlay
             const effect = new Tr2Effect();
             effect.SetEffectPathName(generic.sculptOverlayEffect);
             effect.SetResourceTexture2D(generic.sculptZoneMapParameter, map.zoneMap);
-            effect.SetResourceTexture2D(generic.sculptPatternParameter, generic.sculptPattern);
+            effect.SetResourceTexture2D(generic.sculptPatternParameter, sculpt.regions.find(region => region.name === map.name).pattern);
             for (const parameter of generic.sculptOverlayParameters) effect.SetParameter__Vector4(parameter.name, parameter.value);
 
             this.transparentEffects.push(effect);

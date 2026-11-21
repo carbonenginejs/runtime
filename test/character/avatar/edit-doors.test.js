@@ -196,15 +196,24 @@ test("the controller hands each edit door on to the avatar factory, with the def
         [ "ListTuckStateNames", "female", "topMiddle", "top_01" ],
         [ "GetOptionColorAreaData", "female", "hair", "hair_01" ],
         [ "GetSculptLimitData", controller._definition ],
-        [ "GetSculptData" ]
+        [ "GetSculptData", "female" ]
     ]);
 });
 
-test("the sculpt zones and pattern are shipped content, and equal Graphene's tables", { skip: resources.skip ?? false }, async t =>
+test("the sculpt zones and each sex's region patterns are shipped content, and equal Graphene's tables and the pre-cutover editor's vein atlases", { skip: resources.skip ?? false }, async t =>
 {
-    const { mgr, indexed } = await Content(t);
-    const sculpt = mgr.GetSculptData();
-    assert.ok(indexed.has(sculpt.pattern), "the pattern " + sculpt.pattern + " is not shipped");
+    const { mgr, indexed, generic } = await Content(t);
+    // The pre-cutover editor's HexGridMap per sex and region (graphene fe8b5cd sculptPicking.js:291-292): the vein
+    // atlases, not the hex tile facesetup/sculptgrid.png.
+    for (const sex of generic.sexes)
+    {
+        for (const region of mgr.GetSculptData(sex.name).regions)
+        {
+            assert.equal(region.pattern, "res:/graphics/character/global/facesetup/" + sex.name + "_" + region.name + "_fx.png");
+            assert.ok(indexed.has(region.pattern), "the pattern " + region.pattern + " is not shipped");
+        }
+    }
+    const sculpt = mgr.GetSculptData("female");
     for (const region of sculpt.regions) assert.ok(indexed.has(region.zoneMap), "the " + region.name + " zone map " + region.zoneMap + " is not shipped");
     assert.deepEqual(sculpt.regions.map(region => region.name), [ "head", "body" ]);
 
@@ -220,7 +229,7 @@ test("the sculpt zones and pattern are shipped content, and equal Graphene's tab
         const body = source.match(new RegExp("export const " + name + " = new Map\\(\\[([^;]+)\\]\\);", "u"))[1];
         return Array.from(body.matchAll(/\[ (\d+), '([A-Za-z]+)' \]/gu), match => ({ value: Number(match[1]), location: match[2] }));
     };
-    assert.deepEqual(sculpt.regions, [
+    assert.deepEqual(sculpt.regions.map(({ pattern, ...region }) => region), [
         { name: "head", zoneMap: map("HEAD_ZONE_MAP"), zones: zones("HEAD_ZONES") },
         { name: "body", zoneMap: map("BODY_ZONE_MAP"), zones: zones("BODY_ZONES") }
     ]);

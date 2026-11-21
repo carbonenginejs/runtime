@@ -312,13 +312,15 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The sculpt zones and the highlight's pattern (`CjsAvatarDataMgr.GetSculptData`), for sculpt picking.
-     * @returns {{ pattern: string, regions: Array<{ name: string, zoneMap: string,
+     * The sculpt zones and each region's highlight pattern for a sex (`CjsAvatarDataMgr.GetSculptData`), for sculpt
+     * picking.
+     * @param {string} sex The sex.
+     * @returns {{ regions: Array<{ name: string, zoneMap: string, pattern: string,
      *   zones: Array<{ value: number, location: string }> }> }}
      */
-    GetSculptData()
+    GetSculptData(sex)
     {
-        return this._dataMgr.GetSculptData();
+        return this._dataMgr.GetSculptData(sex);
     }
 
     /**
@@ -369,14 +371,16 @@ export class CjsAvatarFactory
     }
 
     /**
-     * A new sculpt zone highlight, its effects made from the generic (`CjsAvatarSculptOverlay.Setup`), which resMan loads
-     * from now on. The controller hands one to each avatar it builds (`CjsAvatar.SetSculptOverlay`).
+     * A new sculpt zone highlight for a sex, its effects made from the generic and the sex's region patterns
+     * (`CjsAvatarSculptOverlay.Setup`, `CjsAvatarDataMgr.GetSculptData`), which resMan loads from now on. The controller
+     * hands one to each avatar it builds (`CjsAvatar.SetSculptOverlay`).
+     * @param {string} sex The sex of the avatar it is for.
      * @returns {CjsAvatarSculptOverlay}
      */
-    CreateSculptOverlay()
+    CreateSculptOverlay(sex)
     {
         const overlay = new CjsAvatarSculptOverlay();
-        overlay.Setup(this._dataMgr.GetGenericData());
+        overlay.Setup(this._dataMgr.GetGenericData(), this._dataMgr.GetSculptData(sex));
         return overlay;
     }
 

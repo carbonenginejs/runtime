@@ -172,7 +172,7 @@ export class CjsAvatarController
      * Has the avatar factory build the definition into a new doll (`CjsAvatarFactory.BuildFromDefinition`), which takes
      * the parts' flags, and set up a new avatar's animation (`CjsAvatarFactory.SetupAnimation`), then shows the doll on
      * the avatar (`CjsAvatar.SetFrontDoll`), posed by its updater, and hands the avatar a new sculpt zone highlight
-     * (`CjsAvatarFactory.CreateSculptOverlay`), its own, as the host ends an avatar it swaps out, and the debug mode
+     * for its sex (`CjsAvatarFactory.CreateSculptOverlay`), its own, as the host ends an avatar it swaps out, and the debug mode
      * chosen (`SetDebugMode`). Only a load and a sex switch build; every other edit updates the doll (`_Apply`).
      * @returns {CjsAvatar}
      */
@@ -185,7 +185,7 @@ export class CjsAvatarController
         const avatar = new CjsAvatar();
         this._factory.SetupAnimation(this._definition, avatar);
         avatar.SetFrontDoll(doll);
-        avatar.SetSculptOverlay(this._factory.CreateSculptOverlay());
+        avatar.SetSculptOverlay(this._factory.CreateSculptOverlay(this._definition.sex));
         avatar.debugMode = this._debugMode;
         return avatar;
     }
@@ -938,14 +938,14 @@ export class CjsAvatarController
     }
 
     /**
-     * The sculpt zones and the highlight's pattern, for sculpt picking, asked of the avatar factory
-     * (`CjsAvatarDataMgr.GetSculptData`).
-     * @returns {{ pattern: string, regions: Array<{ name: string, zoneMap: string,
+     * The sculpt zones and each region's highlight pattern for the definition's sex, for sculpt picking, asked of the
+     * avatar factory (`CjsAvatarDataMgr.GetSculptData`).
+     * @returns {{ regions: Array<{ name: string, zoneMap: string, pattern: string,
      *   zones: Array<{ value: number, location: string }> }> }}
      */
     GetSculptData()
     {
-        return this._factory.GetSculptData();
+        return this._factory.GetSculptData(this._definition.sex);
     }
 
     /**

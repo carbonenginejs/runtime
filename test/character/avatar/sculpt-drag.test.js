@@ -235,7 +235,7 @@ function Picker(hits, zone, morphs)
     const factory = {
         GetArchetypeName: () => "archetype",
         GetDefaultMorphData: () => [ { name: "nosetip_downshape", value: 0.25 } ],
-        GetSculptData: () => ({ pattern: "", regions: [ { name: "head", zoneMap: "", zones: [] }, { name: "body", zoneMap: "", zones: [] } ] }),
+        GetSculptData: () => ({ regions: [ { name: "head", zoneMap: "", pattern: "", zones: [] }, { name: "body", zoneMap: "", pattern: "", zones: [] } ] }),
         BeginSculptPick: (definition, front, region) => { assert.equal(front, doll); calls.push([ "Begin", region ]); shown = region; },
         EndSculptPick: () => { calls.push([ "End" ]); shown = null; },
         GetSculptZoneData: (region, u, v) => { calls.push([ "Zone", region, u, v ]); return zone; },

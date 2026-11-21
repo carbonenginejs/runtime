@@ -249,18 +249,26 @@ test("the highlight adds a copy of each region area to the transparent batches, 
         const generic = mgr.GetGenericData();
 
         const overlay = new CjsAvatarSculptOverlay();
-        overlay.Setup(generic);
+        overlay.Setup(generic, mgr.GetSculptData(sex));
         await Until(device, () => overlay.transparentEffects.every(effect => effect.IsGood()), sex + "'s highlight effects");
 
-        // The effects, as the data says, drawn with the shipped pass states and the authored values.
+        // The effects, as the data says, drawn with the shipped pass states; the data's values over the authored ones.
         assert.equal(overlay.transparentEffects.length, generic.sculptZoneMaps.length);
         for (const [ i, map ] of generic.sculptZoneMaps.entries())
         {
             const effect = overlay.transparentEffects[i];
             assert.equal(effect.effectFilePath, generic.sculptOverlayEffect);
             assert.equal(effect.GetResourceByName(generic.sculptZoneMapParameter).resourcePath, map.zoneMap);
-            assert.equal(effect.GetResourceByName(generic.sculptPatternParameter).resourcePath, generic.sculptPattern);
-            assert.equal(effect.parameters.length, 0, "no value over the authored ones");
+            // The region's vein atlas for the sex (graphene fe8b5cd sculptPicking.js:291-292), not the hex tile.
+            const pattern = "res:/graphics/character/global/facesetup/" + sex + "_" + map.name + "_fx.png";
+            assert.equal(effect.GetResourceByName(generic.sculptPatternParameter).resourcePath, pattern, sex + " " + map.name + " pattern");
+            assert.equal(own.transparentEffects[i].GetResourceByName(generic.sculptPatternParameter).resourcePath, pattern, sex + " " + map.name + ": the avatar's own highlight");
+            // The pre-cutover editor's values (OverlayVectors, fe8b5cd sculptPicking.js:173-181): tiling 1, white, radius 0.06.
+            const value = name => Array.from(effect.FindParameterByName(name).value);
+            assert.deepEqual(value("SculptingTexture"), [ 1, 0, 0, 0 ]);
+            assert.deepEqual(value(generic.sculptZoneParameter), [ 1, 1, 1, 0 ]);
+            assert.deepEqual(value(generic.sculptPositionParameter), [ 0, 0, 0, Math.fround(0.06) ]);
+            assert.equal(effect.FindParameterByName("SculptingMouseColor"), null, "the pointer colour stays authored");
 
             const pass = effect.shader.GetEffectDescription().techniques[0].passes[0];
             const states = new Map(pass.renderStateValues.map(entry => [ entry.state, entry.value ]));
@@ -274,8 +282,8 @@ test("the highlight adds a copy of each region area to the transparent batches, 
         const mouseColor = Authored(authored, "SculptingMouseColor"), mousePos = Authored(authored, "SculptingMousePos");
         const texture = Authored(authored, "SculptingTexture"), zoneColor = Authored(authored, generic.sculptZoneParameter);
         assert.deepEqual(mouseColor.map(Math.fround), [ 0.2, 0.2, 1, 1 ].map(Math.fround), "the pointer colour is the authored blue");
-        assert.equal(mousePos[3], 0.5, "the pointer radius is the authored 0.5");
-        assert.equal(texture[0], 40, "the pattern tiling is the authored 40");
+        assert.equal(mousePos[3], 0.5, "the authored pointer radius is 0.5, which the data's 0.06 replaces");
+        assert.equal(texture[0], 40, "the authored pattern tiling is 40, which the data's 1 replaces");
         t.diagnostic(sex + ": authored SculptingMouseColor " + mouseColor + ", MousePos " + mousePos + ", ZoneColor " + zoneColor + ", Texture " + texture);
 
         const regions = RegionAreas(doll, generic);
@@ -302,9 +310,10 @@ test("the highlight adds a copy of each region area to the transparent batches, 
                     drawn.map(area => area.GetJointCount()).sort((a, b) => a - b), "each copy skins with its source's joints");
                 assert.ok(drawn.every(area => area.GetJointCount() > 0), "the sources are bound");
 
-                // The zone and the point over the authored values.
-                assert.deepEqual(Array.from(effect.FindParameterByName(generic.sculptZoneParameter).value), [ ...zoneColor.slice(0, 3), Math.fround(40 / 255) ]);
-                assert.deepEqual(Array.from(effect.FindParameterByName(generic.sculptPositionParameter).value), [ ...position, mousePos[3] ]);
+                // The zone and the point over the data's values, whose other components a show keeps.
+                assert.deepEqual(Array.from(effect.FindParameterByName(generic.sculptZoneParameter).value), [ 1, 1, 1, Math.fround(40 / 255) ]);
+                assert.deepEqual(Array.from(effect.FindParameterByName(generic.sculptPositionParameter).value), [ ...position.map(Math.fround), Math.fround(0.06) ]);
+                assert.deepEqual(Array.from(effect.FindParameterByName("SculptingTexture").value), [ 1, 0, 0, 0 ]);
 
                 overlay.Hide();
                 assert.deepEqual(transparent(), lengths, sex + " " + map.name + ": Hide restores every transparent list");
@@ -343,7 +352,7 @@ test("a region mesh the effect's vertex inputs are not all on still takes copies
     await Until(device, () => doll.IsGood(), "the doll");
     const generic = mgr.GetGenericData();
     const overlay = new CjsAvatarSculptOverlay();
-    overlay.Setup(generic);
+    overlay.Setup(generic, mgr.GetSculptData("female"));
     t.after(() => overlay.Destruct());
     await Until(device, () => overlay.transparentEffects.every(effect => effect.IsGood()), "the highlight effects");
 

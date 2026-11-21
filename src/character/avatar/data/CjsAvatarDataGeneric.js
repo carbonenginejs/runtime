@@ -810,8 +810,16 @@ export class CjsAvatarDataGeneric
     @type.list("CjsAvatarDataSculptZone")
     sculptZones = [];
 
-    /** The pattern the sculpt zone highlight draws over the zone under the pointer: a `res:` path. */
-    @type.path
+    /**
+     * The pattern the sculpt zone highlight draws over the zone under the pointer, per sex and region: a `res:` path
+     * with `{sex}` standing for the sex's name and `{region}` for the region's (`sculptZoneMaps`), resolved by
+     * `CjsAvatarDataMgr.GetSculptData`. It is the vein atlas `facesetup/<sex>_<region>_fx.png`, mapped once across the
+     * region's texture coordinates (`sculptOverlayParameters` gives `SculptingTexture` tiling 1, shift 0). The effect's
+     * `HexGridMap` (`sculptPatternParameter`) takes it despite that parameter's name: the shipped hex tile
+     * `facesetup/sculptgrid.png` is not the highlight's pattern (decided 2026-11-22). Ours: the pre-cutover Graphene
+     * editor's binding (graphene fe8b5cd `sculptPicking.js:291-292`), moved into data.
+     */
+    @type.string
     sculptPattern = "";
 
     /** The effect the sculpt zone highlight draws each region with (`CjsAvatarSculptOverlay`): a `res:` path. */

@@ -2643,23 +2643,25 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The sculpt zones, for picking a sculpt location and drawing its highlight: the generic's `sculptPattern`, and each
-     * region of `sculptZoneMaps` with its zone map and its zones (`sculptZones`), each zone's value in that map and the
-     * sculpt location it selects. A new object.
+     * The sculpt zones, for picking a sculpt location and drawing its highlight, for a sex: each region of
+     * `sculptZoneMaps` with its zone map, its highlight's pattern (the generic's `sculptPattern` with `{sex}` the sex
+     * and `{region}` the region's name) and its zones (`sculptZones`), each zone's value in that map and the sculpt
+     * location it selects. A new object.
      *
      * Ours: Graphene's zone tables and maps (`sculptPicking.js:18-33`, read by its pick at :104-121 and the overlay at
-     * :173-181 and :282-343), moved into data; the pattern is the shipped `sculptgrid.png` in place of Graphene's guessed
-     * `OVERLAY_GRIDS` (:39-49).
-     * @returns {{ pattern: string, regions: Array<{ name: string, zoneMap: string,
+     * :173-181 and :282-343), moved into data; the pattern is the pre-cutover editor's per-sex, per-region vein atlas
+     * (graphene fe8b5cd `sculptPicking.js:291-292`).
+     * @param {string} sex The sex.
+     * @returns {{ regions: Array<{ name: string, zoneMap: string, pattern: string,
      *   zones: Array<{ value: number, location: string }> }> }}
      */
-    GetSculptData()
+    GetSculptData(sex)
     {
         const generic = this._genericData;
         return {
-            pattern: generic.sculptPattern,
             regions: generic.sculptZoneMaps.map(map => ({
                 name: map.name, zoneMap: map.zoneMap,
+                pattern: generic.sculptPattern.replaceAll("{sex}", sex).replaceAll("{region}", map.name),
                 zones: generic.sculptZones.filter(zone => zone.region === map.name).map(zone => ({ value: zone.value, location: zone.location }))
             }))
         };
