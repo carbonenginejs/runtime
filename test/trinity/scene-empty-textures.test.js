@@ -5,8 +5,9 @@
 // and fully shadowed: an unlit ship.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveSpaceScene, EveSpaceSceneRenderDriver } from "../../npm/dist/trinity/index.js";
-import { GpuResourceHandle, Tr2GpuResourcePool, Tr2RenderContext_GetMainThreadRenderContext, Tr2VariableStore } from "../../npm/dist/trinity/core/index.js";
+import { EveSpaceScene, EveSpaceSceneRenderDriver, Tr2Effect } from "../../npm/dist/trinity/index.js";
+import { GpuResourceHandle, Tr2GpuResourcePool, Tr2RenderContext_GetMainThreadRenderContext, Tr2ShadowMap, Tr2VariableStore } from "../../npm/dist/trinity/core/index.js";
+import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 
 const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 renderContext.GetRenderContextAL().CreateDevice({ mode: { width: 64, height: 64 } });
@@ -65,4 +66,46 @@ test("registerWithVariableStore publishes a real shadow map in place of the fall
   pool.Free(shadows.shadowMap);
   pool.Destruct();
   assert.equal(Global("EveSpaceSceneShadowMap").IsValid(), true);
+});
+
+test("an effect built after a Tr2ShadowMap and before the first frame binds the shadow globals the frame fills (Tr2ShadowMap.cpp:43-44)", () =>
+{
+  const previous = Tr2VariableStore.globalStore();
+  Tr2VariableStore.setGlobalStore();
+  try
+  {
+    const store = Tr2VariableStore.globalStore();
+    const names = [ "EveSpaceSceneShadowMap", "EveSpaceSceneCascadedShadowMap" ];
+
+    // The shadow map registers both as textures with no provider, as Carbon's constructor does.
+    new Tr2ShadowMap();
+    for (const name of names)
+    {
+      const variable = store.FindVariable(name);
+      assert.ok(variable !== null && variable.GetType() === TriVariableContentType.TRIVARIABLE_TEXTURE_RES, name + " is a texture variable");
+    }
+
+    // An effect sampling both, neither autoregistered, maps its passes before any frame: each binds its variable.
+    const effect = new Tr2Effect();
+    const into = [];
+    effect._MapPassResources(new Map(names.map((name, register) => [ register, { name, isAutoregister: false } ])), into, { compatibleWithGdr: true });
+    const bound = new Map(into.map(entry => [ entry.sourceName, entry.sourceValue ]));
+    for (const name of names) assert.ok(bound.get(name) === store.FindVariable(name), name + " binds to its store variable at build");
+
+    // The frame's registration (EveSpaceSceneRenderDriver's main pass) fills the same variables.
+    const pool = Pool();
+    const shadows = noShadows();
+    shadows.shadowMap = EveSpaceSceneRenderDriver.getEmptySSAO(pool);
+    EveSpaceScene.registerWithVariableStore(shadows, pool);
+    for (const name of names) assert.ok(bound.get(name) === store.FindVariable(name) && bound.get(name).GetValue() !== null, name + " is still the bound variable, now holding the frame's texture");
+    assert.ok(bound.get("EveSpaceSceneShadowMap").GetValue().GetTexture().Equals(shadows.shadowMap.Get()), "the binding samples the frame's shadow map");
+
+    pool.Free(shadows.shadowMap);
+    pool.Destruct();
+    effect.Destruct();
+  }
+  finally
+  {
+    Tr2VariableStore.setGlobalStore(previous);
+  }
 });

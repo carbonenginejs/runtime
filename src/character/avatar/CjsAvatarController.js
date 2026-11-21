@@ -1344,6 +1344,30 @@ export class CjsAvatarController
     }
 
     /**
+     * The reflection maps for the stage's reflection menu, each its `res:` path (`name`) and label, asked of the avatar
+     * factory (`CjsAvatarFactory.GetReflectionListData`). Needs no avatar.
+     * @returns {CjsAvatarListEntry[]}
+     */
+    GetReflectionListData()
+    {
+        return this._factory.GetReflectionListData();
+    }
+
+    /**
+     * Has a scene reflect a cube map, or none for "": the scene holds the map as its background cube map
+     * (`backgroundCubemapPath`) and publishes it under the catalogue's names (`backgroundCubemapVariableNames`,
+     * `CjsAvatarFactory.ListReflectionVariableNames`), so every effect in it that leaves one of those inputs unbound
+     * samples it. Call it before the scene's avatar is built: an effect finds the names as it binds. Needs no avatar.
+     * @param {Tr2InteriorScene} scene The scene.
+     * @param {string} path The map's `res:` path (`GetReflectionListData`, `GetDefaultLightData`), or "".
+     * @returns {void}
+     */
+    SetReflection(scene, path)
+    {
+        CjsGraph.set(scene, { backgroundCubemapVariableNames: this._factory.ListReflectionVariableNames(), backgroundCubemapPath: path });
+    }
+
+    /**
      * One part's values, for the panel's section: a plain copy of the definition's part (`CjsGraph.get`, every
      * persisted member, defaults included), which the caller owns; null for a part type the definition has no part for.
      * The panel reads a part through this, never the live definition (`GetDefinition`).

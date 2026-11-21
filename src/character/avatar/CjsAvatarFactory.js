@@ -93,9 +93,10 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  * A stage's light set and rig, and its own sun, ambient and clear colour (`CjsAvatarFactory.GetDefaultLightData`): the
  * set's name, the rig's `res:` path, and the values the host gives its `Tr2InteriorScene` (`ambientColor`,
  * `sunDirection`, which the scene normalises as it publishes it, `Tr2InteriorScene.cpp:165, 412`, `sunDiffuseColor`,
- * `sunSpecularColor`) and the colour it clears the frame to, each RGBA or XYZ.
+ * `sunSpecularColor`) and the colour it clears the frame to, each RGBA or XYZ; and the reflection map the stage starts
+ * with and its reset puts back (`reflectionMap`, a `res:` path, `CjsAvatarController.SetReflection`).
  * @typedef {{ set: string, rig: string, ambientColor: number[], sunDirection: number[], sunDiffuseColor: number[],
- *   sunSpecularColor: number[], clearColor: number[] }} CjsAvatarDefaultLightData
+ *   sunSpecularColor: number[], clearColor: number[], reflectionMap: string }} CjsAvatarDefaultLightData
  */
 
 /**
@@ -948,8 +949,8 @@ export class CjsAvatarFactory
     /**
      * The light set a stage lists its rigs from and the rig it starts with and its reset puts back (the generic's
      * `defaultLightSet` and `defaultLightRig`), and the stage's own sun, ambient and clear colour (`stageAmbientColor`,
-     * `stageSunDirection`, `stageSunDiffuseColor`, `stageSunSpecularColor`, `stageClearColor`). A new object, its
-     * arrays new.
+     * `stageSunDirection`, `stageSunDiffuseColor`, `stageSunSpecularColor`, `stageClearColor`) and reflection map
+     * (`stageReflectionMap`). A new object, its arrays new.
      * @returns {CjsAvatarDefaultLightData}
      */
     GetDefaultLightData()
@@ -962,7 +963,8 @@ export class CjsAvatarFactory
             sunDirection: Array.from(generic.stageSunDirection),
             sunDiffuseColor: Array.from(generic.stageSunDiffuseColor),
             sunSpecularColor: Array.from(generic.stageSunSpecularColor),
-            clearColor: Array.from(generic.stageClearColor)
+            clearColor: Array.from(generic.stageClearColor),
+            reflectionMap: generic.stageReflectionMap
         };
     }
 
@@ -1017,6 +1019,25 @@ export class CjsAvatarFactory
     GetBackdropData(name)
     {
         return this._dataMgr.GetBackdropData(name);
+    }
+
+    /**
+     * The reflection maps, each its `res:` path and label, asked of the catalogue (`CjsAvatarDataMgr.GetReflectionListData`).
+     * @returns {CjsAvatarListEntry[]}
+     */
+    GetReflectionListData()
+    {
+        return this._dataMgr.GetReflectionListData();
+    }
+
+    /**
+     * The variable-store names a stage's scene publishes its reflection map under (the generic's
+     * `stageReflectionVariables`). A new list.
+     * @returns {string[]}
+     */
+    ListReflectionVariableNames()
+    {
+        return Array.from(this._dataMgr.GetGenericData().stageReflectionVariables);
     }
 
     /**

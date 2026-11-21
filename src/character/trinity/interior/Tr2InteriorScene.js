@@ -13,7 +13,7 @@ import { VisualizeMethod, VisibilityQueryType, Tr2InteriorBatchGroup } from "../
 // Source: trinity/trinity/Interior/Tr2InteriorScene.h
 // Source: trinity/trinity/Interior/Tr2InteriorScene.cpp
 // Source: trinity/trinity/Interior/Tr2InteriorScene_Blue.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, IInitialize, INotify, IsMatch } from "#blue";
 import { PixelFormat, DepthStencilFormat } from "#consts/render-context";
 import { Tr2RenderTarget } from "../../../trinity/core/device/Tr2RenderTarget.js";
@@ -68,6 +68,11 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
  * through the supplied or installed Trinity context. Picking, physics-scene creation
  * remain unported. Forward submission is supported with shadows disabled;
  * allocating shadow targets does not implement shadow rendering.
+ *
+ * Ours: the background cube map is published under the store names `backgroundCubemapVariableNames` lists as well
+ * as Carbon's `EnvMap1`, one map under several names as `EveSpaceScene::UpdateVariableStore` publishes its
+ * `m_envMap1` as both `EnvMap1` and `ReflectionMap` (Eve/EveSpaceScene.cpp:2960-2964); the scene holds the map with
+ * a resMan owner link.
  * Carbon: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
  */
 @be.define({
@@ -110,7 +115,8 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
     [ be.METHOD, "RemoveDynamic", be.WRAP ],
     [ be.METHOD, "RemoveLightSource", be.WRAP ],
     [ be.METHOD, "UpdateScene", be.WRAP, "UpdateSceneFromScript" ],
-    [ be.METHOD, "SetupShadowMaps", be.WRAP ]
+    [ be.METHOD, "SetupShadowMaps", be.WRAP ],
+    [ meta.ATTR, "backgroundCubemapVariableNames", meta.READWRITE | meta.NOTIFY ]
   ]
 })
 // Tr2InteriorScene.h:45-53 after ITr2PickableScene (the extends), in Carbon's order.
@@ -402,6 +408,22 @@ export class Tr2InteriorScene extends ITr2PickableScene
   /** m_backgroundCubeMapRes (TriTextureResPtr) [READ] */
   @type.object.ref("TriTextureRes")
   backgroundCubemapRes = null;
+
+  /**
+   * The variable-store names the background cube map is published under besides `EnvMap1`, which Carbon publishes
+   * (cpp:146); a name listed here that Carbon publishes too shares its variable. Set by the host from data (the
+   * avatar catalogue's stage reflection names); Carbon's interior scene has none.
+   * @type {string[]}
+   */
+  @type.string.array()
+  backgroundCubemapVariableNames = [];
+
+  /**
+   * The texture variables `backgroundCubemapVariableNames` names, registered in the global store
+   * (`_RegisterBackgroundCubeMapVariables`), as Carbon keeps one `Tr2Variable` per published name.
+   * @type {TriVariable[]}
+   */
+  _backgroundCubeMapVars = [];
 
   /** m_backgroundEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
 
@@ -1169,7 +1191,8 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon RenderFullForward (h:146, cpp:587-658).
    *
    * @adapted Rendering renews JS device residency; the allocator belongs to the active JS context, so bind it here.
-   *   Profiling markers are omitted; shadows retain their explicit unported gate.
+   *   Profiling markers are omitted; shadows retain their explicit unported gate. Carbon's variable-store line
+   *   (cpp:599) is `_UpdateVariableStore`, which also publishes our names and renews the cube's owner link.
    * @carbon
    */
   _RenderFullForward(renderContext)
@@ -1177,7 +1200,8 @@ export class Tr2InteriorScene extends ITr2PickableScene
     this.KeepAlive();
     if (!this.visibilityResults) this.visibilityResults = new Tr2VisibilityResults();
     this._primaryRenderBatches.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
-    Tr2VariableStore.globalStore().FindVariable("EnvMap1").SetValue(this.backgroundCubemapRes);
+    // Update variable store (cpp:598-599).
+    this._UpdateVariableStore();
     this._RenderShadows(renderContext);
     this.VisibilityQuery(this.visibilityResults, renderContext);
     this._GatherFullForwardBatches(this.visibilityResults);
@@ -1399,17 +1423,18 @@ export class Tr2InteriorScene extends ITr2PickableScene
 
   /**
    * Acquires the background and native unshadowed spotlight texture, without
-   * allocating shadow targets (cpp:181-185). Adapted: constructor acquisition
-   * moves to Initialize so browser hosts can install their resource handlers
-   * before any request; the four variables retain the normal loading handle.
+   * allocating shadow targets (cpp:181-185, 203-207), and registers the variables
+   * of our `backgroundCubemapVariableNames`, holding the map, as the constructor
+   * registers `EnvMap1` (cpp:146). The four variables retain the normal loading handle.
    *
-   * @adapted
+   * @adapted constructor acquisition moves here so browser hosts can install their resource handlers before any request; the names a load sets fire no OnModified, so they are registered here, where a loaded scene first holds them.
    * @returns {boolean} Whether initialization was accepted.
    * @carbon
    */
   Initialize()
   {
     this.SetBackgroundCubemapResPath();
+    this._RegisterBackgroundCubeMapVariables();
     this._whiteTexture = blue.resMan.GetResource("res:/texture/global/white.dds");
     this._noiseTexture = blue.resMan.GetResource("res:/texture/global/noise.png");
     const store = Tr2VariableStore.globalStore();
@@ -1421,13 +1446,14 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Applies the native background and shadow member branches. JS coalesces
    * changed names, so a size/count batch rebuilds once using both final values.
    *
-   * @implemented
+   * @adapted also registers the variables of our `backgroundCubemapVariableNames` when they change.
    * @carbon
    */
 
   OnModified(name)
   {
     if (IsMatch(name, "backgroundCubemapPath")) this.SetBackgroundCubemapResPath();
+    if (IsMatch(name, "backgroundCubemapVariableNames")) this._RegisterBackgroundCubeMapVariables();
     // Incarna's scene passed the visualize method to its cells (Interior/Tr2InteriorScene.cpp:244-250 at trinity 24d033fa~1).
     if (IsMatch(name, "visualizeMethod")) for (const cell of this.cells) cell.SetVisualizeMethod(this.visualizeMethod);
     if (IsMatch(name, "shadowSize") || IsMatch(name, "shadowCount")) this.SetupShadowMaps();
@@ -1435,21 +1461,122 @@ export class Tr2InteriorScene extends ITr2PickableScene
   }
 
   /**
-   * Acquires a shared texture through the installed or supplied resource host.
+   * Acquires a shared texture through the installed or supplied resource host (cpp:1416-1424).
    * An empty native path clears the pointer; JS omits that request because its
    * resource manager rejects empty paths. The background effect is unchanged.
    *
-   * @adapted
+   * @adapted the scene lets go of the old map and holds the new one through an owner link on the resMan it loads
+   *   from, in place of Carbon's `Unlock` and smart pointer, and clears the variables publishing the old map until the
+   *   next frame publishes the new one (`_UpdateVariableStore`).
    * @carbon
    */
 
   SetBackgroundCubemapResPath(resMan = blue.resMan)
   {
-    this.backgroundCubemapRes = null;
+    if (this.backgroundCubemapRes !== null) this.RemoveCachedData(this.backgroundCubemapRes);
     if (this.backgroundCubemapPath)
     {
       this.backgroundCubemapRes = resMan.GetResource(this.backgroundCubemapPath);
+      if (this.backgroundCubemapRes !== null) resMan.notify.Add(this, this.backgroundCubemapRes);
     }
+  }
+
+  /**
+   * Publishes the background cube map in the global store: Carbon's `m_backgroundCubeMapVar = m_backgroundCubeMapRes`
+   * (cpp:599) under `EnvMap1`, and the same map under each of our `backgroundCubemapVariableNames`. Renews the map's
+   * owner link, or requests the map again from its path when resMan expired the link (`RemoveCachedData`).
+   *
+   * The map published is chosen here, once, for every name: the background cube map. A reflection probe's cube
+   * (Carbon's `Tr2ReflectionProbe`, as `EveSpaceScene::Initialize` takes `m_reflectionProbe->GetReflection()`,
+   * Eve/EveSpaceScene.cpp:3181-3191) would be chosen in its place here.
+   *
+   * Ours: Carbon writes the one line inline; the further names are ours.
+   * @returns {void}
+   */
+  _UpdateVariableStore()
+  {
+    if (this.backgroundCubemapRes === null && this.backgroundCubemapPath) this.SetBackgroundCubemapResPath();
+    if (this.backgroundCubemapRes !== null) this.backgroundCubemapRes.IsGood(this);
+
+    const cube = this.backgroundCubemapRes;
+    Tr2VariableStore.globalStore().FindVariable("EnvMap1").SetValue(cube);
+    for (const variable of this._backgroundCubeMapVars) variable.SetValue(cube);
+  }
+
+  /**
+   * Clears every variable publishing the background cube map, `EnvMap1` and our names, keeping their texture type,
+   * as `EveSpaceScene::ClearVariableStore` clears its `EnvMap1` and `ReflectionMap` (Eve/EveSpaceScene.cpp:2984-2991).
+   *
+   * Ours: Carbon's interior scene never clears `EnvMap1`; here the store would otherwise keep the map after the scene
+   * lets go of it.
+   * @returns {void}
+   */
+  _ClearVariableStore()
+  {
+    Tr2VariableStore.globalStore().FindVariable("EnvMap1").Clear();
+    for (const variable of this._backgroundCubeMapVars) variable.Clear();
+  }
+
+  /**
+   * Registers a texture variable in the global store for each of `backgroundCubemapVariableNames`, holding the
+   * background cube map, as the constructor registers `EnvMap1` (cpp:146); a name no longer listed is cleared first.
+   *
+   * Ours: Carbon's interior scene publishes `EnvMap1` only.
+   * @returns {void}
+   * @throws {Error} For a listed name the global store already holds as another type.
+   */
+  _RegisterBackgroundCubeMapVariables()
+  {
+    for (const variable of this._backgroundCubeMapVars) variable.Clear();
+    const store = Tr2VariableStore.globalStore();
+    this._backgroundCubeMapVars = this.backgroundCubemapVariableNames.map(name =>
+    {
+      const variable = store.RegisterVariableInternal(name, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this.backgroundCubemapRes);
+      if (variable === null) throw new Error("Tr2InteriorScene: the global store holds " + name + " as another type than a texture");
+      return variable;
+    });
+  }
+
+  /**
+   * resMan's callback when the background cube map has loaded: nothing is derived from it.
+   *
+   * Ours: Carbon's interior scene holds its cube map without a notify target.
+   * @param {TriTextureRes} _resource The resource.
+   * @returns {void}
+   */
+  RebuildCachedData(_resource)
+  {
+  }
+
+  /**
+   * resMan's callback before the background cube map reloads or after it fails: nothing is derived from it.
+   *
+   * Ours: Carbon's interior scene holds its cube map without a notify target.
+   * @param {TriTextureRes} _resource The resource.
+   * @returns {void}
+   */
+  ReleaseCachedData(_resource)
+  {
+  }
+
+  /**
+   * Lets go of the background cube map: clears the variables publishing it and the slot, keeping the path, so the next
+   * frame requests it again (`_UpdateVariableStore`), and removes the owner link.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires; a path
+   * change and the destructor call it too.
+   * @param {TriTextureRes} resource The resource.
+   * @returns {void}
+   */
+  RemoveCachedData(resource)
+  {
+    this.ReleaseCachedData(resource);
+    if (this.backgroundCubemapRes === resource)
+    {
+      this._ClearVariableStore();
+      this.backgroundCubemapRes = null;
+    }
+    blue.resMan.notify.Remove(this, resource);
   }
 
   /**
@@ -1631,6 +1758,8 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon: ~Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.cpp:188-200).
    * @adapted Preserves explicit shadow and picking ownership; graph dispatch runs the device-resource base afterward.
    * @adapted Explicitly detaches owned list observers, matching native BlueList member destruction (blueexposure/include/BlueListUtil.h:198-204), without clearing content.
+   * @adapted Lets go of the background cube map (`RemoveCachedData`) and clears every variable publishing it, `EnvMap1`
+   *   included, which Carbon's destructor leaves holding the map: the store would otherwise keep it.
    */
   _Destructor()
   {
@@ -1638,7 +1767,9 @@ export class Tr2InteriorScene extends ITr2PickableScene
     this.lightRenderTargets.Clear();
     if (this._lightDepthStencil) this._lightDepthStencil.Destroy();
     this._lightDepthStencil = null;
-    this.backgroundCubemapRes = null;
+    if (this.backgroundCubemapRes !== null) this.RemoveCachedData(this.backgroundCubemapRes);
+    this._ClearVariableStore();
+    this._backgroundCubeMapVars = [];
     this._whiteTexture = null;
     this._noiseTexture = null;
     // Carbon's destructor (cpp:190-199).

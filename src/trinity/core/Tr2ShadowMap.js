@@ -244,12 +244,16 @@ export class Tr2ShadowMap
 
   _splitSetups = Array.from({ length: SHADOW_FRUSTUM_COUNT }, () => createSplitSetup());
 
-  /** Creates the logical effect/denoiser state and reserves Carbon's globals. */
+  /**
+   * Creates the logical effect/denoiser state and registers Carbon's two shadow globals as textures with no provider,
+   * Carbon's `RegisterVariable( name, static_cast<ITr2TextureProvider*>( nullptr ) )` (Tr2ShadowMap.cpp:43-44): a
+   * TEXTURE_RES variable, so an effect built before the first frame publishes the map already binds it.
+   */
   constructor()
   {
     const store = Tr2VariableStore.globalStore();
-    store.RegisterVariableType("EveSpaceSceneShadowMap", TriVariableContentType.TRIVARIABLE_INVALID);
-    store.RegisterVariableType("EveSpaceSceneCascadedShadowMap", TriVariableContentType.TRIVARIABLE_INVALID);
+    store.RegisterVariableInternal("EveSpaceSceneShadowMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
+    store.RegisterVariableInternal("EveSpaceSceneCascadedShadowMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
   }
 
   /**

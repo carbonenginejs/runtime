@@ -268,7 +268,7 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); the animation layers, read from
  * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); the edit doors in layer 10 (`Has<Type>Data`
  * for the controller's edit check, and what the panel lists: tuck states, option colour areas, sculpt limits and
- * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's at the cutover (`ListLightNames`, `GetLightListData`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropListData`, `GetBackdropData`; `GetAnimationListData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
+ * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's at the cutover (`ListLightNames`, `GetLightListData`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropListData`, `GetBackdropData`, `GetReflectionListData`; `GetAnimationListData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
  * through resMan.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
@@ -2851,6 +2851,29 @@ export class CjsAvatarDataMgr
             const words = name.split(backdropLabelSeparator).join(backdropLabelJoin);
             return { name, label: backdropLabelCapitalized ? CjsAvatarDataMgr.capitalize(words) : words };
         });
+    }
+
+    /**
+     * The reflection maps, for a stage's reflection menu, each its `res:` path (`name`, which
+     * `CjsAvatarController.SetReflection` takes) and its label: the generic's `stageReflectionMaps` first, then each file
+     * directly in its `stageReflectionMapFolder` whose name its `stageReflectionMapPattern` matches, by name, labelled by
+     * the pattern's first group. Lists through `blue.paths` (Carbon's `IBluePaths::GetDirectoryContents`); reads no map.
+     *
+     * Ours: Graphene's `ReflectionCubeOptions` (graphene d2e7ebd~1, `TrinityCharacter.js:817-824`), moved here over the
+     * generic's values.
+     * @returns {CjsAvatarListEntry[]} New objects.
+     */
+    GetReflectionListData()
+    {
+        const { stageReflectionMaps, stageReflectionMapFolder, stageReflectionMapPattern } = this._genericData;
+        const pattern = new RegExp(stageReflectionMapPattern, "u");
+        const maps = stageReflectionMaps.map(entry => ({ name: entry.name, label: entry.value }));
+        for (const name of Array.from(blue.paths.GetDirectoryContents(stageReflectionMapFolder)).sort())
+        {
+            const match = pattern.exec(name);
+            if (match !== null) maps.push({ name: stageReflectionMapFolder + name, label: match[1] });
+        }
+        return maps;
     }
 
     /**

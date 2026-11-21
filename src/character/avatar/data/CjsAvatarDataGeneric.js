@@ -204,6 +204,11 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "stageSunDiffuseColor", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageSunSpecularColor", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageClearColor", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageReflectionMap", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageReflectionVariables", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageReflectionMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageReflectionMapFolder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageReflectionMapPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropNumberedLabel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropNumberPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropLabelSeparator", meta.READWRITE | meta.PERSIST ],
@@ -1023,6 +1028,42 @@ export class CjsAvatarDataGeneric
     /** The colour, RGBA, the host clears the stage's frame to before it draws the scene. */
     @type.color
     stageClearColor = vec4.create();
+
+    /**
+     * The cube map the stage reflects, a `res:` path, which the host gives its `Tr2InteriorScene` and its environment
+     * reset puts back (`CjsAvatarFactory.GetDefaultLightData`, `CjsAvatarController.SetReflection`). Ours: the cube the
+     * client's own baked characters bind to every BRDF area's `ClothingReflectionCube`
+     * (each `unique.black` below `unique/characterselect/`).
+     */
+    @type.path
+    stageReflectionMap = "";
+
+    /**
+     * The variable-store names the stage's interior scene publishes its reflection map under besides Carbon's own
+     * `EnvMap1`, for every effect that leaves one of these inputs unbound
+     * (`Tr2InteriorScene.backgroundCubemapVariableNames`). Ours: the reflection inputs the avatar shaders sample.
+     */
+    @type.string.array()
+    stageReflectionVariables = [];
+
+    /**
+     * The reflection maps the stage offers first, each its `res:` path (`name`) and label (`value`), before those
+     * listed from `stageReflectionMapFolder` (`CjsAvatarDataMgr.GetReflectionListData`). Ours: Graphene's reflection
+     * control (graphene d2e7ebd~1, `TrinityCharacter.ReflectionCubeOptions`), moved into data, with the default first.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    stageReflectionMaps = [];
+
+    /** The folder, with its trailing slash, the stage's further reflection maps are listed from through `blue.paths`. */
+    @type.string
+    stageReflectionMapFolder = "";
+
+    /**
+     * The pattern a reflection map's file name matches in `stageReflectionMapFolder`; its first group is the map's label.
+     */
+    @type.string
+    stageReflectionMapPattern = "";
 
     /**
      * The pattern a backdrop's name matches when it is a number: such names list first, in number order, and take

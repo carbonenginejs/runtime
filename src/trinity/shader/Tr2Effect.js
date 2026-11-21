@@ -40,6 +40,7 @@ import { hashFnv1Floats, hashFnv1String } from "#utils/hash";
 import { CjsTextureArrayBridge } from "./parameter/CjsTextureArrayBridge.js";
 import { ResourceFlags } from "./parameter/ITr2EffectValue.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
+import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { float32FromBits } from "#utils/bytes";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriStorageFlags } from "#consts/graphics";
@@ -784,8 +785,7 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Maps a stage's texture or UAV registers onto authored values
-   * (protected Carbon `MapPassResources`, Tr2Effect.cpp:1436-1489). Adapted: entries are sorted by register, and a
-   * browser texture-array container is bridged.
+   * (protected Carbon `MapPassResources`, Tr2Effect.cpp:1436-1489).
    *
    * Here `registerIndex` really is the register, and `registerCount` is
    * overloaded as a flag word carrying only the sRGB bit. Unresolved names
@@ -794,7 +794,10 @@ export class Tr2Effect extends Tr2Material
    * Binding from the effect's own resources or from an effect parameter clears
    * GDR compatibility, because a general draw cannot know those values.
    *
-   * @adapted
+   * A name the effect leaves unbound is filled from the first variable of that name in its store's chain, as Carbon
+   * fills it: a texture or buffer variable binds, and any variable binds an autoregistered name.
+   *
+   * @adapted entries are sorted by register, and a browser texture-array container is bridged.
    * @param {Map} resources Register-keyed reflected resources.
    * @param {Array} into Parameter vector to fill.
    * @param {object} passParameters Owning pass parameters.
@@ -828,18 +831,39 @@ export class Tr2Effect extends Tr2Material
       }
       else
       {
+        // Carbon's chain (Tr2Effect.cpp:1452-1475): a parameter of the name, then a variable of the name in the
+        // effect's store or a store it parents to (Tr2VariableStore::FindVariable, Tr2VariableStore.cpp:293-306), then
+        // an autoregistered name reserved in the effect's store. Each step that finds its name ends the search, bound
+        // or not.
         const parameter = this.FindParameterByName(name);
 
-        if (parameter instanceof TriVariableParameter)
+        if (parameter)
         {
-          value = parameter;
-          passParameters.compatibleWithGdr = false;
+          // The only parameter that can point to a resource is a variable parameter whose variable holds a texture or
+          // a buffer; RebuildCachedDataInternal has resolved its variable before the passes map.
+          const variableParameter = CjsGraph.cast(parameter, TriVariableParameter);
+          const type = variableParameter && variableParameter.variable ? variableParameter.variable.GetType() : null;
+          if (type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER)
+          {
+            value = parameter;
+            passParameters.compatibleWithGdr = false;
+          }
         }
         else
         {
-          value = this.GetVariableStore().FindVariable(name)
-            ?? (resource.isAutoregister ? Tr2Effect._GlobalVariable(name) : null)
-            ?? null;
+          const variable = this.GetVariableStore().FindVariable(name);
+          if (variable)
+          {
+            const type = variable.GetType();
+            if (type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER || resource.isAutoregister)
+            {
+              value = variable;
+            }
+          }
+          else if (resource.isAutoregister)
+          {
+            value = this.GetVariableStore().GetVariable(name);
+          }
         }
       }
 
@@ -978,6 +1002,8 @@ export class Tr2Effect extends Tr2Material
    * parameter and resource to it, rebuilding the screen-size LOD texture list on
    * the way; a no-op while a StartUpdate batch is open. Resolves shader metadata
    * only - no GPU program is created.
+   *
+   * @adapted it also initializes each variable parameter against the effect's store before mapping the passes, so a parameter built in code, which no load initializes, is resolved; Carbon leaves that to each parameter's own Initialize (TriVariableParameter.cpp:45-56).
    */
   RebuildCachedDataInternal()
   {
@@ -1011,13 +1037,18 @@ export class Tr2Effect extends Tr2Material
     // it (Tr2Effect.cpp:676). Keeping the assignment is right; what was missing
     // is everything that clears it.
     this.compatibleWithGdr = true;
+
+    // Each variable parameter resolves its variable before the passes map, as Carbon's has done at its own
+    // Initialize (TriVariableParameter.cpp:45-56), so MapPassResources sees the variable's type.
+    for (const parameter of this.parameters)
+    {
+      const variableParameter = CjsGraph.cast(parameter, TriVariableParameter);
+      if (variableParameter) variableParameter.Initialize(this.GetVariableStore());
+    }
+
     this._BuildParametersForPasses();
     for (const parameter of this.parameters)
     {
-      if (parameter instanceof TriVariableParameter)
-      {
-        parameter.Initialize(this.GetVariableStore());
-      }
       parameter?.RebuildEffectHandles(this.shader);
     }
     for (const resource of this.resources)
