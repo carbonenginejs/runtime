@@ -7,10 +7,12 @@ import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { TriGeometryRes } from "../../trinity/resources/geometry/TriGeometryRes.js";
+import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import "./CjsAvatarDollSlot.js";
 import "./CjsAvatarDollLayer.js";
 import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
+import { CjsAvatarStepComposeInputs } from "./compose/CjsAvatarStepComposeInputs.js";
 
 /**
  * @typedef {import("../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel} Tr2SkinnedModel
@@ -203,7 +205,7 @@ export class CjsAvatarDoll
     consumers = new Map();
 
     /** Reused by `KeepAlive`, which runs each frame on a held doll. */
-    static scratch = { resources: [], owned: new Set() };
+    static scratch = { resources: [], owned: new Set(), parameters: [] };
 
     /**
      * One part type's slot, as the doll draws it.
@@ -875,12 +877,15 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Whether everything the doll holds is good: every slot's textures and geometry, every composed target, and its
-     * model's geometry, meshes and materials. Each is asked, so every one renews; an emptied slot or model geometry is
-     * requested again from its path. A slot resource or mesh geometry that failed (its load settled and it is not good,
-     * or resMan has none for its path) does not hold the doll back: it is logged once, with its part type, and what
-     * reads it is not drawn (the compositor leaves out a layer whose texture failed; a mesh with no geometry draws
-     * nothing), so the rest of the character shows (character plan, Rules: Failure).
+     * Whether everything the doll holds is good: every slot's textures and geometry, every composed target, each composed
+     * layer's effects and textures (a failed one does not hold the doll back; the compositor leaves its layer out), and
+     * its model's geometry, meshes and materials. Each is asked, so every one renews; an emptied slot or model geometry is
+     * requested again from its path. The avatar asks it each time it collects its batches (`CjsAvatar.GetBatches`), so
+     * a shown doll keeps what it holds, and its notify links, alive; a doll nothing draws lets them expire
+     * (`RemoveCachedData`), and the next ask brings them back. A slot resource or mesh geometry that failed (its load
+     * settled and it is not good, or resMan has none for its path) does not hold the doll back: it is logged once, with
+     * its part type, and what reads it is not drawn (the compositor leaves out a layer whose texture failed; a mesh with
+     * no geometry draws nothing), so the rest of the character shows (character plan, Rules: Failure).
      *
      * The model's part is moved from `CjsPaperDoll.IsGood` (`CjsPaperDoll.js:244-256`); its geometry is requested
      * again as `Tr2SkinnedModel.GetBatches` does. An update's pending slots are asked too (`IsUpdateGood`).
@@ -892,6 +897,11 @@ export class CjsAvatarDoll
         for (const [ name, slot ] of this._slots) if (!this._IsSlotGood(name, slot)) good = false;
 
         for (const texture of this.targets.values()) if (!texture.wrappedRenderTarget.IsValid()) good = false;
+
+        // Each composed layer, as its job asks it (`CjsAvatarStepComposeInputs.getFailed`): its effect and its bake's,
+        // whose IsGood renews the textures their parameters bind, and each of those textures, so a texture no slot holds
+        // (the operation table's) that resMan let go of is requested again too.
+        for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === null) good = false;
 
         const model = this.model;
         if (model !== null)
@@ -1012,16 +1022,24 @@ export class CjsAvatarDoll
      *
      * The tattoo outputs follow the head geometry's rebuild (layer 7 decision 12): a morphed mesh draws the doll's baked
      * geometry, not its source, so the bake is the rebuild that changes what a tattoo bake draws.
+     *
+     * Each texture parameter of the effects the doll holds that `RemoveCachedData` let go of this resource's path is
+     * bound again first (`TriTextureParameter::Initialize`, `TriTextureParameter.cpp:198-240`), so the outputs it
+     * marks compose with it.
      * @param {BlueAsyncRes} resource The resource.
      * @returns {void}
      */
     RebuildCachedData(resource)
     {
         if (!resource.IsGood()) return;
+        const path = resource.GetPath(), { parameters } = CjsAvatarDoll.scratch;
+        this._GetTextureParameters(parameters);
+        for (const parameter of parameters) if (parameter.resource === null && parameter.resourcePath === path) parameter.Initialize();
+        parameters.length = 0;
+
         const baked = this._MorphBake(resource);
         if (baked !== null) this._MarkBakesDrawing(baked);
 
-        const path = resource.GetPath();
         const expansion = this._materialExpansions.get(path);
         if (expansion !== undefined) this._ExpandMaterial(resource, expansion);
 
@@ -1155,8 +1173,11 @@ export class CjsAvatarDoll
     }
 
     /**
-     * resMan expired this doll's link to a resource: release what was derived from it and empty every slot entry
-     * holding it, keeping the paths, so use requests it again.
+     * resMan expired this doll's link to a resource: release what was derived from it, empty every slot entry holding
+     * it, keeping the paths, and let go of it in every texture parameter of the effects the doll holds
+     * (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`), keeping theirs, so nothing in the doll
+     * still holds it. Use requests it again (`IsGood`), and `RebuildCachedData` binds it again and composes what reads
+     * it. The owner's half of the link contract: resource-lifecycle.md § resMan owns resource-owner links.
      *
      * Carbon never expires a resource, so it has no such callback.
      * @param {BlueAsyncRes} resource The resource.
@@ -1173,7 +1194,56 @@ export class CjsAvatarDoll
                 for (const entry of slot.geometry.values()) if (entry.resource === resource) entry.resource = null;
             }
         }
+
+        const { parameters } = CjsAvatarDoll.scratch;
+        this._GetTextureParameters(parameters);
+        for (const parameter of parameters) if (parameter.resource === resource) parameter.SetResource(null);
+        parameters.length = 0;
         blue.resMan.notify.Remove(this, resource);
+    }
+
+    /**
+     * Gathers the texture parameters of every effect the doll holds: its slots' built meshes' and areas' (a pending
+     * slot's included), and its composition's layers' and their bakes'.
+     * @param {TriTextureParameter[]} out The parameters, added to.
+     * @returns {void}
+     */
+    _GetTextureParameters(out)
+    {
+        for (const slots of [ this._slots, this._pending ])
+        {
+            for (const slot of slots.values())
+            {
+                for (const item of slot.built)
+                {
+                    const mesh = CjsGraph.cast(item, Tr2Mesh);
+                    if (mesh !== null) for (const area of mesh.GetAllAreas()) CjsAvatarDoll._AddTextureParameters(area.effect, out);
+                    const area = CjsGraph.cast(item, Tr2MeshArea);
+                    if (area !== null) CjsAvatarDoll._AddTextureParameters(area.effect, out);
+                }
+            }
+        }
+        for (const entry of this.layers)
+        {
+            CjsAvatarDoll._AddTextureParameters(entry.effect, out);
+            if (entry.bake !== null) CjsAvatarDoll._AddTextureParameters(entry.bake.effectOverride, out);
+        }
+    }
+
+    /**
+     * Adds an effect's texture parameters.
+     * @param {Tr2Effect|null} effect The effect, or null for an area with none.
+     * @param {TriTextureParameter[]} out The parameters, added to.
+     * @returns {void}
+     */
+    static _AddTextureParameters(effect, out)
+    {
+        if (effect === null) return;
+        for (const resource of effect.resources)
+        {
+            const parameter = CjsGraph.cast(resource, TriTextureParameter);
+            if (parameter !== null) out.push(parameter);
+        }
     }
 
     /**

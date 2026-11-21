@@ -10,6 +10,7 @@ import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
  * @typedef {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  * @typedef {import("../../../trinity/resources/texture/TriTextureRes.js").TriTextureRes} TriTextureRes
  * @typedef {import("../data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
+ * @typedef {import("../../../trinity/shader/parameter/TriTextureParameter.js").TriTextureParameter} TriTextureParameter
  * @typedef {import("../CjsAvatarDollLayer.js").CjsAvatarDollLayer} CjsAvatarDollLayer
  */
 
@@ -177,7 +178,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         for (const input of entry.inputs)
         {
             if (input.provider !== null) continue;
-            const path = CjsAvatarStepComposeInputs.getTextureFailed(CjsAvatarStepComposeInputs.getTexture(entry, input));
+            const path = CjsAvatarStepComposeInputs.getTextureFailed(entry.effect.GetResourceByName(input.parameter));
             if (path === null) return null;
             if (failed === "") failed = path;
         }
@@ -189,7 +190,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         if (failed === "") failed = path;
         for (const name in entry.layer.bake.textures)
         {
-            const texturePath = CjsAvatarStepComposeInputs.getTextureFailed(effect.GetResourceByName(name).resource);
+            const texturePath = CjsAvatarStepComposeInputs.getTextureFailed(effect.GetResourceByName(name));
             if (texturePath === null) return null;
             if (failed === "") failed = texturePath;
         }
@@ -210,14 +211,24 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     }
 
     /**
-     * What a texture came to: "" when good, null while loading, else its path, failed.
-     * @param {TriTextureRes} texture The texture.
+     * What a texture parameter's texture came to: "" when good; null while it loads, or while it holds none (its owner
+     * let go of it, `CjsAvatarDoll.RemoveCachedData`, and binds it again once it is good); its path when its load
+     * failed (prepared, not good). A texture resMan purged (neither prepared nor loading) whose path now names another
+     * handle stays purged (`BlueResMan._KeepResourceAlive`), so the parameter requests its path again
+     * (`TriTextureParameter::Initialize`, `TriTextureParameter.cpp:198-240`) and the layer waits for it.
+     * @param {TriTextureParameter} parameter The parameter.
      * @returns {string|null}
      */
-    static getTextureFailed(texture)
+    static getTextureFailed(parameter)
     {
+        const texture = parameter.resource;
+        if (texture === null) return null;
         if (texture.IsGood()) return "";
-        return texture.IsLoading() ? null : texture.GetPath();
+        if (texture.IsLoading()) return null;
+        if (texture.IsPrepared()) return texture.GetPath();
+
+        parameter.Initialize();
+        return null;
     }
 
     /**

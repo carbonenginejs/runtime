@@ -168,6 +168,25 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
+     * Collects the shown doll's batches, asking first whether everything the doll holds is good (`CjsAvatarDoll.IsGood`):
+     * the use signal that renews the doll's slot textures, its composition's inputs and its notify links each time a
+     * shown avatar is collected, and requests again what expired while nothing drew it. Then Carbon's collection, which
+     * leaves out each mesh whose geometry is not good (`Tr2IntSkinnedObject.cpp:242-246`).
+     *
+     * @adapted Carbon's objects ask each resource's IsGood where they collect (Tr2IntSkinnedObject.cpp:242-246, Tr2SkinnedModel.cpp:39-43) and hold it by reference; the doll's compose inputs are not drawn, so the doll is asked here to renew them, and its answer does not hold back the draw: the composed targets keep their pixels while an input loads
+     * @param {*} batches The batch accumulator.
+     * @param {number} batchType A `TriBatchType`.
+     * @param {*} perObjectData The per-object data.
+     * @param {*} reason The render reason.
+     * @returns {void}
+     */
+    GetBatches(batches, batchType, perObjectData, reason)
+    {
+        if (this._front !== null && this.DoDisplay()) this._front.IsGood();
+        super.GetBatches(batches, batchType, perObjectData, reason);
+    }
+
+    /**
      * The doll the avatar shows (`SetFrontDoll`).
      * @returns {CjsAvatarDoll|null}
      */

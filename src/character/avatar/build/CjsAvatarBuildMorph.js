@@ -353,8 +353,9 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * Bakes one mesh: a mesh whose geometry carries no morph targets keeps its own. Otherwise its LOD 0 is allocated in
-     * the doll's geometry and the mesh draws it (`Tr2Mesh::SetGeometryRes`, `Tr2Mesh.cpp:60-74`, which rebuilds its
+     * Bakes one mesh: a mesh whose geometry carries no morph targets keeps its own, requested again where its link
+     * expired and emptied it (`Tr2Mesh.RemoveCachedData`), as the bake runs each time the source is good again.
+     * Otherwise its LOD 0 is allocated in the doll's geometry and the mesh draws it (`Tr2Mesh::SetGeometryRes`, `Tr2Mesh.cpp:60-74`, which rebuilds its
      * morph targets); every target's weight is zeroed, then the archetype's target takes the strength and each named
      * target its weight; the source bakes those weights into the doll's geometry (`TriGrannyRes::BakeBlendshape`,
      * `TriGrannyRes.cpp:1754-1798`); and each weighted target is set on the mesh and marked baked
@@ -375,10 +376,15 @@ export class CjsAvatarBuildMorph
     static bakeMesh(doll, source, geometry, mesh, morphs, context)
     {
         const meshIndex = mesh.meshIndex, weights = morphs.weights;
-        // A mesh index the file does not hold has no morphs (today's `CjsPaperDollMorphController.js:84`).
-        if (geometry.GetMeshData(meshIndex) === null) return;
-        const targets = geometry.GetCMFData().meshes[meshIndex].morphTargets.targets;
-        if (targets.length === 0) return;
+        // A mesh index the file does not hold has no morphs (today's `CjsPaperDollMorphController.js:84`), and neither
+        // has a mesh with no targets: each keeps its own geometry, requested again where expiry emptied it, as the
+        // paper doll's meshes defer their load (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`).
+        const targets = geometry.GetMeshData(meshIndex) === null ? [] : geometry.GetCMFData().meshes[meshIndex].morphTargets.targets;
+        if (targets.length === 0)
+        {
+            if (mesh.geometry === null) mesh.InitializeGeometryResource();
+            return;
+        }
 
         const { archetype, named } = CjsAvatarBuildMorph.getTargetIndices(morphs, targets, mesh);
         const lod = geometry.GetMeshLod__LodIndex(meshIndex, 0);
