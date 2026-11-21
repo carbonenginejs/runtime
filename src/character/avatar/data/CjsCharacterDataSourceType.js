@@ -23,6 +23,12 @@ import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
 export class CjsCharacterDataSourceType
 {
 
+    /**
+     * The file shapes a source type stores (`pdpType`): the character formats' shared `CjsCharacterPdpType`, held as
+     * a class static so `type.enum` names it.
+     */
+    static PdpType = CjsCharacterPdpType;
+
     /** The source type's name (`cameras`); the library's list of its records has this name. */
     @type.string
     name = "";
@@ -31,8 +37,8 @@ export class CjsCharacterDataSourceType
     @type.string
     className = "";
 
-    /** The file shape the reader sets on each record. */
-    @type.enum(CjsCharacterPdpType)
+    /** The file shape the reader sets on each record (`PdpType`). */
+    @type.enum("PdpType")
     @type.uint32
     pdpType = 0;
 
