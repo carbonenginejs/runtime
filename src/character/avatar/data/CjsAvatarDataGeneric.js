@@ -425,14 +425,14 @@ export class CjsAvatarDataGeneric
 
     /**
      * What an output marked `neutral` draws, over the whole output, when no layer draws into it: the texture by channel
-     * name (today's `CjsPaperDollCompositor.NeutralLayers`, `CjsPaperDollCompositor.js:723-730`: transparent diffuse and
+     * name (the old `CjsPaperDollCompositor.NeutralLayers`, `CjsPaperDollCompositor.js:723-730`: transparent diffuse and
      * specular, and a flat normal).
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")
     neutralLayers = [];
 
-    /** The operation a neutral layer (`neutralLayers`) draws with (today's `Simple` of the colour, `:727`). */
+    /** The operation a neutral layer (`neutralLayers`) draws with (the old `Simple` of the colour, `:727`). */
     @type.string
     neutralOperation = "";
 
@@ -1174,7 +1174,7 @@ export class CjsAvatarDataGeneric
 
     /**
      * The pattern a backdrop's name matches when it is a number: such names list first, in number order, and take
-     * `backdropNumberedLabel` (`CjsAvatarDataMgr.ListBackdropNames`, `GetBackdropListData`). Ours: today's
+     * `backdropNumberedLabel` (`CjsAvatarDataMgr.ListBackdropNames`, `GetBackdropListData`). Ours: the old
      * `CjsCharacterBackdrops.list` order and Graphene's backdrop labels (graphene 73257b5,
      * `TrinityCharacter.BackdropOptions`), moved into data.
      */
@@ -1315,14 +1315,14 @@ export class CjsAvatarDataGeneric
 
     /**
      * The effect a backdrop draws with, as the interior scene's `backgroundEffect` (`CjsAvatarBackdrop`): a `res:` path.
-     * Ours: today's `CjsCharacterBackdrops.effectPath` (`application/CjsCharacterBackdrops.js:22`), moved into data.
+     * Ours: the old `CjsCharacterBackdrops.effectPath` (`application/CjsCharacterBackdrops.js:22`), moved into data.
      */
     @type.path
     backdropEffect = "";
 
     /**
      * The Vector4 parameters a backdrop's effect is given as it is made, in order (`BackgroundTint`, white). Ours:
-     * today's `CjsCharacterBackdrops.apply` (`application/CjsCharacterBackdrops.js:80`), moved into data.
+     * the old `CjsCharacterBackdrops.apply` (`application/CjsCharacterBackdrops.js:80`), moved into data.
      * @type {CjsCharacterDataParameter[]}
      */
     @type.list("CjsCharacterDataParameter")
@@ -1345,7 +1345,7 @@ export class CjsAvatarDataGeneric
     backdropColorParameter = "";
 
     /**
-     * The fit modes a backdrop's placement names, each with the value the effect takes for it. Ours: today's
+     * The fit modes a backdrop's placement names, each with the value the effect takes for it. Ours: the old
      * `CjsCharacterBackdrops.fits` (`application/CjsCharacterBackdrops.js:25`), moved into data.
      * @type {CjsCharacterDataParameterFloat[]}
      */
@@ -1354,7 +1354,7 @@ export class CjsAvatarDataGeneric
 
     /**
      * The wrap modes outside the image a backdrop's placement names, each with the value the effect takes for it.
-     * Ours: today's `CjsCharacterBackdrops.wraps` (`application/CjsCharacterBackdrops.js:28`), moved into data.
+     * Ours: the old `CjsCharacterBackdrops.wraps` (`application/CjsCharacterBackdrops.js:28`), moved into data.
      * @type {CjsCharacterDataParameterFloat[]}
      */
     @type.list("CjsCharacterDataParameterFloat")
@@ -1377,7 +1377,7 @@ export class CjsAvatarDataGeneric
     backdropWrapLabels = [];
 
     /**
-     * The fit a placement that names none takes (`backdropFits`). Ours: today's `CjsCharacterBackdrops._check`
+     * The fit a placement that names none takes (`backdropFits`). Ours: the old `CjsCharacterBackdrops._check`
      * defaults (`application/CjsCharacterBackdrops.js:121`), as are the four below, moved into data.
      */
     @type.string

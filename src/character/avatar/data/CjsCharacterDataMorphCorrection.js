@@ -2,8 +2,8 @@ import { meta, type } from "#schema";
 import "./CjsCharacterDataMorphCorrectionMesh.js";
 
 /**
- * One morph correction: a rule the library applies on top of a model's shipped morph data in memory, the shipped
- * files never changed (`CjsCharacterMorphCorrections`). The generic holds these in a list keyed by `name`
+ * One morph correction: a rule the avatar applies on top of a model's shipped morph data in memory, the shipped
+ * files never changed (`CjsAvatarBuildMorph`). The generic holds these in a list keyed by `name`
  * (`CjsCharacterGeneric.morphCorrections`); the shipped defaults are `avatar/data/defaults/generic.js`.
  *
  * Ours (no Carbon counterpart): Carbon applies shipped morph data as it is.

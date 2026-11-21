@@ -17,7 +17,7 @@ import { vec4 } from "#math/vec4";
  * the hair scalp and the beard length take the part's layer alone); or `none` (`base` ""), the first layer handed to it being drawn
  * first (the lashes).
  *
- * Ours (extensions register): today's composers' `AddOutput` rows (skin, surface, eyes, head and body) and
+ * Ours (extensions register): the old composers' `AddOutput` rows (skin, surface, eyes, head and body) and
  * `CjsPaperDollComposition.sizeOf`, moved from code into data. Carbon ships no paper doll; the client's is Python.
  */
 @meta.define({
@@ -97,7 +97,7 @@ export class CjsAvatarDataOutput
 
     /**
      * The rendering mode every layer of it draws under, a `RenderingMode` name; "" for each layer's operation's own.
-     * The outputs that were today's private targets (the hair maps and scalp, an accessory's, a mesh dependant's diffuse
+     * The outputs that were the old private targets (the hair maps and scalp, an accessory's, a mesh dependant's diffuse
      * and the beard length) write each layer whole (`CjsPaperDollCompositor.Draw`'s `writeRGBA`,
      * `CjsPaperDollCompositor.js:362-363`).
      */
@@ -107,7 +107,7 @@ export class CjsAvatarDataOutput
     /**
      * Whether, when no layer handed draws into it (its part has no map for its channel), it draws the generic's
      * `neutralLayers` texture for its channel over the whole output instead, with `neutralOperation`
-     * (`CjsAvatarSources.getNeutralLayers`). The outputs that were today's hair maps, scalp and private accessory
+     * (`CjsAvatarSources.getNeutralLayers`). The outputs that were the old hair maps, scalp and private accessory
      * targets do, as those drew `CjsPaperDollCompositor.NeutralLayers` (`CjsPaperDollCompositor.js:723-730`) where the
      * part's layer had no map (`CjsPaperDollHairSource.js:326, 329`, `CjsPaperDollInstance.js:2327`).
      */

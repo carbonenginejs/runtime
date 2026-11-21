@@ -3,7 +3,7 @@ import "./CjsCharacterDataString.js";
 
 /**
  * One nude body carrier: a part every character wears under its garments, drawn while nothing covers or replaces it
- * (`CjsCharacterLibraryManager.FetchBodyCarriers`). The generic holds these in `bodyCarriers`; the shipped defaults
+ * (`CjsAvatarDataMgr.GetBodyCarrierData`). The generic holds these in `bodyCarriers`; the shipped defaults
  * are `avatar/data/defaults/generic.js`.
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.

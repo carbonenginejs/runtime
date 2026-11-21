@@ -2,7 +2,7 @@ import { meta, type } from "#schema";
 import "./CjsCharacterDataMirrorRegion.js";
 
 /**
- * One mesh a morph correction covers (`CjsCharacterMorphCorrections.offsetsFor`): either mirrored in its regions, or
+ * One mesh a morph correction covers (`CjsAvatarBuildMorph.offsetsFor`): either mirrored in its regions, or
  * carried, taking the smoothed change of the mirrored mesh it rides.
  *
  * Ours (no Carbon counterpart): Carbon applies shipped morph data as it is.

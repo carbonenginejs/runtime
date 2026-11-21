@@ -31,7 +31,7 @@ export class CjsCharacterDataShaderRule
     @type.list("CjsCharacterDataString")
     batches = [];
 
-    /** The atlas regions it applies to (the texture atlas, `CjsCharacterLibraryManager.GetTextureRoles`: `body`, `head`, `hair`, `acc`); empty for any. */
+    /** The atlas regions it applies to (the generic's `textureAtlas`: `body`, `head`, `hair`, `acc`); empty for any. */
     @type.list("CjsCharacterDataString")
     regions = [];
 

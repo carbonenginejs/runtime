@@ -91,7 +91,7 @@ export class CjsCharacterDataSex
     defaultMorphs = [];
 
     /**
-     * A workaround (`CjsCharacterLibraryManager.FetchEyeWet`): the baked character-select model whose matching area's
+     * A workaround (`CjsAvatarDataMgr.GetEyeWetData`): the baked character-select model whose matching area's
      * effect the generic head's eye-wet mesh borrows.
      */
     @type.string

@@ -591,7 +591,7 @@ export class CjsAvatarDataMgr
      * part type whose category holds it. A part that has no indexed file, or one of whose records does not load, is
      * logged and left out; the others still load. Call `SetData` first: the part types and sexes come from its data.
      *
-     * Ours: the lazy supply today's library makes (`CjsCharacterLibraryManager.GetPart` and `JoinPart`), moved here.
+     * Ours: the lazy supply the old library made (`CjsCharacterLibraryManager.GetPart` and `JoinPart`), moved here.
      * Carbon loads its whole data in `LoadData`; the paper doll's content is thousands of files, read as they are needed.
      * @param {string[]} names Part names: each part folder's `res:` path, without a trailing slash.
      * @returns {Promise<boolean>} Whether every named part is in the part map.
@@ -725,7 +725,7 @@ export class CjsAvatarDataMgr
      * One loaded part folder's metadata for the paper doll rules, each modifier entry decoded once, when the part loaded
      * (`decodeModifier`), or null when the folder holds no `metadata.yaml`.
      *
-     * Ours: today's library decoded the entries where it read them (`CjsCharacterLibraryManager.decodeModifiers`,
+     * Ours: the old library decoded the entries where it read them (`CjsCharacterLibraryManager.decodeModifiers`,
      * `CjsCharacterLibraryManager.js:846-867`); the catalogue hands them out decoded, so the rules parse no path.
      * @param {string} name The part folder's `res:` path.
      * @returns {CjsAvatarPartMetadata|null} A copy.
@@ -795,7 +795,7 @@ export class CjsAvatarDataMgr
      * default DNA names options (`optionName`). A `.type` part type's items must be loaded (`LoadPartData`).
      *
      * Ours: moved from the factory's recipe reading (`_GetTypes`, `_CollectTypes`), which listed the `.type`s itself
-     * and named each from its path; today's `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`
+     * and named each from its path; the old `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`
      * (`CjsCharacterLibraryManager.js:1734-1777`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
@@ -821,8 +821,8 @@ export class CjsAvatarDataMgr
      * first folder) and its metadata's occludes and utility shapes (`CjsAvatarRules.decodeModifiers`). The carriers'
      * folders and the dependants they name must be loaded (`LoadPartData`); one that is not reads as having no metadata.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchBodyCarriers` (`CjsCharacterLibraryManager.js:393-440`) and the
-     * carrier record `CjsPaperDollInstance.PrepareBodyCarrierAssembly` makes of it (`CjsPaperDollInstance.js:488-492`),
+     * Ours: the old `CjsCharacterLibraryManager.FetchBodyCarriers` (`CjsCharacterLibraryManager.js:393-440`) and the
+     * carrier record `CjsPaperDollInstance.PrepareBodyCarrierAssembly` made of it (`CjsPaperDollInstance.js:488-492`),
      * moved here from the rules' `bodyCarriers`.
      * @adapted no model: a carrier's model, its meshes and what replaces them are the body build's (layer 8).
      * @param {string} sex The sex's name.
@@ -893,7 +893,7 @@ export class CjsAvatarDataMgr
      * category folder itself (`self`); each first-level folder below it (`folder`); or each folder holding a `types/`
      * folder (`type`). Lists only indexed character sources, as `LoadPartData` loads them. Call `SetData` first.
      *
-     * Ours: the listing today's library makes for its options (`CjsCharacterLibraryManager.FetchOptions`), moved here.
+     * Ours: the listing the old library made for its options (`CjsCharacterLibraryManager.FetchOptions`), moved here.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @returns {string[]} Part folders' `res:` paths, without a trailing slash.
@@ -928,7 +928,7 @@ export class CjsAvatarDataMgr
      * The folders directly below a folder that hold an indexed character source anywhere below them, sorted: the
      * variation folders of a part, the version folders of a dependant. Lists from the index, as `ListPartNames`.
      *
-     * Ours: the folder test today's library makes on its file list (`CjsCharacterLibraryManager.FetchOptionPart` and
+     * Ours: the folder test the old library made on its file list (`CjsCharacterLibraryManager.FetchOptionPart` and
      * `FetchDependantPart`, a folder that lists any file), moved here.
      * @param {string} folder A folder's `res:` path, without a trailing slash.
      * @returns {string[]} The folders' `res:` paths, without a trailing slash.
@@ -961,7 +961,7 @@ export class CjsAvatarDataMgr
      * The folders directly below a folder that hold a model directly in them (a model source that is not a lower LOD),
      * sorted: the body pieces a garment can ask for, in one of the generic's garment dependant categories.
      *
-     * Ours: the listing today's library makes for the body carriers (`CjsCharacterLibraryManager.FetchBodyCarriers`,
+     * Ours: the listing the old library made for the body carriers (`CjsCharacterLibraryManager.FetchBodyCarriers`,
      * `CjsCharacterLibraryManager.js:405, 413-421`), moved here.
      * @param {string} folder A folder's `res:` path, without a trailing slash.
      * @returns {string[]} The folders' `res:` paths, without a trailing slash.
@@ -985,7 +985,7 @@ export class CjsAvatarDataMgr
      * (`LoadPartData`).
      *
      * Ours: Graphene's `tuckStates` (`TrinityCharacter.js:1849-1853`, read by the panel's Tucking stepper at :1986-1989),
-     * over the drape states today's library lists (`FetchMeshDependants`, `CjsPaperDollInstance.js:1153, 1328`) and the
+     * over the drape states the old library had (`FetchMeshDependants`, `CjsPaperDollInstance.js:1153, 1328`) and the
      * garment's dependants (`bodyComposition.js:153-155`), moved here.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
@@ -1014,7 +1014,7 @@ export class CjsAvatarDataMgr
      * (`requiresModel`) leaves out each whose part folder holds no model (`GetPartModelData`). A `.type` part type's items
      * and each option's part folder must be loaded (`LoadPartData`).
      *
-     * Ours: the option dropdown Graphene's panel fills from today's components (`TrinityCharacter.js:1991-1994`, from
+     * Ours: the option dropdown Graphene's panel fills from the old components (`TrinityCharacter.js:1991-1994`, from
      * `CjsCharacterLibraryManager.FetchOptions`, `CjsCharacterLibraryManager.js:697-768`, its `requiresModel` filter
      * at :740-746), moved here.
      * @param {string} sex The sex's name.
@@ -1064,7 +1064,7 @@ export class CjsAvatarDataMgr
     /**
      * The options a part type offers a sex, in `GetOptionData`'s order: a part type that offers an option only where
      * its part ships a mesh (`requiresModel`) leaves out each whose part folder holds no model (`GetPartModelData`); the
-     * archetype leaves out each archetype that is not an offered foundation (`_IsOfferedFoundation`), as today's
+     * archetype leaves out each archetype that is not an offered foundation (`_IsOfferedFoundation`), as the old
      * `FetchFoundationOptions` did, and offers none until the bloodline heads that say so are loaded
      * (`CjsAvatarFactory.LoadOptionData`, `LoadFoundationData`): the panel's doors count the choices loaded
      * (`CjsAvatarController.GetSectionData`), so a section asked before then shows no Item field, not an error.
@@ -1115,7 +1115,7 @@ export class CjsAvatarDataMgr
      * The option's palettes and their records must be loaded (`LoadPartPaletteData`); for `merged`, every option's.
      *
      * Ours: Graphene's palette menus (`paletteMenus.js:36-89`, `PaletteMenu`, `preparePaletteMenus`; `SkinMenu`
-     * :91-99), from today's palette records (`CjsCharacterLibraryManager.paletteRecord`), moved here with their
+     * :91-99), from the old palette records (`CjsCharacterLibraryManager.paletteRecord`), moved here with their
      * per-class branches as part type data; the neutral entry is Graphene's (graphene 3bcd4b0
      * `TrinityCharacter.js:2119`, its `SECTIONS` `neutral` switch).
      * @param {string} sex The sex's name.
@@ -1337,7 +1337,7 @@ export class CjsAvatarDataMgr
      * Each map's role comes from the generic's texture roles. The records the folders hold must be loaded
      * (`LoadPartData`) for a garment's dependants and the projection.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchOptionMaps` (`CjsCharacterLibraryManager.js:946-1012`), its `name`,
+     * Ours: the old `CjsCharacterLibraryManager.FetchOptionMaps` (`CjsCharacterLibraryManager.js:946-1012`), its `name`,
      * `composed`, `variation`, `catalog` and `garment` rules moved here over the catalogue's own listing, with the
      * role decode and tier rules `CjsCharacterTextureRoles` holds (read from the library until it moves, as the
      * source configuration is), and the projection `FetchOptionPart` finds (:830).
@@ -1431,7 +1431,7 @@ export class CjsAvatarDataMgr
      * in its name stands in while `CjsCharacterTextureRoles.characterAccessoryMapFallback` is on (extensions register,
      * § *Character accessory map fallback*).
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchOptionMaps` `accessory` rule (`CjsCharacterLibraryManager.js:953-957`).
+     * Ours: the old `CjsCharacterLibraryManager.FetchOptionMaps` `accessory` rule (`CjsCharacterLibraryManager.js:953-957`).
      * @param {string} partName The part folder's `res:` path.
      * @param {string} option The item folder's `res:` path.
      * @param {string} variation The variation, or "".
@@ -1463,7 +1463,7 @@ export class CjsAvatarDataMgr
      * reads (`_GetPaletteFolders`). An accessory's folders can lie outside every part type's items (its metadata's
      * `alternativeTextureSourcePath`), so nothing else loads them.
      *
-     * Ours: today's library read each palette as it listed it (`CjsCharacterLibraryManager.FetchPalettes`,
+     * Ours: the old library read each palette as it listed it (`CjsCharacterLibraryManager.FetchPalettes`,
      * `CjsCharacterLibraryManager.js:1075-1122`, and `FetchPalette`, :2248-2252); the catalogue loads them ahead of the
      * synchronous build, as `LoadPartData` does the items.
      * @adapted the catalogue's records load through resMan, which answers a promise in the browser.
@@ -1501,7 +1501,7 @@ export class CjsAvatarDataMgr
      * and hair's areas 2 and 3), the specular colours staying the first's; one that is not loaded is logged and gives
      * none.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchPalettes`, `ResolveColors` and `_FallbackPalette`
+     * Ours: the old `CjsCharacterLibraryManager.FetchPalettes`, `ResolveColors` and `_FallbackPalette`
      * (`CjsCharacterLibraryManager.js:1074-1129, 1193-1247, 1797-1802`) and `paletteRecord` (:671-676), moved here; the
      * `folders` rule is `FetchPalettes`' (:1095-1104) with the pattern test of `FetchPalette` (:2248-2252). The
      * colour areas an item paints are read from its texels, so restricting the colours to them is the compositor's
@@ -1611,7 +1611,7 @@ export class CjsAvatarDataMgr
      * effect's authored fields only; loads nothing. Model areas and a bare effect a part attaches (a beard's fur) both
      * take it.
      *
-     * Ours: today's `CjsCharacterLibraryManager.GetEffectSetup` (`CjsCharacterLibraryManager.js:1330-1358`), moved here
+     * Ours: the old `CjsCharacterLibraryManager.GetEffectSetup` (`CjsCharacterLibraryManager.js:1330-1358`), moved here
      * over the catalogue's area shader data.
      * @param {Tr2Effect} effect The effect, built without initializing.
      * @param {string} category The category path of the part it belongs to (`hair`, `dependants/drape`).
@@ -1664,7 +1664,7 @@ export class CjsAvatarDataMgr
      * its atlas region (`CjsCharacterTextureRoles.placeInRegion`; ours), then each rule whose lists all hold the area's
      * part category, batch and region (ours). A parameter nobody gives keeps the compiled shader's own default.
      *
-     * Ours: today's `CjsCharacterLibraryManager._ResolveAreaValues` (`CjsCharacterLibraryManager.js:1882-1900`), moved.
+     * Ours: the old `CjsCharacterLibraryManager._ResolveAreaValues` (`CjsCharacterLibraryManager.js:1882-1900`), moved.
      * @adapted an empty provided texture path is not provided, so the default fills it, where Carbon's
      *   `AddResourceTexture2D` keeps an empty one (Tr2Effect.cpp:424-439); provided parameters are not filtered by the
      *   shader's `parameters` (EveSOF.cpp:818-826), which the paper doll leaves empty; a shader without generic data
@@ -1707,7 +1707,7 @@ export class CjsAvatarDataMgr
      * answers an empty shader, effect and setup. A bare effect (a beard's fur model) answers no mesh. The model is the
      * caller's, read through resMan without initializing; it is read, never changed.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchModelAreas` (`CjsCharacterLibraryManager.js:1284-1316`), moved here;
+     * Ours: the old `CjsCharacterLibraryManager.FetchModelAreas` (`CjsCharacterLibraryManager.js:1284-1316`), moved here;
      * its model read through resMan stays with the caller, so only resMan loads.
      * @param {string} path The model's `res:` path, which the answer and its errors name.
      * @param {Tr2SkinnedModel|Tr2Effect} model The model, built without initializing.
@@ -1775,7 +1775,7 @@ export class CjsAvatarDataMgr
      * folder (none is 0), in version order (the drape's `standard`, then `v1/tuck`, `v2/bunchedup`, ...). Read from
      * the index once per sex (`_GetMeshDependants`); a copy.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchMeshDependants` (`CjsCharacterLibraryManager.js:453-468`), moved
+     * Ours: the old `CjsCharacterLibraryManager.FetchMeshDependants` (`CjsCharacterLibraryManager.js:453-468`), moved
      * here over the catalogue's own listing.
      * @param {string} sex The sex's name.
      * @returns {CjsAvatarMeshDependant[]}
@@ -1829,7 +1829,7 @@ export class CjsAvatarDataMgr
      * `morphTargetSuffix` (`archetypes/cdshape` is `CDShape`). The head folders' records must be loaded
      * (`LoadFoundationData`). Found once per sex and archetype (`_GetBloodline`); a copy.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchBloodline` (`CjsCharacterLibraryManager.js:1692-1713`), its two name
+     * Ours: the old `CjsCharacterLibraryManager.FetchBloodline` (`CjsCharacterLibraryManager.js:1692-1713`), its two name
      * rules now generic data.
      * @param {string} sex The sex's name.
      * @param {string} archetype The archetype's part folder `res:` path.
@@ -1888,7 +1888,7 @@ export class CjsAvatarDataMgr
      * `morphTargetSuffix`, as `GetBloodlineData` names it; an archetype whose name the pattern misses drives none. They
      * are the archetypes' own morphs, not sculpt morphs. Lists from the index (`ListPartNames`).
      *
-     * Ours: the archetype targets today's morph controller leaves out of its sculpt names
+     * Ours: the archetype targets the old morph controller left out of its sculpt names
      * (`CjsPaperDollMorphController.js:103`, from Graphene's `morphNames`), from the catalogue's archetypes.
      * @param {string} sex The sex's name.
      * @returns {string[]} A new list.
@@ -1935,7 +1935,7 @@ export class CjsAvatarDataMgr
      * synchronous: the heads a bloodline is found among and the archetype, then the archetype's head, the sex's generic
      * head, body and body fallbacks, then every part their metadata depends on, until none is new.
      *
-     * Ours: the reads today's `CjsCharacterLibraryManager.FetchFoundation` makes as it walks
+     * Ours: the reads the old `CjsCharacterLibraryManager.FetchFoundation` made
      * (`CjsCharacterLibraryManager.js:1601-1626`), moved ahead of the synchronous door as `LoadPartData` moves them.
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
@@ -1980,7 +1980,7 @@ export class CjsAvatarDataMgr
      * is the generic's `foundationHeadModel`) and its files; and resolved over them (`_ResolveFoundation`). Its records
      * must be loaded (`LoadFoundationData`). Computed once per sex and archetype (`_GetFoundation`); a copy.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchFoundation` and the offer test of `FetchFoundationOptions`
+     * Ours: the old `CjsCharacterLibraryManager.FetchFoundation` and the offer test of `FetchFoundationOptions`
      * (`CjsCharacterLibraryManager.js:1546-1630`), at the character texture quality as the catalogue's other doors are,
      * with `CjsPaperDollArchetype.resolve` (`CjsPaperDollArchetype.js:256-310`) laid over it.
      * @param {string} sex The sex's name.
@@ -1999,7 +1999,7 @@ export class CjsAvatarDataMgr
      * Found once per sex and archetype. The heads' records must be loaded (`LoadFoundationData`,
      * `CjsAvatarFactory.LoadOptionData`).
      *
-     * Ours: the offer test of today's `CjsCharacterLibraryManager.FetchFoundationOptions`
+     * Ours: the offer test of the old `CjsCharacterLibraryManager.FetchFoundationOptions`
      * (`CjsCharacterLibraryManager.js:1547-1580`), shared by `_GetFoundation` and the archetype's listing.
      * @param {string} sex The sex's name.
      * @param {string} archetype The archetype's part folder `res:` path.
@@ -2095,7 +2095,7 @@ export class CjsAvatarDataMgr
      * of the generic's `foundationSupportMaps` the generic head's map of its role; and the walked parts with a model (the
      * generic head and the body must have one).
      *
-     * Ours: today's `CjsPaperDollArchetype.resolve` (`CjsPaperDollArchetype.js:256-310`), its region, channel and support
+     * Ours: the old `CjsPaperDollArchetype.resolve` (`CjsPaperDollArchetype.js:256-310`), its region, channel and support
      * lists now generic data.
      * @param {{ id: string, head: string, genericHead: string, body: string, parts: CjsAvatarFoundationPart[],
      *   fallbacks: Object<string, string> }} foundation The foundation's parts.
@@ -2164,7 +2164,7 @@ export class CjsAvatarDataMgr
      * parent folder), its model, the foundation's skeleton, the dependency edges to it, and the foundation's support
      * maps a part fitted to the head takes (the generic's `garmentSupportMaps`).
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchBrowCarrierInput` (`CjsCharacterLibraryManager.js:1509-1536`) less
+     * Ours: the old `CjsCharacterLibraryManager.FetchBrowCarrierInput` (`CjsCharacterLibraryManager.js:1509-1536`) less
      * its model read and areas, which are the build's (`GetModelAreaData` over the model resMan reads).
      * @param {CjsAvatarFoundation} foundation The foundation (`GetFoundationData`).
      * @returns {{ part: string, category: string, modelPath: string, skeleton: string,
@@ -2192,7 +2192,7 @@ export class CjsAvatarDataMgr
      * batch. Both models are the caller's, read through resMan without initializing: the generic head (the generic's
      * `foundationHeadModel` in the generic head's folder) and the reference.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchEyeWet` (`CjsCharacterLibraryManager.js:1380-1409`), a workaround
+     * Ours: the old `CjsCharacterLibraryManager.FetchEyeWet` (`CjsCharacterLibraryManager.js:1380-1409`), a workaround
      * (the generic head authors its eye-wet area with `SkinnedAvatarBRDF.fx`; a baked character-select model's effect for
      * the same area is borrowed), its model reads left to the caller and its batch type now data.
      * @param {string} sex The sex's name.
@@ -2231,7 +2231,7 @@ export class CjsAvatarDataMgr
      * suffix join to the entry's value), and the sex's eyelash target size. Read from the index once per sex
      * (`_GetEyelashes`); a copy.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1645-1672`) less its
+     * Ours: the old `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1645-1672`) less its
      * colours, which come from the zone map's texels (the compositor's, layer 7 decision 8), its map picks now data.
      * @param {string} sex The sex's name.
      * @returns {{ option: string, folder: string, partName: string, maps: Object<string, string>, width: number,
@@ -2281,10 +2281,10 @@ export class CjsAvatarDataMgr
      * palette sets the area), else, with no such palette, the generic's `eyelashColors`; null for any other area. The
      * zone map's areas and the folder's records must be loaded (`LoadColorAreaData`, `LoadPartData`).
      *
-     * Ours: the colours of today's `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1662, 1667-1670`),
+     * Ours: the colours of the old `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1662, 1667-1670`),
      * which `ResolveColors` gives (`:1193-1230`: the named palette, then `default`, then `default_a`, else the category's
      * `defaultColors`, each for the areas `FetchColorAreas` reads from the zone map's texels by the category's rule
-     * `zone`, `:1131-1166`). Today's category fallback palette is not carried: the eyelash category names none.
+     * `zone`, `:1131-1166`). The old category fallback palette is not carried: the eyelash category names none.
      * @param {string} sex The sex's name.
      * @returns {Array<?Float32Array>}
      * @throws {Error} For a zone map whose areas are not loaded or could not be read.
@@ -2325,7 +2325,7 @@ export class CjsAvatarDataMgr
      * reads them synchronously (`GetColorAreaData`). A map already read is not read again; one whose texels cannot be
      * read is logged and not kept, so the next request reads it again.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas__Zone` (`CjsCharacterLibraryManager.js:2299-2303`),
+     * Ours: the old `CjsCharacterLibraryManager.FetchMaterialMaskAreas__Zone` (`CjsCharacterLibraryManager.js:2299-2303`),
      * moved ahead of the synchronous build as `LoadModelData` moves the models (layer 7 decision 8: colour areas from
      * texels are a catalogue door).
      * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
@@ -2358,7 +2358,7 @@ export class CjsAvatarDataMgr
      * (`readMaskAreas`), so `GetColorAreaData__Detail` answers synchronously. A pair already read is not read again; one
      * whose texels cannot be read is logged and not kept, so the next request reads it again.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`), moved
+     * Ours: the old `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`), moved
      * ahead of the synchronous door as `LoadColorAreaData` moves its zone-only form.
      * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {Array<{ detail: string, zone: string }>} pairs Each detail map's and its zone map's `res:` paths.
@@ -2421,7 +2421,7 @@ export class CjsAvatarDataMgr
      * metadata states, else those its maps' texels select, each region's joined. The texels must be read
      * (`LoadOptionColorAreaData`).
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchColorAreas` (`CjsCharacterLibraryManager.js:1132-1170`), read by
+     * Ours: the old `CjsCharacterLibraryManager.FetchColorAreas` (`CjsCharacterLibraryManager.js:1132-1170`), read by
      * Graphene's panel for an item's colour slots (`TrinityCharacter.js:2015-2017`, the options' `colorAreas` and
      * `GetColorAreas`), moved here over the catalogue's own doors.
      * @param {string} sex The sex's name.
@@ -2454,7 +2454,7 @@ export class CjsAvatarDataMgr
      * `zone`) or the colourised map through the zone (a region missing what it needs adds nothing). An option the
      * catalogue holds no `.type` for has none.
      *
-     * Ours: the rule walk of today's `FetchColorAreas` (`CjsCharacterLibraryManager.js:1132-1170`), its option facts
+     * Ours: the rule walk of the old `FetchColorAreas` (`CjsCharacterLibraryManager.js:1132-1170`), its option facts
      * (`FetchOptionPart`, :795-826) now the catalogue's folders and metadata.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
@@ -2508,7 +2508,7 @@ export class CjsAvatarDataMgr
      * A beard style's fur effect: the generic's `beardEffectFile` in the first of its folders that holds it (its
      * variation's, then its part's), or "" for a baked-only style.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchBeardEffectPath` (`CjsCharacterLibraryManager.js:1019-1028`), its
+     * Ours: the old `CjsCharacterLibraryManager.FetchBeardEffectPath` (`CjsCharacterLibraryManager.js:1019-1028`), its
      * file name now data.
      * @param {string} partName The part folder's `res:` path, without a trailing slash.
      * @param {string} variation The variation its `.type` names, or "".
@@ -2526,11 +2526,11 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The morph corrections, by name, as `CjsCharacterMorphCorrections` reads them: each correction's model, normalised
+     * The morph corrections, by name, as `CjsAvatarBuildMorph` reads them: each correction's model, normalised
      * as Carbon normalises a res path (`normalizeResPath`), and its morph, its meshes by name (a carry, or its mirrored regions, a right-half region's `inner` and `outer` under `right`) and
      * its tuning under `parameters`. A new object per call.
      *
-     * Ours: today's `CjsCharacterLibraryManager._MorphCorrections` (`CjsCharacterLibraryManager.js:238-266`) over the
+     * Ours: the old `CjsCharacterLibraryManager._MorphCorrections` (`CjsCharacterLibraryManager.js:238-266`) over the
      * catalogue's generic.
      * @returns {Object<string, { model: string, morph: string, meshes: Object<string, object>,
      *   parameters: { mirrorTolerance: number, seamPrecision: number, cell: number, carrySmoothing: number } }>}
@@ -2564,7 +2564,7 @@ export class CjsAvatarDataMgr
      * in it that is not a lower LOD, the one named as that folder, else the first by path; "" for an item with none (a
      * baked-only hair style).
      *
-     * Ours: the model pick of today's `CjsCharacterLibraryManager.FetchOptionAreas` (`CjsCharacterLibraryManager.js:
+     * Ours: the model pick of the old `CjsCharacterLibraryManager.FetchOptionAreas` (`CjsCharacterLibraryManager.js:
      * 1425-1434`), moved here over the catalogue's own listing.
      * @param {string} partName The part folder's `res:` path, without a trailing slash.
      * @param {string} variation The variation its `.type` or recipe names, or "".
@@ -2590,7 +2590,7 @@ export class CjsAvatarDataMgr
      * follows reads them synchronously (`GetModelData`). A model already loaded is not read again; one resMan cannot read
      * is logged by resMan and not kept (`HasModelData` is false), so the next request reads it again.
      *
-     * Ours: the model read today's library makes (`CjsCharacterLibraryManager._FetchModelValues`,
+     * Ours: the model read the old library made (`CjsCharacterLibraryManager._FetchModelValues`,
      * `CjsCharacterLibraryManager.js:1249-1257`), moved ahead of the synchronous build as `LoadPartData` moves the records.
      * @adapted resMan's LoadObject answers a promise in the browser, so this does too.
      * @param {string[]} paths The models' `res:` paths: skinned models, objects and effects.
@@ -2790,7 +2790,7 @@ export class CjsAvatarDataMgr
      * logged by resMan and not kept, so the next request reads it again. Each limit's morph name is kept in lower case,
      * the spelling the morph bake keys by (`CjsAvatarBuildMorph.namedWeights`).
      *
-     * Ours: the read today's `CjsCharacterLibraryManager.FetchSculptingLimits` makes (`CjsCharacterLibraryManager.js:
+     * Ours: the read the old `CjsCharacterLibraryManager.FetchSculptingLimits` made (`CjsCharacterLibraryManager.js:
      * 2801-2815`), moved ahead of the synchronous door as `LoadModelData` moves the models.
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
@@ -2816,7 +2816,7 @@ export class CjsAvatarDataMgr
      * in lower case, the spelling the morph bake keys by (the file writes `FatShape`, the meshes `fatShape`), and its
      * least and greatest weight. A copy.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchSculptingLimits` (`CjsCharacterLibraryManager.js:2801-2815`), read
+     * Ours: the old `CjsCharacterLibraryManager.FetchSculptingLimits` (`CjsCharacterLibraryManager.js:2801-2815`), read
      * by Graphene's Morphs section to bound and clamp each sculpt (`TrinityCharacter.js:2491-2506`, used at :2521 and
      * :2580), moved here over the catalogue's bloodline (`GetBloodlineData`).
      * @param {string} sex The sex's name.
@@ -2957,7 +2957,7 @@ export class CjsAvatarDataMgr
      * The light rigs the catalogue indexes, by `res:` path, sorted: every one, or those below the folder a light set of
      * the generic's `lightSets` names. Lists from the index; reads no rig.
      *
-     * Ours: today's `CjsCharacterLibraryManager.ListLightNames` (`CjsCharacterLibraryManager.js:2477-2495`), read by
+     * Ours: the old `CjsCharacterLibraryManager.ListLightNames` (`CjsCharacterLibraryManager.js:2477-2495`), read by
      * Graphene's stage (`TrinityCharacter.js:1373`), moved here over the catalogue's index.
      * @param {?string} [set=null] The light set's name, or null for every rig.
      * @returns {string[]} A new list.
@@ -2978,7 +2978,7 @@ export class CjsAvatarDataMgr
      * answers synchronously. A rig that does not load is logged by resMan and not kept, so the next request reads it
      * again.
      *
-     * Ours: the read today's `CjsCharacterLibraryManager.GetLight` makes (`CjsCharacterLibraryManager.js:2466-2474`),
+     * Ours: the read the old `CjsCharacterLibraryManager.GetLight` made (`CjsCharacterLibraryManager.js:2466-2474`),
      * moved ahead of the synchronous door as `LoadModelData` moves the models.
      * @adapted resMan's LoadObject answers a promise in the browser, so this does too.
      * @param {string[]} names The rigs' `res:` paths (`ListLightNames`).
@@ -3000,7 +3000,7 @@ export class CjsAvatarDataMgr
      * A light rig, read (`LoadLightData`): a new `CjsCharacterLightRig` built from its authored values without
      * initializing, whose `lights` a caller adds to a scene of its own.
      *
-     * Ours: today's `CjsCharacterLibraryManager.GetLight` (`CjsCharacterLibraryManager.js:2466-2474`), read by
+     * Ours: the old `CjsCharacterLibraryManager.GetLight` (`CjsCharacterLibraryManager.js:2466-2474`), read by
      * Graphene's stage (`TrinityCharacter.js:1377, 2250`), moved here.
      * @param {string} name The rig's `res:` path.
      * @returns {CjsCharacterLightRig}
@@ -3039,7 +3039,7 @@ export class CjsAvatarDataMgr
      * The backdrops' names, in listing order: those whose name is a number (the generic's `backdropNumberPattern`)
      * first, in number order, then the others by name (`_GetBackdrops`).
      *
-     * Ours: today's `CjsCharacterBackdrops.list` (`application/CjsCharacterBackdrops.js:35-51`), read by Graphene's
+     * Ours: the old `CjsCharacterBackdrops.list` (`application/CjsCharacterBackdrops.js:35-51`), read by Graphene's
      * background control (graphene 73257b5, `TrinityCharacter.BackdropOptions`), moved here over the catalogue's index
      * and the generic's `backdropFolder`, `backdropPattern`, `backdropThumbnailSuffix` and `backdropNumberPattern`.
      * @returns {string[]} A new list.
@@ -3242,7 +3242,7 @@ export class CjsAvatarDataMgr
     /**
      * Each `.type` option's name, unique in its part type: its name (`optionName`), as the default DNA names options;
      * where more than one of the part type's `.type`s has that name (`stud02` in five piercing folders), each of them is
-     * named by its path below the part type's category folder instead (`optionPath`), as today's library tells
+     * named by its path below the part type's category folder instead (`optionPath`), as the old library told
      * location options apart (`selectionId`, `CjsCharacterLibraryManager.js:725`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
@@ -3299,7 +3299,7 @@ export class CjsAvatarDataMgr
         const named = name => name === "" ? undefined : palettes.find(record => record.name === name);
         const provided = () => palettes.find(record => palette !== "" && record.path === palette) ?? named(colorVariation);
 
-        // A part type with a palette order takes the first its order finds, as today's library did.
+        // A part type with a palette order takes the first its order finds, as the old library did.
         const Order = CjsAvatarDataPartType.PaletteOrder;
         if (partType.paletteOrder.length > 0)
         {
@@ -3452,7 +3452,7 @@ export class CjsAvatarDataMgr
      * The palettes a `styles` item lists: its own style's palette (`_StylePalette`), then each other style's of its part
      * type for its sex, in option order (`GetOptionData`), each once. The part type's items must be loaded.
      *
-     * Ours: today's `FetchPalettes` `styles` rule (`CjsCharacterLibraryManager.js:1083-1094`, derived from Graphene's
+     * Ours: the old `FetchPalettes` `styles` rule (`CjsCharacterLibraryManager.js:1083-1094`, derived from Graphene's
      * beards: any style may wear any style's default palette, its own first).
      * @param {string} partName The item's part folder's `res:` path.
      * @param {string} option The item folder's `res:` path.
@@ -3554,7 +3554,7 @@ export class CjsAvatarDataMgr
      * the sex's root), and its item folder (the one holding its `types/`); each once, and only those the catalogue lists
      * a source in. The part folder's record must be loaded for its metadata (`LoadPartData`); unloaded, it names none.
      *
-     * Ours: today's `CjsCharacterLibraryManager._AccessoryFolders` (`CjsCharacterLibraryManager.js:1813-1819`), over the
+     * Ours: the old `CjsCharacterLibraryManager._AccessoryFolders` (`CjsCharacterLibraryManager.js:1813-1819`), over the
      * catalogue's folders and metadata.
      * @param {string} partName The part folder's `res:` path, without a trailing slash.
      * @param {string} option The item folder's `res:` path, without a trailing slash.
@@ -3632,7 +3632,7 @@ export class CjsAvatarDataMgr
      * The colour areas a colourise detail paints through its zone map, from both maps' texels (`readTexels`), as
      * `CjsCharacterTexture.usedColourAreas` decodes them. Null, logged, for a map that cannot be read.
      *
-     * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`).
+     * Ours: the old `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`).
      * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} detailPath The detail map's `res:` path.
      * @param {string} zonePath The zone map's `res:` path.
@@ -3671,7 +3671,7 @@ export class CjsAvatarDataMgr
      * One map's texels, as the texture `CjsCharacterTexture` reads: its CPU image's bitmap (`readImage`), its format and
      * size, and its cutout. Null, logged, for a map that does not load.
      *
-     * Ours: today's `LoadTexture` (`CjsCharacterLibraryManager.js:3050-3072`), over resMan's raw image route.
+     * Ours: the old `LoadTexture` (`CjsCharacterLibraryManager.js:3050-3072`), over resMan's raw image route.
      * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} path The map's `res:` path.
      * @returns {Promise<{ loadedBitmap: object, format: number, width: number, height: number, cutoutX: number,
@@ -4195,7 +4195,7 @@ export class CjsAvatarDataMgr
      * listing doors (`_ListSources`), and registers the character object builders on Blue's resMan with this index
      * answering each path's kind (`_RegisterBuilders`).
      *
-     * Ours: today's `CjsCharacterLibraryBuilder.Index` and the registration in `CjsCharacterLibraryManager.Initialize`,
+     * Ours: the old `CjsCharacterLibraryBuilder.Index` and the registration in `CjsCharacterLibraryManager.Initialize`,
      * moved here (both go at the cutover). The configuration is still read from `library/` until it moves.
      * @returns {void}
      */
@@ -4325,7 +4325,7 @@ export class CjsAvatarDataMgr
 
     /**
      * The category a part folder sits in, the area shader rules picking by it: the folder its own folder sits in
-     * (`dependants/drape` for `dependants/drape/standard`, `accessories/browbase` for a brow carrier). Today's
+     * (`dependants/drape` for `dependants/drape/standard`, `accessories/browbase` for a brow carrier). The old
      * `CjsCharacterLibraryManager.partPathCategory` (`CjsCharacterLibraryManager.js:616-621`), moved.
      * @param {string} partPath The part's folder below the sex's root.
      * @returns {string}
@@ -4339,8 +4339,8 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The area shaders' generic data compiled for lookup, by shader file name, as today's library compiles it
-     * (`CjsCharacterLibraryManager._AreaShaders`, `CjsCharacterLibraryManager.js:1829-1858`). A rule's batch and region
+     * The area shaders' generic data compiled for lookup, by shader file name, as the old library compiled it
+     * (`CjsCharacterLibraryManager._AreaShaders`, `:1829-1858`). A rule's batch and region
      * names must be ones areas carry (a `TriBatchType` name; an atlas region or `identityRegion`), or it would pick nothing
      * without saying so.
      * @param {CjsAvatarDataGeneric} generic The generic.
@@ -4413,7 +4413,7 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * A part folder's metadata decoded for the rules, as today's library hands it (`CjsCharacterLibraryManager.FetchPartMetadata`,
+     * A part folder's metadata decoded for the rules, as the old library gave it (`CjsCharacterLibraryManager.FetchPartMetadata`,
      * `CjsCharacterLibraryManager.js:910-924`): its occludes, dependants and utility shapes (`CjsAvatarRules.decodeModifiers`),
      * its dependants outside the utility shapes with their weights (`CjsAvatarRules.dependantWeight`), and the record's two
      * scalar fields. A new object.
@@ -4635,7 +4635,7 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The texture tables `CjsCharacterTextureRoles` reads, from a generic's texture members, as today's library builds
+     * The texture tables `CjsCharacterTextureRoles` reads, from a generic's texture members, as the old library built
      * them (`CjsCharacterLibraryManager._TextureRoles`, `CjsCharacterLibraryManager.js:2038-2056`).
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {CjsCharacterTextureRoleSet}
@@ -4714,7 +4714,7 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * An option's name, as today's library and the default DNA name options: the last segment of its source's path,
+     * An option's name, as the old library and the default DNA name options: the last segment of its source's path,
      * without the extension (`.../types/eyes_01.type` is `eyes_01`; the folder `.../skintone/basic` is `basic`;
      * `CjsCharacterLibraryManager.js:735, 748, 759`).
      * @param {string} path A `.type`'s or an item folder's `res:` path.
@@ -4728,8 +4728,8 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * A `.type`'s path below its part type's category folder, its `types/` folder and its extension left out, as today's
-     * library names a location option (`selectionId`, `CjsCharacterLibraryManager.js:725`): the name of a `.type` whose
+     * A `.type`'s path below its part type's category folder, its `types/` folder and its extension left out, as the old
+     * library named a location option (`selectionId`, `CjsCharacterLibraryManager.js:725`): the name of a `.type` whose
      * name another of the part type's shares (`.../piercings/earring02/types/stud02.type` is `earring02/stud02`).
      * @param {string} path The `.type`'s `res:` path.
      * @param {string} folder The category folder's `res:` path, ending in "/".

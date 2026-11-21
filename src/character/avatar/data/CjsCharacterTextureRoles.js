@@ -1,7 +1,7 @@
 import { meta, SettingCategory, SettingApplies } from "#schema";
 
 /**
- * The paper doll texture tables in force, as `CjsCharacterLibraryManager.GetTextureRoles` answers them (the generic's
+ * The paper doll texture tables in force, as `CjsAvatarDataMgr.SetData` builds them (the generic's
  * `textureRoles`, `textureRegions`, `textureAtlas`, `textureAtlasTolerance` and `textureGarmentMaps`; the shipped
  * `avatar/data/defaults/generic.js` says what each value means):
  * - `regions`: the regions a file name can carry;
@@ -47,10 +47,10 @@ const TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256
  *   index, build 3670638): families `comp` and `colorize`; regions `head`, `body`, `hair`, `acc`; tiers `_4k`,
  *   `_512`, `_256` and none (`CjsCharacterTextureRoles.splitTier`).
  *
- * The parts library's one texture-role reader (character-structure-and-plugins.md, "One role per manager": the parts
- * library is the only code that parses content paths). The tables are the library's data, the generic's texture
+ * The catalogue's one texture-role reader (character-structure-and-plugins.md, "One role per manager": the
+ * catalogue is the only code that parses content paths). The tables are the catalogue's data, the generic's texture
  * members over the shipped `avatar/data/defaults/generic.js`: a caller passes the set in force
- * (`CjsCharacterLibraryManager.GetTextureRoles`). The map size tiers and the `characterTextureQuality` setting live
+ * (`CjsAvatarDataMgr.SetData` builds it). The map size tiers and the `characterTextureQuality` setting live
  * here.
  *
  * Ours (no Carbon counterpart): Carbon ships no paper doll; the client's is Python. The name is a working name.

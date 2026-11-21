@@ -18,7 +18,7 @@ import "./CjsAvatarDataOperationTexture.js";
  * (viewport) it draws into. The generic holds them by name (`CjsAvatarDataGeneric.operations`); a layer names its
  * operation.
  *
- * Ours (extensions register): today's `CjsPaperDollCompositor` methods (`Simple`, `Copy`, `Colorized`,
+ * Ours (extensions register): the old `CjsPaperDollCompositor` methods (`Simple`, `Copy`, `Colorized`,
  * `ColorizedMasked`, `BlitIntoAlphaWithZones`, `Twist`, `MaskedNormal`, `_Patterned`) and its draw's rendering-mode
  * choice, moved from code into data. Carbon ships no paper doll compositor; the client's is Python.
  */

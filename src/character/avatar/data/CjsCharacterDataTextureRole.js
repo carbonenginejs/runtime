@@ -49,7 +49,7 @@ export class CjsCharacterDataTextureRole
     @type.list("CjsCharacterDataNamedValue")
     channels = [];
 
-    /** The `CjsPaperDollCompositor` method that draws it; empty for an input of another role's operation. */
+    /** The generic's operation (`CjsAvatarDataOperation`) that draws it; empty for an input of another role's. */
     @type.string
     operation = "";
 

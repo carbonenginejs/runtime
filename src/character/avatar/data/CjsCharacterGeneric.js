@@ -296,7 +296,7 @@ export class CjsCharacterGeneric
     exclusiveParts = [];
 
     /**
-     * The body carrier rules (`CjsCharacterLibraryManager.FetchBodyCarriers`): the members from here to
+     * The body carrier rules (`CjsAvatarDataMgr.GetBodyCarrierData`): the members from here to
      * `backingCutoutAlpha` are one set. An installed library that holds body carriers (`bodyCarriers` not empty)
      * replaces the shipped set whole (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */

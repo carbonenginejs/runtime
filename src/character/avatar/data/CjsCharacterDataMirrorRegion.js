@@ -3,7 +3,7 @@ import { vec3 } from "#math/vec3";
 
 /**
  * One region of a mirrored mesh in which a vertex's morph offset blends towards its mirror partner's, mirrored across
- * x (`CjsCharacterMorphCorrections.regionWeight`): a sphere (`center`, `inner`, `outer`), or the character's right
+ * x (`CjsAvatarBuildMorph.regionWeight`): a sphere (`center`, `inner`, `outer`), or the character's right
  * half (`right`: `inner` and `outer` from the midline, the character's right being -x).
  *
  * Ours (no Carbon counterpart): Carbon applies shipped morph data as it is.

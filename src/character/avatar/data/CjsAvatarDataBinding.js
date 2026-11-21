@@ -7,7 +7,7 @@ import { meta, type } from "#schema";
  * output to that parameter of every area effect of its group that has the parameter (`CjsAvatarBuildLayer.bind`). An
  * output no group the doll holds samples is not composed.
  *
- * Ours (extensions register): today's consumer lists, handed to each composer in code (Graphene
+ * Ours (extensions register): the old consumer lists, handed to each composer in code (Graphene
  * `TrinityCharacter.js:1474-1503, 1517, 1548, 1572-1573, 1588-1590, 1600`; `CjsPaperDollSkinComposer.js:120`,
  * `CjsPaperDollSurfaceComposer.js:81`, `CjsPaperDollEyesComposer.js:95`), moved into data. Carbon ships no paper doll;
  * the client's is Python.
