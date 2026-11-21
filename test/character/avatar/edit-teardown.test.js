@@ -243,7 +243,7 @@ test("SetColors updates the doll without loading records; an update that throws 
     fail = true;
     await assert.rejects(controller.SetColorVariation("skin", "pale"), /update failed/u);
     assert.equal(skin.IsDirty(), true, "the failed update's part is still flagged");
-    assert.equal(definition.IsDirty(), true);
+    assert.equal(definition.IsDirty(), false, "the definition's bit is cleared before the update, so it is not run again until an edit");
 
     fail = false;
     await controller.SetColorVariation("skin", "dark");
@@ -333,7 +333,7 @@ test("a mesh dependant whose model did not load has no slot, and hiding it is no
  * A sex's default wearing each head tattoo option in turn until one projects (its build has a baked layer), built into a
  * new doll, its records and models loaded (the sculpt test's), or null when none does.
  */
-async function WithTattoo(t, factory, mgr, sex)
+async function WithTattoo(t, factory, mgr, sex, other = "")
 {
     const items = mgr.ListPartNames(sex, "tattoo");
     await mgr.LoadPartData(items);
@@ -341,15 +341,16 @@ async function WithTattoo(t, factory, mgr, sex)
     {
         for (const type of mgr.GetPartData(item).types)
         {
-            if (type._pdpID.lastIndexOf("/types/") !== item.length) continue;
+            const option = CjsAvatarDataMgr.optionName(type._pdpID);
+            if (type._pdpID.lastIndexOf("/types/") !== item.length || option === other) continue;
             const definition = factory.ReadDefault(sex);
-            definition.SetPart("tattoo", CjsGraph.from(CjsAvatarPart, { enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
+            definition.SetPart("tattoo", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
             await factory.LoadRecords(definition);
             await factory.LoadModels(definition);
             const doll = new CjsAvatarDoll();
             t.after(() => doll.Destruct());
             factory.BuildFromDefinition(definition, doll);
-            if (doll.layers.some(entry => entry.layer.bake !== null)) return { definition, doll };
+            if (doll.layers.some(entry => entry.layer.bake !== null)) return { definition, doll, option };
             doll.Destruct();
         }
     }
@@ -375,14 +376,20 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
     await UntilGood(device, doll);
     await ComposeUntilDone(doll, context, jobs);
 
+    // The tattoo swapped to another projection and back, so its output composes anew each time: a colour edit alone
+    // keeps its effects and bake (`CjsAvatarCompositor.sameDrawing`; the value-edit test's).
+    const second = await WithTattoo(t, factory, mgr, "female", found.option);
+    assert.ok(second !== null, "a second head tattoo projects");
+    second.doll.Destruct();
     const start = Held(doll), seen = new Set(doll.layers);
     for (let i = 1; i <= 3; i++)
     {
-        const colour = [ i / 4, 0.25, 0.5, 1 ];
-        CjsGraph.set(tattoo, { customColors: true, color1: colour, color2: colour, color3: colour, specularColor1: colour, specularColor2: colour, specularColor3: colour });
+        CjsGraph.set(tattoo, { option: i % 2 === 1 ? second.option : found.option });
+        await factory.LoadRecords(definition);
+        await factory.LoadModels(definition);
         factory.UpdateSlots(definition, doll, [ "tattoo" ]);
-        assert.equal(doll.IsUpdatePending(), false, "edit " + i + ": a colour edit is in at once");
         tattoo.ClearDirty();
+        await Commit(device, doll);
         for (const entry of doll.layers) seen.add(entry);
         assert.deepEqual(Held(doll), start, "edit " + i + ": as many layers, targets and jobs");
     }

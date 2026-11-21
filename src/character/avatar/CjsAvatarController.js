@@ -5,6 +5,7 @@ import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
+import { CjsCharacterRecipeModifier } from "../model/source/CjsCharacterRecipeModifier.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js";
 
@@ -99,7 +100,9 @@ blueEnums.Create("CjsAvatarShadowQuality", CjsAvatarShadowQuality, {
  * the part's values, which flags it (`CjsAvatarPart.OnModified`), and has the avatar factory update the shown doll in
  * place for whatever is flagged (`CjsAvatarFactory.UpdateSlots`), a part, colour, sculpt or archetype edit alike: only
  * the slots and outputs the change reaches are built again, beside the drawn ones, which draw until the new ones are
- * good (`CjsAvatar.SetLOD`). A sex switch is a new character: `LoadDefault` with the other sex returns a new avatar
+ * good (`CjsAvatar.SetLOD`). An edit of a part's colours or weight alone writes them into the doll's composition
+ * instead (`CjsAvatarFactory.UpdateValues`), and a member a host writes and commits is applied in the controller's
+ * per-frame pass (`Update`). A sex switch is a new character: `LoadDefault` with the other sex returns a new avatar
  * (another rig and updater), which the host puts in the scene in place of the old one, and ends the old one.
  * The panel's lists (options, palettes, morphs, sections) are asked through the controller, which asks the avatar
  * factory; only the factory reads the catalogue. So are the stage's (light rigs, backdrops), which need no avatar, and
@@ -207,6 +210,25 @@ export class CjsAvatarController
     }
 
     /**
+     * The door for a definition's values (`CjsAvatarDefinition.GetValues`): a new definition of them, its sex, each
+     * modifier and each part made of its values (`CjsGraph.from`), then as `Load`. The values are read as they are: a
+     * sex or part type the catalogue does not know fails where the load reads it.
+     *
+     * Ours: the load half of the definition's values; `ReadRecipe` makes a definition the same way from a recipe.
+     * @adapted the records and models load through resMan, which answers a promise in the browser.
+     * @param {import("./CjsAvatarDefinition.js").CjsAvatarDefinitionValues} values The values.
+     * @returns {Promise<CjsAvatar>}
+     */
+    async LoadValues(values)
+    {
+        const definition = new CjsAvatarDefinition();
+        definition.sex = values.sex;
+        for (const modifier of values.modifiers) definition.modifiers.push(CjsGraph.from(CjsCharacterRecipeModifier, modifier));
+        for (const name in values.parts) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, values.parts[name]));
+        return this._Load(definition);
+    }
+
+    /**
      * Takes a definition as the controller's, has the catalogue load every record it names, then every model its build
      * draws, then the animation it plays, through the avatar factory, and builds the first doll synchronously
      * (`_Build`). A record, model or animation resource that did not load is logged by the catalogue or resMan, and the
@@ -229,7 +251,9 @@ export class CjsAvatarController
      * the parts' flags, and set up a new avatar's animation (`CjsAvatarFactory.SetupAnimation`), then shows the doll on
      * the avatar (`CjsAvatar.SetFrontDoll`), posed by its updater, and hands the avatar a new sculpt zone highlight
      * for its sex (`CjsAvatarFactory.CreateSculptOverlay`), its own, as the host ends an avatar it swaps out, and the debug mode
-     * chosen (`SetDebugMode`). Only a load and a sex switch build; every other edit updates the doll (`_Apply`).
+     * chosen (`SetDebugMode`). The controller steps with the new avatar (`CjsAvatar.RegisterUpdateable`, `Update`), and
+     * leaves the avatar it had, which the avatar does not do for it (`CjsAvatar.UnRegisterUpdateable`). Only a load and a
+     * sex switch build; every other edit updates the doll (`_Apply`).
      * @returns {CjsAvatar}
      */
     _Build()
@@ -243,7 +267,29 @@ export class CjsAvatarController
         avatar.SetFrontDoll(doll);
         avatar.SetSculptOverlay(this._factory.CreateSculptOverlay(this._definition.sex));
         avatar.debugMode = this._debugMode;
+
+        if (this._avatar !== null) this._avatar.UnRegisterUpdateable(this);
+        avatar.RegisterUpdateable(this);
         return avatar;
+    }
+
+    /**
+     * The controller's per-frame pass, as an updateable of the avatar it built (`CjsAvatar.PrePhysicsUpdate`): applies
+     * what the parts' flags say (`_UpdateChangedParts`), so a member written directly and committed
+     * (`CjsGraph.commitValues`) reaches the doll on the next frame. A clean definition costs one read of its bit. Commits
+     * between two frames are applied in one pass, which is the throttle a host wants for a slider. The doll composes in
+     * the avatar's update before this pass (`CjsAvatar.PrePhysicsUpdate`), so a committed value composes one frame later.
+     *
+     * Ours: the definition's bit read in its owner's per-frame pass, as `Tr2Sprite2dContainer` reads `m_isDirty` in its
+     * own render and clears it once it has rebuilt (`Tr2Sprite2dContainer.cpp:166, 186, 202`); stepped as Carbon's
+     * `ITr2Updateable` (`ITr2Updateable.h`) is, through the avatar's plugin doors (extensions register).
+     * @param {number} realTime Wall-clock Blue time in ticks.
+     * @param {number} simTime Scene time in ticks.
+     * @returns {void}
+     */
+    Update(realTime, simTime)
+    {
+        this._UpdateChangedParts();
     }
 
     /**
@@ -884,10 +930,10 @@ export class CjsAvatarController
     }
 
     /**
-     * Sets values on one part through the attribute set, which flags it (`CjsAvatarPart.OnModified`), then has the
-     * avatar factory update the doll for the parts flagged (`_UpdateDoll`): the edits whose records are loaded already
-     * (a colour, a weight, the strength, the sculpt), so the update runs now. One that builds no slot (a colour or sculpt
-     * edit) is in at once; one that builds a slot draws once it is good (`CjsAvatar.SetLOD`).
+     * Sets values on one part through the attribute set, which flags it (`CjsAvatarPart.OnModified`), then updates the
+     * doll for the parts flagged (`_UpdateChangedParts`): the edits whose records are loaded already (a colour, a
+     * weight, the strength, the sculpt), so the update runs now. One that builds no slot (a colour or sculpt edit) is in
+     * at once; one that builds a slot draws once it is good (`CjsAvatar.SetLOD`).
      * @param {string} partTypeName The part type's name.
      * @param {Object<string, *>} values The part's values to set.
      * @returns {void}
@@ -898,18 +944,56 @@ export class CjsAvatarController
         const part = this._definition.GetPart(partTypeName);
         if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
         CjsGraph.set(part, values);
-        this._UpdateDoll();
+        this._UpdateChangedParts();
     }
 
     /**
-     * The part types whose parts changed since the last build or update, read from each part's flag. A part starts
-     * flagged, so the first build sees every part.
+     * Updates the shown doll for what the parts' flags say, once the definition's bit is set: a part that needs a
+     * rebuild (`CjsAvatarPart.IsDirty`) has the avatar factory update the doll for every part flagged (`_UpdateDoll`);
+     * parts whose values alone changed (`CjsAvatarPart.IsValuesDirty`: a colour, a weight) have it write the values into
+     * the doll's composition (`CjsAvatarFactory.UpdateValues`), which runs no rule and rebuilds nothing. Then the flags
+     * are cleared. With the bit clear nothing changed, and nothing runs. The bit is cleared before the work: a pass that
+     * throws is not run again, each frame (`Update`), until an edit sets the bit, and the parts keep their flags, so that
+     * edit reads them again.
+     *
+     * Ours: the definition's bit read as a container reads its own before it rebuilds
+     * (`Tr2Sprite2dContainer.cpp:166, 186`), the parts' two flags deciding the work, as `Tr2Material` marks its constants
+     * (`MarkConstantBuffersDirty`, `Tr2Material.cpp:335-360`) apart from what it binds (`ResourceChanged`, `:321-333`).
+     * The container clears its bit after the work, only once it has captured (`:186`, `:202`), so a capture that fails
+     * is tried again next frame; it fails by a return value, and nothing there throws. A pass of ours that throws would
+     * throw every frame and stop the avatar's later updateables with it, so the bit is cleared first.
+     * @returns {void}
+     */
+    _UpdateChangedParts()
+    {
+        const definition = this._definition;
+        if (!definition.IsDirty()) return;
+        definition.ClearDirty();
+
+        for (const name of definition.GetPartTypeNames())
+        {
+            if (!definition.GetPart(name).IsDirty()) continue;
+            this._UpdateDoll();
+            return;
+        }
+
+        this._factory.UpdateValues(definition, this._avatar.GetFrontDoll(), this._GetChangedParts());
+        this._ClearChangedParts();
+    }
+
+    /**
+     * The part types whose parts changed since the last build or update, read from each part's flags: a rebuild, or
+     * values alone (an update reads both again). A part starts flagged, so the first build sees every part.
      * @returns {string[]}
      */
     _GetChangedParts()
     {
         const definition = this._definition, changed = [];
-        for (const name of definition.GetPartTypeNames()) if (definition.GetPart(name).IsDirty()) changed.push(name);
+        for (const name of definition.GetPartTypeNames())
+        {
+            const part = definition.GetPart(name);
+            if (part.IsDirty() || part.IsValuesDirty()) changed.push(name);
+        }
         return changed;
     }
 

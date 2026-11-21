@@ -1,8 +1,17 @@
 import "../model/source/CjsCharacterRecipeModifier.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 
 /**
  * @typedef {import("./CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
  * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
+ */
+
+/**
+ * A definition's values as plain data (`CjsAvatarDefinition.GetValues`).
+ * @typedef {Object} CjsAvatarDefinitionValues
+ * @property {string} sex The sex.
+ * @property {Object<string, *>[]} modifiers Each recipe modifier no part applies, its members.
+ * @property {Object<string, Object<string, *>>} parts Each part's members, by part type name.
  */
 
 
@@ -88,6 +97,22 @@ export class CjsAvatarDefinition
     IsDirty()
     {
         return this._dirty;
+    }
+
+    /**
+     * The definition's values as plain data, which the caller owns: its sex, each modifier's members and each part's
+     * members (`CjsGraph.get`, every member, defaults included), by part type name, in the order they were set. A
+     * controller loads them back (`CjsAvatarController.LoadValues`).
+     *
+     * Ours: the Blue wrappers' `GetValues` (every member; runtime `src/wrap/README.md`), for a definition, which is not on
+     * the graph.
+     * @returns {CjsAvatarDefinitionValues} A new object.
+     */
+    GetValues()
+    {
+        const options = { full: true, persistOnly: false }, parts = {};
+        for (const [ name, part ] of this._parts) parts[name] = CjsGraph.get(part, options);
+        return { sex: this.sex, modifiers: this.modifiers.map(modifier => CjsGraph.get(modifier, options)), parts };
     }
 
     /**

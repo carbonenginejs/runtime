@@ -1,7 +1,8 @@
 // In-place edits on one doll (character plan, layer 10b; layer 10 brief decisions 4-6): a colour edit through the
 // controller's doors applies at once on the shown doll. The avatar factory's `UpdateSlots` compares the rules' result
 // and the parts' flags with what the doll was built from: an edited part on the same item takes new layers in the slot
-// it has, and the compositor composes only the outputs whose layers changed. The doll, its slots and its meshes stay
+// it has, and the compositor composes only the outputs whose layers changed, an output whose layers changed only in
+// their values keeping its effects and job. The doll, its slots and its meshes stay
 // the same objects, no rig binding resets, and the composed layers equal a fresh build's. A garment that shows or hides
 // a body carrier builds that carrier's slot again beside the drawn one, put in once good (`CjsAvatarDoll.CommitUpdate`);
 // every other slot stays. An eyebrow swap builds the brow carrier again, its specular map's full-colour copy following.
@@ -248,6 +249,8 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
 
         const { name, palette, original } = FindPaletteEdit(factory, mgr, controller, doll);
         const slots = new Map(doll._slots), meshes = Array.from(doll.model.GetMeshes()), outputJobs = new Map(doll.jobs);
+        const effectsOf = output => doll.layers.filter(entry => entry.output === output).map(entry => entry.effect);
+        const outputEffects = new Map(Array.from(outputJobs.keys(), output => [ output, effectsOf(output) ]));
         const before = LayersByOutput(doll), editedLayers = doll.GetSlot(name).layers, textures = Array.from(doll._slots.values()).reduce((sum, slot) => sum + slot.textures.size, 0);
         const resets = t.mock.method(avatar, "ResetAnimationBindings"), bindings = t.mock.method(doll.model, "ResetBindings");
         const consumers = new Map(Array.from(doll.consumers, ([ group, effects ]) => [ group, Array.from(effects) ]));
@@ -267,21 +270,36 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         assert.equal(bindings.mock.callCount(), 0, "no model binding reset");
         assert.ok(SameGroups(doll.consumers, consumers), sex + ": the same consumer groups, effect for effect");
 
-        // Only the outputs whose layers changed are composed again: new jobs, marked; the others keep job and effects.
-        const after = LayersByOutput(doll), changed = new Set();
+        // Only the outputs whose layers changed are composed again, marked with each output whose base reads one; the
+        // others keep job and effects. One whose layers changed in their colours and weight alone keeps its job and
+        // effects, which take the new values (`CjsAvatarCompositor.sameDrawing`); any other gets new ones.
+        const after = LayersByOutput(doll), changed = new Set(), kept = [];
         for (const [ output, job ] of outputJobs)
         {
-            if (output.includes(":/")) continue;
-            if (doll.jobs.get(output) === job)
-            {
-                assert.ok(CjsAvatarCompositor.sameValue(after.get(output) ?? [], before.get(output) ?? []), output + " kept its job, so its layers");
-                continue;
-            }
+            if (output.includes(":/") || CjsAvatarCompositor.sameValue(after.get(output) ?? [], before.get(output) ?? [])) continue;
             changed.add(output);
+            if (doll.jobs.get(output) === job) kept.push(output);
+        }
+        for (let grown = true; grown;)
+        {
+            grown = false;
+            for (const reader of doll.readers)
+            {
+                if (!changed.has(reader.reads) || changed.has(reader.name)) continue;
+                changed.add(reader.name);
+                grown = true;
+            }
         }
         assert.ok(changed.size > 0 && changed.size < outputJobs.size, sex + ": some outputs composed again, not all (" + Array.from(changed).join(", ") + ")");
-        assert.deepEqual(new Set(doll.marked), changed, "the changed outputs are marked, and only they");
-        for (const output of changed) assert.ok(!CjsAvatarCompositor.sameValue(after.get(output) ?? [], before.get(output) ?? []) || doll.readers.some(reader => reader.name === output), output + " changed or reads one that did");
+        assert.deepEqual(new Set(doll.marked), changed, "the changed outputs and their readers are marked, and only they");
+        for (const [ output, job ] of outputJobs)
+        {
+            if (output.includes(":/") || changed.has(output)) continue;
+            assert.equal(doll.jobs.get(output), job, output + " kept its job");
+            assert.ok(effectsOf(output).every((effect, i) => effect === outputEffects.get(output)[i]), output + " kept its effects");
+        }
+        assert.ok(kept.length > 0, sex + ": an output whose values alone changed kept its job (" + kept.join(", ") + ")");
+        for (const output of kept) assert.ok(effectsOf(output).every((effect, i) => effect === outputEffects.get(output)[i]), output + " changed its values only, and kept its effects");
 
         // Composing draws only those: one clear per output and per bake, one draw per pass of each layer.
         const draws = al.GetDrawCount(), clears = al.GetClearCount();
@@ -318,7 +336,7 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         await UntilGood(device, doll);
 
         t.diagnostic(sex + ": " + name + " to " + palette + " composed " + Array.from(changed).join(", ") + " of " + outputJobs.size
-            + " outputs: " + passes + " draws, " + (changed.size + bakes) + " clears");
+            + " outputs (" + kept.length + " keeping their effects): " + passes + " draws, " + (changed.size + bakes) + " clears");
     }
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });

@@ -1955,6 +1955,43 @@ export class CjsAvatarFactory
     }
 
     /**
+     * Updates a built doll for parts whose values changed and nothing else (`CjsAvatarPart.IsValuesDirty`: a colour or
+     * a weight): each part's layers are read again (`_ReadPartSource`) into the slot it has (`CjsAvatarDoll.SetSlotLayers`,
+     * the pending one while an update is in flight), and the doll's layers are handed to the compositor
+     * (`CjsAvatarBuildLayer.compose`), which writes the new values into the effects of the outputs they draw into and
+     * marks those to compose (`CjsAvatarCompositor.sameDrawing`). No rule, read, step or commit runs, and every slot,
+     * mesh, effect and job stays. A part type with no slot (one the build left out, or one not worn) is updated as any
+     * edit updates it (`UpdateSlots`), which reads it again; the archetype's layers are the body's and read none of its
+     * values.
+     *
+     * Ours: the layers half of `UpdateSlots`, for an edit that changes no read; a value edit's handler applies the value
+     * where it is drawn, as `EveBoosterSet2::OnModified` regenerates only its glows (`EveBoosterSet2.cpp:660-686`).
+     * @param {CjsAvatarDefinition} definition The character's definition.
+     * @param {CjsAvatarDoll} doll The doll to update, built by this factory.
+     * @param {string[]} partTypes The part types whose values changed.
+     * @returns {void}
+     */
+    UpdateValues(definition, doll, partTypes)
+    {
+        // A part the build left out, or the rules do not wear, holds no slot: an edit reads it again (`UpdateSlots`).
+        const generic = this._dataMgr.GetGenericData(), archetype = this.GetArchetypeName();
+        for (const name of partTypes)
+        {
+            if (name !== archetype && doll.GetUpdateSlot(name) === null) return this.UpdateSlots(definition, doll, partTypes);
+        }
+
+        const options = this._GetOptionFolders(definition);
+        for (const name of partTypes)
+        {
+            if (name !== archetype) doll.SetSlotLayers(name, this._ReadPartSource(definition, name, generic, options, null).layers);
+        }
+
+        // Outside an update: a value edit changes no output's layers being there or not, so compose sets and takes out
+        // no slot here (`CjsAvatarBuildLayer.compose`), and the pending slots took their layers above.
+        CjsAvatarBuildLayer.compose({ generic, sex: generic.sexes.find(value => value.name === definition.sex), archetype }, doll);
+    }
+
+    /**
      * What runs once an update's slots are in the doll (`CjsAvatarDoll.EndUpdate`, `CommitUpdate`): the slots no step
      * names any more are taken out (`_TakeOutUnnamed`), each build step's class's `commit` runs in the generic's
      * `buildOrder` (the morph step bakes there), then the model's meshes are ordered as a

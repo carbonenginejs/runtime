@@ -304,6 +304,8 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         assert.equal(controller.GetDefinition().GetPart("feet"), null, sex + ": the default wears no feet part");
         const model = doll.model, meshes = Array.from(model.GetMeshes()), slots = new Map(doll._slots), jobs = new Map(doll.jobs);
         const targets = new Map(doll.targets), shape = Shape(doll), layers = LayersByOutput(doll), rules = doll.build.rules;
+        const records = output => doll.layers.filter(entry => entry.output === output).map(entry => entry.layer);
+        const recordsBefore = new Map(Array.from(jobs.keys(), output => [ output, records(output) ]));
         await controller.SetOption("feet", option);
         await controller.SetEnabled("feet", true);
         assert.equal(controller.GetDefinition().IsDirty(), false, "the update took the flags");
@@ -356,15 +358,20 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         assert.ok(added.includes("feet") && added.every(name => name === "feet" || doll.GetMorphBake(name) !== null), sex + ": the new slots are the feet and its sources: " + added.join(", "));
         assert.ok(Array.from(targets).every(([ name, texture ]) => doll.targets.get(name) === texture), sex + ": every composed target is kept");
 
-        // Only the outputs whose layers changed composed again, and each whose base composed again.
+        // Only the outputs whose layers changed composed again, and each whose base composed again: with new effects and
+        // a new job, or, where only their values changed, in their kept effects, which took the new layers
+        // (`CjsAvatarCompositor.sameDrawing`).
         const after = LayersByOutput(doll), recomposed = Array.from(doll.jobs).filter(([ name, job ]) => jobs.has(name) && jobs.get(name) !== job).map(([ name ]) => name);
+        const valued = Array.from(doll.jobs.keys()).filter(name => jobs.get(name) === doll.jobs.get(name)
+            && !records(name).every((layer, i) => layer === recordsBefore.get(name)[i]));
         const changed = Object.keys(after).filter(name => !CjsAvatarCompositor.sameValue(after[name], layers[name]));
         for (const name of recomposed)
         {
             const reader = doll.readers.find(entry => entry.name === name);
             assert.ok(changed.includes(name) || (reader !== undefined && recomposed.includes(reader.reads)), sex + ": " + name + " composed again with its layers unchanged");
         }
-        assert.ok(changed.every(name => !jobs.has(name) || recomposed.includes(name)), sex + ": every output whose layers changed composed again");
+        for (const name of valued) assert.ok(changed.includes(name), sex + ": " + name + " took new values with its layers unchanged");
+        assert.ok(changed.every(name => !jobs.has(name) || recomposed.includes(name) || valued.includes(name)), sex + ": every output whose layers changed composed again");
         assert.ok(recomposed.length < jobs.size, sex + ": not every output composed again");
 
         // The shown doll equals a fresh build of the edited definition: meshes, their order, bindings, composed layers.

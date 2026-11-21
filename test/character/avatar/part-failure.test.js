@@ -273,18 +273,28 @@ test("a part whose map does not load, or whose content cannot be read, draws wit
     const read = factory._ReadPartSource(definition, "feet", mgr.GetGenericData(), factory._GetOptionFolders(definition), null);
     assert.ok(doll.GetSlot("feet") !== null && doll.GetSlot("feet").built.length > 0 && CjsAvatarCompositor.sameValue(doll.GetSlot("feet").layers, read.layers), "the next edit of the shoes builds them");
 
-    // (c) The skin's content cannot be read in a colour edit: the skin is left out, logged once, and the rest stands; the
-    // next edit of the skin reads it again.
+    // (c) The skin's content cannot be read in a palette edit: the skin is left out, logged once, and the rest stands.
     breaking("skin");
     logged = errors.length;
-    controller.SetColor("skin", 1, [ 0, 0, 1, 1 ]);
+    await controller.SetColorVariation("skin", "");
     await UntilIn(gpu, scene, avatar, doll, clock);
     assert.ok(errors.length === logged + 1 && errors.at(-1).includes("skin's option") && errors.at(-1).includes("a broken part"), "the failure is logged once");
     assert.ok(doll.GetSlot("skin") === null, "the skin is left out");
     for (let i = 0; i < 30; i++) await Frame(gpu, scene, ++clock.frame);
     assert.ok(avatar.GetFrontDoll() === doll && doll.IsGood() && doll.IsComposed(), "the doll stays shown, good and composed");
+
+    // Its own colours turned on while it still cannot be read: read again, and left out again.
+    controller.SetCustomColors("skin");
+    await UntilIn(gpu, scene, avatar, doll, clock);
+    assert.ok(doll.GetSlot("skin") === null && controller.GetDefinition().GetPart("skin").customColors, "the skin is left out, its own colours on");
     CjsAvatarSources.getLayers.mock.restore();
+
+    // A plain colour edit of the left-out skin, its own colours on, so its values alone change: it is read again, as
+    // any edit of a part the build left out is (`CjsAvatarFactory.UpdateValues`, `UpdateSlots`), and built.
+    const updates = t.mock.method(factory, "UpdateSlots");
     controller.SetColor("skin", 1, [ 1, 1, 0, 1 ]);
+    assert.equal(updates.mock.callCount(), 1, "the colour edit of a left-out part updates its slots");
+    updates.mock.restore();
     await UntilIn(gpu, scene, avatar, doll, clock);
     assert.ok(doll.GetSlot("skin") !== null && SkinDraws(doll, [ 1, 1, 0, 1 ]), "the next edit of the skin builds it");
 

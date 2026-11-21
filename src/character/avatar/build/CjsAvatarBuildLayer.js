@@ -19,6 +19,16 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
 
 
 /**
+ * What `CjsAvatarBuildLayer.compose` reads of a build's data (`CjsAvatarBuildData` holds it): the generic, the sex's
+ * facts (its `headSkinMeshes`) and the archetype's part type name, which names its slot.
+ * @typedef {Object} CjsAvatarComposeData
+ * @property {CjsAvatarDataGeneric} generic The generic.
+ * @property {import("../data/CjsCharacterDataSex.js").CjsCharacterDataSex} sex The sex's facts.
+ * @property {string} archetype The archetype's part type name.
+ */
+
+
+/**
  * Build code for parts that only bake: makeup, skin, eyes, decals, tattoos and the garments drawn into the body's
  * maps. Each worn part's bake layers (`CjsAvatarSources.getLayers`) go into its part type's slot in the handed doll,
  * their textures held by path; once every step has run, `compose` hands every slot's layers to the compositor and
@@ -284,7 +294,8 @@ export class CjsAvatarBuildLayer
      * holds an effect of, `CjsAvatarDoll.consumers`), and of those only the ones whose layers changed.
      *
      * Ours: today's composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
-     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {CjsAvatarComposeData} data What the factory read for the build or a value edit: the generic, the sex and
+     *   the archetype's name.
      * @param {CjsAvatarDoll} doll The doll, its slots built and its consumer groups added.
      * @returns {void}
      */

@@ -57,13 +57,18 @@ export class CjsAvatarCompositor
     /** The class's registered name; never `Function.name`. The compositor is statics, not on the graph. */
     static className = "CjsAvatarCompositor";
 
+    /** Scratch for `setValues`: the gloss it writes, which the parameter copies (`Tr2Vector4Parameter.SetValue`). */
+    static scratch = { gloss: vec4.create() };
+
     /**
      * Composes a doll's outputs from the layers handed, each output something samples (`sampled`, and each output a
      * sampled one's base reads): builds its target where the doll holds none; then, for each such output whose layers
      * are not the ones it last composed (by value, `sameLayers`), or whose base output composes again, drops that
      * output's earlier work (`releaseOutput`), builds an effect for each of its layers, a bake for each projected layer,
-     * and its render job, and marks it to compose. Every other sampled output keeps its job, effects and bakes, and is
-     * not marked: a colour edit composes only the outputs its layers draw into. An output nothing samples is not
+     * and its render job, and marks it to compose. An output whose layers differ only in their colour values and weight
+     * (`sameDrawing`) keeps its job, effects and bakes: each layer is the new one, its values written into its effect
+     * (`setValues`), and the output is marked to compose. Every other sampled output keeps its job, effects and bakes,
+     * and is not marked: a colour edit composes only the outputs its layers draw into. An output nothing samples is not
      * composed, and one the doll composed before is released (`CjsAvatarDoll.ReleaseOutput`). The full-colour copies
      * (`expand`) are kept as they are. A layer draws into the output `CjsAvatarSources.getOutputName` places it in: the
      * one it names (`output`), else the first whose target, region and channel it names; an output's first layer is its
@@ -109,7 +114,7 @@ export class CjsAvatarCompositor
         const previous = new Map(outputs.map(({ output }) => [ output.name, [] ])), copies = [];
         for (const entry of doll.layers) (previous.has(entry.output) ? previous.get(entry.output) : copies).push(entry);
 
-        const entries = [], changed = new Set();
+        const entries = [], changed = new Set(), valued = new Set();
         doll.readers.length = 0;
         for (const { output, layers: drawn } of outputs)
         {
@@ -121,9 +126,21 @@ export class CjsAvatarCompositor
 
             const old = previous.get(output.name);
             const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && doll.jobs.has(output.base) ? output.base : "";
-            if (doll.jobs.has(output.name) && !changed.has(reads) && CjsAvatarCompositor.sameLayers(old, drawn))
+            const kept = doll.jobs.has(output.name) && !changed.has(reads);
+            if (kept && CjsAvatarCompositor.sameLayers(old, drawn))
             {
                 for (const entry of old) entries.push(entry);
+            }
+            else if (kept && CjsAvatarCompositor.sameDrawing(old, drawn))
+            {
+                // Only values changed: the same effects take them, and the output composes again.
+                for (let i = 0; i < old.length; i++)
+                {
+                    old[i].layer = drawn[i];
+                    CjsAvatarCompositor.setValues(old[i]);
+                    entries.push(old[i]);
+                }
+                valued.add(output.name);
             }
             else
             {
@@ -141,6 +158,7 @@ export class CjsAvatarCompositor
         for (const entry of entries) doll.layers.push(entry);
         for (const entry of copies) doll.layers.push(entry);
         for (const name of changed) doll.MarkOutput(name);
+        for (const name of valued) doll.MarkOutput(name);
     }
 
     /**
@@ -174,6 +192,44 @@ export class CjsAvatarCompositor
     {
         if (entries.length !== layers.length) return false;
         for (let i = 0; i < layers.length; i++) if (!CjsAvatarCompositor.sameValue(entries[i].layer, layers[i])) return false;
+        return true;
+    }
+
+    /**
+     * Whether two lists of layers draw the same but for their values: each layer equal by value, in order, in everything
+     * but its colours' values and its weight, which `setValues` writes; its colours set the same areas (`sameAreas`),
+     * so the effect has the same parameters.
+     * @param {CjsAvatarDollLayer[]} entries The layers an output composed.
+     * @param {CjsAvatarLayer[]} layers The layers handed for it.
+     * @returns {boolean}
+     */
+    static sameDrawing(entries, layers)
+    {
+        if (entries.length !== layers.length) return false;
+        for (let i = 0; i < layers.length; i++)
+        {
+            const a = entries[i].layer, b = layers[i], keys = Object.keys(b);
+            if (keys.length !== Object.keys(a).length || !CjsAvatarCompositor.sameAreas(a.colours, b.colours)) return false;
+            for (const key of keys)
+            {
+                if (key === "colours" || key === "weight") continue;
+                if (!Object.hasOwn(a, key) || !CjsAvatarCompositor.sameValue(a[key], b[key])) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether two layers' colours set the same areas: both none, or as many areas, each set in both or in neither.
+     * @param {Array<?Float32Array>|null} a A layer's colours.
+     * @param {Array<?Float32Array>|null} b Another layer's colours.
+     * @returns {boolean}
+     */
+    static sameAreas(a, b)
+    {
+        if (a === null || b === null) return a === b;
+        if (a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if ((a[i] === null) !== (b[i] === null)) return false;
         return true;
     }
 
@@ -287,9 +343,9 @@ export class CjsAvatarCompositor
     /**
      * One layer of an output, composed: its effect, built from its operation row, with its fixed values set (its
      * textures by path, each texture row binding the path it names, `valueType` `path`, or the layer's texture for the
-     * role it names, a composed texture, an output's or a bake's, being handed in once known; its floats, colours,
-     * weight, gloss and pattern), and, for a projected layer, its bake (`getBake`). What its loaded textures decide is
-     * set before it draws (`CjsAvatarStepComposeInputs`).
+     * role it names, a composed texture, an output's or a bake's, being handed in once known; its floats and pattern;
+     * its weight, colours and gloss, `setValues`), and, for a projected layer, its bake (`getBake`). What its loaded
+     * textures decide is set before it draws (`CjsAvatarStepComposeInputs`).
      * @param {CjsAvatarDoll} doll The doll.
      * @param {string} output The name of the output it draws into.
      * @param {CjsAvatarLayer} layer The layer.
@@ -330,18 +386,6 @@ export class CjsAvatarCompositor
         }
 
         for (const entry of operation.floats) effect.SetParameter(entry.name, entry.value);
-        if (operation.weight !== "") effect.SetParameter(operation.weight, layer.weight);
-        if (layer.colours !== null)
-        {
-            for (let i = 0; i < operation.colours.length; i++) if (layer.colours[i] !== null) effect.SetParameter__Vector4(operation.colours[i], layer.colours[i]);
-            if (operation.gloss !== "")
-            {
-                const gloss = vec4.create();
-                for (let i = 0; i < 3; i++) if (layer.colours[i] !== null) gloss[i] = layer.colours[i][3];
-                effect.SetParameter__Vector4(operation.gloss, gloss);
-            }
-        }
-        if (layer.pattern !== null) CjsAvatarCompositor.setPattern(effect, operation, layer.pattern);
 
         const entry = new CjsAvatarDollLayer();
         entry.output = output;
@@ -350,8 +394,35 @@ export class CjsAvatarCompositor
         entry.effect = effect;
         entry.inputs = inputs;
         entry.viewport = new TriViewport();
+        CjsAvatarCompositor.setValues(entry);
+        if (layer.pattern !== null) CjsAvatarCompositor.setPattern(effect, operation, layer.pattern);
         if (layer.bake !== null) CjsAvatarCompositor.getBake(doll, entry, bakeMeshes);
         return entry;
+    }
+
+    /**
+     * Writes a composed layer's values into its effect's parameters, by its operation's row: its weight (`weight`), the
+     * colour of each area it sets (`colours`) and their gloss, each area's W (`gloss`). An effect's parameter of the name
+     * takes the value in place (`Tr2Effect.SetParameter`), so a layer composed again keeps its effect.
+     *
+     * Ours: the value half of `getLayer`, also run on an output's kept effects when only its layers' values changed
+     * (`compose`).
+     * @param {CjsAvatarDollLayer} entry The composed layer, its `layer` holding the values.
+     * @returns {void}
+     */
+    static setValues(entry)
+    {
+        const { effect, operation, layer } = entry;
+        if (operation.weight !== "") effect.SetParameter(operation.weight, layer.weight);
+        if (layer.colours === null) return;
+
+        for (let i = 0; i < operation.colours.length; i++) if (layer.colours[i] !== null) effect.SetParameter__Vector4(operation.colours[i], layer.colours[i]);
+        if (operation.gloss !== "")
+        {
+            const gloss = vec4.set(CjsAvatarCompositor.scratch.gloss, 0, 0, 0, 0);
+            for (let i = 0; i < 3; i++) if (layer.colours[i] !== null) gloss[i] = layer.colours[i][3];
+            effect.SetParameter__Vector4(operation.gloss, gloss);
+        }
     }
 
     /**

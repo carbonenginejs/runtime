@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { INotify } from "#blue";
+import { INotify, IsMatch } from "#blue";
 import { vec4 } from "#math/vec4";
 
 /**
@@ -11,8 +11,17 @@ import { vec4 } from "#math/vec4";
  * One part of a character's recipe: which item of its part type is chosen, and its settings. Its part type, and
  * everything that type means, comes from the part-type rules as data; this class holds no rule.
  *
- * Blue tells it of each `NOTIFY` member set through the attribute set (`OnModified`; `BluePyWrap.cpp:938-952`). It
- * then sets its own flag and its definition's bit. A direct write fires nothing. Carbon's INotify; the part is ours.
+ * Blue tells it of each `NOTIFY` member set through the attribute set (`OnModified`; `BluePyWrap.cpp:938-952`), and
+ * `CjsGraph.commitValues` of a member written directly. It acts by member, as `EveBoosterSet2::OnModified` does
+ * (`EveBoosterSet2.cpp:660-686`): a value its layers draw (the colours, the specular colours and the weight) sets its
+ * values flag; every other member sets its rebuild flag. Either sets its definition's bit. A direct write with no
+ * commit fires nothing. Carbon's INotify; the part is ours.
+ *
+ * A commit applies on the next frame: its controller reads the definition's bit in its per-frame pass
+ * (`CjsAvatarController.Update`), so the output a value feeds composes one frame after that. Committing a rebuild
+ * member (or every member, a commit with no names) runs the avatar factory's `UpdateSlots` on that frame without
+ * loading records first, as `CjsAvatarController._SetPartValues` does: the records it names must be loaded already. The
+ * controller's async doors are the way to make an edit that loads.
  *
  * One class serves every part type: its members are the union of today's paper doll parts' members
  * (`CjsPaperDollComponent` and the `CjsPaperDoll*` part classes) and of what a recipe entry sets. A member a part type
@@ -52,8 +61,18 @@ export class CjsAvatarPart
     /** @type {CjsAvatarDefinition|null} The definition this part belongs to, set by `CjsAvatarDefinition.SetPart`. */
     _definition = null;
 
-    /** @type {boolean} Set when a `NOTIFY` member changes; cleared by the controller once it has asked for a rebuild. */
+    /**
+     * @type {boolean} Set when a `NOTIFY` member other than a value changes; cleared by the controller once it has
+     *   asked for a rebuild.
+     */
     _dirty = true;
+
+    /**
+     * @type {boolean} Set when a value its layers draw changes (`OnModified`); cleared with the rebuild flag. Beside
+     *   the rebuild flag as `Tr2Material` marks its constants apart from its textures: `MarkConstantBuffersDirty`
+     *   (`Tr2Material.cpp:335-360`) for a value, `ResourceChanged` (`Tr2Material.cpp:321-333`) for what it binds.
+     */
+    _valuesDirty = false;
 
     /**
      * Whether the part is worn. Off unless the values say so, as today's factory reads a part
@@ -172,14 +191,24 @@ export class CjsAvatarPart
     recipeVariation = "";
 
     /**
-     * Blue's notify: a `NOTIFY` member changed, set through the attribute set. Marks the part dirty
-     * (`Tr2SpriteObjectBase::OnModified`, `Tr2SpriteObject.cpp:124-128`).
+     * Blue's notify: a `NOTIFY` member changed, set through the attribute set or committed. A value its layers draw
+     * marks the part's values changed (`SetValuesDirty`): the colours and specular colours, which its layers draw in
+     * when they are its own, and the weight, a weighted part type's layers' strength; their layers take them without a
+     * rebuild. Every other member marks the part dirty (`SetDirty`), as a sprite does for any member
+     * (`Tr2SpriteObjectBase::OnModified`, `Tr2SpriteObject.cpp:124-128`). The members are matched by name, as
+     * `EveBoosterSet2::OnModified` matches its colour members (`EveBoosterSet2.cpp:660-686`).
      * @param {string} value The member that changed.
      * @returns {boolean} True: the change is taken.
      */
     OnModified(value)
     {
-        this.SetDirty();
+        if (IsMatch(value, "color1") || IsMatch(value, "color2") || IsMatch(value, "color3")
+            || IsMatch(value, "specularColor1") || IsMatch(value, "specularColor2") || IsMatch(value, "specularColor3")
+            || IsMatch(value, "weight"))
+        {
+            this.SetValuesDirty();
+        }
+        else this.SetDirty();
         return true;
     }
 
@@ -198,7 +227,21 @@ export class CjsAvatarPart
     }
 
     /**
-     * Whether this part changed since the controller last read it.
+     * Sets this part's values flag and tells its definition, which sets its bit, as `SetDirty` does for the rebuild
+     * flag (`Tr2SpriteObjectBase::SetDirty`, `Tr2SpriteObject.cpp:45-52`).
+     * @returns {void}
+     */
+    SetValuesDirty()
+    {
+        this._valuesDirty = true;
+        if (this._definition !== null)
+        {
+            this._definition.SetChildDirty(this);
+        }
+    }
+
+    /**
+     * Whether this part needs a rebuild since the controller last read it: a member other than a value changed.
      * @returns {boolean}
      */
     IsDirty()
@@ -207,13 +250,23 @@ export class CjsAvatarPart
     }
 
     /**
-     * Clears the flag once the controller has asked for the rebuild, as a sprite clears its own after it rebuilds
-     * (`Tr2Sprite2d.cpp:135`).
+     * Whether a value its layers draw changed since the controller last read it (`SetValuesDirty`).
+     * @returns {boolean}
+     */
+    IsValuesDirty()
+    {
+        return this._valuesDirty;
+    }
+
+    /**
+     * Clears both flags once the controller has asked for the rebuild or the values, as a sprite clears its own after
+     * it rebuilds (`Tr2Sprite2d.cpp:135`): a rebuild reads the values too.
      * @returns {void}
      */
     ClearDirty()
     {
         this._dirty = false;
+        this._valuesDirty = false;
     }
 
 }
