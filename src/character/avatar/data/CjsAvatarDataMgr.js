@@ -4196,7 +4196,7 @@ export class CjsAvatarDataMgr
      * answering each path's kind (`_RegisterBuilders`).
      *
      * Ours: the old `CjsCharacterLibraryBuilder.Index` and the registration in `CjsCharacterLibraryManager.Initialize`,
-     * moved here (both go at the cutover). The configuration is still read from `library/` until it moves.
+     * moved here.
      * @returns {void}
      */
     _IndexSources()
