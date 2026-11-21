@@ -57,11 +57,11 @@ import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole
  * the catalogue and never resolves a path: the avatar factory hands it what the catalogue answered. Called by the
  * baked-layer build class (layer 8), which writes the layers' paths into the doll's slots.
  *
- * Ours (extensions register): Carbon ships no paper doll; the client's is Python. Today's layer sources moved here as
+ * Ours (extensions register): Carbon ships no paper doll; the client's is Python. The old layer sources moved here as
  * data in, data out: `CjsPaperDollMapDecalSource` (decals), `CjsPaperDollColorizedSource` and the skin and eyes
  * composers (colourised parts), `CjsPaperDollMaterialSource` (garments), the head halves of `CjsPaperDollHairSource`
  * and `CjsPaperDollBeardSource`, and `CjsPaperDollProjectionSource` with Graphene's `tattoos.js` parameter packing
- * (projected parts). Today's sources build effects; here the compositor builds them from the layers (layer 7).
+ * (projected parts). The old sources built effects; here the compositor builds them from the layers (layer 7).
  */
 export class CjsAvatarSources
 {
@@ -115,7 +115,7 @@ export class CjsAvatarSources
      * colours. A part type that clears under its coverage (`coverageClear`) first draws each of the generic's clears
      * into its channel (`coverageClearOperation`, whose region is the coverage's).
      *
-     * Ours: today's `CjsPaperDollMapDecalSource.Prepare` (`:116-144`), `CjsPaperDollColorizedSource._Resolve` and
+     * Ours: the old `CjsPaperDollMapDecalSource.Prepare` (`:116-144`), `CjsPaperDollColorizedSource._Resolve` and
      * `GetLayers` (`:171-200, 281-304`), `CjsPaperDollMaterialSource.GetLayers` and `_LoadMaps` (`:325-382`), the eyes
      * composer (`:168-198`), the skin composer (`:84-121`), the hair source's `_PrepareRegion` (`:380-404`) and an
      * accessory's private material layers (`CjsPaperDollInstance.js:1848-1860`), read as data.
@@ -208,7 +208,7 @@ export class CjsAvatarSources
      * base (`none`) or whose base is a part type (`partType`) has none here: its first layer is drawn first
      * (`getOutputLayer`, `getPartBaseLayers`).
      *
-     * Ours: today's composers' bases, read as data: the skin's copy of the foundation diffuse
+     * Ours: the old composers' bases, read as data: the skin's copy of the foundation diffuse
      * (`CjsPaperDollSkinComposer.js:110`), the surface's of its normal and specular (`CjsPaperDollSurfaceComposer.js:
      * 108-112`), the eyes' of the consumers' maps (`CjsPaperDollEyesComposer.js:91-96`), the head's and body's of the
      * skin output (`CjsPaperDollHeadComposer.js:63-67`, `CjsPaperDollBodyComposer.js:77-81`) and the body's white cut
@@ -263,9 +263,9 @@ export class CjsAvatarSources
      * layers for the same target, region and channel. Each is a copy of the part's layer naming the output. An output
      * whose part is not worn has only the later parts' layers.
      *
-     * Ours: today's brow row (`CjsPaperDollHeadComposer.js:72-74`): its base is the eyebrows' carrier
+     * Ours: the old brow row (`CjsPaperDollHeadComposer.js:72-74`): its base is the eyebrows' carrier
      * (`CjsPaperDollColorizedSource.GetCarrier`, `:315-322`) and its layers the head's ready list after the eyebrows
-     * (`CjsPaperDollInstance.js:978-980`); and today's targets drawn from one part's own diffuse: a mesh dependant's
+     * (`CjsPaperDollInstance.js:978-980`); and the old targets drawn from one part's own diffuse: a mesh dependant's
      * (`CjsPaperDollBodyComposer.ApplyDependantDiffuse`, `:114-123`, its supplier's `CjsPaperDollMaterialSource.GetDiffuse`,
      * `:391-396`), the hair's scalp (`CjsPaperDollHairSource.DrawMaps`, `:329-330`) and the beard's fur length
      * (`CjsPaperDollBeardSource.DrawLength`, `:62-73`), read as data.
@@ -306,10 +306,10 @@ export class CjsAvatarSources
      * `neutralOperation` over the whole output (the operation's region is the texture's, a flat colour's whole), naming
      * the output. An output a layer draws into takes that layer over its clear, and no neutral.
      *
-     * Ours: today's hair maps, scalp and private accessory targets, which draw the part's layer for the channel, else
+     * Ours: the old hair maps, scalp and private accessory targets, which drew the part's layer for the channel, else
      * the neutral one (`hair?.[key] || this._neutral[key]` and `head ? head.DiffuseMap : this._neutral.DiffuseMap`,
      * `CjsPaperDollHairSource.js:326, 329`; `layer?.[channel] || next.material.neutral[channel]`,
-     * `CjsPaperDollInstance.js:2327`), each over today's clear (`CjsPaperDollCompositor.clear`, `:844`), the neutral
+     * `CjsPaperDollInstance.js:2327`), each over the old clear (`CjsPaperDollCompositor.clear`, `:844`), the neutral
      * layers being `CjsPaperDollCompositor.NeutralLayers` (`CjsPaperDollCompositor.js:723-730`), read as data.
      * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
      * @param {Array<{ name: string, value: string }>} neutralLayers The neutral texture by channel.
@@ -361,7 +361,7 @@ export class CjsAvatarSources
      * The first layer of an output with no base (`baseType` `none`), drawn with its `baseOperation` from the textures and
      * colours given: the eyelashes' composed map.
      *
-     * Ours: today's `CjsPaperDollHeadComposer.composeLashes` (`:126-140`), its target an output row.
+     * Ours: the old `CjsPaperDollHeadComposer.composeLashes` (`:126-140`), its target an output row.
      * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
      * @param {string} name The output's name.
      * @param {Object<string, string>} textures The textures by role.
@@ -392,7 +392,7 @@ export class CjsAvatarSources
      * part type's own (`bakeTextures`), and its parameters: the part type's `bakeVectors` and `bakeFloats`, then the
      * projection's values packed as the part type's rows say (`getBake`).
      *
-     * Ours: today's `CjsPaperDollProjectionSource` (`:110-145, 187-194`) and Graphene's `tattoos.js` (`:46-76`), whose
+     * Ours: the old `CjsPaperDollProjectionSource` (`:110-145, 187-194`) and Graphene's `tattoos.js` (`:46-76`), whose
      * packing is derived from the shipped shader's DXBC (`character-graphene-demo.md:2830-2832`).
      * @param {CjsAvatarPart} partData The part's settings.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
@@ -462,7 +462,7 @@ export class CjsAvatarSources
      * sets, the part type's default colours standing for the rest; else its part type's default colours; else none.
      * Specular colours follow the same order.
      *
-     * Ours: today's `CjsCharacterLibraryManager.ResolveColors` (`CjsCharacterLibraryManager.js:552-579`), with the
+     * Ours: the old `CjsCharacterLibraryManager.ResolveColors` (`CjsCharacterLibraryManager.js:552-579`), with the
      * neutral grey the colourised sources start from (`CjsPaperDollColorizedSource.js:65-68`,
      * `CjsPaperDollEyesComposer.js:12`) now the part type's default colours.
      * @param {CjsAvatarPart} partData The part's settings.

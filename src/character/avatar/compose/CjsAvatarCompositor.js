@@ -49,7 +49,7 @@ import { CjsAvatarDollLayer } from "../CjsAvatarDollLayer.js";
  * Driven by `TriStepRenderEffect` (`TriStepRenderEffect.cpp:
  * 28-41`) in a `TriRenderJob` (`TriRenderJob.cpp:18-125`) that `Tr2RenderJobs::Run` keeps while it is in progress
  * (`Tr2RenderJobs.cpp:50-69`). Ours (extensions register): Carbon ships no paper doll compositor; the client's is
- * Python. Today's `CjsPaperDollCompositor` moved here, its tables now the generic's data.
+ * Python. The old `CjsPaperDollCompositor` moved here, its tables now the generic's data.
  */
 export class CjsAvatarCompositor
 {
@@ -74,9 +74,9 @@ export class CjsAvatarCompositor
      * one it names (`output`), else the first whose target, region and channel it names; an output's first layer is its
      * base.
      *
-     * Ours: today's per-target plan, which rebinds a target only when its captured settings changed
+     * Ours: the old per-target plan, which rebinds a target only when its captured settings changed
      * (`CjsPaperDollInstance.Update`, `CjsPaperDollInstance.js:168-209`), compared here over the layers themselves; and
-     * today's private targets, made only for the regions a part's areas bind (`CjsPaperDollInstance.js:2129-2144`).
+     * the old private targets, made only for the regions a part's areas bind (`CjsPaperDollInstance.js:2129-2144`).
      * @param {CjsAvatarDoll} doll The doll that owns the outputs.
      * @param {CjsAvatarDataGeneric} generic The catalogue's generic: the output rows and the operation table.
      * @param {CjsAvatarLayer[]} layers The layers, bases first, then the parts' in bake order.
@@ -265,7 +265,7 @@ export class CjsAvatarCompositor
      * `materialOperation`, and its render job; then marks it to compose. A target the doll already holds for the path
      * is kept.
      *
-     * Ours: today's `CjsPaperDollCompositor.Material` (`CjsPaperDollCompositor.js:519-528`), a target of the
+     * Ours: the old `CjsPaperDollCompositor.Material` (`CjsPaperDollCompositor.js:519-528`), a target of the
      * source's size drawn with a copy of it, cleared and written whole, its operation now data.
      * @param {CjsAvatarDoll} doll The doll that owns the output.
      * @param {CjsAvatarDataGeneric} generic The generic: the operation table, `materialOperation` and the encodings.
