@@ -7,6 +7,7 @@ import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { TriGeometryRes } from "../../trinity/resources/geometry/TriGeometryRes.js";
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import "./CjsAvatarDollSlot.js";
 import "./CjsAvatarDollLayer.js";
 import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
@@ -113,6 +114,13 @@ export class CjsAvatarDoll
 
     /** @type {Map<string, { doll: CjsAvatarDoll, name: string, Changed: function(): void }>} Each output target's change listener, kept here because the event holds its listeners weakly. */
     _listeners = new Map();
+
+    /**
+     * @type {Set<BlueAsyncRes|string>} The resources this doll found failed (`_IsEntryGood`, `IsGood`), or the paths
+     *   resMan had none for, each logged once (`_NoteFailure`): a failed resource does not hold the doll back, and what
+     *   reads it is not drawn.
+     */
+    _failed = new Set();
 
     /** @type {Map<string, CjsAvatarDollSlot>} Each part type's slot, by part type name. */
     @type.map("CjsAvatarDollSlot")
@@ -555,7 +563,10 @@ export class CjsAvatarDoll
     /**
      * Whether everything the doll holds is good: every slot's textures and geometry, every composed target, and its
      * model's geometry, meshes and materials. Each is asked, so every one renews; an emptied slot or model geometry is
-     * requested again from its path.
+     * requested again from its path. A slot resource or mesh geometry that failed (its load settled and it is not good,
+     * or resMan has none for its path) does not hold the doll back: it is logged once, with its part type, and what
+     * reads it is not drawn (the compositor leaves out a layer whose texture failed; a mesh with no geometry draws
+     * nothing), so the rest of the character shows (character plan, Rules: Failure).
      *
      * The model's part is moved from `CjsPaperDoll.IsGood` (`CjsPaperDoll.js:244-256`); its geometry is requested
      * again as `Tr2SkinnedModel.GetBatches` does.
@@ -564,10 +575,10 @@ export class CjsAvatarDoll
     IsGood()
     {
         let good = true;
-        for (const slot of this._slots.values())
+        for (const [ name, slot ] of this._slots)
         {
-            for (const entry of slot.textures.values()) if (!this._IsEntryGood(entry)) good = false;
-            for (const entry of slot.geometry.values()) if (!this._IsEntryGood(entry)) good = false;
+            for (const entry of slot.textures.values()) if (!this._IsEntryGood(entry, name)) good = false;
+            for (const entry of slot.geometry.values()) if (!this._IsEntryGood(entry, name)) good = false;
         }
 
         for (const texture of this.targets.values()) if (!texture.wrappedRenderTarget.IsValid()) good = false;
@@ -580,7 +591,12 @@ export class CjsAvatarDoll
             for (const mesh of model.GetMeshes())
             {
                 const geometry = mesh.GetGeometryResource();
-                if (!geometry || !geometry.IsGood()) good = false;
+                if (!geometry) good = false;
+                else if (!geometry.IsGood())
+                {
+                    if (CjsAvatarDoll._IsFailed(geometry)) this._NoteFailure(geometry, "mesh " + mesh.name, mesh.geometryResPath);
+                    else good = false;
+                }
                 for (const area of mesh.GetAllAreas())
                 {
                     const material = area.GetMaterialInterface();
@@ -829,15 +845,45 @@ export class CjsAvatarDoll
     }
 
     /**
-     * The use of a slot entry, answering whether its resource is good: requests it again when emptied, then renews
-     * the resource and this doll's link.
+     * The use of a slot entry, answering whether its resource is good, or failed (`_IsFailed`, logged), so it holds the doll
+     * back only while it loads: requests it again when emptied, then renews the resource and this doll's link.
      * @param {CjsAvatarDollSlotResource} entry The entry.
+     * @param {string} partType The slot's part type (or output) name, for the log.
      * @returns {boolean}
      */
-    _IsEntryGood(entry)
+    _IsEntryGood(entry, partType)
     {
         if (entry.resource === null) this._RequestResource(entry);
-        return entry.resource !== null && entry.resource.IsGood(this);
+        if (entry.resource !== null && entry.resource.IsGood(this)) return true;
+        if (!CjsAvatarDoll._IsFailed(entry.resource)) return false;
+
+        this._NoteFailure(entry.resource === null ? entry.path : entry.resource, "part type " + partType, entry.path);
+        return true;
+    }
+
+    /**
+     * Whether a resource that is not good has failed, rather than still loading: resMan has none for its path (null),
+     * or its load settled without it (`BlueAsyncRes`: not loading and not good).
+     * @param {?BlueAsyncRes} resource The resource, or null where resMan has none.
+     * @returns {boolean}
+     */
+    static _IsFailed(resource)
+    {
+        return resource === null || !resource.IsLoading();
+    }
+
+    /**
+     * Logs a failed resource the doll no longer waits for, once per resource (`CcpLog`), with what holds it.
+     * @param {BlueAsyncRes|string} key The resource, or its path where resMan has none.
+     * @param {string} holder What holds it (`part type hair`, `mesh hair_01`).
+     * @param {string} path Its `res:` path.
+     * @returns {void}
+     */
+    _NoteFailure(key, holder, path)
+    {
+        if (this._failed.has(key)) return;
+        this._failed.add(key);
+        CcpLog.CCP_LOGERR("Avatar doll: the %s's %s did not load; what reads it is not drawn", holder, path);
     }
 
     /**

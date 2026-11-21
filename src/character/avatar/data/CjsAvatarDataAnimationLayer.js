@@ -25,6 +25,7 @@ import { meta, type } from "#schema";
     members: [
         [ meta.ATTR, "sex", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "layer", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "title", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "graph", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "blends", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clips", meta.READWRITE | meta.PERSIST ],
@@ -54,6 +55,13 @@ export class CjsAvatarDataAnimationLayer
      */
     @type.string
     layer = "";
+
+    /**
+     * The layer's title, as an animation panel shows it (`Idle`, `Expression`); for a `blends` row, the title its layers
+     * share. Ours: Graphene's animation section labels (`TrinityCharacter.js:2038-2043`), moved into data.
+     */
+    @type.string
+    title = "";
 
     /** The `.gsf` graph's `res:` path. Its clips' paths are read relative to its folder. */
     @type.string

@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
+import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import "./CjsCharacterDataSex.js";
 import "./CjsCharacterDataShader.js";
@@ -24,6 +25,7 @@ import "./CjsAvatarDataSculptControl.js";
 import "./CjsAvatarDataSculptGroup.js";
 import "./CjsAvatarDataValueRange.js";
 import "./CjsAvatarDataSection.js";
+import "./CjsAvatarDataSectionField.js";
 import "./CjsAvatarDataOutfitPart.js";
 
 /**
@@ -173,12 +175,22 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "sculptControls", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptGroups", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptFittingGroup", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptFittingGroupTitle", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptMorphLabelPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptMorphLabelSeparator", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptMorphLabelJoin", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partValueRanges", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sections", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sectionFields", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "defaultSectionFields", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sexLabels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "recipeLabelPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "outfitParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteLabelSeparator", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteShadeLabels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteNameLabels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "optionLabelSeparator", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "optionLabelJoin", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "lightSets", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropFolder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropPattern", meta.READWRITE | meta.PERSIST ],
@@ -186,6 +198,11 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "defaultLightSet", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaultLightRig", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "lightLabelPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageAmbientColor", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageSunDirection", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageSunDiffuseColor", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageSunSpecularColor", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageClearColor", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropNumberedLabel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropNumberPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropLabelSeparator", meta.READWRITE | meta.PERSIST ],
@@ -202,6 +219,8 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "backdropColorParameter", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropFits", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropWraps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropFitLabels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropWrapLabels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropFit", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropWrap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropOffset", meta.READWRITE | meta.PERSIST ],
@@ -796,7 +815,7 @@ export class CjsAvatarDataGeneric
     /**
      * How far a sculpt weight may go either way while the sculpt is not held to the sculpt limits
      * (`CjsAvatarController.characterSculptRestricted`): every morph's weight lies in -range to range. The shipped data
-     * says 1 (operator, 2026-11-20); it is configured by changing the data. Graphene's `SCULPT_RANGE`
+     * says 1; it is configured by changing the data. Graphene's `SCULPT_RANGE`
      * (`TrinityCharacter.js:196`) is 2, which was for testing.
      */
     @type.float32
@@ -821,6 +840,27 @@ export class CjsAvatarDataGeneric
     @type.string
     sculptFittingGroup = "";
 
+    /** The fitting group's title (`CjsAvatarFactory.GetSculptGroupData`). Ours: Graphene's Fitting separator, moved. */
+    @type.string
+    sculptFittingGroupTitle = "";
+
+    /**
+     * The pattern a morph's name, as the meshes spell it with `morphNameSuffix` cut, matches; its first group, its words
+     * split at `sculptMorphLabelSeparator` and joined by `sculptMorphLabelJoin`, is the morph's label; a name the
+     * pattern does not match is its own label (`CjsAvatarFactory.GetMorphListData`). Ours: Graphene's morph slider
+     * labels (`TrinityCharacter.js:3004`), moved into data.
+     */
+    @type.string
+    sculptMorphLabelPattern = "";
+
+    /** What separates the words of a morph's label (`sculptMorphLabelPattern`). */
+    @type.string
+    sculptMorphLabelSeparator = "";
+
+    /** What joins the words of a morph's label (`sculptMorphLabelPattern`). */
+    @type.string
+    sculptMorphLabelJoin = "";
+
     /**
      * The range an editor offers each part value in (`weight`, `strength`).
      * @type {CjsAvatarDataValueRange[]}
@@ -834,6 +874,39 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsAvatarDataSection")
     sections = [];
+
+    /**
+     * Every field an editor's section can show, each its name, label and choices (`CjsAvatarDataSectionField`). A part
+     * type lists the ones its section shows (`CjsAvatarDataPartType.sectionFields`), each a name of these
+     * (`CjsAvatarDataMgr.checkVocabulary`). Ours: Graphene's sex field and the old part classes' field labels, moved
+     * into data.
+     * @type {CjsAvatarDataSectionField[]}
+     */
+    @type.list("CjsAvatarDataSectionField")
+    sectionFields = [];
+
+    /**
+     * The fields, in order, the section of a part type that lists none shows (`sectionFields` names): its switch and its
+     * option. Ours: the avatar panel's section (graphene d2e7ebd `TrinityCharacter.js:2663-2671`), moved into data.
+     */
+    @type.string.array()
+    defaultSectionFields = [];
+
+    /**
+     * Each sex's label (`CjsAvatarDataMgr.GetSexListData`); a sex they do not label is its own. Ours: Graphene's sex
+     * field (`TrinityCharacter.js:2015`), moved into data.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    sexLabels = [];
+
+    /**
+     * The pattern a recipe's `res:` path matches; its first group is the recipe's label, and a path it does not match is
+     * its own label (`CjsAvatarFactory.GetRecipeListData`). Ours: Graphene's game recipe labels, the path below the
+     * character root without its extension (`CharacterSaveControls.js:106`), moved into data.
+     */
+    @type.string
+    recipeLabelPattern = "";
 
     /**
      * The part types a random outfit dresses, in the order they are picked, each with the chance it is worn
@@ -861,6 +934,17 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataNamedValue")
     paletteNameLabels = [];
+
+    /**
+     * What separates the words of the name an option's label is made from, where its part type's rule makes it of words
+     * (`CjsAvatarDataPartType` `optionLabel` `bloodline`; `CjsAvatarDataMgr.GetOptionListData`).
+     */
+    @type.string
+    optionLabelSeparator = "";
+
+    /** What joins the words of an option's label (`optionLabelSeparator`). */
+    @type.string
+    optionLabelJoin = "";
 
     /**
      * The light sets, each a name (`name`) and the folder, with its trailing slash, whose rigs it lists (`value`)
@@ -903,6 +987,30 @@ export class CjsAvatarDataGeneric
      */
     @type.string
     lightLabelPattern = "";
+
+    /**
+     * The stage's ambient colour, RGBA, which the host gives its `Tr2InteriorScene` (`ambientColor`) and its environment
+     * reset puts back (`CjsAvatarFactory.GetDefaultLightData`). Ours: Graphene's stage (`TrinityCharacter.js:1461,
+     * 2736`), moved into data, as are the four below (:1458-1460, 1470).
+     */
+    @type.color
+    stageAmbientColor = vec4.create();
+
+    /** The direction the stage's sun shines (`Tr2InteriorScene` `sunDirection`, which the scene normalises). */
+    @type.vec3
+    stageSunDirection = vec3.create();
+
+    /** The stage's sun colour, RGBA (`Tr2InteriorScene` `sunDiffuseColor`). */
+    @type.color
+    stageSunDiffuseColor = vec4.create();
+
+    /** The stage's sun specular colour, RGBA (`Tr2InteriorScene` `sunSpecularColor`). */
+    @type.color
+    stageSunSpecularColor = vec4.create();
+
+    /** The colour, RGBA, the host clears the stage's frame to before it draws the scene. */
+    @type.color
+    stageClearColor = vec4.create();
 
     /**
      * The pattern a backdrop's name matches when it is a number: such names list first, in number order, and take
@@ -1002,6 +1110,22 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataParameterFloat")
     backdropWraps = [];
+
+    /**
+     * Each fit mode's label, by its name (`backdropFits`; `CjsAvatarFactory.GetBackdropPlacementData`). Ours:
+     * Graphene's background menu (graphene d2e7ebd `SceneLoader.js:226`), moved into data.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    backdropFitLabels = [];
+
+    /**
+     * Each wrap mode's label, by its name (`backdropWraps`). Ours: Graphene's background menu (graphene d2e7ebd
+     * `SceneLoader.js:243`), moved into data.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    backdropWrapLabels = [];
 
     /**
      * The fit a placement that names none takes (`backdropFits`). Ours: today's `CjsCharacterBackdrops._check`

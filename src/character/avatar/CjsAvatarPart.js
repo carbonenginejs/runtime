@@ -32,6 +32,7 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "secondaryPalette", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "colorVariation", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "customColors", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+        [ meta.ATTR, "customColorsKept", meta.READWRITE ],
         [ meta.ATTR, "color1", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "color2", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "color3", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
@@ -97,6 +98,14 @@ export class CjsAvatarPart
     /** Whether `color1`-`color3` win over the palette: a recipe entry gave its own colours. */
     @type.boolean
     customColors = false;
+
+    /**
+     * Whether `color1`-`color3` and their specular colours hold the part's own colours while a palette draws: a palette
+     * edit that turned its own colours off keeps them, and choosing custom colours again gives them back
+     * (`CjsAvatarController.SetCustomColors`). Editor state, held with the part and not saved: no rule reads it.
+     */
+    @type.boolean
+    customColorsKept = false;
 
     @type.color
     color1 = vec4.fromValues(.5, .5, .5, 1);

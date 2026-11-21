@@ -8,6 +8,7 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
+ * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildPart} CjsAvatarBuildPart
  * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildData} CjsAvatarBuildData
  * @typedef {import("../data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
  * @typedef {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
@@ -34,8 +35,8 @@ export class CjsAvatarBuildLayer
 {
 
     /**
-     * Builds each of the step's part types the rules wear into its slot: the part's bake layers, each texture they read
-     * held by path.
+     * Builds each of the step's part types the rules wear into its slot: the part's bake layers, read with the part
+     * (`CjsAvatarFactory._ReadPartSource`), each texture they read held by path.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDataBuildStep} step The step: its part types.
      * @param {CjsAvatarDoll} doll The doll to write into.
@@ -49,7 +50,7 @@ export class CjsAvatarBuildLayer
             if (read === undefined) continue;
 
             const slot = new CjsAvatarDollSlot();
-            slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, read.source));
+            slot.AddLayers(read.layers);
             doll.SetSlot(name, slot);
         }
     }
@@ -71,8 +72,9 @@ export class CjsAvatarBuildLayer
 
     /**
      * Gives each of the step's part types whose item stayed (the factory's `layered` reads: a colour, palette or weight
-     * edit) its new bake layers, in the slot it has, so what the slot built stays (`CjsAvatarDoll.SetSlotLayers`).
-     * Shared by every build class whose parts compose layers.
+     * edit) its new bake layers, in the slot it has, so what the slot built stays (`CjsAvatarDoll.SetSlotLayers`). A
+     * part type the doll holds no slot for (a part the build left out for its failure) stays out until it is built
+     * again. Shared by every build class whose parts compose layers.
      * @param {CjsAvatarBuildData} data What the factory read for the update: its `layered` reads.
      * @param {CjsAvatarDataBuildStep} step The step: its part types.
      * @param {CjsAvatarDoll} doll The doll to update.
@@ -83,7 +85,7 @@ export class CjsAvatarBuildLayer
         for (const name of step.partTypes)
         {
             const read = data.layered.get(name);
-            if (read !== undefined) doll.SetSlotLayers(name, CjsAvatarSources.getLayers(read.part, read.partType, read.source));
+            if (read !== undefined && doll.GetSlot(name) !== null) doll.SetSlotLayers(name, read.layers);
         }
     }
 

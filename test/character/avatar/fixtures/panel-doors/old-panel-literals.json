@@ -1,0 +1,297 @@
+{
+  "capturedFrom": [
+    "graphene TrinityCharacter.js d2e7ebd: SECTIONS (:105), OUTFIT (:185), SCULPT_RANGE (:197), SCULPT_GROUPS (:204), RANGES (:245), the stage (:1458-1461, 1470), the sex field (:2015), the amounts (:2040, 2042), the Shape split (:3049-3050), the Morphs labels (:2987-2991, 3011)",
+    "graphene SceneLoader.js d2e7ebd: the background fit and wrap menus (:226, 243)",
+    "runtime 335c68148 src/character/application/CjsPaperDoll*.js: each class's @meta.ui.description field labels"
+  ],
+  "runtimeCommit": "335c68148",
+  "script": "test/character/avatar/fixtures/capture/panel-literals.mjs",
+  "clientBuild": null,
+  "answer": {
+    "sections": [
+      {"name":"archetype","title":"Foundation","neutral":false,"availableOnly":false,"colors":false},
+      {"name":"skin","title":"Skin","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"aging","title":"Aging","neutral":true,"availableOnly":false,"colors":true},
+      {"name":"freckles","title":"Freckles","neutral":true,"availableOnly":false,"colors":true},
+      {"name":"scarring","title":"Scarring","neutral":true,"availableOnly":false,"colors":true},
+      {"name":"eyes","title":"Eyes","neutral":true,"availableOnly":false,"colors":true},
+      {"name":"hair","title":"Hair","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"beard","title":"Beard","neutral":false,"availableOnly":true,"colors":true},
+      {"name":"eyebrows","title":"Eyebrows","neutral":true,"availableOnly":false,"colors":true},
+      {"name":"glasses","title":"Glasses","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"earsLow","title":"Earrings (lower)","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"earsHigh","title":"Earrings (upper)","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"ears","title":"Ears","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"nose","title":"Nose piercing","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"lips","title":"Lip piercing","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"chin","title":"Chin piercing","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"brow","title":"Brow piercing","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"mask","title":"Mask","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"eyeshadow","title":"Eye Shadow","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"eyeliner","title":"Eyeliner","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"blush","title":"Blush","neutral":true,"availableOnly":false,"colors":true},
+      {"name":"lipstick","title":"Lipstick","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"topMiddle","title":"Top","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"bottomOuter","title":"Bottom","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"feet","title":"Shoes","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"topOuter","title":"Over top","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"outer","title":"Outer","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"bottomMiddle","title":"Tights","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"topUnderwear","title":"Underwear (top)","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"bottomUnderwear","title":"Underwear (bottom)","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"tattoo","title":"Tattoos","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"scars","title":"Scars","neutral":true,"availableOnly":false,"colors":true},
+      {"name":"augmentations","title":"Augmentations","neutral":false,"availableOnly":false,"colors":false},
+      {"name":"bodyAugmentation","title":"Body augmentation","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"armLeft","title":"Left arm augmentation","neutral":false,"availableOnly":false,"colors":true},
+      {"name":"armRight","title":"Right arm augmentation","neutral":false,"availableOnly":false,"colors":true}
+    ],
+    "outfit": [
+      {"name":"topMiddle","chance":1},
+      {"name":"bottomOuter","chance":1},
+      {"name":"feet","chance":1},
+      {"name":"topOuter","chance":0.5},
+      {"name":"outer","chance":0.5},
+      {"name":"bottomMiddle","chance":0.5}
+    ],
+    "ranges": [{"name":"strength","min":0,"max":2,"step":0.01},{"name":"weight","min":0,"max":1,"step":0.01}],
+    "sculptRange": 2,
+    "sculptGroups": [
+      {"title":"Face","code":"name => /^[A-Z][A-Za-z]*_[a-z]+Shape$/u.test(name) && !/Eye(Patch|Missing)/u.test(name)"},
+      {"title":"Body","code":"name => /^[a-z]/u.test(name)"},
+      {"title":"Eyes","code":"name => /Eye(Patch|Missing)Shape$/u.test(name)"},
+      {"title":"Other","code":"() => true"}
+    ],
+    "shapeSplit": true,
+    "sexes": ["female","male"],
+    "sexLabels": {"female":"Female","male":"Male"},
+    "morphsLabels": {"shape":"Shape","weight":"Weight","muscularity":"Muscularity","fitting":"Fitting"},
+    "amountRanges": {"expression":{"min":0,"max":1,"step":0.05},"breathing":{"min":0,"max":1,"step":0.05}},
+    "stage": {
+      "sunDirection": [-0.3,-0.5,-1],
+      "sunDiffuseColor": [1,1,1,1],
+      "sunSpecularColor": [0.2,0.2,0.2,1],
+      "ambientColor": [0.15,0.15,0.15,1],
+      "clearColor": [0.04,0.055,0.08,1]
+    },
+    "backdropFits": [{"name":"cover","label":"Cover"},{"name":"contain","label":"Contain"},{"name":"stretch","label":"Stretch"}],
+    "backdropWraps": [
+      {"name":"border","label":"Border"},
+      {"name":"clamp","label":"Clamp"},
+      {"name":"repeat","label":"Repeat"},
+      {"name":"mirror","label":"Mirror"}
+    ],
+    "fieldLabels": {
+      "Accessory": {
+        "enabled": "Accessory",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Aging": {"enabled":"Aging","option":"Level"},
+      "Archetype": {"option":"Archetype","strength":"Archetype strength"},
+      "ArmLeft": {
+        "enabled": "Left arm augmentation",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "ArmRight": {
+        "enabled": "Right arm augmentation",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Augmentations": {"enabled":"Augmentations","option":"Style"},
+      "Beard": {
+        "enabled": "Beard",
+        "option": "Style",
+        "palette": "Beard palette",
+        "customColors": "Beard custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Blush": {
+        "enabled": "Blush",
+        "option": "Style",
+        "weight": "Opacity",
+        "palette": "Blush palette",
+        "customColors": "Blush custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "BodyAugmentation": {
+        "enabled": "Body augmentation",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "BottomMiddle": {
+        "enabled": "Tights",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "BottomOuter": {
+        "enabled": "Bottom",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "BottomUnderwear": {
+        "enabled": "Bottom underwear",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Eyebrows": {
+        "enabled": "Eyebrows",
+        "option": "Style",
+        "palette": "Eyebrow palette",
+        "customColors": "Eyebrow custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Eyeliner": {
+        "enabled": "Eyeliner",
+        "option": "Style",
+        "weight": "Opacity",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Eyes": {
+        "enabled": "Eyes",
+        "option": "Style",
+        "palette": "Eye palette",
+        "customColors": "Eye custom colours",
+        "color1": "Iris outer (ciliary zone)",
+        "color2": "Sclera",
+        "color3": "Iris inner (pupillary zone)"
+      },
+      "Eyeshadow": {
+        "enabled": "Eye shadow",
+        "option": "Style",
+        "weight": "Opacity",
+        "palette": "Colour",
+        "secondaryPalette": "Secondary colour",
+        "customColors": "Custom colours",
+        "color1": "Custom colour",
+        "color2": "Custom secondary colour",
+        "color3": "Custom third colour"
+      },
+      "Feet": {
+        "enabled": "Shoes",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Freckles": {"enabled":"Freckles","option":"Level"},
+      "Hair": {
+        "enabled": "Hair",
+        "option": "Style",
+        "palette": "Colour",
+        "secondaryPalette": "Secondary colour",
+        "customColors": "Custom colours",
+        "color1": "Custom colour",
+        "color2": "Custom secondary colour",
+        "color3": "Custom third colour"
+      },
+      "Lipstick": {
+        "enabled": "Lipstick",
+        "option": "Style",
+        "palette": "Lipstick colour",
+        "customColors": "Lipstick custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Outer": {
+        "enabled": "Outer",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Scarring": {"enabled":"Scarring","option":"Level"},
+      "Scars": {"enabled":"Scars","option":"Scar"},
+      "Skin": {
+        "enabled": "Skin colour",
+        "option": "Style",
+        "palette": "Skin tone",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "Tattoo": {
+        "enabled": "Tattoos",
+        "option": "Tattoo",
+        "palette": "Tattoo ink",
+        "customColors": "Tattoo custom ink",
+        "color1": "Ink colour",
+        "color2": "Ink colour",
+        "color3": "Ink colour"
+      },
+      "TopMiddle": {
+        "enabled": "Top",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour",
+        "tuck": "Tucking"
+      },
+      "TopOuter": {
+        "enabled": "Over top",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      },
+      "TopUnderwear": {
+        "enabled": "Top underwear",
+        "option": "Style",
+        "palette": "Palette",
+        "customColors": "Custom colours",
+        "color1": "Colour",
+        "color2": "Secondary colour",
+        "color3": "Third colour"
+      }
+    }
+  }
+}

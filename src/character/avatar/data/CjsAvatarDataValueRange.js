@@ -1,8 +1,8 @@
 import { meta, type } from "#schema";
 
 /**
- * One part value's range, as data: the value's name (a `CjsAvatarPart` member, `weight`, `strength`) and the least and
- * greatest value an editor offers for it, with its step. The generic holds one per value
+ * One part value's range, as data: the value's name (a `CjsAvatarPart` member, `weight`, `strength`, or `layerWeight`,
+ * an animation layer's weight) and the least and greatest value an editor offers for it, with its step. The generic holds one per value
  * (`CjsAvatarDataGeneric.partValueRanges`); the controller hands them on (`CjsAvatarController.GetValueRangeData`).
  *
  * Ours (extensions register): Graphene's `RANGES` (`TrinityCharacter.js:244`, read by `DescribeField` at :1985),

@@ -82,7 +82,9 @@ import "./CjsAvatarDataAreaConsumer.js";
         [ meta.ATTR, "optionPalette", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "secondaryPaletteFallback", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteMenu", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "paletteLabel", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "paletteLabel", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "optionLabel", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sectionFields", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataPartType
@@ -149,6 +151,20 @@ export class CjsAvatarDataPartType
     static PaletteLabel = { name: "name", suffixless: "suffixless", capitalized: "capitalized", words: "words", folder: "folder", shade: "shade", selection: "selection" };
 
     /**
+     * How an editor labels an option (`optionLabel`; `CjsAvatarDataMgr.GetOptionListData`): `name`, its name;
+     * `bloodline`, an archetype's bloodline head's folder name, its words split at the generic's `optionLabelSeparator`,
+     * each capitalised and joined by `optionLabelJoin`.
+     */
+    static OptionLabel = { name: "name", bloodline: "bloodline" };
+
+    /**
+     * Where a part's palette is looked for, in a part type's `paletteOrder`: `provided`, the palette the part names (its
+     * path, else its recipe's colour variation); `variant`, the one its `.type`'s colour variant names; `first`, the
+     * item's first palette.
+     */
+    static PaletteOrder = { provided: "provided", variant: "variant", first: "first" };
+
+    /**
      * How a part type's look is composed (`blend`; `CjsAvatarSources.getLayers` switches on it), each value a
      * `PaperDollBlend` name as the data writes it: `PROJECTION`, a projection's layer; `DECAL`, `COLORIZE`, `MATERIAL`
      * and `MESH`, the layers of its maps.
@@ -186,7 +202,15 @@ export class CjsAvatarDataPartType
     @type.string
     selectionRoot = "";
 
-    /** Routed palette precedence: provided, variant or first. */
+    /**
+     * The order an item's palette is chosen in where none is chosen by path (`PaletteOrder`;
+     * `CjsAvatarDataMgr._ChoosePalette`): each entry in turn, the first that finds one winning, none if none does; the
+     * generic's `defaultPalettes` and the `paletteFallback` are not read. Empty for the default choice. Today's library's
+     * accessory rule (`CjsCharacterLibraryManager.ResolveColors`, `CjsCharacterLibraryManager.js:1199-1207`), which it
+     * applied only to location-routed options (`destinationCategory`, the accessories it built through their locations,
+     * `CjsPaperDollInstance.js:1774`); here it applies to every option of a part type that lists it, the same answer
+     * for the shipped accessories, which are all location-routed.
+     */
     @type.string.array()
     paletteOrder = [];
 
@@ -453,5 +477,23 @@ export class CjsAvatarDataPartType
     @type.enum("PaletteLabel")
     @type.string
     paletteLabel = "";
+
+    /**
+     * How an editor labels the part type's options (`OptionLabel`); empty for `name`. Ours: Graphene's option labels, a
+     * foundation's by its head (`foundation.js:25-31`) and every other option by its id (`TrinityCharacter.js:2070`),
+     * moved into data.
+     */
+    @type.enum("OptionLabel")
+    @type.string
+    optionLabel = "";
+
+    /**
+     * The fields its editor section shows, in order, each a name of the generic's `sectionFields`
+     * (`CjsAvatarFactory.GetSectionData`); empty for the generic's `defaultSectionFields`. Ours: the fields today's part
+     * classes declared (`CjsPaperDollArchetype.js:47-54`, the weighted parts' `weight`, `CjsPaperDollEyeshadow` and
+     * `CjsPaperDollHair` `secondaryPalette`, `CjsPaperDollTopMiddle` `tuck`), moved into data.
+     */
+    @type.string.array()
+    sectionFields = [];
 
 }

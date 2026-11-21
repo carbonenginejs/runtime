@@ -25,6 +25,9 @@ import avatarData from "./avatarData.json" with { type: "json" };
 import { CjsAvatarData } from "./CjsAvatarData.js";
 import { CjsAvatarRules } from "../CjsAvatarRules.js";
 import { CjsAvatarDataPartType } from "./CjsAvatarDataPartType.js";
+import { CjsAvatarDataSectionField } from "./CjsAvatarDataSectionField.js";
+import { CjsAvatarPart } from "../CjsAvatarPart.js";
+import { CjsAvatarDefinition } from "../CjsAvatarDefinition.js";
 import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
 import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.js";
 
@@ -37,6 +40,19 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * @typedef {import("./CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("../../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
  * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
+ */
+
+/**
+ * One entry of an editor's list: its name, the value a door takes, and its label, as the panel shows it.
+ * @typedef {{ name: string, label: string }} CjsAvatarListEntry
+ */
+
+/**
+ * One animation layer as an animation panel lists it (`CjsAvatarDataMgr.GetAnimationListData`): its Carbon layer name
+ * ("" for the base), its title, the row it came from (`group`, "" for a row that is one layer), its default clip, the
+ * graph parameter its weight is (`parameters`, `amount`; "" for none), its default weight and its clip choices.
+ * @typedef {{ layer: string, title: string, group: string, clip: string, parameters: string, amount: string,
+ *   weight: number, clips: CjsAvatarListEntry[] }} CjsAvatarAnimationListEntry
  * @typedef {import("../../../trinity/resources/texture/Tr2ImageRes.js").Tr2ImageRes} Tr2ImageRes
  * @typedef {import("../../../trinity/resources/geometry/granny/Tr2GrannyStateRes.js").Tr2GrannyStateRes} Tr2GrannyStateRes
  * @typedef {import("../../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
@@ -97,8 +113,9 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * `clearWhenDone`; and its authored additive base and the control parameter it is sampled at (null for none). The
  * parameter that gives its weight: its graph's `res:` path, the name of the graph's root-level parameters node and the
  * output's name (`parameters` and `amount` "" for none), the names its graph's parameter objects carry
- * (`Tr2GStateParameter` `nodename` and `name`).
- * @typedef {{ layer: string, clips: CjsAvatarAnimationClip[], clip: string, bones: string[], weight: number,
+ * (`Tr2GStateParameter` `nodename` and `name`). Its row's title, and the row it came from (`group`: a `blends` row's
+ * `layer`, "" for a row that is one layer).
+ * @typedef {{ layer: string, title: string, group: string, clips: CjsAvatarAnimationClip[], clip: string, bones: string[], weight: number,
  *   weightMin: number, weightMax: number, controlParamEnabled: boolean, controlParam: number, loopCount: number,
  *   clearWhenDone: boolean, base: ?CjsAvatarAnimationClip, baseControlParam: number, graph: string,
  *   parameters: string, amount: string }} CjsAvatarAnimationLayer
@@ -310,6 +327,9 @@ export class CjsAvatarDataMgr
     /** @type {Map<string, CjsAvatarFoundation>} `GetFoundationData`, by sex and archetype. */
     _foundationData = new Map();
 
+    /** @type {Map<string, boolean>} `_IsOfferedFoundation`, by sex and archetype. */
+    _offeredFoundationData = new Map();
+
     /** @type {Map<string, object>} `GetEyelashData`, by sex. */
     _eyelashData = new Map();
 
@@ -449,6 +469,7 @@ export class CjsAvatarDataMgr
         this._archetypeName = "";
         this._bloodlineData.clear();
         this._foundationData.clear();
+        this._offeredFoundationData.clear();
         this._eyelashData.clear();
         this._meshDependantData.clear();
         this._modelData.clear();
@@ -610,8 +631,7 @@ export class CjsAvatarDataMgr
      */
     HasOptionData(sex, partTypeName, option)
     {
-        const partType = this._partTypeData.get(partTypeName);
-        return this.GetOptionData(sex, partTypeName).some(value => CjsAvatarDataMgr._OptionValue(partType, value) === option);
+        return this.ListOptionNames(sex, partTypeName).includes(option);
     }
 
     /**
@@ -916,17 +936,65 @@ export class CjsAvatarDataMgr
      */
     ListOptionNames(sex, partTypeName)
     {
-        const partType = this._partTypeData.get(partTypeName), names = [];
-        for (const option of this.GetOptionData(sex, partTypeName))
+        const partType = this._partTypeData.get(partTypeName);
+        return this._ListOfferedOptions(sex, partTypeName).map(option => CjsAvatarDataMgr._OptionValue(partType, option));
+    }
+
+    /**
+     * The options a part type offers a sex, as `ListOptionNames` lists them, each its value (`name`, the one
+     * `ListOptionNames` gives) and its label by the part type's `optionLabel` rule (`CjsAvatarDataPartType.OptionLabel`):
+     * `name`, its value; `bloodline`, an archetype's bloodline head's folder name (`GetBloodlineData`), its words split at
+     * the generic's `optionLabelSeparator`, each capitalised and joined by `optionLabelJoin` (every listed foundation
+     * has one, `_IsOfferedFoundation`). Loaded as `ListOptionNames`; for `bloodline`, the heads too (`LoadOptionData`,
+     * `LoadFoundationData`).
+     *
+     * Ours: the option dropdown's labels Graphene's panel showed: a foundation's from its head's name
+     * (`foundation.js:25-31`, over `CjsCharacterLibraryManager.FetchFoundationOptions`, `CjsCharacterLibraryManager.js:
+     * 1563`), every other option by its id (`TrinityCharacter.js:2070`, `value.label || value.id`, its records carrying no
+     * label), moved here as part type data.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarListEntry[]} New objects.
+     * @throws {Error} As `GetBloodlineData` does, for a `bloodline` part type.
+     */
+    GetOptionListData(sex, partTypeName)
+    {
+        const partType = this._partTypeData.get(partTypeName), root = this._GetSex(sex).root;
+        const { optionLabelSeparator, optionLabelJoin } = this._genericData;
+
+        return this._ListOfferedOptions(sex, partTypeName).map(option =>
         {
-            if (partType.requiresModel)
-            {
-                const where = this.GetOptionFolderData(sex, partTypeName, option.name, "", "");
-                if (this.GetPartModelData(where.base, where.variation) === "") continue;
-            }
-            names.push(CjsAvatarDataMgr._OptionValue(partType, option));
-        }
-        return names;
+            const name = CjsAvatarDataMgr._OptionValue(partType, option);
+            if (partType.optionLabel !== CjsAvatarDataPartType.OptionLabel.bloodline) return { name, label: name };
+
+            // An offered foundation has a bloodline (`_IsOfferedFoundation`).
+            const head = this._GetBloodline(sex, root + option.part).head;
+            const words = head.slice(head.lastIndexOf("/") + 1).split(optionLabelSeparator);
+            return { name, label: words.map(CjsAvatarDataMgr.capitalize).join(optionLabelJoin) };
+        });
+    }
+
+    /**
+     * The options a part type offers a sex, in `GetOptionData`'s order: a part type that offers an option only where
+     * its part ships a mesh (`requiresModel`) leaves out each whose part folder holds no model (`GetPartModelData`); the
+     * archetype leaves out each archetype that is not an offered foundation (`_IsOfferedFoundation`), as today's
+     * `FetchFoundationOptions` did.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarOption[]} New objects.
+     */
+    _ListOfferedOptions(sex, partTypeName)
+    {
+        const partType = this._partTypeData.get(partTypeName), root = this._GetSex(sex).root;
+        let options = this.GetOptionData(sex, partTypeName);
+        if (partType.archetype) options = options.filter(option => this._IsOfferedFoundation(sex, root + option.part));
+        if (!partType.requiresModel) return options;
+
+        return options.filter(option =>
+        {
+            const where = this.GetOptionFolderData(sex, partTypeName, option.name, "", "");
+            return this.GetPartModelData(where.base, where.variation) !== "";
+        });
     }
 
     /**
@@ -1117,6 +1185,23 @@ export class CjsAvatarDataMgr
     ListSexNames()
     {
         return this._genericData.sexes.map(sex => sex.name);
+    }
+
+    /**
+     * The sexes the catalogue holds, in the generic's order, each its name and its label (the generic's `sexLabels`; a
+     * sex they do not label is its own label).
+     *
+     * Ours: Graphene's sex field's labels (`TrinityCharacter.js:2015`), moved here as generic data.
+     * @returns {CjsAvatarListEntry[]} New objects.
+     */
+    GetSexListData()
+    {
+        const labels = this._genericData.sexLabels;
+        return this._genericData.sexes.map(sex =>
+        {
+            const found = labels.find(entry => entry.name === sex.name);
+            return { name: sex.name, label: found === undefined ? sex.name : found.value };
+        });
     }
 
     /**
@@ -1772,6 +1857,31 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Whether an archetype is an offered foundation: a bloodline head depends on it (`GetBloodlineData`) and it ships
+     * one map of each of the generic's `foundationRequiredMaps` (by `foundationMaps`) at the character texture quality.
+     * Found once per sex and archetype. The heads' records must be loaded (`LoadFoundationData`,
+     * `CjsAvatarFactory.LoadOptionData`).
+     *
+     * Ours: the offer test of today's `CjsCharacterLibraryManager.FetchFoundationOptions`
+     * (`CjsCharacterLibraryManager.js:1547-1580`), shared by `_GetFoundation` and the archetype's listing.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {boolean}
+     */
+    _IsOfferedFoundation(sex, archetype)
+    {
+        const key = sex + "|" + archetype, kept = this._offeredFoundationData.get(key);
+        if (kept !== undefined) return kept;
+
+        const generic = this._genericData, roles = generic.foundationMaps.map(entry => [ entry.name, entry.value ]);
+        const own = this._ListDirect(archetype + "/");
+        const required = generic.foundationRequiredMaps.map(entry => roles.find(([ name ]) => name === entry.str)[1]);
+        const offered = this._GetBloodline(sex, archetype) !== null && required.every(ending => CjsCharacterTextureRoles.tierCandidates(own, ending).length === 1);
+        this._offeredFoundationData.set(key, offered);
+        return offered;
+    }
+
+    /**
      * A character's foundation (`GetFoundationData`), computed on the first call and kept.
      * @param {string} sex The sex's name.
      * @param {string} archetype The archetype's part folder `res:` path.
@@ -1788,9 +1898,8 @@ export class CjsAvatarDataMgr
         const roles = generic.foundationMaps.map(entry => [ entry.name, entry.value ]);
 
         // Offered: a head depends on it, and it ships one map of each required role.
-        const bloodline = this._GetBloodline(sex, archetype), own = this._ListDirect(archetype + "/");
-        const required = generic.foundationRequiredMaps.map(entry => roles.find(([ name ]) => name === entry.str)[1]);
-        if (bloodline === null || required.some(ending => CjsCharacterTextureRoles.tierCandidates(own, ending).length !== 1)) throw new Error("Unknown foundation " + id);
+        if (!this._IsOfferedFoundation(sex, archetype)) throw new Error("Unknown foundation " + id);
+        const bloodline = this._GetBloodline(sex, archetype);
 
         // Its own `.type`, where it ships one, names it alone.
         const typePath = this._ListFiles(archetype).filter(path => path.startsWith(archetype + "/types/") && this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind).sort()[0] ?? null;
@@ -2678,7 +2787,7 @@ export class CjsAvatarDataMgr
      * Ours: Graphene's rig menu (graphene 73257b5, `TrinityCharacter.BuildStage` and `DescribeEnvironment`), which cut
      * each path to its file name, moved here over the generic's pattern.
      * @param {string} set The light set's name (`lightSets`; the generic's `defaultLightSet` for a stage's).
-     * @returns {Array<{ name: string, label: string }>} New objects.
+     * @returns {CjsAvatarListEntry[]} New objects.
      * @throws {Error} For a set the generic does not name, or a rig whose path the pattern does not match.
      */
     GetLightListData(set)
@@ -2727,7 +2836,7 @@ export class CjsAvatarDataMgr
      *
      * Ours: Graphene's `BackdropOptions` labels (graphene 73257b5, `TrinityCharacter.BackdropOptions`), moved here over
      * the generic's values.
-     * @returns {Array<{ name: string, label: string }>} New objects.
+     * @returns {CjsAvatarListEntry[]} New objects.
      */
     GetBackdropListData()
     {
@@ -2744,8 +2853,10 @@ export class CjsAvatarDataMgr
 
     /**
      * A sex's animation layers, read (`LoadAnimationData`), for an animation panel: each layer's name (`layer`, "" for
-     * the base), its default clip's name (`clip`), the graph parameter its weight is (`parameters`, the parameters
-     * node, and `amount`, the output; "" for none) and its clip choices, each its name and its label. A clip's label is
+     * the base), its title (`title`, its row's), the row it came from (`group`: a `blends` row's `layer`, which its
+     * layers share, so a panel shows them as one choice; "" for a row that is one layer), its default clip's name (`clip`), the graph parameter its weight is (`parameters`, the parameters
+     * node, and `amount`, the output; "" for none), its default weight (`weight`: that parameter's `DefaultValue` in
+     * the graph, which a reset puts back; 1 for a layer with none) and its clip choices, each its name and its label. A clip's label is
      * the first group of the generic's `animationClipLabelPattern` in its name, its words split at
      * `animationClipLabelSeparator` and joined by `animationClipLabelJoin`; a name the pattern does not match is its
      * own label.
@@ -2753,8 +2864,7 @@ export class CjsAvatarDataMgr
      * Ours: Graphene's animation section choices and labels (graphene 73257b5, `TrinityCharacter.Describe` over
      * `authoredAnimation.js`), moved here over the catalogue's layer rows and the generic's values.
      * @param {string} sex The sex's name.
-     * @returns {Array<{ layer: string, clip: string, parameters: string, amount: string, clips: Array<{ name: string, label: string }> }>}
-     *   New objects.
+     * @returns {CjsAvatarAnimationListEntry[]} New objects.
      * @throws {Error} For a sex whose layers are not read.
      */
     GetAnimationListData(sex)
@@ -2772,9 +2882,12 @@ export class CjsAvatarDataMgr
 
         return data.layers.map(layer => ({
             layer: layer.layer,
+            title: layer.title,
+            group: layer.group,
             clip: layer.clip,
             parameters: layer.parameters,
             amount: layer.amount,
+            weight: layer.weight,
             clips: layer.clips.map(clip => ({ name: clip.name, label: label(clip.name) }))
         }));
     }
@@ -2926,8 +3039,21 @@ export class CjsAvatarDataMgr
     _ChoosePalette(palettes, partType, palette, colorVariation, colorVariant)
     {
         const named = name => name === "" ? undefined : palettes.find(record => record.name === name);
-        const found = palettes.find(record => palette !== "" && record.path === palette) ?? named(colorVariation) ?? named(colorVariant)
-            ?? this._genericData.defaultPalettes.map(named).find(record => record !== undefined);
+        const provided = () => palettes.find(record => palette !== "" && record.path === palette) ?? named(colorVariation);
+
+        // A part type with a palette order takes the first its order finds, as today's library did.
+        const Order = CjsAvatarDataPartType.PaletteOrder;
+        if (partType.paletteOrder.length > 0)
+        {
+            for (const choice of partType.paletteOrder)
+            {
+                const chosen = choice === Order.provided ? provided() : choice === Order.variant ? named(colorVariant) : palettes[0];
+                if (chosen !== undefined) return chosen;
+            }
+            return null;
+        }
+
+        const found = provided() ?? named(colorVariant) ?? this._genericData.defaultPalettes.map(named).find(record => record !== undefined);
         if (found !== undefined) return found;
         const fallback = CjsAvatarDataPartType.PaletteFallback;
         if (partType.paletteFallback === fallback.first) return palettes[0] ?? null;
@@ -3514,7 +3640,7 @@ export class CjsAvatarDataMgr
         }
 
         return {
-            layer: row.layer, clips, clip, bones,
+            layer: row.layer, title: row.title, group: "", clips, clip, bones,
             weight: parameter.DefaultValue, weightMin: parameter.MinValue, weightMax: parameter.MaxValue,
             controlParamEnabled: row.controlParamEnabled, controlParam: row.controlParam, loopCount: row.loopCount,
             clearWhenDone: row.clearWhenDone,
@@ -3572,7 +3698,7 @@ export class CjsAvatarDataMgr
             const amount = CjsAvatarDataMgr.graphSource(input(blend, "Amount")), clip = CjsAvatarDataMgr.graphClip(graph, row.graph, delta);
             const parameter = CjsAvatarDataMgr.rootParameter(graph, row.graph, amount.node, amount.output);
             layers.push({
-                layer: CcpLog.formatMessage(row.layer, [ i ]), clips: [ clip ], clip: clip.name,
+                layer: CcpLog.formatMessage(row.layer, [ i ]), title: row.title, group: row.layer, clips: [ clip ], clip: clip.name,
                 bones: CjsAvatarDataMgr.maskBones(CjsAvatarDataMgr.graphSource(input(blend, "Mask")).node),
                 weight: parameter.DefaultValue, weightMin: parameter.MinValue, weightMax: parameter.MaxValue,
                 controlParamEnabled: row.controlParamEnabled, controlParam: row.controlParam, loopCount: row.loopCount,
@@ -4014,6 +4140,30 @@ export class CjsAvatarDataMgr
             throw new Error(owner + " has an unknown " + field + " " + JSON.stringify(value));
         };
 
+        // The section fields: each row names a part's or the definition's member and knows its choices; each part
+        // type's and the default list name a row.
+        const fields = generic.sectionFields.map(row => row.name), part = new CjsAvatarPart(), definition = new CjsAvatarDefinition();
+
+        // Every operation a part type or the generic names is one the generic holds: the compositor draws with them.
+        const operations = generic.operations.map(row => row.name);
+        for (const partType of partTypes)
+        {
+            for (const entry of partType.channelOperations) known("Part type " + partType.name, "channel operation", entry.value, operations, false);
+        }
+        for (const name of [ "coverageClearOperation", "colorizedOperation", "colorizedPlainOperation", "patternOperation", "neutralOperation", "materialOperation" ])
+            known("The generic", name, generic[name], operations, true);
+        for (const role of generic.textureRoles) known("Texture role " + role.name, "operation", role.operation, operations, true);
+        for (const target of generic.targetOrder)
+        {
+            for (const output of target.outputs) known("Output " + output.name, "baseOperation", output.baseOperation, operations, true);
+        }
+        for (const row of generic.sectionFields)
+        {
+            if (!Object.hasOwn(part, row.name) && !Object.hasOwn(definition, row.name)) throw new Error("Section field " + row.name + " is no part or definition member");
+            known("Section field " + row.name, "choices", row.choices, CjsAvatarDataSectionField.Choices, true);
+        }
+        for (const field of generic.defaultSectionFields) known("The generic", "default section field", field, fields, false);
+
         for (const partType of partTypes)
         {
             const owner = "Part type " + partType.name;
@@ -4026,6 +4176,9 @@ export class CjsAvatarDataMgr
             known(owner, "secondaryPaletteFallback", partType.secondaryPaletteFallback, CjsAvatarDataPartType.SecondaryPaletteFallback, true);
             known(owner, "paletteMenu", partType.paletteMenu, CjsAvatarDataPartType.PaletteMenu, true);
             known(owner, "paletteLabel", partType.paletteLabel, CjsAvatarDataPartType.PaletteLabel, true);
+            known(owner, "optionLabel", partType.optionLabel, CjsAvatarDataPartType.OptionLabel, true);
+            for (const choice of partType.paletteOrder) known(owner, "paletteOrder", choice, CjsAvatarDataPartType.PaletteOrder, false);
+            for (const field of partType.sectionFields) known(owner, "section field", field, fields, false);
             known(owner, "blend", partType.blend, CjsAvatarDataPartType.Blend, true);
         }
         const bases = new Set();

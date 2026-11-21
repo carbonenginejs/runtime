@@ -21,12 +21,15 @@ import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 import { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";
 import { CjsAvatarSources } from "./compose/CjsAvatarSources.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
+import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("./CjsAvatar.js").CjsAvatar} CjsAvatar
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarDataMgr} CjsAvatarDataMgr
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationData} CjsAvatarAnimationData
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarListEntry} CjsAvatarListEntry
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationListEntry} CjsAvatarAnimationListEntry
  * @typedef {import("../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
@@ -45,6 +48,7 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAreaValues} CjsAvatarAreaValues
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarEyeWetArea} CjsAvatarEyeWetArea
  * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarSourceData} CjsAvatarSourceData
+ * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
  * @typedef {import("./data/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
  * @typedef {import("../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea} Tr2MeshArea
@@ -55,6 +59,39 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 /**
  * A recipe entry read over its part type: the part type's name and the part values the entry sets.
  * @typedef {{ partType: string, values: Object<string, *> }} CjsAvatarRecipeEdit
+ */
+
+/**
+ * One editor section (`CjsAvatarFactory.GetSectionData`): its part type's name, title and palette menu switches, whether
+ * it is offered for the definition's sex, and the fields it shows, each its name and label.
+ * @typedef {{ name: string, title: string, neutral: boolean, availableOnly: boolean, colors: boolean, offered: boolean,
+ *   fields: CjsAvatarListEntry[] }} CjsAvatarSectionData
+ */
+
+/**
+ * A whole-body sculpt control a doll offers (`CjsAvatarFactory.GetSculptControlData`): its name and title and the
+ * morphs it drives, in the bake's spelling ("" for no negative morph).
+ * @typedef {{ name: string, title: string, morph: string, negativeMorph: string }} CjsAvatarSculptControlData
+ */
+
+/**
+ * A group an editor lists a doll's morphs in (`CjsAvatarFactory.GetSculptGroupData`): its name and title.
+ * @typedef {{ name: string, title: string }} CjsAvatarSculptGroupData
+ */
+
+/**
+ * A backdrop placement's defaults and the fit and wrap modes it may name (`CjsAvatarFactory.GetBackdropPlacementData`).
+ * @typedef {{ fit: string, wrap: string, offset: number[], scale: number[], color: number[],
+ *   fits: CjsAvatarListEntry[], wraps: CjsAvatarListEntry[] }} CjsAvatarBackdropPlacementData
+ */
+
+/**
+ * A stage's light set and rig, and its own sun, ambient and clear colour (`CjsAvatarFactory.GetDefaultLightData`): the
+ * set's name, the rig's `res:` path, and the values the host gives its `Tr2InteriorScene` (`ambientColor`,
+ * `sunDirection`, which the scene normalises as it publishes it, `Tr2InteriorScene.cpp:165, 412`, `sunDiffuseColor`,
+ * `sunSpecularColor`) and the colour it clears the frame to, each RGBA or XYZ.
+ * @typedef {{ set: string, rig: string, ambientColor: number[], sunDirection: number[], sunDiffuseColor: number[],
+ *   sunSpecularColor: number[], clearColor: number[] }} CjsAvatarDefaultLightData
  */
 
 /**
@@ -72,10 +109,11 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 
 /**
  * One part a build step builds (`CjsAvatarFactory._ReadPart`): its part type's name, rules and settings; its part
- * folder, item folder and variation; what the sources read for it; its model and effect where its step draws them
+ * folder, item folder and variation; what the sources read for it and its bake layers (none for the archetype, whose
+ * are the body build's, and for a failed part); its model and effect where its step draws them
  * (null otherwise, and for an item with none); and its failure, or null.
  * @typedef {{ name: string, partType: CjsAvatarDataPartType, part: CjsAvatarPartSettings, partName: string, option: string,
- *   variation: string, source: CjsAvatarSourceData, model: ?CjsAvatarBuildModel, effect: ?Tr2Effect,
+ *   variation: string, source: CjsAvatarSourceData, layers: CjsAvatarLayer[], model: ?CjsAvatarBuildModel, effect: ?Tr2Effect,
  *   failure: ?CjsAvatarBuildFailure }} CjsAvatarBuildPart
  */
 
@@ -353,7 +391,8 @@ export class CjsAvatarFactory
      * Has the catalogue load what an editor lists for one part type's options for a sex, so the list doors that follow
      * answer synchronously: the part type's items (`ListPartNames`), each option's part folder and its variation's
      * folder (`GetOptionFolderData`), the folders each option's palettes are read from (`LoadPartPaletteData`), and,
-     * for a part type with a colour areas rule, the areas each option paints (`LoadOptionColorAreaData`).
+     * for a part type with a colour areas rule, the areas each option paints (`LoadOptionColorAreaData`); for the
+     * archetype, the bloodline heads its offered foundations are found by (`CjsAvatarDataMgr._IsOfferedFoundation`).
      *
      * Ours: what Graphene's panel has today's components resolve per option (`characterComponentEditing.js:107-112`,
      * `ResolveOption`), loaded per part type ahead of the synchronous doors, as `LoadRecords` loads a definition's.
@@ -380,6 +419,9 @@ export class CjsAvatarFactory
 
         for (const where of places) if (!await this._dataMgr.LoadPartPaletteData(where.base, root + where.path, where.variation)) loaded = false;
         if (partType.areas !== "" && !await this._dataMgr.LoadOptionColorAreaData(sex, partTypeName, options.map(option => option.name))) loaded = false;
+
+        // The archetype lists only offered foundations, which its bloodline heads say (`ListOptionNames`).
+        if (partType.archetype && !await this._dataMgr.LoadPartData(this._dataMgr.ListFolderNames(root + this._dataMgr.GetGenericData().bloodlineHeadFolder))) loaded = false;
         return loaded;
     }
 
@@ -393,6 +435,18 @@ export class CjsAvatarFactory
     ListOptionNames(sex, partTypeName)
     {
         return this._dataMgr.ListOptionNames(sex, partTypeName);
+    }
+
+    /**
+     * The options a part type offers a sex, each its name and label, as an editor lists them
+     * (`CjsAvatarDataMgr.GetOptionListData`); loaded by `LoadOptionData`.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarListEntry[]}
+     */
+    GetOptionListData(sex, partTypeName)
+    {
+        return this._dataMgr.GetOptionListData(sex, partTypeName);
     }
 
     /**
@@ -427,6 +481,15 @@ export class CjsAvatarFactory
     ListSexNames()
     {
         return this._dataMgr.ListSexNames();
+    }
+
+    /**
+     * The sexes the catalogue holds, each its name and label (`CjsAvatarDataMgr.GetSexListData`).
+     * @returns {CjsAvatarListEntry[]}
+     */
+    GetSexListData()
+    {
+        return this._dataMgr.GetSexListData();
     }
 
     /**
@@ -472,21 +535,74 @@ export class CjsAvatarFactory
      */
     ListMorphNames(definition, doll, group)
     {
+        return this._ListMorphs(definition, doll, group).map(entry => entry.key);
+    }
+
+    /**
+     * A doll's morphs of one group, as `ListMorphNames` lists them, each its name in the bake's spelling and its label:
+     * the first group of the generic's `sculptMorphLabelPattern` in its name as the meshes spell it, its words split at
+     * `sculptMorphLabelSeparator` and joined by `sculptMorphLabelJoin`; a name the pattern does not match is its own
+     * label.
+     *
+     * Ours: Graphene's morph slider labels (`TrinityCharacter.js:3004, 3013`: the name without its `Shape` ending, its
+     * underscores spaces), moved here as generic data.
+     * @param {CjsAvatarDefinition} definition The definition the doll was built from.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {string} group The group's name: one of `sculptGroups`, or `sculptFittingGroup`.
+     * @returns {CjsAvatarListEntry[]} New objects.
+     */
+    GetMorphListData(definition, doll, group)
+    {
+        const { sculptMorphLabelPattern, sculptMorphLabelSeparator, sculptMorphLabelJoin } = this._dataMgr.GetGenericData();
+        const pattern = new RegExp(sculptMorphLabelPattern, "u");
+
+        return this._ListMorphs(definition, doll, group).map(entry =>
+        {
+            const match = pattern.exec(entry.name);
+            return { name: entry.key, label: match === null ? entry.name : match[1].split(sculptMorphLabelSeparator).join(sculptMorphLabelJoin) };
+        });
+    }
+
+    /**
+     * A doll's morphs of one group (`ListMorphNames`), in order.
+     * @param {CjsAvatarDefinition} definition The definition the doll was built from.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {string} group The group's name.
+     * @returns {Array<{ key: string, name: string, body: boolean }>} The entries `_GetMorphNames` makes.
+     */
+    _ListMorphs(definition, doll, group)
+    {
         const generic = this._dataMgr.GetGenericData(), morphs = this._GetMorphNames(definition, doll);
-        if (group === generic.sculptFittingGroup) return Array.from(morphs.values()).filter(entry => !entry.body).map(entry => entry.key);
+        if (group === generic.sculptFittingGroup) return Array.from(morphs.values()).filter(entry => !entry.body);
 
         const controlled = new Set(this.GetSculptControlData(definition, doll).flatMap(control => [ control.morph, control.negativeMorph ]));
         const groups = generic.sculptGroups.map(row => ({
             name: row.name, pattern: row.pattern === "" ? null : new RegExp(row.pattern, "u"), exclude: row.exclude === "" ? null : new RegExp(row.exclude, "u")
         }));
-        const names = [];
-        for (const { key, name, body } of morphs.values())
+        const listed = [];
+        for (const entry of morphs.values())
         {
-            if (!body || controlled.has(key)) continue;
-            const found = groups.find(row => (row.pattern === null || row.pattern.test(name)) && (row.exclude === null || !row.exclude.test(name)));
-            if (found !== undefined && found.name === group) names.push(key);
+            if (!entry.body || controlled.has(entry.key)) continue;
+            const found = groups.find(row => (row.pattern === null || row.pattern.test(entry.name)) && (row.exclude === null || !row.exclude.test(entry.name)));
+            if (found !== undefined && found.name === group) listed.push(entry);
         }
-        return names;
+        return listed;
+    }
+
+    /**
+     * The groups an editor lists a doll's morphs in, in order (the generic's `sculptGroups`, then its
+     * `sculptFittingGroup` with `sculptFittingGroupTitle`), each its name and title. New objects.
+     *
+     * Ours: Graphene's Morphs separators (`SCULPT_GROUPS`'s titles, `TrinityCharacter.js:204-209`, and its Fitting
+     * separator, :3011), moved here as generic data.
+     * @returns {CjsAvatarSculptGroupData[]}
+     */
+    GetSculptGroupData()
+    {
+        const generic = this._dataMgr.GetGenericData();
+        const groups = generic.sculptGroups.map(group => ({ name: group.name, title: group.title }));
+        groups.push({ name: generic.sculptFittingGroup, title: generic.sculptFittingGroupTitle });
+        return groups;
     }
 
     /**
@@ -497,13 +613,13 @@ export class CjsAvatarFactory
      * `TrinityCharacter.js:2609-2616`).
      * @param {CjsAvatarDefinition} definition The definition the doll was built from.
      * @param {CjsAvatarDoll} doll The doll.
-     * @returns {Array<{ name: string, morph: string, negativeMorph: string }>}
+     * @returns {CjsAvatarSculptControlData[]}
      */
     GetSculptControlData(definition, doll)
     {
         const morphs = this._GetMorphNames(definition, doll), carried = name => name === "" || (morphs.has(name) && morphs.get(name).body);
         return this._dataMgr.GetGenericData().sculptControls.filter(control => carried(control.morph) && carried(control.negativeMorph))
-            .map(control => ({ name: control.name, morph: control.morph, negativeMorph: control.negativeMorph }));
+            .map(control => ({ name: control.name, title: control.title, morph: control.morph, negativeMorph: control.negativeMorph }));
     }
 
     /**
@@ -661,6 +777,26 @@ export class CjsAvatarFactory
     }
 
     /**
+     * The shipped recipes for a sex (`ListRecipeNames`), each its `res:` path (`name`, which `CjsAvatarController.Load`
+     * takes) and its label: the first group of the generic's `recipeLabelPattern` in its path; a path the pattern does
+     * not match is its own label.
+     *
+     * Ours: Graphene's game recipe list labels (`CharacterSaveControls.js:106`), moved here as generic data.
+     * @adapted the recipes are read through resMan, which answers a promise in the browser.
+     * @param {string} sex The sex's name.
+     * @returns {Promise<CjsAvatarListEntry[]>} New objects.
+     */
+    async GetRecipeListData(sex)
+    {
+        const pattern = new RegExp(this._dataMgr.GetGenericData().recipeLabelPattern, "u");
+        return (await CjsAvatarFactory.listRecipes(sex)).map(path =>
+        {
+            const match = pattern.exec(path);
+            return { name: path, label: match === null ? path : match[1] };
+        });
+    }
+
+    /**
      * How far a free sculpt weight goes either way (the generic's `sculptRange`).
      * @returns {number}
      */
@@ -679,14 +815,118 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The editor's sections, in the creator's order (the generic's `sections`). New objects.
-     * @returns {Array<{ name: string, title: string, neutral: boolean, availableOnly: boolean, colors: boolean }>}
+     * The editor's sections for a definition, in the creator's order (the generic's `sections`): each section's row,
+     * whether it is offered (`offered`: a section listed only while its part type offers an option, `availableOnly`,
+     * is offered while `ListOptionNames` lists one for the definition's sex) and the fields it shows
+     * (`GetSectionFieldData`), each its name and label. The records of a part type offered only while it has options
+     * must be loaded (`LoadOptionData`), else it lists none; so must every part type's whose Item field counts its
+     * options (`GetSectionFieldData`), else it counts only the items the definition's records loaded. New objects.
+     *
+     * Ours: Graphene's section list and the fields its `Describe` walked per section (`TrinityCharacter.js:1932-1946`,
+     * over the old part class's schema), and the avatar panel's offer rule (graphene d2e7ebd `TrinityCharacter.js:2638`).
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {CjsAvatarSectionData[]}
      */
-    GetSectionData()
+    GetSectionData(definition)
     {
-        return this._dataMgr.GetGenericData().sections.map(section => ({
-            name: section.name, title: section.title, neutral: section.neutral, availableOnly: section.availableOnly, colors: section.colors
+        const generic = this._dataMgr.GetGenericData();
+        return generic.sections.map(section => ({
+            name: section.name,
+            title: section.title,
+            neutral: section.neutral,
+            availableOnly: section.availableOnly,
+            colors: section.colors,
+            offered: !section.availableOnly || this.ListOptionNames(definition.sex, section.name).length > 0,
+            fields: this.GetSectionFieldData(definition, section.name)
         }));
+    }
+
+    /**
+     * The fields one part type's section shows for a definition: those its part type lists (`_ListSectionFieldRows`),
+     * in its order, each with its row's label; a field with choices only while it shows (`_IsFieldShown`). A field that
+     * counts a part type's options counts those loaded (`LoadOptionData`), else the items the definition's records
+     * loaded. New objects.
+     *
+     * Ours: the fields Graphene's `Describe` walked per section (`TrinityCharacter.js:1932-1946`), read from data.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The section's part type.
+     * @returns {CjsAvatarListEntry[]}
+     */
+    GetSectionFieldData(definition, partTypeName)
+    {
+        const part = definition.GetPart(partTypeName), fields = [];
+        for (const row of this._ListSectionFieldRows(partTypeName))
+        {
+            if (this._IsFieldShown(definition, partTypeName, part, row)) fields.push({ name: row.name, label: row.label });
+        }
+        return fields;
+    }
+
+    /**
+     * The option a part of a part type worn with none takes: where the part type's section lists the `option` field
+     * and that field does not show for want of choices (`_IsFieldShown`: the part type offers fewer options than the
+     * row's `minimumChoices`), the first option it offers, so its switch alone wears it; else "", none. The part type's
+     * options must be loaded (`LoadOptionData`).
+     *
+     * Ours: a section with one option has only its switch, which wears that option.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The part type's name.
+     * @returns {string} The option's name, or "".
+     */
+    GetWornOptionData(definition, partTypeName)
+    {
+        const row = this._ListSectionFieldRows(partTypeName).find(entry => entry.name === "option");
+        if (row === undefined || this._IsFieldShown(definition, partTypeName, definition.GetPart(partTypeName), row)) return "";
+        const options = this.ListOptionNames(definition.sex, partTypeName);
+        return options.length === 0 ? "" : options[0];
+    }
+
+    /**
+     * The generic's `sectionFields` rows a part type's section lists, in its order: its own list
+     * (`CjsAvatarDataPartType.sectionFields`), else the generic's `defaultSectionFields`.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarDataSectionField[]} The catalogue's rows, read only.
+     */
+    _ListSectionFieldRows(partTypeName)
+    {
+        const generic = this._dataMgr.GetGenericData(), partType = this._dataMgr.GetPartTypeData(partTypeName);
+        const names = partType.sectionFields.length > 0 ? partType.sectionFields : generic.defaultSectionFields;
+        return names.map(name => generic.sectionFields.find(entry => entry.name === name));
+    }
+
+    /**
+     * Whether a section field shows for a part: a field with no choices always; one with choices
+     * (`CjsAvatarDataSectionField.choices`) while the part is offered at least its row's `minimumChoices` of them
+     * (`_CountFieldChoices`).
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The part type's name.
+     * @param {?CjsAvatarPartSettings} part The definition's part, or null.
+     * @param {CjsAvatarDataSectionField} row The field's row.
+     * @returns {boolean}
+     */
+    _IsFieldShown(definition, partTypeName, part, row)
+    {
+        return row.choices === "" || this._CountFieldChoices(definition, partTypeName, part, row.choices) >= row.minimumChoices;
+    }
+
+    /**
+     * How many choices a part is offered for a field (`CjsAvatarDataSectionField.Choices`): `options`, the options its
+     * part type offers the definition's sex (`ListOptionNames`; a part type's must be loaded, `LoadOptionData`, else it
+     * offers those of its loaded items); `tuckStates`, its option's tuck states (`ListTuckStateNames`), none for a part
+     * type with no part, or a part with no option.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The part type's name.
+     * @param {?CjsAvatarPartSettings} part The definition's part, or null.
+     * @param {string} choices The field's choices.
+     * @returns {number}
+     * @throws {Error} For choices no rule here counts.
+     */
+    _CountFieldChoices(definition, partTypeName, part, choices)
+    {
+        const Choices = CjsAvatarDataSectionField.Choices;
+        if (choices === Choices.options) return this.ListOptionNames(definition.sex, partTypeName).length;
+        if (choices !== Choices.tuckStates) throw new Error("Avatar factory: no count of the section field choices " + choices);
+        return part === null || part.option === "" ? 0 : this.ListTuckStateNames(definition.sex, partTypeName, part.option).length;
     }
 
     /**
@@ -700,19 +940,29 @@ export class CjsAvatarFactory
 
     /**
      * The light set a stage lists its rigs from and the rig it starts with and its reset puts back (the generic's
-     * `defaultLightSet` and `defaultLightRig`). A new object.
-     * @returns {{ set: string, rig: string }} The set's name and the rig's `res:` path.
+     * `defaultLightSet` and `defaultLightRig`), and the stage's own sun, ambient and clear colour (`stageAmbientColor`,
+     * `stageSunDirection`, `stageSunDiffuseColor`, `stageSunSpecularColor`, `stageClearColor`). A new object, its
+     * arrays new.
+     * @returns {CjsAvatarDefaultLightData}
      */
     GetDefaultLightData()
     {
         const generic = this._dataMgr.GetGenericData();
-        return { set: generic.defaultLightSet, rig: generic.defaultLightRig };
+        return {
+            set: generic.defaultLightSet,
+            rig: generic.defaultLightRig,
+            ambientColor: Array.from(generic.stageAmbientColor),
+            sunDirection: Array.from(generic.stageSunDirection),
+            sunDiffuseColor: Array.from(generic.stageSunDiffuseColor),
+            sunSpecularColor: Array.from(generic.stageSunSpecularColor),
+            clearColor: Array.from(generic.stageClearColor)
+        };
     }
 
     /**
      * A light set's rigs, each its `res:` path and label, asked of the catalogue (`CjsAvatarDataMgr.GetLightListData`).
      * @param {string} set The light set's name.
-     * @returns {Array<{ name: string, label: string }>}
+     * @returns {CjsAvatarListEntry[]}
      * @throws {Error} For a set the generic does not name, or a rig whose path its `lightLabelPattern` does not match.
      */
     GetLightListData(set)
@@ -745,7 +995,7 @@ export class CjsAvatarFactory
 
     /**
      * The backdrops, each its name and label, asked of the catalogue (`CjsAvatarDataMgr.GetBackdropListData`).
-     * @returns {Array<{ name: string, label: string }>}
+     * @returns {CjsAvatarListEntry[]}
      */
     GetBackdropListData()
     {
@@ -763,10 +1013,11 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The placement a backdrop takes where a call names none, and the fit and wrap names a placement may give, for a
-     * background panel (the generic's `backdropFit`, `backdropWrap`, `backdropOffset`, `backdropScale`,
-     * `backdropColor`, `backdropFits` and `backdropWraps`). New arrays.
-     * @returns {{ fit: string, wrap: string, offset: number[], scale: number[], color: number[], fits: string[], wraps: string[] }}
+     * The placement a backdrop takes where a call names none, and the fit and wrap names a placement may give, each its
+     * name and label, for a background panel (the generic's `backdropFit`, `backdropWrap`, `backdropOffset`,
+     * `backdropScale`, `backdropColor`, `backdropFits` and `backdropWraps`, labelled by `backdropFitLabels` and
+     * `backdropWrapLabels`; a name they do not label is its own label). New arrays.
+     * @returns {CjsAvatarBackdropPlacementData}
      */
     GetBackdropPlacementData()
     {
@@ -777,9 +1028,21 @@ export class CjsAvatarFactory
             offset: Array.from(generic.backdropOffset),
             scale: Array.from(generic.backdropScale),
             color: Array.from(generic.backdropColor),
-            fits: generic.backdropFits.map(entry => entry.name),
-            wraps: generic.backdropWraps.map(entry => entry.name)
+            fits: generic.backdropFits.map(entry => ({ name: entry.name, label: CjsAvatarFactory._label(generic.backdropFitLabels, entry.name) })),
+            wraps: generic.backdropWraps.map(entry => ({ name: entry.name, label: CjsAvatarFactory._label(generic.backdropWrapLabels, entry.name) }))
         };
+    }
+
+    /**
+     * A name's label among named labels (the generic's label rows); a name they do not label is its own label.
+     * @param {Array<{ name: string, value: string }>} labels The labels, each a name and its label.
+     * @param {string} name The name.
+     * @returns {string}
+     */
+    static _label(labels, name)
+    {
+        const found = labels.find(entry => entry.name === name);
+        return found === undefined ? name : found.value;
     }
 
     /**
@@ -796,11 +1059,10 @@ export class CjsAvatarFactory
 
     /**
      * A sex's animation layers, read (`LoadAnimation`), for an animation panel, asked of the catalogue
-     * (`CjsAvatarDataMgr.GetAnimationListData`): each layer's default clip, the graph parameter its weight is, and its
-     * clip choices with their labels.
+     * (`CjsAvatarDataMgr.GetAnimationListData`): each layer's title and row, its default clip, the graph parameter its
+     * weight is, its default weight, and its clip choices with their labels.
      * @param {string} sex The sex's name.
-     * @returns {Array<{ layer: string, clip: string, parameters: string, amount: string, clips: Array<{ name: string, label: string }> }>}
-     *   New objects.
+     * @returns {CjsAvatarAnimationListEntry[]} New objects.
      * @throws {Error} For a sex whose layers are not read.
      */
     GetAnimationListData(sex)
@@ -1442,9 +1704,14 @@ export class CjsAvatarFactory
                 const failedBefore = failure !== undefined && same && previous.failures.some(value => value.name === name && value.path === failure.path);
                 const rebuild = (failure !== undefined && !failedBefore) || (is && (!was || !same));
                 // The old slot goes first: a beard's new fur reads the head's areas, which must not hold the old fur.
-                if (was && (!is || rebuild)) doll.RemoveSlot(name);
+                // A part left out of the last build for its failure has no slot to take out.
+                if (was && (!is || rebuild) && doll.GetSlot(name) !== null) doll.RemoveSlot(name);
                 if (rebuild) rebuilt.push(name);
-                else if (is && partTypes.includes(name)) data.layered.set(name, this._ReadPartSource(definition, name, generic, options, null));
+                else if (is && partTypes.includes(name))
+                {
+                    const read = this._ReadPartSafely(definition, name, () => this._ReadPartSource(definition, name, generic, options, null));
+                    if (read !== null) data.layered.set(name, read);
+                }
             }
         }
         this._ReadParts(definition, data, options, [ archetype, ...rebuilt ]);
@@ -1488,7 +1755,12 @@ export class CjsAvatarFactory
     {
         const { rules, failures, options } = doll.build;
         const data = this._ReadCommonData(definition, rules, failures);
-        for (const name of partTypes) if (rules.parts.includes(name)) data.layered.set(name, this._ReadPartSource(definition, name, data.generic, options, null));
+        for (const name of partTypes)
+        {
+            if (!rules.parts.includes(name)) continue;
+            const read = this._ReadPartSafely(definition, name, () => this._ReadPartSource(definition, name, data.generic, options, null));
+            if (read !== null) data.layered.set(name, read);
+        }
         this._ReadParts(definition, data, options, [ data.archetype ]);
         data.body = this._ReadBodyUpdate(data, rules, doll, []);
 
@@ -1564,7 +1836,7 @@ export class CjsAvatarFactory
 
     /**
      * Reads the named part types' parts into a build's data (`_ReadPart`), each with its step and its failure, in the
-     * build order.
+     * build order; a part whose read throws is left out (`_ReadPartSafely`).
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarBuildData} data The build's data: its `parts`.
      * @param {Map<string, ?CjsAvatarOptionFolder>} options Where each part's option is (`_GetOptionFolders`).
@@ -1578,9 +1850,37 @@ export class CjsAvatarFactory
             for (const name of step.partTypes)
             {
                 if (!names.includes(name)) continue;
-                const failure = data.failures.find(value => value.name === name);
-                data.parts.set(name, this._ReadPart(definition, name, step, data.generic, options, failure === undefined ? null : failure));
+                const failure = data.failures.find(value => value.name === name), failed = failure === undefined ? null : failure;
+                const read = name === data.archetype
+                    ? this._ReadPart(definition, name, step, data.generic, options, failed)
+                    : this._ReadPartSafely(definition, name, () => this._ReadPart(definition, name, step, data.generic, options, failed));
+                if (read !== null) data.parts.set(name, read);
             }
+        }
+    }
+
+    /**
+     * Reads one part for a build (`_ReadPart`, `_ReadPartSource`: its records, maps, palettes, bake layers, model and
+     * effect), on its own, before any build class touches the doll: a part whose read throws (its records hold what no
+     * rule reads) is logged (`CcpLog`, its part type, option and the error) and left out, and the rest of the character
+     * builds (character plan, Rules: Failure); in an update, a part whose new read throws keeps what it drew. This is
+     * the one place a part's content may fail; the build classes only apply what was read. The archetype is the
+     * character, so its read is not taken here.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The part type's name.
+     * @param {function(): CjsAvatarBuildPart} read The read.
+     * @returns {?CjsAvatarBuildPart} The part read, or null when its read threw.
+     */
+    _ReadPartSafely(definition, partTypeName, read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar build: %s's option %s could not be read and is not drawn: %s", partTypeName, definition.GetPart(partTypeName).option, error.message);
+            return null;
         }
     }
 
@@ -1731,7 +2031,9 @@ export class CjsAvatarFactory
 
     /**
      * One part as `_ReadPart` reads it, without its model and effect (both null): what an update reads for a part whose
-     * item stayed, which takes new layers only (`UpdateSlots`).
+     * item stayed, which takes new layers only (`UpdateSlots`). Its bake layers are read here
+     * (`CjsAvatarSources.getLayers`), with its maps and palettes, so a build class only applies them; the archetype's are
+     * the body build's, over the foundation's maps.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} name The part type's name.
      * @param {CjsAvatarDataGeneric} generic The generic.
@@ -1744,7 +2046,7 @@ export class CjsAvatarFactory
         const root = generic.sexes.find(value => value.name === definition.sex).root;
         const partType = this._dataMgr.GetPartTypeData(name), part = definition.GetPart(name);
         const read = {
-            name, partType, part, partName: "", option: "", variation: "", model: null, effect: null,
+            name, partType, part, partName: "", option: "", variation: "", model: null, effect: null, layers: [],
             source: {
                 maps: null, palettes: null, targets: generic.targetOrder, coverageClears: generic.coverageClears,
                 coverageClearOperation: generic.coverageClearOperation, coverageChannel: generic.coverageChannel,
@@ -1764,6 +2066,7 @@ export class CjsAvatarFactory
         read.source.maps = this._dataMgr.GetPartMapData(read.partName, read.option, read.variation);
         read.source.palettes = this._dataMgr.GetPartPaletteData(read.partName, read.option, read.variation, part.palette, part.colorVariation,
             where.colorVariant, part.secondaryPalette);
+        read.layers = CjsAvatarSources.getLayers(part, partType, read.source);
         return read;
     }
 

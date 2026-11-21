@@ -13,11 +13,10 @@
 // those rules now live. No character library service is installed.
 //
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
-// is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Graphene's literals are read from its source beside
-// the runtime, and that test skips without it.
+// is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Graphene's literals were recorded once
+// (`fixtures/panel-doors/old-panel-literals.json`, `fixtures/capture/panel-literals.mjs`).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
@@ -34,8 +33,12 @@ import { ReadFixture } from "./fixtures/readFixture.js";
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
-/** Graphene's character host, where today's panel tables are code. */
-const TRINITY_CHARACTER = new URL("../../../../graphene/src/features/character/runtime/TrinityCharacter.js", import.meta.url);
+/**
+ * Today's panel literals, recorded once (`fixtures/capture/panel-literals.mjs`): Graphene d2e7ebd `TrinityCharacter.js`
+ * SECTIONS (:105), OUTFIT (:185), SCULPT_RANGE (:197), SCULPT_GROUPS (:204), RANGES (:245), the sex field (:2015) and the
+ * Shape split (:3049-3050).
+ */
+const LITERALS = ReadFixture("panel-doors", "old-panel-literals").answer;
 
 const SECOND = 10000000;
 
@@ -234,7 +237,7 @@ test("the controller hands each panel door on to the avatar factory, with the de
         [ "ListSexNames" ],
         [ "ListRecipeNames", "male" ],
         [ "GetValueRangeData" ],
-        [ "GetSectionData" ]
+        [ "GetSectionData", controller._definition ]
     ]);
 });
 
@@ -307,51 +310,38 @@ test("the sculpt range setting over each sex's real limits", { skip: resources.s
     }
 });
 
-test("the sections, outfit, ranges, shape controls, sculpt groups and sexes equal Graphene's literals; the sculpt range is the data's", async t =>
+test("the sections, outfit, ranges, shape controls, sculpt groups and sexes equal Graphene's literals; the sculpt range is the data's", () =>
 {
     const { controller, factory, mgr } = Controller();
     assert.deepEqual(factory.ListSexNames(), [ "female", "male" ]);
     controller._definition = factory.ReadDefault("female");
 
-    if (!existsSync(TRINITY_CHARACTER))
-    {
-        t.diagnostic("Graphene's TrinityCharacter.js is not beside the runtime; the literal comparison is skipped");
-        return;
-    }
-    const source = readFileSync(TRINITY_CHARACTER, "utf8");
-    const block = name => source.match(new RegExp("const " + name + " = \\[([\\s\\S]*?)\\n\\];", "u"))[1];
+    // Graphene's SECTIONS, OUTFIT and RANGES, as data.
+    assert.equal(LITERALS.sections.length, 36);
+    assert.deepEqual(mgr.GetGenericData().sections.map(section => ({
+        name: section.name, title: section.title, neutral: section.neutral, availableOnly: section.availableOnly, colors: section.colors
+    })), LITERALS.sections);
+    assert.deepEqual(factory.GetOutfitData(), LITERALS.outfit);
+    const ranges = LITERALS.ranges.map(range => ({ ...range, step: Math.fround(range.step) }));
+    const partRanges = controller.GetValueRangeData().filter(range => ranges.some(row => row.name === range.name));
+    assert.deepEqual(partRanges.map(range => ({ ...range, step: Math.fround(range.step) })), ranges);
 
-    const sections = Array.from(block("SECTIONS").matchAll(/\{ key: '(\w+)', title: '([^']+)'([^}]*)\}/gu), match => ({
-        name: match[1], title: match[2], neutral: /neutral: true/u.test(match[3]), availableOnly: /availableOnly: true/u.test(match[3]),
-        colors: !/colours: false/u.test(match[3])
-    }));
-    assert.equal(sections.length, 36);
-    assert.deepEqual(controller.GetSectionData(), sections);
-
-    const outfit = Array.from(block("OUTFIT").matchAll(/\{ key: '(\w+)', chance: ([\d.]+) \}/gu), match => ({ name: match[1], chance: Number(match[2]) }));
-    assert.deepEqual(factory.GetOutfitData(), outfit);
-
-    const ranges = Array.from(source.match(/const RANGES = \{([^\n]+)\};/u)[1].matchAll(/(\w+): \{ min: ([\d.]+), max: ([\d.]+), step: ([\d.]+) \}/gu),
-        match => ({ name: match[1], min: Number(match[2]), max: Number(match[3]), step: Math.fround(Number(match[4])) }));
-    assert.deepEqual(controller.GetValueRangeData().map(range => ({ ...range, step: Math.fround(range.step) })), ranges);
-
-    // Graphene's SCULPT_RANGE is 2, for testing; the shipped data is 1 (operator, 2026-11-20).
-    assert.equal(Number(source.match(/const SCULPT_RANGE = ([\d.]+);/u)[1]), 2);
+    // Graphene's SCULPT_RANGE is 2, for testing; the shipped data is 1.
+    assert.equal(LITERALS.sculptRange, 2);
     assert.equal(factory.GetSculptRangeData(), 1);
-    assert.ok(source.includes("['female', 'male']"), "Graphene's sex literal moved");
+    assert.deepEqual(LITERALS.sexes, factory.ListSexNames(), "Graphene's sex literal moved");
 
     // The groups' patterns are Graphene's regular expressions, as data.
     const groups = mgr.GetGenericData().sculptGroups;
-    const graphene = Array.from(block("SCULPT_GROUPS").matchAll(/\[ '(\w+)', ([^\n]+) \]/gu), match => [ match[1], match[2] ]);
-    assert.deepEqual(groups.map(group => group.title), graphene.map(([ title ]) => title));
+    assert.deepEqual(groups.map(group => group.title), LITERALS.sculptGroups.map(group => group.title));
     for (const group of groups)
     {
-        const code = graphene.find(([ title ]) => title === group.title)[1];
+        const code = LITERALS.sculptGroups.find(row => row.title === group.title).code;
         if (group.pattern !== "") assert.ok(code.includes("/" + group.pattern + "/u"), group.name + " pattern");
         if (group.exclude !== "") assert.ok(code.includes("/" + group.exclude + "/u"), group.name + " exclusion");
     }
     // The shape controls: Weight over thinShape below 0 and fatShape above, Muscularity over muscularShape.
-    assert.ok(/set\(shape\.thin, Math\.max\(0, -weight\)\);\s*set\(shape\.fat, Math\.max\(0, weight\)\);/u.test(source));
+    assert.equal(LITERALS.shapeSplit, true, "Graphene's Weight sets thinShape below 0 and fatShape above");
     assert.deepEqual(mgr.GetGenericData().sculptControls.map(control => [ control.name, control.morph, control.negativeMorph ]),
         [ [ "weight", "fatshape", "thinshape" ], [ "muscularity", "muscularshape", "" ] ]);
 });

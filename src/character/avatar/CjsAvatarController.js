@@ -8,6 +8,13 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 /**
  * @typedef {import("./CjsAvatarDefinition.js").CjsAvatarDefinition} CjsAvatarDefinition
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarFactory} CjsAvatarFactory
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSectionData} CjsAvatarSectionData
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSculptControlData} CjsAvatarSculptControlData
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSculptGroupData} CjsAvatarSculptGroupData
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarBackdropPlacementData} CjsAvatarBackdropPlacementData
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarDefaultLightData} CjsAvatarDefaultLightData
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarListEntry} CjsAvatarListEntry
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationListEntry} CjsAvatarAnimationListEntry
  * @typedef {import("./CjsAvatarBackdrop.js").CjsAvatarBackdrop} CjsAvatarBackdrop
  * @typedef {import("./CjsAvatarBackdrop.js").CjsAvatarBackdropPlacement} CjsAvatarBackdropPlacement
  * @typedef {import("../trinity/interior/Tr2InteriorScene.js").Tr2InteriorScene} Tr2InteriorScene
@@ -15,6 +22,25 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  */
 
+
+/**
+ * A whole-body sculpt control as the panel shows it (`CjsAvatarController.GetSculptControlData`): the control, its value
+ * and its range.
+ * @typedef {CjsAvatarSculptControlData & { value: number, min: number, max: number }} CjsAvatarSculptControlEntry
+ */
+
+/**
+ * One morph as the panel's Morphs sliders show it (`CjsAvatarController.GetMorphListData`): its name in the bake's
+ * spelling, its label, its current weight and its range.
+ * @typedef {{ name: string, label: string, weight: number, min: number, max: number }} CjsAvatarMorphListEntry
+ */
+
+/**
+ * A part's own colour values, as an edit sets them (`CjsAvatarController._GetCustomColorValues`): its own colours on and
+ * kept, and each area's colour and specular colour, RGBA.
+ * @typedef {{ customColors: boolean, customColorsKept: boolean, color1: number[], color2: number[], color3: number[],
+ *   specularColor1: number[], specularColor2: number[], specularColor3: number[] }} CjsAvatarColorValues
+ */
 
 /**
  * Owns one character's definition and decides what to build. The UI, an agent's loader or a game calls it; it is the
@@ -50,8 +76,7 @@ export class CjsAvatarController
     /**
      * Whether a sculpt edit holds each morph to the archetype's sculpt limits (`GetSculptLimitData`) where they name it.
      * Off, as Graphene's "Restrict by bloodline" starts (`TrinityCharacter.js:1899`): every morph's weight lies in
-     * minus to plus the generic's `sculptRange` (data, 1 as shipped; operator, 2026-11-20), which a limit-less morph
-     * keeps on too (operator, 27 October 2026). Ours
+     * minus to plus the generic's `sculptRange` (data, 1 as shipped), which a limit-less morph keeps on too. Ours
      * (extensions register): the client's creator is Python.
      * @type {boolean}
      */
@@ -171,31 +196,44 @@ export class CjsAvatarController
      * @param {string} option The option's name (`CjsAvatarPart.option`; `ListOptionNames`).
      * @returns {Promise<?CjsAvatar>} The new avatar for a foundation change, which the host swaps in for the old one and
      *   ends the old one; else null.
-     * @throws {Error} For an option the catalogue does not offer the definition's sex.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), or for an option the catalogue does not offer the
+     *   definition's sex.
      */
     async SetOption(partTypeName, option)
     {
-        if (!this.HasOptionData(partTypeName, option)) throw new Error("Avatar edit: the catalogue offers no " + partTypeName + " option " + option);
-        const part = this._definition.GetPart(partTypeName);
+        const part = this._GetLoadedDefinition().GetPart(partTypeName);
         return this._ApplyPartChanges(new Map([ [ partTypeName, { option } ] ]), part === null || part.option !== option ? [ partTypeName ] : []);
     }
 
     /**
      * Wears or takes off a part, keeping its option, as today's switch keeps it (`CjsPaperDollComponent.SwitchOn`). A
-     * part the sex's default makes not overridable (`CjsAvatarPart.overridable`) is not taken off. A part change, so a
-     * new back doll.
+     * part the sex's default makes not overridable (`CjsAvatarPart.overridable`) is not taken off. A part worn with no
+     * option takes the option its part type's section gives a part with none (`CjsAvatarFactory.GetWornOptionData`):
+     * a section whose part type offers too few options to choose from has only its switch, which wears the one it
+     * offers. A part change, so a new back doll.
      * @adapted the records and models load through resMan, which answers a promise in the browser; the edit builds once
      *   they have loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
      * @param {boolean} enabled Whether it is worn.
      * @returns {Promise<void>}
-     * @throws {Error} For a part type the catalogue does not hold, or a part that is not overridable taken off.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), for a part type the catalogue does not hold, or a
+     *   part that is not overridable taken off.
      */
     async SetEnabled(partTypeName, enabled)
     {
-        const part = this._definition.GetPart(partTypeName);
+        this._CheckPartType(partTypeName);
+        const definition = this._GetLoadedDefinition(), part = definition.GetPart(partTypeName), values = { enabled };
         if (part !== null && !enabled && !part.overridable) throw new Error("Avatar edit: the " + partTypeName + " part may not be taken off");
-        await this._ApplyPartChanges(new Map([ [ partTypeName, { enabled } ] ]), []);
+
+        // A section that offers no choice of option: its switch wears the one it offers.
+        if (enabled && (part === null || part.option === ""))
+        {
+            await this.LoadOptionData(partTypeName);
+            const option = this._factory.GetWornOptionData(definition, partTypeName);
+            if (option !== "") values.option = option;
+        }
+
+        await this._ApplyPartChanges(new Map([ [ partTypeName, values ] ]), values.option === undefined ? [] : [ partTypeName ]);
     }
 
     /**
@@ -284,7 +322,9 @@ export class CjsAvatarController
     }
 
     /**
-     * A part change: sets each part's values through the attribute set, which flags it (`CjsAvatarPart.OnModified`), or,
+     * A part change: checks every change first (a part type the catalogue holds, an option it offers the sex,
+     * `HasOptionData`), so a refused edit writes nothing; then sets each part's values through the attribute set, which
+     * flags it (`CjsAvatarPart.OnModified`), or,
      * for a part type the definition has no part for (one its recipe or default does not wear), gives it a new part of
      * the values, flagged as every new part is; awaits the records the changed definition names; lets each part whose
      * option changed keep or give up its palettes (`_ApplyOptionPalettes`); then builds (`_Rebuild`), a new avatar
@@ -292,17 +332,24 @@ export class CjsAvatarController
      * @param {Map<string, Object<string, *>>} changes Each part's values to set, by part type name.
      * @param {string[]} optionChanged The part types whose option the values change.
      * @returns {Promise<?CjsAvatar>} The new avatar for a foundation change, else null.
-     * @throws {Error} For a part type the catalogue does not hold.
+     * @throws {Error} For a part type the catalogue does not hold, or an option it does not offer the sex.
      */
     async _ApplyPartChanges(changes, optionChanged)
     {
+        // Checked first, so an edit the catalogue refuses leaves the definition as it was.
         const archetype = this._factory.GetArchetypeName();
+        for (const [ partTypeName, values ] of changes)
+        {
+            if (!this.HasPartTypeData(partTypeName)) throw new Error("Avatar edit: the catalogue holds no part type " + partTypeName);
+            if (values.option !== undefined && values.option !== "" && !this.HasOptionData(partTypeName, values.option))
+                throw new Error("Avatar edit: the catalogue offers no " + partTypeName + " option " + values.option);
+        }
+
         for (const [ partTypeName, values ] of changes)
         {
             const part = this._definition.GetPart(partTypeName);
             if (part !== null) CjsGraph.set(part, values);
-            else if (this.HasPartTypeData(partTypeName)) this._definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, values));
-            else throw new Error("Avatar edit: the catalogue holds no part type " + partTypeName);
+            else this._definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, values));
         }
 
         await this._factory.LoadRecords(this._definition);
@@ -374,8 +421,9 @@ export class CjsAvatarController
     /**
      * Sets a part's palette, in place on the newest doll (`_SetPartValues`): a colour edit. The palette's record must be
      * one the catalogue holds once the definition's records are loaded (`HasPaletteData`); "" chooses none, so the part
-     * type's rule picks one. The part's own colours give way to the palette (`customColors` off), as today's palette edit resets them
-     * (Graphene `characterComponentEditing.js:100-106`).
+     * type's rule picks one. The part's own colours give way to the palette (`customColors` off), as today's palette edit
+     * resets them (Graphene `characterComponentEditing.js:100-106`), and are kept for `SetCustomColors`
+     * (`_KeepCustomColors`).
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
      *   loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -387,13 +435,13 @@ export class CjsAvatarController
     {
         await this._factory.LoadRecords(this._definition);
         if (palette !== "" && !this._factory.HasPaletteData(palette)) throw new Error("Avatar edit: the catalogue holds no palette " + palette);
-        this._SetPartValues(partTypeName, { palette, customColors: false });
+        this._SetPartValues(partTypeName, { palette, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) });
     }
 
     /**
      * Sets a part's colour variation, in place on the newest doll (`_SetPartValues`): a colour edit. The part type's
      * palette rule resolves the name (`CjsAvatarDataMgr.GetPartPaletteData`); the part's own colours give way to it
-     * (`customColors` off).
+     * (`customColors` off) and are kept for `SetCustomColors` (`_KeepCustomColors`).
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
      *   loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -404,7 +452,7 @@ export class CjsAvatarController
     async SetColorVariation(partTypeName, colorVariation)
     {
         await this._factory.LoadRecords(this._definition);
-        this._SetPartValues(partTypeName, { colorVariation, customColors: false });
+        this._SetPartValues(partTypeName, { colorVariation, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) });
     }
 
     /**
@@ -412,7 +460,8 @@ export class CjsAvatarController
      * areas 2 and 3; `CjsAvatarDataMgr.GetPartPaletteData`), in place on the newest doll (`_SetPartValues`): a colour
      * edit. The palette's record must be one the catalogue holds once the definition's records are loaded
      * (`HasPaletteData`); "" chooses none. The part's own colours give way (`customColors` off), as today's secondary
-     * edit resets them (Graphene `characterComponentEditing.js:100-106`).
+     * edit resets them (Graphene `characterComponentEditing.js:100-106`), and are kept for `SetCustomColors`
+     * (`_KeepCustomColors`).
      * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
      *   loaded, and the shown doll draws meanwhile.
      * @param {string} partTypeName The part type's name.
@@ -424,7 +473,7 @@ export class CjsAvatarController
     {
         await this._factory.LoadRecords(this._definition);
         if (palette !== "" && !this._factory.HasPaletteData(palette)) throw new Error("Avatar edit: the catalogue holds no palette " + palette);
-        this._SetPartValues(partTypeName, { secondaryPalette: palette, customColors: false });
+        this._SetPartValues(partTypeName, { secondaryPalette: palette, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) });
     }
 
     /**
@@ -473,6 +522,100 @@ export class CjsAvatarController
     }
 
     /**
+     * Turns a part's own colours on (`_GetCustomColorValues`): the panel's "Custom colours" choice. A part whose own
+     * colours a palette edit turned off (`customColorsKept`) takes them back; one turned on for the first time starts
+     * from the colours it draws: each area its palette or its part type's default colours colour keeps that colour, and
+     * an area neither colours takes the part's stored colour (that area drew its operation's own value before; and a
+     * part neither colours at all draws through the colourised operation from then on, `CjsAvatarSources.getMapLayers`).
+     * In place on the newest doll, as `SetColors` writes them.
+     *
+     * Ours: Graphene's custom colour choice (`characterComponentEditing.js:2-15, 88-104`), which kept a part's custom
+     * colours while a palette was chosen and gave them back when custom colours were chosen again, and otherwise started
+     * from the colours the part showed.
+     * @param {string} partTypeName The part type's name.
+     * @returns {void}
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), for a part type the catalogue does not hold, or for
+     *   one the definition has no part for.
+     */
+    SetCustomColors(partTypeName)
+    {
+        this._SetPartValues(partTypeName, this._GetCustomColorValues(partTypeName), false);
+    }
+
+    /**
+     * Sets one colour area of a part's own colours, the part's own colours turning on as `SetCustomColors` turns them on
+     * where they were off, with the other areas and every specular colour as that gives them. In place on the newest
+     * doll, as `SetColors` writes them.
+     *
+     * Ours: Graphene's colour slot edit (`TrinityCharacter.js:2112-2121`), which set one area of today's component.
+     * @param {string} partTypeName The part type's name.
+     * @param {number} area The area, 1 to 3 (`GetOptionColorAreaData`).
+     * @param {ArrayLike<number>} color The area's colour, RGBA.
+     * @returns {void}
+     * @throws {RangeError} For an area other than 1 to 3.
+     * @throws {Error} With no avatar loaded, for a part type the catalogue does not hold, or for one the definition has
+     *   no part for.
+     */
+    SetColor(partTypeName, area, color)
+    {
+        if (area !== 1 && area !== 2 && area !== 3) throw new RangeError("Avatar edit: no colour area " + area);
+        const values = this._GetCustomColorValues(partTypeName);
+        values["color" + area] = Array.from(color);
+        this._SetPartValues(partTypeName, values, false);
+    }
+
+    /**
+     * A part's own colour values with its own colours on and kept (`customColorsKept`): its stored colours and specular
+     * colours where it has its own on, or kept them; else each area's colour and specular colour as it draws them
+     * (`GetPartColorData`), its stored one for an area that answers none (its palette sets no colour there and its part
+     * type has no default colours).
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarColorValues}
+     * @throws {Error} With no avatar loaded, for a part type the catalogue does not hold, or for one the definition has no
+     *   part for.
+     */
+    _GetCustomColorValues(partTypeName)
+    {
+        this._CheckPartType(partTypeName);
+        const part = this._GetLoadedDefinition().GetPart(partTypeName);
+        if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
+
+        const own = part.customColors || part.customColorsKept, drawn = own ? null : this.GetPartColorData(partTypeName);
+        const values = { customColors: true, customColorsKept: true };
+        for (let i = 0; i < 3; i++)
+        {
+            const color = drawn === null ? null : drawn.colors[i], specular = drawn === null ? null : drawn.specularColors[i];
+            values["color" + (i + 1)] = Array.from(color ?? part["color" + (i + 1)]);
+            values["specularColor" + (i + 1)] = Array.from(specular ?? part["specularColor" + (i + 1)]);
+        }
+        return values;
+    }
+
+    /**
+     * Whether a palette edit keeps a part's own colours (`customColorsKept`), so `SetCustomColors` gives them back: the
+     * part has them on, or kept them from an earlier palette edit; the colours stay in the part, unchanged, while its
+     * palette draws. False for a part type the definition has no part for, which the edit then refuses.
+     * @param {string} partTypeName The part type's name.
+     * @returns {boolean}
+     */
+    _KeepsCustomColors(partTypeName)
+    {
+        const part = this._definition.GetPart(partTypeName);
+        return part !== null && (part.customColors || part.customColorsKept);
+    }
+
+    /**
+     * Checks that the catalogue holds a part type, for a door that takes one.
+     * @param {string} partTypeName The part type's name.
+     * @returns {void}
+     * @throws {Error} For a part type the catalogue does not hold.
+     */
+    _CheckPartType(partTypeName)
+    {
+        if (!this._factory.HasPartTypeData(partTypeName)) throw new Error("Avatar controller: the catalogue holds no part type " + partTypeName);
+    }
+
+    /**
      * Sculpts morphs, in place on the newest doll (`_SetPartValues`, through `CjsAvatarFactory.UpdateValues`: no rule
      * reads the sculpt, and the limits and default morphs were loaded with the archetype): the archetype's part takes
      * each weight in its sculpt (`CjsAvatarPart.sculpt`), and the doll's morph step bakes its morphs again into the
@@ -497,8 +640,7 @@ export class CjsAvatarController
     {
         const archetype = this._factory.GetArchetypeName(), part = this._definition.GetPart(archetype);
         // The limits and default morphs name each morph in the bake's spelling already.
-        const limits = this._GetSculptLimits();
-        const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name, entry.value ]));
+        const limits = this._GetSculptLimits(), defaults = this._GetDefaultMorphs();
 
         // The part's sculpt, keyed in the bake's spelling, then the weights clamped and laid over it; a weight it
         // already bakes is no edit.
@@ -508,7 +650,7 @@ export class CjsAvatarController
         {
             const key = name.toLowerCase(), range = this._GetSculptRange(key, limits);
             const weight = Math.fround(Math.min(range.max, Math.max(range.min, weights[name])));
-            if (weight === (sculpt.get(key) ?? defaults.get(key) ?? 0)) continue;
+            if (weight === this._GetSculptWeight(key, sculpt, defaults)) continue;
             if (weight === 0 && !defaults.has(key)) sculpt.delete(key);
             else sculpt.set(key, weight);
             changed = true;
@@ -530,6 +672,28 @@ export class CjsAvatarController
     GetSculptRangeData(name)
     {
         return this._GetSculptRange(name.toLowerCase(), this._GetSculptLimits());
+    }
+
+    /**
+     * A morph's current weight, as a sculpt edit compares a new one with it (`SetSculpt`) and the panel shows it
+     * (`GetSculptControlData`, `GetMorphListData`): its sculpt, else the sex's default morph, else 0.
+     * @param {string} key The morph's name in the bake's spelling.
+     * @param {Map<string, number>} sculpt The archetype part's sculpt, or the copy of it an edit is writing.
+     * @param {Map<string, number>} defaults The sex's default morphs (`_GetDefaultMorphs`).
+     * @returns {number}
+     */
+    _GetSculptWeight(key, sculpt, defaults)
+    {
+        return sculpt.get(key) ?? defaults.get(key) ?? 0;
+    }
+
+    /**
+     * The sex's default morphs by name, in the bake's spelling (`CjsAvatarFactory.GetDefaultMorphData`).
+     * @returns {Map<string, number>}
+     */
+    _GetDefaultMorphs()
+    {
+        return new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name, entry.value ]));
     }
 
     /**
@@ -576,18 +740,17 @@ export class CjsAvatarController
 
     /**
      * The whole-body sculpt controls the newest doll's body offers (`CjsAvatarFactory.GetSculptControlData`), each with
-     * its value (its morph's weight less its negative morph's, each its sculpt, else the sex's default morph, else 0) and
-     * its range (its morph's greatest weight; below 0, its negative morph's greatest weight negated, else its morph's
-     * least), for the panel's Shape step.
+     * its title, its value (its morph's weight less its negative morph's, each its current weight, `_GetSculptWeight`)
+     * and its range (its morph's greatest weight; below 0, its negative morph's greatest weight negated, else its
+     * morph's least), for the panel's Shape step.
      *
      * Ours: Graphene's Shape fields (`TrinityCharacter.js:2531-2545`).
-     * @returns {Array<{ name: string, morph: string, negativeMorph: string, value: number, min: number, max: number }>}
+     * @returns {CjsAvatarSculptControlEntry[]}
      */
     GetSculptControlData()
     {
-        const part = this._definition.GetPart(this._factory.GetArchetypeName()), limits = this._GetSculptLimits();
-        const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name, entry.value ]));
-        const weight = key => key === "" ? 0 : part.sculpt.get(key) ?? defaults.get(key) ?? 0;
+        const part = this._definition.GetPart(this._factory.GetArchetypeName()), limits = this._GetSculptLimits(), defaults = this._GetDefaultMorphs();
+        const weight = key => key === "" ? 0 : this._GetSculptWeight(key, part.sculpt, defaults);
 
         return this._factory.GetSculptControlData(this._definition, this._GetNewestDoll()).map(control =>
         {
@@ -843,6 +1006,20 @@ export class CjsAvatarController
     }
 
     /**
+     * The options a part type offers the definition's sex, each its name (a value `SetOption` takes, as
+     * `ListOptionNames` lists them) and its label, for the panel's option dropdown, asked of the avatar factory
+     * (`CjsAvatarDataMgr.GetOptionListData`); loaded by `LoadOptionData`.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarListEntry[]} New objects.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), or for a part type the catalogue does not hold.
+     */
+    GetOptionListData(partTypeName)
+    {
+        this._CheckPartType(partTypeName);
+        return this._factory.GetOptionListData(this._GetLoadedDefinition().sex, partTypeName);
+    }
+
+    /**
      * The palettes the panel's palette dropdown offers for one option, labelled, asked of the avatar factory
      * (`CjsAvatarDataMgr.GetPaletteListData`); loaded by `LoadOptionData`. An entry stands for each of its `paths`: the
      * panel shows a part's palette as the entry whose `paths` hold it.
@@ -890,6 +1067,42 @@ export class CjsAvatarController
     }
 
     /**
+     * The groups the panel's Morphs section lists the morphs in, in order, each its name (a group `ListMorphNames` and
+     * `GetMorphListData` take) and its title, asked of the avatar factory (`CjsAvatarFactory.GetSculptGroupData`): the
+     * sculpt groups, then the fitting group.
+     * @returns {CjsAvatarSculptGroupData[]} New objects.
+     */
+    GetSculptGroupData()
+    {
+        return this._factory.GetSculptGroupData();
+    }
+
+    /**
+     * The newest doll's morphs of one group (`ListMorphNames`), for the panel's Morphs sliders, each its name in the
+     * bake's spelling (a key `SetSculpt` takes), its label (`CjsAvatarFactory.GetMorphListData`), its current weight
+     * (`_GetSculptWeight`, the weight a sculpt edit compares with) and its range (`GetSculptRangeData`).
+     *
+     * Ours: Graphene's Morphs sliders (`TrinityCharacter.js:2996-3015`): their labels, values and bounds.
+     * @param {string} group The group's name (`GetSculptGroupData`).
+     * @returns {CjsAvatarMorphListEntry[]} New objects.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), or for a group `GetSculptGroupData` does not list.
+     */
+    GetMorphListData(group)
+    {
+        const definition = this._GetLoadedDefinition();
+        this._GetLoadedAvatar();
+        if (!this._factory.GetSculptGroupData().some(entry => entry.name === group)) throw new Error("Avatar controller: no sculpt group " + group);
+
+        const part = definition.GetPart(this._factory.GetArchetypeName()), limits = this._GetSculptLimits(), defaults = this._GetDefaultMorphs();
+        const morphs = this._factory.GetMorphListData(definition, this._GetNewestDoll(), group);
+        return morphs.map(morph =>
+        {
+            const range = this._GetSculptRange(morph.name, limits), weight = this._GetSculptWeight(morph.name, part.sculpt, defaults);
+            return { name: morph.name, label: morph.label, weight, min: range.min, max: range.max };
+        });
+    }
+
+    /**
      * The fitting weights the newest doll's worn items give, for the fitting sliders, asked of the avatar factory
      * (`CjsAvatarFactory.GetFittingWeightData`).
      * @returns {Array<{ name: string, weight: number }>}
@@ -910,6 +1123,28 @@ export class CjsAvatarController
     }
 
     /**
+     * The sexes the catalogue holds, each its name (a sex `LoadDefault` takes) and its label, for the panel's sex field,
+     * asked of the avatar factory (`CjsAvatarFactory.GetSexListData`). Needs no avatar.
+     * @returns {CjsAvatarListEntry[]} New objects.
+     */
+    GetSexListData()
+    {
+        return this._factory.GetSexListData();
+    }
+
+    /**
+     * The shipped recipes for the definition's sex, each its `res:` path (`name`, which `Load` takes) and its label, for
+     * the panel's recipe list, asked of the avatar factory (`CjsAvatarFactory.GetRecipeListData`).
+     * @adapted the recipes are read through resMan, which answers a promise in the browser.
+     * @returns {Promise<CjsAvatarListEntry[]>} New objects.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
+     */
+    async GetRecipeListData()
+    {
+        return this._factory.GetRecipeListData(this._GetLoadedDefinition().sex);
+    }
+
+    /**
      * The shipped recipes for the definition's sex, for the panel's recipe list, asked of the avatar factory
      * (`CjsAvatarFactory.ListRecipeNames`). One loads as a new avatar (`Load`).
      * @adapted the recipes are read through resMan, which answers a promise in the browser.
@@ -921,7 +1156,8 @@ export class CjsAvatarController
     }
 
     /**
-     * The range the panel offers each part value in (`weight`, `strength`), asked of the avatar factory
+     * The range the panel offers each part value in (`weight`, `strength`) and an animation layer's weight
+     * (`layerWeight`, `SetParameterObjectValue`), asked of the avatar factory
      * (`CjsAvatarFactory.GetValueRangeData`).
      * @returns {Array<{ name: string, min: number, max: number, step: number }>}
      */
@@ -931,22 +1167,29 @@ export class CjsAvatarController
     }
 
     /**
-     * The panel's sections, in the creator's order, asked of the avatar factory (`CjsAvatarFactory.GetSectionData`).
-     * @returns {Array<{ name: string, title: string, neutral: boolean, availableOnly: boolean, colors: boolean }>}
+     * The panel's sections for the definition, in the creator's order, asked of the avatar factory
+     * (`CjsAvatarFactory.GetSectionData`): each whether it is offered for the definition's sex and the fields it shows,
+     * each its name (a `CjsAvatarPart` member, or `sex`) and label, so the panel draws them and decides nothing. A field
+     * with choices counts the choices loaded: until a part type's options are loaded (`LoadOptionData`), its section
+     * counts only the items the definition's records loaded, so its Item field may show only once they are.
+     * @returns {CjsAvatarSectionData[]} New objects.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
      */
     GetSectionData()
     {
-        return this._factory.GetSectionData();
+        return this._factory.GetSectionData(this._GetLoadedDefinition());
     }
 
     /**
      * The avatar's animation layers, for the panel's animation section, asked of the avatar factory
-     * (`CjsAvatarFactory.GetAnimationListData`): each layer's name (`layer`, "" for the base), its default clip
+     * (`CjsAvatarFactory.GetAnimationListData`): each layer's name (`layer`, "" for the base), its title, the catalogue
+     * row it came from (`group`: the layers of one `blends` row, the mouth's visemes, share it; "" for a row that is one
+     * layer), its default clip
      * (`clip`), the parameters node and parameter its weight is (`parameters`, `amount`; "" for none), which
-     * `SetParameterObjectValue` and `GetParameterObjectValue` take, and its clip choices, each its name and label.
-     * Choosing a clip has no door yet; the panel sets weights and pauses through this controller.
-     * @returns {Array<{ layer: string, clip: string, parameters: string, amount: string, clips: Array<{ name: string, label: string }> }>}
-     *   New objects.
+     * `SetParameterObjectValue` and `GetParameterObjectValue` take, its default weight (`weight`, the graph's; a reset
+     * sets it back), and its clip choices, each its name and label. Choosing a clip has no door yet; the panel sets
+     * weights and pauses through this controller.
+     * @returns {CjsAvatarAnimationListEntry[]} New objects.
      * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
      */
     GetAnimationListData()
@@ -1017,9 +1260,10 @@ export class CjsAvatarController
     }
 
     /**
-     * The light set a stage lists its rigs from and the rig it starts with and its reset puts back, asked of the avatar
-     * factory (`CjsAvatarFactory.GetDefaultLightData`). Needs no avatar.
-     * @returns {{ set: string, rig: string }} The set's name and the rig's `res:` path.
+     * The light set a stage lists its rigs from and the rig it starts with and its reset puts back, and the stage's own
+     * sun, ambient and clear colour, which the host gives its scene and its frame and its environment reset puts back,
+     * asked of the avatar factory (`CjsAvatarFactory.GetDefaultLightData`). Needs no avatar.
+     * @returns {CjsAvatarDefaultLightData} A new object.
      */
     GetDefaultLightData()
     {
@@ -1030,7 +1274,7 @@ export class CjsAvatarController
      * A light set's rigs for the stage's rig menu, each its `res:` path (`name`) and label, asked of the avatar factory
      * (`CjsAvatarFactory.GetLightListData`). Needs no avatar.
      * @param {string} set The light set's name (`GetDefaultLightData`).
-     * @returns {Array<{ name: string, label: string }>}
+     * @returns {CjsAvatarListEntry[]}
      * @throws {Error} For a set the generic does not name, or a rig whose path its `lightLabelPattern` does not match.
      */
     GetLightListData(set)
@@ -1064,7 +1308,7 @@ export class CjsAvatarController
     /**
      * The backdrops for the background menu, each its name and label, asked of the avatar factory
      * (`CjsAvatarFactory.GetBackdropListData`). Needs no avatar.
-     * @returns {Array<{ name: string, label: string }>}
+     * @returns {CjsAvatarListEntry[]}
      */
     GetBackdropListData()
     {
@@ -1072,9 +1316,9 @@ export class CjsAvatarController
     }
 
     /**
-     * The placement a backdrop takes where a call names none, and the fit and wrap names, for the background panel,
-     * asked of the avatar factory (`CjsAvatarFactory.GetBackdropPlacementData`).
-     * @returns {{ fit: string, wrap: string, offset: number[], scale: number[], color: number[], fits: string[], wraps: string[] }}
+     * The placement a backdrop takes where a call names none, and the fit and wrap names with their labels, for the
+     * background panel, asked of the avatar factory (`CjsAvatarFactory.GetBackdropPlacementData`).
+     * @returns {CjsAvatarBackdropPlacementData}
      */
     GetBackdropPlacementData()
     {
@@ -1117,6 +1361,24 @@ export class CjsAvatarController
     {
         this._backdrop ??= this._factory.CreateBackdrop();
         return this._backdrop.SetPlacement(placement);
+    }
+
+    /**
+     * One part's values, for the panel's section: a plain copy of the definition's part (`CjsGraph.get`, every
+     * persisted member, defaults included), which the caller owns; null for a part type the definition has no part for.
+     * The panel reads a part through this, never the live definition (`GetDefinition`).
+     *
+     * Ours: the part values Graphene's `Describe` read from today's components (`TrinityCharacter.js:1938-1946`).
+     * @param {string} partTypeName The part type's name.
+     * @returns {?Object<string, *>} A new object; null for a part type the catalogue holds that the definition has no
+     *   part for.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`), or for a part type the catalogue does not hold.
+     */
+    GetPartData(partTypeName)
+    {
+        this._CheckPartType(partTypeName);
+        const part = this._GetLoadedDefinition().GetPart(partTypeName);
+        return part === null ? null : CjsGraph.get(part, { full: true });
     }
 
     /**

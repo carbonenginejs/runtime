@@ -127,8 +127,8 @@ function Device(t)
 test("the backdrop literals moved into data equal today's", () =>
 {
     const { fits, wraps, ...placement } = Stage().controller.GetBackdropPlacementData();
-    assert.deepEqual(fits, Object.keys(TODAY.fits));
-    assert.deepEqual(wraps, Object.keys(TODAY.wraps));
+    assert.deepEqual(fits.map(entry => entry.name), Object.keys(TODAY.fits));
+    assert.deepEqual(wraps.map(entry => entry.name), Object.keys(TODAY.wraps));
     assert.deepEqual(placement, TODAY.defaultPlacement);
 });
 
@@ -139,7 +139,7 @@ test("the stage defaults and the rig and backdrop menus equal Graphene's, on rea
 
     // The light set and default rig Graphene named.
     const defaults = controller.GetDefaultLightData();
-    assert.deepEqual(defaults, { set: TODAY.lightSet, rig: TODAY.defaultRig });
+    assert.deepEqual({ set: defaults.set, rig: defaults.rig }, { set: TODAY.lightSet, rig: TODAY.defaultRig });
 
     // Every rig of the set: Graphene's label, and its path as the name the light doors take.
     const rigs = controller.GetLightListData(defaults.set);

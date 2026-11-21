@@ -4,7 +4,6 @@ import { normalizeResPath } from "#utils/path";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2MeshArea } from "../../../trinity/core/mesh/Tr2MeshArea.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
-import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
@@ -51,7 +50,7 @@ export class CjsAvatarBuildBeard
 
             const slot = new CjsAvatarDollSlot();
             if (read.effect !== null) CjsAvatarBuildBeard.setupFur(data, read, slot);
-            slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, read.source));
+            slot.AddLayers(read.layers);
             doll.SetSlot(name, slot);
         }
     }

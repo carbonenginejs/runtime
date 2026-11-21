@@ -1,7 +1,6 @@
 import { meta } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
-import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
@@ -93,7 +92,7 @@ export class CjsAvatarBuildGarment
             CjsAvatarBuildLayer.addModel(data, slot, doll, read.model.meshes, data.supportMaps, read.partType.consumer, true);
             if (read.partType.areaConsumers.length > 0) CjsAvatarBuildLayer.addAreaConsumers(data, read.partType.areaConsumers, read.model.areas);
         }
-        slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, read.source));
+        slot.AddLayers(read.layers);
         doll.SetSlot(read.name, slot);
         return slot;
     }
