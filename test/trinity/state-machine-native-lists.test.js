@@ -291,8 +291,7 @@ test("insert and remove notifications select their native event after masking lo
 test("state payload admission requires exact query exposure even for nominal subclasses", t =>
 {
   class UnexposedState extends Tr2StateMachineState {}
-  meta.define(UnexposedState, { name: "NativeStateListUnexposedState" });
-  CjsSchema.exposure.mapInterface()(UnexposedState);
+  CjsSchema.exposure.define({ name: "NativeStateListUnexposedState" })(UnexposedState);
   const machine = new Tr2StateMachine(), state = new UnexposedState();
   Linked(t, machine, [state]);
   const calls = TraceStates([[state, "state"]]);

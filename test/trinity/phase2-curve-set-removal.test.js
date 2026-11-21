@@ -5,7 +5,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -44,18 +44,22 @@ class SampleFunction extends ITriFunction
   Reset() { this.resets++; }
   UpdateValue(time) { this.samples.push([time]); }
 }
-meta.define(SampleFunction, { name: "Phase2CurveSetSampleFunction", fields: {
-  name: { type: "string", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } }
-} });
-CjsSchema.exposure.mapInterface(ITriFunction)(SampleFunction);
+const be = CjsSchema.exposure;
+meta.decorateField(SampleFunction, "name", type.string);
+be.define({
+  name: "Phase2CurveSetSampleFunction",
+  interfaces: [ ITriFunction ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+  ]
+})(SampleFunction);
 
 class SampleBinding extends ITr2ValueBinding
 {
   copies = 0;
   CopyValue() { this.copies++; }
 }
-meta.define(SampleBinding, { name: "Phase2CurveSetSampleBinding" });
-CjsSchema.exposure.mapInterface(ITr2ValueBinding)(SampleBinding);
+be.define({ name: "Phase2CurveSetSampleBinding", interfaces: [ ITr2ValueBinding ] })(SampleBinding);
 
 test("curve-set and range have native bases and exact exposure without model conveniences", () =>
 {
@@ -142,12 +146,9 @@ test("duration lookup uses mapped native interfaces and ignores a coincidental L
   class Duration extends SampleFunction { Length() { return 7; } }
   class CurveLength extends SampleFunction { Length() { return 5; } }
   class Unmapped extends SampleFunction { Length() { assert.fail("not exposed"); } }
-  CjsSchema.exposure.inherit(ITriDuration)(Duration, { kind: "class" });
-  CjsSchema.exposure.inherit(ITriCurveLength)(CurveLength, { kind: "class" });
-  CjsSchema.exposure.inherit(ITriDuration)(Unmapped, { kind: "class" });
-  CjsSchema.exposure.mapInterface(ITriFunction, ITriDuration)(Duration);
-  CjsSchema.exposure.mapInterface(ITriFunction, ITriCurveLength)(CurveLength);
-  CjsSchema.exposure.mapInterface(ITriFunction)(Unmapped);
+  be.define({ name: "Phase2CurveSetDuration", inherit: [ ITriDuration ], interfaces: [ ITriFunction, ITriDuration ] })(Duration);
+  be.define({ name: "Phase2CurveSetCurveLength", inherit: [ ITriCurveLength ], interfaces: [ ITriFunction, ITriCurveLength ] })(CurveLength);
+  be.define({ name: "Phase2CurveSetUnmapped", inherit: [ ITriDuration ], interfaces: [ ITriFunction ] })(Unmapped);
   const set = new TriCurveSet();
   set.AddCurve(new Unmapped());
   assert.equal(set.GetMaxCurveDuration(), 0);

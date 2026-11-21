@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CjsRedFormat } from "../../../../../npm/dist/blue/formats/red/index.js";
 import * as entry from "../../../../../npm/dist/blue/formats/red/index.js";
 import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
-import { CjsSchema, meta } from "../../../../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../../../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../../../../npm/dist/blue/exposure/IInitialize.js";
@@ -28,19 +28,30 @@ class RedContractRoot
     items = [];
     position = new Float32Array(3);
 }
-function declare(Constructor, name, fields)
-{
-    meta.define(Constructor, { name: name, members: Object.entries(fields).map(([key, type]) => ({
-        key, name: key, type: typeof type === "string" ? { kind: type } : type,
-        exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true }
-    })) });
-}
-declare(RedContractLeaf, "RedContractLeaf", { value: "float32" });
-CjsSchema.exposure.mapInterface(IInitialize)(RedContractLeaf);
-declare(RedContractRoot, "RedContractRoot", {
-    name: "string", left: "rootRef", right: "rootRef",
-    items: { kind: "array", itemType: { kind: "rootRef" } }, position: "vec3"
-});
+const be = CjsSchema.exposure;
+meta.decorateField(RedContractLeaf, "value", type.float32);
+be.define({
+    name: "RedContractLeaf",
+    interfaces: [ IInitialize ],
+    members: [
+        [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+    ]
+})(RedContractLeaf);
+meta.decorateField(RedContractRoot, "name", type.string);
+meta.decorateField(RedContractRoot, "left", type.object.ref("IRoot"));
+meta.decorateField(RedContractRoot, "right", type.object.ref("IRoot"));
+meta.decorateField(RedContractRoot, "items", type.array({ kind: "rootRef" }));
+meta.decorateField(RedContractRoot, "position", type.vec3);
+be.define({
+    name: "RedContractRoot",
+    members: [
+        [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+        [ be.ATTR, "left", be.READWRITE | be.PERSIST ],
+        [ be.ATTR, "right", be.READWRITE | be.PERSIST ],
+        [ be.ATTR, "items", be.READWRITE | be.PERSIST ],
+        [ be.ATTR, "position", be.READWRITE | be.PERSIST ]
+    ]
+})(RedContractRoot);
 const source = `type: RedContractRoot
 __bluemetadata__:
   arbitrary: "retained"

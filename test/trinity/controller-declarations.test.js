@@ -1,14 +1,12 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -80,18 +78,18 @@ test("controller exposes its exact supported own table without invented lifecycl
 
 test("controller exposure follows its explicit EveThrottleable parent table", () =>
 {
-  // A fresh process keeps the temporary parent declaration out of other tests.
-  const moduleURL = path => new URL(`../../npm/dist/${path}`, import.meta.url).href;
-  execFileSync(process.execPath, ["--input-type=module", "--eval", `
-    import assert from "node:assert/strict";
-    import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))}; const be = CjsSchema.exposure;
-    import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
-    import { EveThrottleable } from ${JSON.stringify(moduleURL("trinity/eve/EveThrottleable.js"))};
-    import { Tr2Controller } from ${JSON.stringify(moduleURL("trinity/controllers/Tr2Controller.js"))};
-    class ParentInterface {}
-    be.mapInterface(ParentInterface)(EveThrottleable);
-    assert.equal(mappedInterfaces(Tr2Controller).has(ParentInterface), true);
-  `], { encoding: "utf8", timeout: 30000 });
+  // EXPOSURE_CHAINTO( EveThrottleable ) (Tr2Controller_Blue.cpp:65): QueryInterface reads the controller's own table,
+  // then its parent's (blueexposure/BlueClasses.cpp:388-400). The parent's table is the one its bag declares.
+  const record = ClassInfo.exposeToBlue(Tr2Controller);
+  assert.equal(record.parentClassInfo, ClassInfo.exposeToBlue(EveThrottleable));
+  const parentTable = [...mappedInterfaces(EveThrottleable)];
+  assert.ok(parentTable.includes(EveThrottleable));
+  const controller = new Tr2Controller();
+  for (const Interface of parentTable)
+  {
+    assert.equal(mappedInterfaces(Tr2Controller).has(Interface), true, Interface.name);
+    assert.equal(CjsGraph.cast(controller, Interface), controller, Interface.name);
+  }
 });
 
 test("controller declarations retain independent owned typed lists", () =>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -13,51 +13,61 @@ import { Fixture, concat, u32 } from "../support/blackFixture.js";
 test("Black and YAML use the registered IInitialize interface to choose between initialization and notification", () =>
 {
     const be = CjsSchema.exposure;
-    const name = "ReaderCapabilitiesLateInitialize";
-    class Host
+
+    // One host class per interface table, each declared in its bag: the notifying one, then one that also initializes.
+    const DefineHost = (name, interfaces) =>
     {
-        value = 0;
-        calls = [];
-        Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
-        OnModified(member) { this.calls.push([ member, this.value ]); return true; }
-    }
-    CjsSchema.exposure.define({ name, fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32 ]
-    } })(Host);
-    be.mapInterface(INotify)(Host);
-    const f = new Fixture();
-    const data = f.Finish(f.Object(1, name, [ [ "value", u32(7) ] ]));
-    const text = `type: ${name}\nvalue: 7\n`;
-    const reads = [
-        initialize =>
+        class Host
         {
+            value = 0;
+            calls = [];
+            Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
+            OnModified(member) { this.calls.push([ member, this.value ]); return true; }
+        }
+        meta.decorateField(Host, "value", type.uint32);
+        be.define({
+            name,
+            interfaces,
+            members: [
+                [ be.ATTR, "value", be.READWRITE | be.PERSIST | be.NOTIFY ]
+            ]
+        })(Host);
+        return name;
+    };
+    const notifying = DefineHost("ReaderCapabilitiesNotify", [ INotify ]);
+    const initializing = DefineHost("ReaderCapabilitiesInitialize", [ INotify, IInitialize ]);
+
+    const reads = [
+        (name, initialize) =>
+        {
+            const f = new Fixture();
+            const data = f.Finish(f.Object(1, name, [ [ "value", u32(7) ] ]));
             const reader = new BlackReader();
             reader.SetDoInitialize(initialize);
             const object = reader.ReadFromStream(data);
             assert.ok(object, reader.GetErrorMessage());
             return object;
         },
-        initialize =>
+        (name, initialize) =>
         {
             const reader = new YamlReader();
             reader.SetDoInitialize(initialize);
-            return reader.CreateObjectFromString(text);
+            return reader.CreateObjectFromString(`type: ${name}\nvalue: 7\n`);
         }
     ];
-    const expectCalls = (calls, initialize = true) =>
+    const expectCalls = (name, calls, initialize = true) =>
     {
         for (const read of reads)
         {
-            const object = read(initialize);
+            const object = read(name, initialize);
             assert.equal(object.value, 7);
             assert.deepEqual(object.calls, calls);
         }
     };
 
-    expectCalls([ [ "value", 7 ] ]);
-    be.mapInterface(IInitialize)(Host);
-    expectCalls([ [ "initialize", 7 ] ]);
-    expectCalls([], false);
+    expectCalls(notifying, [ [ "value", 7 ] ]);
+    expectCalls(initializing, [ [ "initialize", 7 ] ]);
+    expectCalls(initializing, [], false);
 
     const classes = new BlueClasses();
     const registration = classes.GetClassRegistration("IInitialize");
@@ -65,13 +75,13 @@ test("Black and YAML use the registered IInitialize interface to choose between 
     try
     {
         classes.UnregisterClasses([ { name: "IInitialize" } ]);
-        expectCalls([ [ "value", 7 ] ]);
+        expectCalls(initializing, [ [ "value", 7 ] ]);
     }
     finally
     {
         classes.RegisterClasses([ registration ]);
     }
-    expectCalls([ [ "initialize", 7 ] ]);
+    expectCalls(initializing, [ [ "initialize", 7 ] ]);
 });
 
 test("Black leaves the binary size field unread without the registered ICustomPersist interface", () =>
@@ -83,10 +93,14 @@ test("Black leaves the binary size field unread without the registered ICustomPe
         AllocateReadBuffer(_name, size) { return new Uint8Array(size); }
         SetBufferAndSize(_name, bytes) { this.bytes = bytes; }
     }
-    be.mapInterface(ICustomPersist)(Host);
-    CjsSchema.exposure.define({ name: "ReaderCapabilitiesBinary", fields: {
-        bytes: [ be.mapAttribute(be.PERSISTONLY), type.binary ]
-    } })(Host);
+    meta.decorateField(Host, "bytes", type.binary);
+    be.define({
+        name: "ReaderCapabilitiesBinary",
+        interfaces: [ ICustomPersist ],
+        members: [
+            [ be.ATTR, "bytes", be.PERSISTONLY ]
+        ]
+    })(Host);
     const definition = ClassInfo.exposeToBlue(Host);
     const block = concat([ u32(2), Uint8Array.of(7, 9) ]);
     const read = () =>

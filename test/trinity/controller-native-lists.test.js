@@ -188,8 +188,7 @@ test("notification payloads require exact self exposure even for nominal subclas
   class UnexposedHandler extends Tr2ControllerEventHandler {}
   for (const [Type, className] of [[UnexposedMachine, "ControllerListUnexposedMachine"], [UnexposedHandler, "ControllerListUnexposedHandler"]])
   {
-    meta.define(Type, { name: className });
-    CjsSchema.exposure.mapInterface()(Type);
+    CjsSchema.exposure.define({ name: className })(Type);
   }
   const controller = new Tr2Controller(), machine = new UnexposedMachine(), handler = new UnexposedHandler(), calls = [];
   controller.Link({});

@@ -10,7 +10,6 @@ import { ICurveSetDriver } from "../../npm/dist/blue/interfaces/ICurveSetDriver.
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -250,19 +249,9 @@ test("an installed broken collaborator throws instead of silently degrading to h
 
 test("native exposure ends at the driver instead of traversing the primary base table", () =>
 {
-    class UnrelatedExposure {}
-    const record = Symbol.for("carbonenginejs.carbon.mappedInterfaces");
-    const original = Object.getOwnPropertyDescriptor(ICurveSetDriver, record);
-    try
-    {
-        CjsSchema.exposure.mapInterface(UnrelatedExposure)(ICurveSetDriver);
-        assert.ok(mappedInterfaces(ICurveSetDriver).has(UnrelatedExposure));
-        assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
-        assert.equal(CjsGraph.cast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);
-    }
-    finally
-    {
-        if (original) Object.defineProperty(ICurveSetDriver, record, original);
-        else delete ICurveSetDriver[record];
-    }
+    // AudioCurveSetDriver_Blue.cpp:12-57 has no EXPOSURE_CHAINTO: QueryInterface reads its own table only
+    // (blueexposure/BlueClasses.cpp:388-400), whatever its JavaScript parent's table holds.
+    assert.equal(ClassInfo.exposeToBlue(AudioCurveSetDriver).parentClassInfo, null);
+    assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
+    assert.equal(CjsGraph.cast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);
 });

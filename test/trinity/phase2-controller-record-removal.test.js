@@ -1,7 +1,7 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -30,8 +30,14 @@ class Action extends ITr2ControllerAction
   Start(owner) { this.calls.push(["start", owner]); }
   Stop(owner) { this.calls.push(["stop", owner]); }
 }
-meta.define(Action, { name: "Phase2RecordAction", fields: { name: { type: "string", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } } } });
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Action);
+meta.decorateField(Action, "name", type.string);
+CjsSchema.exposure.define({
+  name: "Phase2RecordAction",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ CjsSchema.exposure.ATTR, "name", CjsSchema.exposure.READWRITE | CjsSchema.exposure.PERSIST ]
+  ]
+})(Action);
 
 test("three records have native bases without model conveniences or invented struct exposure", () =>
 {

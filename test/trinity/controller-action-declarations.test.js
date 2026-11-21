@@ -1,7 +1,6 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
@@ -10,7 +9,8 @@ import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
@@ -170,8 +170,7 @@ test("each concrete action exposes its own identity independently of action-inte
 test("the action-interface list rejects nominal-only, duck, null and wrong-child objects", () =>
 {
   class UnexposedControllerAction extends Tr2ActionCallback {}
-  meta.define(UnexposedControllerAction, { name: "ControllerActionDeclarationsUnexposed" });
-  CjsSchema.exposure.mapInterface()(UnexposedControllerAction);
+  CjsSchema.exposure.define({ name: "ControllerActionDeclarationsUnexposed" })(UnexposedControllerAction);
   const nominalOnly = new UnexposedControllerAction();
   assert.equal(CjsGraph.cast(nominalOnly, Tr2ActionCallback), nominalOnly);
   assert.equal(CjsGraph.cast(nominalOnly, ITr2ControllerAction), nominalOnly);
@@ -329,41 +328,25 @@ test("DictReader ReadInto retains its explicit notification seam with the real S
   assert.equal(action.GetValue(), 11);
 });
 
-test("all action null-chain tables isolate a temporary native parent query mapping", () =>
+test("all action tables have a null chain: a table on the JavaScript parent is not reached", () =>
 {
-  const moduleURL = path => new URL(`../../npm/dist/${path}`, import.meta.url).href;
-  // Serialize only the independent expectations above, never runtime metadata.
-  const expected = cases.map(({ name, Type, query, modelFree = false }) => ({
-    modelFree,
-    name: name,
-    url: moduleURL(`trinity/controllers/action/${name}.js`),
-    query: query.map(Interface => interfaceNames.get(Interface))
-  }));
-  execFileSync(process.execPath, [
-    ...process.execArgv, "--input-type=module", "--eval", `
-      import assert from "node:assert/strict";
-      import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))}; const be = CjsSchema.exposure;
-      import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
-      import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
-            import { ICustomPersist } from ${JSON.stringify(moduleURL("blue/exposure/ICustomPersist.js"))};
-      import { IInitialize } from ${JSON.stringify(moduleURL("blue/exposure/IInitialize.js"))};
-      import { INotify } from ${JSON.stringify(moduleURL("blue/exposure/INotify.js"))};
-      import { ITr2Updateable } from ${JSON.stringify(moduleURL("trinity/core/ITr2Updateable.js"))};
-      import { ITr2ControllerAction } from ${JSON.stringify(moduleURL("trinity/controllers/action/ITr2ControllerAction.js"))};
-      class ParentOnlyInterface {}
-      const contracts = { ICustomPersist, IInitialize, INotify, ITr2Updateable, ITr2ControllerAction };
-      for (const row of ${JSON.stringify(expected)})
-      {
-        const module = await import(row.url);
-        const Type = module[row.name];
-        const Parent = Object.getPrototypeOf(Type);
-        if (Parent.prototype) be.mapInterface(ParentOnlyInterface)(Parent);
-        const expectedTable = [IRoot, ...row.query.map(name => name === row.name ? Type : contracts[name])];
-        assert.deepEqual([...mappedInterfaces(Type)], expectedTable, row.name);
-        assert.equal(mappedInterfaces(Type).has(ParentOnlyInterface), false, row.name);
-        const item = new Type();
-        assert.equal("GetValues" in item, false);
-      }
-    `
-  ], { encoding: "utf8", timeout: 30000, windowsHide: true });
+  // Each action's _Blue.cpp has no EXPOSURE_CHAINTO, so QueryInterface reads its own table only
+  // (blueexposure/BlueClasses.cpp:388-400). A parent's table is declared in the parent's bag, before any child is defined.
+  const be = CjsSchema.exposure;
+  class ParentOnlyInterface {}
+  be.interface("ControllerActionDeclarationsParentOnly")(ParentOnlyInterface);
+  class MappedParent extends ITr2ControllerAction {}
+  be.define({ name: "ControllerActionDeclarationsMappedParent", interfaces: [ ParentOnlyInterface ] })(MappedParent);
+  class Child extends MappedParent {}
+  be.define({ name: "ControllerActionDeclarationsChild", interfaces: [ ITr2ControllerAction ] })(Child);
+  assert.equal(mappedInterfaces(MappedParent).has(ParentOnlyInterface), true);
+  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, ITr2ControllerAction]);
+  assert.equal(CjsGraph.cast(new Child(), ParentOnlyInterface), null);
+
+  for (const { name, Type, query } of cases)
+  {
+    assert.equal(ClassInfo.exposeToBlue(Type).parentClassInfo, null, name);
+    assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, ...query], name);
+    assert.equal("GetValues" in new Type(), false, name);
+  }
 });

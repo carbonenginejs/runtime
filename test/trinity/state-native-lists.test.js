@@ -171,8 +171,7 @@ test("list admission and direct payload dispatch require exact query identities"
   class UnexposedTransition extends StateListObservedTransition {}
   for (const Type of [UnexposedAction, UnexposedTransition])
   {
-    meta.define(Type, { name: `StateNativeLists${Type.name}` });
-    CjsSchema.exposure.mapInterface()(Type);
+    CjsSchema.exposure.define({ name: `StateNativeLists${Type.name}` })(Type);
   }
   const state = State();
   Linked(t, state);
