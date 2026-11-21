@@ -234,7 +234,13 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "backdropWrap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropOffset", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropScale", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "backdropColor", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "backdropColor", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "debugModes", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "debugModeLabels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "debugColors", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "debugColorMap", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "debugColorScales", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "debugTextures", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -1223,5 +1229,50 @@ export class CjsAvatarDataGeneric
     /** The colour, RGBA, shown outside the image in border mode, of a placement that names none. */
     @type.vec4
     backdropColor = vec4.create();
+
+    /**
+     * The avatar's debug modes, each its name and its value of `CjsAvatar.DebugMode`
+     * (`CjsAvatarFactory.GetDebugModeListData`, `CjsAvatarController.SetDebugMode`). Ours (extensions register: the
+     * avatar's debug draw), named as Carbon's chooser rows name `bloomDebugMode`'s (`Tr2PostProcessRenderer_Blue.cpp:9-19`).
+     * Each value must be one of `CjsAvatar.DebugMode`'s: the doll draws every value but `DEBUG_NONE` as `DEBUG_FLAT`.
+     * @type {CjsCharacterDataParameterFloat[]}
+     */
+    @type.list("CjsCharacterDataParameterFloat")
+    debugModes = [];
+
+    /**
+     * Each debug mode's label, by its name (`debugModes`); a name they do not label is its own label.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    debugModeLabels = [];
+
+    /**
+     * The colours, RGBA, a doll's slots draw in the flat debug mode: each slot takes the next, in the doll's slot order,
+     * as it is first drawn in the mode, and keeps it while the mode lasts (`CjsAvatarDoll.SetDebugMode`).
+     */
+    @type.array("vec4")
+    debugColors = [];
+
+    /** The texture parameter of a drawn area's effect that the flat debug mode binds to its slot's colour. */
+    @type.string
+    debugColorMap = "";
+
+    /**
+     * What a slot's colour is scaled by, RGB only, on an area whose effect is a file these rows name, each the effect's
+     * `res:` path in the catalogue's form (`normalizeResPath`) and the scale; an area no row names takes the colour
+     * whole.
+     * @type {CjsCharacterDataParameterFloat[]}
+     */
+    @type.list("CjsCharacterDataParameterFloat")
+    debugColorScales = [];
+
+    /**
+     * The other texture parameters the flat debug mode binds on every drawn area's effect that has them, each the
+     * parameter's name and the `res:` path it binds.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    debugTextures = [];
 
 }

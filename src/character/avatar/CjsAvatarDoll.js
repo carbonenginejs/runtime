@@ -2,17 +2,21 @@ import { meta, type } from "#schema";
 import { blue, GetResources } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
+import { normalizeResPath } from "#utils/path";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { TriGeometryRes } from "../../trinity/resources/geometry/TriGeometryRes.js";
+import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTexture.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import "./CjsAvatarDollSlot.js";
 import "./CjsAvatarDollLayer.js";
+import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
 import { CjsAvatarStepComposeInputs } from "./compose/CjsAvatarStepComposeInputs.js";
+import { CjsAvatar } from "./CjsAvatar.js";
 
 /**
  * @typedef {import("../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel} Tr2SkinnedModel
@@ -24,9 +28,8 @@ import { CjsAvatarStepComposeInputs } from "./compose/CjsAvatarStepComposeInputs
  * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  * @typedef {import("./CjsAvatarDollSlot.js").CjsAvatarDollSlot} CjsAvatarDollSlot
- * @typedef {import("./CjsAvatarDollSlotResource.js").CjsAvatarDollSlotResource} CjsAvatarDollSlotResource
  * @typedef {import("../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
- * @typedef {import("../../trinity/shader/parameter/TriTextureParameter.js").TriTextureParameter} TriTextureParameter
+ * @typedef {import("../../trinity/core/ITr2TextureProvider.js").ITr2TextureProvider} ITr2TextureProvider
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesResult} CjsAvatarRulesResult
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarOptionFolder} CjsAvatarOptionFolder
@@ -59,6 +62,19 @@ import { CjsAvatarStepComposeInputs } from "./compose/CjsAvatarStepComposeInputs
  */
 
 /**
+ * One texture parameter of a drawn area's effect that the debug draw binds (`CjsAvatarDoll.SetDebugMode`), and the
+ * doll's entry of the flat texture it binds (`CjsAvatarDoll._debugTextures`).
+ * @typedef {{ parameter: TriTextureParameter, entry: CjsAvatarDollSlotResource }} CjsAvatarDollDebugBind
+ */
+
+/**
+ * What the debug draw keeps for a parameter it binds (`CjsAvatarDoll._debugSaved`): what the parameter held before,
+ * which it puts back, and the flat texture it last gave the parameter; either is null once resMan let go of it
+ * (`CjsAvatarDoll.RemoveCachedData`).
+ * @typedef {{ original: ITr2TextureProvider|null, flat: TriTextureRes|null }} CjsAvatarDollDebugSaved
+ */
+
+/**
  * The morph step the avatar factory hands a doll: bakes one source's morphs into geometry this doll owns, from what
  * the factory set for the source's path.
  * @callback CjsAvatarDollMorphBake
@@ -87,6 +103,11 @@ import { CjsAvatarStepComposeInputs } from "./compose/CjsAvatarStepComposeInputs
  *
  * Every member that holds a resource is typed, so `GetResources(doll)` reaches each resource it holds, its model's
  * included.
+ *
+ * Its debug draw (`SetDebugMode`) binds its drawn areas' own effects to flat textures and puts back what each bound
+ * when it ends; it builds nothing. The flat textures are the doll's own entries while the mode lasts, linked to it as a
+ * slot's are, and what each parameter held is kept as a slot entry is: renewed by `IsGood`, let go of by
+ * `RemoveCachedData` and filled again by `RebuildCachedData` (resource-lifecycle.md § resMan owns resource-owner links).
  *
  * Modelled on: Tr2SkinnedObjectLod (trinity/trinity/Tr2SkinnedObjectLOD.h:15-77)
  * Several `Tr2SkinnedModel`s on one skinned object, one shown as `visualModel`. Ours (extensions register).
@@ -204,6 +225,43 @@ export class CjsAvatarDoll
      */
     consumers = new Map();
 
+    /** @type {number} The debug mode the doll draws in (`SetDebugMode`, `CjsAvatar.DebugMode`). */
+    _debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
+
+    /**
+     * @type {CjsAvatarDataGeneric|null} The generic the debug draw reads its rows from (`SetDebugData`), which the avatar
+     *   factory hands the doll as it builds it; null before.
+     */
+    _debugGeneric = null;
+
+    /**
+     * @type {CjsAvatarDollDebugBind[]|null} Each drawn area's parameter the debug draw binds, and the entry of the flat
+     *   texture it binds (`_GetDebugBinds`), found again after the drawn slots change; null until then.
+     */
+    _debugBinds = null;
+
+    /**
+     * @type {Map<string, CjsAvatarDollSlotResource>} The flat textures the debug draw binds, by res path, while the mode
+     *   lasts: the doll's own entries, requested and linked as a slot's are (`_RequestResource`), so `IsGood` renews
+     *   them, `RemoveCachedData` empties them, the next ask requests them again and `RebuildCachedData` binds them.
+     */
+    @type.map("CjsAvatarDollSlotResource")
+    _debugTextures = new Map();
+
+    /**
+     * @type {Map<TriTextureParameter, CjsAvatarDollDebugSaved>} Each parameter the debug draw binds: what it held before,
+     *   which `_EndDebugMode` puts back, and the flat texture it was last given. Not a decorated member: it is keyed by
+     *   parameter. `IsGood` renews each original, `RemoveCachedData` lets go of one as of a slot entry, and
+     *   `RebuildCachedData` fills it again.
+     */
+    _debugSaved = new Map();
+
+    /**
+     * @type {Map<string, ArrayLike<number>>} Each slot's colour in the debug draw (`debugColors`), by slot name, kept
+     *   while the mode lasts.
+     */
+    _debugColors = new Map();
+
     /** Reused by `KeepAlive`, which runs each frame on a held doll. */
     static scratch = { resources: [], owned: new Set(), parameters: [] };
 
@@ -263,7 +321,8 @@ export class CjsAvatarDoll
      *
      * During an update (`StartUpdate`) the slot is held pending instead, built beside the one drawn: its resources are
      * requested and linked now, and it replaces the drawn one when the update is put in (`CommitUpdate`). A slot already
-     * pending for the part type ends, never drawn.
+     * pending for the part type ends, never drawn. A slot drawn at once has the debug draw find its areas again
+     * (`_GetDebugBinds`).
      * @param {string} partType The part type's name.
      * @param {CjsAvatarDollSlot} slot The slot, its textures and geometry named by path.
      * @returns {void}
@@ -275,6 +334,7 @@ export class CjsAvatarDoll
         const slots = this._updating ? this._pending : this._slots, old = slots.get(partType);
         slots.set(partType, slot);
         if (this._updating) this._removing.delete(partType);
+        else this._debugBinds = null;
         for (const entry of slot.textures.values()) this._RequestResource(entry);
         for (const entry of slot.geometry.values()) this._RequestResource(entry);
         if (old !== undefined && old !== slot) this._DropSlot(old, !this._updating);
@@ -407,7 +467,8 @@ export class CjsAvatarDoll
      * `Tr2Model.cpp:200-203`); what it was built from becomes `build`; then what the update said runs (`EndUpdate`: the
      * factory's commit, which takes out the slots it no longer names, bakes the morphs and orders the meshes). The caller resets the rig bindings of a model whose meshes changed
      * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`), as `SetLOD` does for a model it
-     * swaps (cpp:795-805).
+     * swaps (cpp:795-805). In a debug mode the drawn areas are found again and bound to their flat textures at once
+     * (`_ApplyDebugMode`), so the frame that first draws the update draws it in debug colours.
      * @returns {boolean} Whether the model gained or lost a mesh.
      */
     CommitUpdate()
@@ -451,6 +512,9 @@ export class CjsAvatarDoll
         this._commitData = null;
         this._updateBuild = null;
         if (commit !== null) commit(this, data);
+
+        this._debugBinds = null;
+        if (this._debugMode !== CjsAvatar.DebugMode.DEBUG_NONE) this._ApplyDebugMode();
         return changed;
     }
 
@@ -533,7 +597,8 @@ export class CjsAvatarDoll
      * Carbon's loops over `TRIBATCHTYPE_COUNT_OF_BATCH_TYPES`; and every other object it built (an effect, the geometry a
      * morph bake made) ends, and each ended effect leaves its consumer group (`consumers`). Nothing else holds them: the
      * doll's slots hold what the build classes made. A full-colour copy no parameter samples any more is released
-     * (`_ReleaseExpansion`).
+     * (`_ReleaseExpansion`). The debug draw lets go of what it kept for the ended effects' parameters
+     * (`_debugSaved`), and finds the drawn areas again.
      *
      * A mesh that leaves a model this doll's avatar shows needs its rig bindings reset, which is the caller's
      * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`). A pending slot's meshes were never
@@ -562,7 +627,11 @@ export class CjsAvatarDoll
                 {
                     if (area.effect === null) continue;
                     effects.add(area.effect);
-                    for (const parameter of area.effect.resources) parameters.add(parameter);
+                    for (const parameter of area.effect.resources)
+                    {
+                        parameters.add(parameter);
+                        this._debugSaved.delete(parameter);
+                    }
                     area.effect.Destruct();
                 }
             }
@@ -570,7 +639,11 @@ export class CjsAvatarDoll
             const area = CjsGraph.cast(item, Tr2MeshArea);
             if (area !== null)
             {
-                if (area.effect !== null) effects.add(area.effect);
+                if (area.effect !== null)
+                {
+                    effects.add(area.effect);
+                    for (const parameter of area.effect.resources) this._debugSaved.delete(parameter);
+                }
                 for (const owner of Array.from(area.GetOwnerMeshes()))
                 {
                     for (let type = 0; type < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; type++) owner.RemoveArea(type, area);
@@ -583,6 +656,7 @@ export class CjsAvatarDoll
             else item.Destruct();
         }
 
+        this._debugBinds = null;
         if (effects.size === 0) return;
         for (const [ name, group ] of this.consumers) this.consumers.set(name, group.filter(effect => !effects.has(effect)));
         for (const [ path, expansion ] of this._materialExpansions)
@@ -804,6 +878,188 @@ export class CjsAvatarDoll
     }
 
     /**
+     * Hands the doll the generic its debug draw reads its rows from (`debugColors`, `debugColorMap`,
+     * `debugColorScales`, `debugTextures`), as the avatar factory builds it (`CjsAvatarFactory.BuildFromDefinition`).
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @returns {void}
+     */
+    SetDebugData(generic)
+    {
+        this._debugGeneric = generic;
+    }
+
+    /**
+     * The avatar's debug mode (`CjsAvatar.debugMode`), handed each frame (`CjsAvatar.PrePhysicsUpdate`). In the flat
+     * mode every drawn area keeps its own effect, and that effect's texture parameters the generic names are bound to
+     * flat textures (`_ApplyDebugMode`): its `debugColorMap` to its slot's colour, scaled where `debugColorScales` names
+     * the effect's file, and each of `debugTextures` to its path. Back at `DEBUG_NONE`, each parameter takes back what it
+     * held (`_EndDebugMode`). Nothing is built in either direction.
+     *
+     * Ours (extensions register: the avatar's debug draw): Graphene's coverage colours (graphene `ad4de82`,
+     * `TrinityCharacter.js` `SetCoverage`, `ApplyCoverage`), moved and fed by data. Carbon's debug draws replace every
+     * batch's pixel shader at draw with one override, which reads each batch's own material
+     * (`Tr2RenderContextBase::RenderBatchesWithOverride`, `Tr2RenderContext.cpp:805-880`; `Tr2Shader::ApplyShaderOverride`,
+     * `Tr2Shader.cpp:173-181`; called by `Tr2InteriorScene::RenderGeometry`, `Tr2InteriorScene.cpp:835-849`, and
+     * `TriStepRenderObject::Execute`, `TriStepRenderObject.cpp:43-71`): a colour per slot would still have to be in each
+     * area's material, and the area's own shader, with its alpha and clipping, would not draw. So the area's material is
+     * what changes, through Carbon's own door (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`).
+     * @param {number} mode The mode (`CjsAvatar.DebugMode`).
+     * @returns {void}
+     */
+    SetDebugMode(mode)
+    {
+        if (mode === CjsAvatar.DebugMode.DEBUG_NONE)
+        {
+            if (this._debugMode !== mode) this._EndDebugMode();
+            return;
+        }
+
+        this._debugMode = mode;
+        this._ApplyDebugMode();
+    }
+
+    /**
+     * Binds each drawn area's debug parameters to their flat textures (`SetDebugMode`, `CommitUpdate`,
+     * `RebuildCachedData`). The binds are found again after the drawn slots change (`_GetDebugBinds`). A parameter met
+     * the first time, or holding anything but the flat texture it was last given (an update, a full-colour copy or a
+     * rebuild bound it since), has what it holds kept to put back. Then it takes its flat texture, where the doll's
+     * entry holds one; an entry expiry emptied waits for the next ask (`IsGood`), and `RebuildCachedData` binds it.
+     * @returns {void}
+     */
+    _ApplyDebugMode()
+    {
+        if (this._debugBinds === null) this._debugBinds = this._GetDebugBinds();
+
+        const binds = this._debugBinds, saved = this._debugSaved;
+        for (let i = 0; i < binds.length; i++)
+        {
+            const { parameter, entry } = binds[i], bound = parameter.resource;
+            let kept = saved.get(parameter);
+            if (kept === undefined) saved.set(parameter, kept = { original: bound, flat: null });
+            else if (bound !== kept.flat) kept.original = bound;
+
+            const flat = entry.resource;
+            if (flat === null) continue;
+            if (bound !== flat) parameter.SetResource(flat);
+            kept.flat = flat;
+        }
+    }
+
+    /**
+     * Each drawn area's debug parameter and the doll's entry of the flat texture it binds (`_ApplyDebugMode`): the areas
+     * of each mesh a drawn slot built, then each area a slot built into another slot's mesh, which takes its own slot's
+     * colour. For each area's effect, once: its `debugColorMap` binds its slot's colour as a solid colour texture
+     * (`ColorPrefix`, RGBA), the RGB scaled by the `debugColorScales` row that names the effect's file; each of
+     * `debugTextures` binds its path. A parameter the effect does not have is left alone. The doll keeps one entry per
+     * path (`_debugTextures`): a path met the first time is requested and linked, and an entry no bind uses any more is
+     * let go of.
+     * @returns {CjsAvatarDollDebugBind[]}
+     */
+    _GetDebugBinds()
+    {
+        const slots = new Map();
+        for (const [ name, slot ] of this._slots)
+        {
+            for (const item of slot.built)
+            {
+                const mesh = CjsGraph.cast(item, Tr2Mesh);
+                if (mesh !== null) for (const area of mesh.GetAllAreas()) if (area.effect !== null) slots.set(area.effect, name);
+            }
+        }
+        for (const [ name, slot ] of this._slots)
+        {
+            for (const item of slot.built)
+            {
+                const area = CjsGraph.cast(item, Tr2MeshArea);
+                if (area !== null && area.effect !== null) slots.set(area.effect, name);
+            }
+        }
+
+        const generic = this._debugGeneric, binds = [], entries = new Map();
+        for (const [ effect, name ] of slots)
+        {
+            const color = this._GetDebugColor(name), file = normalizeResPath(effect.effectFilePath);
+            const row = generic.debugColorScales.find(entry => entry.name === file), scale = row === undefined ? 1 : row.value;
+            const path = ColorPrefix + [ color[0] * scale, color[1] * scale, color[2] * scale, color[3] ].join(",");
+
+            this._AddDebugBind(binds, entries, effect, generic.debugColorMap, path);
+            for (const texture of generic.debugTextures) this._AddDebugBind(binds, entries, effect, texture.name, texture.value);
+        }
+
+        const unused = [];
+        for (const [ path, entry ] of this._debugTextures) if (!entries.has(path)) unused.push(entry);
+        this._debugTextures = entries;
+        this._UnlinkEntries(unused);
+        return binds;
+    }
+
+    /**
+     * A slot's colour in the debug draw: the next of the generic's `debugColors` the first time it is asked, in turn,
+     * then the same while the mode lasts (`_debugColors`).
+     * @param {string} name The slot's name.
+     * @returns {ArrayLike<number>}
+     */
+    _GetDebugColor(name)
+    {
+        let color = this._debugColors.get(name);
+        if (color === undefined)
+        {
+            const colors = this._debugGeneric.debugColors;
+            color = colors[this._debugColors.size % colors.length];
+            this._debugColors.set(name, color);
+        }
+        return color;
+    }
+
+    /**
+     * Adds a debug bind for an effect's texture parameter, where the effect has one of the name, with the doll's entry
+     * of its flat texture: the one these binds already use for the path, else the doll's from before, else a new one,
+     * requested and linked (`_RequestResource`).
+     * @param {CjsAvatarDollDebugBind[]} binds The binds, added to.
+     * @param {Map<string, CjsAvatarDollSlotResource>} entries The entries these binds use, by path, added to.
+     * @param {Tr2Effect} effect The area's effect.
+     * @param {string} name The parameter's name.
+     * @param {string} path The flat texture's `res:` path.
+     * @returns {void}
+     */
+    _AddDebugBind(binds, entries, effect, name, path)
+    {
+        const parameter = CjsGraph.cast(effect.GetResourceByName(name), TriTextureParameter);
+        if (parameter === null) return;
+
+        let entry = entries.get(path) ?? this._debugTextures.get(path);
+        if (entry === undefined)
+        {
+            entry = new CjsAvatarDollSlotResource();
+            entry.path = path;
+            this._RequestResource(entry);
+        }
+        entries.set(path, entry);
+        binds.push({ parameter, entry });
+    }
+
+    /**
+     * Ends the debug draw (`SetDebugMode`, `OnDestruct`): each parameter it bound takes back what it held before
+     * (`TriTextureParameter::SetResource`). One resMan let go of meanwhile, and no rebuild filled again, is null, and is
+     * bound again when its path is good again (`RebuildCachedData`), as any parameter `RemoveCachedData` emptied. The
+     * binds go with what was kept and the slots' colours, and the doll lets go of its flat textures and their links
+     * (`_UnlinkEntries`), so nothing holds them any more.
+     * @returns {void}
+     */
+    _EndDebugMode()
+    {
+        for (const [ parameter, kept ] of this._debugSaved) parameter.SetResource(kept.original);
+        this._debugSaved.clear();
+        this._debugBinds = null;
+
+        const entries = Array.from(this._debugTextures.values());
+        this._debugTextures.clear();
+        this._UnlinkEntries(entries);
+        this._debugColors.clear();
+        this._debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
+    }
+
+    /**
      * Hands the render jobs of the outputs marked to compose to the device's one-off render jobs, which compose them in
      * the render phase once their inputs are good (`CjsAvatarCompositor.schedule`). Called from the avatar's update.
      * While an update holds slots pending (`EndUpdate`), the doll keeps itself alive (`KeepAlive`, which reaches the
@@ -889,6 +1145,10 @@ export class CjsAvatarDoll
      *
      * The model's part is moved from `CjsPaperDoll.IsGood` (`CjsPaperDoll.js:244-256`); its geometry is requested
      * again as `Tr2SkinnedModel.GetBatches` does. An update's pending slots are asked too (`IsUpdateGood`).
+     *
+     * In a debug mode its flat textures are asked as its slots' are, and each original the debug draw keeps to put back
+     * is asked too, as drawing would ask it (`TriTextureParameter.KeepAlive`), since its parameter draws a flat texture
+     * instead. Neither holds the doll back: a parameter keeps what it holds until its flat texture is good.
      * @returns {boolean}
      */
     IsGood()
@@ -910,6 +1170,9 @@ export class CjsAvatarDoll
             if (model.geometryResPath !== "" && (model.geometryRes === null || !model.geometryRes.IsGood(model))) good = false;
             for (const mesh of model.GetMeshes()) if (!this._IsMeshGood(mesh)) good = false;
         }
+
+        for (const entry of this._debugTextures.values()) this._UseResource(entry);
+        for (const kept of this._debugSaved.values()) if (kept.original !== null) kept.original.IsGood();
         return good;
     }
 
@@ -969,7 +1232,8 @@ export class CjsAvatarDoll
      * geometry) it renews with `IsGood(this)`, which keeps its own notify links too, so a hidden doll's slots are not
      * emptied by expiry. Everything else its members reach (`GetResources(this)`: the model's meshes and effects, the
      * composed targets) gets `KeepAlive()`: `Tr2Effect.KeepAlive` renews only the effect, so calling each child's
-     * `KeepAlive` would let a hidden doll's effect textures expire. Its pending slots are kept the same way. The doll calls
+     * `KeepAlive` would let a hidden doll's effect textures expire. Its pending slots are kept the same way, and so are
+     * the debug draw's flat textures; each original the debug draw keeps to put back gets `KeepAlive()`. The doll calls
      * it on itself each frame while an update is pending (`Update`), as nothing draws those slots.
      *
      * Transient until the graph's keep-alive walk exists (graph plan § 5 item 13); that walk will call this where a
@@ -981,6 +1245,14 @@ export class CjsAvatarDoll
         const { owned, resources } = CjsAvatarDoll.scratch;
         this._RenewSlots(this._slots, owned);
         this._RenewSlots(this._pending, owned);
+        for (const entry of this._debugTextures.values())
+        {
+            if (!entry.resource) continue;
+            entry.resource.IsGood(this);
+            owned.add(entry.resource);
+        }
+        for (const kept of this._debugSaved.values()) if (kept.original !== null) kept.original.KeepAlive();
+
         // IsGood already renewed what the slots own; the rest of what the members reach is renewed once each.
         GetResources(this, resources);
         for (let i = 0; i < resources.length; i++) if (!owned.has(resources[i])) resources[i].KeepAlive();
@@ -1025,7 +1297,10 @@ export class CjsAvatarDoll
      *
      * Each texture parameter of the effects the doll holds that `RemoveCachedData` let go of this resource's path is
      * bound again first (`TriTextureParameter::Initialize`, `TriTextureParameter.cpp:198-240`), so the outputs it
-     * marks compose with it.
+     * marks compose with it. In a debug mode, an original the debug draw keeps for such a parameter takes the resource
+     * in the same way, since its parameter draws a flat texture instead: the resource is what `Initialize` binds, resMan
+     * handing one per path. Then the debug draw binds again (`_ApplyDebugMode`): a flat texture good again, and any
+     * parameter this rebuild bound.
      * @param {BlueAsyncRes} resource The resource.
      * @returns {void}
      */
@@ -1036,12 +1311,14 @@ export class CjsAvatarDoll
         this._GetTextureParameters(parameters);
         for (const parameter of parameters) if (parameter.resource === null && parameter.resourcePath === path) parameter.Initialize();
         parameters.length = 0;
+        for (const [ parameter, kept ] of this._debugSaved) if (kept.original === null && parameter.resourcePath === path) kept.original = resource;
 
         const baked = this._MorphBake(resource);
         if (baked !== null) this._MarkBakesDrawing(baked);
 
         const expansion = this._materialExpansions.get(path);
         if (expansion !== undefined) this._ExpandMaterial(resource, expansion);
+        if (this._debugBinds !== null) this._ApplyDebugMode();
 
         for (const { output, layer, bake } of this.layers)
         {
@@ -1133,15 +1410,18 @@ export class CjsAvatarDoll
     }
 
     /**
-     * What graph `Destruct` does for the doll: drops its composition and its composed outputs' targets, drops its notify
-     * link to every resource its slots hold, as a Carbon owner removes itself as a notify target when it ends, ends what
-     * its slots built and its model, so their own links go too, then empties the slots. The doll is ours, so its teardown
-     * is `OnDestruct`, not a ported `_Destructor` (source-style.md § Teardown hooks).
+     * What graph `Destruct` does for the doll: ends its debug draw (`_EndDebugMode`), drops its composition and its
+     * composed outputs' targets, drops its notify link to every resource its slots hold, as a Carbon owner removes
+     * itself as a notify target when it ends, ends what its slots built and its model, so their own links go too, then
+     * empties the slots. The doll is ours, so its teardown is `OnDestruct`, not a ported `_Destructor` (source-style.md
+     * § Teardown hooks).
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
      */
     OnDestruct(options)
     {
+        this._EndDebugMode();
+        this._debugGeneric = null;
         this.ReleaseComposition();
         for (const name of Array.from(this.targets.keys())) this._ReleaseTarget(name);
         this._materialExpansions.clear();
@@ -1174,10 +1454,11 @@ export class CjsAvatarDoll
 
     /**
      * resMan expired this doll's link to a resource: release what was derived from it, empty every slot entry holding
-     * it, keeping the paths, and let go of it in every texture parameter of the effects the doll holds
-     * (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`), keeping theirs, so nothing in the doll
-     * still holds it. Use requests it again (`IsGood`), and `RebuildCachedData` binds it again and composes what reads
-     * it. The owner's half of the link contract: resource-lifecycle.md § resMan owns resource-owner links.
+     * it, the debug draw's flat texture entries included, keeping the paths, and let go of it in every texture parameter
+     * of the effects the doll holds (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`), keeping
+     * theirs, and in what the debug draw keeps for each parameter it binds, so nothing in the doll still holds it. Use
+     * requests it again (`IsGood`), and `RebuildCachedData` binds it again and composes what reads it. The owner's half
+     * of the link contract: resource-lifecycle.md § resMan owns resource-owner links.
      *
      * Carbon never expires a resource, so it has no such callback.
      * @param {BlueAsyncRes} resource The resource.
@@ -1193,6 +1474,12 @@ export class CjsAvatarDoll
                 for (const entry of slot.textures.values()) if (entry.resource === resource) entry.resource = null;
                 for (const entry of slot.geometry.values()) if (entry.resource === resource) entry.resource = null;
             }
+        }
+        for (const entry of this._debugTextures.values()) if (entry.resource === resource) entry.resource = null;
+        for (const kept of this._debugSaved.values())
+        {
+            if (kept.original === resource) kept.original = null;
+            if (kept.flat === resource) kept.flat = null;
         }
 
         const { parameters } = CjsAvatarDoll.scratch;
@@ -1314,8 +1601,8 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Drops this doll's link to each resource a released slot's entries held, unless another slot still holds it: a
-     * link is one per owner and resource.
+     * Drops this doll's link to each resource released entries held (a slot's, or the debug draw's), unless an entry the
+     * doll still has holds it (`_Holds`): a link is one per owner and resource.
      * @param {Iterable<CjsAvatarDollSlotResource>} entries The released entries.
      * @returns {void}
      */
@@ -1328,12 +1615,13 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Whether any slot in this doll holds a resource, a pending one included.
+     * Whether any slot in this doll holds a resource, a pending one included, or a flat texture entry of its debug draw.
      * @param {BlueAsyncRes} resource The resource.
      * @returns {boolean}
      */
     _Holds(resource)
     {
+        for (const entry of this._debugTextures.values()) if (entry.resource === resource) return true;
         for (const slots of [ this._slots, this._pending ])
         {
             for (const slot of slots.values())

@@ -93,6 +93,12 @@ export class CjsAvatarController
     _backdrop = null;
 
     /**
+     * @type {number} The debug mode `SetDebugMode` chose (`CjsAvatar.DebugMode`), which each avatar the controller builds
+     *   takes, so a sex switch keeps it; `DEBUG_NONE` by default.
+     */
+    _debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
+
+    /**
      * Hands the controller the avatar factory it asks.
      * @param {CjsAvatarFactory} factory The factory, its catalogue set.
      * @returns {void}
@@ -154,8 +160,8 @@ export class CjsAvatarController
      * Has the avatar factory build the definition into a new doll (`CjsAvatarFactory.BuildFromDefinition`), which takes
      * the parts' flags, and set up a new avatar's animation (`CjsAvatarFactory.SetupAnimation`), then shows the doll on
      * the avatar (`CjsAvatar.SetFrontDoll`), posed by its updater, and hands the avatar a new sculpt zone highlight
-     * (`CjsAvatarFactory.CreateSculptOverlay`), its own, as the host ends an avatar it swaps out. Only a load and a sex
-     * switch build; every other edit updates the doll (`_Apply`).
+     * (`CjsAvatarFactory.CreateSculptOverlay`), its own, as the host ends an avatar it swaps out, and the debug mode
+     * chosen (`SetDebugMode`). Only a load and a sex switch build; every other edit updates the doll (`_Apply`).
      * @returns {CjsAvatar}
      */
     _Build()
@@ -168,6 +174,7 @@ export class CjsAvatarController
         this._factory.SetupAnimation(this._definition, avatar);
         avatar.SetFrontDoll(doll);
         avatar.SetSculptOverlay(this._factory.CreateSculptOverlay());
+        avatar.debugMode = this._debugMode;
         return avatar;
     }
 
@@ -1215,6 +1222,47 @@ export class CjsAvatarController
     TogglePauseAnimations(pause)
     {
         this._GetLoadedAvatar().animationUpdater.TogglePauseAnimations(pause);
+    }
+
+    /**
+     * The avatar's debug modes for a debug menu, each its name, which `SetDebugMode` takes, its label and its value,
+     * asked of the avatar factory (`CjsAvatarFactory.GetDebugModeListData`). Needs no avatar.
+     * @returns {Array<{ name: string, label: string, value: number }>} New objects.
+     */
+    GetDebugModeListData()
+    {
+        return this._factory.GetDebugModeListData();
+    }
+
+    /**
+     * The name of the debug mode `SetDebugMode` chose (`GetDebugModeListData`), for a debug menu's value: the mode whose
+     * value is the controller's; `DEBUG_NONE`'s until one is chosen.
+     * @returns {string}
+     * @throws {Error} For a mode value the catalogue does not list.
+     */
+    GetDebugMode()
+    {
+        const mode = this._factory.GetDebugModeListData().find(entry => entry.value === this._debugMode);
+        if (mode === undefined) throw new Error("Avatar controller: the catalogue lists no debug mode of value " + this._debugMode);
+        return mode.name;
+    }
+
+    /**
+     * Draws the avatar in a debug mode by its name (`GetDebugModeListData`): its `debugMode` takes the mode's value, and
+     * so does each avatar the controller builds after (a sex switch). Nothing is built: the doll binds its areas' own
+     * effects to flat maps from the next frame, and puts back what they bound when the mode is off again
+     * (`CjsAvatarDoll.SetDebugMode`). With no avatar loaded the mode waits for the first.
+     * @param {string} name The mode's name.
+     * @returns {void}
+     * @throws {Error} For a name the catalogue does not list.
+     */
+    SetDebugMode(name)
+    {
+        const mode = this._factory.GetDebugModeListData().find(entry => entry.name === name);
+        if (mode === undefined) throw new Error("Avatar controller: the catalogue lists no debug mode " + name);
+
+        this._debugMode = mode.value;
+        if (this._avatar !== null) this._avatar.debugMode = mode.value;
     }
 
     /**

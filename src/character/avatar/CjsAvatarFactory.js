@@ -1062,6 +1062,17 @@ export class CjsAvatarFactory
     }
 
     /**
+     * The avatar's debug modes, for a debug menu, each its name, its label and its value of `CjsAvatar.DebugMode` (the
+     * generic's `debugModes`, labelled by `debugModeLabels`; a name they do not label is its own label). New objects.
+     * @returns {Array<{ name: string, label: string, value: number }>}
+     */
+    GetDebugModeListData()
+    {
+        const generic = this._dataMgr.GetGenericData();
+        return generic.debugModes.map(entry => ({ name: entry.name, label: CjsAvatarFactory._label(generic.debugModeLabels, entry.name), value: entry.value }));
+    }
+
+    /**
      * A name's label among named labels (the generic's label rows); a name they do not label is its own label.
      * @param {Array<{ name: string, value: string }>} labels The labels, each a name and its label.
      * @param {string} name The name.
@@ -1533,7 +1544,8 @@ export class CjsAvatarFactory
      * without the parts whose models failed (`_GetFailedParts`, until none is left in the outfit), reads what the build
      * steps apply from the catalogue (`ReadBuildData`), then runs each build step of the generic's `buildOrder` through
      * its registered build class, hands the parts' bake layers to the compositor (`CjsAvatarBuildLayer.compose`) and
-     * binds the composed outputs to the areas that sample them (`CjsAvatarBuildLayer.bind`). The doll keeps what it was
+     * binds the composed outputs to the areas that sample them (`CjsAvatarBuildLayer.bind`), and hands the doll the
+     * generic its debug draw reads (`CjsAvatarDoll.SetDebugData`). The doll keeps what it was
      * built from (`CjsAvatarDoll.build`, with the read record its steps' `reads` name, `_GetReads`), so every later edit
      * but a sex change updates it in place (`UpdateSlots`).
      * Every resource is named by path on the objects built; the doll and those objects request them through resMan.
@@ -1554,6 +1566,7 @@ export class CjsAvatarFactory
         doll.AddConsumers(data.consumers);
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
+        doll.SetDebugData(data.generic);
         doll.build = { rules, failures, options, archetype: this._GetArchetypePath(definition, data.sex.root), reads: this._GetReads(definition, data, options) };
     }
 

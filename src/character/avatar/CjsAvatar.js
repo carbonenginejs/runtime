@@ -52,6 +52,10 @@ import "./animation/CjsAvatarPoseModifier.js";
  * (`RegisterUpdateable`). A plugin implements Carbon's `ITr2PoseModifier`, `ITr2Updateable` or both, adds itself
  * and removes itself; the avatar empties both lists when it ends. Holding the pose modifier and stepping updateables
  * are ours (extensions register).
+ *
+ * Its debug draw (`debugMode`) is read each frame and handed to the doll, which binds each drawn area's own effect to
+ * flat maps while it is on and puts back what each bound when it goes off (`CjsAvatarDoll.SetDebugMode`). Ours
+ * (extensions register: the avatar's debug draw).
  */
 @meta.define({
     name: "CjsAvatar",
@@ -120,6 +124,27 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     @type.object.ref("CjsAvatarSculptOverlay")
     _sculptOverlay = null;
+
+    /**
+     * What the avatar's debug draw shows (`debugMode`): nothing, so the avatar draws as built, or each slot in one flat
+     * colour (`DEBUG_FLAT`). The names and labels a menu lists are data (the generic's `debugModes`, `debugModeLabels`).
+     * Ours (extensions register: the avatar's debug draw), typed as Carbon types `m_bloomDebugMode`
+     * (`Tr2PostProcessRenderer.h:112-122, 170`).
+     */
+    static DebugMode = {
+        DEBUG_NONE: 0,
+        DEBUG_FLAT: 1
+    };
+
+    /**
+     * The debug draw's mode (`DebugMode`); `DEBUG_NONE` by default. Read each frame, as Carbon reads
+     * `m_bloomDebugMode` each frame (`Tr2PostProcessRenderer.cpp:1053, 1154, 1178`), and handed to the doll
+     * (`PrePhysicsUpdate`). Ours (extensions register: the avatar's debug draw).
+     * @type {number}
+     */
+    @type.int32
+    @type.enum("DebugMode")
+    debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
 
     /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
@@ -474,6 +499,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * and runs the pose modifier. A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
      *
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
+     * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's (extensions register: the avatar's debug draw)
      * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's (extensions register: the avatar's plugin doors); Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
      * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's (extensions register: graph parameters give layer weights); Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
@@ -483,7 +509,11 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     PrePhysicsUpdate(time)
     {
         if (this._sculptOverlay) this._sculptOverlay.KeepAlive();
-        if (this._front) this._front.Update(time);
+        if (this._front)
+        {
+            this._front.SetDebugMode(this.debugMode);
+            this._front.Update(time);
+        }
 
         const updateables = this._updateables;
         if (updateables.length > 0)
