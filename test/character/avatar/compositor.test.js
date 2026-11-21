@@ -9,12 +9,12 @@
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarCompositor, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarPart, CjsAvatarSources, CjsAvatarTattooBake } from "../../../npm/dist/character/index.js";
+import { CjsAvatarCompositor, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarPart, CjsAvatarSources, CjsAvatarStepComposeInputs, CjsAvatarTattooBake } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import {
     Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, TriStepClear, TriStepGenerateMipMaps, trinity
 } from "../../../npm/dist/trinity/index.js";
-import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
+import { Tr2RenderContextALStub, Tr2ShaderProgramALStub } from "../../../npm/dist/trinityal/index.js";
 import { RenderingMode } from "../../../npm/dist/global/consts/graphics/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -483,6 +483,56 @@ test("a released target is composed again once the device recreates it", { skip:
     assert.equal(jobs.once.length, 0, "the recreation's mark was cleared by the composition that followed it");
     assert.equal(doll.jobs.get("bodyCutMask").status, TriRenderJob.Status.RJ_DONE);
     assert.ok(al.GetDrawCount() > draws, "the recreated target was drawn into");
+    assert.equal(doll.marked.size, 0);
+});
+
+test("a job waits while a layer's device program links, and composes once it is good", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    const { generic } = await Catalogue(t);
+    const { device, context, al, jobs } = Setup(t);
+    const errors = CaptureErrors(t);
+
+    // Every stub program answers not good until `linked` is set, as a WebGL2 program does while
+    // KHR_parallel_shader_compile links it (`Tr2ShaderProgramALWebgl2.IsGood`).
+    let linked = false;
+    const IsGood = Tr2ShaderProgramALStub.prototype.IsGood;
+    t.mock.method(Tr2ShaderProgramALStub.prototype, "IsGood", function () { return linked && IsGood.call(this); });
+
+    const flat = { DiffuseMap: "dynamic:/color/0.5,0.5,0.5,1", NormalMap: "dynamic:/color/0.5,0.5,1,1", SpecularMap: "dynamic:/color/0,0,0,1" };
+    const layers = CjsAvatarSources.getBaseLayers({ targets: generic.targetOrder, foundation: { head: flat, body: flat, eyes: flat } });
+    const doll = new CjsAvatarDoll();
+    t.after(() => doll.Destruct());
+    CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
+    device._PreparePendingResources();
+    doll.Update(0);
+    const draws = al.GetDrawCount();
+
+    // Frames until every layer's effect and textures are good, then one more: the jobs wait on the programs alone.
+    for (let i = 0; i < 6000 && doll.layers.some(entry => CjsAvatarStepComposeInputs.getFailed(entry) !== ""); i++)
+    {
+        RenderFrame(context, jobs);
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert.equal(doll.layers.some(entry => CjsAvatarStepComposeInputs.getFailed(entry) !== ""), false, "every input is good");
+    RenderFrame(context, jobs);
+    // An output with no layers (this doll is handed none for the parts' outputs) has no program to wait for.
+    const drawing = Array.from(doll.jobs.keys()).filter(name => Prepared(doll, name).layers.length > 0);
+    assert.ok(drawing.length > 0);
+    for (const name of drawing)
+    {
+        assert.equal(doll.jobs.get(name).status, TriRenderJob.Status.RJ_IN_PROGRESS, name + " waits");
+        assert.ok(jobs.once.includes(doll.jobs.get(name)), name + " stays in the render jobs");
+    }
+    assert.equal(al.GetDrawCount(), draws, "nothing drawn while a program links");
+
+    // The programs link: every output composes, with every layer drawn.
+    linked = true;
+    await RenderUntilDone(context, jobs);
+    for (const [ name, job ] of doll.jobs) assert.equal(job.status, TriRenderJob.Status.RJ_DONE, name + " composed");
+    const all = Array.from(doll.jobs.keys()).flatMap(name => Prepared(doll, name).layers);
+    assert.equal(all.filter(entry => !entry.steps[2].enabled).length, 0, "no layer left out");
+    assert.equal(al.GetDrawCount() - draws, all.reduce((sum, entry) => sum + entry.effect.GetShaderStateInterface().GetPassCount(0), 0), "one draw per pass of each layer");
+    assert.equal(errors.filter(line => line.includes("left out")).length, 0, errors.join(" | "));
     assert.equal(doll.marked.size, 0);
 });
 

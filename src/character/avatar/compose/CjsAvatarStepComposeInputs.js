@@ -25,9 +25,9 @@ import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
 /**
  * The first step of an output's render job: answers RS_IN_PROGRESS while a target it draws into is not yet prepared
  * (newly created, or released by the idle sweep and not yet recreated), while any layer's effect or texture is loading,
- * or while the job of an output this one reads is still in progress; then sets, for each layer, what its loaded textures
- * decide, clears the output's mark on the doll, and leaves out (disables the draw steps, and the bake, of) each layer
- * whose effect or texture failed, logging
+ * while a device program of a layer's effect is still linking, or while the job of an output this one reads is still in
+ * progress; then sets, for each layer, what its loaded textures decide, clears the output's mark on the doll, and leaves
+ * out (disables the draw steps, and the bake, of) each layer whose effect, texture or device program failed, logging
  * it. A projected layer's inputs include its bake's effect and textures, so the bake draws only with all of them
  * bound.
  *
@@ -71,9 +71,12 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     generic = null;
 
     /**
-     * Waits for the targets and the inputs, then prepares each layer from its loaded textures.
-     * @adapted the inputs load through resMan and the device tick prepares the targets, so the step answers RS_IN_PROGRESS
-     *   until each target is prepared and each input good or failed; Carbon's steps draw with what is bound.
+     * Waits for the targets, the inputs and the effects' device programs, then prepares each layer from its loaded
+     * textures.
+     * @adapted the inputs load through resMan, the device tick prepares the targets and programs link in parallel, so the step answers RS_IN_PROGRESS until each is good or failed; Carbon's steps draw with what is bound.
+     *   Carbon's programs exist once their effect is read (`Tr2EffectStateManager.cpp:572-576`); ours may still be
+     *   linking (`Tr2ShaderProgramAL.IsGood`), and a draw skips a program that is not good, so a job run before then
+     *   would finish having drawn nothing.
      * @param {number} realTime Carbon's realTime.
      * @param {number} simTime Carbon's simTime.
      * @param {object} renderContext The render context.
@@ -81,13 +84,16 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      */
     Execute(realTime, simTime, renderContext)
     {
+        const esm = renderContext.GetEffectStateManager();
         for (const job of this.waits) if (job.status === TriRenderJob.Status.RJ_IN_PROGRESS) return TriRenderStep.Result.RS_IN_PROGRESS;
         for (const texture of this.targets) if (!texture.wrappedRenderTarget.IsGood()) return TriRenderStep.Result.RS_IN_PROGRESS;
         for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === null) return TriRenderStep.Result.RS_IN_PROGRESS;
+        for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === "" && CjsAvatarStepComposeInputs.getProgramFailed(entry, esm) === null) return TriRenderStep.Result.RS_IN_PROGRESS;
 
         for (const entry of this.layers)
         {
-            const failed = CjsAvatarStepComposeInputs.getFailed(entry);
+            let failed = CjsAvatarStepComposeInputs.getFailed(entry);
+            if (failed === "") failed = CjsAvatarStepComposeInputs.getProgramFailed(entry, esm);
             if (failed !== "")
             {
                 CcpLog.CCP_LOGERR("Avatar compositor: the %s layer of the %s output is left out: %s failed", entry.layer.operation, this.output.name, failed);
@@ -195,6 +201,46 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
             if (failed === "") failed = texturePath;
         }
         return failed;
+    }
+
+    /**
+     * What the device programs of a layer's effect, and of its bake's, came to: null while one is still linking, else
+     * the path of the first effect with a refused program, or "" when none was refused.
+     * @param {CjsAvatarDollLayer} entry The layer, its effects good.
+     * @param {object} esm The render context's `Tr2EffectStateManager`.
+     * @returns {string|null}
+     */
+    static getProgramFailed(entry, esm)
+    {
+        const failed = CjsAvatarStepComposeInputs.getEffectProgramFailed(entry.effect, esm);
+        if (failed !== "" || entry.bake === null) return failed;
+        return CjsAvatarStepComposeInputs.getEffectProgramFailed(entry.bake.effectOverride, esm);
+    }
+
+    /**
+     * What a good effect's device programs came to, every pass of every technique, as `Tr2EffectStateManager._LinkAtRead`
+     * asks them: null while one is still linking, else its path when one was refused (none made, or its link failed),
+     * or "" when all are good.
+     * @adapted Carbon creates every pass's program while reading the effect and a refusal fails the read (`Tr2EffectStateManager.cpp:572-576`); ours are created and linked per context, in parallel on WebGL2.
+     * @param {Tr2Effect} effect The effect.
+     * @param {object} esm The render context's `Tr2EffectStateManager`.
+     * @returns {string|null}
+     */
+    static getEffectProgramFailed(effect, esm)
+    {
+        let linking = false;
+        for (const technique of effect.GetShaderStateInterface().GetEffect().techniques)
+        {
+            for (const pass of technique.passes)
+            {
+                const program = esm.GetShaderProgram(pass.shaderProgram);
+                if (program === null) return effect.effectFilePath;
+                if (program.IsGood()) continue;
+                if (!program.IsValid()) return effect.effectFilePath;
+                linking = true;
+            }
+        }
+        return linking ? null : "";
     }
 
     /**
