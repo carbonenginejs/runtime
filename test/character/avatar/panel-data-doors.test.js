@@ -274,6 +274,24 @@ test("each section shows the fields its part type lists, a field with choices on
     }
 });
 
+test("the archetype offers no option until its bloodline heads are loaded, so the panel's sections answer before then, both sexes", { skip, timeout: 1800000 }, async t =>
+{
+    await Content(t);
+    for (const sex of [ "female", "male" ])
+    {
+        // The definition's own records, but not the heads a foundation's bloodline is found among.
+        const { controller, factory, mgr } = Controller();
+        const definition = factory.ReadDefault(sex), root = mgr.GetGenericData().sexes.find(row => row.name === sex).root;
+        controller._definition = definition;
+        await mgr.LoadPartData(mgr.ListFolderNames(root + mgr.GetGenericData().bloodlineHeadFolder).slice(1));
+        assert.equal(factory.ListOptionNames(sex, "archetype").length, 0, sex + ": none offered with a head not loaded");
+        assert.ok(controller.GetSectionData().length > 0, sex + ": the sections answer");
+
+        await controller.LoadOptionData("archetype");
+        assert.ok(factory.ListOptionNames(sex, "archetype").length > 0, sex + ": offered once loaded");
+    }
+});
+
 test("a section whose part type offers one option shows only its switch, which wears that option, both sexes", { skip, timeout: 1800000 }, async t =>
 {
     await Content(t);
