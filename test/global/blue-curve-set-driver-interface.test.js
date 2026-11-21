@@ -88,8 +88,8 @@ test("ICurveSetDriver imports and registers without domain evaluation or operati
         globalThis[name] = () => { throw new Error("Blue interface import started " + name); };
       }
       const shared = await import("@carbonenginejs/runtime/blue");
-      const { CjsSchema } = await import("@carbonenginejs/runtime/schema");
-      assert.equal(CjsSchema.getConstructor("ICurveSetDriver"), shared.ICurveSetDriver);
+      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
+      assert.equal(probeBlue.classes.Get("ICurveSetDriver"), shared.ICurveSetDriver);
       assert.equal(shared.blue.classes.GetClassRegistration("ICurveSetDriver").type, shared.ICurveSetDriver);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);
       assert.equal(shared.blue.resMan.GetPendingLoads(), 0);

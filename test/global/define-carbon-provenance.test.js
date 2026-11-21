@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { blue } from "../../src/blue/index.js";
 import { mappedInterfaces, exposureChainTo } from "../../src/blue/compose/interface.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 /**
  * Declares one record shape under a fresh class, so two definitions can be
@@ -24,34 +26,19 @@ const FIELDS = { position: [ type.float32, meta.mapAttribute(meta.PERSIST) ], co
 const METHODS = { Apply: [ meta.noop ] };
 
 /**
- * The schema without the keys that name or attribute the class.
+ * A class's row facts, comparable across two classes: each row's name, key, index, VARTYPE, flags and origin, and the
+ * method table's names.
  *
- * @param {Function} Constructor Registered class.
- * @returns {object} Comparable schema.
+ * @param {Function} Constructor A defined class.
+ * @returns {object} The facts.
  */
-function Anonymous(Constructor)
+function RowFacts(Constructor)
 {
-  const { className, carbon, modelledOn, donors, blue: stamp, ...rest } = CjsSchema.getSchema(Constructor);
-  void className; void carbon; void modelledOn; void donors; void stamp;
-  return SelfAsToken(rest, Constructor);
-}
-
-/**
- * Copies a schema record with every reference to its own class replaced by a
- * token, so two classes' records compare equal when only their identity differs.
- *
- * @param {*} value Record.
- * @param {Function} Constructor The class the record describes.
- * @returns {*} The copy.
- */
-function SelfAsToken(value, Constructor)
-{
-  if (value === Constructor) return "<self>";
-  if (Array.isArray(value)) return value.map(item => SelfAsToken(item, Constructor));
-  if (value instanceof Map) return new Map([ ...value ].map(([ key, item ]) => [ key, SelfAsToken(item, Constructor) ]));
-  if (value instanceof Set) return new Set([ ...value ].map(item => SelfAsToken(item, Constructor)));
-  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([ key, item ]) => [ key, SelfAsToken(item, Constructor) ]));
-  return value;
+  const info = ClassInfo.exposeToBlue(Constructor);
+  return {
+    rows: [ ...info.memberTable, ...info.compiled.ownMembers ].map(row => [ row.name, row.key, row.index, row.type, row.flags, row.origin ]),
+    methods: info.pyMethodTable.map(row => [ row.name, row.key, row.macro ])
+  };
 }
 
 test("meta.define with carbon records provenance and nothing else", () =>
@@ -61,21 +48,13 @@ test("meta.define with carbon records provenance and nothing else", () =>
   const Ported = Shape();
   meta.define(Ported, { name: "DefineCarbonPorted", carbon: "DefineCarbonOwner::Nested", fields: FIELDS, methods: METHODS });
 
-  const schema = CjsSchema.getSchema(Ported);
-  assert.equal(schema.carbon, "DefineCarbonOwner::Nested", "the donor is recorded as replicated");
-  assert.equal(Object.hasOwn(schema, "blue"), false, "no Blue stamp");
-  assert.equal(Object.hasOwn(schema, "modelledOn"), false);
-  assert.equal(Object.hasOwn(schema, "donors"), false);
+  assert.equal(ClassInfo.exposeToBlue(Ported).blue, false, "no Blue stamp");
 
-  // Members, properties, methods, struct and status are those of the same class without a donor.
-  assert.deepEqual(Anonymous(Ported), Anonymous(Plain));
-  for (const member of [ ...schema.members, ...schema.properties ])
-  {
-    assert.equal(Object.hasOwn(member, "carbon"), false, `${member.name} carries no Carbon member stamp`);
-  }
+  // Rows and methods are those of the same class without a donor.
+  assert.deepEqual(RowFacts(Ported), RowFacts(Plain));
 
   // Registration is class access for both, with the same flags; neither is exposed.
-  assert.strictEqual(CjsSchema.getConstructor("DefineCarbonPorted"), Ported);
+  assert.strictEqual(getRegisteredConstructor("DefineCarbonPorted"), Ported);
   assert.equal(blue.classes.GetClassRegistration("DefineCarbonPorted").flags, blue.classes.GetClassRegistration("DefineCarbonPlain").flags);
   assert.equal(mappedInterfaces(Ported).size, 0);
   assert.equal(exposureChainTo(Ported), null);
@@ -96,13 +75,13 @@ test("retired donor definition options fail before registering a class", () =>
       const Constructor = Shape();
       const className = `RetiredDonor${option}${namespace === CjsSchema ? "schema" : "meta"}`;
       assert.throws(() => namespace.define(Constructor, {name: className, [option]: option === "donors" ? ["Native"] : "Native"}), /retired.*JSDoc/);
-      assert.equal(CjsSchema.getConstructor(className), null);
+      assert.equal(getRegisteredConstructor(className), null);
     }
   for (const option of ["donors", "modelledOn"])
   {
     const className = `RetiredDonor${option}be`;
     assert.throws(() => CjsSchema.exposure.define({name: className, [option]: option === "donors" ? ["Native"] : "Native"})(Shape()), /retired.*JSDoc/);
-    assert.equal(CjsSchema.getConstructor(className), null);
+    assert.equal(getRegisteredConstructor(className), null);
   }
 });
 

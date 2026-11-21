@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compares two class dumps (scripts/dump-class-info.js or scripts/dump-schema-answers.js) and lists every path
+// Compares two class dumps (scripts/dump-class-info.js) and lists every path
 // that differs. Exits 0 when they are equal after the normalisations below, 1 when they differ.
 //
 // Usage: node scripts/compare-class-dumps.js <before.json> <after.json> [--max N]

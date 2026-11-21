@@ -145,5 +145,4 @@ test("counts JavaScript does not keep and the unbuilt wrapper list are refused; 
     assert.equal(MarkerTag("BlueClasses", name), expected[name]);
   }
   assert.equal(blue.classes.ProcessAllPendingDeletes(), undefined);
-  assert.equal(CjsSchema.getMethod(blue.classes.constructor, "ProcessAllPendingDeletes").impl.status, "noop");
 });

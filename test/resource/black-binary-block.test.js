@@ -11,6 +11,11 @@ import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -107,7 +112,7 @@ test("define refuses type.binary without persistOnly or without ICustomPersist",
 
   class Valid { bytes = new Uint8Array(0); AllocateReadBuffer() {} SetBufferAndSize() {} GetWriteBufferAndSize() {} ReleaseWriteBuffer() {} }
   meta.define(Valid, { name: "BinaryValid", interfaces: [ ICustomPersist ], fields: [ field(persistOnly) ] });
-  assert.equal(CjsSchema.getField(Valid, "bytes").type.binary, true);
+  assert.equal((fieldRow(Valid, "bytes").flags & GraphMemberFlags.BINARY) !== 0, true);
 });
 
 test("the client's data.black decals decode their index buffers through ICustomPersist", { skip: sofData.skip ?? false }, async () =>

@@ -313,7 +313,7 @@ test("an implementation is installed into the holder, never captured from it", (
   }
   // Registered because every class is, and because the name is what the
   // refusal below reports. An unregistered implementation currently answers
-  // with its nearest registered ancestor - CjsSchema.getClassName walks the
+  // with its nearest registered ancestor - getRegisteredClassName walks the
   // prototype chain - so it would name the interface instead of itself.
   meta.define(RecordingResMan, { name: "RecordingResMan", fields: {} });
 

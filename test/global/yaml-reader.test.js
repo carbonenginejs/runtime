@@ -59,7 +59,6 @@ test("Blue exposes native reader settings without persisting them", () => {
   assert.equal(strict.key, "_isStrict");
   assert.equal(initialize.key, "_doInitialize");
   assert.equal(carbonTypeOfEntry(strict).kind, "boolean");
-  assert.equal(CjsSchema.isFieldExported(strict, { persistOnly: true }), false);
 });
 
 test("donor scalar conversions use declarations and retain int64 and float precision", () => {

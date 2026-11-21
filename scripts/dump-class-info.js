@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 // D1, the record dump: every ClassInfo record of the built runtime as JSON, for a before/after comparison of a change
-// to the class records (graph-plan row 5d). Pair it with scripts/dump-schema-answers.js and compare two dumps with
-// scripts/compare-class-dumps.js.
+// to the class records (graph-plan row 5d). Compare two dumps with scripts/compare-class-dumps.js.
 //
 // Usage: node scripts/dump-class-info.js <out.json>
 // Reads npm/dist, or the build named by CJS_DIST (test/support/allDistClasses.js), so hold BUILD.lock for npm/dist.
-// Every module is imported, as dump-decorator-metadata.js does. Records are sorted by classId; a classId held by two
+// Every module is imported. Records are sorted by classId; a classId held by two
 // records is written a second time as `<classId>#2`. A row is written whole: its handler by class name, its item as a
 // row, its chooser table resolved, and its owner, like every record it names, as `<ClassInfo classId>`.
 import { writeFileSync } from "node:fs";

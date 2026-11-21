@@ -248,57 +248,6 @@ test("explicit deletion and schema re-registration discard former factory extras
   assert.equal(classRegistry.unregisterClass(" "), false);
 });
 
-test("registration revisions refresh schemas through both facades; defaults are built once", () =>
-{
-  class Holder { reference = null; }
-  meta.define(Holder, {
-    name: "RegistrationRevisionHolder",
-    fields: { reference: type.rootRef("LateRegisteredResource") }
-  });
-  let constructions = 0;
-  class Defaults { constructor() { this.value = ++constructions; } }
-  meta.define(Defaults, { name: "RegistrationRevisionDefaults", fields: { value: type.uint32 } });
-  class Resource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
-  class Ordinary {}
-  const registry = new BlueClasses();
-  const before = CjsSchema.getSchema(Holder);
-  assert.deepEqual(before.children.map(field => field.name), [ "reference" ]);
-  assert.deepEqual(before.resources, []);
-  assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
-  assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
-  try
-  {
-    registry.RegisterClasses([ { name: "LateRegisteredResource", type: Resource } ]);
-    // Each export is built from the sealed tables (graph plan step 5d C12b deleted the export memo), so a later
-    // registration shows in the next one.
-    const registered = CjsSchema.getSchema(Holder);
-    assert.deepEqual(registered.resources.map(field => field.name), [ "reference" ]);
-    assert.deepEqual(registered.children, []);
-    assert.equal(CjsSchema.getDefaults(Defaults).value, 1, "defaults come from one pristine instance, never rebuilt");
-    CjsSchema.setConstructor("LateRegisteredResource", Ordinary);
-    assert.deepEqual(CjsSchema.getSchema(Holder).resources.map(field => field.name), [ "reference" ], "a rejected duplicate leaves the first registration");
-    assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
-    classRegistry.unregisterClass("LateRegisteredResource");
-    const removed = CjsSchema.getSchema(Holder);
-    assert.deepEqual(removed.children.map(field => field.name), [ "reference" ]);
-    assert.deepEqual(removed.resources, []);
-    assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
-    CjsSchema.setConstructor("LateRegisteredResource", Resource);
-    assert.deepEqual(CjsSchema.getSchema(Holder).resources.map(field => field.name), [ "reference" ]);
-    assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
-    registry.UnregisterClasses([ { name: "LateRegisteredResource" } ]);
-    assert.deepEqual(CjsSchema.getSchema(Holder).resources, []);
-    assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
-    assert.equal(constructions, 1);
-  }
-  finally
-  {
-    classRegistry.unregisterClass("LateRegisteredResource");
-    classRegistry.unregisterClass("RegistrationRevisionHolder");
-    classRegistry.unregisterClass("RegistrationRevisionDefaults");
-  }
-});
-
 test("a class definition takes one name; naming aliases fails", () =>
 {
   class Aliased {}

@@ -6,11 +6,14 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { exposure as be } from "#be";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // A ported std::vector of objects says how it holds each item, as the C++ element type does:
 // `std::vector<X>` is `type.object.embed.array("X")`, a vector of counted pointers `ref`, of raw pointers `weak`.
@@ -39,14 +42,15 @@ meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", fields: {
   fixed: [ type.object.embed.array("ObjectArrayItem", 3), meta.mapAttribute(be.PERSIST) ]
 } });
 
-const declared = name => CjsSchema.getSchema(ObjectArrayOwner).members.find(member => member.name === name).type;
+const declared = name => carbonTypeOfEntry(memberRows(ObjectArrayOwner).find(member => member.name === name));
 const graphRow = name => CjsGraph.getClassInfo(ObjectArrayOwner).compiled.members.find(member => member.name === name);
 
 test("an object type's array declares an array whose item is that object type", () =>
 {
   assert.deepEqual(declared("embedded"), { kind: "array", itemType: { kind: "root", className: "ObjectArrayItem" } });
   assert.deepEqual(declared("counted"), { kind: "array", itemType: { kind: "rootRef", className: "ObjectArrayItem" } });
-  assert.deepEqual(declared("uncounted"), { kind: "array", itemType: { kind: "rootRef", className: "ObjectArrayItem", owned: false } });
+  // The unowned pointer is a counted one that Destruct stops at: the row's edgeKind "refWeak" (below).
+  assert.deepEqual(declared("uncounted"), { kind: "array", itemType: { kind: "rootRef", className: "ObjectArrayItem" } });
   assert.deepEqual(declared("raw"), { kind: "array", itemType: { kind: "rootWeak", className: "ObjectArrayItem" } });
   assert.deepEqual(declared("fixed"), { kind: "array", itemType: { kind: "root", className: "ObjectArrayItem" }, length: 3 });
 });
@@ -71,7 +75,7 @@ export class Decorated
 meta.define(Decorated, { name: "ObjectArrayDecorated" });`;
   const code = transformSync(source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   const { Decorated } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-  assert.deepEqual(CjsSchema.getSchema(Decorated).members.find(member => member.name === "items").type,
+  assert.deepEqual(carbonTypeOfEntry(memberRows(Decorated).find(member => member.name === "items")),
     { kind: "array", itemType: { kind: "root", className: "ObjectArrayItem" }, length: 2 });
 });
 

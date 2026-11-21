@@ -4,6 +4,7 @@ import test from "node:test";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 
@@ -189,7 +190,7 @@ function publicNames(root)
 test("public traversal crosses plain/resource/collection edges while construction initializes only newly created objects", () =>
 {
     const { Root, calls } = fixture();
-    const root = CjsGraph.from(CjsSchema.getClassName(Root), {});
+    const root = CjsGraph.from(getRegisteredClassName(Root), {});
     assert.deepEqual(calls, ["root"], "constructor-owned defaults are borrowed; only the reader-created root initializes");
     assert.deepEqual(publicNames(root), ["root", "owned", "plain", "behindPlain", "resource", "listA", "listB", "map", "set", "borrowed"]);
     assert.equal(root.plain.__state, undefined);
@@ -227,7 +228,7 @@ test("public inherited traversal order is independent of reader ownership", () =
         { name: "derived", key: "derived", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     // Carbon walks the parent's rows only through EXPOSURE_CHAINTO (Find.h:72-94).
-    const root = CjsGraph.from(CjsSchema.getClassName(Derived), {});
+    const root = CjsGraph.from(getRegisteredClassName(Derived), {});
     assert.deepEqual(calls, ["root"]);
     assert.deepEqual(publicNames(root), ["root", "derived", "base"]);
 });
@@ -240,7 +241,7 @@ test("values initialization is independent of public Traverse overrides", () =>
         Traverse() { assert.fail("values initialization called public Traverse"); }
     }
     meta.define(Overridden, { name: `${prefix}Overridden` });
-    const root = CjsGraph.from(CjsSchema.getClassName(Overridden), {});
+    const root = CjsGraph.from(getRegisteredClassName(Overridden), {});
     assert.deepEqual(calls, ["root"]);
 });
 
@@ -357,12 +358,12 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
 
 test("capabilities are declared in a definition: IRoot declares once, and the graph checks them", () =>
 {
-    assert.deepEqual(CjsSchema.getCapabilities(IRoot), [ "destruct" ]);
+    assert.deepEqual(ClassInfo.exposeToBlue(IRoot).lifetime.capabilities, [ "destruct" ]);
 
     // Below IRoot a class declares nothing and is destruct-capable along its base list.
     class Blue extends IRoot {}
     meta.define(Blue, { name: "CapabilityIRootBlue" });
-    assert.deepEqual(CjsSchema.getCapabilities(Blue), [], "a class's own declaration, not its bases'");
+    assert.deepEqual(ClassInfo.exposeToBlue(Blue).lifetime.capabilities, [], "a class's own declaration, not its bases'");
     assert.equal(new Blue().Destruct(), true);
 
     // Outside IRoot nothing is assumed.

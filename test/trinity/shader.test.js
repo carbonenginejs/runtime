@@ -868,10 +868,8 @@ async function collectJsFiles(dir)
 }
 function assertCarbonMethod(ctor, methodName, status)
 {
-  const method = methodRow(ctor, methodName);
-  const schema = CjsSchema.getSchema(ctor);
   // An unexposed Carbon class declares its origin with the @carbon JSDoc tag, which the decorator-target lint checks.
-  assertEquals(Boolean(schema.blue || getRegisteredClassName(ctor)), true, `${ctor.name} must be registered`);
+  assertEquals(Boolean(ClassInfo.exposeToBlue(ctor).blue || getRegisteredClassName(ctor)), true, `${ctor.name} must be registered`);
   assertEquals(MarkerTag(getRegisteredClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
 }
 

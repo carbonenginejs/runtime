@@ -3,10 +3,14 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
-import { CjsSchema } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
+const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { name: "NONE", value: 0 }, { name: "ONE", value: 1 } ] });
 
@@ -91,12 +95,20 @@ const BAG = `
   {${BODY}
   }`;
 
-/** A table entry without what differs by construction: the registered name and the declaring class. */
-function comparable(entry)
+/** A function's name, for a row's accessors; null for none. */
+const fn = value => value === null ? null : `fn:${value.name}`;
+
+/** A row's facts without what differs by construction, its owner: name, storage, type, flags, enum and accessors. */
+function comparable(row)
 {
-    const { declaringClass, ...rest } = entry;
-    return JSON.parse(JSON.stringify(rest, (key, value) => typeof value === "function" ? `fn:${value.name}` : value));
+    return { name: row.name, key: row.key, index: row.index, role: row.role, type: carbonTypeOfEntry(row), flags: row.flags,
+        editFlags: row.editFlags, origin: row.origin, enumType: row.enumType, chooser: row.chooserTable,
+        getProperty: fn(row.getProperty), setProperty: fn(row.setProperty) };
 }
+
+/** A class's rows by table: its members, properties, all rows and its method table. */
+const tables = Class => ({ members: memberRows(Class), properties: propertyRows(Class), fields: rowsOf(Class),
+    methods: ClassInfo.exposeToBlue(Class).pyMethodTable });
 
 function byName(list)
 {
@@ -110,9 +122,11 @@ test("a bag registers the same members, properties, methods and interfaces as th
     const { BagProbeBag } = await load(BAG.replace(`import { Interface1, Interface2, Parent } from "PER_MEMBER";`, "const { Interface1, Interface2, Parent } = globalThis.__bagProbe;"));
     const { BagProbePerMember } = perMember;
 
-    const left = CjsSchema.getSchema(BagProbePerMember), right = CjsSchema.getSchema(BagProbeBag);
-    for (const table of [ "members", "properties", "methods", "fields" ])
+    const left = tables(BagProbePerMember), right = tables(BagProbeBag);
+    for (const table of [ "members", "properties", "fields" ])
         assert.deepEqual(byName(right[table]), byName(left[table]), table);
+    const methodsByName = methods => Object.fromEntries(methods.map(row => [ row.name, row ]));
+    assert.deepEqual(methodsByName(right.methods), methodsByName(left.methods), "methods, by name");
 
     const interfaces = Class => [ ...mappedInterfaces(Class) ].map(Interface => Interface === Class ? "self" : Interface.name);
     assert.deepEqual(interfaces(BagProbeBag), interfaces(BagProbePerMember), "the interface table, in Carbon's order");
@@ -120,14 +134,15 @@ test("a bag registers the same members, properties, methods and interfaces as th
     const typeInfo = Class =>
     {
         const [ , ifaces, members, methods ] = BlueClasses._typeInfo(Class, 0);
-        return { ifaces: ifaces.length, members: Object.fromEntries(Object.entries(members).map(([ key, value ]) => [ key, comparable(value) ])), methods: Object.keys(methods).sort() };
+        const plain = value => JSON.parse(JSON.stringify(value, (key, entry) => typeof entry === "function" ? `fn:${entry.name}` : entry));
+        return { ifaces: ifaces.length, members: Object.fromEntries(Object.entries(members).map(([ key, value ]) => [ key, plain(value) ])), methods: Object.keys(methods).sort() };
     };
     assert.deepEqual(typeInfo(BagProbeBag), typeInfo(BagProbePerMember), "Blue's type information");
 
-    assert.deepEqual(right.exposureRows.map(row => row.name), [
-        "first", "stored", "target", "Plain", "speed", "mode", "shown", "readOnlyValue", "Rebuild", "count", "ResolvePath"
+    assert.deepEqual(ClassInfo.exposeToBlue(BagProbeBag).memberTable.map(row => row.name), [
+        "first", "stored", "target", "speed", "mode", "shown", "readOnlyValue", "count"
     ], "the bag keeps its row order");
-    assert.equal(left.exposureRows, undefined, "a per-member class records no row order");
+    assert.deepEqual(right.methods.map(row => row.name), [ "Plain", "Rebuild", "ResolvePath" ], "and its method rows' order");
 });
 
 test("meta.define(bag) declares ours: the same rows without Carbon's stamp", async () =>
@@ -135,10 +150,9 @@ test("meta.define(bag) declares ours: the same rows without Carbon's stamp", asy
     const { OursBag } = await load(`
       @meta.define({ name: "BagProbeOurs", members: [ [ meta.ATTR, "count", meta.READWRITE | meta.PERSIST ] ] })
       export class OursBag { @type.uint32 count = 0; }`);
-    const [ member ] = CjsSchema.getSchema(OursBag).members;
+    const [ member ] = memberRows(OursBag);
     assert.equal(member.name, "count");
-    assert.equal(member.exposure.origin, "ours");
-    assert.equal(member.carbon, undefined);
+    assert.equal(member.origin, ClassInfo.Origin.BLUE_IMPOSTER);
 });
 
 test("a bag with a Carbon row after one of our rows throws; Carbon's rows first do not", async () =>
@@ -149,7 +163,7 @@ test("a bag with a Carbon row after one of our rows throws; Carbon's rows first 
     const { RowOrderGood } = await load(`
       @meta.define({ name: "BagProbeRowOrderGood", members: [ [ be.ATTR, "carbon", be.READWRITE ], [ meta.ATTR, "ours", meta.READWRITE ] ] })
       export class RowOrderGood { @type.int32 ours = 0; @type.int32 carbon = 0; }`);
-    assert.deepEqual(CjsSchema.getSchema(RowOrderGood).exposureRows.map(row => row.name), [ "carbon", "ours" ]);
+    assert.deepEqual(ClassInfo.exposeToBlue(RowOrderGood).memberTable.map(row => row.name), [ "carbon", "ours" ]);
 });
 
 test("a row naming a method the class lacks, or an unknown kind, fails at class definition", async () =>
@@ -165,9 +179,9 @@ test("an index row on a float vector member reads as its float component", async
       export class BagProbeSphere { @type.vec4 sphere = new Float32Array([ 1, 2, 3, 4 ]); }
       @be.define("BagProbeSphereRows")
       export class BagProbeSphereRows { @be.mapAttribute__Index(be.READ, "radius", 3) @type.vec4 sphere = new Float32Array([ 1, 2, 3, 4 ]); }`);
-    const radius = Class => CjsSchema.getSchema(Class).members.find(member => member.name === "radius");
+    const radius = Class => memberRows(Class).find(member => member.name === "radius");
     assert.deepEqual(comparable(radius(BagProbeSphere)), comparable(radius(BagProbeSphereRows)), "the bag and the per-member decorator agree");
-    assert.deepEqual([ radius(BagProbeSphere).key, radius(BagProbeSphere).index, radius(BagProbeSphere).type.kind ], [ "sphere", 3, "float32" ]);
+    assert.deepEqual([ radius(BagProbeSphere).key, radius(BagProbeSphere).index, carbonTypeOfEntry(radius(BagProbeSphere)).kind ], [ "sphere", 3, "float32" ]);
     const { IRootReaderBase } = await import("../../src/blue/format/IRootReaderBase.js");
     const readDictionaryValue = IRootReaderBase.readDictionaryValue;
     assert.equal(readDictionaryValue(new BagProbeSphere(), radius(BagProbeSphere)), 4);
@@ -192,12 +206,12 @@ test("a bag row on an inherited member registers as the class-level row does, wi
         [ be.METHOD, "Rebuild", be.WRAP ]
       ] })
       export class InheritedBag extends Base {}`);
-    const own = (Class, table) => byName(CjsSchema.getSchema(Class)[table].filter(entry => entry.declaringClass === Class));
-    assert.deepEqual(own(InheritedBag, "members"), own(InheritedRows, "members"));
-    const useSRT = CjsSchema.getSchema(InheritedBag).members.find(member => member.name === "useSRT" && member.declaringClass === InheritedBag);
-    assert.equal(useSRT.type.kind, "boolean", "the base member's type");
-    assert.equal(useSRT.edit.persist, true, "the subclass's own flags");
-    assert.deepEqual(own(InheritedBag, "methods"), own(InheritedRows, "methods"), "an inherited method's row names it");
+    const own = Class => byName(memberRows(Class).filter(row => row.owner.ctor === Class));
+    assert.deepEqual(own(InheritedBag), own(InheritedRows));
+    const useSRT = memberRows(InheritedBag).find(member => member.name === "useSRT" && member.owner.ctor === InheritedBag);
+    assert.equal(carbonTypeOfEntry(useSRT).kind, "boolean", "the base member's type");
+    assert.equal(((useSRT.flags & EDITFLAGS.PERSIST) !== 0), true, "the subclass's own flags");
+    assert.deepEqual(ClassInfo.exposeToBlue(InheritedBag).pyMethodTable, ClassInfo.exposeToBlue(InheritedRows).pyMethodTable, "an inherited method's row names it");
     const methods = Class => Object.keys(BlueClasses._typeInfo(Class, 0)[3]).sort();
     assert.deepEqual(methods(InheritedBag), methods(InheritedRows));
 });
@@ -219,7 +233,7 @@ test("several index rows on one member register in the bag's order, as the stack
         [ be.ATTR_INDEX, "third", be.READ, 2, "v" ]
       ] })
       export class IndexBag { @type.vec3 v = new Float32Array(3); }`);
-    const names = Class => CjsSchema.getSchema(Class).members.map(member => member.name);
+    const names = Class => memberRows(Class).map(member => member.name);
     assert.deepEqual(names(IndexRows), [ "first", "second", "third" ]);
     assert.deepEqual(names(IndexBag), [ "first", "second", "third" ]);
 });
@@ -231,8 +245,8 @@ test("our meta.mapAttribute flags on a bag member keep Carbon's row flags, as on
       export class OursRows { @be.mapAttribute(be.READ) @meta.mapAttribute(meta.PERSIST) @type.int32 origin = 0; }
       @be.define({ name: "BagProbeOursOnBag", members: [ [ be.ATTR, "origin", be.READ ] ] })
       export class OursOnBag { @meta.mapAttribute(meta.PERSIST) @type.int32 origin = 0; }`);
-    const origin = Class => comparable(CjsSchema.getSchema(Class).members.find(member => member.name === "origin"));
+    const origin = Class => comparable(memberRows(Class).find(member => member.name === "origin"));
     assert.deepEqual(origin(OursOnBag), origin(OursRows));
-    assert.equal(origin(OursOnBag).exposure.flags, be.READ, "Carbon's flags");
-    assert.equal(origin(OursOnBag).edit.persist, true, "our persist");
+    assert.equal(origin(OursOnBag).editFlags, be.READ, "Carbon's flags");
+    assert.equal(((origin(OursOnBag).flags & EDITFLAGS.PERSIST) !== 0), true, "our persist");
 });

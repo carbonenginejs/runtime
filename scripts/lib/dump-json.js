@@ -1,4 +1,4 @@
-// The JSON copy the class dumps write (scripts/dump-class-info.js, scripts/dump-schema-answers.js): plain data that
+// The JSON copy the class dumps write (scripts/dump-class-info.js): plain data that
 // two runs of the same build write byte for byte the same.
 
 /**

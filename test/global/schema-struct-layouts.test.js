@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+
+/** The layout a structure list of a record class reads: its holder row's structure (VarEntry.structure). */
+function layoutOf(className)
+{
+    class Holder { items = []; }
+    meta.decorateField(Holder, "items", type.structList(className));
+    meta.define({ name: `${className}Holder`, members: [ [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ] ] })(Holder);
+    return ClassInfo.exposeToBlue(Holder).memberTable[0].structure;
+}
 
 let serial = 0;
 function register(fields, size)
@@ -12,7 +24,7 @@ function register(fields, size)
         meta.decorateField(Record, name, ...[].concat(decorators));
     if (size !== undefined) meta.struct.define({ size })(Record);
     meta.define(Record, { name: className });
-    return CjsSchema.getSchema(Record);
+    return { className, Record, rows: memberRows(Record) };
 }
 
 for (const [reason, fields, size, message] of [
@@ -49,10 +61,10 @@ test("all donor storage names imply their schema types without redundant decorat
     for (const [native, kind, size] of facts)
     {
         const info = register({ value: meta.struct[native](0) }, size);
-        assert.equal(info.members[0].type.kind, kind);
-        assert.equal(info.fields[0].type.kind, kind);
-        assert.equal(info.structureDefinition.members[0].dataType, native);
-        assert.deepEqual(info.structureDefinition.boundaries, [size]);
+        assert.equal(carbonTypeOfEntry(info.rows[0]).kind, kind);
+        const layout = layoutOf(info.className);
+        assert.equal(layout.fields[0].typeName, kind);
+        assert.deepEqual(layout.boundaries, [size]);
     }
 });
 
@@ -80,9 +92,10 @@ test("a structure list's layout fields hold Carbon's Be::BlueStructureDataType c
 test("field reordering leaves native offsets unchanged and permits gaps", () =>
 {
     const first = meta.struct.UINT32_1(0), last = meta.struct.SHAREDSTRING_1(16);
-    const left = register({ first, last }, 32).structureDefinition;
-    const right = register({ last, first }, 32).structureDefinition;
-    assert.deepEqual(left.members, right.members);
+    const left = layoutOf(register({ first, last }, 32).className);
+    const right = layoutOf(register({ last, first }, 32).className);
+    const fields = layout => layout.fields.map(field => [ field.name, field.offset, field.dataType, field.typeName ]);
+    assert.deepEqual(fields(left), fields(right));
     assert.deepEqual(left.boundaries, [4, 24]);
     assert.equal(left.size, 32);
 });
@@ -94,8 +107,8 @@ test("quaternion, color and integer enum meanings refine compatible storage", ()
         color: [meta.struct.FLOAT32_4(16), type.color],
         mode: [meta.struct.UINT32_1(32), type.enum({ A: 0 })]
     }, 36);
-    assert.deepEqual(info.members.map(member => member.type.kind), ["quat", "color", "uint32"]);
-    assert.deepEqual(info.structureDefinition.members.map(member => member.type), ["quat", "color", "uint32"]);
+    assert.deepEqual(info.rows.map(row => carbonTypeOfEntry(row).kind), ["quat", "color", "uint32"]);
+    assert.deepEqual(layoutOf(info.className).fields.map(field => field.typeName), ["quat", "color", "uint32"]);
 });
 
 test("stage-3 member metadata builds the layout before any instance is constructed", () =>
@@ -105,6 +118,6 @@ test("stage-3 member metadata builds the layout before any instance is construct
     meta.struct.UINT32_1(4)(undefined, { kind: "field", name: "value", metadata, addInitializer() {} });
     meta.struct.define({ size: 8 })(Record);
     meta.define({ name: "Stage3StructRegistration" })(Record, { kind: "class", metadata });
-    assert.deepEqual(CjsSchema.getSchema(Record).structureDefinition.members,
-        [{ name: "value", offset: 4, dataType: "UINT32_1", type: "uint32" }]);
+    assert.deepEqual(layoutOf("Stage3StructRegistration").fields.map(field => [ field.name, field.offset, field.typeName ]),
+        [ [ "value", 4, "uint32" ] ]);
 });

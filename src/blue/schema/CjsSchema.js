@@ -1,12 +1,7 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
-import {
-    defaultValueForCarbonField,
-    getCarbonTypeDefinition,
-    inferCarbonTypeFromCpp
-} from "./types/carbonTypes.js";
-import { claimAbstractMethods, installAbstractMethod, isAbstractMethod } from "../../global/blueexposure/abstract.js";
-import { CJS_CLASS_NAME, getRegisteredClassName, requireRegisteredClassName } from "../compose/className.js";
+import { claimAbstractMethods, installAbstractMethod } from "../../global/blueexposure/abstract.js";
+import { CJS_CLASS_NAME, getRegisteredClassName } from "../compose/className.js";
 import {
     baseList,
     carbonInheritDecorator,
@@ -18,10 +13,9 @@ import {
     ownMappedInterfaces,
     setInterfaceClassResolver
 } from "../compose/interface.js";
-import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
+import {  isTransportedDeclaration } from "../compose/fieldFlags.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
-import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { requireWrapperHolds } from "../../global/blueexposure/blueMathWrappers.js";
 import {
     DECORATOR_METADATA,
@@ -51,8 +45,7 @@ import {
     installMetaBridge,
     isExposureBag,
     isRowExposure,
-    memberDecorator,
-    mergeMemberMetadata,
+        mergeMemberMetadata,
     mergeNamespace,
     meta as metaVocabulary,
     methodDecorator,
@@ -64,17 +57,14 @@ import {
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
 import { getRegisteredConstructor } from "../exposure/classes/registry.js";
 import {
-    canonicalDeclarations,
-    declarationLineage,
+        declarationLineage,
     declarationsFor,
     declarationsOf,
-    declaredCapabilities,
-    defineClassInfo,
+        defineClassInfo,
     effectiveFields,
     installClassInfoCompile,
     isRegisteredClass,
-    orderByRows,
-    registerClassInfo,
+        registerClassInfo,
     sealDeclarations
 } from "../../global/blueexposure/compileRecord.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -83,11 +73,6 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Compose stays below Blue; supply the existing registration lookup for lazy IRoot entries.
 setInterfaceClassResolver(getRegisteredConstructor);
 
-// Each class's declarations live in global/blueexposure/compileRecord.js while the class is declared, and on its
-// record once it is defined; this file writes them and its read-only view reads them (bridge B4, until step 8b).
-
-// Defaults are what a pristine instance holds: built once per class and never invalidated.
-const DEFAULT_EXPORTS = new WeakMap();
 
 // Where a class's decorator metadata lives: `Symbol.metadata`, which Babel's
 // 2023-11 decorators fall back to `Symbol.for("Symbol.metadata")` for.
@@ -103,7 +88,7 @@ const CONSUMED_DECORATOR_METADATA = new WeakSet();
  * Schema metadata lives in a `WeakMap` keyed by constructor, which is private
  * to whichever copy of this file created it. Applications can install or
  * bundle multiple runtime copies, so a class declared by another copy is
- * invisible to `getClassName` here — it returns null for a perfectly
+ * invisible to `getRegisteredClassName` here — it returns null for a perfectly
  * well-declared class.
  *
  * That null is not inert. `_type` is emitted only when a class name is known,
@@ -121,12 +106,9 @@ export { CJS_CLASS_NAME };
  * understand. The functions support stage-3 field decorators and direct tool
  * registration through decorateField().
  *
- * The read-only view (graph plan step 5d, bridge B4) is the fixed set of reads
- * callers outside the schema may still make: `getSchema`, `getField`,
- * `getMethod`, `getClassName`, `getConstructor`, `getDefaults`,
- * `applyDefaults` and `getCapabilities`. A new reader reads ClassInfo and its
- * rows, or the registry, instead. The other statics are the writers and the
- * schema's own machinery, which step 5d moves out. Step 8b removes the view.
+ * It has no readers: a class's facts are read from its record and rows
+ * (ClassInfo, VarEntry), its name and class from className.js and the
+ * registry. The statics are the writers and the schema's own machinery.
  */
 export class CjsSchema
 {
@@ -216,35 +198,6 @@ export class CjsSchema
         return this;
     }
 
-    /**
-     * Every static described by `meta.setting`, in definition order, as
-     * `{ name, owner, key, applies, enum, values, carbon, category }`. The list only grows.
-     *
-     * @returns {ReadonlyArray<object>} The described settings.
-     */
-    /**
-     * Whether values may write a field: a writer's edit-flag rule, which
-     * Blue's reader uses.
-     *
-     * @param {object} field A field record.
-     * @returns {boolean} True when writable.
-     */
-    static isFieldWritable(field)
-    {
-        return isWritableField(field);
-    }
-
-    /**
-     * Whether an export writes a field under the given options (`persistOnly`).
-     *
-     * @param {object} field A field record.
-     * @param {object} [options] Export options.
-     * @returns {boolean} True when exported.
-     */
-    static isFieldExported(field, options = {})
-    {
-        return isExportableField(field, options);
-    }
 
     /** Returns the shared schema settings object without copying it (global/blueexposure/meta.js holds it). */
     static getSettings()
@@ -252,81 +205,6 @@ export class CjsSchema
         return getSettings();
     }
 
-    /**
-     * Returns resolved schema metadata for a named field.
-     *
-     * The record is the class's own table entry, built once at registration
-     * and shared by every lookup; it must not be written to.
-     */
-    static getField(Constructor, fieldName)
-    {
-        const schema = declarationsOf(Constructor);
-        const field = schema?.registered
-            ? schema.effectiveFieldsByName.get(fieldName)
-            : effectiveFields(Constructor).find(candidate => candidate.name === fieldName);
-        return field ? enrichEnumField(field, Constructor) : null;
-    }
-
-    /**
-     * The member and property declarations a class's exposure holds, level by level along its
-     * exposure chain, derived first: Carbon's walk up `mParentClassInfo`, which only
-     * `EXPOSURE_CHAINTO` sets (IRootReaderBase::FindEntry, BlueMemberIterator, Copier). Each level
-     * holds what its class declares itself, and what unregistered helper classes between it and
-     * its nearest registered JS ancestor declare, as `ClassInfo` counts a class's own rows.
-     *
-     * The JS facts about a field (its declaration, type, default and hydration) stay along
-     * `extends`, the class's C++ bases.
-     *
-     * Carbon generates one member table per class; ours are read from decorator metadata.
-     *
-     * @param {Function} Constructor The class.
-     * @returns {Array<{type: Function, members: object[], properties: object[]}>} The levels, the class first.
-     */
-    static getExposedDeclarations(Constructor)
-    {
-        const schema = CjsSchema.getSchema(Constructor);
-        const chain = [];
-        for (let type = Constructor; typeof type === "function" && !chain.includes(type); type = exposureChainTo(type)) chain.push(type);
-
-        const levels = [];
-        for (const type of chain)
-        {
-            const own = new Set([ type ]);
-            for (let helper = Object.getPrototypeOf(type); typeof helper === "function" && helper !== Function.prototype && !getRegisteredClassName(helper); helper = Object.getPrototypeOf(helper)) own.add(helper);
-
-            const typeSchema = type === Constructor ? schema : CjsSchema.getSchema(type);
-            const isOwn = field => own.has(field.declaringClass);
-            levels.push({ type, members: typeSchema.members.filter(isOwn), properties: typeSchema.properties.filter(isOwn) });
-        }
-        return levels;
-    }
-
-    /** Returns resolved provenance metadata for a named method. */
-    static getMethod(Constructor, methodName)
-    {
-        const schema = declarationsOf(Constructor);
-        if (schema?.registered) return schema.effectiveMethodsByName.get(methodName) || null;
-        return schema?.methodsByName.get(methodName) || null;
-    }
-
-    /**
-     * The capabilities a class's own definition declares (ClassInfoCompile.Capability names), not its bases'.
-     *
-     * @param {Function} Constructor The class.
-     * @returns {string[]} The declared list, empty when the class declares none or is not defined.
-     */
-    static getCapabilities(Constructor)
-    {
-        return declaredCapabilities(Constructor);
-    }
-
-    /** Returns the explicit stable serialized name registered for a constructor. */
-    static getClassName(Constructor)
-    {
-        // `define` stamps the name it registers, so the constructor alone
-        // answers; compose/className.js is the one reader.
-        return getRegisteredClassName(Constructor);
-    }
 
     /**
      * Registers a constructor under an explicit serialized class name.
@@ -342,11 +220,6 @@ export class CjsSchema
         return this;
     }
 
-    /** Returns the constructor registered for a serialized class name, or null. */
-    static getConstructor(name)
-    {
-        return getRegisteredConstructor(name);
-    }
 
     /** Returns the stable registered name for an enum object. */
     static getEnumName(values)
@@ -361,178 +234,6 @@ export class CjsSchema
         return name && blueEnums.HasEnum(name) ? blueEnums.GetEnumInfo(name) : null;
     }
 
-    /**
-     * Return the exported schema for a class.
-     *
-     * `members` and `properties` retain every declaration in derived-to-base
-     * class order, preserving name, JS key, optional index, and declaring class.
-     * Core readers and traversal use these tables. The compatibility `fields`
-     * view instead merges by JS key in base-first order. Tables are fixed at
-     * registration; each call builds the export from them again.
-     *
-     * Its declarations are shared, not copied - treat them as read-only. They
-     * are not frozen: deep-cloning and freezing every field on the way out cost
-     * far more than the mistakes it guarded against.
-     *
-     * @param {Function} Constructor
-     * @param {object} [options={}]
-     * @param {string|Array<string>} [options.namespaces] Restricts exported metadata namespaces.
-     * @returns {CjsClassInfo} Shared per-class record.
-     */
-    /**
-     * The class's export as `getSchema` gives it, with each enum and chooser left as
-     * the name it declares, as the compile reads its declarations at registration,
-     * when a class-static enum set at module bottom has not registered yet. The
-     * compiled row resolves the name on first read (VarEntry.chooserTable).
-     *
-     * @param {Function} Constructor A registered class.
-     * @returns {object} Its export, enums unresolved.
-     */
-    static getDeclaredSchema(Constructor)
-    {
-        return buildClassInfo(Constructor, null, false);
-    }
-
-    /**
-     * Selects the JavaScript dictionary values view, not native persistence.
-     * Derived owners claim exposed names first; within one owner stored members
-     * precede live properties. A property takes part only when it is persisted
-     * (`isTransportedDeclaration`). Filters run after selection, without falling back
-     * to a shadowed declaration; a decorated redeclaration already carries the
-     * metadata it inherits, resolved by the schema. This keeps export/import
-     * addressing identical, including the unrestricted all-fields values view.
-     * @param {Function} Constructor Declared class.
-     * @returns {object} Selected fields and their exact-name lookup map.
-     */
-    static getDictionaryDeclarations(Constructor)
-    {
-        const schema = CjsSchema.getSchema(Constructor);
-        const levels = CjsSchema.getExposedDeclarations(Constructor);
-        const fields = [];
-        const byName = new Map();
-        // FindEntry walks mParentClassInfo, which only EXPOSURE_CHAINTO sets (IRootReaderBase.cpp).
-        for (const level of levels)
-        {
-            for (const declarations of [level.members, level.properties])
-            {
-                for (const field of declarations)
-                {
-                    if (byName.has(field.name) || !isTransportedDeclaration(field)) continue;
-                    byName.set(field.name, field);
-                    fields.push(field);
-                }
-            }
-        }
-
-        // A class whose exposure is a bag walks in Carbon's member order (compileRecord.js orderByRows); others keep this order.
-        return { schema, levels, fields: orderByRows(Constructor, fields), byName };
-    }
-
-    static getSchema(Constructor, options = {})
-    {
-        return buildClassInfo(Constructor, normalizeNamespaces(options.namespaces));
-    }
-
-    /**
-     * Returns a fresh plain-values copy of one schema class's defaults: the
-     * values a new instance holds. The class is constructed once with zero
-     * arguments and read; this never calls SetValues, Initialize, commitValues
-     * or another lifecycle hook.
-     *
-     * The template is cached by constructor and kept immutable. A caller
-     * always receives a copy so it cannot poison later expansions.
-     *
-     * @param {Function|string} ConstructorOrName Constructor or registered class name.
-     * @returns {object} A self-describing plain model-values template.
-     */
-    static getDefaults(ConstructorOrName)
-    {
-        return cloneDefaultValue(getDefaultsTemplate(ConstructorOrName));
-    }
-
-    /**
-     * Expands a sparse, self-describing model-values graph with schema defaults.
-     *
-     * Authored values win. Authored collections replace default collections;
-     * structs merge recursively; `_id` and `_ref` pass through unchanged. The
-     * operation is plain-data-only after each class's lazy default template has
-     * been captured and never constructs or initializes the authored graph.
-     *
-     * @param {object} values Sparse self-describing model values.
-     * @returns {object} A new default-expanded plain-values graph.
-     * @throws {TypeError} When any `_type` names an unregistered class.
-     */
-    static applyDefaults(values)
-    {
-        if (!isPlainObject(values))
-        {
-            throw new TypeError("CjsSchema.applyDefaults requires a plain model-values object.");
-        }
-        if (typeof values._type !== "string" || !values._type.trim())
-        {
-            throw new TypeError("CjsSchema.applyDefaults requires a root _type.");
-        }
-        return expandDefaultValue(values, null, undefined, "$root");
-    }
-
-    // impl decorators apply to methods AND fields: a promoted/diverging field
-    // (e.g. a Carbon-hidden authored value exposed for values interchange) is
-    // an implementation decision, so it carries an implementation status.
-    // Adaptation rationale belongs in the member's JSDoc; native exposure
-    // metadata remains separate.
-    static #impl = {
-        abstract: memberDecorator("impl", { abstract: true, status: "abstract" }),
-        adapted: memberDecorator("impl", { adapted: true, status: "adapted" }),
-        implemented: memberDecorator("impl", { implemented: true, status: "implemented" }),
-        noop: memberDecorator("impl", { noop: true, status: "noop" }),
-        notImplemented: memberDecorator("impl", { notImplemented: true, status: "notImplemented" }),
-        notSupported: memberDecorator("impl", { notSupported: true, status: "notSupported" })
-    };
-
-    /**
-     * What an installed interface member should be marked as on its consumer.
-     *
-     * CARBON'S INTERFACES ARE NOT UNIFORM, and that is the whole reason this
-     * exists. Some methods are pure virtual, and a consumer inheriting one
-     * without implementing it is genuinely unimplemented. Others are declared
-     * with an EMPTY BODY on purpose, so an implementer overrides only the half
-     * it cares about - `IBlueResManNotifications` has both callbacks empty in
-     * the donor. Marking that second kind `impl.abstract` on every consumer
-     * writes a divergence that does not exist, onto dozens of classes at once.
-     *
-     * So the interface's own declaration is carried across. Only the statuses a
-     * decorator still records travel this way (abstract, notUsed, noop); the
-     * others are JSDoc tags since decorator-upgrade.md § 00 (2026-10-30) and
-     * stay on the interface's source. A member the interface records nothing
-     * about is marked `impl.abstract` only when the installed function is a
-     * generated abstract thrower. The chain is walked because
-     * `CollectMembers` does: a member may be declared on an ancestor of the
-     * contract named here.
-     *
-     * @param {Function} Contract The interface the member was installed from.
-     * @param {String} name The member.
-     * @returns {Array<Function>} Decorators for `decorateMethod`.
-     */
-    static _inheritedImplDecorators(Contract, name)
-    {
-        let declared = null;
-        let installed = null;
-        for (
-            let base = Contract;
-            typeof base === "function" && base.prototype && base !== Object;
-            base = Object.getPrototypeOf(base)
-        )
-        {
-            installed ??= Object.getOwnPropertyDescriptor(base.prototype, name)?.value ?? null;
-            declared = CjsSchema.getMethod(base, name)?.impl ?? null;
-            if (declared) break;
-        }
-
-        const status = declared?.status;
-        const decorator = status ? CjsSchema.#impl[status] : null;
-        return typeof decorator === "function" ? [ decorator ]
-            : isAbstractMethod(installed) ? [ CjsSchema.#impl.abstract ] : [];
-    }
 
     /**
      * The meta vocabulary, global/blueexposure/meta.js (graph plan step 5d C12a), with what the schema still owns
@@ -623,317 +324,6 @@ function buildStructureDefinition(schema)
     };
 }
 
-function getDefaultsTemplate(ConstructorOrName)
-{
-    const Constructor = resolveDefaultsConstructor(ConstructorOrName);
-    // Defaults are what a pristine instance holds: built once per class, on
-    // first request, and kept; classes do not change after Blue boots. A bare
-    // constructor runs JavaScript field/constructor setup only; Initialize and
-    // the readers are not involved.
-    const memo = DEFAULT_EXPORTS.get(Constructor);
-    if (memo) return memo;
-
-    let instance;
-    try
-    {
-        instance = new Constructor();
-    }
-    catch (err)
-    {
-        const className = CjsSchema.getClassName(Constructor) || "<unregistered>";
-        throw new TypeError(
-            `CjsSchema.getDefaults could not construct ${className} with zero arguments: ` +
-            `${err instanceof Error ? err.message : String(err)}`,
-            { cause: err }
-        );
-    }
-    const fields = effectiveFields(Constructor).filter(field => field.type?.runtimeOnly !== true
-        && findValuesDeclaration(Constructor, field.name)?.type?.runtimeOnly !== true);
-
-    const className = CjsSchema.getClassName(Constructor);
-    if (!className)
-    {
-        throw new TypeError("CjsSchema.getDefaults requires a constructor with an explicit className.");
-    }
-
-    const defaults = { _type: className };
-    for (const field of fields)
-    {
-        let value = snapshotSchemaDefault(instance[field.name], new WeakSet(), field.type);
-        // Directly registered schema accessors are explicit declarations
-        // too. Their getter is the only authoritative default source even
-        // though the property lives on the prototype rather than as an own
-        // field (for example two Blue names sharing one color buffer).
-        if (!(field.name in instance))
-        {
-            value = snapshotSchemaDefault(defaultValueForCarbonField(field), new WeakSet(), field.type);
-        }
-        defaults[field.name] = value;
-    }
-
-    const frozen = deepFreezeDefaultValue(defaults);
-    DEFAULT_EXPORTS.set(Constructor, frozen);
-    return frozen;
-}
-
-function resolveDefaultsConstructor(ConstructorOrName)
-{
-    if (typeof ConstructorOrName === "function") return ConstructorOrName;
-    if (typeof ConstructorOrName !== "string" || !ConstructorOrName.trim())
-    {
-        throw new TypeError("CjsSchema.getDefaults requires a constructor or registered class name.");
-    }
-
-    const className = ConstructorOrName.trim();
-    const Constructor = CjsSchema.getConstructor(className);
-    if (!Constructor)
-    {
-        throw new TypeError(`No CjsSchema constructor is registered for _type "${className}".`);
-    }
-    return Constructor;
-}
-
-function snapshotSchemaDefault(value, active = new WeakSet(), type = null)
-{
-    if (value === null || value === undefined) return value;
-    if (typeof value === "bigint") return value.toString();
-    if (typeof value !== "object") return value;
-    if (ArrayBuffer.isView(value))
-    {
-        return Array.from(value, item => typeof item === "bigint" ? item.toString() : item);
-    }
-    if (active.has(value))
-    {
-        throw new TypeError("cyclic class defaults are not JSON-compatible");
-    }
-
-    active.add(value);
-    try
-    {
-        if (Array.isArray(value))
-        {
-            return value.map(item => snapshotSchemaDefault(item, active, type?.itemType));
-        }
-        if (value instanceof Map)
-        {
-            return Object.fromEntries(Array.from(value.entries(), ([key, item]) => [
-                String(key),
-                snapshotSchemaDefault(item, active, type?.valueType)
-            ]));
-        }
-        if (value instanceof Set)
-        {
-            return Array.from(value, item => snapshotSchemaDefault(item, active, type?.itemType));
-        }
-
-        const Constructor = value.constructor;
-        const className = typeof Constructor === "function"
-            ? CjsSchema.getClassName(Constructor)
-            : null;
-        if (className)
-        {
-            const result = { _type: className };
-            for (const field of effectiveFields(Constructor))
-            {
-                if (field.type?.runtimeOnly === true || findValuesDeclaration(Constructor, field.name)?.type?.runtimeOnly === true) continue;
-                let fieldValue = value[field.name];
-                if (fieldValue === undefined)
-                {
-                    fieldValue = defaultValueForCarbonField(field);
-                }
-                result[field.name] = snapshotSchemaDefault(fieldValue, active, field.type);
-            }
-            return result;
-        }
-
-        const result = {};
-        for (const key of Object.keys(value))
-        {
-            const field = getRuntimeValueField(value, key, type);
-            if (field?.type?.runtimeOnly === true) continue;
-            result[key] = snapshotSchemaDefault(value[key], active, field?.type ?? (type?.kind === "map" ? type.valueType : null));
-        }
-        return result;
-    }
-    finally
-    {
-        active.delete(value);
-    }
-}
-
-function expandDefaultValue(value, declaredType, defaultValue, path)
-{
-    if (value === null || value === undefined) return value;
-    if (typeof value === "bigint") return value.toString();
-    if (typeof value !== "object") return value;
-    if (ArrayBuffer.isView(value))
-    {
-        return Array.from(value, item => typeof item === "bigint" ? item.toString() : item);
-    }
-
-    const kind = declaredType?.kind || null;
-    const itemType = declaredType?.itemType || null;
-    if (Array.isArray(value))
-    {
-        return value.map((item, index) => expandDefaultValue(
-            item,
-            kind === "list" || kind === "array" || kind === "set" ? itemType : null,
-            undefined,
-            `${path}[${index}]`
-        ));
-    }
-    if (value instanceof Set)
-    {
-        return Array.from(value, (item, index) => expandDefaultValue(
-            item,
-            itemType,
-            undefined,
-            `${path}[${index}]`
-        ));
-    }
-    if (value instanceof Map)
-    {
-        const result = {};
-        for (const [key, item] of value)
-        {
-            result[String(key)] = expandDefaultValue(
-                item,
-                declaredType?.valueType || null,
-                undefined,
-                `${path}.${String(key)}`
-            );
-        }
-        return result;
-    }
-
-    if (Object.hasOwn(value, "_ref"))
-    {
-        return cloneDefaultValue(value);
-    }
-
-    if (typeof value._type === "string" && value._type.trim())
-    {
-        const Constructor = CjsSchema.getConstructor(value._type.trim());
-        if (!Constructor)
-        {
-            throw new TypeError(`${path} names unknown _type "${value._type.trim()}".`);
-        }
-        return expandSchemaObject(value, Constructor, path);
-    }
-
-    if ((kind === "list" || kind === "array" || kind === "set") && isPlainObject(value))
-    {
-        return Object.fromEntries(Object.entries(value).map(([key, item]) => [
-            key,
-            expandDefaultValue(item, itemType, undefined, `${path}.${key}`)
-        ]));
-    }
-    if (kind === "map" && isPlainObject(value))
-    {
-        return Object.fromEntries(Object.entries(value).map(([key, item]) => [
-            key,
-            expandDefaultValue(item, declaredType?.valueType || null, undefined, `${path}.${key}`)
-        ]));
-    }
-
-    const declaredClass = resolveDeclaredConstructor(declaredType);
-    if (declaredClass)
-    {
-        return expandSchemaObject(value, declaredClass, path);
-    }
-
-    if (isPlainObject(defaultValue))
-    {
-        return mergePlainDefaults(defaultValue, value, path);
-    }
-
-    const result = {};
-    for (const [key, item] of Object.entries(value))
-    {
-        result[key] = expandDefaultValue(item, null, undefined, `${path}.${key}`);
-    }
-    return result;
-}
-
-function expandSchemaObject(values, Constructor, path)
-{
-    if (!isPlainObject(values))
-    {
-        throw new TypeError(`${path} must be a plain object.`);
-    }
-
-    const result = cloneDefaultValue(getDefaultsTemplate(Constructor));
-    const schema = CjsSchema.getSchema(Constructor);
-    for (const key of Object.keys(values))
-    {
-        const field = findValuesDeclaration(Constructor, key, true) || schema.byName.get(key);
-        if (field?.type?.runtimeOnly === true) continue;
-        const item = values[key];
-        if (key === "_type" || key === "_id" || key === "_ref")
-        {
-            result[key] = cloneDefaultValue(item);
-            continue;
-        }
-
-        result[key] = expandDefaultValue(
-            item,
-            field?.type || null,
-            result[key],
-            `${path}.${key}`
-        );
-    }
-    return result;
-}
-
-function resolveDeclaredConstructor(type)
-{
-    if (typeof type === "function") return type;
-    let className = null;
-    if (typeof type === "string")
-    {
-        className = type;
-    }
-    else if (type && typeof type === "object")
-    {
-        if (["rootRef", "root"].includes(type.kind))
-        {
-            className = type.className || null;
-        }
-    }
-    return typeof className === "function" ? className : className ? CjsSchema.getConstructor(className) : null;
-}
-
-function mergePlainDefaults(defaults, values, path)
-{
-    const result = cloneDefaultValue(defaults);
-    for (const [key, item] of Object.entries(values))
-    {
-        result[key] = expandDefaultValue(item, null, result[key], `${path}.${key}`);
-    }
-    return result;
-}
-
-function cloneDefaultValue(value)
-{
-    if (value === null || value === undefined) return value;
-    if (Array.isArray(value)) return value.map(cloneDefaultValue);
-    if (value && typeof value === "object")
-    {
-        return Object.fromEntries(Object.entries(value).map(([key, item]) => [
-            key,
-            cloneDefaultValue(item)
-        ]));
-    }
-    return value;
-}
-
-function deepFreezeDefaultValue(value, seen = new WeakSet())
-{
-    if (!value || typeof value !== "object" || seen.has(value)) return value;
-    seen.add(value);
-    for (const item of Object.values(value)) deepFreezeDefaultValue(item, seen);
-    return value;
-}
 
 /** Retains all namespaces in both Stage-3 and imperative field declarations. */
 function combinedFieldDecorator(definition)
@@ -1632,9 +1022,9 @@ function defineMethodMetadata(Constructor, methodName, namespace, value)
 function defineMemberMetadata(Constructor, listKey, mapKey, name, namespace, value)
 {
     // Fields are flattened into the table registration built, so a late field
-    // is refused. Method provenance is not flattened: `getMethod` reads the
-    // class's own map, so a late one (an interface's `decorateMethod` calls
-    // after its `define`) changes nothing already built.
+    // is refused. Method provenance is not flattened: it is the class's own
+    // map, so a late one (an interface's `decorateMethod` calls after its
+    // `define`) changes nothing already built.
     if (listKey === "fields") RejectAfterRegistration(Constructor, `field "${String(name)}"`);
 
     const schema = declarationsFor(Constructor);
@@ -1659,288 +1049,6 @@ function defineMemberMetadata(Constructor, listKey, mapKey, name, namespace, val
         const effective = schema.effectiveMethodsByName.get(name);
         schema.effectiveMethodsByName.set(name, mergeMemberMetadata(effective ? { ...effective } : { name }, item));
     }
-}
-
-// Values select a declaration before applying its runtime-only exclusion.
-// A property is selected only when persisted, as IRootReaderBase.getDictionaryDeclarations does.
-function findValuesDeclaration(Constructor, name, storage = false)
-{
-    if (typeof Constructor !== "function") return null;
-    const selected = new Map();
-    // Along the exposure chain, as the readers select (CjsSchema.getExposedDeclarations).
-    for (const level of CjsSchema.getExposedDeclarations(Constructor))
-    {
-        for (const fields of [level.members, level.properties])
-        {
-            for (const field of fields)
-            {
-                if (selected.has(field.name) || !isTransportedDeclaration(field)) continue;
-                selected.set(field.name, field);
-            }
-        }
-    }
-    if (selected.has(name)) return selected.get(name);
-    if (storage)
-    {
-        for (const field of selected.values())
-        {
-            if (field.key === name && field.index === undefined) return field;
-        }
-    }
-    return null;
-}
-
-function getRuntimeValueField(value, key, type)
-{
-    const Constructor = isPlainObject(value)
-        ? (typeof value._type === "string" && CjsSchema.getConstructor(value._type)) || resolveDeclaredConstructor(type)
-        : value.constructor;
-    return findValuesDeclaration(Constructor, key, true);
-}
-
-/**
- * Internal reader helper: removes declared runtime fields from plain values.
- * Leaves scalar coercion, live references and unchanged containers untouched.
- * @param {*} value Incoming value.
- * @param {*} type Declared field type.
- * @returns {*} The original value, or a copy with runtime fields omitted.
- */
-export function omitRuntimeValues(value, type)
-{
-    const kind = type?.kind;
-    const declared = resolveDeclaredConstructor(type);
-    if (!declared && !["array", "list", "map", "set"].includes(kind)) return value;
-    if (["array", "list", "set"].includes(kind) && (Array.isArray(value) || value instanceof Set))
-    {
-        let changed = false;
-        const entries = Array.from(value, item => {
-            const next = omitRuntimeValues(item, type.itemType);
-            changed ||= next !== item;
-            return next;
-        });
-        return changed ? value instanceof Set ? new Set(entries) : entries : value;
-    }
-    if (kind === "map" && value instanceof Map)
-    {
-        let changed = false;
-        const entries = Array.from(value, ([key, item]) => {
-            const next = omitRuntimeValues(item, type.valueType);
-            changed ||= next !== item;
-            return [key, next];
-        });
-        return changed ? new Map(entries) : value;
-    }
-    if (!isPlainObject(value)) return value;
-    // cloneCarbonValue treats opaque source-shaped carriers as references.
-    if (typeof value._sourceClassName === "string") return value;
-    const Constructor = (typeof value._type === "string" && CjsSchema.getConstructor(value._type)) || declared;
-    let descriptors = null;
-    for (const key of Object.keys(value))
-    {
-        const field = findValuesDeclaration(Constructor, key, true);
-        if (field?.type?.runtimeOnly === true)
-        {
-            descriptors ||= Object.getOwnPropertyDescriptors(value);
-            delete descriptors[key];
-            continue;
-        }
-        const childType = field?.type ?? (kind === "map" ? type.valueType : null);
-        if (!hasRuntimeValuesType(childType)) continue;
-        const item = value[key];
-        const next = omitRuntimeValues(item, childType);
-        if (next === item) continue;
-        descriptors ||= Object.getOwnPropertyDescriptors(value);
-        descriptors[key] = { value: next, writable: true, enumerable: true, configurable: true };
-    }
-    return descriptors ? Object.create(Object.getPrototypeOf(value), descriptors) : value;
-}
-
-function hasRuntimeValuesType(type, seen = new Set())
-{
-    if (type?.runtimeOnly === true) return true;
-    if (["array", "list", "set", "map"].includes(type?.kind))
-    {
-        return hasRuntimeValuesType(type.valueType ?? type.itemType, seen);
-    }
-    const Constructor = resolveDeclaredConstructor(type);
-    if (!Constructor || seen.has(Constructor)) return false;
-    seen.add(Constructor);
-    const info = CjsSchema.getSchema(Constructor);
-    return [...info.members, ...info.properties].some(field =>
-        findValuesDeclaration(Constructor, field.name) === field && hasRuntimeValuesType(field.type, seen));
-}
-
-/**
- * The per-class record `getSchema()` returns - the `Be::ClassInfo` analog,
- * named CjsClassInfo (audit ruling 8, 2026-09-05). A typedef rather than an
- * exported class: the record is shared read-only data consumed by tooling as
- * plain JSON; promote to a real class only if facade-era accessors earn it.
- *
- * @typedef {object} CjsClassInfo
- * @property {string|null} className Registered serialized class name.
- * @property {Array<object>} fields Compatibility metadata merged by JS key, base class first.
- * @property {Array<object>} members Stored declarations, derived class first, without name merging.
- * @property {Array<object>} properties Live declarations, derived class first, without name merging.
- * @property {Array<object>} [methods] Method provenance metadata.
- * @property {object} [structureDefinition] Native struct offsets and stride. @impl JavaScript class-info extension.
- * @property {boolean} [abstract] This class's explicit registration policy, never inherited. Existing name registrations may retain another factory.
- */
-function buildClassInfo(Constructor, namespaces, resolveEnums = true)
-{
-    const enrich = resolveEnums ? enrichEnumField : exported => exported;
-    const schema = declarationsOf(Constructor);
-    const fields = [];
-    const methods = [];
-
-    for (const field of effectiveFields(Constructor))
-    {
-        fields.push(enrich(exportField(field, namespaces), Constructor));
-    }
-
-    // Methods are exported from this class only, while fields resolve through
-    // the whole lineage above: a subclass's export lists the methods it
-    // declares, not those it inherits. Registration consumes each class's own
-    // decorator metadata, so the list is the same before and after any instance
-    // exists. `getMethod` answers for inherited methods too, from the
-    // flattened map registration builds (compileRecord.js `computeEffectiveMethods`).
-    //
-    // Left own-only deliberately: nothing reads .methods off a runtime schema
-    // today (tools-core classTool parses source documents, not these), and
-    // flattening here changes exported schemas for every decorator-using class
-    // in the org.
-    for (const method of schema?.methods || [])
-    {
-        methods.push(exportField(method, namespaces));
-    }
-
-    const result = {
-        className: CjsSchema.getClassName(Constructor),
-        fields,
-        members: canonicalDeclarations(Constructor, "member").map(entry =>
-            enrich(exportCanonicalDeclaration(entry, namespaces), entry.declaringClass)),
-        properties: canonicalDeclarations(Constructor, "property").map(entry =>
-            enrich(exportCanonicalDeclaration(entry, namespaces), entry.declaringClass))
-    };
-
-    if (schema?.structureDefinition) result.structureDefinition = schema.structureDefinition;
-    // The exposure bag's rows of this class's own level, in Carbon's order (decorator-upgrade.md § 000a).
-    if (schema?.exposureRows) result.exposureRows = schema.exposureRows;
-
-
-    if (schema?.carbon)
-    {
-        result.carbon = schema.carbon;
-    }
-
-    if (schema?.blue)
-    {
-        result.blue = true;
-    }
-
-    if (schema?.unused?.length)
-    {
-        result.unused = [ ...schema.unused ];
-    }
-
-    if (typeof schema?.abstract === "boolean") result.abstract = schema.abstract;
-    if (schema?.impl) result.impl = { ...schema.impl };
-    if (schema?.interface) result.interface = true;
-
-    if (methods.length) result.methods = methods;
-
-    addSchemaBuckets(result);
-    return result;
-}
-
-
-// Kinds that hold many values rather than one. `map` and `set` are included
-// because they are iterable collections of the referenced class, same as a list.
-const MANY_KINDS = new Set([ "list", "array", "set", "map" ]);
-
-// Kinds that can hold a child model. Bucketing on the KIND rather than on a
-// resolvable class reference keeps traversal conservative: `type.object.embed(Class)`
-// drops the reference during normalization, and a raw defineField may omit the
-// item type, so requiring a reference would silently stop visiting those.
-// Scalar and math kinds are excluded, which is where the saving comes from.
-const MODEL_KINDS = new Set([
-    "root", "rootRef", "rawStruct", "unknown",
-    "list", "array", "set", "map"
-]);
-
-
-/**
- * Precompute the answers consumers would otherwise recompute per traversal.
- *
- * Graph walks ask the same two questions of every node - which fields hold
- * child models, which hold resources - and answering them by scanning the field
- * list and type-testing each value costs more than the walk itself. The class
- * cannot change without rebuilding its schema, so this is solved once.
- */
-function addSchemaBuckets(schema)
-{
-    const byName = new Map();
-    const children = [];
-    const resources = [];
-
-    for (const field of schema.fields)
-    {
-        byName.set(field.name, field);
-
-        const type = field.type;
-        // An undeclared field could hold anything, so it stays traversable.
-        const kind = type?.kind;
-        if (kind && !MODEL_KINDS.has(kind)) continue;
-        // A collection of values (strings, numbers, vectors, matrices) holds no
-        // model; an instance-transform array would otherwise cost a visit per
-        // matrix. Items naming a class, or an interface nothing registers,
-        // stay traversable.
-        if (MANY_KINDS.has(kind) && isValueItemType(type.itemType)) continue;
-
-        const entry = { name: field.name, many: MANY_KINDS.has(kind) };
-
-        if (type && resolveFieldClass(type)?.resourceHandlerMode === ResourceHandlerMode.RESOURCE)
-        {
-            resources.push(entry);
-            continue;
-        }
-
-        children.push(entry);
-    }
-
-    schema.byName = byName;
-    schema.children = children;
-    schema.resources = resources;
-}
-
-
-// Kinds an item may resolve to that hold no model: every Carbon kind except
-// the object-bearing ones and "unknown".
-const NON_VALUE_KINDS = new Set([ ...MODEL_KINDS, "unknown", "enum" ]);
-
-/**
- * Whether a collection's declared item type is a value, not an object: a
- * Carbon kind by name ("uint32", "mat4") or a C++ spelling of one
- * ("std::string", "uint32_t"). An unresolved name is not a value - it is
- * usually an interface ("ITr2ValueBinding") whose items are objects.
- */
-function isValueItemType(itemType)
-{
-    if (!itemType) return false;
-    if (typeof itemType === "object") return !NON_VALUE_KINDS.has(itemType.kind);
-    if (typeof itemType !== "string" || getRegisteredConstructor(itemType)) return false;
-    return !NON_VALUE_KINDS.has(getCarbonTypeDefinition(itemType).kind)
-        || !NON_VALUE_KINDS.has(inferCarbonTypeFromCpp(itemType).kind);
-}
-
-
-// Only string references survive normalization - type.object.embed(SomeClass) drops
-// the reference entirely - so a field can only be bucketed when it names a
-// class. The one field in the tree that named nothing was a missing
-// declaration, not a deliberate escape.
-function resolveFieldClass(type)
-{
-    const ref = type.className || type.itemType || type.valueType;
-    return typeof ref === "string" && ref ? getRegisteredConstructor(ref) : null;
 }
 
 
@@ -2297,101 +1405,6 @@ function chooserDecorator(values)
     return fieldDecorator("chooser", { enumType: definition.enumType });
 }
 
-/**
- * Resolves a `chooser` declaration to its registered table: identity and the
- * ordered `{ name, value, description }` entries. A registration without a
- * chooser has no table to report, and throws.
- */
-function enrichChooserField(exported)
-{
-    const enumType = exported?.chooser?.enumType;
-    if (!enumType) return exported;
-    const info = blueEnums.GetEnumInfo(enumType);
-    if (info.chooser === undefined) throw new TypeError(`Enum ${enumType} registers no chooser.`);
-    return { ...exported, chooser: { ...exported.chooser, identity: info.name, entries: info.chooser } };
-}
-
-// Resolves a field's `enum` and `chooser` declarations for export.
-function enrichEnumField(exported, Constructor)
-{
-    return enrichChooserField(enrichEnumRecord(exported, Constructor));
-}
-
-// Resolves @schema.enum("X") through the owning class's PascalCase static so
-// exported schemas are self-describing: adds the class-scoped identity and a
-// reference to the frozen member map when the static resolves.
-function enrichEnumRecord(exported, Constructor)
-{
-    const enumType = exported?.enum?.enumType;
-    if (!enumType) return exported;
-    if (enumType.includes("."))
-    {
-        const info = blueEnums.GetEnumInfo(enumType);
-        return { ...exported, enum: {
-            ...exported.enum, identity: info.name, members: info.type,
-            ...(info.chooser === undefined ? {} : { chooser: info.chooser })
-        } };
-    }
-    const members = Constructor?.[enumType];
-    if (!members || typeof members !== "object") return exported;
-
-    let owner = Constructor;
-    let current = Constructor;
-    while (typeof current === "function")
-    {
-        if (Object.prototype.hasOwnProperty.call(current, enumType))
-        {
-            owner = current;
-            break;
-        }
-        current = Object.getPrototypeOf(current);
-    }
-
-    return {
-        ...exported,
-        enum: {
-            ...exported.enum,
-            identity: `${requireRegisteredClassName(owner)}.${enumType}`,
-            members
-        }
-    };
-}
-
-/** Structural identity is never removed by a namespace projection. */
-function exportCanonicalDeclaration(entry, namespaces)
-{
-    const result = { name: entry.name, key: entry.key, role: entry.role, declaringClass: entry.declaringClass };
-    if (Object.hasOwn(entry, "index")) result.index = entry.index;
-    for (const [ namespace, value ] of Object.entries(entry))
-    {
-        if ([ "name", "key", "role", "index", "declaringClass" ].includes(namespace)) continue;
-        if (namespaces && !namespaces.has(namespace)) continue;
-        result[namespace] = value;
-    }
-    return result;
-}
-
-function exportField(field, namespaces)
-{
-    const result = {
-        name: field.name
-    };
-
-    for (const [key, value] of Object.entries(field))
-    {
-        if (key === "name") continue;
-        if (namespaces && !namespaces.has(key)) continue;
-        result[key] = value;
-    }
-
-    return result;
-}
-
-function normalizeNamespaces(namespaces)
-{
-    if (!namespaces) return null;
-    return new Set(Array.isArray(namespaces) ? namespaces : [namespaces]);
-}
 
 // The compile's host (global/blueexposure/compileRecord.js): what it needs from above its layer, until the define
 // reads its bag alone. Before the first define below.
@@ -2435,8 +1448,6 @@ metaVocabulary.define(CjsBlueEnumRegistry, {
 metaVocabulary.define("CcpLogChannel_t")(CcpLogChannel_t);
 
 metaVocabulary.define("CjsSchema")(CjsSchema);
-
-
 
 
 /**
@@ -2617,17 +1628,14 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
 
 /**
  * Carbon's C++ base list (`be.inherit`): the bases as separate arguments or one ordered array (`inherit([A, B])`).
- * Each member installed from a base takes the base's declared status (`_inheritedImplDecorators`).
+ * A member installed from a base keeps what its function is: an abstract thrower stays one (isAbstractMethod).
  *
  * @param {...(Function|Function[])} Bases The bases.
  * @returns {Function} The class decorator.
  */
 function carbonInherit(...Bases)
 {
-    return carbonInheritDecorator(
-        Bases.flat(),
-        (Constructor, name, Contract) => metaVocabulary.decorateMethod(
-            Constructor, name, ...CjsSchema._inheritedImplDecorators(Contract, name)));
+    return carbonInheritDecorator(Bases.flat());
 }
 
 /**

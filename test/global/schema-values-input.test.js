@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
 import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 // The top-level values rule: from/set exist for
@@ -30,14 +31,14 @@ CjsSchema.defineField(ValuesInputParent, "child", "exposure", { macro: "MAP_ATTR
 meta.define(ValuesInputParent, { name: "ValuesInputParent" });
 
 const NOT_VALUES = [
-  [ "a live instance", () => CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "x" }) ],
+  [ "a live instance", () => CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "x" }) ],
   [ "an array", () => [ { label: "x" } ] ],
   [ "a string", () => "label" ]
 ];
 
 test("a plain values object is accepted at every top-level entry point", () =>
 {
-  const model = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "a", child: { value: 2 } });
+  const model = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "a", child: { value: 2 } });
   assert.equal(model.label, "a");
   assert.equal(model.child.value, 2);
 
@@ -50,7 +51,7 @@ test("a plain values object from another realm is still values", () =>
 {
   // Graphene's panels build the bag in the editor window and hand it to the
   // runtime in its renderer iframe.
-  const model = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "a" });
+  const model = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "a" });
   const foreign = runInNewContext("({ label: \"from another realm\" })");
 
   assert.notEqual(Object.getPrototypeOf(foreign), Object.prototype);
@@ -68,9 +69,9 @@ for (const [ description, make ] of NOT_VALUES)
 {
   test(`${description} is refused at the top level`, () =>
   {
-    const target = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "target" });
+    const target = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "target" });
 
-    assert.throws(() => CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), make()), { name: "TypeError", message: /Graph from requires plain values/ });
+    assert.throws(() => CjsGraph.from(getRegisteredClassName(ValuesInputParent), make()), { name: "TypeError", message: /Graph from requires plain values/ });
     assert.throws(() => CjsGraph.set(target, make()), { name: "TypeError", message: /Graph set requires plain values/ });
     assert.throws(() => CjsGraph.set(target, make()), { name: "TypeError", message: /Graph set requires plain values/ });
     assert.throws(() => CjsGraph.from("ValuesInputParent", make()), { name: "TypeError", message: /Graph from requires plain values/ });
@@ -80,25 +81,25 @@ for (const [ description, make ] of NOT_VALUES)
 
 test("from(X) on a live model is refused instead of half-aliasing its graph", () =>
 {
-  const X = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "x", child: { value: 7 } });
-  assert.throws(() => CjsGraph.from(CjsSchema.getClassName(X.constructor), X), /Graph from requires plain values/);
+  const X = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "x", child: { value: 7 } });
+  assert.throws(() => CjsGraph.from(getRegisteredClassName(X.constructor), X), /Graph from requires plain values/);
 });
 
 test("null still means no values", () =>
 {
-  const model = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "kept" });
+  const model = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "kept" });
 
   assert.equal(CjsGraph.set(model, null), false);
   assert.equal(model.label, "kept");
 
-  assert.equal(CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), null).label, "", "a default instance");
+  assert.equal(CjsGraph.from(getRegisteredClassName(ValuesInputParent), null).label, "", "a default instance");
   assert.equal(CjsGraph.from("ValuesInputParent", null).label, "");
 });
 
 test("set takes a live source's values or plain ones, and keeps the target", () =>
 {
-  const source = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "from-live" });
-  const target = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "before" });
+  const source = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "from-live" });
+  const target = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "before" });
 
   assert.deepEqual(Object.keys(CjsGraph.set(target, CjsGraph.get(source, { full: true, persistOnly: false }))), [ "label" ]);
   assert.equal(target.label, "from-live");
@@ -110,7 +111,7 @@ test("set takes a live source's values or plain ones, and keeps the target", () 
 
 test("a child field still takes a live object as a reference", () =>
 {
-  const child = CjsGraph.from(CjsSchema.getClassName(ValuesInputChild), { value: 3 });
-  const parent = CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { child });
+  const child = CjsGraph.from(getRegisteredClassName(ValuesInputChild), { value: 3 });
+  const parent = CjsGraph.from(getRegisteredClassName(ValuesInputParent), { child });
   assert.equal(parent.child, child, "the rule is top-level only");
 });

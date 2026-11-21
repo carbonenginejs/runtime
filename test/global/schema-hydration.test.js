@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsSchema, meta } from "#schema";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { resolveHydrationAdapter } from "#schema/hydration";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 // The reader asks Blue's class registry (BeClasses) for each class, as Carbon's does; importing
@@ -81,7 +82,7 @@ test("a class carrying SetValues is still called directly", () =>
 test("YamlReader uses persisted declarations without the hydration adapter", () =>
 {
   const Fixture = declareBaseless(true);
-  const root = new YamlReader().CreateObjectFromString(`type: ${CjsSchema.getClassName(Fixture)}\nposition: [1, 2, 3]\n`);
+  const root = new YamlReader().CreateObjectFromString(`type: ${getRegisteredClassName(Fixture)}\nposition: [1, 2, 3]\n`);
   assertPopulatedThroughSchema(root);
 });
 

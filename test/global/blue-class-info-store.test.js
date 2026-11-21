@@ -8,6 +8,7 @@ import { ImportAllDistModules, ImportDist } from "../support/allDistClasses.js";
 
 await ImportAllDistModules();
 const { CjsSchema } = await ImportDist("blue/schema/CjsSchema.js");
+const { getRegisteredConstructor } = await ImportDist("global/blueexposure/registry.js");
 const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
 const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
@@ -61,7 +62,7 @@ test("a PyObject* member is Be::PYOBJECTPTR, as Carbon's type trait says", () =>
 {
   // BLUE_DEFINE_TYPE_TRAIT( PyObject*, Be::PYOBJECTPTR ) (BlueTypeTraits.h:76); PYOBJECTPTR is 11 (BlueTypes.h:230).
   assert.equal(declaredMemberType({ kind: "pyObject" }).type, 11);
-  const frameClock = ClassInfo.exposeToBlue(CjsSchema.getConstructor("BlueOS")).memberTable.find(row => row.name === "frameClock");
+  const frameClock = ClassInfo.exposeToBlue(getRegisteredConstructor("BlueOS")).memberTable.find(row => row.name === "frameClock");
   assert.equal(frameClock.type, 11);
 });
 
@@ -74,54 +75,6 @@ test("the store is built once per class and its RTTI once per class info", () =>
     assert.equal(ClassInfo.exposeToBlue(type), ci);
     assert.equal(classes.GetRtti(ci), classes.GetRtti(ci));
   }
-});
-
-test("every exposed schema row is found by its exposed name with its flags and key, and nothing else is", () =>
-{
-  const problems = [];
-  for (const { name, type } of registrations)
-  {
-    const ci = ClassInfo.exposeToBlue(type);
-    const rtti = classes.GetRtti(ci);
-    // The rows its exposure holds along the chain; the schema's own lineage follows extends, the bases. A typed member
-    // without exposure is private and stays out of the table.
-    const levels = CjsSchema.getExposedDeclarations(type);
-    const byName = new Map();
-    for (const row of [ ...levels.flatMap(level => level.members), ...levels.flatMap(level => level.properties) ].filter(row => row.exposure))
-    {
-      const list = byName.get(row.name) ?? [];
-      list.push(row);
-      byName.set(row.name, list);
-    }
-    for (const [ rowName, list ] of byName)
-    {
-      // The row Carbon's RTTI takes for a name is its first that is not hidden.
-      const value = rtti.FindAttribute(rowName);
-      const row = list.find(entry => !(getEditFlags(entry) & HIDDEN));
-      if (!row)
-      {
-        if (value) problems.push(`${name}.${rowName}: hidden, but found`);
-        continue;
-      }
-      if (!value)
-      {
-        problems.push(`${name}.${rowName}: missing`);
-        continue;
-      }
-      const flags = getEditFlags(row);
-      const entry = value.type === BlueRttiValue.Type.pyproperty ? value.pyProperty : value.var;
-      if (entry.editFlags !== flags) problems.push(`${name}.${rowName}: flags ${entry.editFlags}, schema ${flags}`);
-      if (entry.key !== (row.key ?? row.name)) problems.push(`${name}.${rowName}: key ${entry.key}, schema ${row.key}`);
-    }
-    for (let owner = ci; owner; owner = owner.parentClassInfo)
-    {
-      for (const row of owner.memberTable)
-      {
-        if (rtti.FindAttribute(row.name) && !byName.has(row.name)) problems.push(`${name}.${row.name}: not in the schema`);
-      }
-    }
-  }
-  assert.deepEqual(problems, []);
 });
 
 test("the Blue view is PyGetTypeInfo's members and methods", () =>

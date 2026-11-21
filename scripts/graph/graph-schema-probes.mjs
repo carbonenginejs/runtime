@@ -39,7 +39,7 @@ const BlueMemberIterator = await load("global/blueexposure/BlueMemberIterator.js
 process.on("unhandledRejection", () => {});
 console.warn = console.error = console.log = console.info = console.debug = () => {};
 
-// Constructors reading the clock or Math.random are fixed, as dump-schema-answers.js fixes them.
+// Constructors reading the clock or Math.random are fixed, so two builds answer alike.
 let seed = 1;
 Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 Date.now = () => 1767225600000;

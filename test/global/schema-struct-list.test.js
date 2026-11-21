@@ -2,6 +2,9 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { meta as schemaMeta } from "../../npm/dist/blue/schema/index.js";
 import { type } from "../../npm/dist/blue/schema/index.js";
 import { Copier } from "../../npm/dist/blue/index.js";
@@ -12,6 +15,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const { meta } = CjsSchema;
 
@@ -37,7 +41,7 @@ CjsSchema.exposure.define({ name: "StructListOwner", fields: {
 
 test("structList declares a BlueStructureList of its item class", () =>
 {
-    const field = CjsSchema.getField(StructListOwner, "records").type;
+    const field = fieldType(StructListOwner, "records");
     assert.equal(field.kind, "structList");
     assert.equal(field.className, "StructListRecord");
     assert.deepEqual(new StructListOwner().records, []);
@@ -61,7 +65,7 @@ test("values build records as instances of the item class and refill them in pla
     const source = { records: [{ name: "a", value: [1, 2, 3, 4] }, { name: "b", value: [5, 6, 7, 8] }] };
     assert.equal((CjsGraph.set(owner, source) !== false), true);
     assert.equal(owner.records.length, 2);
-    assert.ok(owner.records.every(record => CjsSchema.getClassName(record.constructor) === "StructListRecord"));
+    assert.ok(owner.records.every(record => getRegisteredClassName(record.constructor) === "StructListRecord"));
     assert.equal(owner.records[1].name, "b");
     assert.deepEqual(Array.from(owner.records[0].value), [1, 2, 3, 4]);
 

@@ -3,9 +3,14 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { isWritableField } from "../../src/blue/compose/fieldFlags.js";
+const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // decorator-upgrade.md § 00 "One member under two Carbon names": each be.map* row on a member registers its own exposed name over the
 // same key with its own flags. The row nearest the member is the member's own; rows above it add names. Two rows with one name throw.
@@ -32,26 +37,26 @@ const TWO_NAMES = `
 test("a second attribute row adds its own exposed name with its own flags", async () =>
 {
     const { RowsTwoNames } = await load(TWO_NAMES);
-    const members = Object.fromEntries(CjsSchema.getSchema(RowsTwoNames).members.map(member => [ member.name, member ]));
+    const members = Object.fromEntries(memberRows(RowsTwoNames).map(member => [ member.name, member ]));
     assert.deepEqual(Object.keys(members), [ "currentValue", "value" ], "source order, the order of Carbon's rows");
     assert.equal(members.value.key, "value");
     assert.equal(members.currentValue.key, "value");
-    assert.deepEqual(members.value.edit, { read: true, write: true, persist: true });
-    assert.deepEqual(members.currentValue.edit, { read: true });
-    assert.equal(members.value.exposure.flags, 19);
-    assert.equal(members.currentValue.exposure.flags, 1);
-    assert.equal(members.currentValue.type.kind, "float32", "the alias shares the member's type");
-    assert.equal(CjsSchema.getSchema(RowsTwoNames).fields.filter(field => field.name === "value").length, 1, "one storage, one field");
+    assert.equal(members.value.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    assert.equal(members.currentValue.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(members.value.editFlags, 19);
+    assert.equal(members.currentValue.editFlags, 1);
+    assert.equal(carbonTypeOfEntry(members.currentValue).kind, "float32", "the alias shares the member's type");
+    assert.equal(rowsOf(RowsTwoNames).filter(field => field.name === "value").length, 1, "one storage, one field");
 });
 
 test("the READ name refuses a script write and the persisted name reads from a file bag", async () =>
 {
     const { RowsTwoNames } = await load(TWO_NAMES);
-    const members = Object.fromEntries(CjsSchema.getSchema(RowsTwoNames).members.map(member => [ member.name, member ]));
-    assert.equal(isWritableField(members.currentValue), false, "READ-only: a script write is refused");
-    assert.equal(isWritableField(members.value), true);
-    assert.equal(members.value.edit.persist, true, "the persisted name is read from and written to files");
-    assert.equal(members.currentValue.edit.persist, undefined, "the READ name is not persisted");
+    const members = Object.fromEntries(memberRows(RowsTwoNames).map(member => [ member.name, member ]));
+    assert.equal((members.currentValue.flags & EDITFLAGS.WRITE) !== 0, false, "READ-only: a script write is refused");
+    assert.equal((members.value.flags & EDITFLAGS.WRITE) !== 0, true);
+    assert.equal(((members.value.flags & EDITFLAGS.PERSIST) !== 0), true, "the persisted name is read from and written to files");
+    assert.equal(((members.currentValue.flags & EDITFLAGS.PERSIST) !== 0), false, "the READ name is not persisted");
 });
 
 test("type information lists both names, each with its own flags", async () =>
@@ -73,10 +78,11 @@ test("property rows also keep a second name", async () =>
         get amount() { return 1; }
         set amount(value) {}
       }`);
-    const props = Object.fromEntries(CjsSchema.getSchema(RowsProp).properties.map(property => [ property.name, property ]));
+    const props = Object.fromEntries(propertyRows(RowsProp).map(property => [ property.name, property ]));
     assert.deepEqual(Object.keys(props).sort(), [ "amount", "level" ]);
-    assert.equal(props.amount.exposure.macro, "MAP_PROPERTY");
-    assert.equal(props.level.exposure.macro, "MAP_PROPERTY_READONLY");
+    // MAP_PROPERTY has a setter and READWRITE; MAP_PROPERTY_READONLY no setter and READ.
+    assert.deepEqual([ props.amount.setProperty !== null, props.amount.editFlags ], [ true, 3 ]);
+    assert.deepEqual([ props.level.setProperty !== null, props.level.editFlags ], [ false, 1 ]);
 });
 
 test("two rows with one exposed name throw, identical or not", async () =>
@@ -112,7 +118,7 @@ test("the imperative call form registers the same rows", () =>
     class RowsCalled { value = 1; }
     meta.decorateField(RowsCalled, "value", type.float32, be.mapAttribute(be.READWRITE | be.PERSIST), be.mapAttribute(be.READ, "currentValue"));
     be.define("RowsCalled")(RowsCalled);
-    const names = CjsSchema.getSchema(RowsCalled).members.map(member => member.name).sort();
+    const names = memberRows(RowsCalled).map(member => member.name).sort();
     assert.deepEqual(names, [ "currentValue", "value" ]);
 });
 
@@ -127,11 +133,10 @@ test("mapAttribute__Index names one element of an array member and leaves the ar
         @type.array({ kind: "color" })
         slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ];
       }`);
-    const schema = CjsSchema.getSchema(RowsIndexed);
-    assert.deepEqual(schema.members.map(member => [ member.name, member.key, member.index ]), [ [ "First", "slots", 0 ], [ "Second", "slots", 1 ] ]);
-    assert.deepEqual(schema.members.map(member => member.type), [ { kind: "color" }, { kind: "color" } ], "each slot has the element type");
-    assert.deepEqual(schema.members.map(member => member.exposure.flags), [ 19, 1 ]);
-    assert.equal(schema.fields.some(field => field.name === "slots"), false, "the array hosts rows and declares nothing itself");
+        assert.deepEqual(memberRows(RowsIndexed).map(member => [ member.name, member.key, member.index ]), [ [ "First", "slots", 0 ], [ "Second", "slots", 1 ] ]);
+    assert.deepEqual(memberRows(RowsIndexed).map(member => carbonTypeOfEntry(member)), [ { kind: "color" }, { kind: "color" } ], "each slot has the element type");
+    assert.deepEqual(memberRows(RowsIndexed).map(member => member.editFlags), [ 19, 1 ]);
+    assert.equal(rowsOf(RowsIndexed).some(field => field.name === "slots"), false, "the array hosts rows and declares nothing itself");
 });
 
 test("an indexed row needs its flags, a name and an index, and a repeated name throws", async () =>

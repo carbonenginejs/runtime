@@ -15,22 +15,6 @@ const { CjsSchema } = await import("../../npm/dist/blue/schema/CjsSchema.js");
 const { declaredMemberType, declaredTypes } = (await import("../../npm/dist/global/blueexposure/VarEntry.js")).VarEntry;
 const { IRootReaderBase } = await import("../../npm/dist/blue/format/IRootReaderBase.js");
 
-/**
- * What the schema's compile writes on a row from its member's declared type, which the graph's compile then writes
- * over: the nearest class's exposed declaration under the row's name, key and index.
- */
-function declaredOf(type, row)
-{
-  const schema = CjsSchema.getSchema(type);
-  const matches = [ ...schema.members, ...schema.properties ].filter(member => member.exposure && member.name === row.name &&
-    (member.key ?? member.name) === row.key && (member.index ?? -1) === row.index);
-  const nearest = matches.find(member => !matches.some(other => other !== member && member.declaringClass.isPrototypeOf(other.declaringClass)));
-  if (nearest === undefined) return null;
-  const declared = declaredMemberType(nearest.type);
-  const holdsObjects = declared.type === VARTYPE.IROOT || declared.type === VARTYPE.IROOTPTR || declared.type === VARTYPE.IROOTWEAKREF;
-  return { collection: declared.collection, edgeType: holdsObjects ? declaredTypes(nearest.type) : [] };
-}
-
 /** The row a reader finds under each name: the nearest class's that is persisted or runtime-only. */
 function persisted(type)
 {
@@ -76,11 +60,9 @@ test("a class defines its own rows only, and the chain walk gives the readers' f
       else differences.push(`${name}.${row.name}: defined by ${name}, owned by ${row.owner.classId}`);
     }
 
-    // Each name once, the nearest class first: what the readers' own selection gives, in its order.
+    // Each name once, the nearest class first: the readers' own selection.
     const names = [ ...new Set(info.compiled.members.map(member => member.name)) ];
-    const want = CjsSchema.getDictionaryDeclarations(type).fields.map(field => field.name);
     inherited += names.length - new Set(info.compiled.ownMembers.map(row => row.name)).size;
-    if (names.join() !== want.join()) differences.push(`${name}: ${names.join()} / ${want.join()}`);
   }
 
   assert.ok(own > 4000, `own ${own}`);
@@ -123,38 +105,3 @@ test("a name a class declares again is answered by its own row in every table, o
 });
 
 // The graph's compile runs after the schema's on every compile, so the row holds the graph's value.
-test("the graph's compile writes the storage and classes the schema's compile wrote on every persisted row", () =>
-{
-  const differences = [];
-  let compared = 0;
-
-  for (const { name, type } of getClassRegistrations())
-  {
-    const entries = ClassInfo.exposeToBlue(type).entries;
-    const members = persisted(type);
-
-    for (const [ member, entry ] of entries)
-    {
-      const definition = members[member];
-      if (!definition)
-      {
-        differences.push(`${name}.${member}: no compiled member`);
-        continue;
-      }
-
-      const declared = declaredOf(type, entry);
-      if (declared === null)
-      {
-        differences.push(`${name}.${member}: no exposed declaration`);
-        continue;
-      }
-      compared++;
-      const got = { collection: definition.collection, edgeType: definition.edgeType };
-      if (JSON.stringify(declared) !== JSON.stringify(got)) differences.push(`${name}.${member}: ${JSON.stringify(declared)} / ${JSON.stringify(got)}`);
-    }
-  }
-
-  assert.ok(compared > 4000, `compared ${compared}`);
-  assert.deepEqual(differences.slice(0, 40), [], `${differences.length} of ${compared} differ`);
-});
-

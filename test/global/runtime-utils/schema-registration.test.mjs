@@ -5,6 +5,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta, type } from "../../../src/blue/schema/index.js";
+import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../../src/blue/schema/types/index.js";
+import { classRows } from "../../support/classRows.js";
+const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 const be = CjsSchema.exposure;
 
 
@@ -16,11 +20,11 @@ test("lookups on a registered class return the one table registration built", ()
 
   class Derived extends Base {}
   meta.decorateField(Derived, "label", be.mapAttribute(be.PERSIST), type.string);
-  meta.define(Derived, { name: "RegistrationDerived" });
+  meta.define({ name: "RegistrationDerived", chainTo: Base })(Derived);
 
-  const first = CjsSchema.getField(Derived, "count");
-  assert.equal(CjsSchema.getField(Derived, "count"), first, "no merge per call: the same record comes back");
-  assert.deepEqual(CjsSchema.getSchema(Derived).fields.map(field => field.name), [ "count", "label" ], "base first");
+  const first = fieldRow(Derived, "count");
+  assert.equal(fieldRow(Derived, "count"), first, "no merge per call: the same record comes back");
+  assert.deepEqual(rowsOf(Derived).map(field => field.name), [ "label", "count" ], "the class's rows, then its exposure parent's");
 });
 
 test("adding a field to a registered class is an error, not an invalidation", () =>
@@ -31,13 +35,11 @@ test("adding a field to a registered class is an error, not an invalidation", ()
 
   assert.throws(() => meta.decorateField(Sealed, "late", be.mapAttribute(be.PERSIST), type.float32), /after it registered/u);
   assert.throws(() => CjsSchema.defineField(Sealed, "value", "edit", { readonly: true }), /after it registered/u);
-  meta.decorateMethod(Sealed, "Late", meta.noop);
-  assert.ok(CjsSchema.getMethod(Sealed, "Late"), "method provenance is not flattened, so it may still arrive");
   assert.throws(() => meta.define(Sealed, { name: "RegistrationSealed" }), /already registered/u);
-  assert.equal(CjsSchema.getField(Sealed, "late"), null);
+  assert.equal(fieldRow(Sealed, "late"), null);
 });
 
-test("a class registering below an unregistered base carries the base's fields", () =>
+test("a class registering below an unregistered base: the base's exposure is not the class's rows", () =>
 {
   class Root {}
   meta.decorateField(Root, "root", be.mapAttribute(be.PERSIST), type.uint32);
@@ -48,8 +50,10 @@ test("a class registering below an unregistered base carries the base's fields",
 
   class Leaf extends Middle {}
   meta.decorateField(Leaf, "leaf", be.mapAttribute(be.PERSIST), type.uint32);
-  meta.define(Leaf, { name: "RegistrationLeaf" });
+  meta.define({ name: "RegistrationLeaf", chainTo: Root })(Leaf);
 
-  assert.deepEqual(CjsSchema.getSchema(Leaf).fields.map(field => field.name), [ "root", "middle", "leaf" ]);
-  assert.ok(CjsSchema.getField(Leaf, "middle"));
+  // An exposure block's rows are its own class's (EXPOSURE_BEGIN/END per class); Middle has none, so its mapped
+  // member is not Leaf's row. Leaf's chain reaches Root.
+  assert.deepEqual(rowsOf(Leaf).map(field => field.name), [ "leaf", "root" ]);
+  assert.equal(fieldRow(Leaf, "middle"), null);
 });

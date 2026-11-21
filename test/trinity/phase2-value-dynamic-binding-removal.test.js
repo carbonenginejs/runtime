@@ -7,6 +7,11 @@ import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, Copier, DictReader, IInitialize, INotify, ISimTimeRebaseNotify } from "../../npm/dist/blue/index.js";
 import { TriValueBinding, Tr2DynamicBinding, Tr2FloatParameter } from "../../npm/dist/trinity/index.js";
 import { ITr2ValueBinding, TriCurveSet, Tr2CurveSetRange } from "../../npm/dist/trinity/curves/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("value and dynamic bindings retain exact native bases and query policies", () =>
 {
@@ -26,32 +31,30 @@ test("value and dynamic bindings retain exact native bases and query policies", 
 
 test("value binding declarations distinguish persisted storage from live properties", () =>
 {
-  const info = CjsSchema.getSchema(TriValueBinding);
-  assert.deepEqual(info.members.map(field => field.name), ["name", "isWeak", "isEnabled", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute", "scale", "offset", "copyValueCallable"]);
-  assert.deepEqual(info.properties.map(field => field.name), ["isValid", "sourceObject", "destinationObject"]);
-  assert.equal(info.properties[0].edit.read, true);
-  assert.notEqual(info.properties[0].edit.write, true);
+  assert.deepEqual(memberRows(TriValueBinding).map(field => field.name), ["name", "isWeak", "isEnabled", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute", "scale", "offset", "copyValueCallable"]);
+  assert.deepEqual(propertyRows(TriValueBinding).map(field => field.name), ["isValid", "sourceObject", "destinationObject"]);
+  assert.equal(((propertyRows(TriValueBinding)[0].flags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((propertyRows(TriValueBinding)[0].flags & EDITFLAGS.WRITE) !== 0), true);
   for (const name of ["sourceObject", "destinationObject"])
   {
-    const stored = info.members.find(field => field.name === name), property = info.properties.find(field => field.name === name);
+    const stored = memberRows(TriValueBinding).find(field => field.name === name), property = propertyRows(TriValueBinding).find(field => field.name === name);
     assert.equal(stored.key, "_" + name);
-    assert.equal(stored.edit.persistOnly, true);
-    assert.notEqual(property.edit.persist, true);
-    assert.equal(property.edit.write, true);
+    assert.equal(((stored.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+    assert.notEqual(((property.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((property.flags & EDITFLAGS.WRITE) !== 0), true);
   }
 });
 
 test("dynamic declarations keep weak members and live validity properties in native order", () =>
 {
-  const info = CjsSchema.getSchema(Tr2DynamicBinding);
-  assert.deepEqual(info.members.map(field => field.name), ["name", "destinationObjectPath", "destinationObjectAttribute", "sourceObjectPath", "sourceObjectAttribute", "scale", "bindingDelay", "binding"]);
+  assert.deepEqual(memberRows(Tr2DynamicBinding).map(field => field.name), ["name", "destinationObjectPath", "destinationObjectAttribute", "sourceObjectPath", "sourceObjectAttribute", "scale", "bindingDelay", "binding"]);
   // The weak endpoints are live getters over WeakRefs, as the validity flags are.
-  assert.deepEqual(info.properties.map(field => field.name).sort(), ["destination", "isDestinationValid", "isSourceValid", "source"]);
+  assert.deepEqual(propertyRows(Tr2DynamicBinding).map(field => field.name).sort(), ["destination", "isDestinationValid", "isSourceValid", "source"]);
   for (const name of ["source", "destination"])
   {
-    const field = info.properties.find(field => field.name === name);
-    assert.equal(field.type.kind, "rootWeak");
-    assert.notEqual(field.edit.persist, true);
+    const field = propertyRows(Tr2DynamicBinding).find(field => field.name === name);
+    assert.equal(carbonTypeOfEntry(field).kind, "rootWeak");
+    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
   const binding = new Tr2DynamicBinding();
   binding._sourceRef = { deref: () => ({}) };

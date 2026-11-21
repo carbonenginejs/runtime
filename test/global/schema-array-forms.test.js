@@ -9,6 +9,7 @@ const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");
 const { CjsGraph, GraphMemberFlags } = await ImportDist("global/graph/index.js");
+const { carbonTypeOfEntry } = await ImportDist("blue/schema/types/index.js");
 
 /** The graph's row for a member of a defined class. */
 const graphRow = (Class, name) => CjsGraph.getClassInfo(Class).compiled.ownMembers.find(row => row.name === name);
@@ -50,10 +51,6 @@ test("a value type's .array is a values list of that value, counted or not", () 
   const targets = graphRow(ValueArrayProbe, "targets");
   assert.equal(targets.length, 0);
   assert.equal(targets.item.length, 3);
-  // The same declaration the retired `type.array("vec3")` wrote, with the count beside it.
-  const declared = name => CjsSchema.getDeclaredSchema(ValueArrayProbe).members.find(member => member.name === name).type;
-  assert.deepEqual({ ...declared("targets") }, { kind: "array", itemType: "vec3" });
-  assert.deepEqual({ ...declared("planes") }, { kind: "array", itemType: "vec4", length: 6 });
 });
 
 test("the double vectors are Carbon's DOUBLEARRAY (BlueTypeTraits.h:66-71)", () =>
@@ -129,9 +126,8 @@ test("a subclass that declares a member's type again does not inherit its nullab
   meta.decorateField(NullableRedeclared, "planes", type.vec4.array());
   meta.define("NullableRedeclared")(NullableRedeclared);
 
-  const declared = name => CjsSchema.getDeclaredSchema(NullableRedeclared).members.find(member => member.name === name).type;
-  assert.equal(declared("color1").nullable, undefined);
-  assert.equal(declared("planes").length, undefined);
+  assert.equal(graphRow(NullableRedeclared, "color1").flags & GraphMemberFlags.NULLABLE, 0);
+  assert.equal(graphRow(NullableRedeclared, "planes").length, 0);
 
   // A reference re-declared as a value keeps nothing of the reference.
   class ReferenceBase { target = null; }
@@ -140,10 +136,10 @@ test("a subclass that declares a member's type again does not inherit its nullab
   class ReferenceAsValue extends ReferenceBase { target = 0; }
   meta.decorateField(ReferenceAsValue, "target", type.float32);
   meta.define("ReferenceAsValue")(ReferenceAsValue);
-  assert.deepEqual({ ...CjsSchema.getDeclaredSchema(ReferenceAsValue).members.find(member => member.name === "target").type }, { kind: "float32" });
+  assert.deepEqual(carbonTypeOfEntry(graphRow(ReferenceAsValue, "target")), { kind: "float32" });
 });
 
-test("a type re-declared alone keeps the exposure row's flags fact for the same value type", () =>
+test("a type re-declared alone keeps the exposure row's flags fact for the same value type", async () =>
 {
   class FlagsBase { mask = 0; }
   meta.decorateField(FlagsBase, "mask", type.flags({ A: 1, B: 2 }));
@@ -155,7 +151,8 @@ test("a type re-declared alone keeps the exposure row's flags fact for the same 
   meta.decorateField(FlagsAsFloat, "mask", type.float32);
   meta.define("FlagsAsFloat")(FlagsAsFloat);
 
-  const declared = Class => CjsSchema.getDeclaredSchema(Class).members.find(member => member.name === "mask").type;
-  assert.equal(declared(FlagsRedeclared).flags, true);
-  assert.equal(declared(FlagsAsFloat).flags, undefined);
+  const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
+  const flagsBit = Class => (graphRow(Class, "mask").flags & EDITFLAGS.FLAGS) !== 0;
+  assert.equal(flagsBit(FlagsRedeclared), true);
+  assert.equal(flagsBit(FlagsAsFloat), false);
 });

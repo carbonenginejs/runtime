@@ -48,8 +48,7 @@
 //
 // `CjsSchema.*.define(X, { fields })` IS NOT A DECLARATION. It records
 // metadata in the class's schema table and installs nothing on the instance;
-// `CjsSchema.getDefaults` constructs an object and reads `instance[name]`,
-// falling back to the schema default only when the property is absent. The
+// A class's defaults are what a new instance holds: `instance[name]`. The
 // property itself still comes from the constructor's assignment, which is the
 // shape change the rule forbids. Folders that cannot use decorators can still
 // write a plain class field; the schema entry describes it.

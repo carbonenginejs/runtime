@@ -153,23 +153,6 @@ test("a field-less model exports and clones inside a graph", () => {
     assert.notEqual(clone.items[0], holder.items[0]);
 });
 
-test("traversal children skip collections of values but keep interface-typed lists", () => {
-    // A list of matrices or strings holds no model; walking it costs a visit
-    // per item for nothing. A list typed by an interface nothing registers
-    // (ITr2ValueBinding) holds objects, so it stays a child.
-    class BucketModel {}
-    CjsSchema.defineField(BucketModel, "instanceTransforms", "type", { kind: "array", itemType: "mat4" });
-    CjsSchema.defineField(BucketModel, "names", "type", { kind: "list", itemType: "std::string" });
-    CjsSchema.defineField(BucketModel, "indices", "type", { kind: "list", itemType: "uint32_t" });
-    CjsSchema.defineField(BucketModel, "bindings", "type", { kind: "list", itemType: "ITr2ValueBinding" });
-    CjsSchema.defineField(BucketModel, "items", "type", { kind: "list", itemType: "BucketModel" });
-    CjsSchema.defineField(BucketModel, "loose", "type", { kind: "list" });
-    meta.define(BucketModel, { name: "BucketModel" });
-
-    const children = CjsSchema.getSchema(BucketModel).children.map(child => child.name);
-    assert.deepEqual(children.sort(), ["bindings", "items", "loose"]);
-});
-
 test("EnumerateChildren walks are cycle-safe and GetResources visits every model", () => {
     class GraphResource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
     meta.define(GraphResource, { name: "CoreTypesGraphResource" });
@@ -382,9 +365,6 @@ test("stage-3 static method decorators register on the class constructor", () =>
         name: "StaticMethodNode"
     })(StaticMethodNode, { kind: "class", metadata });
 
-    const rasterize = CjsSchema.getMethod(StaticMethodNode, "Rasterize");
-    assert.equal(rasterize.impl.noop, true);
-    assert.equal(CjsSchema.getMethod(Function, "Rasterize"), null);
 });
 
 test("defines a complete hydratable schema from a manual JSON declaration", () => {
@@ -403,15 +383,11 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
     });
 
     const node = CjsGraph.from(getRegisteredClassName(ManualSchemaNode), { value: 1.25 });
-    const schema = CjsSchema.getSchema(ManualSchemaNode);
+    const rows = rowsOf(ManualSchemaNode);
 
     assert.equal(getRegisteredConstructor("ManualSchemaNode"), ManualSchemaNode);
-    assert.equal(schema.className, "ManualSchemaNode");
-    assert.deepEqual(schema.fields, [{
-        name: "value",
-        type: { kind: "float32" },
-        exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true }
-    }]);
+    assert.equal(getRegisteredClassName(ManualSchemaNode), "ManualSchemaNode");
+    assert.deepEqual(rows.map(row => [ row.name, carbonTypeOfEntry(row).kind, row.editFlags ]), [ [ "value", "float32", 19 ] ]);
     assert.deepEqual(CjsGraph.get(node, { full: true, persistOnly: false }), { value: 1.25 });
 });
 
@@ -969,11 +945,6 @@ test("records carbon.contextual tier provenance", () => {
         CjsSchema.exposure.contextual(["camera"])
     );
 
-    const method = CjsSchema.getMethod(ContextualNode, "ApplyTransform");
-    assert.equal(method.carbon.method, true);
-    assert.equal(method.carbon.contextual, true);
-    assert.deepEqual(Array.from(method.carbon.contextTiers), ["camera"]);
-
     // Rejects an empty tier list.
     assert.throws(() => CjsSchema.exposure.contextual([]), TypeError);
     assert.throws(() => CjsSchema.exposure.contextual(["  "]), TypeError);
@@ -1012,10 +983,8 @@ test("marks CarbonEngineJS-original methods with implementation status", () => {
 
     meta.define(CustomMethodNode, { name: "CustomMethodNode", methods: { FoldModifiers: [] } });
 
-    const method = CjsSchema.getMethod(CustomMethodNode, "FoldModifiers");
-    // No blue stamp: this method has no Carbon counterpart, which is what makes it ours.
-    assert.equal(method?.carbon, undefined);
-    assert.equal(method?.impl, undefined);
+    // No blue stamp: this method has no Carbon counterpart, so the class's method table has no row for it.
+    assert.equal(methodRow(CustomMethodNode, "FoldModifiers"), null);
 });
 
 

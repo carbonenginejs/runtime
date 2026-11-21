@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { normalizeCarbonValue, coerceCarbonMathInto } from "../../src/blue/schema/types/carbonTypes.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { VARTYPE } from "../../src/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
 import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
 import { exposure as be } from "#be";
+const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("math values compare at the declared storage precision before reporting a change", () =>
 {
@@ -52,15 +56,16 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   for (const [name, decorators] of Object.entries(definitions))
     for (const decorator of Array.isArray(decorators) ? decorators : [decorators]) decorator(Applied.prototype, name);
   meta.define(Applied, { name: "MeaningApplied" });
-  const records = Type => CjsSchema.getSchema(Type).members.map(({ declaringClass, ...field }) => field);
+  // Each row's facts without its owner (the three classes differ).
+  const records = Type => memberRows(Type).map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role,
+    type: carbonTypeOfEntry(row), flags: row.flags, editFlags: row.editFlags, origin: row.origin, enumType: row.enumType }));
   assert.deepEqual(records(Decorated), records(Manual));
   assert.deepEqual(records(Applied), records(Manual));
-  const flags = CjsSchema.getField(Manual, "flags");
-  assert.equal(flags.type.kind, "uint32");
-  assert.equal(flags.type.flags, true);
-  assert.notEqual(flags.enum, undefined);
-  assert.equal(normalizeCarbonValue(-1, flags.type), 4294967295);
-  const packed = CjsSchema.getField(Manual, "packed");
+  const flags = fieldRow(Manual, "flags");
+  assert.equal(carbonTypeOfEntry(flags).kind, "uint32");
+  assert.equal((flags.flags & EDITFLAGS.FLAGS) !== 0, true);
+  assert.equal(normalizeCarbonValue(-1, carbonTypeOfEntry(flags)), 4294967295);
+  const packed = fieldRow(Manual, "packed");
   for (const Type of [ Manual, Decorated, Applied ])
   {
     const ui = ClassInfoUI.getData(Type).members.find(member => member.name === "packed").ui;
@@ -76,9 +81,9 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
   meta.define(Pointers, { name: "RetiredKindsPointers", fields: {
     strong: type.rootRef("RetiredKindsPointers"), weak: type.object.weak("RetiredKindsPointers")
   } });
-  assert.equal(CjsSchema.getField(Pointers, "strong").type.kind, "rootRef");
-  assert.equal(CjsSchema.getField(Pointers, "weak").type.kind, "rootWeak");
-  assert.equal(VarEntry.declaredMemberType(CjsSchema.getField(Pointers, "weak").type).type, VARTYPE.IROOTWEAKREF);
+  assert.equal(fieldType(Pointers, "strong").kind, "rootRef");
+  assert.equal(fieldType(Pointers, "weak").kind, "rootWeak");
+  assert.equal(VarEntry.declaredMemberType(fieldType(Pointers, "weak")).type, VARTYPE.IROOTWEAKREF);
   for (const [ type, message ] of [
     [ { kind: "objectRef", className: "X" }, /"objectRef" is retired; Carbon's name is "rootRef"/ ],
     [ { kind: "model", className: "X" }, /"model" is retired; Carbon's name is "rootRef"/ ],

@@ -1,9 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
 
@@ -31,8 +37,7 @@ for (const [route, define] of routes)
     }
     const name = `AbstractDefinition_${route}`;
     const revision = getClassRegistrationRevision();
-    const before = CjsSchema.getSchema(Abstract);
-    assert.equal(Object.hasOwn(before, "abstract"), false);
+    assert.equal(ClassInfo.hasData(Abstract), false);
     define(Abstract, {
       name: name,
       abstract: true, fields: {value: type.float32},
@@ -45,18 +50,13 @@ for (const [route, define] of routes)
         assert.deepEqual(registry.GetClassRegistration(registeredName), {
           name: registeredName, type: Abstract, createFn: ClassRegistrarNullFactory, flags: 1, classInfo: ClassInfo.exposeToBlue(Abstract),
         });
-        assert.strictEqual(CjsSchema.getConstructor(registeredName), Abstract);
+        assert.strictEqual(getRegisteredConstructor(registeredName), Abstract);
         assert.equal(registry.FindClsid(registeredName), registeredName);
         assert.equal(registry.CreateInstance(registeredName), null);
         assert.equal(registry.CreateInstanceFromName(registeredName), null);
         assert.equal(registry.GetClassRegistration(registeredName).createFn(), null);
       }
-      const schema = CjsSchema.getSchema(Abstract);
-      assert.notStrictEqual(schema, before);
-      assert.equal(Object.hasOwn(schema, "abstract"), true);
-      assert.equal(schema.abstract, true);
-      assert.equal(schema.members[0].type.kind, "float32");
-      assert.equal(CjsSchema.getSchema(Abstract, {namespaces: ["type"]}).abstract, true);
+      assert.equal(carbonTypeOfEntry(memberRows(Abstract)[0]).kind, "float32");
       assert.equal(constructions, 0, "registration, inspection and refused creation do not construct");
       assert.equal(new Abstract().value, 3, "direct construction remains usable");
       assert.equal(constructions, 1);
@@ -84,11 +84,9 @@ test("abstract registration is own-class policy rather than inherited metadata o
   meta.define({name: names[3], abstract: true})(AbstractChild);
   try
   {
-    assert.equal(CjsSchema.getSchema(Base).abstract, true);
-    assert.equal(Object.hasOwn(CjsSchema.getSchema(Concrete), "abstract"), false, "omitted declaration does not change ordinary schema shape");
-    assert.equal(CjsSchema.getSchema(ExplicitConcrete).abstract, false);
-    assert.equal(Object.hasOwn(CjsSchema.getSchema(UnregisteredChild), "abstract"), false);
-    assert.equal(CjsSchema.getSchema(AbstractChild).abstract, true);
+    assert.equal(((ClassInfo.getData(Base).flags & 1) !== 0), true);
+    assert.equal(((ClassInfo.getData(ExplicitConcrete).flags & 1) !== 0), false);
+    assert.equal(((ClassInfo.getData(AbstractChild).flags & 1) !== 0), true);
     assert.equal(registry.CreateInstance(names[0]), null);
     assert.equal(registry.CreateInstance(names[3]), null);
     assert.equal(constructions, 0);
@@ -108,8 +106,7 @@ test("abstract method provenance alone does not select class factory refusal", (
   meta.define(MethodOnly, {name: "AbstractMethodOnly"});
   try
   {
-    assert.equal(CjsSchema.getMethod(MethodOnly, "Work").impl.status, "abstract");
-    assert.equal(Object.hasOwn(CjsSchema.getSchema(MethodOnly), "abstract"), false);
+    assert.equal(isAbstractMethod(MethodOnly.prototype["Work"]), true);
     assert.strictEqual(Object.getPrototypeOf(registry.CreateInstance("AbstractMethodOnly")), MethodOnly.prototype);
   }
   finally { remove("AbstractMethodOnly"); }
@@ -127,12 +124,12 @@ for (const [route, define] of routes)
       const revision = getClassRegistrationRevision();
       assert.throws(() => define(Invalid, {name: name, abstract: value}), /abstract must be a boolean/);
       assert.equal(registry.GetClassRegistration(name), null);
-      assert.equal(CjsSchema.getClassName(Invalid), null);
+      assert.equal(getRegisteredClassName(Invalid), null);
       assert.equal(getClassRegistrationRevision(), revision);
       define(Invalid, {name: name, abstract: false});
       try
       {
-        assert.equal(CjsSchema.getSchema(Invalid).abstract, false);
+        assert.equal(((ClassInfo.getData(Invalid).flags & 1) !== 0), false);
         assert.strictEqual(Object.getPrototypeOf(registry.CreateInstance(name)), Invalid.prototype);
       }
       finally { remove(name); }
@@ -147,11 +144,11 @@ test("invalid Stage-3 declaration does not consume field metadata before a corre
   type.float32(undefined, {kind: "field", name: "value", metadata, addInitializer() {}});
   const context = {kind: "class", metadata};
   assert.throws(() => meta.define({name: "InvalidAbstractStaged", abstract: null})(Staged, context), /abstract must be a boolean/);
-  assert.deepEqual(CjsSchema.getSchema(Staged).members, []);
+  assert.equal(ClassInfo.hasData(Staged), false);
   meta.define({name: "ValidAbstractStaged", abstract: true})(Staged, context);
   try
   {
-    assert.equal(CjsSchema.getSchema(Staged).members[0].type.kind, "float32");
+    assert.equal(carbonTypeOfEntry(memberRows(Staged)[0]).kind, "float32");
     assert.equal(registry.CreateInstance("ValidAbstractStaged"), null);
   }
   finally { remove("ValidAbstractStaged"); }
@@ -164,7 +161,6 @@ test("inherited definition properties do not declare an abstract construction po
   meta.define(Concrete, definition);
   try
   {
-    assert.equal(Object.hasOwn(CjsSchema.getSchema(Concrete), "abstract"), false);
     assert.strictEqual(Object.getPrototypeOf(registry.CreateInstance("InheritedDefinitionAbstract")), Concrete.prototype);
   }
   finally { remove("InheritedDefinitionAbstract"); }

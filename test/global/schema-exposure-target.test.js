@@ -6,19 +6,25 @@ import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { unregisterClass, getClassRegistration, getClassRegistrationRevision } from "../../src/blue/exposure/classes/registry.js";
 import { exposure } from "#be";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { hasOwnInterfaceTable, mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+const { memberRows, methodRow, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 const be = CjsSchema.exposure;
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
-/** Removes only the identity of a fixture owner; every other exported field is compared. */
-function comparable(value)
+/** A row's facts, without its owner (the fixture classes differ): name, storage, type, flags, origin and edge. */
+function comparable(row)
 {
-    if (Array.isArray(value)) return value.map(comparable);
-    if (!value || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "declaringClass")
-        .map(([key,entry]) => [key, comparable(entry)]));
+    return { name: row.name, key: row.key, index: row.index, type: carbonTypeOfEntry(row), flags: row.flags,
+        editFlags: row.editFlags, origin: row.origin, iid: row.iid, edgeKind: row.edgeKind, edgeType: row.edgeType,
+        collection: row.collection };
 }
 
 test("exposed definitions add self and IRoot; native and own interfaces do not create tables", () =>
@@ -32,11 +38,11 @@ test("exposed definitions add self and IRoot; native and own interfaces do not c
     assert.deepEqual([...mappedInterfaces(Exposed)], [IRoot, Exposed]);
     assert.equal(hasOwnInterfaceTable(NativeInterface), false);
     assert.equal(hasOwnInterfaceTable(OwnInterface), false);
-    assert.equal(CjsSchema.getSchema(NativeInterface).blue, true);
-    assert.equal(CjsSchema.getSchema(OwnInterface).blue, undefined);
+    assert.equal(ClassInfo.exposeToBlue(NativeInterface).blue, true);
+    assert.equal(ClassInfo.exposeToBlue(OwnInterface).blue, false);
     assert.equal(new BlueClasses().CreateInstance("TargetInterface"), null);
     assert.equal(new BlueClasses().CreateInstance("OwnInterface"), null);
-    assert.equal(CjsSchema.getSchema(NativeInterface).interface, true);
+    assert.equal(ClassInfo.exposeToBlue(NativeInterface).interface, true);
 });
 
 test("complete attributes do not inherit parent flags, and ENUM comes only from the explicit bits", () =>
@@ -48,9 +54,9 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
     CjsSchema.exposure.define("TargetParent")(Parent);
     meta.decorateField(Child, "value", exposure.mapAttributeWithChooser(exposure.READ, "Target.Flags"), type.enum("Target.Flags"));
     exposure.define("TargetChild")(Child);
-    const own = CjsSchema.getSchema(Child).members.find(m => m.declaringClass === Child);
-    assert.deepEqual(own.edit, {read:true});
-    assert.equal(CjsSchema.getSchema(Parent).members[0].edit.persist, true);
+    const own = memberRows(Child).find(m => m.owner.ctor === Child);
+    assert.equal(own.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(((memberRows(Parent)[0].flags & EDITFLAGS.PERSIST) !== 0), true);
     const registry = new BlueClasses();
     assert.equal(registry.GetTypeInfo(new Child())[2].value.editflags, exposure.READ);
 });
@@ -60,16 +66,16 @@ test("property variants enforce their native contract and readonly ignores an ex
     class ReadOnly { get value() { return 1; } set value(v) { void v; } }
     meta.decorateField(ReadOnly, "value", exposure.mapPropertyReadOnly("alias"), type.int32);
     exposure.define("TargetReadOnly")(ReadOnly);
-    const p = CjsSchema.getSchema(ReadOnly).properties[0];
-    assert.equal(p.name, "alias"); assert.equal(p.property.setter, null);
-    assert.deepEqual(p.edit, {read:true});
+    const p = propertyRows(ReadOnly)[0];
+    assert.equal(p.name, "alias"); assert.equal(p.setProperty, null);
+    assert.equal(p.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     class Bad { get value() { return 1; } }
     meta.decorateField(Bad, "value", exposure.mapProperty(), type.int32);
     assert.throws(() => exposure.define("TargetBad")(Bad), /requires a setter/);
     class Persisted { get value() { return 1; } set value(v) { void v; } }
     meta.decorateField(Persisted, "value", exposure.mapPropertyPersisted(), type.int32);
     exposure.define("TargetPersisted")(Persisted);
-    assert.equal(CjsSchema.getSchema(Persisted).properties[0].exposure.flags, 19);
+    assert.equal(propertyRows(Persisted)[0].editFlags, 19);
 });
 
 test("method macro variants preserve their alias; notUsed throws", () =>
@@ -82,7 +88,8 @@ test("method macro variants preserve their alias; notUsed throws", () =>
         const optional = key === "mapMethodAndWrapOptionalArgs";
         meta.decorateMethod(Variant, "Call", optional ? exposure[key](2, "alias") : exposure[key]("alias"));
         exposure.define(`Target${key}`)(Variant);
-        assert.deepEqual(CjsSchema.getMethod(Variant,"Call").exposure, optional ? {macro,name:"alias",numOptional:2} : {macro,name:"alias"});
+        const row = methodRow(Variant,"Call");
+        assert.deepEqual({ macro: row.macro, name: row.name, numOptional: row.numOptional }, { macro, name: "alias", numOptional: optional ? 2 : 0 });
         assert.deepEqual(Object.keys(new BlueClasses().GetTypeInfo(new Variant())[3]), ["alias"]);
     }
     meta.decorateMethod(Sample,"Skip",meta.notUsed);
@@ -107,8 +114,8 @@ test("Babel Stage-3 declarations record before instances exist, including class 
         }`;
     const code = transformSync(source,{configFile:false,babelrc:false,plugins:[[decoratorsPlugin,{version:"2023-11"}]]}).code;
     const {Sample}=await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-    assert.equal(CjsSchema.getSchema(Sample).members[0].exposure.chooser,null);
-    assert.equal(CjsSchema.getMethod(Sample,"Call").exposure.name,"call");
+    assert.equal(memberRows(Sample)[0].chooserTable,null);
+    assert.equal(methodRow(Sample,"Call").name,"call");
     assert.throws(() => new Sample().Skip(),/Skip/);
     assert.throws(() => new Sample().Abstract(1),/Abstract/);
 });
@@ -127,7 +134,6 @@ test("both target inheritance namespaces retain composition and native method me
     for (const Constructor of [Exposed, Native])
     {
         assert.equal(new Constructor().Call(), 7);
-        assert.equal(CjsSchema.getMethod(Constructor, "Call").impl.noop, true);
     }
 });
 
@@ -151,15 +157,13 @@ test("own complete attributes keep explicit flags and aliases without Carbon ori
     meta.define("Goal3OwnParent")(Parent);
     meta.decorateField(Child, "value", meta.mapAttribute(meta.READ, "alias"), type.enum("Goal3.OwnEnum"));
     meta.define("Goal3OwnChild")(Child);
-    const member = CjsSchema.getSchema(Child).members.find(m => m.name === "alias");
-    assert.deepEqual(member.edit, {read:true});
-    assert.equal(member.carbon, undefined);
-    assert.equal(member.exposure.flags, meta.READ);
-    // Ours: the row says so, records no Carbon macro, and is not part of the Carbon-style type info (TypeInfo.cpp:118-148).
-    assert.equal(member.exposure.origin, "ours");
-    assert.equal(member.exposure.macro, undefined);
+    const member = memberRows(Child).find(m => m.name === "alias");
+    assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(member.editFlags, meta.READ);
+    // Ours: the row says so, and is not part of the Carbon-style type info (TypeInfo.cpp:118-148).
+    assert.equal(member.origin, ClassInfo.Origin.BLUE_IMPOSTER);
     assert.equal(new BlueClasses().GetTypeInfo(new Child())[2].alias, undefined);
-    assert.equal(CjsSchema.getSchema(Parent).members[0].exposure.flags, 19);
+    assert.equal(memberRows(Parent)[0].editFlags, 19);
     for (const invalid of [-1, 1.5, NaN, Infinity, 0x100000000]) assert.throws(() => meta.mapAttribute(invalid), /flags/);
     assert.throws(() => meta.mapAttribute(meta.READ, ""), /non-empty/);
     assert.equal(meta.EDIT_FORCELONG, exposure.EDIT_FORCELONG);
@@ -171,10 +175,10 @@ test("legacy named/indexed own attributes coexist with zero-mask target declarat
     meta.decorateField(Sample, "value", meta.mapAttribute(meta.NONE, "legacy"), meta.mapAttribute(meta.READWRITE), type.float32);
     meta.decorateField(Sample, "other", meta.mapAttribute(meta.NONE), type.int32);
     meta.define("Goal3LegacyAttribute")(Sample);
-    const members=CjsSchema.getSchema(Sample).members;
+    const members=memberRows(Sample);
     assert.equal(members.find(m=>m.name==="legacy").key,"value");
-    assert.equal(members.find(m=>m.name==="legacy").exposure.macro,undefined);
-    assert.deepEqual(members.find(m=>m.name==="other").edit,{});
+    assert.equal(members.find(m=>m.name==="legacy").origin,ClassInfo.Origin.BLUE_IMPOSTER);
+    assert.equal(members.find(m=>m.name==="other").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), 0);
 });
 
 test("object ownership aliases preserve complete legacy class information and Blue type view", () =>
@@ -191,9 +195,9 @@ test("object ownership aliases preserve complete legacy class information and Bl
         const suffix=typeof argument==="string"?"Name":"Class";
         meta.define(`Goal3Old${oldName}${suffix}`)(Old);
         meta.define(`Goal3New${oldName}${suffix}`)(New);
-        assert.deepEqual(comparable(CjsSchema.getSchema(New).members),comparable(CjsSchema.getSchema(Old).members));
+        assert.deepEqual(memberRows(New).map(comparable),memberRows(Old).map(comparable));
         assert.deepEqual(new BlueClasses().GetTypeInfo(new New())[2],new BlueClasses().GetTypeInfo(new Old())[2]);
-        assert.equal(CjsSchema.getSchema(New).members[0].lifecycle,undefined);
+        assert.equal(memberRows(New)[0].lifecycle,undefined);
     }
 });
 
@@ -209,9 +213,9 @@ test("Stage-3 own attributes and all object aliases register before construction
       }`;
     const code=transformSync(source,{configFile:false,babelrc:false,plugins:[[decoratorsPlugin,{version:"2023-11"}]]}).code;
     const {Sample}=await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-    const members=CjsSchema.getSchema(Sample).members;
-    assert.equal(members.find(m=>m.name==="alias").exposure.flags,17);
-    assert.deepEqual(members.filter(m=>m.name!=="alias").map(m=>m.type.kind),["root","rootRef","rootWeak"]);
+    const members=memberRows(Sample);
+    assert.equal(members.find(m=>m.name==="alias").editFlags,17);
+    assert.deepEqual(members.filter(m=>m.name!=="alias").map(m=>carbonTypeOfEntry(m).kind),["root","rootRef","rootWeak"]);
     assert.equal(new Sample().value,2);
 });
 
@@ -239,7 +243,7 @@ test("separate Stage-3 interface maps preserve native row order while imperative
     CjsSchema.exposure.mapInterface(First, Second)(Legacy);
     meta.define("Goal4bOrderedLegacy")(Legacy);
     assert.deepEqual([...mappedInterfaces(Legacy)], [IRoot, Legacy, First, Second]);
-    for (const Constructor of [Sample, Imperative, Legacy]) unregisterClass(CjsSchema.getClassName(Constructor));
+    for (const Constructor of [Sample, Imperative, Legacy]) unregisterClass(getRegisteredClassName(Constructor));
 });
 
 test("class donor comments leave registration, rows and factory policy unchanged", () =>
@@ -248,10 +252,10 @@ test("class donor comments leave registration, rows and factory policy unchanged
     class Sample { Run() {} }
     meta.decorateMethod(Sample, "Run", exposure.mapMethod());
     exposure.define("CommentDonorExplicit")(Sample);
-    const schema = CjsSchema.getSchema(Sample);
-    assert.equal(CjsSchema.getConstructor("CommentDonorExplicit"), Sample);
-    assert.equal(CjsSchema.getConstructor("NativeDonor"), null);
-    for (const key of ["carbon", "donors", "modelledOn"]) assert.equal(Object.hasOwn(schema, key), false);
+    const record = ClassInfo.exposeToBlue(Sample);
+    assert.equal(getRegisteredConstructor("CommentDonorExplicit"), Sample);
+    assert.equal(getRegisteredConstructor("NativeDonor"), null);
+    for (const key of ["carbon", "donors", "modelledOn"]) assert.equal(Object.hasOwn(record, key), false);
     assert.deepEqual([...mappedInterfaces(Sample)], [IRoot, Sample]);
     assert.equal(getClassRegistration("CommentDonorExplicit").createFn().constructor, Sample);
 });
@@ -276,11 +280,11 @@ test("Stage-3 donor comments coexist with exposure without registering donor ide
     const revision = getClassRegistrationRevision();
     const { Sample } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
     assert.equal(getClassRegistrationRevision(), revision + 1);
-    assert.equal(CjsSchema.getConstructor("CommentDonorStage3"), Sample);
-    assert.equal(CjsSchema.getConstructor("CommentNativeDonor"), null);
-    const schema = CjsSchema.getSchema(Sample);
-    for (const key of ["carbon", "donors", "modelledOn"]) assert.equal(Object.hasOwn(schema, key), false);
-    assert.equal(schema.members[0].name, "value");
+    assert.equal(getRegisteredConstructor("CommentDonorStage3"), Sample);
+    assert.equal(getRegisteredConstructor("CommentNativeDonor"), null);
+    const record = ClassInfo.exposeToBlue(Sample);
+    for (const key of ["carbon", "donors", "modelledOn"]) assert.equal(Object.hasOwn(record, key), false);
+    assert.equal(memberRows(Sample)[0].name, "value");
     assert.deepEqual([...mappedInterfaces(Sample)], [IRoot, Sample]);
     assert.equal(new Sample().Run(), 2);
 });
@@ -299,9 +303,9 @@ test("a function exposed under two names keeps the second MAP_METHOD line as an 
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, { version: "2023-11" }]] }).code;
     const { Sample } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-    assert.deepEqual(CjsSchema.getMethod(Sample, "Right").exposure,
-        { macro: "MAP_METHOD_AND_WRAP", aliases: [ { macro: "MAP_METHOD_AND_WRAP", name: "Wrong" } ] });
-    assert.deepEqual(CjsSchema.getMethod(Sample, "Once").exposure, { macro: "MAP_METHOD" });
+    const methods = key => ClassInfo.exposeToBlue(Sample).pyMethodTable.filter(row => row.key === key).map(row => [ row.name, row.macro ]);
+    assert.deepEqual(methods("Right"), [ [ "Right", "MAP_METHOD_AND_WRAP" ], [ "Wrong", "MAP_METHOD_AND_WRAP" ] ]);
+    assert.deepEqual(methods("Once"), [ [ "Once", "MAP_METHOD" ] ]);
     unregisterClass("TwoNamesStage3");
 });
 
@@ -320,13 +324,13 @@ test("mapProperty__Field* on a plain field carries the macro's flags and no acce
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, { version: "2023-11" }]] }).code;
     const { Sample } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-    const fields = new Map(CjsSchema.getSchema(Sample).members.map(m => [m.name, m]));
-    assert.deepEqual(fields.get("width").exposure, { macro: "MAP_PROPERTY_READONLY", flags: 1 });
-    assert.deepEqual(fields.get("width").edit, { read: true });
-    assert.equal(fields.get("depth").exposure.macro, "MAP_PROPERTY");
-    assert.deepEqual(fields.get("depth").edit, { read: true, write: true });
-    assert.deepEqual(fields.get("title").edit, { read: true, write: true, persist: true });
-    assert.equal(CjsSchema.getSchema(Sample).properties.length, 0);
+    const fields = new Map(memberRows(Sample).map(m => [m.name, m]));
+    assert.equal(fields.get("width").editFlags, 1);
+    assert.equal(fields.get("width").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(fields.get("depth").editFlags, 3);
+    assert.equal(fields.get("depth").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+    assert.equal(fields.get("title").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    assert.equal(propertyRows(Sample).length, 0);
     assert.equal(new Sample().width, 3);
     unregisterClass("PropertyOnFieldStage3");
     const bare = transformSync(`import { exposure } from ${JSON.stringify(targetUrl)};
@@ -346,7 +350,7 @@ test("standalone Stage-3 native identity still registers before its module is co
     const revision = getClassRegistrationRevision();
     const { Sample } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
     assert.equal(getClassRegistrationRevision(), revision + 1);
-    assert.equal(CjsSchema.getConstructor("StandaloneNativeDonor"), Sample);
-    assert.equal(CjsSchema.getSchema(Sample).fields[0].name, "value");
+    assert.equal(getRegisteredConstructor("StandaloneNativeDonor"), Sample);
+    assert.equal(rowsOf(Sample)[0].name, "value");
     assert.equal(hasOwnInterfaceTable(Sample), false);
 });

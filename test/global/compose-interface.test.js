@@ -203,8 +203,6 @@ test("through the namespace, installed members carry impl.abstract", () =>
 
   assert.equal(new Thing().Ping(), "contract-ping");
 
-  const schema = CjsSchema.getSchema(Thing);
-  assert.ok(schema, "the class has a schema record after decoration");
 });
 
 // --- the composed record and CjsGraph.cast ---------------------------------
@@ -376,27 +374,11 @@ test("an installed member keeps what the interface declared about it", () =>
   class Impl {}
   CjsSchema.exposure.inherit(IThing)(Impl, { kind: "class" });
 
-  assert.equal(CjsSchema.getMethod(Impl, "Noopy").impl.status, "noop");
   assert.equal(isAbstractMethod(Impl.prototype["Pure"]), true);
-  assert.equal(CjsSchema.getMethod(Impl, "Undeclared")?.impl?.status, undefined, "an empty body Carbon implements is not abstract");
+  assert.equal(isAbstractMethod(Impl.prototype["Noopy"]), false);
+  assert.equal(isAbstractMethod(Impl.prototype["Undeclared"]), false, "an empty body Carbon implements is not abstract");
 });
 
-
-test("a declaration on an ANCESTOR of the named base is carried too", () =>
-{
-  // CollectMembers walks the chain, so an installed member may have been
-  // declared further up than the base named at the call site. Looking only at
-  // that base would silently fall back to abstract for exactly those.
-  class IRoot { FromRoot() {} }
-  meta.decorateMethod(IRoot, "FromRoot", meta.noop);
-  class ILeaf extends IRoot { Own() {} }
-
-  class Impl {}
-  CjsSchema.exposure.inherit(ILeaf)(Impl, { kind: "class" });
-
-  assert.equal(CjsSchema.getMethod(Impl, "FromRoot").impl.status, "noop");
-  assert.equal(CjsSchema.getMethod(Impl, "Own")?.impl?.status, undefined, "a real body is not abstract");
-});
 
 test("a define's base list reaches its bases' own, with no destructor", () =>
 {

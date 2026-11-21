@@ -4,7 +4,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -40,9 +39,7 @@ test("placement uses isolated pooled values with nested-call and throw cleanup",
 });
 
 test("optional unregistered audio rejects structural lookalikes without loading an emitter",()=>{
- const original=CjsSchema.getConstructor;CjsSchema.getConstructor=function(name){return name==="ITr2AudEmitter"?null:original.call(this,name);};
- try{const observer=new TriObserverLocal();observer.observer={Mute(){throw Error("lookalike");},SendEvent(){throw Error("lookalike");}};observer.mute=true;assert.equal(observer.GetMute(),true);SendEventToAudEmitter(observer,"event");}
- finally{CjsSchema.getConstructor=original;}
+ const observer=new TriObserverLocal();observer.observer={Mute(){throw Error("lookalike");},SendEvent(){throw Error("lookalike");}};observer.mute=true;assert.equal(observer.GetMute(),true);SendEventToAudEmitter(observer,"event");
 });
 
 test("native audio cast controls mute/event dispatch and actual container propagation",async()=>{

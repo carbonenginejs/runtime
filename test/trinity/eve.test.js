@@ -690,7 +690,7 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
 
   assertEquals(new Tr2PointLight().type, Tr2Light.POINT_LIGHT);
   assertEquals(new Tr2SpotLight().type, Tr2Light.SPOT_LIGHT);
-  const texturedDefaults = CjsSchema.getDefaults(Tr2TexturedPointLight);
+  const texturedDefaults = new Tr2TexturedPointLight();
   assertEquals(texturedDefaults.type, Tr2Light.POINT_LIGHT);
   assertEquals(texturedDefaults.isDynamic, true);
   // The Blue-mapped LightData members are accessors over the light's embedded

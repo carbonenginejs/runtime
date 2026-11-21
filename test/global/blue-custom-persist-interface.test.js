@@ -174,8 +174,8 @@ test("ICustomPersist import registers without domain evaluation or operational s
         globalThis[name] = () => { throw new Error("ICustomPersist import started " + name); };
       }
       const shared = await import("@carbonenginejs/runtime/blue");
-      const { CjsSchema } = await import("@carbonenginejs/runtime/schema");
-      assert.equal(CjsSchema.getConstructor("ICustomPersist"), shared.ICustomPersist);
+      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
+      assert.equal(probeBlue.classes.Get("ICustomPersist"), shared.ICustomPersist);
       assert.equal(shared.blue.classes.GetClassRegistration("ICustomPersist").type, shared.ICustomPersist);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);
       assert.equal(shared.blue.resMan.GetPendingLoads(), 0);

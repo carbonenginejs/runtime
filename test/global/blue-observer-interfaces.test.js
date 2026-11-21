@@ -191,11 +191,11 @@ test("Blue observer contracts import without domain evaluation or operational st
         globalThis[name] = () => { throw new Error("Observer contract import started " + name); };
       }
       const shared = await import("@carbonenginejs/runtime/blue");
-      const { CjsSchema } = await import("@carbonenginejs/runtime/schema");
-      assert.equal(CjsSchema.getConstructor("IBlueEventListener"), shared.IBlueEventListener);
-      assert.equal(CjsSchema.getConstructor("IBluePlacementObserver"), shared.IBluePlacementObserver);
-      assert.equal(CjsSchema.getConstructor("IBlueMultiPlacementObserver"), shared.IBlueMultiPlacementObserver);
-      assert.equal(CjsSchema.getConstructor("PositionDescription"), null);
+      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
+      assert.equal(probeBlue.classes.Get("IBlueEventListener"), shared.IBlueEventListener);
+      assert.equal(probeBlue.classes.Get("IBluePlacementObserver"), shared.IBluePlacementObserver);
+      assert.equal(probeBlue.classes.Get("IBlueMultiPlacementObserver"), shared.IBlueMultiPlacementObserver);
+      assert.equal(probeBlue.classes.Get("PositionDescription"), null);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);
       assert.equal(shared.blue.resMan.GetPendingLoads(), 0);
       assert.equal(shared.blue.resMan.GetPendingPrepares(), 0);

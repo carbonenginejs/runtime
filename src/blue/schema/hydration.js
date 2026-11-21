@@ -7,7 +7,10 @@
  * recursion, using the helpers below without values transport or editor state.
  */
 
-import { CjsSchema } from "./CjsSchema.js";
+// The schema module installs the interface class resolver this file's lookups depend on.
+import "./CjsSchema.js";
+import { getRegisteredClassName } from "../compose/className.js";
+import { getRegisteredConstructor } from "../exposure/classes/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
 import { normalizeCarbonTypeDescriptor, typedArrayConstructor } from "./types/carbonTypes.js";
@@ -178,7 +181,7 @@ export function readerInterfaces(Constructor)
     let notify = false;
     for (const Interface of mappedInterfaces(Constructor))
     {
-        const name = CjsSchema.getClassName(Interface);
+        const name = getRegisteredClassName(Interface);
         // The self and chained-to entries carry their own tables; see Copier._mapsInterface.
         if (!name && hasOwnInterfaceTable(Interface)) continue;
         if (!name) throw new TypeError("Reader interface mappings require a declared class identity.");
@@ -250,7 +253,7 @@ function readerDataValue(target, key)
 /** Exact registered IList mapping, without importing Blue into schema initialization. */
 export function isReaderIList(value)
 {
-    const Interface = CjsSchema.getConstructor("IList");
+    const Interface = getRegisteredConstructor("IList");
     return value !== null && typeof value === "object" && Interface !== null
         && mappedInterfaces(value.constructor).has(Interface);
 }

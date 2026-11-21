@@ -5,6 +5,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
@@ -21,6 +24,8 @@ function readBlack(bytes)
 }
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon exposure rows (#be). */
 const be = CjsSchema.exposure;
@@ -63,13 +68,13 @@ meta.define(PropertyProbe, { name: "SchemaPropertyProbe", fields: {
   count: [ meta.mapPropertyReadOnly("itemCount"), type.uint32 ]
 } });
 
-const property = name => CjsSchema.getSchema(PropertyProbe).properties.find(entry => entry.name === name);
+const property = name => propertyRows(PropertyProbe).find(entry => entry.name === name);
 
 test("flags are derived: a pair is READWRITE, a getter alone READ, persisted adds PERSIST", () =>
 {
-  assert.deepEqual(property("target").edit, { read: true, write: true, persist: true });
-  assert.deepEqual(property("scale").edit, { read: true, write: true });
-  assert.deepEqual(property("itemCount").edit, { read: true });
+  assert.equal(property("target").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+  assert.equal(property("scale").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+  assert.equal(property("itemCount").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
   assert.equal(property("itemCount").key, "count", "the exposed name defaults to the key and can differ");
 
   const [ , , members ] = blue.classes.GetTypeInfo(new PropertyProbe());
@@ -85,11 +90,11 @@ test("the schema records the getter and setter, and blue stamps the row as Carbo
 {
   const descriptor = Object.getOwnPropertyDescriptor(PropertyProbe.prototype, "scale");
   assert.equal(property("scale").role, "property");
-  assert.equal(property("scale").property.getter, descriptor.get);
-  assert.equal(property("scale").property.setter, descriptor.set);
-  assert.equal(property("itemCount").property.setter, null);
-  assert.equal(property("scale").carbon.member, true);
-  assert.equal(property("itemCount").carbon, undefined, "meta.mapPropertyReadOnly is ours");
+  assert.equal(property("scale").getProperty, descriptor.get);
+  assert.equal(property("scale").setProperty, descriptor.set);
+  assert.equal(property("itemCount").setProperty, null);
+  assert.equal(property("scale").origin, ClassInfo.Origin.BLUE);
+  assert.equal(property("itemCount").origin, ClassInfo.Origin.BLUE_IMPOSTER, "meta.mapPropertyReadOnly is ours");
   assert.match(blue.classes.GetPersistedClassesReport(), /SchemaPropertyProbe:\n- {3}target:/);
 });
 
@@ -198,9 +203,9 @@ meta.define(AttributeOwner, { name: "SchemaAttributeAccessorOwner", interfaces: 
 
 test("an attribute over an accessor path keeps its flags and is read and written through the accessor", () =>
 {
-  const declaration = CjsSchema.getSchema(AttributeOwner).properties.find(entry => entry.name === "highDetailModel");
+  const declaration = propertyRows(AttributeOwner).find(entry => entry.name === "highDetailModel");
   assert.equal(declaration.property, undefined, "an attribute, not a property");
-  assert.deepEqual(declaration.edit, { notify: true, read: true, write: true, persist: true });
+  assert.equal(declaration.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.NOTIFY | EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   const [ , , members ] = blue.classes.GetTypeInfo(new AttributeOwner());
   assert.equal(members.highDetailModel.editflags, 0x1 | 0x2 | 0x4 | 0x10);
 

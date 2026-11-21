@@ -5,7 +5,7 @@ import {
     CjsConstantPayload,
     ITr2BoundingBox
 } from "@carbonenginejs/runtime/interfaces";
-import { CjsSchema } from "@carbonenginejs/runtime/schema";
+import { isAbstractMethod } from "../../../src/global/blueexposure/abstract.js";
 
 test("required contract roots carry abstract implementation metadata", () =>
 {
@@ -17,7 +17,7 @@ test("required contract roots carry abstract implementation metadata", () =>
     {
         for (const method of methods)
         {
-            assert.equal(CjsSchema.getMethod(Constructor, method)?.impl?.status, "abstract");
+            assert.equal(isAbstractMethod(Constructor.prototype[method]), true);
         }
     }
 });

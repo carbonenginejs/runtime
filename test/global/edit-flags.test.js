@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsSchema, type, meta } from "#schema";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 const be = CjsSchema.exposure;
 
 
@@ -12,23 +17,18 @@ test("exposure rows record Blue flags without extra access permissions", () =>
   class Flags {}
   const bits = { read: be.READ, write: be.WRITE, readwrite: be.READWRITE, notify: be.NOTIFY, hidden: be.HIDDEN, persist: be.PERSIST,
     rpersist: be.RPERSIST, persistOnly: be.PERSISTONLY };
-  const expected = {
-    read: { read: true }, write: { write: true },
-    readwrite: { read: true, write: true }, notify: { notify: true },
-    hidden: { hidden: true }, persist: { persist: true }, rpersist: { rpersist: true },
-    persistOnly: { persist: true, persistOnly: true, hidden: true }
-  };
   meta.define(Flags, {
     name: "BlueEditFlagsProbe",
-    fields: Object.fromEntries(Object.keys(expected).map(name => [name, [type.int32, be.mapAttribute(bits[name])]]))
+    fields: Object.fromEntries(Object.keys(bits).map(name => [name, [type.int32, be.mapAttribute(bits[name])]]))
   });
-  for (const [name, metadata] of Object.entries(expected))
+  // The row's access and serialization bits are the macro's, and nothing more.
+  for (const name of Object.keys(bits))
   {
-    assert.deepEqual(CjsSchema.getField(Flags, name).edit, metadata);
+    assert.equal(fieldRow(Flags, name).flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), bits[name], name);
   }
 });
 
-test("enum chooser metadata exposes the Blue ENUM flag through inheritance", () =>
+test("an enum member's row keeps the macro's flags; a class with no chain to its base has none of its rows", () =>
 {
   class Base {}
   class Derived extends Base {}
@@ -36,10 +36,10 @@ test("enum chooser metadata exposes the Blue ENUM flag through inheritance", () 
     choice: [type.int32, type.enum({ First: 1, Second: 2 }), be.mapAttribute(be.PERSIST)]
   } });
   meta.define(Derived, { name: "EditEnumDerived" });
-  // ENUM is the enum record itself, not an edit bit.
-  assert.deepEqual(CjsSchema.getField(Derived, "choice").edit, { persist: true });
-  assert.notEqual(CjsSchema.getSchema(Derived).fields[0].enum, undefined);
-  assert.ok(CjsSchema.getField(Derived, "choice").enum);
+  // The macro wrote PERSIST only: an enum type adds no edit bit to an exposed row.
+  assert.equal(fieldRow(Base, "choice").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK | EDITFLAGS.EDMASK), EDITFLAGS.PERSIST);
+  // Derived declares no EXPOSURE_CHAINTO, so Carbon's table walk never reaches Base's rows.
+  assert.deepEqual(rowsOf(Derived), []);
 });
 
 test("access and persistence flags retain independent meanings", () =>

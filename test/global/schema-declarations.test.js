@@ -3,13 +3,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { exposure as be } from "#be";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
-function withoutOwners(entries)
+/** Rows' facts without their owners (the classes differ): name, storage, type, flags and origin. */
+function withoutOwners(rows)
 {
-    // A property records its own class's getter and setter, which differ per class.
-    return entries.map(({ declaringClass, ...entry }) => entry.property
-        ? { ...entry, property: { persisted: entry.property.persisted } }
-        : entry);
+    return rows.map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role, type: carbonTypeOfEntry(row),
+        flags: row.flags, editFlags: row.editFlags, origin: row.origin }));
 }
 
 function applyStage3(metadata, name, kind, decorators)
@@ -63,7 +67,7 @@ test("the public decorator surface has one namespace per vocabulary and preserve
         name: "DeclarationTypes",
         fields: { text: type.wstring, peer: type.object.weak("DeclarationTypes") }
     });
-    assert.deepEqual(CjsSchema.getSchema(Types).members.map(entry => entry.type),
+    assert.deepEqual(memberRows(Types).map(entry => carbonTypeOfEntry(entry)),
         [ { kind: "wstring" }, { kind: "rootWeak", className: "DeclarationTypes" } ]);
 });
 
@@ -93,19 +97,17 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
             boosters: [ type.rootRef("Booster"), be.mapProperty(), meta.noop ]
         }
     });
-    const decorated = CjsSchema.getSchema(Decorated);
-    const explicit = CjsSchema.getSchema(Explicit);
     assert.equal(constructions, 0);
-    assert.deepEqual(withoutOwners(decorated.members), withoutOwners(explicit.members));
-    assert.deepEqual(withoutOwners(decorated.properties), withoutOwners(explicit.properties));
-    assert.equal(decorated.members[0].edit.read, undefined);
-    assert.equal(decorated.properties[0].edit.persist, undefined);
-    assert.deepEqual(decorated.properties[0].edit, { read: true, write: true }, "MAP_PROPERTY is READWRITE");
-    assert.equal(decorated.properties[0].property.getter, Object.getOwnPropertyDescriptor(Decorated.prototype, "boosters").get);
-    assert.equal(decorated.members[0].key, "_boosters");
-    assert.equal(decorated.properties[0].key, "boosters");
-    assert.deepEqual(decorated.fields.map(entry => entry.name), [ "_boosters", "boosters" ]);
-    assert.equal(decorated.members[0].declaringClass, Decorated);
+    assert.deepEqual(withoutOwners(memberRows(Decorated)), withoutOwners(memberRows(Explicit)));
+    assert.deepEqual(withoutOwners(propertyRows(Decorated)), withoutOwners(propertyRows(Explicit)));
+    assert.equal(((memberRows(Decorated)[0].flags & EDITFLAGS.READ) !== 0), false);
+    assert.equal(((propertyRows(Decorated)[0].flags & EDITFLAGS.PERSIST) !== 0), false);
+    assert.equal(propertyRows(Decorated)[0].flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE, "MAP_PROPERTY is READWRITE");
+    assert.equal(propertyRows(Decorated)[0].getProperty, Object.getOwnPropertyDescriptor(Decorated.prototype, "boosters").get);
+    assert.equal(memberRows(Decorated)[0].key, "_boosters");
+    assert.equal(propertyRows(Decorated)[0].key, "boosters");
+    assert.deepEqual(rowsOf(Decorated).map(entry => entry.key), [ "_boosters", "boosters" ]);
+    assert.equal(memberRows(Decorated)[0].owner.ctor, Decorated);
 });
 
 test("meta.mapAttribute names a member as ours and be.mapAttribute__Index carries the element index", () =>
@@ -120,12 +122,12 @@ test("meta.mapAttribute names a member as ours and be.mapAttribute__Index carrie
         name: "DeclarationAttributeCarbon",
         fields: { dampingRatio: [ be.mapAttribute(be.NONE, "m_dampingRatio"), type.float32 ] }
     });
-    const [ ours ] = CjsSchema.getSchema(Ours).members;
-    const [ carbon ] = CjsSchema.getSchema(Carbon).members;
+    const [ ours ] = memberRows(Ours);
+    const [ carbon ] = memberRows(Carbon);
     assert.deepEqual({ name: ours.name, key: ours.key }, { name: "ratio", key: "_ratio" });
-    assert.equal(ours.carbon?.member, undefined);
+    assert.equal(ours.origin, ClassInfo.Origin.BLUE_IMPOSTER);
     assert.deepEqual({ name: carbon.name, key: carbon.key }, { name: "m_dampingRatio", key: "dampingRatio" });
-    assert.equal(carbon.carbon.member, true);
+    assert.equal(carbon.origin, ClassInfo.Origin.BLUE);
     assert.throws(() => be.mapAttribute__Index(be.NONE, "x", -1), /element index/u);
 });
 
@@ -142,14 +144,13 @@ test("imperative metadata and explicit fields infer accessors without evaluating
     meta.define(Accessors, { name: "DeclarationAccessors", fields: { value: be.mapProperty() } });
     assert.equal(reads, 0);
     assert.deepEqual(Object.getOwnPropertyDescriptor(Accessors.prototype, "value"), before);
-    assert.equal(CjsSchema.getSchema(Accessors).properties[0].impl.noop, true);
-    assert.equal(CjsSchema.getSchema(Accessors).members.length, 0);
+    assert.equal(memberRows(Accessors).length, 0);
 
     const metadata = {};
     class AutoAccessor {}
     applyStage3(metadata, "value", "accessor", [ meta.noop ]);
     meta.define({ name: "DeclarationAutoAccessor" })(AutoAccessor, { kind: "class", metadata });
-    assert.equal(CjsSchema.getSchema(AutoAccessor).properties[0].role, "property");
+    assert.equal(propertyRows(AutoAccessor)[0].role, "property");
 });
 
 test("indexed declarations retain every route including index zero and reject exact duplicates", () =>
@@ -162,9 +163,9 @@ test("indexed declarations retain every route including index zero and reject ex
             { name: "y", key: "values", index: 1, type: { kind: "float32" } }
         ]
     });
-    assert.deepEqual(CjsSchema.getSchema(Indexed).members.map(({ name, key, index }) => ({ name, key, index })),
+    assert.deepEqual(memberRows(Indexed).map(({ name, key, index }) => ({ name, key, index })),
         [ { name: "x", key: "values", index: 0 }, { name: "y", key: "values", index: 1 } ]);
-    assert.deepEqual(CjsSchema.getSchema(Indexed).fields, [], "canonical inputs do not fabricate a lossy compatibility field");
+    assert.equal(rowsOf(Indexed).some(row => row.key === "values" && row.index === -1), false, "canonical inputs do not fabricate a lossy compatibility field");
     class Duplicate {}
     assert.throws(() => meta.define(Duplicate, {
         name: "DeclarationDuplicate",
@@ -176,7 +177,7 @@ test("indexed declarations retain every route including index zero and reject ex
         name: "DeclarationIndexedDecorator",
         fields: { values: [ be.mapAttribute__Index(be.NONE, "x", 0), type.float32 ] }
     });
-    assert.equal(CjsSchema.getSchema(IndexedDecorator).members[0].index, 0);
+    assert.equal(memberRows(IndexedDecorator)[0].index, 0);
 });
 
 test("explicit field declarations do not inherit a shadowed getter's live-property role", () =>
@@ -190,9 +191,11 @@ test("explicit field declarations do not inherit a shadowed getter's live-proper
     const metadata = {};
     applyStage3(metadata, "value", "field", [ type.int32, be.mapAttribute(be.PERSIST) ]);
     meta.define({ name: "DeclarationShadowDecorated" })(Decorated, { kind: "class", metadata });
-    assert.deepEqual(withoutOwners(CjsSchema.getSchema(Explicit).members), withoutOwners(CjsSchema.getSchema(Decorated).members));
-    assert.equal(CjsSchema.getSchema(Explicit).members[0].role, "member");
-    assert.equal(CjsSchema.getSchema(Explicit).properties[0].declaringClass, Base);
+    assert.deepEqual(withoutOwners(memberRows(Explicit)), withoutOwners(memberRows(Decorated)));
+    assert.equal(memberRows(Explicit)[0].role, "member");
+    // The live property is Base's row; Explicit's value is its own member and has no chain to Base.
+    assert.equal(propertyRows(Base)[0].owner.ctor, Base);
+    assert.equal(propertyRows(Explicit).length, 0);
     assert.equal(reads, 0);
 });
 
@@ -211,48 +214,6 @@ test("canonical metadata cannot overwrite structural identity supplied by its de
     }), /reserved declaration identity/u);
 });
 
-test("native tables keep class occurrences and derived-first ordering while legacy fields remain base-first", () =>
-{
-    class Base {}
-    meta.define(Base, {
-        name: "DeclarationBase",
-        fields: { stored: [ meta.mapAttribute(meta.NONE, "shared"), type.float32, be.mapAttribute(be.PERSIST) ], baseOnly: type.uint32 }
-    });
-    class Derived extends Base { get shared() { throw new Error("getter read"); } }
-    meta.define(Derived, {
-        name: "DeclarationDerived",
-        fields: { derivedOnly: type.uint32, shared: [ be.mapPropertyReadOnly(), type.float32 ] },
-        members: [ { name: "shared", key: "derivedStorage", type: { kind: "float32" } } ]
-    });
-    const schema = CjsSchema.getSchema(Derived);
-    assert.deepEqual(schema.members.map(entry => [ entry.name, entry.key, entry.declaringClass ]), [
-        [ "derivedOnly", "derivedOnly", Derived ], [ "shared", "derivedStorage", Derived ],
-        [ "shared", "stored", Base ], [ "baseOnly", "baseOnly", Base ]
-    ]);
-    assert.deepEqual(schema.properties.map(entry => entry.name), [ "shared" ]);
-    assert.deepEqual(schema.fields.map(entry => entry.name), [ "stored", "baseOnly", "derivedOnly", "shared" ]);
-    assert.equal(CjsSchema.getField(Derived, "stored").edit.persist, true);
-
-    class Repeated extends Base {}
-    meta.define(Repeated, { name: "DeclarationRepeated", members: [ { name: "shared", key: "stored", type: { kind: "float64" } } ] });
-    assert.equal(CjsSchema.getSchema(Repeated).members.filter(entry => entry.key === "stored").length, 2);
-});
-
-test("namespace projections preserve structural routes and filter descriptive metadata", () =>
-{
-    class Projected {}
-    meta.define(Projected, {
-        name: "DeclarationProjected",
-        members: [ { name: "wireName", key: "array", index: 0, type: { kind: "uint32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true }, enum: { values: { Zero: 0 } } } ]
-    });
-    const schema = CjsSchema.getSchema(Projected, { namespaces: [ "type" ] });
-    assert.deepEqual(schema.members[0], {
-        name: "wireName", key: "array", index: 0, role: "member", declaringClass: Projected, type: { kind: "uint32" }
-    });
-    assert.equal(CjsSchema.getSchema(Projected, { namespaces: [ "enum" ] }).members[0].edit, undefined);
-    assert.deepEqual(CjsSchema.getSchema(Projected, { namespaces: [ "edit" ] }).members[0].edit, { persist: true });
-});
-
 test("registration fixes canonical occurrences without admitting later field changes", () =>
 {
     class OpenBase {}
@@ -262,9 +223,8 @@ test("registration fixes canonical occurrences without admitting later field cha
     // Each export is built from the sealed tables (graph plan step 5d C12b deleted the export memo).
     assert.throws(() => meta.decorateField(Registered, "late", type.uint32), /after it registered/u);
     meta.decorateField(OpenBase, "later", type.uint32);
-    const refreshed = CjsSchema.getSchema(Registered);
-    assert.deepEqual(refreshed.members.map(entry => entry.name), [ "own", "first" ], "an unregistered ancestor cannot retroactively alter a registered table");
-    assert.deepEqual(refreshed.fields.map(entry => entry.name), [ "first", "own" ]);
+        assert.deepEqual(memberRows(Registered).map(entry => entry.name), [ "own", "first" ], "an unregistered ancestor cannot retroactively alter a registered table");
+    assert.deepEqual(rowsOf(Registered).map(entry => entry.name), [ "own", "first" ]);
 });
 
 
@@ -288,11 +248,11 @@ for (const kind of [ "list", "array" ])
                 nonLayoutOptions: type[kind](itemType, { kind: "map", itemType: "Replacement", unsupported: true })
             }
         });
-        for (const member of CjsSchema.getSchema(Legacy).members)
+        for (const member of memberRows(Legacy))
         {
-            assert.deepEqual(member.type, { kind, itemType });
-            assert.equal(member.type.itemType, itemType);
-            assert.equal(Object.hasOwn(member.type, "structure"), false);
+            // A list row names its item class; an array row describes its item.
+            assert.deepEqual(carbonTypeOfEntry(member), { kind, itemType: kind === "list" ? itemType.className : itemType });
+            assert.equal(Object.hasOwn(carbonTypeOfEntry(member), "structure"), false);
         }
     });
 }

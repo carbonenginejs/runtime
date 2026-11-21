@@ -751,7 +751,8 @@ test("TriProjection exposes its source-backed schema and identity default", () =
     "customTransform"
   ])
   {
-    assertEquals(CjsSchema.getField(TriProjection, privateField)?.edit, undefined);
+    // Not exposed: no row of the class's table maps it (a typed private field is only a CJS row).
+    assertEquals(ClassInfo.exposeToBlue(TriProjection).memberTable.some(row => row.key === privateField), false);
   }
   assertEquals(projection.GetProjectionType(), 0);
   assertMatrixValues(projection.GetTransform(mat4.create()), mat4.create());

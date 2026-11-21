@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** The UI fields a class's own row of a name has set. */
 function rowUI(Type, name)
@@ -27,10 +31,10 @@ test("a redeclared inherited member keeps every namespace it does not restate", 
             description: "Glow strength"
         })]
     } });
-    const member = CjsSchema.getSchema(Child).members.find(entry => entry.declaringClass === Child);
-    assert.equal(member.edit.persist, true);
-    assert.equal(member.edit.write, true);
-    assert.equal(member.type.kind, "float32");
+    const member = memberRows(Child).find(entry => entry.owner.ctor === Child);
+    assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((member.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(carbonTypeOfEntry(member).kind, "float32");
     assert.deepEqual(rowUI(Child, "glow"), { group: "Lighting", description: "Glow strength" });
     assert.equal(ClassInfo.getData(Child).memberTable[0].description, "Glow strength", "mDescription is the bag's");
     assert.deepEqual(rowUI(Parent, "glow"), { group: "Lighting" }, "the parent's row is not changed");
@@ -54,12 +58,12 @@ test("a restated key overrides only that key, and merging reaches through severa
     })] } });
     class Leaf extends Middle {}
     meta.define(Leaf, { name: "InheritedRedeclarationLeaf", fields: { level: [type.int32] } });
-    const member = CjsSchema.getSchema(Leaf).members.find(entry => entry.declaringClass === Leaf);
+    const member = memberRows(Leaf).find(entry => entry.owner.ctor === Leaf);
     assert.deepEqual(rowUI(Leaf, "level"), { group: "Advanced", widget: "int" });
-    assert.equal(member.edit.read, true);
-    assert.equal(member.edit.persist, true);
-    assert.equal(member.type.kind, "int32");
-    const base = CjsSchema.getSchema(Base).members[0];
+    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(carbonTypeOfEntry(member).kind, "int32");
+    const base = memberRows(Base)[0];
     assert.deepEqual(rowUI(Base, "level"), { group: "General", widget: "int" }, "the parent's own row is not changed");
     assert.equal(base.name, "level");
 });
@@ -74,6 +78,6 @@ test("explicit member declarations are complete and do not merge inherited metad
     meta.define(Child, { name: "InheritedExplicitChild", members: [
         { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } }
     ] });
-    const member = CjsSchema.getSchema(Child).members.find(entry => entry.declaringClass === Child);
-    assert.deepEqual(member.edit, { read: true });
+    const member = memberRows(Child).find(entry => entry.owner.ctor === Child);
+    assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
 });

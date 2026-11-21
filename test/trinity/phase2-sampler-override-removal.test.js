@@ -34,7 +34,6 @@ test("sampler override record follows unsigned native structure fields and defau
   }
   assert.deepEqual(names.map(name => row[name]), ["", 1, 1, 1, 2, 2, 0, 0, 4]);
   assert.equal(fieldRow(Tr2SamplerOverride, "sampler"), null);
-  assert.equal(CjsSchema.getSchema(Tr2SamplerOverride).structureDefinition.size, 56);
 });
 
 test("sampler data holds its AL sampler state as a plain field", () =>

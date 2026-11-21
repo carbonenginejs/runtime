@@ -120,10 +120,8 @@ test("promoted controller families expose source-backed Carbon metadata", () =>
 });
 function assertCarbonMethod(ctor, methodName, status)
 {
-  const method = methodRow(ctor, methodName);
-  const schema = CjsSchema.getSchema(ctor);
   // An unexposed Carbon class declares its origin with the @carbon JSDoc tag, which the decorator-target lint checks.
-  assertEquals(Boolean(schema.blue || getRegisteredClassName(ctor)), true, `${ctor.name} must be registered`);
+  assertEquals(Boolean(ClassInfo.exposeToBlue(ctor).blue || getRegisteredClassName(ctor)), true, `${ctor.name} must be registered`);
   assertEquals(MarkerTag(getRegisteredClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
 }
 test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
@@ -513,7 +511,7 @@ test("Tr2Controller links variables, events, callbacks, and updateables", () =>
   assertEquals(fieldType(Tr2Controller, "stateMachines")?.kind, "list");
   assertEquals(fieldType(Tr2Controller, "isPlaying")?.kind, "boolean");
   assertEquals(((fieldRow(Tr2Controller, "updateThrottle")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  const defaults = CjsSchema.getDefaults(Tr2Controller);
+  const defaults = new Tr2Controller();
   assertEquals(defaults.currentUpdateFrequency, 10);
   assertEquals(defaults.updateThrottle, true);
   assertEquals(defaults.maxUpdateFrequency, 20);
@@ -972,7 +970,7 @@ test("Tr2TimelineController applies Carbon EveThrottleable update gating", () =>
   timeline.updateThrottle = false;
   timeline.Update(1);
   assertEquals(updateCount, 2);
-  const defaults = CjsSchema.getDefaults(Tr2TimelineController);
+  const defaults = new Tr2TimelineController();
   assertEquals(defaults.currentUpdateFrequency, 10);
   assertEquals(defaults.updateThrottle, true);
   assertEquals(defaults.maxUpdateFrequency, 20);

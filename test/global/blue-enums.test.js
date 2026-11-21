@@ -8,6 +8,12 @@ import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { MarkerTag } from "../support/markerTags.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+/** A row's enum by the name a registry knows it: a qualified name as declared, else its owner's static under the owner's name. */
+const enumIdentityOf = row => row.enumType === null ? null : row.enumType.includes(".") ? row.enumType : `${row.owner.classId}.${row.enumType}`;
+/** The enum object a row names: a registered enum, else its owner's static. */
+const enumMembersOf = (row, enums) => row.enumType.includes(".") ? enums.GetEnum(row.enumType) : row.owner.ctor[row.enumType];
+/** The names of a row's chooser table (MAP_ATTRIBUTE_WITH_CHOOSER), in its order. */
+const chooserNamesOf = row => row.chooserTable.map(([ name ]) => name);
 const be = CjsSchema.exposure;
 
 test("Blue enum names preserve Carbon chooser order, aliases and partial masks", () =>
@@ -135,20 +141,24 @@ test("the SOF blink enum uses one native-owned object through Blue and its stati
 {
     const { EveSOFDataBlinkType } = await import("../../npm/dist/sof/shared/EveSOFDataBlinkType.js");
     const { EveSOFDataHullPlaneSetItem } = await import("../../npm/dist/sof/hull/EveSOFDataHullPlaneSetItem.js");
-    const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
+    const schema = classRows(DistClassInfo, distTypeOf);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
-    const field = schema.getSchema(EveSOFDataHullPlaneSetItem).fields.find(value => value.enum?.enumType === "trinity.EveSOFDataBlinkType.BlinkType");
+    const field = schema.rowsOf(EveSOFDataHullPlaneSetItem).find(value => value.enumType === "trinity.EveSOFDataBlinkType.BlinkType");
     assert.ok(field);
-    assert.equal(field.enum.members, EveSOFDataBlinkType.BlinkType);
-    assert.equal(services.enums.GetEnum(field.enum.identity), EveSOFDataBlinkType.BlinkType);
-    assert.equal(services.enums.GetNameFromValue(field.enum.identity, 1), "Blink");
-    assert.equal(field.enum.chooser[1].description, "Regular blink");
-    assert.equal(services.enums.GetEnumInfo(field.enum.identity).exposedName, "EveSOFDataBlinkType");
+    assert.equal(enumMembersOf(field, services.enums), EveSOFDataBlinkType.BlinkType);
+    assert.equal(services.enums.GetEnum(enumIdentityOf(field)), EveSOFDataBlinkType.BlinkType);
+    assert.equal(services.enums.GetNameFromValue(enumIdentityOf(field), 1), "Blink");
+    assert.equal(services.enums.GetEnumInfo(enumIdentityOf(field)).chooser[1].description, "Regular blink");
+    assert.equal(services.enums.GetEnumInfo(enumIdentityOf(field)).exposedName, "EveSOFDataBlinkType");
 });
 
 test("SOF-owned enum fields resolve native choosers without merging independent types", async () =>
 {
-    const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
+    const schema = classRows(DistClassInfo, distTypeOf);
     const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
@@ -171,12 +181,12 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
     {
         const { [name]: Constructor } = await import(`../../npm/dist/sof/${folder}/${name}.js`);
         const instance = new Constructor();
-        const field = schema.getField(Constructor, member);
+        const field = schema.fieldRow(Constructor, member);
         const identity = `trinity.${name}.${enumName}`;
-        assert.equal(field.enum.identity, identity);
-        assert.equal(field.enum.members, Constructor[enumName]);
+        assert.equal(enumIdentityOf(field), identity);
+        assert.equal(enumMembersOf(field, services.enums), Constructor[enumName]);
         const info = services.enums.GetEnumInfo(identity);
-        assert.equal(field.enum.chooser, info.chooser);
+        if (field.chooserTable !== null) assert.deepEqual(chooserNamesOf(field), info.chooser.map(entry => entry.name));
         assert.equal(info.chooser.length, count);
         // Named values transport remains based on native identifiers, not UI labels.
         const key = Object.keys(Constructor[enumName])[0];
@@ -205,7 +215,9 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
 
 test("shared SOF enum fields resolve through Blue with native reflection labels and signed LOD values", async () =>
 {
-    const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
+    const schema = classRows(DistClassInfo, distTypeOf);
     const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services, DictReader } = await import("../../npm/dist/blue/index.js");
     const cases = [
@@ -217,10 +229,10 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
     for (const [folder, name, member, staticName, identity] of cases)
     {
         const { [name]: Constructor } = await import(`../../npm/dist/sof/${folder}/${name}.js`);
-        const field = schema.getField(Constructor, member);
-        assert.equal(field.enum.identity, identity);
-        assert.equal(field.enum.members, services.enums.GetEnum(identity));
-        assert.equal(field.enum.members, Constructor[staticName]);
+        const field = schema.fieldRow(Constructor, member);
+        assert.equal(enumIdentityOf(field), identity);
+        assert.equal(enumMembersOf(field, services.enums), services.enums.GetEnum(identity));
+        assert.equal(enumMembersOf(field, services.enums), Constructor[staticName]);
         const instance = new Constructor();
         const key = staticName === "Tr2Lod" ? "TR2_LOD_UNSPECIFIED" : "REFLECT_HIGH";
         if (name === "EveSOFDataGenericHullCategory")
@@ -246,7 +258,9 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
 
 test("Trinity shares SOF's registered reflection and LOD objects", async () =>
 {
-    const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
+    const schema = classRows(DistClassInfo, distTypeOf);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
         ["child/EveChildCloud2", "reflectionMode", "ReflectionMode"],
@@ -263,20 +277,20 @@ test("Trinity shares SOF's registered reflection and LOD objects", async () =>
     {
         const name = path.split("/").at(-1);
         const { [name]: Constructor } = await import(`../../npm/dist/trinity/eve/${path}.js`);
-        const field = schema.getField(Constructor, member);
+        const field = schema.fieldRow(Constructor, member);
         const identity = staticName === "Tr2Lod" ? "trinity.Tr2Lod" : "trinity.EntityComponents.ReflectionMode";
-        assert.equal(field.enum.identity, identity);
-        assert.equal(field.enum.members, Constructor[staticName]);
-        assert.equal(field.enum.members, services.enums.GetEnum(identity));
+        assert.equal(enumIdentityOf(field), identity);
+        assert.equal(enumMembersOf(field, services.enums), Constructor[staticName]);
+        assert.equal(enumMembersOf(field, services.enums), services.enums.GetEnum(identity));
         if (staticName === "ReflectionMode")
         {
-            assert.equal(field.enum.chooser, services.enums.GetEnumInfo(identity).chooser);
+            if (field.chooserTable !== null) assert.deepEqual(chooserNamesOf(field), services.enums.GetEnumInfo(identity).chooser.map(entry => entry.name));
             assert.equal(services.enums.GetNameFromValue(identity, 3), "Never");
         }
         else
         {
-            assert.equal(field.enum.members.TR2_LOD_UNSPECIFIED, -1);
-            assert.equal(field.enum.chooser, undefined);
+            assert.equal(enumMembersOf(field, services.enums).TR2_LOD_UNSPECIFIED, -1);
+            assert.equal(field.chooserTable, null);
         }
     }
 });
@@ -284,7 +298,9 @@ test("Trinity shares SOF's registered reflection and LOD objects", async () =>
 
 test("particle enum consumers share the native owner and chooser", async () =>
 {
-    const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
+    const schema = classRows(DistClassInfo, distTypeOf);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const { Tr2ParticleElementDeclarationName: Name } = await import("../../npm/dist/trinity/particle/element/Tr2ParticleElementDeclarationName.js");
     const identity = "trinity.Tr2ParticleElementDeclarationName.Type";
@@ -307,16 +323,16 @@ test("particle enum consumers share the native owner and chooser", async () =>
     {
         const name = path.split("/").at(-1);
         const { [name]: Constructor } = await import(`../../npm/dist/trinity/particle/${path}.js`);
-        const field = schema.getField(Constructor, member);
-        assert.equal(field.enum.identity, identity);
-        assert.equal(field.enum.members, Name.Type);
+        const field = schema.fieldRow(Constructor, member);
+        assert.equal(enumIdentityOf(field), identity);
+        assert.equal(enumMembersOf(field, services.enums), Name.Type);
         assert.equal(Constructor.Type, Name.Type);
-        assert.equal(field.enum.chooser, info.chooser);
+        if (field.chooserTable !== null) assert.deepEqual(chooserNamesOf(field), info.chooser.map(entry => entry.name));
     }
     const { Tr2ParticleElementData: Data } = await import("../../npm/dist/trinity/particle/element/Tr2ParticleElementData.js");
     const buffers = "trinity.Tr2ParticleElementData.BufferType";
     assert.deepEqual(Data.BufferType, { GPU: 0, CPU: 1, COUNT: 2 });
-    assert.equal(schema.getField(Data, "bufferType").enum.members, services.enums.GetEnum(buffers));
+    assert.equal(enumMembersOf(schema.fieldRow(Data, "bufferType"), services.enums), services.enums.GetEnum(buffers));
     assert.equal(services.enums.GetEnumInfo(buffers).chooser, undefined);
     assert.equal(services.enums.GetEnumInfo(buffers).exposedName, undefined);
 });
@@ -324,7 +340,9 @@ test("particle enum consumers share the native owner and chooser", async () =>
 
 test("post-process enum fields resolve through Blue with Carbon's choosers", async () =>
 {
-    const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
+    const schema = classRows(DistClassInfo, distTypeOf);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     // [ module under trinity/postProcess, field, identity, class static, Carbon exposedName ]
     const cases = [
@@ -346,10 +364,10 @@ test("post-process enum fields resolve through Blue with Carbon's choosers", asy
     {
         const name = path.split("/").at(-1);
         const { [name]: Constructor } = await import(`../../npm/dist/trinity/postProcess/${path}.js`);
-        const field = schema.getField(Constructor, member);
-        assert.equal(field.enum.identity, identity, `${name}.${member}`);
-        assert.equal(field.enum.members, Constructor[staticName], `${name}.${member}`);
-        assert.equal(field.enum.members, services.enums.GetEnum(identity));
+        const field = schema.fieldRow(Constructor, member);
+        assert.equal(enumIdentityOf(field), identity, `${name}.${member}`);
+        assert.equal(enumMembersOf(field, services.enums), Constructor[staticName], `${name}.${member}`);
+        assert.equal(enumMembersOf(field, services.enums), services.enums.GetEnum(identity));
         assert.equal(services.enums.GetEnumInfo(identity).exposedName, exposedName);
     }
 
@@ -364,7 +382,9 @@ test("post-process enum fields resolve through Blue with Carbon's choosers", asy
 
 test("curve enum fields resolve through Blue, and audio shares Blue's TRIEXTRAPOLATION", async () =>
 {
-    const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
+    const schema = classRows(DistClassInfo, distTypeOf);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     // [ module, field, identity, class static ]
     const cases = [
@@ -383,10 +403,10 @@ test("curve enum fields resolve through Blue, and audio shares Blue's TRIEXTRAPO
     {
         const name = path.split("/").at(-1);
         const { [name]: Constructor } = await import(`../../npm/dist/${path}.js`);
-        const fields = schema.getSchema(Constructor).fields.filter(field => field.enum?.identity === identity);
+        const fields = schema.rowsOf(Constructor).filter(field => enumIdentityOf(field) === identity);
         assert.ok(fields.length, `${name} has a field typed ${identity}`);
         if (member) assert.ok(fields.some(field => field.name === member), `${name}.${member}`);
-        for (const field of fields) assert.equal(field.enum.members, services.enums.GetEnum(identity));
+        for (const field of fields) assert.equal(enumMembersOf(field, services.enums), services.enums.GetEnum(identity));
     }
     assert.deepEqual(services.enums.GetEnumInfo("trinity.Tr2ObjectFollowCurveKey.RotationSetting").chooser.map(entry => entry.name),
         [ "NO_ROTATION", "LOCATOR_ROTATION", "MODEL_ROTATION" ]);

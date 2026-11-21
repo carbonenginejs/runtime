@@ -6,9 +6,10 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
 import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { classRows } from "../support/classRows.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { classRows } from "../support/classRows.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { composedContracts, mappedInterfaces, ownMappedInterfaces } from "../../src/blue/compose/interface.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -229,21 +230,27 @@ test("Copier selects notification or initialization from the exposure boundary",
 
 test("canonical reader completion honors the same table without changing member inheritance", () =>
 {
+  // applyReaderMember takes a reader declaration (role, key, name, type, edit), as schema-reader-members builds them;
+  // here each is built from the class's row.
+  const readerMember = Constructor =>
+  {
+    const row = memberRows(Constructor).find(entry => entry.key === "value");
+    assert.ok(row, "interface exposure does not alter stored-member lineage");
+    return { role: row.role, key: row.key, name: row.name, type: carbonTypeOfEntry(row),
+      edit: { persist: (row.flags & EDITFLAGS.PERSIST) !== 0, notify: (row.flags & EDITFLAGS.NOTIFY) !== 0 } };
+  };
   for (const [Constructor, expected] of [
     [InterfaceLifecycleEnded, [["notify", "value", 5]]],
     [InterfaceLifecycleChained, [["initialize", 5]]]
   ])
   {
     const target = new Constructor();
-    const member = CjsSchema.getSchema(Constructor).members.find(entry => entry.key === "value");
-    assert.ok(member, "interface exposure does not alter stored-member lineage");
-    applyReaderMember(target, member, 5);
+    applyReaderMember(target, readerMember(Constructor), 5);
     finalizeReaderObject(target);
     assert.deepEqual(target.calls, expected);
   }
   const suppressed = new InterfaceLifecycleChained();
-  const member = CjsSchema.getSchema(InterfaceLifecycleChained).members.find(entry => entry.key === "value");
-  applyReaderMember(suppressed, member, 3);
+  applyReaderMember(suppressed, readerMember(InterfaceLifecycleChained), 3);
   finalizeReaderObject(suppressed, { initialize: false });
   assert.deepEqual(suppressed.calls, [], "mapped IInitialize still suppresses notify when initialization is disabled");
 });

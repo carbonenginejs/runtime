@@ -5,8 +5,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+/** Whether a class or an ancestor has a class record, the one exposeToBlue answers with. */
+const hasRecord = Ctor =>
+{
+  for (let type = Ctor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+    if (ClassInfo.hasData(type)) return true;
+  return false;
+};
 
 // All enum fields resolve through the registry or existing class statics.
 // The allowlist is intentionally empty.
@@ -32,14 +42,13 @@ test("every @type.enum field resolves a registered or class-static member map", 
       continue;
     }
     void instance;
-    const schema = CjsSchema.getSchema(Ctor);
-    for (const field of schema?.fields ?? [])
+    if (!hasRecord(Ctor)) continue;
+    for (const field of rowsOf(Ctor))
     {
-      const enumType = field?.enum?.enumType;
+      const enumType = field.enumType;
       if (!enumType) continue;
       enumFields++;
       const members = enumType.includes(".") ? blue.enums.GetEnum(enumType) : Ctor[enumType];
-      assert.equal(field.enum.members, members, `${name}.${field.name} resolved enum identity`);
       if (!members || typeof members !== "object")
       {
         gaps.push(`${name}.${field.name} -> ${enumType}`);

@@ -12,18 +12,27 @@ import test from "node:test";
 import "../../npm/dist/index.js";
 // This test walks optional character sources as well as the default runtime.
 import "../../npm/dist/character/index.js";
-import { CjsSchema, type, meta } from "../../npm/dist/blue/schema/index.js";
+import { type, meta } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 
 const { path, wpath } = type;
 
 
-/** The type descriptor a decorator records on a fresh class. */
+let probes = 0;
+
+/** The kind and entries a decorator records on a fresh class, read from its row (entries are its options). */
 function typeOf(...decorators)
 {
   class Probe { field = ""; }
   meta.decorateField(Probe, "field", ...decorators);
-  return CjsSchema.getField(Probe, "field").type;
+  meta.define({ name: `SchemaPathProbe${++probes}` })(Probe);
+  const row = fieldRow(Probe, "field");
+  return { kind: carbonTypeOfEntry(row).kind, accepts: row.options.accepts };
 }
 
 
@@ -85,6 +94,6 @@ test("every class name used in a path label names a registered class", () =>
   assert.ok(used.size > 0, "labels exist");
   for (const [ name, file ] of used)
   {
-    assert.ok(CjsSchema.getConstructor(name), `${name} (used in ${file}) is not a registered class`);
+    assert.ok(getRegisteredConstructor(name), `${name} (used in ${file}) is not a registered class`);
   }
 });

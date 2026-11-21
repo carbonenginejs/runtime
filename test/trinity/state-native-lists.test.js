@@ -161,7 +161,6 @@ test("State owns independently subscribed native lists with READ/PERSIST declara
     assert.equal(carbonTypeOfEntry(field).itemType, itemType);
     assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
     assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.equal(CjsSchema.isFieldWritable(field), true, "PERSIST permits population under the existing writable-field policy");
   }
 });
 

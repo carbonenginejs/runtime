@@ -779,7 +779,8 @@ export class VarEntry
     {
       const descriptor = findDescriptor(Constructor.prototype, entry.key);
       entry.getProperty = descriptor?.get ?? null;
-      entry.setProperty = descriptor?.set ?? null;
+      // MAP_PROPERTY_READONLY writes no setter, whatever the class defines (BlueExposureMacrosPython.h:198-212).
+      entry.setProperty = macro === "MAP_PROPERTY_READONLY" ? null : descriptor?.set ?? null;
     }
 
     // The graph's facts: the declaration's role, every declared flag with the graph's own bits, and the type's.

@@ -8,9 +8,13 @@ import assert from "node:assert/strict";
 import { EveEffectRoot2, EveSpaceScene, Tr2QuadRenderer, Tr2ShLightingManager } from "../../npm/dist/trinity/index.js";
 import { EffectKeyGenerator, TriRenderBatchAccumulator } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { StubContext } from "../support/stubContext.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
+const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A real manager whose register/unregister calls are counted. */
 function RecordingManager()
@@ -24,8 +28,9 @@ function RecordingManager()
   return { manager, calls };
 }
 
-const schema = () => CjsSchema.getSchema(EveSpaceScene);
-const property = name => schema().properties.find(entry => entry.name === name);
+const property = name => propertyRows(EveSpaceScene).find(entry => entry.name === name);
+/** Whether a row's flags hold every bit of a mask. */
+const has = (row, mask) => (row.flags & mask) === mask;
 
 test("shLightingManager routes through SetShLightingManager and GetShLightingManager (cpp:3368-3423)", () =>
 {
@@ -67,17 +72,17 @@ test("Initialize replays a reader-stored manager through the setter (cpp:3252-32
 test("shLightingManager is a PERSISTONLY member plus a READWRITE property under one name", () =>
 {
   new EveSpaceScene();
-  const member = schema().members.find(entry => entry.name === "shLightingManager");
+  const member = memberRows(EveSpaceScene).find(entry => entry.name === "shLightingManager");
   assert.equal(member.key, "_shLightingManager");
-  assert.equal(member.edit.persistOnly, true);
-  assert.equal(member.edit.persist, true);
-  assert.notEqual(member.edit.read, true);
+  assert.equal(has(member, EDITFLAGS.PERSISTONLY), true);
+  assert.equal(has(member, EDITFLAGS.PERSIST), true);
+  assert.equal(has(member, EDITFLAGS.READ), false);
 
   const entry = property("shLightingManager");
   assert.equal(entry.key, "shLightingManager");
-  assert.equal(entry.edit.read, true);
-  assert.equal(entry.edit.write, true);
-  assert.notEqual(entry.edit.persist, true, "MAP_PROPERTY, not MAP_PROPERTY_PERSISTED");
+  assert.equal(has(entry, EDITFLAGS.READ), true);
+  assert.equal(has(entry, EDITFLAGS.WRITE), true);
+  assert.equal(has(entry, EDITFLAGS.PERSIST), false, "MAP_PROPERTY, not MAP_PROPERTY_PERSISTED");
 });
 
 test("cameraAttachments is the camera attachment parent's children (cpp:304-307), read only", () =>
@@ -88,8 +93,8 @@ test("cameraAttachments is the camera attachment parent's children (cpp:304-307)
   assert.throws(() => { scene.cameraAttachments = []; }, TypeError);
 
   const entry = property("cameraAttachments");
-  assert.equal(entry.edit.read, true);
-  assert.notEqual(entry.edit.write, true);
+  assert.equal(has(entry, EDITFLAGS.READ), true);
+  assert.equal(has(entry, EDITFLAGS.WRITE), false);
 });
 
 test("quadRenderer is the shared quad renderer (cpp:1765-1768), read only", () =>
@@ -100,8 +105,8 @@ test("quadRenderer is the shared quad renderer (cpp:1765-1768), read only", () =
   assert.throws(() => { scene.quadRenderer = null; }, TypeError);
 
   const entry = property("quadRenderer");
-  assert.equal(entry.edit.read, true);
-  assert.notEqual(entry.edit.write, true);
+  assert.equal(has(entry, EDITFLAGS.READ), true);
+  assert.equal(has(entry, EDITFLAGS.WRITE), false);
 });
 
 test("shadowsInReflections routes through EnableShadowsInReflections/IsShadowsInReflectionsEnabled (cpp:4154-4173)", () =>
@@ -119,8 +124,8 @@ test("shadowsInReflections routes through EnableShadowsInReflections/IsShadowsIn
   assert.equal(scene.shadowsInReflections, false);
 
   const entry = property("shadowsInReflections");
-  assert.equal(entry.edit.read, true);
-  assert.equal(entry.edit.write, true);
+  assert.equal(has(entry, EDITFLAGS.READ), true);
+  assert.equal(has(entry, EDITFLAGS.WRITE), true);
 });
 
 test("PerThreadAccumulator is an effect-sorted accumulator over the pool allocator (h:194-200)", () =>

@@ -338,7 +338,6 @@ test("scene and context setters preserve a shared system until its final caller 
 
 test("TriDevice.minimumModelLOD is an accessor over Get/SetMinimumModelLOD (TriDevice.cpp:1501-1528)", async () =>
 {
-  const { CjsSchema } = await import("../../npm/dist/blue/schema/index.js");
   const device = new TriDevice();
   assert.equal(device.GetMinimumModelLOD(), 0, "m_minimumModelLOD starts at 0 (TriDevice.cpp:176)");
 
@@ -365,8 +364,12 @@ test("TriDevice.minimumModelLOD is an accessor over Get/SetMinimumModelLOD (TriD
     CjsGraph.finalDelete(geometry);
   }
 
-  const property = CjsSchema.getSchema(TriDevice).properties.find(entry => entry.name === "minimumModelLOD");
-  assert.equal(property.exposure.macro, "MAP_PROPERTY");
+  const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+  const property = DistClassInfo.exposeToBlue(TriDevice).memberTable.filter(row => row.role === "property").find(entry => entry.name === "minimumModelLOD");
+  // MAP_PROPERTY: a property row with a setter, READWRITE and not persisted.
+  const { EDITFLAGS } = await import("../../npm/dist/global/consts/blue.js");
+  assert.equal(property.isProperty, true);
+  assert.equal(property.flags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST), EDITFLAGS.READWRITE);
   assert.equal(MarkerTag("TriDevice", "GetMinimumModelLOD"), "implemented");
   assert.equal(MarkerTag("TriDevice", "SetMinimumModelLOD"), "adapted");
 });

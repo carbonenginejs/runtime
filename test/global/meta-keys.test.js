@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 const be = CjsSchema.exposure;
 
 
@@ -21,13 +25,12 @@ test("member maps external names without changing storage and keyIndex is not a 
             ordinary: [type.int32, be.mapAttribute(be.READWRITE | be.PERSIST)]
         }
     });
-    const schema = CjsSchema.getSchema(Record);
-    const renamed = schema.members.find(field => field.name === "SSAO");
+        const renamed = memberRows(Record).find(field => field.name === "SSAO");
     assert.equal(renamed.key, "ssao");
-    const primary = schema.members.find(field => field.name === "Primary");
-    assert.equal(primary.keyIndex, 0);
-    assert.equal(Object.hasOwn(primary, "index"), false);
-    for (const field of schema.members.filter(field => field !== renamed))
+    const primary = memberRows(Record).find(field => field.name === "Primary");
+    // keyIndex names a key position, not a storage index: the row stores the whole member.
+    assert.equal(primary.index, -1);
+    for (const field of memberRows(Record).filter(field => field !== renamed))
     {
         assert.equal(field.key, field.name, "every declaration stores its JS key");
     }
@@ -57,7 +60,7 @@ test("Stage-3 external keys preserve the JS key in either decorator order", () =
             decorator(undefined, { metadata, name: "ssao", kind: "field", addInitializer() {} });
         class Record { ssao = true; }
         meta.define({ name: `Stage3Key${reverse}` })(Record, { metadata, kind: "class" });
-        const field = CjsSchema.getSchema(Record).members[0];
+        const field = memberRows(Record)[0];
         assert.equal(field.name, "SSAO");
         assert.equal(field.key, "ssao");
         assert.deepEqual(CjsGraph.get(new Record(), { full: true, persistOnly: false }), { SSAO: true });

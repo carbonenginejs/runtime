@@ -267,9 +267,9 @@ test("EveChildSpherePin aliases its Blue colors and fills the Carbon per-object 
   assert.deepEqual(values.color, values.pinColor);
   assert.equal(memberRows(EveChildSpherePin).find(member => member.name === "color").key, "pinColor");
   assert.equal(fieldType(EveChildSpherePin, "pinColor")?.kind, "color");
-  const defaults = CjsSchema.getDefaults(EveChildSpherePin);
+  const defaults = new EveChildSpherePin();
   assert.equal(Object.hasOwn(defaults, "color"), false, "defaults list the stored key, not its second Blue name");
-  assert.deepEqual(defaults.pinColor, [1, 1, 1, 1]);
+  assert.deepEqual(Array.from(defaults.pinColor), [1, 1, 1, 1]);
 
   const curveUpdates = [];
   pin.curveSets.push({

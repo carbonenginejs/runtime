@@ -6,7 +6,10 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { ITr2BoundingBox } from "../../npm/dist/global/interfaces/ITr2BoundingBox.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { classRows } from "../support/classRows.js";
 import { applyReaderMember, finalizeReaderObject } from "../../npm/dist/blue/schema/hydration.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { IEveSpaceObject2 } from "../../npm/dist/trinity/eve/IEveSpaceObject2.js";
@@ -14,6 +17,7 @@ import { IEveTransform } from "../../npm/dist/trinity/eve/IEveTransform.js";
 import { EveMissileWarhead } from "../../npm/dist/trinity/eve/spaceObject/EveMissileWarhead.js";
 import { EveRootTransform } from "../../npm/dist/trinity/eve/spaceObject/EveRootTransform.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
+const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Synthetic, resource-free data exercises exposure-driven completion, not an
 // authored asset or the unfinished declarations of the wider transform family.
@@ -122,23 +126,28 @@ for (const [ name, Constructor, initializes, exposesLod ] of cases)
 
   test(`${name} canonical reader completion preserves decoded identities and the primary-mesh guard`, t =>
   {
-    const members = CjsSchema.getSchema(Constructor).members;
+    // applyReaderMember takes a reader declaration (role, key, name, type, edit), built here from the class's row.
+    const readerMember = row => ({ role: row.role, key: row.key, name: row.name, type: carbonTypeOfEntry(row),
+      edit: { persist: (row.flags & EDITFLAGS.PERSIST) !== 0, notify: (row.flags & EDITFLAGS.NOTIFY) !== 0 } });
+    const members = memberRows(Constructor);
     const meshMember = members.find(member => member.key === "mesh");
     const lodMember = members.find(member => member.key === "meshLod");
     assert.ok(meshMember);
-    assert.ok(lodMember);
+    // A reader places only the rows the exposure maps: meshLod is one where the table holds it.
+    assert.equal(lodMember !== undefined, exposesLod);
 
     for (const hasPrimary of [ false, true ])
     {
       const target = new Constructor();
       const lod = MakeMesh("decoded lod");
+      const decodedLod = exposesLod ? lod : null;
       const primary = hasPrimary ? MakeMesh("decoded primary") : null;
       const initialize = t.mock.method(target, "Initialize");
-      applyReaderMember(target, lodMember, lod);
-      if (primary) applyReaderMember(target, meshMember, primary);
+      if (exposesLod) applyReaderMember(target, readerMember(lodMember), lod);
+      if (primary) applyReaderMember(target, readerMember(meshMember), primary);
 
       assert.equal(target.mesh, primary, "member writes do not complete the object early");
-      assert.equal(target.meshLod, lod);
+      assert.equal(target.meshLod, decodedLod);
       assert.equal(initialize.mock.callCount(), 0);
       assert.equal(finalizeReaderObject(target), target);
       assert.equal(initialize.mock.callCount(), initializes ? 1 : 0);
@@ -150,7 +159,7 @@ for (const [ name, Constructor, initializes, exposesLod ] of cases)
       else
       {
         assert.equal(target.mesh, primary);
-        assert.equal(target.meshLod, lod);
+        assert.equal(target.meshLod, decodedLod);
       }
     }
   });

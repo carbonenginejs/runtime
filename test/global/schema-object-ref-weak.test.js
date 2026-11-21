@@ -6,9 +6,13 @@ import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { getCarbonTypeDefinition } from "../../src/blue/schema/types/carbonTypes.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { exposure as be } from "#be";
+const { memberRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // `type.object.ref.weak` is IROOTPTR in every way but one fact: the member does not own its target.
 // Each test runs the same operation over `ref` and `ref.weak` and requires the same answer.
@@ -48,14 +52,15 @@ function holders(value = 7)
   });
 }
 
-const field = Holder => CjsSchema.getSchema(Holder).members.find(member => member.name === "target");
+const field = Holder => memberRows(Holder).find(member => member.name === "target");
 const unnamed = values => ({ ...values, _type: "holder" });
 
 test("ref.weak is the rootRef kind, with one more fact", () =>
 {
-  assert.deepEqual(field(OwnedHolder).type, { kind: "rootRef", className: "RefWeakLeaf" });
-  assert.deepEqual(field(UnownedHolder).type, { kind: "rootRef", className: "RefWeakLeaf", owned: false });
-  assert.deepEqual(getCarbonTypeDefinition(field(UnownedHolder).type), getCarbonTypeDefinition(field(OwnedHolder).type));
+  assert.deepEqual(carbonTypeOfEntry(field(OwnedHolder)), { kind: "rootRef", className: "RefWeakLeaf" });
+  assert.deepEqual(carbonTypeOfEntry(field(UnownedHolder)), { kind: "rootRef", className: "RefWeakLeaf" });
+  assert.deepEqual([ field(OwnedHolder).edgeKind, field(UnownedHolder).edgeKind ], [ "ref", "refWeak" ], "the one more fact: Destruct stops there");
+  assert.deepEqual(getCarbonTypeDefinition(carbonTypeOfEntry(field(UnownedHolder))), getCarbonTypeDefinition(carbonTypeOfEntry(field(OwnedHolder))));
 });
 
 test("object.weak stays Carbon's weak reference", () =>
@@ -63,7 +68,7 @@ test("object.weak stays Carbon's weak reference", () =>
   class Weak { target = null; }
   meta.define(Weak, { name: "RefWeakRealWeak", fields: { target: type.object.weak("RefWeakLeaf") } });
 
-  assert.deepEqual(field(Weak).type, { kind: "rootWeak", className: "RefWeakLeaf" });
+  assert.deepEqual(carbonTypeOfEntry(field(Weak)), { kind: "rootWeak", className: "RefWeakLeaf" });
 });
 
 test("a subclass that redeclares the member replaces the ownership fact", () =>
@@ -73,8 +78,8 @@ test("a subclass that redeclares the member replaces the ownership fact", () =>
     target: [ type.object.ref("RefWeakLeaf"), be.mapAttribute(be.PERSIST) ]
   } })(Redeclared);
 
-  const merged = CjsSchema.getSchema(Redeclared).fields.find(member => member.name === "target");
-  assert.equal(Object.hasOwn(merged.type, "owned"), false);
+  const merged = rowsOf(Redeclared).find(member => member.name === "target");
+  assert.equal(Object.hasOwn(carbonTypeOfEntry(merged), "owned"), false);
 });
 
 test("values, reading and YAML writing match ref", () =>

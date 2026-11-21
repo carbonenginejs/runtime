@@ -271,19 +271,19 @@ test("curve interfaces import inertly without pulling domain consumers or model 
         globalThis[name] = () => { throw new Error("Curve interface import started " + name); };
       }
       const shared = await import("@carbonenginejs/runtime/blue");
-      const { CjsSchema } = await import("@carbonenginejs/runtime/schema");
+      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
       assert.deepEqual(Array.from(trinityModules), []);
       for (const name of ["ITriFunction", "ITriScalarFunction", "ITriVectorFunction", "ITriQuaternionFunction", "ITriColorFunction", "ITriCurveLength"])
       {
         assert.equal(typeof shared[name], "function");
-        assert.equal(CjsSchema.getConstructor(name), shared[name]);
+        assert.equal(probeBlue.classes.Get(name), shared[name]);
         assert.equal(shared.blue.classes.GetClassRegistration(name).type, shared[name]);
       }
       const { ITriDuration } = await import("./src/trinity/curves/ITriDuration.js");
       const { ITr2ValueBinding } = await import("./src/trinity/curves/ITr2ValueBinding.js");
       for (const [name, Contract] of [["ITriDuration", ITriDuration], ["ITr2ValueBinding", ITr2ValueBinding]])
       {
-        assert.equal(CjsSchema.getConstructor(name), Contract);
+        assert.equal(probeBlue.classes.Get(name), Contract);
         assert.equal(shared.blue.classes.GetClassRegistration(name).type, Contract);
       }
       assert.deepEqual(Array.from(trinityModules).sort(), ["ITr2ValueBinding", "ITriDuration"]);
