@@ -1007,6 +1007,20 @@ export class CjsAvatarFactory
     }
 
     /**
+     * The shadow map size, in pixels, a stage's scene takes for a shadow quality (the generic's `stageShadowSizes`); 0
+     * casts no shadows.
+     * @param {string} name The quality's `CjsAvatarShadowQuality` member name.
+     * @returns {number}
+     * @throws {Error} For a quality the generic gives no size.
+     */
+    GetShadowSizeData(name)
+    {
+        const entry = this._dataMgr.GetGenericData().stageShadowSizes.find(row => row.name === name);
+        if (entry === undefined) throw new Error("Avatar factory: the generic gives no shadow size for " + name);
+        return entry.value;
+    }
+
+    /**
      * A light set's rigs, each its `res:` path and label, asked of the catalogue (`CjsAvatarDataMgr.GetLightListData`).
      * @param {string} set The light set's name.
      * @returns {CjsAvatarListEntry[]}

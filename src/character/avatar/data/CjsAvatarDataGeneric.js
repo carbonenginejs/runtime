@@ -211,6 +211,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "stageSunDiffuseColor", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageSunSpecularColor", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageClearColor", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageShadowSizes", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageReflectionMap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageReflectionVariables", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageReflectionMaps", meta.READWRITE | meta.PERSIST ],
@@ -1083,6 +1084,16 @@ export class CjsAvatarDataGeneric
     /** The colour, RGBA, the host clears the stage's frame to before it draws the scene. */
     @type.color
     stageClearColor = vec4.create();
+
+    /**
+     * The shadow map size, in pixels, the stage's `Tr2InteriorScene` takes (`shadowSize`) for each value of the
+     * `characterShadowQuality` setting, by its `CjsAvatarShadowQuality` member name (`CjsAvatarFactory.GetShadowSizeData`,
+     * `CjsAvatarController.ApplyShadowQuality`); a size of 0 casts no shadows. Ours: Carbon's scene takes one size
+     * (`m_shadowSize`, 1024 by default, `Tr2InteriorScene.cpp:119`) and has no quality ladder.
+     * @type {CjsCharacterDataParameterFloat[]}
+     */
+    @type.list("CjsCharacterDataParameterFloat")
+    stageShadowSizes = [];
 
     /**
      * The cube map the stage reflects, a `res:` path, which the host gives its `Tr2InteriorScene` and its environment

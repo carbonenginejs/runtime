@@ -1,4 +1,5 @@
 import { meta, SettingCategory } from "#schema";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
@@ -55,6 +56,40 @@ import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js
  */
 
 /**
+ * The avatar stage's shadow quality, the `characterShadowQuality` setting's values. The shadow map size each gives the
+ * stage's scene is data, the generic's `stageShadowSizes` by these names (`CjsAvatarController.ApplyShadowQuality`).
+ * Ours (extensions register): Carbon's `Tr2InteriorScene` takes one size (`m_shadowSize`, `Tr2InteriorScene.h:120`),
+ * named as Carbon's own `ShadowQuality` chooser is (`EveSpaceSceneRenderDriver_Blue.cpp:25-30`).
+ */
+export const CjsAvatarShadowQuality = {
+    /** No shadow-casting lights. */
+    OFF: 0,
+
+    /** The generic's low size. */
+    LOW: 1,
+
+    /** The generic's medium size. */
+    MEDIUM: 2,
+
+    /** The generic's high size. */
+    HIGH: 3,
+
+    /** The generic's ultra size. */
+    ULTRA: 4
+};
+
+// Ours, with no Carbon exposure: registered under its own name so a setting can name it (meta.setting `enum`).
+blueEnums.Create("CjsAvatarShadowQuality", CjsAvatarShadowQuality, {
+    members: [
+        { name: "OFF", value: CjsAvatarShadowQuality.OFF, description: "No shadow-casting lights." },
+        { name: "LOW", value: CjsAvatarShadowQuality.LOW, description: "The generic's low shadow map size." },
+        { name: "MEDIUM", value: CjsAvatarShadowQuality.MEDIUM, description: "The generic's medium shadow map size." },
+        { name: "HIGH", value: CjsAvatarShadowQuality.HIGH, description: "The generic's high shadow map size." },
+        { name: "ULTRA", value: CjsAvatarShadowQuality.ULTRA, description: "The generic's ultra shadow map size." }
+    ]
+});
+
+/**
  * Owns one character's definition and decides what to build. The UI, an agent's loader or a game calls it; it is the
  * runtime door for a character, so no host writes its own.
  *
@@ -92,6 +127,20 @@ export class CjsAvatarController
     })
     static characterSculptRestricted = false;
 
+    /**
+     * The avatar stage's shadow quality (`CjsAvatarShadowQuality`), which `ApplyShadowQuality` gives a stage's scene as
+     * the generic's size for it. Low by default: 1024, the size Carbon's scene starts with (`m_shadowSize`,
+     * `Tr2InteriorScene.cpp:119`). Read at each `ApplyShadowQuality`, so the host calls it again after a change. Ours
+     * (extensions register): the client's creator is Python.
+     * @type {number}
+     */
+    @meta.setting({
+      name: "characterShadowQuality",
+      category: SettingCategory.CHARACTERS,
+      enum: CjsAvatarShadowQuality
+    })
+    static characterShadowQuality = CjsAvatarShadowQuality.LOW;
+
     /** @type {CjsAvatarFactory|null} The avatar factory this controller asks to build. */
     _factory = null;
 
@@ -103,6 +152,12 @@ export class CjsAvatarController
 
     /** @type {CjsAvatarBackdrop|null} The backdrop `SetBackdrop` draws, made at its first call; null before. */
     _backdrop = null;
+
+    /**
+     * @type {?number} The shadow-casting light count the stage's scene had at the first `ApplyShadowQuality`, which it
+     *   takes back when shadows come on again after Off; null before.
+     */
+    _shadowCount = null;
 
     /**
      * @type {number} The debug mode `SetDebugMode` chose (`CjsAvatar.DebugMode`), which each avatar the controller builds
@@ -1531,6 +1586,28 @@ export class CjsAvatarController
     SetReflection(scene, path)
     {
         CjsGraph.set(scene, { backgroundCubemapVariableNames: this._factory.ListReflectionVariableNames(), backgroundCubemapPath: path });
+    }
+
+    /**
+     * Gives a stage's scene the shadows of the `characterShadowQuality` setting: its `shadowSize` the generic's size for
+     * the quality (`CjsAvatarFactory.GetShadowSizeData`), or, for a size of 0 (Off), no shadow-casting lights
+     * (`shadowCount` 0, the size kept). Shadows coming on again take back the light count the scene had at the first
+     * call. The scene rebuilds its maps when its size or count changes (`Tr2InteriorScene.OnModified`); a call that
+     * changes neither does nothing. Call it once the scene is made and again after the setting changes. Needs no avatar.
+     * @param {Tr2InteriorScene} scene The stage's scene.
+     * @returns {void}
+     * @throws {Error} For a quality the generic gives no size.
+     */
+    ApplyShadowQuality(scene)
+    {
+        const size = this._factory.GetShadowSizeData(blueEnums.GetValueName("CjsAvatarShadowQuality", CjsAvatarController.characterShadowQuality));
+        this._shadowCount ??= scene.shadowCount;
+
+        // Off is no shadow-casting lights, not renderShadows false: Tr2InteriorScene::RenderShadows binds white to the
+        // shadow inputs only after its renderShadows gate (Tr2InteriorScene.cpp:711-750), so a stopped pass would leave
+        // the last maps sampled, and switching off mid-session would freeze the old shadows.
+        if (size > 0) CjsGraph.set(scene, { renderShadows: true, shadowCount: this._shadowCount, shadowSize: size });
+        else CjsGraph.set(scene, { renderShadows: true, shadowCount: 0 });
     }
 
     /**

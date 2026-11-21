@@ -1,5 +1,5 @@
 export { CjsAvatar } from "./CjsAvatar.js";
-export { CjsAvatarController } from "./CjsAvatarController.js";
+export { CjsAvatarController, CjsAvatarShadowQuality } from "./CjsAvatarController.js";
 export { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 export { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 export { CjsAvatarDollSlot } from "./CjsAvatarDollSlot.js";
