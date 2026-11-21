@@ -45,12 +45,13 @@ test("Tr2GStateAnimation time: the renderer clock, pause held, scrub fixed then 
   });
 });
 
-test("Tr2GStateAnimation: graph driving needs Granny's GState runtime; the graph's queries are portable and unported", () =>
+test("Tr2GStateAnimation: state changes are unported; an uninitialised animation's frame does nothing", () =>
 {
   const animation = new Tr2GStateAnimation();
-  assert.throws(() => animation.ForceChangeToState("Idle"), /needs Granny's proprietary GState runtime/);
-  assert.throws(() => animation.PrePhysicsAnimation(0, null), /needs Granny's proprietary GState runtime/);
+  assert.throws(() => animation.ForceChangeToState("Idle"), /is not implemented/);
+  assert.doesNotThrow(() => animation.PrePhysicsAnimation(0, null), "returns before step 1 while not initialised");
   assert.throws(() => animation.GetTopLevelNodeNames(), /is not implemented/);
-  assert.deepEqual(animation.GetParameterRange("Params", "speed"), [], "Carbon quirk: always empty");
+  // Carbon dereferences the found node unchecked (Tr2GStateAnimation.cpp:540-543), so an unknown node fails.
+  assert.throws(() => animation.GetParameterRange("Params", "speed"), TypeError);
   assert.doesNotThrow(() => animation.PostPhysicsAnimation(0, null));
 });
