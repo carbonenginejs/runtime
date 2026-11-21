@@ -31,6 +31,7 @@ import { TriStepRenderDebug } from "../../npm/dist/trinity/renderJob/index.js";
 import { TriStepToggleCubemap } from "../../npm/dist/trinity/renderJob/index.js";
 import { Tr2LineGraph } from "../../npm/dist/trinity/core/line/Tr2LineGraph.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 
 
 /**
@@ -383,7 +384,15 @@ test("callback, debug-renderer, and variable-store steps preserve Carbon behavio
   assertEquals(callback.Execute(0, 0, context), TriRenderStep.RS_OK);
   assertEquals(callbackCount, 1);
   callback.__init__(() => { throw new Error("callback failed"); });
-  assertEquals(callback.Execute(0, 0, context), TriRenderStep.RS_OK);
+  // Carbon reports the failure (TriStepPythonCB.cpp:31-35); it is logged as an error with its stack.
+  const reports = [];
+  const sink = (channel, type, userData, message) => reports.push(message);
+  CcpLog.RegisterLogEcho(sink, CcpLog.LogType.LOGTYPE_ERR);
+  try { assertEquals(callback.Execute(0, 0, context), TriRenderStep.RS_OK); }
+  finally { CcpLog.UnregisterLogEcho(sink); }
+  assertEquals(reports.length, 1);
+  assert.match(reports[0], /TriStepPythonCB: Callback failed! Error: callback failed/);
+  assert.match(reports[0], /render-job\.test\.js/, "the stack is logged");
   assertEquals(context.GetDiagnostics().at(-1).type, "callback-error");
   assertEquals(context.GetDiagnostics().at(-1).error.message, "callback failed");
 

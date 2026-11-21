@@ -12,6 +12,7 @@ import { Tr2PerObjectDataSkinned } from "../../trinity/trinityCore/Tr2PerObjectD
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("./CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
  * @typedef {import("./CjsAvatarSources.js").CjsAvatarBake} CjsAvatarBake
+ * @typedef {import("../../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel} Tr2SkinnedModel
  */
 
 /** The joint index a joint the animation rig lacks maps to (`Tr2MeshBase::BindToRig`, Tr2MeshBase.cpp:172-195). */
@@ -19,26 +20,37 @@ const UNBOUND_JOINT = 0xffffffff;
 
 
 /**
- * The tattoo bake: Carbon's `TriStepRenderObject`, drawing a doll's model (`renderable`) into the current render target
+ * The tattoo bake: Carbon's `TriStepRenderObject`, drawing a doll's model (`model`) into the current render target
  * through the projected layer's bake effect (`effectOverride`), which writes the projection into head UV space. It is a
  * step of the compositor's render job, whose steps set the bake target, its viewport and its clear before it; the job
  * then draws the layer over the result (`CjsAvatarCompositor`).
  *
  * Modelled on: TriStepRenderObject (trinity/trinity/RenderJob/TriStepRenderObject.h:16-39)
- * It extends the step and changes only how batches are collected. Two things the step lacks are ours (extensions
- * register, docs ae05d84): only the meshes named by the data (the sex's `headSkinMeshes`) are drawn, and they are drawn
+ * It extends the step and changes only how batches are collected. Three things the step lacks are ours (extensions
+ * register, docs ae05d84): only the meshes named by the data (the sex's `headSkinMeshes`) are drawn; they are drawn
  * in bind pose (identity skinning and an identity world), so the bake does not depend on the pose or on where the
- * character stands. `WodBakingScene` renders with the object's own materials, so it is not the pattern.
+ * character stands; and the model is held in the bake's own `model`, since Carbon's step draws an `ITr2Renderable`
+ * (`renderable`) and a `Tr2SkinnedModel` is not one. `WodBakingScene` renders with the object's own materials, so it
+ * is not the pattern.
  */
 @meta.define({
     name: "CjsAvatarTattooBake",
     chainTo: TriStepRenderObject,
     members: [
+        [ meta.ATTR, "model", meta.READWRITE ],
         [ meta.ATTR, "meshNames", meta.READWRITE ]
     ]
 })
 export class CjsAvatarTattooBake extends TriStepRenderObject
 {
+
+    /**
+     * @type {Tr2SkinnedModel|null} The doll's model the bake draws; held, not owned: the doll's, which ends it.
+     * `renderable` stays empty. Ours: Carbon's `Tr2SkinnedModel` is not an `ITr2Renderable` (Tr2SkinnedModel.h:21-25),
+     * the type of the step's `renderable` (TriStepRenderObject.h:31).
+     */
+    @type.object.ref.weak("Tr2SkinnedModel")
+    model = null;
 
     /** The names of the meshes drawn; the model's others are left out of the bake. Ours. */
     @type.string.array()
@@ -58,7 +70,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
     static bake(doll, layer, meshNames)
     {
         const bake = new CjsAvatarTattooBake();
-        bake.__init__(doll.model);
+        bake.model = doll.model;
         bake.meshNames = meshNames.slice();
         bake.SetBake(layer.bake);
         return bake;
@@ -102,8 +114,8 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
      * `TriStepRenderObject.Execute` (TriStepRenderObject.cpp:43-72) with its own batch collection: collects the named
      * meshes' batches in bind pose, then draws each enabled batch type under its paired standard rendering mode through
      * the override effect, and empties the accumulators.
-     * @adapted collection is ours (`_CollectBatches`), drawing only the named head meshes, in bind pose; Carbon calls
-     *   GetBatchesFromRenderables.
+     * @adapted collection is ours (`_CollectBatches`), drawing only the named head meshes of `model`, in bind pose;
+     *   Carbon calls GetBatchesFromRenderables on `renderable`, which a Tr2SkinnedModel cannot be.
      * @param {number} realTime Carbon's realTime.
      * @param {number} simTime Carbon's simTime.
      * @param {object} renderContext The render context.
@@ -111,7 +123,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
      */
     Execute(realTime, simTime, renderContext)
     {
-        if (!this.renderable) return TriRenderStep.Result.RS_OK;
+        if (!this.model) return TriRenderStep.Result.RS_OK;
 
         if (!this._batches) this._batches = new TriRenderBatchMap(TriStepRenderObject.allTypes);
         this._batches.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
@@ -143,7 +155,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
      */
     _CollectBatches()
     {
-        const model = this.renderable, meshes = model.GetMeshes(), displayed = [];
+        const model = this.model, meshes = model.GetMeshes(), displayed = [];
         for (const mesh of meshes)
         {
             displayed.push(mesh.display);

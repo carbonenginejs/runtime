@@ -569,10 +569,11 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     assert.ok(tattoo !== undefined, "the character has a tattoo");
     {
         const geometry = { IsGood: () => true, GetPath: () => "res:/head.gr2" };
-        tattoo.bake.renderable = { GetMeshes: () => [ { name: "meshShape", GetGeometryResource: () => geometry } ] };
+        const model = tattoo.bake.model;
+        tattoo.bake.model = { GetMeshes: () => [ { name: "meshShape", GetGeometryResource: () => geometry } ] };
         doll.marked.clear();
         doll.RebuildCachedData(geometry);
         assert.ok(doll.marked.has(tattoo.output), "the tattoo's output is marked");
-        tattoo.bake.renderable = null;
+        tattoo.bake.model = model;
     }
 });

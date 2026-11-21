@@ -4,6 +4,7 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { BlueScriptCallback } from "#blue";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 /** A render step that invokes a host-supplied callback at its point in the job order. */
 @be.define({
@@ -49,9 +50,15 @@ export class TriStepPythonCB extends TriRenderStep
   }
 
   /**
-   * Invokes the host callback and reports the step complete.
+   * Carbon `Execute` (TriStepPythonCB.cpp:22-38): invokes the host callback and reports the step complete; a failed
+   * callback is logged as an error, as Carbon's `PyFlushError("TriStepPythonCB: Callback failed!")` reports it.
    *
-   * @adapted
+   * @adapted the callback's failure is a thrown error (`BlueScriptCallback.CallVoid`), not a false return, so it is
+   *   caught, logged with its stack in place of the Python traceback, and also recorded as a render-context diagnostic.
+   * @param {number} _realTime Carbon's realTime; unused.
+   * @param {number} _simTime Carbon's simTime; unused.
+   * @param {object} renderContext The render context, which records the failure as a diagnostic.
+   * @returns {number} `TriRenderStep.Result.RS_OK`, as Carbon's, whether or not the callback failed.
    * @carbon
    */
 
@@ -63,6 +70,7 @@ export class TriStepPythonCB extends TriRenderStep
     }
     catch (error)
     {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s %s", "TriStepPythonCB: Callback failed!", error instanceof Error ? error.stack : error);
       renderContext.AddDiagnostic({ type: "callback-error", step: this, error });
     }
     return TriRenderStep.Result.RS_OK;

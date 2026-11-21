@@ -883,15 +883,15 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Whether a tattoo bake draws a mesh of a geometry: one of its named meshes of its model.
+     * Whether a tattoo bake draws a mesh of a geometry: one of its named meshes of its model (`model`).
      * @param {CjsAvatarTattooBake} bake The bake.
      * @param {BlueAsyncRes} geometry The geometry.
      * @returns {boolean}
      */
     static drawsGeometry(bake, geometry)
     {
-        if (bake.renderable === null) return false;
-        for (const mesh of bake.renderable.GetMeshes()) if (bake.meshNames.includes(mesh.name) && mesh.GetGeometryResource() === geometry) return true;
+        if (bake.model === null) return false;
+        for (const mesh of bake.model.GetMeshes()) if (bake.meshNames.includes(mesh.name) && mesh.GetGeometryResource() === geometry) return true;
         return false;
     }
 

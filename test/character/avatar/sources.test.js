@@ -11,12 +11,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarPart, CjsAvatarSources, CjsAvatarTattooBake,
-    CjsCharacterTextureRoles
+    CjsCharacterTextureRoles, Tr2SkinnedModel
 } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/index.js";
 import { Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { RenderingMode, TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import { StubContext } from "../../support/stubContext.js";
 import "../../support/frameLoop.js";
@@ -367,7 +368,7 @@ test("the tattoo bake draws only the named head meshes, in bind pose, through it
 
     const model = HeadModel(), effect = OverrideEffect();
     const bake = new CjsAvatarTattooBake();
-    bake.__init__(model);
+    bake.model = model;
     bake.meshNames = [ "meshShape" ];
     bake.effectOverride = effect;
 
@@ -395,9 +396,11 @@ test("a bake builds its override effect from the layer's bake values", () =>
             parameters: { TransformUV0: [ 0.5, 0, 1, 0.5 ], CutMaskInfluence: 0 }
         }
     };
-    const doll = new CjsAvatarDoll();
+    const doll = new CjsAvatarDoll(), model = new Tr2SkinnedModel();
+    doll.model = model;
     const bake = CjsAvatarTattooBake.bake(doll, layer, [ "meshShape" ]);
-    assert.equal(bake.renderable, null);
+    assert.ok(bake.renderable === null, "the step's ITr2Renderable stays empty");
+    assert.ok(bake.model === model, "the bake draws the doll's model");
     assert.deepEqual(bake.meshNames, [ "meshShape" ]);
     const effect = bake.effectOverride;
     assert.equal(effect.GetEffectPathName(), layer.bake.effect);
@@ -409,4 +412,6 @@ test("a bake builds its override effect from the layer's bake values", () =>
     // The bake built the effect, so ending the bake ends it.
     assert.equal(bake.Destruct(), true);
     assert.equal(effect.IsDestructed(), true);
+    assert.ok(CjsGraph.isDestructed(model) === false, "the model is the doll's: ending the bake leaves it");
+    model.Destruct();
 });
