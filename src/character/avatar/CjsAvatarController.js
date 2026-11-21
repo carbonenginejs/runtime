@@ -254,8 +254,9 @@ export class CjsAvatarController
      * the avatar (`CjsAvatar.SetFrontDoll`), posed by its updater, and hands the avatar a new sculpt zone highlight
      * for its sex (`CjsAvatarFactory.CreateSculptOverlay`), its own, as the host ends an avatar it swaps out, and the debug mode
      * chosen (`SetDebugMode`). The controller steps with the new avatar (`CjsAvatar.RegisterUpdateable`, `Update`), and
-     * leaves the avatar it had, which the avatar does not do for it (`CjsAvatar.UnRegisterUpdateable`). Only a load and a
-     * sex switch build; every other edit updates the doll (`_Apply`).
+     * leaves the avatar it had, which the avatar does not do for it (`CjsAvatar.UnRegisterUpdateable`). The movement
+     * controller calls back as each loop starts (`Tr2Controller::RegisterCallback`): `_StartWaitingSequence` and
+     * `_PlayWaitingClip`. Only a load and a sex switch build; every other edit updates the doll (`_Apply`).
      * @returns {CjsAvatar}
      */
     _Build()
@@ -269,6 +270,14 @@ export class CjsAvatarController
         avatar.SetFrontDoll(doll);
         avatar.SetSculptOverlay(this._factory.CreateSculptOverlay(this._definition.sex));
         avatar.debugMode = this._debugMode;
+
+        const sex = this._definition.sex, movement = this._factory.GetMovementData(sex);
+        if (movement !== null)
+        {
+            const controller = avatar.controllers.find(value => value.name === movement.name);
+            controller.RegisterCallback(movement.sequenceCallback, () => CjsAvatarController._startWaitingSequence(avatar, movement));
+            controller.RegisterCallback(movement.clipCallback, () => this._PlayWaitingClip(avatar, sex, movement));
+        }
 
         if (this._avatar !== null) this._avatar.UnRegisterUpdateable(this);
         avatar.RegisterUpdateable(this);
@@ -1504,14 +1513,16 @@ export class CjsAvatarController
      * (`Tr2GrannyAnimationLayer.cpp:663-680`) and moves no model. A base-layer clip (layer "", Carbon's unnamed layer)
      * replaces the whole pose, so the pick first fires the movement's clip event on the avatar's controllers
      * (`CjsAvatar.HandleControllerEvent`), whose handler fades from the pose drawn into the clip
-     * (`CjsAvatarBuildMovement`); a character with no movement takes the clip without a fade. A base-layer pick is
-     * refused, with nothing changed, while the movement plays a transition clip held until it ends, as a movement
-     * request is: the hold waits on that clip. The fade runs on the avatar's animation time, so a pick while the
-     * animation is paused keeps showing the pose drawn, and fades into the clip once it plays again.
+     * (`CjsAvatarBuildMovement`); a character with no movement takes the clip without a fade. A base-layer pick made
+     * while the movement plays a transition clip held until it ends waits for it: the pick is kept in the movement
+     * controller's clip variable, in place of any request waiting, and plays as the next loop starts
+     * (`_PlayWaitingClip`). A later pick or request made during the same hold replaces it. The fade runs on the
+     * avatar's animation time, so a pick while the animation is paused keeps showing the pose drawn, and fades into the
+     * clip once it plays again.
      * @param {string} layerName The layer's name.
      * @param {string} clipName The clip's name.
-     * @returns {Promise<boolean>} Whether the clip plays; false for a clip that does not load, or a base-layer pick
-     *   while a transition clip holds.
+     * @returns {Promise<boolean>} Whether the clip is taken: it plays now, or after the transition clip holding, unless
+     *   a later pick or request replaces it; false for a clip that does not load.
      * @throws {Error} With no avatar loaded, or for a layer or clip the avatar does not have.
      */
     async SetAnimationLayerClip(layerName, clipName)
@@ -1520,11 +1531,14 @@ export class CjsAvatarController
         if (!await this._factory.LoadAnimationClip(definition, layerName, clipName)) return false;
 
         const movement = layerName === "" ? this._factory.GetMovementData(definition.sex) : null;
-        if (movement !== null)
+        if (movement !== null && this._IsMovementHeld(avatar, movement))
         {
-            if (this._IsMovementHeld(avatar, movement)) return false;
-            avatar.HandleControllerEvent(movement.clipEvent);
+            const clips = this._factory.GetAnimationListData(definition.sex).find(row => row.layer === "").clips;
+            CjsAvatarController._requestMovement(avatar, movement, 0, clips.findIndex(clip => clip.name === clipName) + 1, 0);
+            return true;
         }
+
+        if (movement !== null) avatar.HandleControllerEvent(movement.clipEvent);
         avatar.SetAnimationLayerClip(layerName, clipName);
         return true;
     }
@@ -1534,69 +1548,160 @@ export class CjsAvatarController
      * stops) or an emote of the catalogue (`EMOTE` plays its clip once and hands back),
      * turned by `turn`, which chooses the transition (a 180 turns about before walking): sets the turn, the
      * state and the request on the avatar's controllers (`CjsAvatar.SetControllerVariable`), whose movement controller
-     * takes it at its next update (`CjsAvatarBuildMovement`). Refused, with nothing set, while the movement plays a
-     * transition clip that holds until it ends (`Tr2SyncToAnimation`). A request for the state held changes nothing. The
-     * first request or sequence keeps where the avatar stands as its home (`CjsAvatar.movementHome`).
+     * takes it at its next update (`CjsAvatarBuildMovement`). While the movement plays a transition clip that holds
+     * until it ends (`Tr2SyncToAnimation`), the request waits in the variables, as any variable set on Carbon's state
+     * machine does: the state held reads the variables only to find where it hands over to, and the loop it hands over
+     * to takes the request as it starts (`Tr2StateMachineState.cpp:190-203`, `Tr2StateMachine.cpp:145-149`). So the
+     * last request made during the hold is the one taken, and it replaces a pick or sequence waiting. A request for the
+     * state held changes nothing. The first request or sequence keeps where the avatar stands as its home
+     * (`CjsAvatar.movementHome`).
      * @param {string} state The state's name.
      * @param {number} [turn=0] The turn, in degrees, 0 to 360.
-     * @returns {boolean} False while a transition clip plays.
+     * @returns {boolean} True: the request is taken, now or after the transition clip holding, unless a later request
+     *   replaces it.
      * @throws {Error} With no avatar loaded, a sex with no movement, or a state its character cannot be in.
      */
     SetMovementState(state, turn = 0)
     {
         const avatar = this._GetLoadedAvatar(), data = this._GetMovementData(), value = data.states.findIndex(row => row.name === state);
         if (value < 0) throw new Error("Avatar movement: the character cannot be in " + state);
-        if (this._IsMovementHeld(avatar, data)) return false;
         CjsAvatarController._keepMovementHome(avatar);
 
         avatar.SetControllerVariable(data.variables.turn, turn);
         avatar.SetControllerVariable(data.variables.state, value);
-        avatar.SetControllerVariable(data.variables.request, 1);
+        CjsAvatarController._requestMovement(avatar, data, 1, 0, 0);
         return true;
     }
 
     /**
      * Plays a named movement sequence of the avatar, the catalogue's `movementSequences`: stops any other, puts a
      * sequence that starts at home at the avatar's home moved and turned by its start offset (`CjsAvatarActionCarry`),
-     * and starts its timeline
-     * (`Tr2TimelineController::Start`), whose steps request their states at their times. Refused, with nothing done,
-     * while the movement plays a transition clip that holds until it ends.
+     * and starts its timeline (`Tr2TimelineController::Start`), whose steps request their states at their times. Asked
+     * for while the movement plays a transition clip that holds until it ends, the other sequences stop and this one
+     * waits in the movement controller's sequence variable, in place of any request or pick waiting, and starts as the
+     * next loop starts (`_startWaitingSequence`); a later request made during the same hold replaces it.
      * @param {string} name The sequence's name, as `GetMovementListData` lists it.
-     * @returns {boolean} False while a transition clip plays.
+     * @returns {boolean} True: the sequence is taken, now or after the transition clip holding, unless a later request
+     *   replaces it.
      * @throws {Error} With no avatar loaded, a sex with no movement, or a sequence it does not have.
      */
     PlayMovementSequence(name)
     {
-        const avatar = this._GetLoadedAvatar(), data = this._GetMovementData(), sequence = data.sequences.find(row => row.name === name);
-        if (sequence === undefined) throw new Error("Avatar movement: no sequence " + name);
-        if (this._IsMovementHeld(avatar, data)) return false;
-
+        const avatar = this._GetLoadedAvatar(), data = this._GetMovementData(), index = data.sequences.findIndex(row => row.name === name);
+        if (index < 0) throw new Error("Avatar movement: no sequence " + name);
         CjsAvatarController._keepMovementHome(avatar);
         for (const other of data.sequences) avatar.controllers.find(controller => controller.name === other.name).Stop();
+
+        if (this._IsMovementHeld(avatar, data)) CjsAvatarController._requestMovement(avatar, data, 0, 0, index + 1);
+        else CjsAvatarController._startMovementSequence(avatar, data.sequences[index]);
+        return true;
+    }
+
+    /**
+     * Starts a movement sequence's timeline; a sequence that starts at home is first put at the avatar's home, moved and
+     * turned by its start offset (`CjsAvatarActionCarry`).
+     * @param {import("./CjsAvatar.js").CjsAvatar} avatar The avatar.
+     * @param {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementSequence} sequence The sequence.
+     * @returns {void}
+     */
+    static _startMovementSequence(avatar, sequence)
+    {
         if (sequence.startsAtHome)
         {
             const home = avatar.movementHome;
             CjsAvatarActionCarry.place(avatar, home[0], home[1], home[2]);
             CjsAvatarActionCarry.move(avatar, sequence.offset[0], sequence.offset[1], sequence.offsetYaw);
         }
-        avatar.controllers.find(controller => controller.name === name).Start();
-        return true;
+        avatar.controllers.find(controller => controller.name === sequence.name).Start();
     }
 
     /**
-     * The avatar's movement, for a panel and a host: the state last requested (the movement controller's state
-     * variable), the states the character can be in, the sequences it can play, and the sequences a save and a load
-     * play ("" for none); null for a character with no movement (its movement states could not be read).
-     * @returns {{ state: string, states: string[], sequences: string[], saveSequence: string, loadSequence: string }|null} New objects.
+     * Sets the movement's one request in its controller's variables, in place of any request waiting for a transition
+     * clip that holds: the request trigger, a base-layer clip (its place among the base layer's choices plus one) or a
+     * sequence (its place plus one), each 0 for none. The state machine takes the trigger at its next update, or the
+     * loop the held transition hands over to takes it as it starts; that loop also starts the sequence
+     * (`_startWaitingSequence`) or plays the clip (`_PlayWaitingClip`).
+     *
+     * Ours: only one request waits. A ship's stance has one variable, so its newest value is the only request; the
+     * movement's request is three variables, so each door writes all three and the last door called is the one taken.
+     * @param {import("./CjsAvatar.js").CjsAvatar} avatar The avatar.
+     * @param {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementData} data Its movement.
+     * @param {number} request The request trigger.
+     * @param {number} clip The clip's place plus one.
+     * @param {number} sequence The sequence's place plus one.
+     * @returns {void}
+     */
+    static _requestMovement(avatar, data, request, clip, sequence)
+    {
+        avatar.SetControllerVariable(data.variables.request, request);
+        avatar.SetControllerVariable(data.variables.clip, clip);
+        avatar.SetControllerVariable(data.variables.sequence, sequence);
+    }
+
+    /**
+     * The movement's sequence callback (`sequenceCallback`, the first action of each loop, registered in `_Build`):
+     * as a loop starts, starts the sequence that waited for a transition clip (`_requestMovement`) and clears it. It
+     * runs before the loop's fade keeps the avatar's place, so a sequence that starts at home cuts there.
+     * @param {import("./CjsAvatar.js").CjsAvatar} avatar The avatar.
+     * @param {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementData} data Its movement.
+     * @returns {void}
+     */
+    static _startWaitingSequence(avatar, data)
+    {
+        const controller = avatar.controllers.find(value => value.name === data.name), sequence = controller.GetFloatVariableByName(data.variables.sequence);
+        if (sequence === 0) return;
+        controller.SetVariable(data.variables.sequence, 0);
+        CjsAvatarController._startMovementSequence(avatar, data.sequences[sequence - 1]);
+    }
+
+    /**
+     * The movement's clip callback (`clipCallback`, the last action of each loop, after its play, registered in
+     * `_Build`): as a loop starts, plays the base-layer clip that waited for a transition clip (`_requestMovement`) in
+     * place of the loop's, and clears it. The clip fades in as a pick made outside a hold does.
+     * @param {import("./CjsAvatar.js").CjsAvatar} avatar The avatar.
+     * @param {string} sex Its sex, among whose base-layer clip choices the clip's place is.
+     * @param {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementData} data Its movement.
+     * @returns {void}
+     */
+    _PlayWaitingClip(avatar, sex, data)
+    {
+        const controller = avatar.controllers.find(value => value.name === data.name), clip = controller.GetFloatVariableByName(data.variables.clip);
+        if (clip === 0) return;
+        controller.SetVariable(data.variables.clip, 0);
+        const clips = this._factory.GetAnimationListData(sex).find(row => row.layer === "").clips;
+        avatar.HandleControllerEvent(data.clipEvent);
+        avatar.SetAnimationLayerClip("", clips[clip - 1].name);
+    }
+
+    /**
+     * The avatar's movement, for a panel and a host: the state playing (its state machine's loop, or the loop the
+     * transition playing hands over to: an emote reads as the state it hands back to), the request waiting for a
+     * transition clip that holds (`_requestMovement`; null for none, else the state, the base-layer clip or the sequence
+     * it asks for, "" for the other two), the states the character can be in, the sequences it can play, and the
+     * sequences a save and a load play ("" for none); null for a character with no movement (its movement states could
+     * not be read).
+     * @returns {{ state: string, waiting: { state: string, clip: string, sequence: string }|null, states: string[],
+     *   sequences: string[], saveSequence: string, loadSequence: string }|null} New objects.
      * @throws {Error} With no avatar loaded.
      */
     GetMovementListData()
     {
-        const avatar = this._GetLoadedAvatar(), data = this._factory.GetMovementData(this._GetLoadedDefinition().sex);
+        const avatar = this._GetLoadedAvatar(), sex = this._GetLoadedDefinition().sex, data = this._factory.GetMovementData(sex);
         if (data === null) return null;
-        const controller = avatar.controllers.find(value => value.name === data.name);
+        const controller = avatar.controllers.find(value => value.name === data.name), current = controller.stateMachines[0].currentState;
+        const state = data.states.some(row => row.name === current.name) ? current.name : current.transitions[0].name;
+
+        let waiting = null;
+        const clip = controller.GetFloatVariableByName(data.variables.clip), sequence = controller.GetFloatVariableByName(data.variables.sequence);
+        if (clip !== 0) waiting = { state: "", clip: this._factory.GetAnimationListData(sex).find(row => row.layer === "").clips[clip - 1].name, sequence: "" };
+        else if (sequence !== 0) waiting = { state: "", clip: "", sequence: data.sequences[sequence - 1].name };
+        else if (controller.GetFloatVariableByName(data.variables.request) === 1 && this._IsMovementHeld(avatar, data))
+        {
+            waiting = { state: data.states[controller.GetFloatVariableByName(data.variables.state)].name, clip: "", sequence: "" };
+        }
         return {
-            state: data.states[controller.GetFloatVariableByName(data.variables.state)].name,
+            state,
+            waiting,
             states: data.states.map(row => row.name),
             sequences: data.sequences.map(row => row.name),
             saveSequence: data.saveSequence,

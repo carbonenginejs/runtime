@@ -246,6 +246,10 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "movementHandOverVariable", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementBlendVariable", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementClipEvent", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementClipVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementSequenceVariable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementSequenceCallback", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "movementClipCallback", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementClipBlendTime", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementSaveSequence", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "movementLoadSequence", meta.READWRITE | meta.PERSIST ],
@@ -1291,6 +1295,39 @@ export class CjsAvatarDataGeneric
      */
     @type.string
     movementClipEvent = "";
+
+    /**
+     * The movement controller's variable holding a base-layer clip picked while a transition clip held: its place
+     * among the base layer's clip choices plus one, 0 for none (`CjsAvatarController.SetAnimationLayerClip`). Read and
+     * set back to 0 when the next loop starts (`movementClipCallback`).
+     */
+    @type.string
+    movementClipVariable = "";
+
+    /**
+     * The movement controller's variable holding a sequence asked for while a transition clip held: its place among
+     * the sex's sequences plus one, 0 for none (`CjsAvatarController.PlayMovementSequence`). Read and set back to 0
+     * when the next loop starts (`movementSequenceCallback`).
+     */
+    @type.string
+    movementSequenceVariable = "";
+
+    /**
+     * The controller callback every movement loop fires first as it starts (`Tr2ActionCallback`), which the avatar
+     * controller registers (`Tr2Controller::RegisterCallback`) to start a sequence that waited for a held transition
+     * clip (`movementSequenceVariable`). It comes before the loop's fade keeps the avatar's place, so a sequence that
+     * starts at home cuts there rather than fading across.
+     */
+    @type.string
+    movementSequenceCallback = "";
+
+    /**
+     * The controller callback every movement loop fires last as it starts, after it plays its clip (`Tr2ActionCallback`),
+     * which the avatar controller registers to play a base-layer clip that waited for a held transition clip
+     * (`movementClipVariable`) in place of the loop's.
+     */
+    @type.string
+    movementClipCallback = "";
 
     /**
      * Seconds the fade into a base-layer clip picked takes (`movementClipEvent`). Ours, a setting: no Carbon door

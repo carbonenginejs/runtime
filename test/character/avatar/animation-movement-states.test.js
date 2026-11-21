@@ -337,11 +337,14 @@ test("the movement is the file's, read through resMan, built into Carbon's contr
         assert.deepEqual(data.states[0].transitions.map(row => [ row.fromState, row.blendTime ]), [ [ null, 0.5 ] ]);
 
         const { movement, machine } = Movement(avatar);
-        assert.deepEqual(movement.variables.map(variable => variable.name), [ "MovementState", "MovementTurn", "MovementRequest", "MovementRotation", "MovementHandOver", "MovementBlend" ]);
+        assert.deepEqual(movement.variables.map(variable => variable.name), [ "MovementState", "MovementTurn", "MovementRequest", "MovementRotation", "MovementHandOver", "MovementBlend", "MovementClip", "MovementSequence" ]);
+        assert.equal(machine.GetStateByName("IDLE").actions[0].callbackName, data.sequenceCallback, "a loop calls back first for a waiting sequence");
+        assert.equal(machine.GetStateByName("IDLE").actions.at(-1).callbackName, data.clipCallback, "and last, after its play, for a waiting clip");
+        assert.equal(movement.GetCallbackCount(), 2, "and the avatar controller listens to both");
         assert.equal(movement.variables[0].enumValues, "0=IDLE,1=FORWARD,2=EMOTE");
         assert.equal(machine.GetStateByName("EMOTE"), null, "an emote has no loop");
         assert.deepEqual(movement.eventHandlers.map(handler => [ handler.name, handler.actions.length, Number(handler.actions[0].blendTime) ]), [ [ data.clipEvent, 1, data.clipBlendTime ] ], "the clip pick's fade");
-        assert.equal(machine.GetStateByName("IDLE").actions[0].blendTime, "MovementBlend", "a loop fades over the seconds its transition set");
+        assert.equal(machine.GetStateByName("IDLE").actions[1].blendTime, "MovementBlend", "a loop fades over the seconds its transition set");
         assert.equal(movement.isPlaying, true);
         assert.equal(machine.currentState, machine.startState, "it starts in its start state");
         assert.equal(machine.startState, machine.GetStateByName(data.startState), "the start state is the loop of the state the data names");
@@ -367,7 +370,7 @@ test("the movement is the file's, read through resMan, built into Carbon's contr
         assert.equal(turning.finalizer !== null, sex === "female", "a transition with a clip holds until it ends");
         assert.equal(turning.transitions[0].name, "FORWARD");
         assert.deepEqual(avatar.controllers.slice(1).map(value => CjsGraph.cast(value, Tr2TimelineController).name), [ "exit", "enter" ]);
-        assert.deepEqual(controller.GetMovementListData(), { state: "IDLE", states: [ "IDLE", "FORWARD", "EMOTE" ], sequences: [ "exit", "enter" ], saveSequence: "exit", loadSequence: "enter" });
+        assert.deepEqual(controller.GetMovementListData(), { state: "IDLE", waiting: null, states: [ "IDLE", "FORWARD", "EMOTE" ], sequences: [ "exit", "enter" ], saveSequence: "exit", loadSequence: "enter" });
     }
 });
 
@@ -402,7 +405,7 @@ test("the turn asked for chooses the file's transition: its executeRotation turn
     assert.throws(() => controller.SetMovementState("LEFT"), /cannot be in LEFT/u, "a state with no loop clip");
 });
 
-test("a turning start plays once on Carbon's play action, refuses a request mid-clip, hands over when its clip ends, turned by the file's 180; the walk covers the file's speed; the hips never jump; a pause stops it",
+test("a turning start plays once on Carbon's play action, keeps the last request made mid-clip, hands over when its clip ends, turned by the file's 180; the walk covers the file's speed; the hips never jump; a pause stops it",
     { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
@@ -410,7 +413,7 @@ test("a turning start plays once on Carbon's play action, refuses a request mid-
     const errors = CaptureErrors(t);
     const { controller } = Controller();
     const { avatar, scene } = await LoadDefault(t, device, controller, "female");
-    const drive = Driver(device, clock, scene, avatar), { movement, machine } = Movement(avatar);
+    const drive = Driver(device, clock, scene, avatar), { machine } = Movement(avatar);
     const layer = avatar.animationUpdater.GetAnimationLayer(null);
     drive.Run(() => drive.frame > 10);
 
@@ -424,12 +427,12 @@ test("a turning start plays once on Carbon's play action, refuses a request mid-
     assert.ok(length > 0.5, "the clip's own length: " + length.toFixed(3) + " s");
     const startFrame = drive.frame - 1;
 
-    // Mid-clip: refused, and nothing changes.
+    // Mid-clip: two requests are taken and wait; the clip plays on. The last, the walk the turn hands over to, replaces
+    // the stop asked for first.
     jump = Math.max(jump, drive.Run(() => drive.frame > startFrame + 10));
-    const values = movement.variables.map(variable => variable.GetValue()), playing = layer.queue[0];
-    assert.equal(controller.SetMovementState("IDLE"), false, "a request mid-clip is refused");
-    assert.equal(controller.PlayMovementSequence("exit"), false, "and so is a sequence");
-    assert.deepEqual(movement.variables.map(variable => variable.GetValue()), values, "no variable changed");
+    const playing = layer.queue[0];
+    assert.equal(controller.SetMovementState("IDLE"), true, "a request mid-clip is taken");
+    assert.equal(controller.SetMovementState("FORWARD"), true, "and so is a second");
     drive.Step();
     assert.equal(machine.currentState, turning, "the clip plays on");
     assert.equal(layer.queue[0], playing);
@@ -447,6 +450,7 @@ test("a turning start plays once on Carbon's play action, refuses a request mid-
     const walking = Place(avatar), walkFrame = drive.frame;
     jump = drive.Run(() => drive.frame >= walkFrame + 30);
     assert.ok(drive.largest < STEP, "the walk fades in from the turn with no swing: " + drive.largest.toFixed(3) + " m in a frame");
+    assert.deepEqual(drive.switches, [], "the stop asked for first is not taken");
     const walked = Math.hypot(Place(avatar)[0] - walking[0], Place(avatar)[1] - walking[1]);
     assert.ok(Math.abs(walked - BASE_SPEED) < 0.06, "1.6 m in a second: " + walked.toFixed(3));
 
@@ -575,7 +579,98 @@ test("every hand-over onto a base-layer pose fades from the pose drawn: the stop
     }
 });
 
-test("a base-layer pick while the emote holds is refused and the emote completes; a second emote plays; a pick while paused holds the pose drawn and fades once played again",
+test("requests made while a transition clip holds wait for it, and only the last is taken, once, as the clip ends: a walk or a pick during the emote, a pick during the stop, a sequence during the emote",
+    { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, clock } = Device(t);
+    for (const sex of [ "female", "male" ])
+    {
+        const { controller, mgr } = Controller();
+        const { avatar, scene } = await LoadDefault(t, device, controller, sex);
+        const drive = Driver(device, clock, scene, avatar), { movement, machine } = Movement(avatar), data = mgr.GetMovementData(sex);
+        const layer = avatar.animationUpdater.GetAnimationLayer(null);
+        const body = controller.GetAnimationListData().find(row => row.layer === "");
+        const picks = body.clips.filter(clip => clip.name !== body.clip && !data.clips.some(row => row.clip.name === clip.name));
+        const exit = avatar.controllers.find(value => value.name === "exit");
+
+        // Every base-layer clip the avatar plays, the frame it plays at and the movement's state then.
+        const played = [], play = avatar.SetAnimationLayerClip.bind(avatar);
+        avatar.SetAnimationLayerClip = (layerName, clipName) =>
+        {
+            played.push({ clip: clipName, frame: drive.frame, state: machine.currentState.name });
+            play(layerName, clipName);
+        };
+        const Emote = () =>
+        {
+            assert.equal(controller.SetMovementState("EMOTE"), true);
+            drive.Run(() => machine.currentState.name.startsWith("IDLE>EMOTE"));
+            const emoteFrame = drive.frame;
+            drive.Run(() => drive.frame >= emoteFrame + 15);
+            return layer.queue[0];
+        };
+        drive.Run(() => drive.frame > 10);
+
+        // During the emote, a pick and then a walk: the emote plays on, then the walk is taken a frame after the idle
+        // starts, and the pick, replaced, never plays.
+        const emote = Emote();
+        assert.equal(await controller.SetAnimationLayerClip("", picks[0].name), true, sex + ": a pick during the emote is taken");
+        assert.equal(controller.SetMovementState("FORWARD"), true, sex + ": and so is a walk");
+        assert.deepEqual([ controller.GetMovementListData().state, controller.GetMovementListData().waiting ], [ "IDLE", { state: "FORWARD", clip: "", sequence: "" } ], sex + ": the panel reads the state the emote hands back to, and the walk waiting");
+        drive.Step();
+        assert.equal(layer.queue[0], emote, sex + ": the emote plays on");
+        const jump = drive.Run(() => machine.currentState.name === "FORWARD", 600);
+        const names = drive.switches.map(row => row.name);
+        assert.equal(names[0], "IDLE", sex + ": the emote hands back to the idle");
+        assert.equal(drive.switches.at(-1).index - drive.switches[0].index, 1, sex + ": and the walk is taken a frame later: " + names.join(", "));
+        assert.ok(jump < STEP, sex + ": no jump: " + jump.toFixed(3));
+        assert.deepEqual(played, [], sex + ": the pick, replaced, never plays");
+
+        // During the stop, a pick: it plays as the idle starts, once.
+        const walkFrame = drive.frame;
+        drive.Run(() => drive.frame >= walkFrame + 20);
+        assert.equal(controller.SetMovementState("IDLE"), true);
+        drive.Run(() => machine.currentState.name.startsWith("FORWARD>IDLE"));
+        const stopFrame = drive.frame;
+        drive.Run(() => drive.frame >= stopFrame + 10);
+        assert.equal(await controller.SetAnimationLayerClip("", picks[0].name), true, sex + ": a pick during the stop is taken");
+        assert.deepEqual(played, [], sex + ": and waits");
+        drive.Run(() => machine.currentState.name === "IDLE");
+        assert.deepEqual(played, [ { clip: picks[0].name, frame: drive.frame, state: "IDLE" } ], sex + ": it plays as the idle starts");
+        let idleFrame = drive.frame;
+        drive.Run(() => drive.frame >= idleFrame + 40);
+        assert.deepEqual(drive.switches, [], sex + ": the idle stays");
+        assert.equal(played.length, 1, sex + ": the pick plays once");
+
+        // During the emote, a walk and then a pick: the pick plays as the idle starts, and the walk is not taken.
+        Emote();
+        assert.equal(controller.SetMovementState("FORWARD", 170), true);
+        assert.equal(await controller.SetAnimationLayerClip("", picks[1].name), true);
+        assert.equal(played.length, 1, sex + ": the pick waits");
+        assert.deepEqual([ controller.GetMovementListData().state, controller.GetMovementListData().waiting ], [ "IDLE", { state: "", clip: picks[1].name, sequence: "" } ], sex + ": the panel reads the pick waiting, not the walk it replaced");
+        drive.Run(() => machine.currentState.name === "IDLE");
+        assert.deepEqual(played.at(-1), { clip: picks[1].name, frame: drive.frame, state: "IDLE" }, sex + ": the pick plays as the idle starts");
+        idleFrame = drive.frame;
+        drive.Run(() => drive.frame >= idleFrame + 40);
+        assert.deepEqual(drive.switches, [], sex + ": the walk, replaced, is not taken");
+        assert.deepEqual([ controller.GetMovementListData().state, controller.GetMovementListData().waiting ], [ "IDLE", null ], sex + ": nothing waits");
+        assert.equal(played.length, 2, sex + ": the pick plays once");
+
+        // During the emote, a pick and then a sequence: the sequence starts as the idle starts; the pick never plays.
+        Emote();
+        assert.equal(await controller.SetAnimationLayerClip("", picks[0].name), true);
+        assert.equal(controller.PlayMovementSequence("exit"), true, sex + ": a sequence during the emote is taken");
+        assert.equal(exit.isPlaying, false, sex + ": and waits");
+        drive.Run(() => machine.currentState.name === "IDLE");
+        assert.equal(exit.isPlaying, true, sex + ": it starts as the idle starts");
+        assert.equal(played.length, 2, sex + ": the pick, replaced, never plays");
+        assert.deepEqual([ movement.GetFloatVariableByName(data.variables.clip), movement.GetFloatVariableByName(data.variables.sequence) ], [ 0, 0 ], sex + ": nothing waits");
+        exit.Stop();
+        scene.RemoveDynamic(avatar);
+    }
+});
+
+test("the emote completes and hands back, twice; a pick while paused holds the pose drawn and fades once played again",
     { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
@@ -590,16 +685,10 @@ test("a base-layer pick while the emote holds is refused and the emote completes
 
     for (const round of [ 1, 2 ])
     {
-        // The emote, asked for from the idle: a pick part way is refused and changes nothing.
+        // The emote, asked for from the idle, plays once.
         assert.equal(controller.SetMovementState("EMOTE"), true);
         drive.Run(() => machine.currentState.name.startsWith("IDLE>EMOTE"));
-        const playing = layer.queue[0];
-        assert.equal(playing.loopCount, 1, round + ": the emote plays once");
-        drive.Run(() => drive.frame % 30 === 0);
-        assert.equal(await controller.SetAnimationLayerClip("", picks[0].name), false, round + ": a pick while the emote holds is refused");
-        drive.Step();
-        assert.equal(layer.queue[0], playing, round + ": the emote plays on");
-        assert.equal(controller.SetMovementState("FORWARD"), false, round + ": and so is a movement request");
+        assert.equal(layer.queue[0].loopCount, 1, round + ": the emote plays once");
 
         // It completes, hands back, and the state reads the idle.
         drive.Run(() => machine.currentState.name === "IDLE");
@@ -654,6 +743,43 @@ test("a stop set while the turning start holds is taken a frame after the walk s
     assert.equal(drive.switches[1].index - drive.switches[0].index, 1, "the walk plays one frame");
     assert.ok(jump < STEP, "no jump: " + jump.toFixed(3));
     scene.RemoveDynamic(avatar);
+});
+
+test("the enter sequence asked for while the emote holds starts as the idle starts, cut to its start rather than faded across: then each frame's hips step is a walking frame's",
+    { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, clock } = Device(t);
+    for (const sex of [ "female", "male" ])
+    {
+        const { controller } = Controller();
+        const { avatar, scene } = await LoadDefault(t, device, controller, sex);
+        const drive = Driver(device, clock, scene, avatar), { machine } = Movement(avatar);
+        const enter = avatar.controllers.find(value => value.name === "enter");
+        drive.Run(() => drive.frame > 10);
+
+        assert.equal(controller.SetMovementState("EMOTE"), true);
+        drive.Run(() => machine.currentState.name.startsWith("IDLE>EMOTE"));
+        const emoteFrame = drive.frame;
+        drive.Run(() => drive.frame >= emoteFrame + 15);
+        assert.equal(controller.PlayMovementSequence("enter"), true);
+        drive.Run(() => machine.currentState.name === "IDLE");
+        assert.equal(enter.isPlaying, true, sex + ": enter starts as the idle starts");
+
+        // The frame the idle starts in cuts to enter's start; the frames after it walk.
+        let previous = HipsWorld(avatar), largest = 0;
+        for (let i = 0; i < 15; i++)
+        {
+            drive.Step();
+            const now = HipsWorld(avatar);
+            largest = Math.max(largest, Math.hypot(now[0] - previous[0], now[2] - previous[2]));
+            previous = now;
+        }
+        t.diagnostic(sex + ": enter after the emote, largest hips step " + largest.toFixed(3) + " m in a frame");
+        assert.ok(largest < STEP, sex + ": no glide to enter's start: " + largest.toFixed(3));
+        enter.Stop();
+        scene.RemoveDynamic(avatar);
+    }
 });
 
 test("a movement states file that cannot be read is logged, and the character animates without movement",

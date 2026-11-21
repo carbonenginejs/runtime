@@ -3,6 +3,7 @@ import { Tr2Controller } from "../../../trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerEventHandler } from "../../../trinity/controllers/Tr2ControllerEventHandler.js";
 import { Tr2SyncToAnimation } from "../../../trinity/controllers/Tr2SyncToAnimation.js";
 import { PlayAction, StopAction, Type } from "../../../trinity/controllers/enums.js";
+import { Tr2ActionCallback } from "../../../trinity/controllers/action/Tr2ActionCallback.js";
 import { Tr2ActionPlayMeshAnimation } from "../../../trinity/controllers/action/Tr2ActionPlayMeshAnimation.js";
 import { Tr2ActionSetExternalControllerVariable } from "../../../trinity/controllers/action/Tr2ActionSetExternalControllerVariable.js";
 import { Tr2ActionSetValue } from "../../../trinity/controllers/action/Tr2ActionSetValue.js";
@@ -26,13 +27,16 @@ import { CjsAvatarActionCrossFade } from "../animation/CjsAvatarActionCrossFade.
  * Builds a character's movement from its data (`CjsAvatarDataMgr.GetMovementData`) into Carbon's controllers, as the
  * SOF builds an object from its DNA:
  *
- * - a `Tr2Controller` with six variables: the state requested (an enum variable whose values are the states' places
- *   in the data), the turn requested, a request trigger, the turn a transition executes, a hand-over flag and the
- *   seconds the fade into the next loop takes;
- * - one `Tr2StateMachine`, with a `Tr2StateMachineState` per state the character can be in, which fades the pose from
- *   the clip a transition held to its end (`CjsAvatarActionCrossFade`, over the seconds that transition set), plays
- *   the state's loop clip (`Tr2ActionPlayMeshAnimation`), carries the root motion and walks (`CjsAvatarActionCarry`),
- *   and clears the turn and the hand-over flag;
+ * - a `Tr2Controller` with eight variables: the state requested (an enum variable whose values are the states' places
+ *   in the data), the turn requested, a request trigger, the turn a transition executes, a hand-over flag, the
+ *   seconds the fade into the next loop takes, and a base-layer clip and a sequence asked for while a transition clip
+ *   held;
+ * - one `Tr2StateMachine`, with a `Tr2StateMachineState` per state the character can be in, which fires the sequence
+ *   callback (`Tr2ActionCallback`, `sequenceCallback`), on which the avatar controller starts a sequence that waited
+ *   for the transition, fades the pose from the clip a transition held to its end (`CjsAvatarActionCrossFade`, over
+ *   the seconds that transition set), plays the state's loop clip (`Tr2ActionPlayMeshAnimation`), carries the root
+ *   motion and walks (`CjsAvatarActionCarry`), clears the turn and the hand-over flag, and fires the clip callback
+ *   (`clipCallback`), on which the avatar controller plays a base-layer clip that waited, in place of the loop's;
  * - a state per transition of the file and per emote, which fades the pose over the blend time
  *   (`CjsAvatarActionCrossFade`), takes the request, sets the turn it executes, the hand-over flag and the fade into
  *   the next loop (its hand-over blend with a clip, none without), and plays its clip once where the sex has one,
@@ -90,6 +94,8 @@ export class CjsAvatarBuildMovement
         controller.variables.Append(CjsAvatarBuildMovement._variable(variables.rotation, Type.FLOAT, ""));
         controller.variables.Append(CjsAvatarBuildMovement._variable(variables.handOver, Type.BOOLEAN, ""));
         controller.variables.Append(CjsAvatarBuildMovement._variable(variables.blend, Type.FLOAT, ""));
+        controller.variables.Append(CjsAvatarBuildMovement._variable(variables.clip, Type.FLOAT, ""));
+        controller.variables.Append(CjsAvatarBuildMovement._variable(variables.sequence, Type.FLOAT, ""));
 
         // The states: a loop per state the character stays in first, so a transition's destination finds it, then one
         // per transition.
@@ -101,11 +107,13 @@ export class CjsAvatarBuildMovement
             carry.speed = state.speed * data.baseSpeed;
             carry.heading.set(state.heading);
             const loop = CjsAvatarBuildMovement._state(state.name, [
+                CjsAvatarBuildMovement._callback(data.sequenceCallback),
                 CjsAvatarBuildMovement._fade(data, variables.blend),
                 carry,
                 CjsAvatarBuildMovement._set(variables.rotation, 0),
                 CjsAvatarBuildMovement._set(variables.handOver, 0),
-                CjsAvatarBuildMovement._play(names.get(clip), clip, 0)
+                CjsAvatarBuildMovement._play(names.get(clip), clip, 0),
+                CjsAvatarBuildMovement._callback(data.clipCallback)
             ]);
             machine.states.Append(loop);
             return loop;
@@ -292,6 +300,18 @@ export class CjsAvatarBuildMovement
         set.attribute = "value";
         set.value = String(value);
         return set;
+    }
+
+    /**
+     * Carbon's action firing a controller callback as its state starts (`Tr2ActionCallback.cpp:8-14`).
+     * @param {string} name The callback's name.
+     * @returns {Tr2ActionCallback}
+     */
+    static _callback(name)
+    {
+        const callback = new Tr2ActionCallback();
+        callback.callbackName = name;
+        return callback;
     }
 
     /**

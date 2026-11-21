@@ -175,19 +175,20 @@ import { vec3 } from "#math/vec3";
 
 /**
  * The names of the movement controller's variables (the generic's `movementStateVariable` and the others).
- * @typedef {{ state: string, turn: string, request: string, rotation: string, handOver: string, blend: string }}
- *   CjsAvatarMovementVariables
+ * @typedef {{ state: string, turn: string, request: string, rotation: string, handOver: string, blend: string, clip: string,
+ *   sequence: string }} CjsAvatarMovementVariables
  */
 
 /**
  * A sex's movement (`GetMovementData`): the group's name and `baseSpeed`, the start state, the motion bone, the
  * cross-fade's pose order, whether its controllers throttle, the controller's variable names, the states the character
  * can be asked for (each of the file's with a loop clip, in the file's order, then its emotes), the clips, the
- * sequences, the sequences a save and a load play, and the event a base-layer clip pick fires with its fade's seconds.
+ * sequences, the sequences a save and a load play, the event a base-layer clip pick fires with its fade's seconds, and
+ * the callbacks each loop fires as it starts, for a waiting sequence and a waiting clip.
  * @typedef {{ name: string, baseSpeed: number, startState: string, motionBone: string, poseOrder: number,
  *   updateThrottle: boolean, variables: CjsAvatarMovementVariables, states: CjsAvatarMovementState[],
  *   clips: CjsAvatarMovementClip[], sequences: CjsAvatarMovementSequence[], saveSequence: string, loadSequence: string,
- *   clipEvent: string, clipBlendTime: number }} CjsAvatarMovementData
+ *   clipEvent: string, clipBlendTime: number, sequenceCallback: string, clipCallback: string }} CjsAvatarMovementData
  */
 
 /**
@@ -2713,10 +2714,12 @@ export class CjsAvatarDataMgr
             poseOrder: generic.movementPoseOrder, updateThrottle: generic.movementUpdateThrottle,
             variables: {
                 state: generic.movementStateVariable, turn: generic.movementTurnVariable, request: generic.movementRequestVariable,
-                rotation: generic.movementRotationVariable, handOver: generic.movementHandOverVariable, blend: generic.movementBlendVariable
+                rotation: generic.movementRotationVariable, handOver: generic.movementHandOverVariable, blend: generic.movementBlendVariable,
+                clip: generic.movementClipVariable, sequence: generic.movementSequenceVariable
             },
             states, clips, sequences, saveSequence: generic.movementSaveSequence, loadSequence: generic.movementLoadSequence,
-            clipEvent: generic.movementClipEvent, clipBlendTime: generic.movementClipBlendTime
+            clipEvent: generic.movementClipEvent, clipBlendTime: generic.movementClipBlendTime,
+            sequenceCallback: generic.movementSequenceCallback, clipCallback: generic.movementClipCallback
         });
         return true;
     }

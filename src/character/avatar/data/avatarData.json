@@ -589,6 +589,10 @@
     "movementHandOverVariable": "MovementHandOver",
     "movementBlendVariable": "MovementBlend",
     "movementClipEvent": "BaseClipPicked",
+    "movementClipVariable": "MovementClip",
+    "movementSequenceVariable": "MovementSequence",
+    "movementSequenceCallback": "MovementStartWaitingSequence",
+    "movementClipCallback": "MovementPlayWaitingClip",
     "movementSaveSequence": "exit",
     "movementLoadSequence": "enter",
     "movementClips": [
