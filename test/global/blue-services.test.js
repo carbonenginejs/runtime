@@ -124,13 +124,13 @@ test("CjsLibrary initializes once, rejects a second root and restores borrowed p
   await second.Shutdown();
 });
 
-test("CjsLibrary supplies the one character library unless given one, and restores the empty slot", async t =>
+test("CjsLibrary supplies no character library, the slot holds one it is given, and the empty slot is restored", async t =>
 {
   assert.equal(blue.characterLibrary, null);
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
   await library.Initialize({sof: {Fetch() {}}});
-  assert.equal(blue.characterLibrary.constructor.className, "CjsCharacterLibraryManager");
+  assert.equal(blue.characterLibrary, null);
   await library.Shutdown();
   assert.equal(blue.characterLibrary, null);
 

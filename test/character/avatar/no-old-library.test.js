@@ -5,10 +5,8 @@
 // or `character/factory/`. Every module of the avatar (`character/avatar/**`) is loaded, so a static import from any
 // of them into the old folders shows here too.
 //
-// Resource formats are configured through `CjsLibrary` with `characterLibrary: null`, not through
-// `configureResourceManager`: `CjsLibrary`'s default startup still creates the old library (`CjsCharacterLibraryManager`,
-// with its builder, library and palettes) and registers its formats. Cutover step 3 takes that out; then this test can
-// use `configureResourceManager` and still pass.
+// Resource formats are configured through `configureResourceManager`, that is `CjsLibrary`'s default startup, which
+// registers the avatar's recipe reader and creates no character library; the test registers nothing by hand.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -53,14 +51,13 @@ function Modules(folder)
 const avatarFolder = fileURLToPath(new URL("../../../npm/dist/character/avatar", import.meta.url));
 const avatar = Object.assign({}, ...await Promise.all(Modules(avatarFolder).map(path => import(pathToFileURL(path).href))));
 const { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory } = avatar;
-const { BlueOS, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } = await import("../../../npm/dist/blue/index.js");
+const { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } = await import("../../../npm/dist/blue/index.js");
 const { installBlueServices } = await import("../../../npm/dist/blue/blue.js");
-const { CjsLibrary } = await import("../../../npm/dist/core/index.js");
 const { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } = await import("../../../npm/dist/trinity/index.js");
 const { Tr2RenderContextALStub } = await import("../../../npm/dist/trinityal/index.js");
 const CcpLog = await import("../../../npm/dist/global/logging/ccpLog.js");
-// The background callback pump and the per-test resMan restore; its `configureResourceManager` is not called (above).
-await import("../../support/configuredResMan.js");
+// The background callback pump, the per-test resMan restore and `CjsLibrary`'s default startup.
+const { configureResourceManager } = await import("../../support/configuredResMan.js");
 await import("../../support/frameLoop.js");
 const { clientResources } = await import("../../support/clientResources.js");
 
@@ -68,9 +65,8 @@ const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
 /**
- * Installs Blue's services reading the character content from tools-core, for one test, with no character library:
- * resMan configured through `CjsLibrary` with `characterLibrary: null`, then the avatar's recipe reader registered.
- * They are put back after the test.
+ * Installs Blue's services reading the character content from tools-core, for one test, with resMan configured by
+ * `CjsLibrary`'s default startup. They are put back after the test.
  * @param {import("node:test").TestContext} t The test.
  * @returns {Promise<BlueResMan>}
  */
@@ -83,15 +79,7 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
 
-    const library = new CjsLibrary();
-    try
-    {
-        await library.Initialize({ resMan, paths: new BluePaths(), os: new BlueOS(), sof: null, characterLibrary: null });
-    }
-    finally
-    {
-        await library.Shutdown();
-    }
+    await configureResourceManager(resMan);
 
     const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
@@ -99,7 +87,6 @@ async function Content(t)
         installBlueServices(previous, previous.running);
         resMan.Clear();
     });
-    CjsAvatarFactory.registerObjectBuilders(resMan);
     return resMan;
 }
 

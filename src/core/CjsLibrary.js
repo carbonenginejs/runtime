@@ -489,7 +489,7 @@ export class CjsLibrary
 
   /**
    * Claims the single application root and installs Blue's named providers.
-   * A default SOF and character library are constructed here, never by the global holder.
+   * A default SOF is constructed here, never by the global holder.
    * The default SOF reads its catalog lazily through the installed resource manager;
    * a supplied SOF retains its caller's configuration.
    * Repeated initialization returns this root until Shutdown; the first call
@@ -520,21 +520,10 @@ export class CjsLibrary
           const { EveSOF } = await import("../sof/EveSOF.js");
           createdSof = services.sof = new EveSOF();
         }
-        let createdCharacterLibrary = null;
-        if (!Object.hasOwn(services, "characterLibrary"))
-        {
-          const { CjsCharacterLibraryManager } = await import("../character/library/CjsCharacterLibraryManager.js");
-          createdCharacterLibrary = services.characterLibrary = new CjsCharacterLibraryManager();
-        }
         this._previousServices = installBlueServices(services);
-        // The character library and the character factory register their own formats on the installed resMan; this
-        // root lists none.
-        if (createdCharacterLibrary)
-        {
-          createdCharacterLibrary.Initialize(blue);
-          const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
-          CjsAvatarFactory.registerObjectBuilders(blue.resMan);
-        }
+        // The character factory registers its recipe format on the installed resMan; this root lists none.
+        const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
+        CjsAvatarFactory.registerObjectBuilders(blue.resMan);
         const installedPolicy = installedResourcePolicies.get(blue.resMan) || null;
         if (this._configurationOwners?.resMan !== blue.resMan)
         {
