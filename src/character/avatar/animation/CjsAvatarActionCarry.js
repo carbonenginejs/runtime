@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { blue } from "#blue";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec2 } from "#math/vec2";
@@ -67,6 +68,9 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
     /** The avatar's animation time at the last move, in seconds (`CjsAvatar.GetAnimationTime`). */
     _lastTime = 0;
 
+    /** BeOS's frame time when the avatar was last carried (`Start`), in ticks; -1 before. */
+    _carriedFrame = -1;
+
     /** Scratch for the place and the bone transform; the walk allocates nothing per frame. */
     static scratch = { vec3_0: vec3.create(), vec2_0: vec2.create(), vec2_1: vec2.create(), mat4_0: mat4.create(), vec3_1: vec3.create(), quat_0: quat.create(), vec3_2: vec3.fromValues(0, 1, 0) };
 
@@ -83,12 +87,36 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
         if (this.motionBone !== "" && avatar.GetAnimationController().GetBoneWorldTransform(this.motionBone, scratch.mat4_0) !== false)
         {
             CjsAvatarActionCarry.carry(avatar, scratch.mat4_0[12], scratch.mat4_0[14], this.startX, this.startZ, controller.GetFloatVariableByName(this.rotationVariable));
+            this._carriedFrame = blue.os.GetCurrentFrameTime();
         }
 
         if (this.speed === 0) return;
         this._avatar = avatar;
         this._lastTime = avatar.GetAnimationTime();
         controller.RegisterUpdateable(this);
+    }
+
+    /**
+     * `ITr2ControllerAction::CanTransition` (`ITr2ControllerAction.h:20`): vetoes leaving the state in the frame the
+     * avatar was carried. The carry reads the motion bone from the pose last drawn, which is drawn again only once the
+     * state's clip has played a frame; a state left in that frame would hand the next carry the same bone place, and
+     * the avatar would be carried twice (1.862 m and turned back, measured for a stop asked for during the turning
+     * start). A request that waited for a held clip is taken as soon as the next state starts, in the same frame
+     * (`Tr2StateMachine.cpp:145-149` updates each state it enters at once), so this is the case the veto covers.
+     * Carbon's deferred action starts (`Tr2StateMachineState.cpp:280-285`) would also run both carries before the next
+     * sample. A vetoed state evaluates all its transitions at every update until it starts again
+     * (`Tr2StateMachineState.cpp:205-209`, reset at `:289`): Carbon's cost of a veto. The request is taken a frame
+     * later, once BeOS's frame time has moved; "a frame passed" stands for "the pose was drawn again", so an updater
+     * that skipped a frame would still be carried twice.
+     *
+     * Ours: the rule is the carry's own. Carbon's one vetoing action, `Tr2ActionPlayCurveSet::CanTransition`, lets its
+     * state leave in its start frame (`Tr2ActionPlayCurveSet.cpp:59-63`); only the door and the read of BeOS's frame
+     * time are shared.
+     * @returns {boolean}
+     */
+    CanTransition()
+    {
+        return blue.os.GetCurrentFrameTime() !== this._carriedFrame;
     }
 
     /**

@@ -630,6 +630,32 @@ test("a base-layer pick while the emote holds is refused and the emote completes
     scene.RemoveDynamic(avatar);
 });
 
+test("a stop set while the turning start holds is taken a frame after the walk starts: the walk's carry vetoes leaving in the frame it carried, so the avatar is carried once",
+    { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, clock } = Device(t);
+    const { controller, mgr } = Controller();
+    const { avatar, scene } = await LoadDefault(t, device, controller, "female");
+    const drive = Driver(device, clock, scene, avatar), { machine } = Movement(avatar), variables = mgr.GetMovementData("female").variables;
+    drive.Run(() => drive.frame > 10);
+
+    assert.equal(controller.SetMovementState("FORWARD", 170), true);
+    drive.Run(() => machine.currentState.name !== "IDLE");
+    const turnFrame = drive.frame;
+    drive.Run(() => drive.frame >= turnFrame + 10);
+    // The stop, set as a sequence's step sets it: the walk the turn hands over to takes it as it starts.
+    avatar.SetControllerVariable(variables.state, 0);
+    avatar.SetControllerVariable(variables.request, 1);
+
+    // Without the veto the stop's carry read the walk's pose again and carried the avatar back 1.862 m.
+    const jump = drive.Run(() => machine.currentState.name === "IDLE", 600);
+    assert.deepEqual(drive.switches.map(row => row.name), [ "FORWARD", "FORWARD>IDLE#0", "IDLE" ]);
+    assert.equal(drive.switches[1].index - drive.switches[0].index, 1, "the walk plays one frame");
+    assert.ok(jump < STEP, "no jump: " + jump.toFixed(3));
+    scene.RemoveDynamic(avatar);
+});
+
 test("a movement states file that cannot be read is logged, and the character animates without movement",
     { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
