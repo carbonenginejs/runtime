@@ -126,14 +126,17 @@ export class CjsTexturePipelineStepResize
 
 }
 
+meta.decorateField(CjsTexturePipelineStepResize, "width", type.uint32);
+meta.decorateField(CjsTexturePipelineStepResize, "height", type.uint32);
+meta.decorateField(CjsTexturePipelineStepResize, "paths", type.string.array());
 meta.define(CjsTexturePipelineStepResize, {
   name: "CjsTexturePipelineStepResize",
   interfaces: [ ITr2TexturePipelineStep ],
-  fields: {
-    width: [ meta.mapAttribute(meta.PERSIST), type.uint32 ],
-    height: [ meta.mapAttribute(meta.PERSIST), type.uint32 ],
-    paths: [ meta.mapAttribute(meta.PERSIST), type.string.array() ]
-  },
+  members: [
+    [ meta.ATTR, "width", meta.PERSIST ],
+    [ meta.ATTR, "height", meta.PERSIST ],
+    [ meta.ATTR, "paths", meta.PERSIST ]
+  ],
   methods: {
     GetResourceDependencies: [],
     Execute: [],

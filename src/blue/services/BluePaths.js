@@ -530,11 +530,11 @@ export class BluePaths extends IBluePaths
   }
 }
 
-be.mapInterface(IBluePaths)(BluePaths);
 meta.decorateField(BluePaths, "_cacheFileExistance", type.boolean);
 // Carbon's rows: BluePaths_Blue.cpp:28-36 (cacheFileExistance) and the method rows :123-192.
 be.define({
   name: "BluePaths",
+  interfaces: [ IBluePaths ],
   members: [
     [ be.ATTR, "cacheFileExistance", be.READWRITE, "_cacheFileExistance" ],
     [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],

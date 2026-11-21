@@ -72,12 +72,13 @@ export class CjsTexturePipelineStepArray
 
 }
 
+meta.decorateField(CjsTexturePipelineStepArray, "paths", type.string.array());
 meta.define(CjsTexturePipelineStepArray, {
   name: "CjsTexturePipelineStepArray",
   interfaces: [ ITr2TexturePipelineStep ],
-  fields: {
-    paths: [ meta.mapAttribute(meta.PERSIST), type.string.array() ]
-  },
+  members: [
+    [ meta.ATTR, "paths", meta.PERSIST ]
+  ],
   methods: {
     GetResourceDependencies: [],
     Execute: []

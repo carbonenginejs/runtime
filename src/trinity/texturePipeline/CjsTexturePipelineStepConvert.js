@@ -101,13 +101,15 @@ export class CjsTexturePipelineStepConvert
 
 }
 
+meta.decorateField(CjsTexturePipelineStepConvert, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+meta.decorateField(CjsTexturePipelineStepConvert, "paths", type.string.array());
 meta.define(CjsTexturePipelineStepConvert, {
   name: "CjsTexturePipelineStepConvert",
   interfaces: [ ITr2TexturePipelineStep ],
-  fields: {
-    format: [ meta.mapAttribute(meta.PERSIST), type.int32, type.enum("trinity.ImageIO.PixelFormat") ],
-    paths: [ meta.mapAttribute(meta.PERSIST), type.string.array() ]
-  },
+  members: [
+    [ meta.ATTR, "format", meta.PERSIST ],
+    [ meta.ATTR, "paths", meta.PERSIST ]
+  ],
   methods: {
     GetResourceDependencies: [],
     Execute: []
