@@ -96,8 +96,8 @@ export class CjsAvatarRules
      * Runs the rules over a definition once: the effective outfit (exclusive groups, then held parts), the suppression
      * walk, the body carriers shown, the dependant meshes drawn and the fitting weights. The worn parts are the fitting
      * items, then the shown carriers, as the host fed them (`bodyComposition.js:156-189`, `bodyCarriers.js:85-88`).
-     * A failed part (`excluded`) is left out of the effective outfit, as today's failed optional parts are
-     * (`CjsPaperDollInstance.ready`, `CjsPaperDollInstance.js:972-976`): it is suppressed, occludes nothing and fits
+     * A failed part (`excluded`) is left out of the effective outfit, as the old failed optional parts were
+     * (`CjsPaperDollInstance.ready`, `:972-976`): it is suppressed, occludes nothing and fits
      * nothing.
      * @param {CjsAvatarDefinition} definition The definition; not changed.
      * @param {CjsAvatarRulesData} data What the avatar factory read from the catalogue for it.
@@ -154,7 +154,7 @@ export class CjsAvatarRules
     /**
      * The outfit as the definition states it: each paper doll part type the definition has a part for (the archetype
      * is the foundation, not a worn part), its switch, and its option's facts (`optionPart`). An option the catalogue
-     * holds no `.type` for is logged and left unresolved, so it is not walked, as today's unresolved option is not.
+     * holds no `.type` for is logged and left unresolved, so it is not walked, as in the old library.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarRulesData} data The catalogue's records.
      * @param {string} root The sex's paper doll root.
@@ -181,7 +181,7 @@ export class CjsAvatarRules
     }
 
     /**
-     * Whether a part names an option: a chosen option, or a folder a recipe names (today's `recipe` option).
+     * Whether a part names an option: a chosen option, or a folder a recipe names (the old `recipe` option).
      * @param {CjsAvatarPart} part The part.
      * @returns {boolean}
      */
@@ -212,7 +212,7 @@ export class CjsAvatarRules
     }
 
     /**
-     * One option's facts from the catalogue's records, as today's library and garment source read them: where it is
+     * One option's facts from the catalogue's records, as the old library and garment source read them: where it is
      * (`CjsAvatarDataMgr.GetOptionFolderData`, handed in); the folders its metadata is read from, the variation's own
      * first where it has one (`FetchOptionPart`, `CjsCharacterLibraryManager.js:806-818`); that metadata decoded
      * (`decodeModifiers`); and its dependants' metadata (`dependantPart`), which adds what they occlude and the shapes
@@ -309,7 +309,7 @@ export class CjsAvatarRules
      *
      * Moved from `CjsPaperDollInstance.exclusiveParts` (`CjsPaperDollInstance.js:253-264`).
      * @adapted the rules never change the definition and hold no state: the parts are returned, not switched off, and
-     *   with no earlier state the later part stays, today's case for a restored character. The part switched on last
+     *   with no earlier state the later part stays, as before for a restored character. The part switched on last
      *   staying is the controller's: it switches the other off when the user puts one on (layer 10).
      * @param {CjsAvatarRulesState} state The outfit.
      * @param {string[][]} groups The groups, each its part type names.

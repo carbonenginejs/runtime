@@ -204,7 +204,7 @@ export class CjsAvatarDoll
 
     /**
      * Whether this doll's morph bake applies the catalogue's morph corrections. Per doll, so one character's switch never
-     * reaches another's bake or the shared source. On by default, as today's `CjsPaperDollMorphController._corrected`.
+     * reaches another's bake or the shared source. On by default, as the old `CjsPaperDollMorphController._corrected`.
      */
     morphCorrection = true;
 
@@ -730,7 +730,7 @@ export class CjsAvatarDoll
      * Joins a part's meshes to this doll's model, through Carbon's `Tr2Model::AddMesh` (`Tr2Model.cpp:200-203`), and
      * keeps them in the part's slot with each one's geometry, by its path. Each mesh's geometry is requested now
      * (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`): the paper doll's models author
-     * `deferGeometryLoad`, and a joined mesh draws, as today's builder requests it (`CjsPaperDollInstance.js:2089-2094`).
+     * `deferGeometryLoad`, and a joined mesh draws, as the old builder asked (`CjsPaperDollInstance.js:2089-2094`).
      * Called while the doll is built, before its
      * model is first bound to a rig, so every mesh binds then: Carbon's model hears of no inserted mesh, since nothing
      * sets its mesh list's notify (`Tr2SkinnedModel::OnListModified`, `Tr2SkinnedModel.cpp:274-281`, is never reached
@@ -1433,7 +1433,7 @@ export class CjsAvatarDoll
      * copy is never put back to the linear target. A full-colour texture stays bound. A copy whose job a composition
      * dropped is composed again.
      *
-     * Ours: today's `CjsPaperDollCompositor.PrepareMaterialParameters` (`CjsPaperDollCompositor.js:536-547`), run when
+     * Ours: the old `CjsPaperDollCompositor.PrepareMaterialParameters` (`CjsPaperDollCompositor.js:536-547`), run when
      * the texture is good instead of awaited.
      * @param {TriTextureRes} texture The good texture.
      * @param {CjsAvatarDollMaterialExpansion} expansion Its parameters and generic.

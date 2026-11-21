@@ -40,7 +40,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * on (`RebuildPublished`, `RemovePublished`).
  *
  * Modelled on: Tr2DynamicBinding (trinity/trinity/Tr2DynamicBinding.h:51)
- * A part of one owner that keeps it in `m_owner`. Ours (extensions register): today's
+ * A part of one owner that keeps it in `m_owner`. Ours (extensions register): the old
  * `CjsPaperDollCompositor.PublishMaterials` (`CjsPaperDollCompositor.js:376-490`), held by the avatar's doll.
  */
 @meta.define("CjsAvatarDollPublisher")
@@ -250,7 +250,7 @@ export class CjsAvatarDollPublisher
      * dropped and logged, once for that revision, and the output keeps what it binds until it composes again. A
      * publisher made with `characterPublishSrgb` off does nothing here.
      *
-     * Ours: today's `CjsPaperDollCompositor.PublishMaterials` (`CjsPaperDollCompositor.js:376-490`), driven by the
+     * Ours: the old `CjsPaperDollCompositor.PublishMaterials` (`CjsPaperDollCompositor.js:376-490`), driven by the
      * doll's update and its composition revisions in place of a transaction, and choosing its parameters by their
      * shader's reflection in place of names.
      * @adapted WebGL2 has no texture views, where Carbon samples a composed target through an sRGB view of it (Tr2TextureALDx11.cpp:650-660); runs only with characterPublishSrgb, which the library turns on for WebGL2

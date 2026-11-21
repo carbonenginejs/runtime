@@ -313,7 +313,7 @@ export class CjsAvatarController
     }
 
     /**
-     * Wears or takes off a part, keeping its option, as today's switch keeps it (`CjsPaperDollComponent.SwitchOn`). A
+     * Wears or takes off a part, keeping its option, as the old switch kept it (`CjsPaperDollComponent.SwitchOn`). A
      * part the sex's default makes not overridable (`CjsAvatarPart.overridable`) is not taken off. A part worn with no
      * option takes the option its part type's section gives a part with none (`CjsAvatarFactory.GetWornOptionData`):
      * a section whose part type offers too few options to choose from has only its switch, which wears the one it
@@ -679,7 +679,7 @@ export class CjsAvatarController
      * Sets one colour area of a part's own colours, the part's own colours turning on as `SetCustomColors` turns them on
      * where they were off, with the other areas and every specular colour as that gives them, as `SetColors` writes them.
      *
-     * Ours: Graphene's colour slot edit (`TrinityCharacter.js:2112-2121`), which set one area of today's component.
+     * Ours: Graphene's colour slot edit (`TrinityCharacter.js:2112-2121`), which set one area of the old component.
      * @param {string} partTypeName The part type's name.
      * @param {number} area The area, 1 to 3 (`GetOptionColorAreaData`).
      * @param {ArrayLike<number>} color The area's colour, RGBA.
@@ -760,7 +760,7 @@ export class CjsAvatarController
      * the morph's current one (its sculpt, else the sex's default morph, else 0) changes nothing; 0 takes the morph out
      * of the sculpt, unless a default morph names it, which keeps the 0. An edit that changes nothing bakes nothing.
      *
-     * Ours: today's `CjsPaperDollArchetype.SetSculpt` (`CjsPaperDollArchetype.js:172-186`) with Graphene's clamp
+     * Ours: the old `CjsPaperDollArchetype.SetSculpt` (`CjsPaperDollArchetype.js:172-186`) with Graphene's clamp
      * (`TrinityCharacter.js:2576-2582, 2593`), for several morphs in one edit (a drag moves several, the Weight control
      * two), so the doll bakes once.
      * @param {Object<string, number>} weights Each morph's weight, by its name without the generic's
@@ -1865,7 +1865,7 @@ export class CjsAvatarController
      * persisted member, defaults included), which the caller owns; null for a part type the definition has no part for.
      * The panel reads a part through this, never the live definition (`GetDefinition`).
      *
-     * Ours: the part values Graphene's `Describe` read from today's components (`TrinityCharacter.js:1938-1946`).
+     * Ours: the part values Graphene's `Describe` read from the old components (`TrinityCharacter.js:1938-1946`).
      * @param {string} partTypeName The part type's name.
      * @returns {?Object<string, *>} A new object; null for a part type the catalogue holds that the definition has no
      *   part for.

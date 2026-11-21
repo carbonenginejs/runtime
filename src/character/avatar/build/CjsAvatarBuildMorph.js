@@ -58,7 +58,7 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  * (`TriGrannyRes_Blue.cpp:36-48`), so one character's bake never deforms another's through the shared path. It builds
  * its own kind only, writing into the handed doll; no part type uses it: its build order step has none.
  *
- * Moved from today's `CjsPaperDollMorphController` (its own loader is not carried) and the morph corrections of
+ * Moved from the old `CjsPaperDollMorphController` (its own loader is not carried) and the morph corrections of
  * `CjsCharacterMorphCorrections`, which are this class's helper statics.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
@@ -128,7 +128,7 @@ export class CjsAvatarBuildMorph
      * (`carriesChange`), as hearing it is good again does (`CjsAvatarDoll.RebuildCachedData`), which marks the output of
      * each tattoo bake that draws it.
      *
-     * Ours: today's controller bakes every mesh again when its captured weights change
+     * Ours: the old controller rebaked every mesh when its captured weights changed
      * (`CjsPaperDollMorphController._Bake`, `CjsPaperDollMorphController.js:159-206`); a source no changed weight reaches
      * would bake the same vertices.
      * @param {CjsAvatarBuildData} data What the factory read for the update, the archetype's part among its parts.
@@ -202,8 +202,8 @@ export class CjsAvatarBuildMorph
 
     /**
      * The weights a doll's sources bake with (`CjsAvatarMorphWeights`): the archetype's strength on its morph target,
-     * and the sex's default morphs with the rules' fitting over them and the archetype's sculpt over both, as today's
-     * bake orders them (`CjsPaperDollMorphController.js:159-165`).
+     * and the sex's default morphs with the rules' fitting over them and the archetype's sculpt over both, as the old
+     * bake did (`CjsPaperDollMorphController.js:159-165`).
      * @param {CjsAvatarBuildData} data What the factory read, the archetype's part among its parts.
      * @returns {CjsAvatarMorphWeights}
      */
@@ -376,7 +376,7 @@ export class CjsAvatarBuildMorph
     static bakeMesh(doll, source, geometry, mesh, morphs, context)
     {
         const meshIndex = mesh.meshIndex, weights = morphs.weights;
-        // A mesh index the file does not hold has no morphs (today's `CjsPaperDollMorphController.js:84`), and neither
+        // A mesh index the file does not hold has no morphs (the old `CjsPaperDollMorphController.js:84`), and neither
         // has a mesh with no targets: each keeps its own geometry, requested again where expiry emptied it, as the
         // paper doll's meshes defer their load (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`).
         const targets = geometry.GetMeshData(meshIndex) === null ? [] : geometry.GetCMFData().meshes[meshIndex].morphTargets.targets;

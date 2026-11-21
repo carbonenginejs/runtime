@@ -455,7 +455,7 @@ export class CjsAvatarFactory
      * for a part type with a colour areas rule, the areas each option paints (`LoadOptionColorAreaData`); for the
      * archetype, the bloodline heads its offered foundations are found by (`CjsAvatarDataMgr._IsOfferedFoundation`).
      *
-     * Ours: what Graphene's panel has today's components resolve per option (`characterComponentEditing.js:107-112`,
+     * Ours: what Graphene's panel had the old components resolve per option (`characterComponentEditing.js:107-112`,
      * `ResolveOption`), loaded per part type ahead of the synchronous doors, as `LoadRecords` loads a definition's.
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
@@ -560,7 +560,7 @@ export class CjsAvatarFactory
      * part type with neither. A part with no option has no palettes. The records must be loaded (`LoadRecords`).
      *
      * Ours: the colours Graphene's panel shows and starts custom colours from (`TrinityCharacter.js:2046`;
-     * `characterComponentEditing.js:91, 102, 146`), today's component values after its palette edit wrote them.
+     * `characterComponentEditing.js:91, 102, 146`), the old component values after its palette edit wrote them.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {string} partTypeName The part type's name.
      * @returns {?{ colors: Array<?Float32Array>, specularColors: Array<?Float32Array> }} New arrays.
@@ -1297,7 +1297,7 @@ export class CjsAvatarFactory
      * DNA keys are the sexes it knows. Each entry is resolved through the catalogue (`_ReadRecipeEntry`): the part type
      * whose category holds its path, and the option it selects. A part type takes the last entry for it. Then each
      * part type the sex's default DNA or the recipe names gets a part: its default's values with its entry's values
-     * over them, unless the default is not overridable, as `CjsCharacterFactory.merge` lays a DNA over the defaults
+     * over them, unless the default is not overridable, as the old `CjsCharacterFactory.merge` did
      * (`CjsCharacterFactory.js:100-118`). An entry no part applies is kept in the definition's `modifiers` and logged;
      * the rest of the recipe reads. A kept entry below the utility-shape folder that names no utility shape is not
      * checked here: the fitting throws for it, as it does for a metadata entry (`CjsAvatarRules.fitting`).
@@ -1360,7 +1360,7 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Resolves one recipe entry through the catalogue, as today's reader does (`CjsCharacterFactory.readRecipe`,
+     * Resolves one recipe entry through the catalogue, as the old reader did (`CjsCharacterFactory.readRecipe`,
      * `CjsCharacterFactory.js:291-347`, with `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`,
      * `CjsCharacterLibraryManager.js:1734-1777`). Its part type is the one whose category holds its folder. Its option:
      * among the part type's options (`CjsAvatarDataMgr.GetOptionData`), for the archetype, its folder below the root,
@@ -1961,8 +1961,8 @@ export class CjsAvatarFactory
      * built again are bound (`bind`) to the composed targets the doll keeps. An unchanged part type's slot is the same
      * object after.
      *
-     * Ours: today's in-place update (`CjsPaperDollInstance.Update`, `CjsPaperDollInstance.js:149-212`), which plans per
-     * target from captured reads and applies only the changed ones; no Carbon class updates a paper doll (the client's is
+     * Ours: the old in-place update (`CjsPaperDollInstance.Update`, `:149-212`), which planned per target
+     * from captured reads and applied only the changed ones; no Carbon class updates a paper doll (the client's is
      * Python). Carbon's per-part edit of a built object is `EveModularObjectModifier` (`EveModularObjectModifier.cpp:94-176`),
      * the slot standing for its part tag.
      * @param {CjsAvatarDefinition} definition The character's definition, changed.
@@ -2102,7 +2102,7 @@ export class CjsAvatarFactory
      * (`archetype`), and each part type's worn item (`parts.<part type>`: its option folder, null when the rules do not
      * wear it).
      *
-     * Ours: today's per-target captured reads (`CjsPaperDollInstance.targetOrder`'s `reads`), as named data.
+     * Ours: the old per-target captured reads (`CjsPaperDollInstance.targetOrder`'s `reads`), as named data.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarBuildData} data What the factory read: the rules, the foundation and the morph target.
      * @param {Map<string, ?CjsAvatarOptionFolder>} options Where each part's option is (`_GetOptionFolders`).
@@ -2309,7 +2309,7 @@ export class CjsAvatarFactory
      * changed (`CjsAvatarBuildBody.roles`), or the brow carrier's path did (another foundation's carrier, a slot of
      * another name; the old one is named no more, `_TakeOutUnnamed`).
      *
-     * Ours: what today's foundation, carriers, head and brow preparation load (`CjsPaperDollInstance.js:464-563,
+     * Ours: the old foundation, carriers, head and brow preparation's loads (`CjsPaperDollInstance.js:464-563,
      * 614-627, 1552-1600`; Graphene `TrinityCharacter.js:1438-1466`), read from the catalogue.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarBuildData} data What the factory read: the sex, generic, foundation, rules, parts and changed reads.
@@ -2504,7 +2504,7 @@ export class CjsAvatarFactory
      * Each mesh dependant the build draws, in the generic's order: its entry (`GetMeshDependantData`), whether the
      * rules show it, and the shown one's version for its state, made real for its category (`_CreateModel`).
      *
-     * Ours: what today's drape loads per tuck state (`CjsPaperDollInstance.js:1257-1310`), read from the catalogue.
+     * Ours: the old drape's loads per tuck state (`CjsPaperDollInstance.js:1257-1310`), read from the catalogue.
      * @param {CjsCharacterDataSex} sex The sex's facts.
      * @param {CjsAvatarFoundation} foundation The foundation.
      * @param {CjsAvatarRulesResult} rules The rules' result.
@@ -2595,7 +2595,7 @@ export class CjsAvatarFactory
      * The parts in the rules' outfit that cannot build, with what failed: a model or effect the catalogue could not
      * load, or no model for a part whose step requires one (`partModelRequired`; its path "").
      *
-     * Ours: today's failed optional part (`CjsPaperDollInstance._CreatePart`, `CjsPaperDollInstance.js:2077-2081`), found
+     * Ours: the old failed optional part (`CjsPaperDollInstance._CreatePart`, `CjsPaperDollInstance.js:2077-2081`), found
      * before the build, as the build is synchronous.
      * @param {CjsAvatarDefinition} definition The definition, its models loaded.
      * @param {CjsAvatarRulesResult} rules The rules' result.
@@ -2619,7 +2619,7 @@ export class CjsAvatarFactory
      * copied, which initializes it, its areas and their effects, so each requests what it names through resMan. The
      * model itself stays the catalogue's copy: its meshes join a doll's. Null for a path "" or a model that did not load.
      *
-     * Ours: today's `CjsCharacterPartBuilder.Build` and the copy that makes its model real
+     * Ours: the old `CjsCharacterPartBuilder.Build` and the copy that makes its model real
      * (`CjsCharacterPartBuilder.js:25-47`; `CjsPaperDollInstance.js:2084-2086`), and the pairing of the catalogue's
      * area records with a model's areas (`CjsPaperDollInstance.ResolveModelAreas`, `CjsPaperDollInstance.js:594-611`).
      * @param {string} path The model's `res:` path, or "".
@@ -2650,7 +2650,7 @@ export class CjsAvatarFactory
      * (`GetEffectSetup`) written into its fields, then copied, which initializes it. Null for a path "" or an effect that
      * did not load.
      *
-     * Ours: today's beard effect preparation (`CjsPaperDollBeardSource.PrepareEffect`, `CjsPaperDollBeardSource.js:85-102`),
+     * Ours: the old beard effect preparation (`CjsPaperDollBeardSource.PrepareEffect`, `CjsPaperDollBeardSource.js:85-102`),
      * its loads left to resMan.
      * @param {string} path The effect's `res:` path, or "".
      * @param {string} category The category path of the part it belongs to.

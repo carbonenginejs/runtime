@@ -37,7 +37,7 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * (`addModel`), naming their effects as a consumer group (`effectsOf`, `addConsumers`) and drawing an area with a
  * replacement effect file and its setup (`swapEffects`).
  *
- * Moved from today's sources' wiring (Graphene `TrinityCharacter.js:1520-1573`), whose sources are
+ * Moved from the old sources' wiring (Graphene `TrinityCharacter.js:1520-1573`), whose sources are
  * `CjsAvatarSources` since layer 6.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
@@ -250,7 +250,7 @@ export class CjsAvatarBuildLayer
      * names one, is the batch type the area is drawn in (`drawBatchType`, `drawAreas`); an area no row matches is not
      * drawn.
      *
-     * Ours: today's per-area binding of a hair style's and an accessory's areas by region
+     * Ours: the old per-area binding of a hair style's and an accessory's areas by region
      * (`CjsPaperDollHairSource.GetAreaBindings`, `CjsPaperDollHairSource.js:261-281`; `CjsPaperDollInstance.js:2129-2156`),
      * its region lists and batch split now data.
      * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
@@ -293,7 +293,7 @@ export class CjsAvatarBuildLayer
      * composes the outputs an area of the doll samples (each output a binding row names for a consumer group the doll
      * holds an effect of, `CjsAvatarDoll.consumers`), and of those only the ones whose layers changed.
      *
-     * Ours: today's composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
+     * Ours: the old composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
      * @param {CjsAvatarComposeData} data What the factory read for the build or a value edit: the generic, the sex and
      *   the archetype's name.
      * @param {CjsAvatarDoll} doll The doll, its slots built and its consumer groups added.
@@ -367,12 +367,12 @@ export class CjsAvatarBuildLayer
      * (`CjsAvatarDoll.SetMaterialExpansion`). The outputs and the full-colour copies are kept across compositions, so
      * each area binds once: an update binds only the areas it built, its consumer groups holding only theirs.
      *
-     * Ours: today's consumer lists, each handed to its composer in code and bound after each draw (Graphene
+     * Ours: the old consumer lists, each handed to its composer in code and bound after each draw (Graphene
      * `TrinityCharacter.js:1474-1517, 1548-1600, 1659`; `CjsPaperDollSkinComposer.js:120`,
      * `CjsPaperDollSurfaceComposer.js:81`, `CjsPaperDollEyesComposer.js:95`), and the compact specular expansion over the
      * body's and head's areas (`TrinityCharacter.js:1508-1514`), now data.
      * @adapted the outputs bind when the doll is built, before they are first composed, so an area samples its output's
-     *   cleared target until the output composes; today's composers bind each output after its draw.
+     *   cleared target until the output composes; the old composers bound each after its draw.
      * @param {CjsAvatarBuildData} data What the factory read for the build: its consumer groups.
      * @param {CjsAvatarDoll} doll The doll, composed.
      * @returns {void}

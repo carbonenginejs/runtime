@@ -97,7 +97,7 @@ export class CjsAvatarBuildGarment
      *
      * Moved from `CjsPaperDollInstance._CreatePart` (`CjsPaperDollInstance.js:2069-2169`).
      * @adapted every area takes the support maps, as Carbon's SOF adds its generic textures to every area it fills
-     *   (`EveSOF.cpp:869-878`): today's filter by the shader's reflected resources (`CjsPaperDollInstance.js:2117-2123`)
+     *   (`EveSOF.cpp:869-878`): a filter by the shader's reflected resources (`CjsPaperDollInstance.js:2117-2123`)
      *   needs the loaded shader, which the synchronous build does not wait for, and a filter by the effect's own
      *   resources drops the cut mask from a quarter of the shipped garment areas, whose shaders all sample it. The
      *   composed maps bind only where an area has the parameter (`CjsAvatarBuildLayer.bind`).

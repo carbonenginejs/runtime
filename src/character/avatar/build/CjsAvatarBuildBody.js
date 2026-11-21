@@ -27,7 +27,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * areas it builds is named as a consumer of the binding table (`consumers`). Which part type uses it is data: the build
  * order's step names it, and what else its head and brow carrier are built from is the step's `reads` (`roles`).
  *
- * Moved from today's foundation, carrier, head and brow preparation (`CjsPaperDollInstance.js:449-563, 644-673,
+ * Moved from the old foundation, carrier, head and brow preparation (`CjsPaperDollInstance.js:449-563, 644-673,
  * 797-804, 1552-1600`; Graphene `TrinityCharacter.js:1438-1505`, `bodyCarriers.js`), its waits gone: every map is named
  * by path, and resMan loads it.
  *
@@ -97,7 +97,7 @@ export class CjsAvatarBuildBody
      * (`baseLayers`), over the foundation's maps the update read, in place: the compositor composes only the outputs whose
      * layers changed. The body's model stays: another sex is a new avatar.
      *
-     * Ours: today's in-place update (`CjsPaperDollInstance.Update`) by slot; a carrier's change is a new slot, not a flag
+     * Ours: the old in-place update (`CjsPaperDollInstance.Update`) by slot; a carrier's change is a new slot, not a flag
      * on a drawn mesh.
      * @param {CjsAvatarBuildData} data What the factory read for the update: each carrier, the head and the brow carrier,
      *   with whether to build it (`build`) and, then, its model.

@@ -25,7 +25,7 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
  * (`CjsAvatarController.SetBackdrop`), which the avatar factory makes (`CjsAvatarFactory.CreateBackdrop`).
  *
  * Ours (extensions register): the backdrops are UI textures, and no shipped interior scene authors a background
- * effect; the 2D background-image effect is in the register's interior entry (`backgroundimageinterior.fx`). Today's
+ * effect; the 2D background-image effect is in the register's interior entry (`backgroundimageinterior.fx`). The old
  * `CjsCharacterBackdrops.apply` and `SetPlacement` (`application/CjsCharacterBackdrops.js:56-122`), moved, its tables
  * now the generic's; it kept the effect per scene in a weak map, this keeps the one it set.
  */
@@ -62,7 +62,7 @@ export class CjsAvatarBackdrop
      * `backdropEffect`, each of its `backdropParameters`, the texture bound to its `backdropMapParameter`; it becomes
      * the scene's background effect and is placed (`SetPlacement`).
      *
-     * Ours: today's `CjsCharacterBackdrops.apply` (`application/CjsCharacterBackdrops.js:66-88`).
+     * Ours: the old `CjsCharacterBackdrops.apply` (`application/CjsCharacterBackdrops.js:66-88`).
      * @param {Tr2InteriorScene} scene The scene.
      * @param {string} path The backdrop's texture `res:` path (`CjsAvatarDataMgr.GetBackdropData`), or "" for none.
      * @param {Partial<CjsAvatarBackdropPlacement>} [placement={}] The placement; see `SetPlacement`.
@@ -107,7 +107,7 @@ export class CjsAvatarBackdrop
      * describes the whole placement: the offset and scale go to the `backdropPlacementParameter` (x, y and z, w), the
      * fit's and wrap's values to the `backdropSettingsParameter` (x, y), the colour to the `backdropColorParameter`.
      *
-     * Ours: today's `CjsCharacterBackdrops.SetPlacement` (`application/CjsCharacterBackdrops.js:103-112`).
+     * Ours: the old `CjsCharacterBackdrops.SetPlacement` (`application/CjsCharacterBackdrops.js:103-112`).
      * @param {Partial<CjsAvatarBackdropPlacement>} [placement={}] The placement.
      * @returns {Tr2Effect|null} The effect, or null while none shows.
      * @throws {TypeError} For a fit or wrap the generic does not name.
@@ -128,7 +128,7 @@ export class CjsAvatarBackdrop
     /**
      * A placement with the generic's values where it leaves one out, its fit and wrap as the values the effect takes.
      *
-     * Ours: today's `CjsCharacterBackdrops._check` (`application/CjsCharacterBackdrops.js:119-124`).
+     * Ours: the old `CjsCharacterBackdrops._check` (`application/CjsCharacterBackdrops.js:119-124`).
      * @param {Partial<CjsAvatarBackdropPlacement>} placement The placement.
      * @returns {{ fit: number, wrap: number, offset: ArrayLike<number>, scale: ArrayLike<number>, color: ArrayLike<number> }}
      * @throws {TypeError} For a fit or wrap the generic does not name.

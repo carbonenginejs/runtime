@@ -103,7 +103,7 @@ export class CjsAvatarBuildBeard
      * shader path, normalised as Carbon normalises a res path (`normalizeResPath`), is not the generic's
      * `beardEffectShader` is logged and adds none. The shells and the effect are kept in the slot's `built`, and the
      * effect joins the part type's consumer group (`consumer`), which the binding table gives the composed fur length
-     * (an output row drawn from the style's own head diffuse; today's `CjsPaperDollBeardSource.PrepareEffect` and
+     * (an output row drawn from the style's own head diffuse; the old `CjsPaperDollBeardSource.PrepareEffect` and
      * `DrawLength`, `CjsPaperDollBeardSource.js:62-73, 100`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarBuildPart} read The style.
