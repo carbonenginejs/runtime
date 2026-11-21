@@ -311,11 +311,16 @@ test("the sections, outfit, ranges, shape controls, sculpt groups and sexes equa
     assert.deepEqual(factory.ListSexNames(), [ "female", "male" ]);
     controller._definition = factory.ReadDefault("female");
 
-    // Graphene's SECTIONS, OUTFIT and RANGES, as data.
+    // Graphene's SECTIONS, OUTFIT and RANGES, as data. The titles of the entries the game's creator shows are its names
+    // since the section map (the character creator reference § Sections, entries and controls), on purpose.
+    const creatorTitles = {
+        beard: "Facial Hair", glasses: "Eyewear", earsLow: "Ears – Low", earsHigh: "Ears – High", nose: "Nose", lips: "Lips",
+        chin: "Chin", brow: "Eyebrows", feet: "Feet", topOuter: "Mid Layer", tattoo: "Head", scars: "Head"
+    };
     assert.equal(LITERALS.sections.length, 36);
     assert.deepEqual(mgr.GetGenericData().sections.map(section => ({
         name: section.name, title: section.title, neutral: section.neutral, availableOnly: section.availableOnly, colors: section.colors
-    })), LITERALS.sections);
+    })), LITERALS.sections.map(section => ({ ...section, title: creatorTitles[section.name] ?? section.title })));
     assert.deepEqual(factory.GetOutfitData(), LITERALS.outfit);
     // Graphene's strength range was 0 to 2; the data's is 0 to 1 (operator ruling, runtime 4d49b5a18), so it is compared
     // apart, as the sculpt range is below.

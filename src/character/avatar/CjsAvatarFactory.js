@@ -38,6 +38,8 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  * @typedef {import("../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
+ * @typedef {import("./data/CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
+ * @typedef {import("./data/CjsAvatarDataSectionNode.js").CjsAvatarDataSectionNode} CjsAvatarDataSectionNode
  * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
  * @typedef {import("../model/source/CjsCharacterRecipe.js").CjsCharacterRecipe} CjsCharacterRecipe
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesData} CjsAvatarRulesData
@@ -66,10 +68,19 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  */
 
 /**
- * One editor section (`CjsAvatarFactory.GetSectionData`): its part type's name, title and palette menu switches, whether
- * it is offered for the definition's sex, and the fields it shows, each its name and label.
+ * One editor section (`CjsAvatarFactory.GetSectionData`): its part type's name, its title for the definition's sex,
+ * its palette menu switches, whether it is offered for the definition's sex, and the fields it shows, each its name and
+ * label.
  * @typedef {{ name: string, title: string, neutral: boolean, availableOnly: boolean, colors: boolean, offered: boolean,
  *   fields: CjsAvatarListEntry[] }} CjsAvatarSectionData
+ */
+
+/**
+ * One node of the editor's section map (`CjsAvatarFactory.GetSectionMapData`): a heading, its name, its title for the
+ * definition's sex and its contents, in order, with `section` null; or a row, its part type's name, its section's title
+ * and its section (`GetSectionData`'s entry), with no contents.
+ * @typedef {{ name: string, title: string, section: ?CjsAvatarSectionData, contents: CjsAvatarSectionNodeData[] }}
+ *   CjsAvatarSectionNodeData
  */
 
 /**
@@ -861,8 +872,9 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The editor's sections for a definition, in the creator's order (the generic's `sections`): each section's row,
-     * whether it is offered (`offered`: a section listed only while its part type offers an option, `availableOnly`,
+     * The editor's sections for a definition, one per part type, in the generic's `sections` order (where the editor
+     * lists them is `GetSectionMapData`): each section's row, its title for the definition's sex (`sexTitle`), whether
+     * it is offered (`offered`: a section listed only while its part type offers an option, `availableOnly`,
      * is offered while `ListOptionNames` lists one for the definition's sex) and the fields it shows
      * (`GetSectionFieldData`), each its name and label. The records of a part type offered only while it has options
      * must be loaded (`LoadOptionData`), else it lists none; so must every part type's whose Item field counts its
@@ -878,13 +890,47 @@ export class CjsAvatarFactory
         const generic = this._dataMgr.GetGenericData();
         return generic.sections.map(section => ({
             name: section.name,
-            title: section.title,
+            title: CjsAvatarFactory.sexTitle(section, definition.sex),
             neutral: section.neutral,
             availableOnly: section.availableOnly,
             colors: section.colors,
             offered: !section.availableOnly || this.ListOptionNames(definition.sex, section.name).length > 0,
             fields: this.GetSectionFieldData(definition, section.name)
         }));
+    }
+
+    /**
+     * Where the editor lists a definition's sections (the generic's `sectionMap`), in the creator's order: each heading
+     * its name, its title for the definition's sex (`sexTitle`) and its contents, nested as the map nests them; each row
+     * its part type's section (`GetSectionData`), every section once. New objects.
+     *
+     * Ours: the creator's headings (the character creator reference § Sections, entries and controls).
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {CjsAvatarSectionNodeData[]}
+     */
+    GetSectionMapData(definition)
+    {
+        const generic = this._dataMgr.GetGenericData(), sections = this.GetSectionData(definition);
+        const place = node =>
+        {
+            if (node.partType === "")
+                return { name: node.name, title: CjsAvatarFactory.sexTitle(node, definition.sex), section: null, contents: node.contents.map(place) };
+            const section = sections.find(entry => entry.name === node.partType);
+            return { name: section.name, title: section.title, section, contents: [] };
+        };
+        return generic.sectionMap.map(place);
+    }
+
+    /**
+     * A catalogue row's title for a sex: its `sexTitles` entry for the sex, else its `title`.
+     * @param {CjsAvatarDataSection|CjsAvatarDataSectionNode} row The row.
+     * @param {string} sex The sex's name.
+     * @returns {string}
+     */
+    static sexTitle(row, sex)
+    {
+        const found = row.sexTitles.find(entry => entry.name === sex);
+        return found === undefined ? row.title : found.value;
     }
 
     /**

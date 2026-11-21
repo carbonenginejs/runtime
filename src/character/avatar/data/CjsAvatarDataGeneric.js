@@ -26,6 +26,7 @@ import "./CjsAvatarDataSculptGroup.js";
 import "./CjsAvatarDataSculptDragAxis.js";
 import "./CjsAvatarDataValueRange.js";
 import "./CjsAvatarDataSection.js";
+import "./CjsAvatarDataSectionNode.js";
 import "./CjsAvatarDataSectionField.js";
 import "./CjsAvatarDataOutfitPart.js";
 import "./CjsAvatarDataEffectSetup.js";
@@ -53,6 +54,7 @@ import "./CjsAvatarDataEffectSetup.js";
  * @typedef {import("./CjsAvatarDataSculptDragAxis.js").CjsAvatarDataSculptDragAxis} CjsAvatarDataSculptDragAxis
  * @typedef {import("./CjsAvatarDataValueRange.js").CjsAvatarDataValueRange} CjsAvatarDataValueRange
  * @typedef {import("./CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
+ * @typedef {import("./CjsAvatarDataSectionNode.js").CjsAvatarDataSectionNode} CjsAvatarDataSectionNode
  * @typedef {import("./CjsAvatarDataOutfitPart.js").CjsAvatarDataOutfitPart} CjsAvatarDataOutfitPart
  * @typedef {import("./CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
  * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
@@ -189,6 +191,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "sculptMorphLabelJoin", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partValueRanges", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sections", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sectionMap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sectionFields", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaultSectionFields", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sexLabels", meta.READWRITE | meta.PERSIST ],
@@ -942,11 +945,23 @@ export class CjsAvatarDataGeneric
     partValueRanges = [];
 
     /**
-     * The editor's sections, in the order the game's character creator shows them.
+     * The editor's sections, one per part type, each its title and fields; where and in what order the editor lists
+     * them is `sectionMap`.
      * @type {CjsAvatarDataSection[]}
      */
     @type.list("CjsAvatarDataSection")
     sections = [];
+
+    /**
+     * Where the editor lists the sections, in the creator's order: its top-level headings and rows, each heading holding
+     * further rows and headings (`CjsAvatarDataSectionNode`). Every section is placed exactly once
+     * (`CjsAvatarDataMgr.checkVocabulary`). Ours: the creator's headings (the character creator reference § Sections,
+     * entries and controls), with a placement of ours for each part type its screenshots do not show, which the shipped
+     * data's description names.
+     * @type {CjsAvatarDataSectionNode[]}
+     */
+    @type.list("CjsAvatarDataSectionNode")
+    sectionMap = [];
 
     /**
      * Every field an editor's section can show, each its name, label and choices (`CjsAvatarDataSectionField`). A part

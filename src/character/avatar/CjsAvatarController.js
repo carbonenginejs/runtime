@@ -11,6 +11,7 @@ import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js
 /**
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarFactory} CjsAvatarFactory
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSectionData} CjsAvatarSectionData
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSectionNodeData} CjsAvatarSectionNodeData
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSculptControlData} CjsAvatarSculptControlData
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSculptGroupData} CjsAvatarSculptGroupData
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarBackdropPlacementData} CjsAvatarBackdropPlacementData
@@ -1327,17 +1328,31 @@ export class CjsAvatarController
     }
 
     /**
-     * The panel's sections for the definition, in the creator's order, asked of the avatar factory
-     * (`CjsAvatarFactory.GetSectionData`): each whether it is offered for the definition's sex and the fields it shows,
-     * each its name (a `CjsAvatarPart` member, or `sex`) and label, so the panel draws them and decides nothing. A field
-     * with choices counts the choices loaded: until a part type's options are loaded (`LoadOptionData`), its section
-     * counts only the items the definition's records loaded, so its Item field may show only once they are.
+     * The panel's sections for the definition, one per part type, asked of the avatar factory
+     * (`CjsAvatarFactory.GetSectionData`): each its title for the definition's sex, whether it is offered for that sex
+     * and the fields it shows, each its name (a `CjsAvatarPart` member, or `sex`) and label, so the panel draws them and
+     * decides nothing. A field with choices counts the choices loaded: until a part type's options are loaded
+     * (`LoadOptionData`), its section counts only the items the definition's records loaded, so its Item field may show
+     * only once they are. Where the panel lists them is `GetSectionMapData`.
      * @returns {CjsAvatarSectionData[]} New objects.
      * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
      */
     GetSectionData()
     {
         return this._factory.GetSectionData(this._GetLoadedDefinition());
+    }
+
+    /**
+     * Where the panel lists the definition's sections, in the creator's order, asked of the avatar factory
+     * (`CjsAvatarFactory.GetSectionMapData`): headings, each its name, its title for the definition's sex and its
+     * contents, nested to any depth, and rows, each one section as `GetSectionData` gives it, every section once. The
+     * panel draws the headings and rows as given and decides nothing.
+     * @returns {CjsAvatarSectionNodeData[]} New objects.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
+     */
+    GetSectionMapData()
+    {
+        return this._factory.GetSectionMapData(this._GetLoadedDefinition());
     }
 
     /**

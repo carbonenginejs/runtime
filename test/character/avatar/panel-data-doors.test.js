@@ -1,4 +1,5 @@
-// The panel's data doors: what each section shows and its labels, the options' labels, the animation layers' titles,
+// The panel's data doors: what each section shows and its labels, where the section map lists the sections, under
+// which headings and with each sex's titles, the options' labels, the animation layers' titles,
 // groups and default weights, the sculpt groups and morphs with their titles, labels and weights, a part's custom
 // colours, a part's values, the stage's sun, ambient and clear colour, the backdrop modes', sexes' and recipes'
 // labels. Each is catalogue data (`avatarData.json` generic or part-type rows) read through the controller and
@@ -222,6 +223,93 @@ test("the catalogue refuses a section field it has no row for, and choices it ca
     const misspelt = CjsAvatarDataMgr.shippedData();
     misspelt.generic.sectionFields.push({ name: "palete", label: "Palette" });
     assert.throws(() => mgr.SetData(misspelt), /Section field palete is no part or definition member/u);
+});
+
+/**
+ * A section map's nodes as titles: a heading as `[ title, contents ]`, a row as its title.
+ * @param {object[]} nodes The nodes (`GetSectionMapData`).
+ * @returns {Array<string|Array>}
+ */
+function MapTitles(nodes)
+{
+    return nodes.map(node => node.section === null ? [ node.title, MapTitles(node.contents) ] : node.title);
+}
+
+/**
+ * The section map's rows in order, each its section.
+ * @param {object[]} nodes The nodes (`GetSectionMapData`).
+ * @returns {object[]}
+ */
+function MapRows(nodes)
+{
+    return nodes.flatMap(node => node.section === null ? MapRows(node.contents) : [ node.section ]);
+}
+
+test("the section map lists the creator's headings and rows in its order, with each sex's titles, every section once", () =>
+{
+    const { factory, mgr } = Controller();
+    const generic = mgr.GetGenericData();
+
+    // The creator's headings and rows (character creator reference § Sections, entries and controls), with ours for the
+    // part types its screenshots do not show: Foundation, Complexion, the mask, tights, underwear, ears, Augmentations.
+    const expected = {
+        female: [
+            [ "Foundation", [ "Foundation" ] ],
+            [ "Complexion", [ "Skin", "Aging", "Freckles", "Scarring" ] ],
+            [ "Eyes", [ "Eyes" ] ],
+            [ "Hair & Headwear", [ "Hair", "Eyebrows", "Facial Hair", "Mask" ] ],
+            [ "Makeup", [ "Eye Shadow", "Eyeliner", "Blush", "Lipstick" ] ],
+            [ "Clothes", [ "Outer", "Mid Layer", "Top", "Bottom", "Tights", "Feet", "Eyewear", "Underwear (top)", "Underwear (bottom)" ] ],
+            [ "Body Modifications", [
+                [ "Piercings", [ "Eyebrows", "Nose", "Ears – High", "Ears – Low", "Ears", "Lips", "Chin" ] ],
+                [ "Tattoos", [ "Head" ] ],
+                [ "Scars", [ "Head" ] ],
+                [ "Augmentations", [ "Augmentations", "Body augmentation", "Left arm augmentation", "Right arm augmentation" ] ]
+            ] ]
+        ]
+    };
+    expected.male = structuredClone(expected.female);
+    expected.male[4] = [ "Skin Details", [ "Eye Details", "Lash Thickness", "Cheek Color", "Lip Tone" ] ];
+
+    for (const sex of [ "female", "male" ])
+    {
+        const definition = factory.ReadDefault(sex), map = factory.GetSectionMapData(definition);
+        assert.deepEqual(MapTitles(map), expected[sex], sex);
+
+        // Each row is its section as the section door gives it, and every section is placed exactly once.
+        const rows = MapRows(map), sections = factory.GetSectionData(definition);
+        assert.equal(rows.length, generic.sections.length, sex);
+        assert.deepEqual([ ...rows ].sort((a, b) => a.name.localeCompare(b.name)), [ ...sections ].sort((a, b) => a.name.localeCompare(b.name)), sex);
+        assert.deepEqual(new Set(rows.map(row => row.name)), new Set(generic.sections.map(row => row.name)), sex);
+
+        // A row's title is its section's, for the sex: the male creator names the makeup entries otherwise.
+        const titles = Object.fromEntries(sections.map(section => [ section.name, section.title ]));
+        assert.deepEqual([ titles.eyeshadow, titles.eyeliner, titles.blush, titles.lipstick ],
+            sex === "male" ? [ "Eye Details", "Lash Thickness", "Cheek Color", "Lip Tone" ] : [ "Eye Shadow", "Eyeliner", "Blush", "Lipstick" ], sex);
+    }
+
+    // Each answer is a new object: changing it changes neither the catalogue nor the next answer.
+    const definition = factory.ReadDefault("male"), first = factory.GetSectionMapData(definition);
+    first[0].title = "changed";
+    first[0].contents.length = 0;
+    assert.equal(factory.GetSectionMapData(definition)[0].title, "Foundation");
+    assert.equal(generic.sectionMap[0].contents.length, 1);
+});
+
+test("the catalogue refuses a section map that places a section twice or not at all, or a row with no section", () =>
+{
+    const mgr = new CjsAvatarDataMgr();
+    const twice = CjsAvatarDataMgr.shippedData();
+    twice.generic.sectionMap[0].contents.push({ partType: "hair" });
+    assert.throws(() => mgr.SetData(twice), /places section hair 2 times, not once/u);
+
+    const missing = CjsAvatarDataMgr.shippedData();
+    missing.generic.sectionMap[2].contents = [];
+    assert.throws(() => mgr.SetData(missing), /places section eyes 0 times, not once/u);
+
+    const unknown = CjsAvatarDataMgr.shippedData();
+    unknown.generic.sectionMap[0].contents.push({ partType: "cape" });
+    assert.throws(() => mgr.SetData(unknown), /The section map has an unknown part type "cape"/u);
 });
 
 test("each section shows the fields its part type lists, a field with choices only while the part has enough, both sexes", { skip, timeout: 1800000 }, async t =>

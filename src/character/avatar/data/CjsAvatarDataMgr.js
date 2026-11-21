@@ -4173,11 +4173,13 @@ export class CjsAvatarDataMgr
      * (`CjsAvatarDataOperationTexture.ValueType`) and, for a role binding, its role (`Role`). The doors switch on these, so a misspelt one would read as no rule.
      * It also refuses `neutral` on an output another output names as its base (`BaseType.output`): such an output is
      * composed for the output over it, and `CjsAvatarSources.getNeutralLayers` gives a neutral layer only to an output an
-     * area samples.
+     * area samples; and a section map (`CjsAvatarDataGeneric.sectionMap`) that places a section other than once, or a
+     * row whose part type has no section.
      * @param {CjsAvatarDataPartType[]} partTypes The part types.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {void}
-     * @throws {Error} For a value its class does not list, and for a `neutral` output another output names as its base.
+     * @throws {Error} For a value its class does not list, for a `neutral` output another output names as its base, and
+     *   for a section the section map does not place exactly once.
      */
     static checkVocabulary(partTypes, generic)
     {
@@ -4210,6 +4212,24 @@ export class CjsAvatarDataMgr
             known("Section field " + row.name, "choices", row.choices, CjsAvatarDataSectionField.Choices, true);
         }
         for (const field of generic.defaultSectionFields) known("The generic", "default section field", field, fields, false);
+
+        // The section map places every section exactly once, and a row only a section the generic holds.
+        const sections = generic.sections.map(row => row.name), placed = [];
+        const walk = nodes =>
+        {
+            for (const node of nodes)
+            {
+                if (node.partType === "") walk(node.contents);
+                else placed.push(node.partType);
+            }
+        };
+        walk(generic.sectionMap);
+        for (const name of placed) known("The section map", "part type", name, sections, false);
+        for (const name of sections)
+        {
+            const count = placed.filter(entry => entry === name).length;
+            if (count !== 1) throw new Error("The section map places section " + name + " " + count + " times, not once");
+        }
 
         // Every sculpt drag axis drives two of the directions a location's morphs are named for.
         for (const axis of generic.sculptDragAxes)
