@@ -12,6 +12,7 @@ import { vec3 } from "#math/vec3";
 // name - the distribution conditions implement the separate BLUE_INTERFACE.
 @be.define({
   name: "EveSOFDataHullExtensionPlacementDistributionPlacement",
+  // EveSOFData.h:2039-2040: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:375-387, in Carbon's order.
   members: [

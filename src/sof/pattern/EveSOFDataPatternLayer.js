@@ -8,6 +8,7 @@ import { blue, EnumRegistrationType } from "#blue";
 /** Defines a pattern layer's texture, material source, UV modes and slots, and helpers that populate textures and custom masks. */
 @be.define({
   name: "EveSOFDataPatternLayer",
+  // EveSOFData.h:446-447: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:1199-1210, in Carbon's order.
   members: [

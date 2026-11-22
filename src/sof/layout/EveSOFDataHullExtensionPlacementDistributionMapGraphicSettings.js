@@ -8,6 +8,8 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
 /** Tests map graphic-quality settings as a condition for a hull-extension placement. */
 @be.define({
   name: "EveSOFDataHullExtensionPlacementDistributionMapGraphicSettings",
+  // EveSOFData.h:2013-2014: the C++ base list, in Carbon's order.
+  inherit: [ IEveSOFDataHullExtensionPlacementDistribution ],
   // EveSOFData_Blue2.cpp:365-369, in Carbon's order.
   interfaces: [ IEveSOFDataHullExtensionPlacementDistribution ],
   members: [

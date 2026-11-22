@@ -9,6 +9,7 @@ import { vec3 } from "#math/vec3";
 /** Defines a named sound-emitter event prefix, position, rotation, and attenuation settings. */
 @be.define({
   name: "EveSOFDataHullSoundEmitter",
+  // EveSOFData.h:1511-1512: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:918-925, in Carbon's order.
   members: [

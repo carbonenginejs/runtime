@@ -12,6 +12,7 @@ import { EveSOFDataPointLightAttachment } from "../shared/EveSOFDataPointLightAt
 /** Defines a faction-aware haze item with bone-relative transform, brightness, falloff, saturation, booster influence, and point-light data. */
 @be.define({
   name: "EveSOFDataHullHazeSetItem",
+  // EveSOFData.h:825-826: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:520-534, in Carbon's order.
   members: [

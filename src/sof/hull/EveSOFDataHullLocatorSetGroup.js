@@ -8,6 +8,8 @@ import { BlueList } from "#blue";
 /** Recursively groups polymorphic locator-set records under one name. */
 @be.define({
   name: "EveSOFDataHullLocatorSetGroup",
+  // EveSOFData.h:1165-1166: the C++ base list, in Carbon's order.
+  inherit: [ IEveSOFDataHullLocatorSet ],
   // EveSOFData_Blue.cpp:805-810, in Carbon's order.
   interfaces: [ IEveSOFDataHullLocatorSet ],
   members: [

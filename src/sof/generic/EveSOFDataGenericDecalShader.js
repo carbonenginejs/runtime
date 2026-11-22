@@ -15,6 +15,7 @@ import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
  */
 @be.define({
   name: "EveSOFDataGenericDecalShader",
+  // EveSOFData.h:2250-2251: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:534-541, in Carbon's order.
   members: [

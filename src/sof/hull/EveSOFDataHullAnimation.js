@@ -9,6 +9,7 @@ import { vec3 } from "#math/vec3";
 /** Identifies a hull animation and records its rotation, translation, timing, and rate endpoints. */
 @be.define({
   name: "EveSOFDataHullAnimation",
+  // EveSOFData.h:1264-1265: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:874-891, in Carbon's order.
   members: [

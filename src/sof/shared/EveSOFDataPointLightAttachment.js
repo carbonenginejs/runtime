@@ -9,6 +9,7 @@ import { vec3 } from "#math/vec3";
 /** Defines point-light placement, rotation, intensity, saturation, scale, noise, and profile data for an attachment. */
 @be.define({
   name: "EveSOFDataPointLightAttachment",
+  // EveSOFData.h:571-572: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:272-284, in Carbon's order.
   members: [

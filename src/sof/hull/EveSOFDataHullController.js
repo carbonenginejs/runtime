@@ -8,6 +8,7 @@ import "./enums.js";
 /** Names a controller resource path and its build filter, deriving the controller name from the path. */
 @be.define({
   name: "EveSOFDataHullController",
+  // EveSOFData.h:1490-1491: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR_CHOOSER, "buildFilter", be.READWRITE | be.PERSIST, "trinity.EveSOFDataHullBuildFilter" ],

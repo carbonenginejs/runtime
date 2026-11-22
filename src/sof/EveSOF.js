@@ -278,6 +278,8 @@ const SOF_INSTANCE_LAYOUT = [
  */
 @be.define({
   name: "EveSOF",
+  // EveSOF.h:37: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   // EveSOF_Blue.cpp:13-50, in Carbon's order.
   members: [
     [ be.ATTR, "dataMgr", be.READ ],

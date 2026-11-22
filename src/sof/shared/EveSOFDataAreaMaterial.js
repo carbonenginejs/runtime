@@ -11,6 +11,7 @@ import { EveSOFDataFactionColorSet } from "../faction/EveSOFDataFactionColorSet.
  */
 @be.define({
   name: "EveSOFDataAreaMaterial",
+  // EveSOFData.h:326-327: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "material1", be.READWRITE | be.PERSIST ],

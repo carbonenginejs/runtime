@@ -9,6 +9,7 @@ import { EveSOFDataDecalIndexBuffer } from "../shared/EveSOFDataDecalIndexBuffer
 /** Combines a geometry resource path with the decal index buffers used by a multi-hull decal. */
 @be.define({
   name: "EveSOFDataMultiHullDecalIndexBuffers",
+  // EveSOFData.h:1325-1326: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:1018-1021, in Carbon's order.
   members: [

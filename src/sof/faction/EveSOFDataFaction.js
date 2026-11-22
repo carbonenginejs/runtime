@@ -11,6 +11,7 @@ import { EveSOFDataFactionSpotlightSet } from "./EveSOFDataFactionSpotlightSet.j
 /** Aggregates a faction's area, color, logo, pattern, material-slot, visibility, plane, spotlight, child, and resource-path configuration. */
 @be.define({
   name: "EveSOFDataFaction",
+  // EveSOFData.h:1736-1737: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:146-166, in Carbon's order.
   members: [

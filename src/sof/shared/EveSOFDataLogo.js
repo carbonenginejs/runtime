@@ -9,6 +9,7 @@ import { BlueList } from "#blue";
 /** Stores a logo texture set and supports assignment and composition with another logo value. */
 @be.define({
   name: "EveSOFDataLogo",
+  // EveSOFData.h:245-246: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:128-130, in Carbon's order.
   members: [

@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Defines a four-slot target mask for overriding pattern materials. */
 @be.define({
   name: "EveSOFDataPatternMaterialOverride",
+  // EveSOFData.h:410-411: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:228-234, in Carbon's order.
   members: [

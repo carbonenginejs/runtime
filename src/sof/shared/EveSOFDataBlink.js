@@ -5,6 +5,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 /** Empty native IRoot blink settings record; self exposure is in EveSOFData_Blue2.cpp:137-142. */
 @be.define({
   name: "EveSOFDataBlink",
+  // EveSOFData.h:288-289: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:139-140, in Carbon's order.
   members: []

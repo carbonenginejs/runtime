@@ -10,6 +10,7 @@ import { vec3 } from "#math/vec3";
 /** Defines a faction-aware spotlight placement with group and booster policy, cone, flare, sprite, saturation, scale, and typed spotlight-light data. */
 @be.define({
   name: "EveSOFDataHullSpotlightSetItem",
+  // EveSOFData.h:622-623: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:309-322, in Carbon's order.
   members: [

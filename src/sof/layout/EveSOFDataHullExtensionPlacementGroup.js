@@ -11,6 +11,7 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
 /** Groups enabled nested placements with group-level conditions and depletion counters. */
 @be.define({
   name: "EveSOFDataHullExtensionPlacementGroup",
+  // EveSOFData.h:2088-2089: the C++ base list, in Carbon's order.
   inherit: [ IEveSOFDataHullExtensionPlacement ],
   // EveSOFData_Blue2.cpp:286-293, in Carbon's order.
   interfaces: [ IEveSOFDataHullExtensionPlacement ],

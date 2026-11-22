@@ -9,6 +9,7 @@ import { vec4 } from "#math/vec4";
 /** Defines a booster transform, functionality, trail, atlas, and light scale. */
 @be.define({
   name: "EveSOFDataHullBoosterItem",
+  // EveSOFData.h:1055-1056: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:739-747, in Carbon's order.
   members: [

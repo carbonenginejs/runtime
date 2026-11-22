@@ -13,6 +13,7 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "EveSOFDataGenericHullDamage",
+  // EveSOFData.h:2193-2194: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:462-480, in Carbon's order.
   members: [

@@ -35,6 +35,7 @@ const BUILD_CLASSES = Object.freeze([
 /** Resolves a SOF DNA string against an EveSOFDataMgr. */
 @be.define({
   name: "EveSOFDNA",
+  // EveSOFDNA.h:20-21: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFDNA_Blue.cpp:10-11, in Carbon's order.
   members: []

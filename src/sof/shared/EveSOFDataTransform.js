@@ -16,6 +16,7 @@ import { vec3 } from "#math/vec3";
  */
 @be.define({
   name: "EveSOFDataTransform",
+  // EveSOFData.h:156-157: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:817-823, in Carbon's order.
   members: [

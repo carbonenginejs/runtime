@@ -9,6 +9,7 @@ import { EveSOFDataHullBoosterItem } from "./EveSOFDataHullBoosterItem.js";
 /** Groups booster placements and records whether boosters and their trails remain active. */
 @be.define({
   name: "EveSOFDataHullBooster",
+  // EveSOFData.h:1077-1078: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "items", be.READ | be.PERSIST ],

@@ -8,6 +8,7 @@ import { vec4 } from "#math/vec4";
 /** Combines the noise, frequency, speed, and color parameters that define a booster shape. */
 @be.define({
   name: "EveSOFDataBoosterShape",
+  // EveSOFData.h:1789-1790: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:207-215, in Carbon's order.
   members: [

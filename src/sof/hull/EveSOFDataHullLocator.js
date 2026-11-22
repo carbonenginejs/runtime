@@ -8,6 +8,7 @@ import { mat4 } from "#math/mat4";
 /** Stores a named hull locator and its transformation matrix. */
 @be.define({
   name: "EveSOFDataHullLocator",
+  // EveSOFData.h:1123-1124: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:782-786, in Carbon's order.
   members: [

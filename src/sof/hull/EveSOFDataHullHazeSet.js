@@ -9,6 +9,7 @@ import { EveSOFDataHullHazeSetItem } from "./EveSOFDataHullHazeSetItem.js";
 /** Groups named haze items with spherical-type, visibility, and skinning policy. */
 @be.define({
   name: "EveSOFDataHullHazeSet",
+  // EveSOFData.h:850-851: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:543-550, in Carbon's order.
   members: [

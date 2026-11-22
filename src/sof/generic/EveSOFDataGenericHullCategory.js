@@ -13,6 +13,7 @@ import { ReflectionMode } from "#consts/graphics";
  */
 @be.define({
   name: "EveSOFDataGenericHullCategory",
+  // EveSOFData.h:2317-2318: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:559-563, in Carbon's order.
   members: [

@@ -12,6 +12,8 @@ import { ICustomPersist } from "#blue";
  */
 @be.define({
   name: "EveSOFDataDecalIndexBuffer",
+  // EveSOFData.h:1300-1301: the C++ base list, in Carbon's order.
+  inherit: [ ICustomPersist ],
   interfaces: [ ICustomPersist ],
   members: [
     [ be.ATTR_BINARY, "indexBuffer" ],

@@ -9,6 +9,7 @@ import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
 /** Stores named faction hull-area parameters and provides case-insensitive lookup. */
 @be.define({
   name: "EveSOFDataFactionHullArea",
+  // EveSOFData.h:1717-1718: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:43-47, in Carbon's order.
   members: [

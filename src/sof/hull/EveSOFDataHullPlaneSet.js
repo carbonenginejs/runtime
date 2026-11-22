@@ -10,6 +10,7 @@ import { EveSOFDataHullPlaneSetItem } from "./EveSOFDataHullPlaneSetItem.js";
 /** Groups plane items with usage, texture, atlas, visibility, and skinning policy. */
 @be.define({
   name: "EveSOFDataHullPlaneSet",
+  // EveSOFData.h:700-701: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:385-398, in Carbon's order.
   members: [

@@ -29,6 +29,7 @@ import { IEveSOFDataHullLocatorSet } from "./IEveSOFDataHullLocatorSet.js";
 /** Carbon-authored hull record. */
 @be.define({
   name: "EveSOFDataHull",
+  // EveSOFData.h:1531-1532: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:956-1010, in Carbon's order.
   members: [

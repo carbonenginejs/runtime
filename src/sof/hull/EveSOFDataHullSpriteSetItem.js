@@ -9,6 +9,7 @@ import { vec3 } from "#math/vec3";
 /** Defines a faction-aware sprite with bone-relative position, blink, scale, falloff, intensity, saturation, and point-light data. */
 @be.define({
   name: "EveSOFDataHullSpriteSetItem",
+  // EveSOFData.h:735-736: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:445-458, in Carbon's order.
   members: [

@@ -16,6 +16,7 @@ import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 /** Defines a logo or usage decal with faction color, bone and transform placement, mesh and material data, and single- or multi-hull index buffers. */
 @be.define({
   name: "EveSOFDataHullDecalSetItem",
+  // EveSOFData.h:1339-1340: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:1041-1055, in Carbon's order.
   members: [

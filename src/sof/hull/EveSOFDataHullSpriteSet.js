@@ -9,6 +9,7 @@ import { EveSOFDataHullSpriteSetItem } from "./EveSOFDataHullSpriteSetItem.js";
 /** Groups named sprite items with visibility and skinning policy. */
 @be.define({
   name: "EveSOFDataHullSpriteSet",
+  // EveSOFData.h:757-758: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:466-472, in Carbon's order.
   members: [

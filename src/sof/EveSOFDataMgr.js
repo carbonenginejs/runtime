@@ -34,6 +34,7 @@ const LOGO_KEYS = Object.freeze(["Primary", "Secondary", "Tertiary", "Marking_01
  */
 @be.define({
   name: "EveSOFDataMgr",
+  // EveSOFDataMgr.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFDataMgr_Blue.cpp:13-89, in Carbon's order.
   members: [

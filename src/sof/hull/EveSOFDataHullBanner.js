@@ -12,6 +12,7 @@ import { EveSOFDataHullBannerLight } from "./EveSOFDataHullBannerLight.js";
 /** Defines a banner's usage, bone-relative transform, visibility, optional light override, aspect ratio, and flat or curved presentation. */
 @be.define({
   name: "EveSOFDataHullBanner",
+  // EveSOFData.h:984-985: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:665-684, in Carbon's order.
   members: [

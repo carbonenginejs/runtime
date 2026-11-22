@@ -14,6 +14,7 @@ import { EveSOFDataPointLightAttachment } from "../shared/EveSOFDataPointLightAt
 /** Defines a plane item's transform, colors, blink and UV scrolling, atlas selection, groups, intensity, and point-light contribution. */
 @be.define({
   name: "EveSOFDataHullPlaneSetItem",
+  // EveSOFData.h:669-670: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:347-367, in Carbon's order.
   members: [

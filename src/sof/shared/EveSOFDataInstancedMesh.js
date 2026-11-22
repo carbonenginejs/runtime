@@ -11,6 +11,7 @@ import { EveSOFDataTexture } from "./EveSOFDataTexture.js";
 /** Defines instanced-mesh geometry, shader, display and LOD policy, textures, and instance transforms. */
 @be.define({
   name: "EveSOFDataInstancedMesh",
+  // EveSOFData.h:123-124: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:65-74, in Carbon's order.
   members: [

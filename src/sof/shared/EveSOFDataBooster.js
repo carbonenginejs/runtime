@@ -9,6 +9,7 @@ import { EveSOFDataBoosterShape } from "./EveSOFDataBoosterShape.js";
 /** Combines normal and warp booster colors, scales, shapes, textures, and light settings. */
 @be.define({
   name: "EveSOFDataBooster",
+  // EveSOFData.h:1806-1807: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:223-252, in Carbon's order.
   members: [

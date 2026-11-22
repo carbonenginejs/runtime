@@ -13,6 +13,7 @@ import { EveSOFDataParameter } from "./EveSOFDataParameter.js";
  */
 @be.define({
   name: "EveSOFDataMaterial",
+  // EveSOFData.h:1895-1896: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:189-193, in Carbon's order.
   members: [

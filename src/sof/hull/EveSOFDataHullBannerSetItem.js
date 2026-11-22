@@ -11,6 +11,7 @@ import { EveSOFDataHullBanner } from "./EveSOFDataHullBanner.js";
 /** Places one banner by usage, bone, and transform, with optional point-light, aspect-scale, and curvature settings. */
 @be.define({
   name: "EveSOFDataHullBannerSetItem",
+  // EveSOFData.h:899-900: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:700-717, in Carbon's order.
   members: [

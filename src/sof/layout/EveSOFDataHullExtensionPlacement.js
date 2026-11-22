@@ -12,6 +12,8 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
 /** Defines a concrete hull extension by DNA, locator, offset, distribution, conditions, and build flags. */
 @be.define({
   name: "EveSOFDataHullExtensionPlacement",
+  // EveSOFData.h:2063-2064: the C++ base list, in Carbon's order.
+  inherit: [ IEveSOFDataHullExtensionPlacement ],
   // EveSOFData_Blue2.cpp:267-280, in Carbon's order.
   interfaces: [ IEveSOFDataHullExtensionPlacement ],
   members: [

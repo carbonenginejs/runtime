@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Names a faction child and records its group and visibility settings. */
 @be.define({
   name: "EveSOFDataFactionChild",
+  // EveSOFData.h:1698-1699: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:80-85, in Carbon's order.
   members: [

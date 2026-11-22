@@ -9,6 +9,7 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
 /** Groups named hull light items and their visibility policy. */
 @be.define({
   name: "EveSOFDataHullLightSet",
+  // EveSOFData.h:1468-1469: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:117-121, in Carbon's order.
   members: [

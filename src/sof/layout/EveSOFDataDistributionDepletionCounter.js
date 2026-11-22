@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Stores a named integer counter used to deplete layout-distribution capacity deterministically. */
 @be.define({
   name: "EveSOFDataDistributionDepletionCounter",
+  // EveSOFData.h:1972-1973: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:324-327, in Carbon's order.
   members: [

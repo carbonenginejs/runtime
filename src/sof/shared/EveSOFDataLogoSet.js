@@ -25,6 +25,7 @@ const LogoType = {
  */
 @be.define({
   name: "EveSOFDataLogoSet",
+  // EveSOFData.h:260-261: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:1125-1132, in Carbon's order.
   members: [

@@ -10,6 +10,7 @@ import { EveSOFDataRaceDamage } from "./EveSOFDataRaceDamage.js";
 /** Names a race, stores its heat color, and combines race-level booster and damage configuration. */
 @be.define({
   name: "EveSOFDataRace",
+  // EveSOFData.h:1864-1865: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:174-181, in Carbon's order.
   members: [

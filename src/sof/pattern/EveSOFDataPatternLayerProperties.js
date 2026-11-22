@@ -8,6 +8,7 @@ import { blue } from "#blue";
 /** Stores a pattern layer's projection modes, area types, and material slots. */
 @be.define({
   name: "EveSOFDataPatternLayerProperties",
+  // EveSOFData.h:489-490: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR_CHOOSER, "projectionTypeU", be.READWRITE | be.PERSIST | be.ENUM, "trinity.EveSOFDataPatternLayerProperties.ProjectionType" ],

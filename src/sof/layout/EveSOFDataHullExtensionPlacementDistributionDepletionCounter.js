@@ -9,6 +9,8 @@ import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistribution
 /** Tests named depletion counters as a condition for a hull-extension placement. */
 @be.define({
   name: "EveSOFDataHullExtensionPlacementDistributionDepletionCounter",
+  // EveSOFData.h:1987-1988: the C++ base list, in Carbon's order.
+  inherit: [ IEveSOFDataHullExtensionPlacementDistribution ],
   // EveSOFData_Blue2.cpp:345-349, in Carbon's order.
   interfaces: [ IEveSOFDataHullExtensionPlacementDistribution ],
   members: [

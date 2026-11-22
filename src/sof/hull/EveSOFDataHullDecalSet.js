@@ -9,6 +9,7 @@ import { EveSOFDataHullDecalSetItem } from "./EveSOFDataHullDecalSetItem.js";
 /** Groups named decal items and their visibility policy. */
 @be.define({
   name: "EveSOFDataHullDecalSet",
+  // EveSOFData.h:1380-1381: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:91-96, in Carbon's order.
   members: [

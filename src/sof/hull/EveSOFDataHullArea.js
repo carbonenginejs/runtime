@@ -11,6 +11,7 @@ import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 /** Carbon-authored hull mesh-area record. */
 @be.define({
   name: "EveSOFDataHullArea",
+  // EveSOFData.h:1099-1100: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:765-775, in Carbon's order.
   members: [

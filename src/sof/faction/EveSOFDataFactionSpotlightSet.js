@@ -8,6 +8,7 @@ import { vec4 } from "#math/vec4";
 /** Names a faction spotlight-set group and supplies its cone, sprite, and flare colors. */
 @be.define({
   name: "EveSOFDataFactionSpotlightSet",
+  // EveSOFData.h:1660-1661: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:417-424, in Carbon's order.
   members: [

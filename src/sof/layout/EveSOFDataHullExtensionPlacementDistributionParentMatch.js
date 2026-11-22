@@ -8,6 +8,8 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
 /** Matches a parent DNA descriptor as a condition for a hull-extension placement. */
 @be.define({
   name: "EveSOFDataHullExtensionPlacementDistributionParentMatch",
+  // EveSOFData.h:1958-1959: the C++ base list, in Carbon's order.
+  inherit: [ IEveSOFDataHullExtensionPlacementDistribution ],
   // EveSOFData_Blue2.cpp:335-339, in Carbon's order.
   interfaces: [ IEveSOFDataHullExtensionPlacementDistribution ],
   members: [

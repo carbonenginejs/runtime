@@ -11,7 +11,7 @@ import { EveSOFDataParameter } from "./EveSOFDataParameter.js";
 /** Color shader parameter: passes the four components through unchanged. */
 @be.define({
   name: "EveSOFDataParameterColor",
-  // EveSOFData.h:41-43 (SOF_PARAM_DECLARE): the C++ base list, in Carbon's order.
+  // EveSOFData.h:60, SOF_PARAM_DECLARE (EveSOFData.h:41-43): the C++ base list, in Carbon's order.
   inherit: [ EveSOFDataParameter ],
   // EveSOFData_Blue2.cpp:38-38, in Carbon's order.
   interfaces: [ EveSOFDataParameter ],

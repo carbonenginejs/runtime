@@ -9,6 +9,7 @@ import { EveSOFDataHullBannerSetItem } from "./EveSOFDataHullBannerSetItem.js";
 /** Groups banner items under a named visibility identity. */
 @be.define({
   name: "EveSOFDataHullBannerSet",
+  // EveSOFData.h:968-969: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:690-694, in Carbon's order.
   members: [

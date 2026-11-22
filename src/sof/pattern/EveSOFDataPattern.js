@@ -12,6 +12,7 @@ import { EveSOFDataPatternApplicationGroup } from "./EveSOFDataPatternApplicatio
 /** Defines a named two-layer pattern with application groups, per-hull lookup, flip policy, and custom mask support. */
 @be.define({
   name: "EveSOFDataPattern",
+  // EveSOFData.h:541-542: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:201-209, in Carbon's order.
   members: [

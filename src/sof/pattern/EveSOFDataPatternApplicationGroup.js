@@ -9,6 +9,7 @@ import { EveSOFDataPatternPerHull } from "./EveSOFDataPatternPerHull.js";
 /** Names per-layer pattern properties and provides searchable per-hull projections. */
 @be.define({
   name: "EveSOFDataPatternApplicationGroup",
+  // EveSOFData.h:518-519: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:241-247, in Carbon's order.
   members: [

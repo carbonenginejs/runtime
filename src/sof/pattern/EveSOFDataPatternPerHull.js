@@ -8,6 +8,7 @@ import { EveSOFDataPatternTransform } from "./EveSOFDataPatternTransform.js";
 /** Stores named per-hull transforms for both pattern layers plus flip, clear, and customization policy. */
 @be.define({
   name: "EveSOFDataPatternPerHull",
+  // EveSOFData.h:425-426: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:254-259, in Carbon's order.
   members: [

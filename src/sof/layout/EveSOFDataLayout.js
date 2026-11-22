@@ -10,6 +10,7 @@ import { IEveSOFDataHullExtensionPlacement } from "./IEveSOFDataHullExtensionPla
 /** Defines a named, seeded top-level layout with placements, counters, and randomization policy. */
 @be.define({
   name: "EveSOFDataLayout",
+  // EveSOFData.h:2107-2108: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:299-305, in Carbon's order.
   members: [

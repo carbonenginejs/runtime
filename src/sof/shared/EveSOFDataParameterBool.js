@@ -11,7 +11,7 @@ import { EveSOFDataParameter } from "./EveSOFDataParameter.js";
 /** Boolean shader parameter: broadcasts 1/0 to all four components. */
 @be.define({
   name: "EveSOFDataParameterBool",
-  // EveSOFData.h:41-43 (SOF_PARAM_DECLARE): the C++ base list, in Carbon's order.
+  // EveSOFData.h:55, SOF_PARAM_DECLARE (EveSOFData.h:41-43): the C++ base list, in Carbon's order.
   inherit: [ EveSOFDataParameter ],
   // EveSOFData_Blue2.cpp:33-33, in Carbon's order.
   interfaces: [ EveSOFDataParameter ],

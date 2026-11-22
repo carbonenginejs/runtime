@@ -7,6 +7,8 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
 /** Applies a probability threshold as a condition for a hull-extension placement. */
 @be.define({
   name: "EveSOFDataHullExtensionPlacementDistributionRandomChance",
+  // EveSOFData.h:2000-2001: the C++ base list, in Carbon's order.
+  inherit: [ IEveSOFDataHullExtensionPlacementDistribution ],
   // EveSOFData_Blue2.cpp:355-359, in Carbon's order.
   interfaces: [ IEveSOFDataHullExtensionPlacementDistribution ],
   members: [

@@ -12,6 +12,7 @@ import "./enums.js";
 /** Places a RED child resource with build and LOD policy plus scale, rotation, and translation, deriving its name from the resource path. */
 @be.define({
   name: "EveSOFDataHullChildSetItem",
+  // EveSOFData.h:1193-1194: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:841-849, in Carbon's order.
   members: [

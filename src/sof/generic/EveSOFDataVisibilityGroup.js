@@ -11,6 +11,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveSOFDataVisibilityGroup",
+  // EveSOFData.h:78-79: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:420-424, in Carbon's order.
   members: [

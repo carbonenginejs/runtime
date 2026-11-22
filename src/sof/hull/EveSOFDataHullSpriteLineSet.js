@@ -9,6 +9,7 @@ import { EveSOFDataHullSpriteLineSetItem } from "./EveSOFDataHullSpriteLineSetIt
 /** Groups named sprite-line items with visibility and skinning policy. */
 @be.define({
   name: "EveSOFDataHullSpriteLineSet",
+  // EveSOFData.h:802-803: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:506-512, in Carbon's order.
   members: [

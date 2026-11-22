@@ -33,6 +33,7 @@ const AreaType = {
  */
 @be.define({
   name: "EveSOFDataArea",
+  // EveSOFData.h:352-353: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:132-144, in Carbon's order.
   members: [

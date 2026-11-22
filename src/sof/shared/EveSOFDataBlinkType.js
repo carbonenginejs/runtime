@@ -25,6 +25,7 @@ const BlinkType = {
  */
 @be.define({
   name: "EveSOFDataBlinkType",
+  // EveSOFData.h:301-302: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:1140-1146, in Carbon's order.
   members: [

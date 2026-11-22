@@ -19,6 +19,7 @@ import { EveSOFDataVisibilityGroup } from "./EveSOFDataVisibilityGroup.js";
 /** Provides the top-level generic SOF configuration for shaders, material prefixes, decals, material tables, variants, categories, visibility, swarm, and damage data, with their named lookup helpers. */
 @be.define({
   name: "EveSOFDataGeneric",
+  // EveSOFData.h:2337-2338: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR_CHOOSER, "turretAreaType", be.READ | be.PERSIST | be.ENUM, "trinity.EveSOFDataArea.AreaType" ],

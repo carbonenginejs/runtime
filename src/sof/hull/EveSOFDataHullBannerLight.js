@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Stores the brightness, radius, noise, saturation, and octave tuning for a banner light. */
 @be.define({
   name: "EveSOFDataHullBannerLight",
+  // EveSOFData.h:881-882: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:617-654, in Carbon's order.
   members: [

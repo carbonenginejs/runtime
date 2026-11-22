@@ -20,6 +20,7 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "EveSOFDataParameter",
+  // EveSOFData.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:12-16, in Carbon's order.
   members: [

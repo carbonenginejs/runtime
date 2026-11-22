@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Stores the hull, faction, race, pattern, and layout selections encoded by one parsed SOF DNA value. */
 @be.define({
   name: "EveSOFDNADescriptor",
+  // EveSOFData.h:1918-1919: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:394-404, in Carbon's order.
   members: [

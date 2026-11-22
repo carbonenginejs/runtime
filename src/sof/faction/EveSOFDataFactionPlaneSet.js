@@ -8,6 +8,7 @@ import { vec4 } from "#math/vec4";
 /** Names a faction plane-set group and supplies its color. */
 @be.define({
   name: "EveSOFDataFactionPlaneSet",
+  // EveSOFData.h:1679-1680: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:432-437, in Carbon's order.
   members: [

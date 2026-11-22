@@ -11,6 +11,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveSOFDataGenericString",
+  // EveSOFData.h:63-64: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:411-414, in Carbon's order.
   members: [

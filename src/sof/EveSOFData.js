@@ -14,6 +14,7 @@ import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
 /** Root SOF data catalog. */
 @be.define({
   name: "EveSOFData",
+  // EveSOFData.h:2398-2399: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:572-581, in Carbon's order.
   members: [

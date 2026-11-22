@@ -12,7 +12,7 @@ import { EveSOFDataParameter } from "./EveSOFDataParameter.js";
 /** Three-component shader parameter: zero-pads w (0, not 1). */
 @be.define({
   name: "EveSOFDataParameterVector3",
-  // EveSOFData.h:41-43 (SOF_PARAM_DECLARE): the C++ base list, in Carbon's order.
+  // EveSOFData.h:59, SOF_PARAM_DECLARE (EveSOFData.h:41-43): the C++ base list, in Carbon's order.
   inherit: [ EveSOFDataParameter ],
   // EveSOFData_Blue2.cpp:37-37, in Carbon's order.
   interfaces: [ EveSOFDataParameter ],

@@ -15,6 +15,7 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "EveSOFDataFactionColorSet",
+  // EveSOFData.h:229-230: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:153-199, in Carbon's order.
   members: [

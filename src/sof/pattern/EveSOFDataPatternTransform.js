@@ -10,6 +10,7 @@ import { vec3 } from "#math/vec3";
 /** Stores pattern position, scale, rotation, and mirror settings and composes their transformation matrix. */
 @be.define({
   name: "EveSOFDataPatternTransform",
+  // EveSOFData.h:389-390: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:216-222, in Carbon's order.
   members: [

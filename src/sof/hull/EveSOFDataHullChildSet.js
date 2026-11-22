@@ -9,6 +9,7 @@ import { EveSOFDataHullChildSetItem } from "./EveSOFDataHullChildSetItem.js";
 /** Groups child-resource placements under a named visibility identity. */
 @be.define({
   name: "EveSOFDataHullChildSet",
+  // EveSOFData.h:1217-1218: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:830-835, in Carbon's order.
   members: [

@@ -8,6 +8,7 @@ import { vec3 } from "#math/vec3";
 /** Defines spotlight placement, intensity, saturation, cone angles, scales, noise, and profile data for an attachment. */
 @be.define({
   name: "EveSOFDataSpotLightAttachment",
+  // EveSOFData.h:596-597: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:290-303, in Carbon's order.
   members: [

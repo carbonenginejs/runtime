@@ -9,6 +9,7 @@ import { vec3 } from "#math/vec3";
 /** Provides the common faction, flag, bone, position, radius, brightness, and noise fields shared by point, textured-point, and spot lights. */
 @be.define({
   name: "EveSOFDataHullLightSetItem",
+  // EveSOFData.h:1402-1403: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:1062-1074, in Carbon's order.
   members: [

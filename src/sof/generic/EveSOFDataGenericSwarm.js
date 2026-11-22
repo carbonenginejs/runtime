@@ -13,6 +13,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveSOFDataGenericSwarm",
+  // EveSOFData.h:2277-2278: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue2.cpp:487-512, in Carbon's order.
   members: [

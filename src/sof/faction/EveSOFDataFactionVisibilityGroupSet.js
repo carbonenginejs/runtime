@@ -9,6 +9,7 @@ import { EveSOFDataGenericString } from "../generic/EveSOFDataGenericString.js";
 /** Defines faction visibility-group membership and object-visibility policy. */
 @be.define({
   name: "EveSOFDataFactionVisibilityGroupSet",
+  // EveSOFData.h:1643-1644: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:406-409, in Carbon's order.
   members: [

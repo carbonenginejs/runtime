@@ -9,6 +9,7 @@ import { EveSOFDataHullSpotlightSetItem } from "./EveSOFDataHullSpotlightSetItem
 /** Groups spotlight items with cone, glow, and flare textures plus skinning, depth, and visibility policy. */
 @be.define({
   name: "EveSOFDataHullSpotlightSet",
+  // EveSOFData.h:645-646: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:330-339, in Carbon's order.
   members: [

@@ -10,6 +10,7 @@ import { BlueList } from "#blue";
 /** Stores, combines, and assigns race-level armor and shield damage parameters and textures. */
 @be.define({
   name: "EveSOFDataRaceDamage",
+  // EveSOFData.h:1842-1843: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSOFData_Blue.cpp:260-266, in Carbon's order.
   members: [

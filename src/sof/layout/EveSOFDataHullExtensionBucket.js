@@ -14,6 +14,8 @@ import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistribution
 // inherited fields are hidden from this class's schema surface only.
 @be.define({
   name: "EveSOFDataHullExtensionBucket",
+  // EveSOFData.h:2128-2129: the C++ base list, in Carbon's order.
+  inherit: [ EveSOFDataHullExtensionPlacement ],
   // EveSOFData_Blue2.cpp:313-317, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
