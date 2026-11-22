@@ -440,40 +440,56 @@ function normalizeOptions(input, options)
         // alone, so a caller that does not ask gets the shader's own resources
         // and the honest texture count.
         localLights: normalizeLocalLightMode(options.localLights),
-        // Whether to keep `LightProfileArray`. Defaults to dropping it, because
-        // it costs a fragment sampler unit that the quad family does not have
-        // to spare, and because nothing currently selects a profile: the index
-        // lives in flags bits 4-15 and every `GetCarbonLightData()` writes only
-        // bit 0, so the shader's own guard skips the lookup for every light. A
-        // dropped profile is therefore observationally identical today and a
-        // real loss only once profile indices are written.
-        // Revisit when a profile index is actually written to those bits.
+        // Whether to keep `LightProfileArray`. "keep", the default, samples it,
+        // because Tr2LightManager writes each light's biased profile slot into
+        // flags bits 4-15 and the shader samples the array when it is non-zero.
+        // It costs one sampler unit, so the budget walk drops it as its last
+        // step, after every family merge, when a stage still does not fit.
+        // "drop" always replaces its samples with 1.0, the no-profile value.
         lightProfile: normalizeLightProfileMode(options.lightProfile),
-        // Fragment texture units a translated program may occupy. Lowering is
+        // Texture units each translated stage may occupy: one number for every
+        // stage, or the device's per-stage limits as `{ vertex, pixel }`
+        // (MAX_VERTEX_TEXTURE_IMAGE_UNITS, MAX_TEXTURE_IMAGE_UNITS). Lowering is
         // ordered and stops at the first selection that fits, so this is what
-        // decides how much merging happens rather than the family table. 16 is
-        // WebGL2's guaranteed minimum and ANGLE's D3D11 figure; a caller that
-        // knows its device reports more can raise it, and null merges every
-        // recognised family unconditionally.
+        // decides how much lowering happens rather than the family table. 16,
+        // WebGL2's guaranteed minimum, is the default when no device is known;
+        // null merges every recognised family unconditionally.
         textureUnitBudget: normalizeTextureUnitBudget(options.textureUnitBudget),
         emitterOptions: { ...(options.emitterOptions ?? {}) }
     };
 }
 
-/** WebGL2's guaranteed fragment texture units, and ANGLE's D3D11 figure. */
+/** WebGL2's guaranteed texture units per stage, and ANGLE's D3D11 figure. */
 const DEFAULT_TEXTURE_UNIT_BUDGET = 16;
 
+/**
+ * @typedef {object} TextureUnitBudget
+ * @property {number} vertex Units the vertex stage may occupy.
+ * @property {number} pixel Units the pixel stage may occupy; a compute stage,
+ *   lowered to a fragment pass, takes this one too.
+ */
+
+/**
+ * Normalizes the texture-unit budget to one per stage.
+ *
+ * @param {number|TextureUnitBudget|null|undefined} value Requested budget.
+ * @returns {TextureUnitBudget|null} Per-stage budget, or null for no budget.
+ */
 function normalizeTextureUnitBudget(value)
 {
-    if (value === undefined) return DEFAULT_TEXTURE_UNIT_BUDGET;
+    if (value === undefined) value = DEFAULT_TEXTURE_UNIT_BUDGET;
     if (value === null) return null;
 
-    if (!Number.isInteger(value) || value < 1)
+    const budget = typeof value === "number" ? { vertex: value, pixel: value } : value;
+    for (const stage of [ "vertex", "pixel" ])
     {
-        throw new Error(`Carbon WebGL textureUnitBudget must be a positive integer or null; got ${value}`);
+        if (!Number.isInteger(budget?.[stage]) || budget[stage] < 1)
+        {
+            throw new Error(`Carbon WebGL textureUnitBudget must be a positive integer, { vertex, pixel } of them, or null; got ${JSON.stringify(value)}`);
+        }
     }
 
-    return value;
+    return { vertex: budget.vertex, pixel: budget.pixel };
 }
 
 /** Counts the sampler uniforms a translated stage declares. */
@@ -483,6 +499,21 @@ function countTextureUnits(source)
 }
 
 /**
+ * The family the `LightProfileArray` drop is tried before. The drop costs
+ * profiled lights their shape on the stages that reach it (the heat-detail
+ * quads at 16 units); the PMDG pack costs a rebuilt texture on every member
+ * change, so it stays the last step.
+ */
+const LIGHT_PROFILE_DROP_BEFORE_FAMILY = "pmdg-channel-pack";
+
+/**
+ * @typedef {object} TextureBudgetLowering
+ * @property {object} result The emitted stage.
+ * @property {Array<object>} textureArrays The family plans the emit merged.
+ * @property {boolean} profileDropped Whether the emit dropped `LightProfileArray`.
+ */
+
+/**
  * Emits a stage with as few texture-array merges as the budget allows.
  *
  * The families are tried in table order and the walk stops at the first
@@ -490,29 +521,43 @@ function countTextureUnits(source)
  * step costs one more emit, which is build-time work traded for one fewer array
  * texture to compose at runtime.
  *
- * When nothing fits, the fully merged emit is returned rather than an error:
+ * Dropping `LightProfileArray` is one more step, taken just before the
+ * `LIGHT_PROFILE_DROP_BEFORE_FAMILY` merge, or last when that family is absent.
+ * A null budget merges every family and keeps the profile, since nothing has to
+ * fit.
+ *
+ * When nothing fits, the fully lowered emit is returned rather than an error:
  * the caller's own unit audit reports the overflow with the whole program in
  * hand, and failing here would lose the best available result.
  *
- * @param {Function} emit Emits one stage for a selection of family plans.
+ * @param {Function} emit Emits one stage for a selection of family plans and
+ *   whether to drop the profile.
  * @param {Array<object>} plans Recognised family plans, in table order.
  * @param {number|null} budget Units the program may occupy, or null for all.
- * @returns {{ result: object, textureArrays: Array<object> }} Emit and its selection.
+ * @param {boolean} canDropProfile Whether the profile drop is an available step.
+ * @returns {TextureBudgetLowering} Emit, its selection, and the profile decision.
  */
-function lowerToTextureBudget(emit, plans, budget)
+function lowerToTextureBudget(emit, plans, budget, canDropProfile)
 {
-    if (budget === null || !plans.length) return { result: emit(plans), textureArrays: plans };
+    if (budget === null) return { result: emit(plans, false), textureArrays: plans, profileDropped: false };
+
+    // The steps are the plans in order, with the profile drop at `dropStep`.
+    const before = plans.findIndex((plan) => plan.family === LIGHT_PROFILE_DROP_BEFORE_FAMILY);
+    const dropStep = !canDropProfile ? -1 : before < 0 ? plans.length : before;
+    const stepCount = plans.length + (canDropProfile ? 1 : 0);
 
     let selected = [];
-    let result = emit(selected);
+    let profileDropped = false;
+    let result = emit(selected, profileDropped);
 
-    while (countTextureUnits(result.source) > budget && selected.length < plans.length)
+    for (let step = 0; step < stepCount && countTextureUnits(result.source) > budget; step++)
     {
-        selected = plans.slice(0, selected.length + 1);
-        result = emit(selected);
+        if (step === dropStep) profileDropped = true;
+        else selected = plans.slice(0, selected.length + 1);
+        result = emit(selected, profileDropped);
     }
 
-    return { result, textureArrays: selected };
+    return { result, textureArrays: selected, profileDropped };
 }
 
 function normalizeOptionalString(value, name)
@@ -732,11 +777,11 @@ const LIGHT_PROFILE_MODES = [ "drop", "keep" ];
  * Normalizes the light-profile mode.
  *
  * @param {string|undefined|null} value Requested mode.
- * @returns {string} Normalized mode.
+ * @returns {string} Normalized mode; "keep" when none is given.
  */
 function normalizeLightProfileMode(value)
 {
-    const mode = value === undefined || value === null ? "drop" : String(value);
+    const mode = value === undefined || value === null ? "keep" : String(value);
     if (!LIGHT_PROFILE_MODES.includes(mode))
     {
         throw new TypeError(
@@ -749,18 +794,18 @@ function normalizeLightProfileMode(value)
 /**
  * Emitter options that drop `LightProfileArray` and neutralise its samples.
  *
- * Only applies when the local-light family is left alone. `packed-texture`,
- * `constant-buffer` and `drop` each already decide what happens to the profile
- * register, and asking for it twice would either be redundant or fight them.
+ * Only applies when the local-light family is left alone. `packed-texture` and
+ * `constant-buffer` drop the profile through their own record (see
+ * `localLightEmitterOptions`), and `drop` stubs it with the rest of the family.
  *
  * @param {object|null} plan Recognised local-light family, if any.
  * @param {string} localLightMode Normalized local-light mode.
- * @param {string} profileMode Normalized light-profile mode.
+ * @param {boolean} dropProfile Whether this emit drops the profile.
  * @returns {object|null} Emitter options, or null when nothing to do.
  */
-function lightProfileEmitterOptions(plan, localLightMode, profileMode)
+function lightProfileEmitterOptions(plan, localLightMode, dropProfile)
 {
-    if (profileMode !== "drop" || localLightMode !== "none") return null;
+    if (!dropProfile || localLightMode !== "none") return null;
     if (!Number.isInteger(plan?.profileRegister)) return null;
     return { neutralResourceRegisters: [ plan.profileRegister ] };
 }
@@ -798,12 +843,20 @@ function normalizeLocalLightMode(value)
  * endorsements: `dataTexelBase` and `capacity` are values that happened to work,
  * and the constant-buffer route is known to fail on light count.
  *
+ * The packed and constant-buffer records claim the profile register only when
+ * the profile is dropped: a claimed register's samples lower to 1.0. A kept
+ * profile is left out of the record and declared as its own `sampler2DArray`.
+ * `packedLightProfiles` is a different switch: it reads profiles from a region
+ * of the packed light texture that only ccpwgl's binder fills, so with it on
+ * the packed record always claims the register.
+ *
  * @param {object} plan Recognised local-light family.
  * @param {string} mode Lowering mode.
  * @param {object} emitterOptions Caller layout options; source registers still come from reflection.
+ * @param {boolean} dropProfile Whether this emit drops the profile.
  * @returns {object|null} Emitter options fragment, or null when not lowering.
  */
-function localLightEmitterOptions(plan, mode, emitterOptions)
+function localLightEmitterOptions(plan, mode, emitterOptions, dropProfile)
 {
     if (!plan || mode === "none") return null;
 
@@ -821,7 +874,7 @@ function localLightEmitterOptions(plan, mode, emitterOptions)
             lightPackedTexture: {
                 indexRegister: plan.indexRegister,
                 dataRegister: plan.dataRegister,
-                profileRegister: plan.profileRegister,
+                profileRegister: dropProfile || emitterOptions?.packedLightProfiles === true ? plan.profileRegister : null,
                 registerIndex: plan.indexRegister,
                 name: "cjsLocalLightTexture",
                 // Preserve the caller layout; the native index buffer can occupy 32 MiB.
@@ -839,7 +892,7 @@ function localLightEmitterOptions(plan, mode, emitterOptions)
             lightConstantBuffer: {
                 indexRegister: plan.indexRegister,
                 dataRegister: plan.dataRegister,
-                profileRegister: plan.profileRegister,
+                profileRegister: dropProfile ? plan.profileRegister : null,
                 registerIndex: 6,
                 name: "cb6",
                 capacity: 40
@@ -856,17 +909,16 @@ function translateStages(shaderMap, stageMap, values)
     {
         try
         {
-            const profileNeutral = lightProfileEmitterOptions(
-                record.localLights,
-                values.localLights,
-                values.lightProfile
-            );
-            // Remembered on the record so the body set can emit the resource
-            // transform that accounts for the dropped resource. The transform's
-            // identity includes the pass key, which is not known here.
-            if (profileNeutral) record.lightProfileNeutral = record.localLights;
+            // "drop" drops the profile on every emit; "keep" leaves it to the
+            // budget walk, which drops it last. The packed transport keeps it
+            // without a unit, and the "drop" lowering stubs it already.
+            const alwaysDropProfile = values.lightProfile === "drop";
+            const canDropProfile = !alwaysDropProfile
+                && Number.isInteger(record.localLights?.profileRegister)
+                && values.localLights !== "drop"
+                && !(values.localLights === "packed-texture" && values.emitterOptions.packedLightProfiles === true);
 
-            const emitWithFamilies = (selected) => emitGlslWithOptions(record.bytes, {
+            const emitWithFamilies = (selected, dropProfile) => emitGlslWithOptions(record.bytes, {
                 ...values.emitterOptions,
                 source: `${values.source}#${record.firstStageKey}`,
                 ...(pairVaryings?.length ? { pairVaryings } : {}),
@@ -884,8 +936,8 @@ function translateStages(shaderMap, stageMap, values)
                     ? { emulatedAddressing: record.emulatedAddressing }
                     : {}),
                 ...(record.typedViewFormats?.length ? { typedViewFormats: record.typedViewFormats } : {}),
-                ...(localLightEmitterOptions(record.localLights, values.localLights, values.emitterOptions) ?? {}),
-                ...(profileNeutral ?? {})
+                ...(localLightEmitterOptions(record.localLights, values.localLights, values.emitterOptions, alwaysDropProfile || dropProfile) ?? {}),
+                ...(lightProfileEmitterOptions(record.localLights, values.localLights, alwaysDropProfile || dropProfile) ?? {})
             });
 
             // The recognised set is kept apart from the selected one because a
@@ -894,15 +946,26 @@ function translateStages(shaderMap, stageMap, values)
             // reflection offered, not from what the first pass settled on.
             record.recognisedTextureArrays ??= record.textureArrays ?? [];
 
-            const { result, textureArrays } = lowerToTextureBudget(
+            const { result, textureArrays, profileDropped } = lowerToTextureBudget(
                 emitWithFamilies,
                 record.recognisedTextureArrays,
-                values.textureUnitBudget
+                values.textureUnitBudget === null ? null
+                    : record.stageName === "vertex" ? values.textureUnitBudget.vertex : values.textureUnitBudget.pixel,
+                canDropProfile
             );
 
             // The emitted set, not the recognised set: the container's resource
             // transforms must describe the arrays this program actually samples.
             record.textureArrays = textureArrays;
+
+            // Remembered on the record so the body set can emit the resource
+            // transform that accounts for a neutralised profile. The transform's
+            // identity includes the pass key, which is not known here.
+            if (lightProfileEmitterOptions(record.localLights, values.localLights, alwaysDropProfile || profileDropped))
+                record.lightProfileNeutral = record.localLights;
+            else
+                delete record.lightProfileNeutral;
+
             const stageInterface = normalizeBitangentStageInterface(
                 result,
                 record

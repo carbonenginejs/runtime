@@ -22,7 +22,8 @@ const ENUMS = [
     "TEXTURE_COMPARE_MODE", "TEXTURE_COMPARE_FUNC", "COMPARE_REF_TO_TEXTURE",
     "INVALID_INDEX", "CURRENT_PROGRAM", "VERTEX_SHADER", "FRAGMENT_SHADER", "COMPILE_STATUS", "LINK_STATUS", "ACTIVE_ATTRIBUTES",
     "FLOAT_VEC2", "FLOAT_VEC3", "FLOAT_VEC4", "INT_VEC2", "INT_VEC3", "INT_VEC4",
-    "UNSIGNED_INT_VEC2", "UNSIGNED_INT_VEC3", "UNSIGNED_INT_VEC4"
+    "UNSIGNED_INT_VEC2", "UNSIGNED_INT_VEC3", "UNSIGNED_INT_VEC4",
+    "MAX_TEXTURE_IMAGE_UNITS", "MAX_VERTEX_TEXTURE_IMAGE_UNITS"
 ];
 
 /** `EXT_disjoint_timer_query_webgl2`'s enums, with their real values; offered when a test lists it in `gl.extensions`. */
@@ -138,6 +139,8 @@ export function FakeWebgl2()
             if (name === gl.TEXTURE_BINDING_2D) return bindings.get(gl.TEXTURE_2D) ?? null;
             if (name === gl.CURRENT_PROGRAM) return bindings.get("program") ?? null;
             if (name === TIMER_QUERY.GPU_DISJOINT_EXT) return gl.disjoint === true;
+            // WebGL2's guaranteed 16 per stage; a test sets gl.textureUnits to model a device reporting more.
+            if (name === gl.MAX_TEXTURE_IMAGE_UNITS || name === gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) return gl.textureUnits ?? 16;
             return null;
         },
         texStorage2D(...args) { calls.push([ "texStorage2D", ...args ]); },

@@ -207,7 +207,7 @@ test("the program gives each sampler uniform a unit and records its paired sampl
     assert.ok(constants.every(c => c.location));
 });
 
-test("a stage over the sixteen texture-unit budget is refused by name, whatever the device offers", () =>
+test("a stage over the device's texture-unit limit is refused by name", () =>
 {
     const { gl } = FakeWebgl2();
     const withTextures = count =>
@@ -233,6 +233,19 @@ test("a stage over the sixteen texture-unit budget is refused by name, whatever 
     assert.equal(overBudget.result, ALResult.E_INVALIDARG);
     assert.equal(overBudget.program.IsValid(), false);
     assert.match(overBudget.program.GetLinkLog(), /uses 17 texture units, over the budget of 16: s0, s1/u);
+});
+
+test("a device reporting more texture units links a stage over sixteen", () =>
+{
+    const { gl } = FakeWebgl2();
+    gl.textureUnits = 32;
+    const pixel = shader(gl, ShaderType.PIXEL_SHADER, PIXEL).shader;
+    pixel.GetStageBlock().bindings = Array.from({ length: 17 }, (_, registerIndex) =>
+        ({ kind: "resource", registerIndex, name: `s${registerIndex}`, dimensionName: "texture2d", pairedSamplerRegisters: [] }));
+
+    const program = new Tr2ShaderProgramALWebgl2();
+    assert.equal(program.Create(...link([ shader(gl, ShaderType.VERTEX_SHADER, VERTEX).shader, pixel ]), FakeRenderContext(gl)), ALResult.S_OK);
+    assert.equal(program.GetTextures().length, 17);
 });
 
 test("a bone block takes a binding point, not a texture unit, so a stage at sixteen textures still links", () =>

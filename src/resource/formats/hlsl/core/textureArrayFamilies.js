@@ -71,10 +71,11 @@
  * The ruling collapsed because a per-target list can only change the outcome
  * where the ordering already reached this row - that is, where the stage did
  * NOT fit without it. Withholding it there produces a program over the unit
- * limit rather than a saving. EVE does reach it: `quadheatdetailv5` and its
- * three prefix forms are 17 emitted samplers on `.sm_depth` at build 3503375,
- * the only EVE containers over 16. CCP met the same wall - that shader is in
- * the dx11 tree and absent from gles2, skipped because it could not be lowered.
+ * limit rather than a saving. At 16 units no EVE stage reaches it today: the
+ * `quadheatdetailv5` forms, 17 after the detail merge on `.sm_depth` at build
+ * 3724492, fit by the `LightProfileArray` drop that the walk tries first
+ * (webgl/core/effectPackage.js). The row is there for the stage that still
+ * does not fit after that.
  *
  * So there is no per-game family list. There is one ordered list and a budget.
  */
@@ -156,7 +157,7 @@ export const TEXTURE_ARRAY_FAMILIES = [
         minimum: 2
     },
     // Last, so it is reached only by a stage that nothing above it could bring
-    // under the budget. On EVE that is `quadheatdetailv5` alone.
+    // or the `LightProfileArray` drop could bring under the budget.
     {
         kind: "pack",
         family: "pmdg-channel-pack",

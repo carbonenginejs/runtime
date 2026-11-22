@@ -55,8 +55,28 @@ void main()
 /** Binding kinds a shader samples through a texture unit. */
 const TEXTURE_KINDS = new Set([ "resource", "bufferTexture", "structuredTexture", "uavTexture" ]);
 
-/** The texture units WebGL2 guarantees each stage; a larger device limit is not relied on. */
-const TEXTURE_UNITS_PER_STAGE = 16;
+/** The device's texture units per stage, read once per context: `{ vertex, pixel }`. */
+const textureUnitLimits = new WeakMap();
+
+/**
+ * The texture units a stage may occupy on this device: MAX_VERTEX_TEXTURE_IMAGE_UNITS
+ * for the vertex stage, MAX_TEXTURE_IMAGE_UNITS for the others (compute lowers to a
+ * fragment pass). Read once per context, since a GL query can wait on the GPU process.
+ *
+ * @param {WebGL2RenderingContext} gl The context.
+ * @param {number} type A `ShaderType`.
+ * @returns {number} The stage's texture units.
+ */
+function TextureUnitLimit(gl, type)
+{
+  let limits = textureUnitLimits.get(gl);
+  if (!limits)
+  {
+    limits = { vertex: gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS), pixel: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) };
+    textureUnitLimits.set(gl, limits);
+  }
+  return type === ShaderType.VERTEX_SHADER ? limits.vertex : limits.pixel;
+}
 
 /** Ours: where a program's link stands; see IsGood. */
 const LINK_NONE = 0;
@@ -203,9 +223,9 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
       linked.push(shader);
     }
 
-    if (!this._FitsTextureUnits(stages)) return ALResult.E_INVALIDARG;
-
     const gl = al.GetWebgl2();
+    if (!this._FitsTextureUnits(stages, gl)) return ALResult.E_INVALIDARG;
+
     const program = gl.createProgram();
     if (!program) return ALResult.E_OUTOFMEMORY;
 
@@ -330,29 +350,32 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
   }
 
   /**
-   * Whether every stage fits the texture-unit budget. The format's merges stop at
-   * their best result even when that is still over budget, so this is where such
-   * a shader is refused by name, not left to a link failure or a device that
-   * happens to offer more units. Each program logs this once: the effect state
+   * Whether every stage fits the device's texture units. The format's lowering
+   * stops at its best result even when that is still over budget, so this is
+   * where such a shader is refused by name, not left to a link failure. The
+   * budget is the device's reported per-stage limit, the same one the
+   * translator lowered to. Each program logs this once: the effect state
    * manager remembers a refused program.
    *
    * D3D11 has no such limit to enforce here.
    *
    * @param {Map<number, Tr2ShaderALWebgl2>} stages The stages, by `ShaderType`.
+   * @param {WebGL2RenderingContext} gl The context whose limits apply.
    * @returns {boolean} Whether all of them fit.
    */
-  _FitsTextureUnits(stages)
+  _FitsTextureUnits(stages, gl)
   {
     for (const [ type, shader ] of stages)
     {
       const block = shader.GetStageBlock();
       if (!block) continue;
 
+      const limit = TextureUnitLimit(gl, type);
       const textures = block.bindings.filter(binding => TEXTURE_KINDS.has(binding.kind));
-      if (textures.length <= TEXTURE_UNITS_PER_STAGE) continue;
+      if (textures.length <= limit) continue;
 
       const names = textures.map(binding => binding.name).join(", ");
-      this._log = `Stage ${type} uses ${textures.length} texture units, over the budget of ${TEXTURE_UNITS_PER_STAGE}: ${names}`;
+      this._log = `Stage ${type} uses ${textures.length} texture units, over the budget of ${limit}: ${names}`;
       this._LogRefusal();
       return false;
     }

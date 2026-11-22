@@ -435,6 +435,11 @@ test("the process-wide manager publishes its buffers; on the stub device the GPU
   const store = Tr2VariableStore.globalStore();
   assert.equal(store.FindVariable("LightBuffer").GetValue(), manager._lightBuffer);
   assert.equal(store.FindVariable("LightIndexBuffer").GetValue(), manager._indexBuffer);
+  // Tr2LightManager.cpp:171: the ITr2TextureProvider overload, so a texture variable naming the shared array.
+  const { TriVariableContentType } = await import("../../npm/dist/trinity/generated/trinityCore/enums.js");
+  const profiles = store.FindVariable("LightProfileArray");
+  assert.equal(profiles.GetType(), TriVariableContentType.TRIVARIABLE_TEXTURE_RES);
+  assert.equal(profiles.GetValue(), Tr2LightManager.getLightProfileArray());
 
   // Carbon's stub refuses a buffer nothing can write (Tr2BufferALStub.Create).
   assert.equal(manager._lightBuffer.IsValid(), true);
@@ -447,6 +452,8 @@ test("the process-wide manager publishes its buffers; on the stub device the GPU
   Tr2LightManager.deleteInstance();
   assert.equal(Tr2LightManager.getInstance(), null);
   assert.notEqual(store.FindVariable("LightBuffer").GetValue(), manager._lightBuffer, "the globals stop naming the deleted manager's buffers");
+  // ResetVariableStore (cpp:199) names the same live array again: it outlives every manager.
+  assert.equal(store.FindVariable("LightProfileArray").GetValue(), Tr2LightManager.getLightProfileArray());
 });
 
 /** Read the native two-word linked list, rejecting cycles/out-of-range pointers. */

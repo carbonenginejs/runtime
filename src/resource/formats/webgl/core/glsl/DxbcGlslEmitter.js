@@ -696,7 +696,8 @@ export class DxbcGlslEmitter
         return {
             indexRegister,
             dataRegister,
-            profileRegister: Number.isInteger(Number(profile.profileRegister)) ? Number(profile.profileRegister) : null,
+            // Not Number(): Number(null) is 0, which would claim t0 for a kept profile.
+            profileRegister: Number.isInteger(profile.profileRegister) ? profile.profileRegister : null,
             registerIndex: Number.isInteger(Number(profile.registerIndex)) ? Number(profile.registerIndex) : 6,
             name: profile.name || `cb${Number.isInteger(Number(profile.registerIndex)) ? Number(profile.registerIndex) : 6}`,
             capacity: Number.isInteger(Number(profile.capacity)) ? Number(profile.capacity) : 40,
@@ -1072,7 +1073,8 @@ export class DxbcGlslEmitter
         return {
             indexRegister,
             dataRegister,
-            profileRegister: Number.isInteger(Number(profile.profileRegister)) ? Number(profile.profileRegister) : null,
+            // Not Number(): Number(null) is 0, which would claim t0 for a kept profile.
+            profileRegister: Number.isInteger(profile.profileRegister) ? profile.profileRegister : null,
             registerIndex: Number.isInteger(Number(profile.registerIndex)) ? Number(profile.registerIndex) : indexRegister,
             name: profile.name || "cjsLocalLightTexture",
             dataTexelBase: Number.isInteger(Number(profile.dataTexelBase)) ? Number(profile.dataTexelBase) : 131072

@@ -22,17 +22,27 @@ import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
 export const CjsBrowserBackendPreference = Object.freeze([ "webgpu", "webgl2" ]);
 
 /**
- * Dx11 effects lowered to GLSL with packed lights and the sixteen texture units
- * WebGL2 guarantees each stage.
+ * Dx11 effects lowered to GLSL with packed lights, within the texture units the
+ * device reports for each stage. `LightProfileArray` stays its own sampler
+ * array, the packager's default, and is dropped only where a stage would not
+ * fit. `packedLightProfiles` stays off: it reads profiles from a region of the
+ * packed light texture that the WebGL2 AL does not fill.
+ *
+ * @param {{vertex: number, pixel: number}} textureUnitBudget The device's
+ *   MAX_VERTEX_TEXTURE_IMAGE_UNITS and MAX_TEXTURE_IMAGE_UNITS.
+ * @returns {{buildEffect: Function}} The translator.
  */
-const webgl2Translator = {
-  buildEffect(bytes, options)
-  {
-    return CjsWebglFormat.buildEffect(bytes, { ...options,
-      localLights: "packed-texture", textureUnitBudget: 16,
-      emitterOptions: { lightPackedTexture: { dataTexelBase: 2097152 }, packedLightProfiles: false, depthRange: "forward", clipYFlip: true } });
-  }
-};
+function Webgl2Translator(textureUnitBudget)
+{
+  return {
+    buildEffect(bytes, options)
+    {
+      return CjsWebglFormat.buildEffect(bytes, { ...options,
+        localLights: "packed-texture", textureUnitBudget,
+        emitterOptions: { lightPackedTexture: { dataTexelBase: 2097152 }, packedLightProfiles: false, depthRange: "forward", clipYFlip: true } });
+    }
+  };
+}
 
 /**
  * One acquired device backend on one canvas: its abstraction layer, the canvas
@@ -62,6 +72,9 @@ export class CjsBrowserBackend
 
   /** WebGL2: the step that runs the driver into the back buffer. Null on WebGPU. */
   _step = null;
+
+  /** WebGL2: the translator, at this device's texture units. Null on WebGPU. */
+  _webgl2Translator = null;
 
   /** Set by Destroy. */
   _destroyed = false;
@@ -136,6 +149,10 @@ export class CjsBrowserBackend
     backend.name = "webgl2";
     backend.canvas = canvas;
     backend.compressed = gl.getSupportedExtensions().includes("EXT_texture_compression_bptc");
+    backend._webgl2Translator = Webgl2Translator({
+      vertex: gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS),
+      pixel: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)
+    });
     backend.al = new Tr2RenderContextALWebgl2({ gl });
     backend.renderTarget = new Tr2RenderTarget();
     backend._step = new Tr2StepExecuteRenderNode();
@@ -158,7 +175,7 @@ export class CjsBrowserBackend
   {
     return this.name === "webgpu"
       ? { source: "dx11", target: "webgpu", translator: CjsWebgpuFormat, shaderModel }
-      : { source: "dx11", target: "webgl", translator: webgl2Translator, shaderModel, permutations: "onDemand" };
+      : { source: "dx11", target: "webgl", translator: this._webgl2Translator, shaderModel, permutations: "onDemand" };
   }
 
   /**
@@ -222,8 +239,10 @@ export class CjsBrowserBackend
  * Requests a WebGPU device with what EVE content uses where the adapter has it:
  * BC textures (2D and sliced 3D), filterable and blendable 32-bit float,
  * unclipped depth for shadow cascades (EveSpaceScene.cpp:748), read-write float
- * storage, sixteen storage textures per stage, 16384-wide textures for the
- * shadow atlas (Tr2ShadowMap.h:14) and buffers up to `webgpuMaxBufferSize`.
+ * storage, every sampled texture per stage the adapter offers (a stage over the
+ * default 16 then still binds), sixteen storage textures per stage,
+ * 16384-wide textures for the shadow atlas (Tr2ShadowMap.h:14) and buffers up
+ * to `webgpuMaxBufferSize`.
  *
  * @param {object|null} request A device request replacing this default.
  * @returns {Promise<{device: GPUDevice, compressed: boolean}>} The device.
@@ -243,6 +262,7 @@ async function RequestWebgpuDevice(request)
   const descriptor = request ?? {
     requiredFeatures,
     requiredLimits: {
+      maxSampledTexturesPerShaderStage: adapter.limits.maxSampledTexturesPerShaderStage,
       maxStorageTexturesPerShaderStage: Math.min(16, adapter.limits.maxStorageTexturesPerShaderStage),
       maxTextureDimension2D: Math.min(16384, adapter.limits.maxTextureDimension2D),
       maxBufferSize: Math.min(Tr2PlatformInfo.webgpuMaxBufferSize, adapter.limits.maxBufferSize)

@@ -856,13 +856,13 @@ export class Tr2LightManager
 
   /**
    * Carbon's constructor half that makes this a device resource and
-   * publishes the globals (cpp:145-176): the effect takes the light-list
+   * publishes the globals (cpp:161-185): the effect takes the light-list
    * path, LightBuffer and LightIndexBuffer are registered once and pointed at
-   * the buffers, and the buffers are made when a device allows it. Carbon
-   * also publishes LightProfileArray; the JS texture array is not yet a
-   * texture provider, so it is not registered. Profile-less lights, most of
-   * them, never sample it.
+   * the buffers, LightProfileArray names the shared profile array (cpp:171,
+   * the ITr2TextureProvider overload, Tr2VariableStore.cpp:209-212), and the
+   * buffers are made when a device allows it.
    *
+   * @adapted Skips the compute effect on a backend without compute; the EveSpaceSceneDynamicShadowMap registration (cpp:179) and the raytracing effect (cpp:181-182) are not made here.
    * @param {string} effectPath The light-list compute effect.
    * @returns {Tr2LightManager} This manager.
    */
@@ -874,6 +874,7 @@ export class Tr2LightManager
     const store = Tr2VariableStore.globalStore();
     this._lightBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, this._lightBuffer);
     this._indexBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_INDEX_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, this._indexBuffer);
+    store.RegisterVariableInternal("LightProfileArray", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, Tr2LightManager.getLightProfileArray());
     getRegisteredConstructor("TriDevice").RegisterResource(this);
     this.PrepareResources();
     return this;
@@ -939,8 +940,9 @@ export class Tr2LightManager
   }
 
   /**
-   * Carbon ResetVariableStore (trinity/trinity/Tr2LightManager.cpp:192-204).
-   * @adapted LightProfileArray and ShadowMapAtlas publication is absent in JS, so their native re-registration is omitted.
+   * Carbon ResetVariableStore (trinity/trinity/Tr2LightManager.cpp:192-204): the buffers become an empty one, and
+   * LightProfileArray names the same live profile array again (cpp:199), which outlives every manager.
+   * @adapted ShadowMapAtlas publication is absent in JS, so its re-registration as an empty depth stencil (cpp:201-202) is omitted.
    * @returns {void}
    */
   static ResetVariableStore()
@@ -949,6 +951,7 @@ export class Tr2LightManager
     const empty = new Tr2GpuStructuredBuffer();
     store.RegisterVariableInternal(Tr2LightManager.LIGHT_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, empty);
     store.RegisterVariableInternal(Tr2LightManager.LIGHT_INDEX_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, empty);
+    store.RegisterVariableInternal("LightProfileArray", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, Tr2LightManager.getLightProfileArray());
   }
 
   static _instance = null;
@@ -1608,15 +1611,15 @@ export class Tr2LightManager
   }
 
   /**
-   * The process-wide light profile array (Tr2LightManager.cpp:682-686).
+   * The process-wide light profile array (Tr2LightManager.cpp:783-787).
    *
    * Carbon's is a function-local static that deliberately survives manager
    * destruction (ResetVariableStore re-registers the SAME live array,
-   * cpp:186) - so under instance-per-scene managers this stays a class
+   * cpp:199) - so under instance-per-scene managers this stays a class
    * static: two scenes share slices, and a profile's texture index means
-   * the same thing everywhere. Realizing it as a GPU texture array is the
-   * abstraction layer's job; consumers poll GetRevision or subscribe via
-   * OnTextureChange.
+   * the same thing everywhere. The manager publishes it as the
+   * LightProfileArray global (cpp:171, 199), and effects bind its texture
+   * through that variable.
    *
    * @implemented
    * @returns {Tr2TextureArray} The shared profile array.
