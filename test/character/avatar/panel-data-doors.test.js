@@ -160,7 +160,9 @@ test("the section fields' labels are the old part classes' for every class that 
     }
     assert.ok(compared >= 7, compared + " old labels compared");
     assert.equal(rows.get("sex"), "Sex");
-    assert.deepEqual(Array.from(rows.keys()), [ "sex", "enabled", "option", "strength", "weight", "palette", "secondaryPalette", "color1", "color2", "color3", "tuck" ]);
+    // The definition's scale has no old part class: its row is new, labelled Height.
+    assert.equal(rows.get("scale"), "Height");
+    assert.deepEqual(Array.from(rows.keys()), [ "sex", "enabled", "option", "strength", "scale", "weight", "palette", "secondaryPalette", "color1", "color2", "color3", "tuck" ]);
 
     // The palette and colour fields' labels: one row each, so the label most of the old classes gave the field (the eyes'
     // own colour names, and the hair's and eye shadow's "Colour" palette, are not kept). The old second area's label is
@@ -187,9 +189,10 @@ test("each part type that lists section fields lists those of the old part class
     const { mgr } = Controller();
     const listed = name => mgr.GetPartTypeData(name).sectionFields;
 
-    // The archetype has the sex and its strength and no switch; the weighted parts their weight (Blush, Eyeliner,
-    // Eyeshadow); eye shadow and hair a secondary palette. Tuck follows the content (the next test).
-    assert.deepEqual(listed("archetype"), [ "sex", "option", "strength" ]);
+    // The archetype has the sex and its strength and no switch, then the definition's scale (Height, new); the weighted
+    // parts their weight (Blush, Eyeliner, Eyeshadow); eye shadow and hair a secondary palette. Tuck follows the content
+    // (the next test).
+    assert.deepEqual(listed("archetype"), [ "sex", "option", "strength", "scale" ]);
     assert.deepEqual(mgr.GetGenericData().defaultSectionFields, [ "enabled", "option", "palette", "color1", "color2", "color3" ]);
     for (const [ field, classes ] of [ [ "weight", { blush: "Blush", eyeliner: "Eyeliner", eyeshadow: "Eyeshadow" } ],
         [ "secondaryPalette", { eyeshadow: "Eyeshadow", hair: "Hair" } ] ])
