@@ -22,8 +22,10 @@ import { CjsAvatarActionCarry } from "./CjsAvatarActionCarry.js";
  * hands over to its next state at once, or when its clip ends, while its fade runs on.
  *
  * The pose kept is the updater's local pose before its pose producers (`Tr2GrannyAnimation.GetSampledPose`), or, when
- * a fade still runs, the pose that fade drew. It is the pose at the fade's own place among the producers: the pose
- * drawn also holds the producers after it (a tracked head turn), which the fade would blend in a second time. At the
+ * a fade still runs, the pose that fade drew. It is kept before every producer, not at the fade's own place among them:
+ * the pose drawn also holds the producers after the fade (a tracked head turn), which it would blend in a second time.
+ * A producer ordered before the fade would therefore be faded in from nothing at each start; the fade is the only
+ * producer today. At the
  * first blend, the root bones of the kept pose are moved from the place the avatar stood when it was kept to where it
  * stands then (`CjsAvatarActionCarry`), so the fade does not jump where a carry moved it.
  * Each root then takes the sampled root's rotation, and its children's kept locals are turned by the difference, so a

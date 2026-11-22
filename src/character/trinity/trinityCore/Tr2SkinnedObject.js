@@ -358,15 +358,14 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon: Tr2SkinnedObject::GetScaling (Tr2SkinnedObject.cpp:454-463): the world transform's scale, from its
    * decomposition (`Decompose`, ported as `mat4.decomposeCarbon`).
    *
-   * @adapted Carbon returns the Vector3 by value; the port writes it into out, so a per-frame reader allocates nothing
+   * @implemented
    * @param {vec3} out Receives the scale.
    * @returns {vec3} out
    * @carbon
    */
   GetScaling(out)
   {
-    const { vec3_3, quat_0 } = Tr2SkinnedObject.scratch;
-    mat4.decomposeCarbon(this.transform, quat_0, vec3_3, out);
+    mat4.decomposeCarbon(this.transform, Tr2SkinnedObject.scratch.quat_0, Tr2SkinnedObject.scratch.vec3_3, out);
     return out;
   }
 
