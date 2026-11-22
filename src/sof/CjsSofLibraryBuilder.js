@@ -3,12 +3,15 @@ import { normalizeResourcePath } from "#utils/path";
 import { EveSOFData } from "./EveSOFData.js";
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import * as CcpLog from "../global/logging/ccpLog.js";
+import { blue } from "#blue";
 
 
 const DEFAULT_BASE_PATH = "res:/dx9/model/spaceobjectfactory";
 const GENERIC_FILE_NAME = "generic.black";
 const NONE = "none";
 const OPTIONAL_LAYOUT = Symbol("optional layout catalog");
+// A record file as a folder lists it: stored .black, which the remote file system lists as .red (Carbon).
+const RECORD_FILE = /^([^/]+)\.(?:black|red)$/iu;
 const CATALOGS = {
   hull: {
     directory: "hulls",
@@ -53,7 +56,9 @@ const CATALOGS = {
  * Builds and grows one serializable partial SOF catalog from individual Black
  * records, publishing each decoded record into an EveSOFDataMgr.
  *
- * It boots `generic.black` (and the generic wreck materials) once, then
+ * It reads each file through resMan (`blue.resMan.LoadObject`), as Carbon's EveSOFDataMgr::LoadData reads
+ * data.black (EveSOFDataMgr.cpp:592-605), unless it is given its own `source` (tools-core, which serves
+ * several builds). It boots `generic.black` (and the generic wreck materials) once, then
  * fetches only the records a DNA string needs: hulls, faction, race,
  * materials, patterns, the faction's default pattern and materials, and the
  * nested layout closure. Each record reaches the manager through its Carbon
@@ -112,18 +117,33 @@ export class CjsSofLibraryBuilder
   /** Material names already reported absent, so each is logged once. */
   _absentReported = new Set();
 
-  /** Creates a lazy catalog around one exact manager and object/byte source. */
+  /** The paths service ListRecordNames lists through, or null for `blue.paths`. */
+  _paths = null;
+
+  /**
+   * Creates a lazy catalog around one exact manager.
+   *
+   * @param {object} options
+   * @param {EveSOFDataMgr} options.dataMgr The manager receiving each record.
+   * @param {object|null} [options.data=null] A partial catalogue to start from.
+   * @param {Function|null} [options.source=null] `(path, context) => Promise<object>` answering the object a file
+   *   holds; null reads through `blue.resMan.LoadObject`.
+   * @param {string} [options.basePath] The space-object-factory folder.
+   * @param {Function|null} [options.exists=null] The material existence probe (see the class comment).
+   * @param {object|null} [options.paths=null] The paths service ListRecordNames lists folders through; null is `blue.paths`.
+   */
   constructor({
     dataMgr,
     data = null,
     source = null,
     basePath = DEFAULT_BASE_PATH,
-    exists = null
+    exists = null,
+    paths = null
   } = {})
   {
-    if (typeof source !== "function")
+    if (source !== null && typeof source !== "function")
     {
-      throw new TypeError("CjsSofLibraryBuilder requires a decoded-object or Black-byte source function.");
+      throw new TypeError("CjsSofLibraryBuilder source must be a function returning the object a file holds, or null for resMan.");
     }
 
     this._dataMgr = dataMgr;
@@ -137,8 +157,9 @@ export class CjsSofLibraryBuilder
       throw new TypeError("CjsSofLibraryBuilder exists must be a function (path) => boolean or Promise<boolean>, or null.");
     }
     this._exists = exists;
+    this._paths = paths;
     this.data = new EveSOFData();
-    this._readObject = source;
+    this._readObject = source ?? (path => blue.resMan.LoadObject(path));
     if (data !== null) this.SetData(data);
   }
 
@@ -329,6 +350,26 @@ export class CjsSofLibraryBuilder
   FetchLayout(nameOrPath, options = {})
   {
     return this._FetchNamed("layout", nameOrPath, options);
+  }
+
+  /**
+   * The record names one section's folder holds, listed through the paths service without reading a file: each
+   * record file's name, lowercase. A listed name is a candidate, as a record may name itself differently from its
+   * file (its fetch then fails loudly, `_PublishNamed`). Ours: Carbon installs its catalogue whole.
+   *
+   * @param {string} kind A catalogue kind: hull, faction, race, material, pattern or layout.
+   * @returns {string[]} The names, in the folder's order.
+   */
+  ListRecordNames(kind)
+  {
+    const paths = this._paths ?? blue.paths;
+    const names = [];
+    for (const entry of paths.GetDirectoryContents(`${this.basePath}/${CATALOGS[kind].directory}`))
+    {
+      const match = RECORD_FILE.exec(entry);
+      if (match) names.push(match[1].toLowerCase());
+    }
+    return names;
   }
 
   /** Parses catalog names from DNA without requiring any catalog to be loaded. */

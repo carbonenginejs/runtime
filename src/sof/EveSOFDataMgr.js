@@ -1,6 +1,5 @@
 import { exposure as be } from "#be";
 import { IRoot } from "../blue/exposure/IRoot.js";
-import { normalizeResourcePath } from "#utils/path";
 import { ccpHashFnv1 } from "#utils";
 
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h
@@ -8,7 +7,8 @@ import { ccpHashFnv1 } from "#utils";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr_Blue.cpp
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
-import { BeObjectMetadata } from "#blue";
+import { blue, BeObjectMetadata } from "#blue";
+import * as CcpLog from "../global/logging/ccpLog.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { EveSOFDataFactionColorSet } from "./faction/EveSOFDataFactionColorSet.js";
@@ -87,56 +87,50 @@ export class EveSOFDataMgr extends IRoot
 
   _hasGenericData = false;
 
-  _resourceLoader = null;
+  /**
+   * The partial-catalogue builder whose record files the List*DataNames answers also name, or null when the
+   * catalogue is installed whole. EveSOF sets it with its own (`EveSOF.SetSofLibraryBuilder`).
+   * @type {import("./CjsSofLibraryBuilder.js").CjsSofLibraryBuilder|null}
+   */
+  _sofLibraryBuilder = null;
 
-  _loadOperations = new Map();
-
-  /** Supplies the GPU-free object loader used by LoadData. */
-  SetResourceLoader(loader)
+  /**
+   * Carbon's LoadData( filePath ) (EveSOFDataMgr.cpp:592-610): loads the catalogue through resMan, then SetData.
+   *
+   * @adapted returns a promise, as resMan's LoadObject does (JS cannot block on a read). Carbon's
+   *   LoadObject<EveSOFData> also refuses an object of another class; SetData here checks the catalogue's shape.
+   * @param {string} filePath Res path of the catalogue file.
+   * @returns {Promise<boolean>} Whether the catalogue was installed.
+   * @carbon
+   */
+  async LoadData(filePath)
   {
-    if (loader !== null && typeof loader !== "function")
+    CcpLog.CCP_LOGNOTICE_CH(CcpLog.GetModuleChannel("trinity"), "SOF: start loading data from: %s", filePath);
+    const dbData = await blue.resMan.LoadObject(filePath);
+    if (!dbData)
     {
-      throw new TypeError("EveSOFDataMgr resource loader must be a function or null");
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Couldn't find SOF db data resource file %s or it is not of correct type!", filePath);
+      return false;
     }
-    this._resourceLoader = loader;
-    return this;
+    if (!this.SetData(dbData))
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "resource set SOF db data resource file: %s", filePath);
+      return false;
+    }
+    return true;
   }
 
   /**
-   * Loads an EveSOFData graph through the configured synchronous loader.
+   * Names the partial-catalogue builder whose record files List*DataNames also list; null lists installed
+   * records only. Ours: Carbon installs its catalogue whole, so it has no partial one to list.
    *
-   * @implemented
+   * @param {import("./CjsSofLibraryBuilder.js").CjsSofLibraryBuilder|null} builder The builder, or null.
+   * @returns {this}
    */
-  LoadData(filePath)
+  SetSofLibraryBuilder(builder)
   {
-    if (!this._resourceLoader) return false;
-    const data = this._resourceLoader(filePath);
-    if (data && typeof data.then === "function")
-    {
-      throw new TypeError("EveSOFDataMgr.LoadData requires a synchronous loader");
-    }
-    return this.SetData(data);
-  }
-
-  /** Loads and consumes SOF data through a promise-capable object loader. */
-  async LoadDataAsync(filePath)
-  {
-    const loader = this._resourceLoader;
-    if (!loader) return false;
-    const key = normalizeResourcePath(filePath);
-    const existing = this._loadOperations.get(key);
-    if (existing) return existing;
-
-    const operation = Promise.resolve()
-      .then(() => loader(key))
-      .then(data => this.SetData(data));
-    this._loadOperations.set(key, operation);
-    const clear = () =>
-    {
-      if (this._loadOperations.get(key) === operation) this._loadOperations.delete(key);
-    };
-    operation.then(clear, clear);
-    return operation;
+    this._sofLibraryBuilder = builder;
+    return this;
   }
 
   /**
@@ -352,34 +346,49 @@ export class EveSOFDataMgr extends IRoot
     return this._hasGenericData;
   }
 
-  /** Lists canonical hull names for read-only catalog consumers. */
+  /**
+   * Lists canonical hull names for read-only catalog consumers: every installed record and, with a
+   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   */
   ListHullDataNames()
   {
-    return listCatalogNames(this._hullData);
+    return this._ListDataNames(this._hullData, "hull");
   }
 
-  /** Lists canonical faction names for read-only catalog consumers. */
+  /**
+   * Lists canonical faction names for read-only catalog consumers: every installed record and, with a
+   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   */
   ListFactionDataNames()
   {
-    return listCatalogNames(this._factionData);
+    return this._ListDataNames(this._factionData, "faction");
   }
 
-  /** Lists canonical race names for read-only catalog consumers. */
+  /**
+   * Lists canonical race names for read-only catalog consumers: every installed record and, with a
+   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   */
   ListRaceDataNames()
   {
-    return listCatalogNames(this._raceData);
+    return this._ListDataNames(this._raceData, "race");
   }
 
-  /** Lists canonical material names for read-only catalog consumers. */
+  /**
+   * Lists canonical material names for read-only catalog consumers: every installed record and, with a
+   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   */
   ListMaterialDataNames()
   {
-    return listCatalogNames(this._materialData);
+    return this._ListDataNames(this._materialData, "material");
   }
 
-  /** Lists canonical pattern names for read-only catalog consumers. */
+  /**
+   * Lists canonical pattern names for read-only catalog consumers: every installed record and, with a
+   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   */
   ListPatternDataNames()
   {
-    return listCatalogNames(this._patternData);
+    return this._ListDataNames(this._patternData, "pattern");
   }
 
   /** Lists canonical pattern names with an application for one known hull. */
@@ -398,10 +407,31 @@ export class EveSOFDataMgr extends IRoot
       .sort((left, right) => left.localeCompare(right));
   }
 
-  /** Lists canonical layout names for read-only catalog consumers. */
+  /**
+   * Lists canonical layout names for read-only catalog consumers: every installed record and, with a
+   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   */
   ListLayoutDataNames()
   {
-    return listCatalogNames(this._layoutData);
+    return this._ListDataNames(this._layoutData, "layout");
+  }
+
+  /**
+   * One collection's names, lowercase and sorted: the installed records, merged with the builder's record
+   * files when the catalogue is partial. No record is read or prepared to answer.
+   *
+   * @param {Map<string, object>} values The installed records.
+   * @param {string} kind The builder's catalogue kind (`hull`, `faction`, ...).
+   * @returns {string[]} The names.
+   */
+  _ListDataNames(values, kind)
+  {
+    const names = listCatalogNames(values);
+    if (this._sofLibraryBuilder === null) return names;
+
+    const listed = new Set(names);
+    for (const name of this._sofLibraryBuilder.ListRecordNames(kind)) listed.add(name);
+    return [...listed].sort((left, right) => left.localeCompare(right));
   }
 
   /** Returns one detached JSON-compatible hull projection, case-insensitively. */
