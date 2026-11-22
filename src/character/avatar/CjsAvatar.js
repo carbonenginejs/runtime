@@ -35,8 +35,9 @@ import "./animation/CjsAvatarPoseModifier.js";
  *
  * It holds members, hands each frame to its doll and puts a finished edit in. It never reads a definition, holds no
  * part rules and never loops over parts. The scene adds and updates it (`Tr2InteriorScene::AddDynamic`, `Update`), and
- * its visibility query asks it for its model (`SetLOD`), where an edit whose slots are good and composed is put in
- * (`CjsAvatarDoll.CommitUpdate`) and its model posed at once.
+ * its visibility query asks it for its model (`SetLOD`), where the doll's slots not good at this frame's ask are held
+ * out (`CjsAvatarDoll.UpdateDrawnSlots`), an edit whose slots are good and composed is put in
+ * (`CjsAvatarDoll.CommitUpdate`), and its model posed at once.
  *
  * Carbon calls the interior dynamic "the avatar" (`Tr2InteriorScene_Blue.cpp:452,458`). Showing a doll and putting an
  * edit in follow `Tr2SkinnedObject::SetLOD` (`Tr2SkinnedObject.cpp:792-805`) and live here because `UpdateBones` is
@@ -209,13 +210,16 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * Carbon's LOD choice, which the interior scene's visibility query asks of each dynamic before it culls
-     * (`Tr2InteriorScene.cpp:521-548`): here an edit of the doll, once its pending slots are good and its outputs composed
-     * (`CjsAvatarDoll.IsUpdatePending`, `IsUpdateGood`, `IsComposed`), is put in (`CjsAvatarDoll.CommitUpdate`): the
-     * sculpt zone highlight leaves first (`HideSculptZone`), as its copies sit in the doll's meshes; then, where the
-     * model's meshes changed, the rig bindings are reset and the bones posed now, as `SetLOD` does for a model it swaps
-     * (`Tr2SkinnedObject.cpp:795-805`), so no frame draws a new mesh in its rest pose.
+     * (`Tr2InteriorScene.cpp:521-548`): here what the doll's model draws is chosen. First each drawn slot's meshes are
+     * held out or put back by the slot's answer at this frame's ask (`CjsAvatarDoll.UpdateDrawnSlots`, recorded by
+     * `PrePhysicsUpdate`), so the scene collects only good parts and collection asks nothing. Then an edit of the doll,
+     * once its pending slots are good and its outputs composed (`CjsAvatarDoll.IsUpdatePending`, `IsUpdateGood`,
+     * `IsComposed`), is put in (`CjsAvatarDoll.CommitUpdate`): the sculpt zone highlight leaves first
+     * (`HideSculptZone`), as its copies sit in the doll's meshes. Where the model's meshes changed, the rig bindings are
+     * reset and the bones posed now, as `SetLOD` does for a model it swaps (`Tr2SkinnedObject.cpp:795-805`), so no frame
+     * draws a new mesh in its rest pose.
      *
-     * @adapted the model is the doll's, and an edit is put in here in place of the LOD helper's choice; Carbon's pixel-diameter estimate from the bounding sphere (cpp:782-790) is not made, as characters have no LOD
+     * @adapted the model is the doll's, and its good slots and an edit are put in here in place of the LOD helper's choice; Carbon's pixel-diameter estimate from the bounding sphere (cpp:782-790) is not made, as characters have no LOD
      * @param {import("../../trinity/core/view/TriFrustum.js").TriFrustum|null} frustum The view frustum.
      * @returns {void}
      */
@@ -223,32 +227,18 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     {
         if (!frustum) return;
         const doll = this._front;
-        if (doll === null || !doll.IsUpdatePending() || !doll.IsUpdateGood() || !doll.IsComposed()) return;
+        if (doll === null) return;
 
-        this.HideSculptZone();
-        if (!doll.CommitUpdate()) return;
+        let changed = doll.UpdateDrawnSlots();
+        if (doll.IsUpdatePending() && doll.IsUpdateGood() && doll.IsComposed())
+        {
+            this.HideSculptZone();
+            if (doll.CommitUpdate()) changed = true;
+        }
+        if (!changed) return;
         this.ResetAnimationBindings();
         this.skinningMatrixCount = 0;
         this.UpdateBones(this._lastUpdateTime, null);
-    }
-
-    /**
-     * Collects the shown doll's batches, asking first whether everything the doll holds is good (`CjsAvatarDoll.IsGood`):
-     * the use signal that renews the doll's slot textures, its composition's inputs and its notify links each time a
-     * shown avatar is collected, and requests again what expired while nothing drew it. Then Carbon's collection, which
-     * leaves out each mesh whose geometry is not good (`Tr2IntSkinnedObject.cpp:242-246`).
-     *
-     * @adapted Carbon's objects ask each resource's IsGood where they collect (Tr2IntSkinnedObject.cpp:242-246, Tr2SkinnedModel.cpp:39-43) and hold it by reference; the doll's compose inputs are not drawn, so the doll is asked here to renew them, and its answer does not hold back the draw: the composed targets keep their pixels while an input loads
-     * @param {*} batches The batch accumulator.
-     * @param {number} batchType A `TriBatchType`.
-     * @param {*} perObjectData The per-object data.
-     * @param {*} reason The render reason.
-     * @returns {void}
-     */
-    GetBatches(batches, batchType, perObjectData, reason)
-    {
-        if (this._front !== null && this.DoDisplay()) this._front.IsGood();
-        super.GetBatches(batches, batchType, perObjectData, reason);
     }
 
     /**
@@ -681,7 +671,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Keeps the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw it), hands the frame to the doll
+     * Keeps the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw it), asks the doll whether
+     * everything it holds is good (`CjsAvatarDoll.IsGood`: the use signal that renews its slot textures, its
+     * composition's inputs and its notify links, and requests again what expired while nothing drew it), hands the frame to the doll
      * (which keeps the slots an edit is building alive, `CjsAvatarDoll.Update`), steps each registered updateable (`Update(realTime, simTime)`: the wall clock, as
      * `Tr2Controller.cpp:244` reads it, and the scene's time), so a parameter value one writes is a layer
      * weight this update, runs each graph instance's `PrePhysicsAnimation` with the avatar's transform, gives each
@@ -689,6 +681,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * instance has `animationEnabled`, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples the layers
      * and runs the pose modifier. A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
      *
+     * @adapted the doll is asked IsGood once per update, before and whether or not it is shown, not where batches are collected as Carbon's objects ask their resources (Tr2IntSkinnedObject.cpp:242-246): the doll's walk covers every slot and compose input, and collection runs once per batch type per view (3 x 5 a frame with shadows); the doll records its answer and each slot's, `SetLOD` holds out the slots not good, and nothing else is held back, so the composed targets keep their pixels while an input loads
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
      * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's (extensions register: the avatar's debug draw)
      * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657; extensions register: movement on Carbon's controllers)
@@ -703,6 +696,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (this._sculptOverlay) this._sculptOverlay.KeepAlive();
         if (this._front)
         {
+            // Once per frame, shown or not: asking renews everything the doll holds and requests again what expired.
+            this._front.IsGood();
             this._front.SetDebugMode(this.debugMode);
             this._front.Update(time);
         }

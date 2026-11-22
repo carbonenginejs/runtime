@@ -171,34 +171,37 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
 
     /**
      * What a layer's effect and the textures it loads, its bake's included, came to: null while one is still loading,
-     * else the first failed path, or "" when none failed.
+     * else the first failed path, or "" when none failed. Each is asked, never stopping at one still loading, since the
+     * ask is what renews it (`CjsAvatarDoll.IsGood` asks every layer through this).
      * @param {CjsAvatarDollLayer} entry The layer.
      * @returns {string|null}
      */
     static getFailed(entry)
     {
-        let failed = CjsAvatarStepComposeInputs.getEffectFailed(entry.effect);
-        if (failed === null) return null;
+        let loading = false, failed = "", path = CjsAvatarStepComposeInputs.getEffectFailed(entry.effect);
+        if (path === null) loading = true;
+        else failed = path;
         for (const input of entry.inputs)
         {
             if (input.provider !== null) continue;
-            const path = CjsAvatarStepComposeInputs.getTextureFailed(entry.effect.GetResourceByName(input.parameter));
-            if (path === null) return null;
-            if (failed === "") failed = path;
+            path = CjsAvatarStepComposeInputs.getTextureFailed(entry.effect.GetResourceByName(input.parameter));
+            if (path === null) loading = true;
+            else if (failed === "") failed = path;
         }
-        if (entry.bake === null) return failed;
-
-        const effect = entry.bake.effectOverride;
-        const path = CjsAvatarStepComposeInputs.getEffectFailed(effect);
-        if (path === null) return null;
-        if (failed === "") failed = path;
-        for (const name in entry.layer.bake.textures)
+        if (entry.bake !== null)
         {
-            const texturePath = CjsAvatarStepComposeInputs.getTextureFailed(effect.GetResourceByName(name));
-            if (texturePath === null) return null;
-            if (failed === "") failed = texturePath;
+            const effect = entry.bake.effectOverride;
+            path = CjsAvatarStepComposeInputs.getEffectFailed(effect);
+            if (path === null) loading = true;
+            else if (failed === "") failed = path;
+            for (const name in entry.layer.bake.textures)
+            {
+                path = CjsAvatarStepComposeInputs.getTextureFailed(effect.GetResourceByName(name));
+                if (path === null) loading = true;
+                else if (failed === "") failed = path;
+            }
         }
-        return failed;
+        return loading ? null : failed;
     }
 
     /**

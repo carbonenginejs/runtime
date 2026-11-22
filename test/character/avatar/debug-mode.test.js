@@ -424,9 +424,9 @@ const VIEW = mat4.lookAt(mat4.create(), [ 0, 1.2, 2 ], [ 0, 1.2, 0 ], [ 0, 1, 0 
 const PROJECTION = mat4.perspective(mat4.create(), 1, 1, 0.1, 100);
 
 /**
- * A frame of the host's loop that draws (edit-stale-inputs'): the device's preparation, the scene's update, the camera
- * and the visibility query, then the scene's render, which collects each visible object's batches (`CjsAvatar.GetBatches`
- * asks the doll's IsGood), and the render jobs.
+ * A frame of the host's loop that draws (edit-stale-inputs'): the device's preparation, the scene's update (where the
+ * avatar asks its doll's IsGood, `CjsAvatar.PrePhysicsUpdate`), the camera and the visibility query, then the scene's
+ * render, which collects each visible object's batches, and the render jobs.
  */
 async function ShownFrame({ device, context, jobs }, scene, frame)
 {

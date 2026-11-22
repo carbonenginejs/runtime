@@ -136,7 +136,8 @@ export class CjsAvatarBuildMorph
     static commit(data, step, doll)
     {
         if (doll.model === null) return;
-        const sources = CjsAvatarBuildMorph.getSources(doll.model.GetMeshes()), paths = doll.GetMorphBakePaths();
+        // The slots' meshes, not the model's: a slot held out while it is not good keeps its meshes' bake.
+        const sources = CjsAvatarBuildMorph.getSources(doll.GetUpdatedMeshes()), paths = doll.GetMorphBakePaths();
         const next = CjsAvatarBuildMorph.getWeights(data);
         const weights = paths.length > 0 ? doll.GetMorphBake(paths[0]).weights : next;
         const changed = CjsAvatarBuildMorph.updateWeights(weights, next);
@@ -287,8 +288,8 @@ export class CjsAvatarBuildMorph
 
     /**
      * Meshes by the Granny file each draws, their sources' paths.
-     * @param {Iterable<Tr2Mesh>} meshes The model's meshes (`GetMeshes`), or those it holds once an update is in
-     *   (`CjsAvatarDoll.GetUpdatedMeshes`).
+     * @param {Iterable<Tr2Mesh>} meshes The model's meshes (`GetMeshes`), or those the doll's slots hold once an update
+     *   is in (`CjsAvatarDoll.GetUpdatedMeshes`).
      * @returns {Map<string, Tr2Mesh[]>}
      */
     static getSources(meshes)

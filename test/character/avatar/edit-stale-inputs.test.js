@@ -1,9 +1,11 @@
-// The doll's inputs across resMan's idle sweep (resource-lifecycle.md § resMan owns resource-owner links). A shown
-// avatar asks its doll's IsGood each time the scene collects its batches (`CjsAvatar.GetBatches`), which renews every
-// slot texture, every compose effect and what its parameters bind, and the doll's links, so the sweep takes none of
-// them. A hidden avatar is not collected: its links expire, the doll's RemoveCachedData lets go of each resource in
-// every slot entry and effect parameter, and once shown again the next ask requests them again, binds them and
-// composes what reads them (`RebuildCachedData`), so no layer is left out. A part edit (hair, aging) after that composes
+// The doll's inputs across resMan's idle sweep (resource-lifecycle.md § resMan owns resource-owner links). An avatar
+// the scene updates asks its doll's IsGood once a frame (`CjsAvatar.PrePhysicsUpdate`), never while the scene collects
+// its batches, which renews every slot texture, every compose effect and what its parameters bind, and the doll's
+// links, so the sweep takes none of them. An avatar taken out of the scene is not updated: its links expire, the doll's
+// RemoveCachedData lets go of each resource in every slot entry and effect parameter, and once back the next ask
+// requests them again, binds them and composes what reads them (`RebuildCachedData`), so no layer is left out; until a
+// part is good again its meshes are held out of the model (`CjsAvatarDoll.UpdateDrawnSlots`), and once good it draws
+// where it drew. A part edit (hair, aging) after that composes
 // every layer too, and a hair edit on a shown doll composes only the outputs the hair touches.
 //
 // Driven as a frame drives it (edit-swap's harness, plus a camera and the scene's own render, which collects the
@@ -317,9 +319,21 @@ test("a shown avatar keeps every input it holds through the sweep: the same obje
     const held = Held(doll), marks = t.mock.method(doll, "MarkOutput");
     const asked = t.mock.method(doll, "IsGood");
 
-    const swept = await Sweep(run, true);
+    // The asks made while the scene renders, which collects each visible object's batches: none.
+    const render = run.scene.Render;
+    let collected = 0;
+    t.mock.method(run.scene, "Render", function (...args)
+    {
+        const before = asked.mock.callCount();
+        const result = render.apply(this, args);
+        collected += asked.mock.callCount() - before;
+        return result;
+    });
+
+    const frames = run.frame, swept = await Sweep(run, true);
     const now = Held(doll);
-    assert.ok(asked.mock.callCount() > 0, "collecting the shown avatar asked its doll");
+    assert.ok(asked.mock.callCount() >= run.frame - frames, "the avatar asked its doll once a frame in its update");
+    assert.equal(collected, 0, "collecting the avatar's batches asked its doll nothing");
     assert.equal(now.size, held.size, "the doll holds as many resources");
     assert.ok(Array.from(held).every(resource => now.has(resource)), "every one is the object it held");
     assert.ok(Array.from(held).every(resource => !resMan.GetResourceStatus(resource).purged), "none was purged");
@@ -335,7 +349,7 @@ test("a hidden avatar lets its inputs go and nothing in the doll keeps one; show
 {
     const run = await Worn(t);
     const { resMan, doll, errors } = run;
-    const held = Held(doll), linked = Slotted(doll), targets = new Map(doll.targets);
+    const held = Held(doll), linked = Slotted(doll), targets = new Map(doll.targets), drawn = Array.from(doll.model.GetMeshes());
 
     // The sweep purges what cannot be cached (the geometry) and caches the rest (the textures,
     // `MotherLode::WeakRefNotify`); the cache's budget then drops those, here all at once. resMan tells the doll of
@@ -347,7 +361,19 @@ test("a hidden avatar lets its inputs go and nothing in the doll keeps one; show
     const now = Held(doll);
     assert.ok(gone.every(resource => !now.has(resource)), "no slot entry or effect parameter holds a resource resMan let go of");
 
+    // The first frame back: each slot whose resources went is held out until it is good, so the model draws only the
+    // good slots' meshes.
+    await Frame(run.gpu, run.scene, ++run.frame);
+    const slots = Array.from(doll._slots.values()), meshesOf = slot => slot.built.filter(item => drawn.includes(item));
+    assert.ok(slots.every(slot => slot.joined === slot.good), "a slot draws exactly when its answer is good");
+    assert.ok(slots.some(slot => !slot.good && meshesOf(slot).length > 0), "a part whose resources went is held out");
+    assert.ok(slots.every(slot => meshesOf(slot).every(mesh => doll.model.GetMeshes().includes(mesh) === slot.good)), "the model holds the good slots' meshes only");
+
     await UntilBack(run);
+    await Frame(run.gpu, run.scene, ++run.frame);
+    assert.ok(Array.from(doll._slots.values()).every(slot => slot.joined), "good again, every slot draws");
+    const back = doll.model.GetMeshes();
+    assert.ok(back.length === drawn.length && drawn.every((mesh, i) => back[i] === mesh), "each mesh draws where it drew");
     assert.equal(LeftOut(errors).length, 0, "no layer is left out: " + LeftOut(errors).slice(0, 3).join(" | "));
     assert.equal(AllLayersDraw(doll), true, "every layer draws");
     const bad = Array.from(Held(doll)).filter(resource => !resource.IsGood());
