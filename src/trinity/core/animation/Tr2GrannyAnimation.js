@@ -2140,7 +2140,8 @@ export class Tr2GrannyAnimation extends IRoot
    * the live pose, which holds the bone offsets applied after sampling (`_ApplyBoneOffsets`) as well. A view, not a
    * copy: the next sample rewrites it, and a reader never writes it.
    *
-   * @cjs Carbon has no getter for m_sampledPose; the avatar's movement cross-fade needs the pose before the pose modifiers.
+   * Ours: Carbon has no getter for m_sampledPose, and the avatar's movement cross-fade needs the pose before the pose
+   * modifiers.
    * @returns {Array<{ position: Float32Array, orientation: Float32Array, scaleShear: Float32Array }>} Each bone's
    *   local transform, in bone order; empty before the rig is built.
    */
