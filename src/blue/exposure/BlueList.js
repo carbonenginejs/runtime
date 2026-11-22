@@ -633,6 +633,6 @@ ClassInfo.define(BlueList, {
   chainTo: null,
   inherit: [ IList, ICopierCustomAssignment ],
   members: [],
-  inputs: [],
+  inputs: [ null ],
   methods: []
 });

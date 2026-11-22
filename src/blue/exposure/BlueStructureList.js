@@ -14,7 +14,7 @@ import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
 import { exposure as be } from "#be";
 
 /**
- * @typedef {import("./BlueStructureDefinition.js").BlueStructureDefinition} BlueStructureDefinition
+ * @typedef {import("../../global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition} BlueStructureDefinition
  * @typedef {Object<string, *>} BlueStructureListItem One record, keyed by the definition's member names.
  */
 

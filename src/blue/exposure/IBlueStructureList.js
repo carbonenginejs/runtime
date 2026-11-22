@@ -13,7 +13,7 @@ export class IBlueStructureList extends IRoot
 {
   /**
    * @abstract
-   * @returns {import("./BlueStructureDefinition.js").BlueStructureDefinition[]|null} The member table.
+   * @returns {import("../../global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition[]|null} The member table.
    * @carbon
    */
   GetStructureDefinition() {}

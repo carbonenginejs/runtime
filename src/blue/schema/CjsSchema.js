@@ -1058,8 +1058,8 @@ function RejectAfterRegistration(Constructor, what)
  * @param {Function} Constructor The class being defined.
  * @param {string} classId Its registered name.
  * @param {object|null} ownInput The class's own pending input, when decorator syntax's define already took it.
- * @returns {{lineage: Function[], inputs: object[]}} The class and its consumed ancestors, base first, and their
- *   pending inputs, the class first (ClassInfo.define reads them).
+ * @returns {{lineage: Function[], inputs: Array<object|null>}} The class and its consumed ancestors, base first, and their
+ *   pending inputs: the class's own first (null when it has none), then its helper bases' (ClassInfo.define reads them).
  */
 function consumeLineageDecoratorMetadata(Constructor, classId, ownInput)
 {
@@ -1076,10 +1076,12 @@ function consumeLineageDecoratorMetadata(Constructor, classId, ownInput)
     const inputs = [];
     for (const Class of pending.reverse())
     {
-        const input = Class === Constructor
-            ? consumePendingInput(Class, ClassInfo.metadataOf(Class), classId) ?? ownInput
-            : consumePendingInput(Class, Object.hasOwn(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null, null);
-        if (input !== null) inputs.unshift(input);
+        if (Class === Constructor) inputs.unshift(consumePendingInput(Class, ClassInfo.metadataOf(Class), classId) ?? ownInput);
+        else
+        {
+            const input = consumePendingInput(Class, Object.hasOwn(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null, null);
+            if (input !== null) inputs.unshift(input);
+        }
     }
     return { lineage: pending, inputs };
 }

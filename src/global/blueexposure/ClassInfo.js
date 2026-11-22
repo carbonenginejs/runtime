@@ -1,5 +1,7 @@
 import { EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
+import { BlueStructureDataType } from "../consts/blue.js";
+import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { STRUCT_TYPES } from "./meta.js";
 import { VarEntry } from "./VarEntry.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
@@ -242,6 +244,26 @@ export class ClassInfo
    * @type {Function[]}
    */
   baseList = [];
+
+  /**
+   * Ours: a structure item class's layout, Carbon's BlueStructureDefinition array (IBlueStructureList.h:116-122), one
+   * entry per `@meta.struct.<DATATYPE>(offset)` member in offset order, or null for a class with none. A list owner
+   * hands it to its list (BlueStructureList.SetStructureDefinition); the record reader reads it here.
+   *
+   * Carbon keeps the array at file scope beside the list's owner (EveLocatorSets.cpp:32-39).
+   *
+   * @type {BlueStructureDefinition[]|null}
+   */
+  structureDefinition = null;
+
+  /**
+   * Ours: a structure item's record size in bytes (`@meta.struct.define({ size })`), or 0.
+   *
+   * Carbon's list answers `sizeof( T )` (BlueStructureList.h, GetStructureSize).
+   *
+   * @type {number}
+   */
+  structureSize = 0;
 
   /**
    * Ours: the CJS rows, one for each typed member of the class's pending input that no row maps, made by the define;
@@ -700,6 +722,7 @@ export class ClassInfo
     ci._typedFields = [];
     for (const input of inputs)
     {
+      if (input === null) continue;
       for (const role of [ "member", "property" ])
       {
         for (const key in input.members)
@@ -715,6 +738,25 @@ export class ClassInfo
           ci._typedFields.push(row);
         }
       }
+    }
+
+    // A structure item's layout (BlueStructureDefinition, IBlueStructureList.h:116-122): its own struct members in offset
+    // order, each under the exposed name of the row on it, else its key, and its record size.
+    const own = inputs[0];
+    ci.structureDefinition = null;
+    ci.structureSize = 0;
+    if (own !== null && own.structureSize !== undefined) ci.structureSize = own.structureSize;
+    if (own !== null)
+    {
+      for (const key in own.members)
+      {
+        const struct = own.members[key].struct;
+        if (struct === undefined) continue;
+        const row = ci.memberTable.find(entry => entry.key === key && entry.index === -1);
+        if (ci.structureDefinition === null) ci.structureDefinition = [];
+        ci.structureDefinition.push(BlueStructureDefinition.create__AllFields(row === undefined ? key : row.name, BlueStructureDataType[struct.dataType], struct.offset));
+      }
+      if (ci.structureDefinition !== null) ci.structureDefinition.sort((a, b) => a.offset - b.offset);
     }
 
     // The MAP_METHOD* rows, each name with its macro and MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in

@@ -3,7 +3,7 @@ import test from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueStructureDataType as DT, VARTYPE } from "../../src/global/consts/blue.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { BlueStructureDefinition } from "../../src/blue/exposure/BlueStructureDefinition.js";
+import { BlueStructureDefinition } from "../../src/global/blueexposure/BlueStructureDefinition.js";
 import { IBlueStructureListNotify } from "../../src/blue/exposure/IBlueStructureListNotify.js";
 
 const { BLUE_STRUCTURE_LIST_INSERTED, BLUE_STRUCTURE_LIST_REMOVED, BLUE_STRUCTURE_LIST_CLEARED, BLUE_STRUCTURE_LIST_ITEM_CHANGED } = IBlueStructureListNotify.Event;

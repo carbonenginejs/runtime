@@ -7,7 +7,7 @@ import { BlueWrapper } from "../../src/blue/exposure/BlueWrapper.js";
 import { SliceList } from "../../src/blue/exposure/SliceList.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { BlueStructureDefinition } from "../../src/blue/exposure/BlueStructureDefinition.js";
+import { BlueStructureDefinition } from "../../src/global/blueexposure/BlueStructureDefinition.js";
 import { BlueStructureDataType as DT } from "../../src/global/consts/blue.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
