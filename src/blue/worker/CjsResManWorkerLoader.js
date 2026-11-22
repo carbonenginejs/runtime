@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { requireRegisteredClassName } from "../compose/className.js";
 import { Message, Operation, assertResourceSource } from "./protocol.js";

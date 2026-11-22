@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 // Source: parser/include/ccpparser.h (CcpParser::Parse, Program, Observer)
 // Behavioral reference: ccpwgl/src/unsupported/state/expression/Tr2ExpressionProgram.js
 //

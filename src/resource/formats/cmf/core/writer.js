@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { MeshoptEncoder } from "meshoptimizer/encoder";
 import {
     AnimationChannelTargetType,

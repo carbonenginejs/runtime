@@ -4,7 +4,7 @@
 // a path that names one mesh is what lets a consumer that always draws mesh 0,
 // such as an EveSOF hull (EveSOF.cpp:722-738), draw another.
 import { IBlueDynamicResourceConstructor } from "#blue";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { TriGeometryRes } from "./TriGeometryRes.js";
 
 /** The prefix a mesh path starts with. */

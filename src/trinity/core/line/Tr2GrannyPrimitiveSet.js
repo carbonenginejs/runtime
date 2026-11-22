@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2GrannyPrimitiveSet.h
 // Source: trinity/trinity/Tr2GrannyPrimitiveSet.cpp

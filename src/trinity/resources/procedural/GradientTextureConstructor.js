@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
 // Source: trinity/trinity/Resources/Procedural/GradientTexture.cpp
 //
 // Carbon registers this constructor at static-initialisation time

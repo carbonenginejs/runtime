@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 // Source: trinity/trinity/Eve/SpaceObject/Children/TransformModifiers/EveChildModifierTransformCommon.h
 //
 // Shared camera-relative transform math for the camera-dependent

@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
 import { meta } from "#schema";
 
 /** One immutable row from a CCP-style appfileindex or resfileindex. */

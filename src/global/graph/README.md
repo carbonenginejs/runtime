@@ -120,7 +120,7 @@ passes none. The root declares `destruct`.
 on a class with no define, on its record. A define records its class's lifetime itself
 (`ClassInfoCompile.registerLifetime`); `isDefined` is true once a define has run.
 
-Manual registration through `CjsSchema.setConstructor` or `BlueClasses.RegisterClasses` registers
+Manual registration through `ClassInfo.registerClassInfo` or `BlueClasses.RegisterClasses` registers
 named factories; it does not declare members, before or after importing Blue. Every alias
 still selects its registered factory. Declare members through a `be.define({ ... })` or `meta.define({ ... })` bag
 (above the class, or `meta.define({ ... })(Class)` without decorator syntax). Importing Blue installs

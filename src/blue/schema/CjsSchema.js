@@ -11,8 +11,7 @@ import {
     cast,
     exposureChainTo,
     hasOwnInterfaceTable,
-    ownMappedInterfaces,
-    setInterfaceClassResolver
+    ownMappedInterfaces
 } from "../compose/interface.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { getEnumName, type as typeVocabulary } from "../../global/blueexposure/type.js";
@@ -28,10 +27,6 @@ import {
 } from "../../global/blueexposure/meta.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
 import { ClassRegistrarNullFactory, getRegisteredConstructor } from "../exposure/classes/registry.js";
-
-
-// Compose stays below Blue; supply the existing registration lookup for lazy IRoot entries.
-setInterfaceClassResolver(getRegisteredConstructor);
 
 
 /**

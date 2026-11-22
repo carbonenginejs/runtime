@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { decodeUtf8 } from "#utils/text";
 import { CjsFileIndexSource } from "./CjsFileIndexSource.js";
 import { CjsFileIndexEntry } from "./CjsFileIndexEntry.js";

@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { CjsStorageBackend } from "./CjsStorageBackend.js";
 import { matchesStorage, storageKey } from "./storageRecord.js";
 import { meta } from "#schema";

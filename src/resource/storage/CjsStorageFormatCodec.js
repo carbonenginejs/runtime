@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { asUint8Array } from "../../global/utils/bytes.js";
 import { decompressGzip } from "../../global/utils/compression.js";
 import { meta } from "#schema";

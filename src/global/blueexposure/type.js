@@ -210,7 +210,7 @@ function memberFactDecorator(factsOf)
         {
             const context = contextOrFieldName;
             // A getter, setter or accessor declares a live property; it is declared like a field.
-            if (![ "field", "getter", "setter", "accessor" ].includes(context.kind)) throw new TypeError("CjsSchema decorators only support class fields and accessors.");
+            if (![ "field", "getter", "setter", "accessor" ].includes(context.kind)) throw new TypeError("Field decorators only support class fields and accessors.");
             const role = context.kind === "field" ? "member" : "property";
             ClassInfo.setMetaData(context.metadata, { members: { [context.name]: { role, ...joinFlags(context.metadata, context.name, factsOf(context.name)) } } });
             return undefined;
@@ -219,7 +219,7 @@ function memberFactDecorator(factsOf)
         const Constructor = targetOrValue?.constructor;
         if (!Constructor || !contextOrFieldName)
         {
-            throw new TypeError("CjsSchema field decorators require a class field target.");
+            throw new TypeError("Field decorators require a class field target.");
         }
 
         const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, contextOrFieldName);

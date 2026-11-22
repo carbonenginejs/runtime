@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { CjsMemoryStorage } from "./CjsMemoryStorage.js";
 import { storageAddress, storageError, storageKey, storageLimit, estimateStorageSize } from "./storageRecord.js";
 import { meta } from "#schema";

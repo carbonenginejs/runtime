@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { CjsFileIndex } from "./CjsFileIndex.js";
 import { CjsFileIndexSource } from "./CjsFileIndexSource.js";
 import { meta } from "#schema";

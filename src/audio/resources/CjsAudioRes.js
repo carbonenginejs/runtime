@@ -1,5 +1,4 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema/CjsSchema";
 
 import { coerceNonNegativeInteger } from "#utils/validation";
 import { CjsError } from "#utils/errors";

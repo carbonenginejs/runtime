@@ -5,7 +5,7 @@
 // (TriRenderBatchAccumulator) implement Commit/Finalize/Get*/TransferFrom. This
 // collects CPU batch data; dispatch to the device is not ported yet.
 import { RenderingMode } from "#consts/graphics";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 
 /**

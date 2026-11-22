@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
 import { meta } from "#schema";
 
 // Source: trinity/trinity/Particle/Tr2GpuParticleSystem.h (EmitterParamsGpu, :179-201)

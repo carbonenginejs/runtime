@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
 import { meta } from "#schema";
 
 // Source: videoplayer/Metadata.h:11-29

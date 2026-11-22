@@ -7,8 +7,6 @@
  * recursion, using the helpers below without values transport or editor state.
  */
 
-// The schema module installs the interface class resolver this file's lookups depend on.
-import "./CjsSchema.js";
 import { getRegisteredClassName } from "../compose/className.js";
 import { getRegisteredConstructor } from "../exposure/classes/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";

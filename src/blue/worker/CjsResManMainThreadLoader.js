@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { assertResourceSource } from "./protocol.js";
 import { meta } from "#schema";
 

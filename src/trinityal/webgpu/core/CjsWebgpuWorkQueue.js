@@ -49,7 +49,7 @@
 // Carbon's stub. `MTLENCODERTYPE_BLIT` therefore has no counterpart here and
 // transfers are recorded against the command encoder itself.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { Tr2LoadAction, Tr2StoreAction } from "#consts/render-context";
 
 

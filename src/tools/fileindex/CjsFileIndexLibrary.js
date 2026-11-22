@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { CjsFileIndex } from "./CjsFileIndex.js";
 import { CjsFileIndexEntry } from "./CjsFileIndexEntry.js";
 import { CjsFileIndexOverlay } from "./CjsFileIndexOverlay.js";

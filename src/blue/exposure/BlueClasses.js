@@ -7,7 +7,7 @@ import { exposure as be } from "#be";
 // The registry behind `blue.classes` (`BeClasses`).
 //
 // The classes/registry leaf owns complete registration records for every
-// BlueClasses instance and for CjsSchema. Class metadata remains schema-owned;
+// BlueClasses instance and for each class define. Class metadata remains ClassInfo's;
 // registering or removing a name never creates or discards that metadata.
 // The first registration wins, and replacement requires explicit removal.
 //

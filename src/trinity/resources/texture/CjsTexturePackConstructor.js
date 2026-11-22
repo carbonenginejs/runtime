@@ -1,5 +1,4 @@
 import { blue as blueService } from "#blue/blue";
-import { CjsSchema } from "#schema/CjsSchema";
 
 // Not Carbon: `dynamic:/texturepack` is ours. Carbon's dynamic constructors
 // (SolidColorTexture.cpp, GradientTexture.cpp) rasterize from values in the

@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { parseResFileAddress } from "#utils/resfile";
 import { meta } from "#schema";
 

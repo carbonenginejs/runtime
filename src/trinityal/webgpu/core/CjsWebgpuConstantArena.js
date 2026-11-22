@@ -22,7 +22,7 @@
 
 
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { CjsWebgpuDevice } from "../CjsWebgpuDevice.js";
 function fail(message)
 {

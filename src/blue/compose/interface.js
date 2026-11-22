@@ -1,4 +1,5 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 
 // Source: blueexposure MAP_INTERFACE (BlueExposureMacros.h:171) - Carbon's multiple-inheritance declaration,
@@ -25,10 +26,10 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // `Symbol.hasInstance`. `cast` answers from the composed record and the
 // `extends` chain, and is the only place that asks.
 
-// This module imports neither Blue nor schema. CjsSchema installs these
-// decorators and supplies the registration lookup, so imports would cycle or
-// reverse the dependency direction. Member decoration is also injected;
-// see `onInstalled`.
+// This module imports neither Blue nor schema: the define installs these
+// decorators, and the registration lookup is the registry's own
+// (global/blueexposure/registry.js). Member decoration is injected; see
+// `onInstalled`.
 
 /**
  * A class's bases, interfaces and chain are declared before its define, which reads them into its record once
@@ -92,21 +93,6 @@ function EditInterfaceTable(Constructor, decoratorName, edit)
         else delete Constructor[MAPPED];
         throw error;
     }
-}
-
-let resolveInterfaceClass = () => null;
-
-/**
- * Supplies the canonical registration lookup from the schema's existing leaf
- * dependency. Compose cannot import Blue; table access resolves IRoot lazily
- * because declarations can precede its registration.
- *
- * @param {function(string): (Function|null)} resolveClass Registered constructor lookup.
- * @returns {void}
- */
-export function setInterfaceClassResolver(resolveClass)
-{
-    resolveInterfaceClass = resolveClass;
 }
 
 /** Members every class already answers, which a contract must never overwrite. */
@@ -413,7 +399,7 @@ export function ownMappedInterfaces(Constructor)
     if (typeof Constructor !== "function") return new Set();
     const table = Constructor[MAPPED];
     if (!table) return new Set();
-    const root = resolveInterfaceClass("IRoot");
+    const root = getRegisteredConstructor("IRoot");
     return new Set(root ? [ root, ...table.interfaces ] : table.interfaces);
 }
 
@@ -466,7 +452,7 @@ function ResolveInterfaceTable(Constructor, visiting = null, replacement = null)
     visiting ??= new Set();
     if (visiting.has(table)) throw new TypeError("carbon.chainTo exposure chain contains a cycle.");
     visiting.add(table);
-    const root = resolveInterfaceClass("IRoot");
+    const root = getRegisteredConstructor("IRoot");
     const result = new Set(root ? [ root, ...table.interfaces ] : table.interfaces);
     if (table.chainTo)
     {

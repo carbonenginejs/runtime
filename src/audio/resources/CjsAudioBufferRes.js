@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 import { CjsError } from "#utils/errors";
 import { BlueAsyncRes, blue } from "#blue";
 import { meta } from "#schema";

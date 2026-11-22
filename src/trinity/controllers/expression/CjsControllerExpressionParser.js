@@ -1,5 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
-
 // Source: parser/include/ccpparser.h (CcpParser::Parse)
 import { CjsControllerExpressionCompileError } from "./CjsControllerExpressionCompileError.js";
 import { BLOCKED_IDENTIFIERS, CONSTANTS, GetFunction, Tokenize } from "./expressionRuntime.js";

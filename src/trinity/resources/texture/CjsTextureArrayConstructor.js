@@ -1,5 +1,4 @@
 import { blue as blueService } from "#blue/blue";
-import { CjsSchema } from "#schema/CjsSchema";
 
 // Not Carbon: `dynamic:/texturearray` is ours.
 import { IBlueDynamicResourceConstructor } from "#blue";
