@@ -9,12 +9,12 @@ import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMeta
 
 // The meta vocabulary (graph plan step 5d C12a): our general decorators, `define` and the exposure bag's row
 // constants. A field decorator passes its fact to ClassInfo as the member's pending input (`ClassInfo.setMetaData`),
-// as `type` does; a method decorator records into the decorator metadata (`context.metadata`) in decorator syntax.
+// as `type` does.
 //
 // A bridge, until graph plan step 10 moves _record and cast onto ClassInfo: the define's body needs
 // compose/interface.js and the graph, which this layer may not import, so it stays in blue/schema/CjsSchema.js and is
-// reached through installMetaBridge. A method decorator applied outside decorator syntax goes the same way, into the
-// declarations the define compiles (compileRecord.js). A class marker passes its fact to ClassInfo
+// reached through installMetaBridge. A method decorator installs what it installs (an abstract or unused body) and records
+// nothing: the method table is the bag's METHOD rows. A class marker passes its fact to ClassInfo
 // (`ClassInfo.setMetaData`), as a field decorator does. The bag's application and the rest of today's `meta` (the map
 // rows, chooser, interface, inherit, keyIndex) are still the schema's; it adds them to this object.
 
@@ -22,13 +22,11 @@ import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMeta
  * The schema's writers, as the schema installs them.
  *
  * @typedef {object} MetaBridge
- * @property {Function} method Records a method declaration outside decorator syntax.
  * @property {Function} define The define's body.
  */
 
 /**
- * The schema's side of the meta vocabulary, installed when it loads: `method` and `define`. The bridge, until graph
- * plan step 10.
+ * The schema's side of the meta vocabulary, installed when it loads: `define`. The bridge, until graph plan step 10.
  *
  * @type {MetaBridge|null}
  */
@@ -44,9 +42,6 @@ export function installMetaBridge(schemaBridge)
 {
     bridge = schemaBridge;
 }
-
-/** The list of method declarations a class's decorators recorded into its decorator metadata. */
-export const STAGE3_METHOD_METADATA = Symbol("carbonenginejs.schema.stage3Methods");
 
 /**
  * Be::BlueStructureDataType storage used by native BlueStructureDefinition: each data type's value type, width and
@@ -268,49 +263,6 @@ export function exposureRecord(macro, rest, blue)
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Records one method declaration into the transient decorator metadata: the stage-3 method list the define reads.
- *
- * @param {{name: (string|symbol), static: boolean, metadata: object}} context The decorator context.
- * @param {string} namespace The namespace the declaration installs into.
- * @param {*} value The value it installs.
- * @returns {void}
- */
-function recordStage3MethodMetadata(context, namespace, value)
-{
-    const metadata = context?.metadata;
-    if (!metadata || typeof metadata !== "object") return;
-    if (!Object.hasOwn(metadata, STAGE3_METHOD_METADATA))
-    {
-        Object.defineProperty(metadata, STAGE3_METHOD_METADATA, { configurable: false, enumerable: false, value: [], writable: false });
-    }
-    metadata[STAGE3_METHOD_METADATA].push({ name: context.name, isStatic: context.static, namespace, value });
-}
-
-/**
- * A method decorator that records `namespace` and `value`: into the decorator metadata in decorator syntax, through
- * the schema's bridge when applied to a class's prototype (or the class, for a static) and a name.
- *
- * @param {string} namespace The namespace it installs into.
- * @param {*} value The value it installs.
- * @returns {Function} The decorator.
- */
-export function methodDecorator(namespace, value)
-{
-    return describeDecorator(function schemaMethodDecorator(targetOrValue, contextOrMethodName)
-    {
-        if (contextOrMethodName && typeof contextOrMethodName === "object")
-        {
-            if (contextOrMethodName.kind !== "method") throw new TypeError("CjsSchema method decorators only support class methods.");
-            recordStage3MethodMetadata(contextOrMethodName, namespace, value);
-            return;
-        }
-        const Constructor = typeof targetOrValue === "function" ? targetOrValue : targetOrValue?.constructor;
-        if (!Constructor || !contextOrMethodName) throw new TypeError("CjsSchema method decorators require a class method target.");
-        bridge.method(Constructor, contextOrMethodName, namespace, value);
-    }, namespace, value);
-}
-
-/**
  * The accessor or value descriptor for a key, wherever it is on the prototype chain, without evaluating it.
  *
  * @param {object} target The object to start from.
@@ -336,7 +288,6 @@ function findPropertyDescriptor(target, key)
  */
 export function memberDecorator(namespace, value)
 {
-    const forMethods = methodDecorator(namespace, value);
     const forFields = fieldDecorator(namespace, value);
     return describeDecorator(function schemaMemberDecorator(targetOrValue, contextOrMemberName)
     {
@@ -347,9 +298,9 @@ export function memberDecorator(namespace, value)
                 ClassInfo.setMetaData(contextOrMemberName.metadata, { [namespace]: value });
                 return;
             }
-            return [ "field", "getter", "setter", "accessor" ].includes(contextOrMemberName.kind)
-                ? forFields(targetOrValue, contextOrMemberName)
-                : forMethods(targetOrValue, contextOrMemberName);
+            // A method's status is its JSDoc tag; the method table is the bag's rows, so nothing is recorded for one.
+            if (![ "field", "getter", "setter", "accessor" ].includes(contextOrMemberName.kind)) return;
+            return forFields(targetOrValue, contextOrMemberName);
         }
         if (typeof targetOrValue === "function" && contextOrMemberName === undefined)
         {
@@ -357,9 +308,8 @@ export function memberDecorator(namespace, value)
             return;
         }
         // Outside decorator syntax a method target resolves to a function on the prototype; anything else is a field.
-        return targetOrValue && contextOrMemberName && typeof findPropertyDescriptor(targetOrValue, contextOrMemberName)?.value === "function"
-            ? forMethods(targetOrValue, contextOrMemberName)
-            : forFields(targetOrValue, contextOrMemberName);
+        if (targetOrValue && contextOrMemberName && typeof findPropertyDescriptor(targetOrValue, contextOrMemberName)?.value === "function") return;
+        return forFields(targetOrValue, contextOrMemberName);
     }, namespace, value);
 }
 
@@ -387,7 +337,6 @@ export function abstractParts(blue)
  */
 export function abstractDecorator(parts)
 {
-    const describers = parts.map(({ namespace, value }) => methodDecorator(namespace, value));
     const decorator = function schemaAbstractDecorator(targetOrValue, contextOrMethodName)
     {
         // Above a class, the class's fact; in decorator syntax the context's metadata keys it, as Babel puts the class's
@@ -404,12 +353,9 @@ export function abstractDecorator(parts)
         }
         if (contextOrMethodName && typeof contextOrMethodName === "object")
         {
-            const thrower = decorateAbstractMethod(targetOrValue, contextOrMethodName);
-            for (const describe of describers) describe(targetOrValue, contextOrMethodName);
-            return thrower;
+            return decorateAbstractMethod(targetOrValue, contextOrMethodName);
         }
         installAbstractMethod(targetOrValue, contextOrMethodName);
-        for (const describe of describers) describe(targetOrValue, contextOrMethodName);
     };
     Object.defineProperty(decorator, DECORATOR_METADATA, { value: { parts } });
     return decorator;

@@ -15,7 +15,6 @@ import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { getRegisteredClassName } from "./className.js";
 import { ClassRegistrarNullFactory, getRegisteredConstructor } from "./registry.js";
 import { getSettings, mergeMemberMetadata } from "./meta.js";
-import { isAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
@@ -301,39 +300,6 @@ function computeEffectiveFields(Constructor)
 }
 
 /**
- * A class's method declarations by name, its own merged over its ancestors': an inherited method reports the
- * declaration of the class that declares it. An inherited `abstract` status describes the base's generated thrower;
- * where the function this class reaches is a real body, the class implements it, as a C++ override of a pure virtual
- * does, so the status is not carried.
- *
- * @param {Function} Constructor The class.
- * @returns {Map<string, object>} The methods.
- */
-function computeEffectiveMethods(Constructor)
-{
-  const byName = new Map();
-  for (const current of declarationLineage(Constructor))
-  {
-    for (const method of declarationsOf(current).methods)
-    {
-      const existing = byName.get(method.name);
-      byName.set(method.name, mergeMemberMetadata(existing ? { ...existing } : { name: method.name }, method));
-    }
-  }
-  for (const [ name, method ] of byName)
-  {
-    if (method.impl?.status !== "abstract") continue;
-    const value = findDescriptor(Constructor.prototype, name)?.value ?? Object.getOwnPropertyDescriptor(Constructor, name)?.value;
-    if (typeof value !== "function" || isAbstractMethod(value)) continue;
-    const { abstract, status, ...impl } = method.impl;
-    void abstract; void status;
-    if (Object.keys(impl).length) method.impl = impl;
-    else delete method.impl;
-  }
-  return byName;
-}
-
-/**
  * Seals a class's declarations at its define, once: Carbon's `BlueRttiType` is built from the class's `ClassInfo` and
  * cached on it (BlueClasses.cpp:586-593). The flattened tables are built, and the declarations are kept on the class's
  * record. Any later change to the class's members is an error; a later method reaches only its own table.
@@ -349,7 +315,6 @@ export function sealDeclarations(Constructor)
   own.effectiveProperties = canonicalDeclarations(Constructor, "property");
   own.effectiveFields = fields;
   own.effectiveFieldsByName = new Map(fields.map(field => [ field.name, field ]));
-  own.effectiveMethodsByName = computeEffectiveMethods(Constructor);
   own.registered = true;
   const ci = ClassInfo.getData(Constructor);
   if (ci !== null)
@@ -581,7 +546,7 @@ function compileRecord(Constructor, inputs, definition)
     inherit: baseList(Constructor),
     members: orderByRows(Constructor, declared.filter(member => member.exposure)).filter(member => own.has(member.declaringClass)),
     inputs,
-    methods: schema.methods
+    methodRows: (definition.rows ?? []).filter(row => row.role === "method")
   });
 
   // A structure field's data type is a Be::BlueStructureDataType (IBlueStructureList.h:116-122).

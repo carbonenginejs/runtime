@@ -43,9 +43,7 @@ import {
         mergeMemberMetadata,
     mergeNamespace,
     meta as metaVocabulary,
-    methodDecorator,
     requireOptionalArgCount,
-    STAGE3_METHOD_METADATA,
     STRUCT_TYPES,
     unusedMethodDecorator
 } from "../../global/blueexposure/meta.js";
@@ -67,7 +65,8 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 setInterfaceClassResolver(getRegisteredConstructor);
 
 
-// Decorator metadata objects whose method declarations were already replayed into a class schema.
+// Decorator metadata objects whose pending input was already replayed into a class schema (a helper base's, read by each
+// subclass's define).
 const CONSUMED_DECORATOR_METADATA = new WeakSet();
 
 
@@ -821,7 +820,6 @@ function defineClassMetadata(Constructor, definition, ownInput = null)
 
     for (const method of definition.methods || [])
     {
-        defineManualMemberMetadata(Constructor, "methods", method);
         if (method.impl?.status === "abstract") installAbstractMethod(Constructor.prototype, method.name);
         if (method.impl?.status === "notUsed") unusedMethodDecorator()(Constructor.prototype, method.name);
     }
@@ -878,50 +876,13 @@ function RejectDuplicateExposedNames(Constructor, schema)
 
 function defineManualMemberMetadata(Constructor, memberType, definition)
 {
-    const define = memberType === "methods" ? defineMethodMetadata : defineFieldMetadata;
     for (const [namespace, value] of Object.entries(definition))
     {
         if (namespace === "name") continue;
-        define(Constructor, definition.name, namespace, value);
+        defineFieldMetadata(Constructor, definition.name, namespace, value);
     }
 }
 
-function defineMethodMetadata(Constructor, methodName, namespace, value)
-{
-    defineMemberMetadata(Constructor, "methods", "methodsByName", methodName, namespace, value);
-}
-
-function defineMemberMetadata(Constructor, listKey, mapKey, name, namespace, value)
-{
-    // Fields are flattened into the table registration built, so a late field
-    // is refused. Method provenance is not flattened: it is the class's own
-    // map, so a late one (an interface's `decorateMethod` calls after its
-    // `define`) changes nothing already built.
-    if (listKey === "fields") RejectAfterRegistration(Constructor, `field "${String(name)}"`);
-
-    const schema = declarationsFor(Constructor);
-    let item = schema[mapKey].get(name);
-
-    if (!item)
-    {
-        item = { name };
-        schema[listKey].push(item);
-        schema[mapKey].set(name, item);
-    }
-
-    item[namespace] = mergeNamespace(item[namespace], value);
-
-    // A method arriving after registration also reaches the class's
-    // flattened provenance map (subclasses registered since do not see it).
-    if (listKey === "methods" && schema.registered)
-    {
-        // A method row is the class's mPyMethodTable, which its define built once: it goes in the class's bag.
-        if (namespace === "exposure")
-            throw new TypeError(`${schema.className}.${String(name)}: a method row mapped after the class's define; put it in the class's bag.`);
-        const effective = schema.effectiveMethodsByName.get(name);
-        schema.effectiveMethodsByName.set(name, mergeMemberMetadata(effective ? { ...effective } : { name }, item));
-    }
-}
 
 
 /**
@@ -999,17 +960,7 @@ function consumePendingInput(Constructor, metadata, classId)
     if (!metadata || typeof metadata !== "object") return null;
 
     const replayed = CONSUMED_DECORATOR_METADATA.has(metadata);
-    if (!replayed)
-    {
-        CONSUMED_DECORATOR_METADATA.add(metadata);
-        if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
-        {
-            for (const method of metadata[STAGE3_METHOD_METADATA])
-            {
-                defineMethodMetadata(Constructor, method.name, method.namespace, method.value);
-            }
-        }
-    }
+    CONSUMED_DECORATOR_METADATA.add(metadata);
 
     const pending = classId === null ? ClassInfo.getMetaData(metadata) : ClassInfo.takeMetaData(metadata);
     if (classId !== null) ClassInfo.closeMetaData(metadata, classId);
@@ -1317,7 +1268,6 @@ installClassInfoCompile({
 // and the define, whose body is this file's. A bridge until graph plan step 10 moves _record and cast onto ClassInfo,
 // so the body can move down. Before the first define below.
 installMetaBridge({
-    method: defineMethodMetadata,
     define: defineEntry
 });
 
@@ -1359,8 +1309,10 @@ function applyExposureRow(Constructor, row, context)
     const rawName = row[1];
     if (kind === ROW.ICACHEABLE_METHODS)
     {
-        icacheableMethodsDecorator(blue)(Constructor);
-        return [ "IsMemoryUsageKnown", "GetMemoryUsage" ].map(key => ({ kind: ROW.METHOD, role: "method", key, name: key, macro: "MAP_METHOD_AND_WRAP" }));
+        // MAP_ICACHEABLE_METHODS() (ICacheable.h:21-25): both ICacheable methods, MAP_METHOD_AND_WRAP.
+        for (const key of [ "IsMemoryUsageKnown", "GetMemoryUsage" ])
+            if (!(key in Constructor.prototype)) throw new TypeError(`${blue ? "be" : "meta"}.ICACHEABLE_METHODS on a class without the ICacheable method "${key}".`);
+        return [ "IsMemoryUsageKnown", "GetMemoryUsage" ].map(key => ({ kind: ROW.METHOD, role: "method", key, name: key, macro: "MAP_METHOD_AND_WRAP", blue }));
     }
     const name = exposureName(rawName);
     const optionalName = key => key === name ? undefined : name;
@@ -1446,14 +1398,7 @@ function applyExposureRow(Constructor, row, context)
             const method = optional ? row[4] : row[3];
             const key = method ?? name;
             if (!(key in Constructor.prototype)) throw new TypeError(`Exposure row ${name}: the class has no method "${key}".`);
-
-            // An inherited method's row names it, as the class-level be.mapMethod* does (inheritedAware).
-            const own = Object.hasOwn(Constructor.prototype, key);
-            const decorator = exposureMethodDecorator(macro, own ? optionalName(key) : name, blue, numOptional);
-            if (own) decorator(Constructor.prototype, key);
-            else for (const part of [ { namespace: "mapsInherited", value: { inherited: true } }, ...getDecoratorMetadata(decorator).parts ])
-                defineMethodMetadata(Constructor, key, part.namespace, part.value);
-            return { kind, role: "method", key, name, macro, ...(optional ? { numOptional } : {}) };
+            return { kind, role: "method", key, name, macro, ...(optional ? { numOptional } : {}), blue };
         }
         default:
             throw new TypeError(`Exposure row ${name}: unknown row kind ${String(kind)}.`);
@@ -1519,6 +1464,8 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
             declarationsFor(Constructor).exposureRows = rows;
         }
         if (blue && !identityOnly) carbonInterfaceDecorator([])(Constructor, context);
+        // The define reads the method table from the bag's rows (ClassInfo.define).
+        definition.rows = rows;
         define(Constructor, context);
     };
 }
@@ -1581,13 +1528,7 @@ function contextualDecorator(tiers)
     {
         throw new TypeError("be.contextual requires at least one context tier name.");
     }
-    const base = methodDecorator("carbon", {
-        method: true,
-        contextual: true,
-        contextTiers: normalized
-    });
-    const described = getDecoratorMetadata(base);
-    return describeDecorator(function contextualMethodDecorator(targetOrValue, contextOrMethodName)
+    return function contextualMethodDecorator(targetOrValue, contextOrMethodName)
     {
         // Contextual methods are validated context-first at decoration
         // time: the first declared parameter must be the frame context.
@@ -1599,8 +1540,7 @@ function contextualDecorator(tiers)
         {
             assertContextFirstMethod(targetOrValue[contextOrMethodName], contextOrMethodName);
         }
-        return base(targetOrValue, contextOrMethodName);
-    }, described.namespace, described.value);
+    };
 }
 
 /**
@@ -1631,38 +1571,6 @@ function createMapNamespace(blue)
         mapProperty__Field: name => inheritedAware(ns, "mapProperty__Field", "member", name, key => exposurePropertyDecorator("MAP_PROPERTY", key, true, blue)),
         mapPropertyReadOnly__Field: name => inheritedAware(ns, "mapPropertyReadOnly__Field", "member", name, key => exposurePropertyDecorator("MAP_PROPERTY_READONLY", key, true, blue)),
         mapPropertyPersisted__Field: name => inheritedAware(ns, "mapPropertyPersisted__Field", "member", name, key => exposurePropertyDecorator("MAP_PROPERTY_PERSISTED", key, true, blue)),
-        mapMethod: name => inheritedAware(ns, "mapMethod", "method", name, key => exposureMethodDecorator("MAP_METHOD", key, blue)),
-        mapMethodAndWrap: name => inheritedAware(ns, "mapMethodAndWrap", "method", name, key => exposureMethodDecorator("MAP_METHOD_AND_WRAP", key, blue)),
-        // Carbon's MAP_METHOD_AND_WRAP_OPTIONAL_ARGS( name, function, numOptional, doc ) always gives the count (BlueExposureMacrosPython.h:140).
-        mapMethodAndWrapOptionalArgs: (numOptional, name) =>
-        {
-            requireOptionalArgCount(numOptional, `${ns}.mapMethodAndWrapOptionalArgs`);
-            return inheritedAware(ns, "mapMethodAndWrapOptionalArgs", "method", name, key => exposureMethodDecorator("MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", key, blue, numOptional));
-        },
-        mapMethodAsMethod: name => inheritedAware(ns, "mapMethodAsMethod", "method", name, key => exposureMethodDecorator("MAP_METHOD_AS_METHOD", key, blue)),
-        // Carbon's `MAP_ICACHEABLE_METHODS()` (ICacheable.h:21): both ICacheable rows, one line in the class's exposure block.
-        mapICacheableMethods: () => icacheableMethodsDecorator(blue)
-    };
-}
-
-/**
- * Carbon's `MAP_ICACHEABLE_METHODS()` (ICacheable.h:21-25), which expands to `MAP_METHOD_AND_WRAP` rows for `IsMemoryUsageKnown` and
- * `GetMemoryUsage`. Placed on the class that calls the macro; both methods must be the class's own or inherited.
- *
- * @param {boolean} blue Whether the rows are Carbon's exposure (`be`) or ours (`meta`).
- * @returns {Function} The class decorator.
- */
-function icacheableMethodsDecorator(blue)
-{
-    return target =>
-    {
-        for (const key of [ "IsMemoryUsageKnown", "GetMemoryUsage" ])
-        {
-            if (typeof target !== "function" || !(key in target.prototype))
-                throw new TypeError(`${blue ? "be" : "meta"}.mapICacheableMethods on ${target?.name || "a class"} needs the ICacheable method "${key}".`);
-            for (const part of getDecoratorMetadata(exposureMethodDecorator("MAP_METHOD_AND_WRAP", key, blue)).parts)
-                defineMethodMetadata(target, key, part.namespace, part.value);
-        }
     };
 }
 
@@ -1705,8 +1613,7 @@ function inheritedAware(ns, macroName, role, name, build)
             const parts = [ { namespace: "mapsInherited", value: { inherited: true } }, ...getDecoratorMetadata(build(key)).parts ];
             for (const part of parts)
             {
-                if (role === "method") defineMethodMetadata(target, key, part.namespace, part.value);
-                else defineFieldMetadata(target, key, part.namespace, part.value, { kind: role === "property" ? "getter" : "field" });
+                defineFieldMetadata(target, key, part.namespace, part.value, { kind: role === "property" ? "getter" : "field" });
             }
         }
     };
@@ -1799,29 +1706,6 @@ function exposurePropertyDecorator(macro, name, asField, blue)
     return decorator;
 }
 
-/**
- * Keeps the native method stamp for old consumers and records the exact exposure macro, alias and, for
- * MAP_METHOD_AND_WRAP_OPTIONAL_ARGS, Carbon's optional-argument count; ours records no stamp.
- *
- * @param {string} macro Carbon's macro.
- * @param {string|undefined} name The exposed name when it differs from the JS key.
- * @param {boolean} blue Whether the row is Carbon's exposure.
- * @param {number} [numOptional] Carbon's optional-argument count.
- * @returns {Function} The method decorator.
- */
-function exposureMethodDecorator(macro, name, blue, numOptional)
-{
-    if (name !== undefined) name = exposureName(name);
-    const rest = { ...(name === undefined ? {} : { name }), ...(numOptional === undefined ? {} : { numOptional }) };
-    const parts = [ ...(blue ? [ { namespace: "carbon", value: { method: true } } ] : []),
-        { namespace: "exposure", value: exposureRecord(macro, rest, blue) } ];
-    const decorator = (target, context) =>
-    {
-        for (const part of parts) methodDecorator(part.namespace, part.value)(target, context);
-    };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: { parts } });
-    return decorator;
-}
 
 /** Records a class-level state; placed above its identity decorator it is refused, the define having read the input. */
 function classStateMetadata(Constructor, namespace, value)

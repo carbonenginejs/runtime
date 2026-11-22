@@ -720,7 +720,7 @@ export class ClassInfo
    *   bases', until the define reads only its own), and its own method declarations.
    * @returns {ClassInfo} The record.
    */
-  static define(Constructor, { interfaces, chainTo, inherit, members, inputs, methods })
+  static define(Constructor, { interfaces, chainTo, inherit, members, inputs, methodRows })
   {
     const ci = ClassInfo.getData(Constructor);
     ci.exposed = true;
@@ -792,22 +792,17 @@ export class ClassInfo
       if (ci.structureDefinition !== null) ci.structureDefinition.sort((a, b) => a.offset - b.offset);
     }
 
-    // The MAP_METHOD* rows, each name with its macro and MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in
-    // the method's signature (BlueExposureMacrosPython.h:140-145); 0 for the other macros. The build appends the
-    // parent's (`_build`).
+    // The bag's MAP_METHOD* rows, in its order: each name with its JS method, its macro and
+    // MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in the method's signature
+    // (BlueExposureMacrosPython.h:140-145), 0 for the other macros; a name once. The build appends the parent's (`_build`).
     ci.pyMethodTable = [];
     const names = new Set();
-    for (const method of methods)
+    for (const row of methodRows)
     {
-      if (!method.exposure) continue;
-      const origin = typeof method.exposure.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
-      for (const exposure of [ method.exposure, ...(method.exposure.aliases ?? []) ])
-      {
-        const name = exposure.name ?? method.name;
-        if (names.has(name)) continue;
-        names.add(name);
-        ci.pyMethodTable.push({ name, key: method.name, origin, macro: exposure.macro ?? null, numOptional: exposure.numOptional ?? 0 });
-      }
+      if (names.has(row.name)) continue;
+      names.add(row.name);
+      ci.pyMethodTable.push({ name: row.name, key: row.key, origin: row.blue ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER,
+        macro: row.blue ? row.macro : null, numOptional: row.numOptional ?? 0 });
     }
 
     ci._entries = null;
