@@ -468,42 +468,50 @@ export function defineClassInfo(Constructor, inputs, definition)
     flags: refuses ? 1 : 0, classInfo: classInfoOf(Constructor)
   });
 
-  const ci = compileRecord(Constructor, inputs, definition);
+  // The class's own input, then those of the helpers whose declarations are its own rows (temporary: the helpers'
+  // inherited read dies in the switch).
+  const Parent = registeredParent(Constructor), ownClasses = new Set();
+  for (let type = Constructor; type && type !== Parent; type = Object.getPrototypeOf(type)) ownClasses.add(type);
+  const ownInputs = [ inputs[0].input, ...inputs.slice(1).filter(entry => ownClasses.has(entry.Class)).map(entry => entry.input) ];
 
-  ClassInfoUI.setData(Constructor, { members: declaredMemberUI(Constructor, ci) });
+  const ci = compileRecord(Constructor, ownInputs, definition);
+
+  ClassInfoUI.setData(Constructor, { members: declaredMemberUI(ci, ownInputs) });
   return ci;
 }
 
 /**
- * The `meta.ui` bags of a class's own declarations, by the exposed name of the row each declaration compiled to,
- * for `ClassInfoUI.setData`. A redeclared inherited member's bag holds what it inherits beside what it restates
- * (`resolveInheritedDeclaration`).
+ * The `meta.ui` bags of a class's members, from its pending input, by the exposed name of each row on the member, for
+ * `ClassInfoUI.setData`: a member's ui goes to each of its rows (two names on one member, an element row).
  *
- * @param {Function} Constructor The class, compiled.
- * @param {ClassInfo} ci Its record.
+ * @param {ClassInfo} ci The class's record, its rows made.
+ * @param {Array<object|null>} inputs Its own pending input and its helpers', the class's first.
  * @returns {Object<string, object>} The bags by exposed name.
- * @throws {TypeError} For a bag on a field of the class, or of a helper class it takes rows from, with no row.
+ * @throws {TypeError} For a bag on a member no row maps.
  */
-function declaredMemberUI(Constructor, ci)
+function declaredMemberUI(ci, inputs)
 {
   const members = {}, keys = new Set();
   for (const row of ci.memberTable)
   {
-    const declaration = ci.declarationOf(row);
-    keys.add(declaration.key ?? declaration.name);
-    if (declaration.ui !== undefined) members[row.name] = declaration.ui;
+    keys.add(row.key);
+    for (const input of inputs)
+    {
+      const member = input === null ? undefined : input.members[row.key];
+      if (member === undefined || member.ui === undefined) continue;
+      members[row.name] = member.ui;
+      break;
+    }
   }
 
-  // The classes whose declarations are this class's own rows, as compileRecord takes them: the class and the
-  // unregistered helpers between it and its registered parent, which have no define of their own.
-  const Parent = registeredParent(Constructor), own = new Set();
-  for (let type = Constructor; type && type !== Parent; type = Object.getPrototypeOf(type)) own.add(type);
-
-  const schema = declaredSchema(Constructor);
-  for (const declaration of [ ...schema.members, ...schema.properties ])
+  for (const input of inputs)
   {
-    if (declaration.ui === undefined || !own.has(declaration.declaringClass) || keys.has(declaration.key ?? declaration.name)) continue;
-    throw new TypeError(`${getRegisteredClassName(Constructor)}.${declaration.key ?? declaration.name}: meta.ui on a field with no row; expose it, or drop the bag.`);
+    if (input === null) continue;
+    for (const key in input.members)
+    {
+      if (input.members[key].ui === undefined || keys.has(key)) continue;
+      throw new TypeError(`${ci.classId}.${key}: meta.ui on a field with no row; expose it, or drop the bag.`);
+    }
   }
   return members;
 }
@@ -518,8 +526,7 @@ function declaredMemberUI(Constructor, ci)
  * follows `EXPOSURE_CHAINTO`, never `extends`, as Carbon's does.
  *
  * @param {Function} Constructor The class.
- * @param {Array<{Class: Function, input: (object|null)}>} inputs The pending inputs of the class and its JS-only helper
- *   bases, the class first.
+ * @param {Array<object|null>} inputs The class's own pending input (or null) and its helpers', the class's first.
  * @param {object} definition The class's normalized bag or definition.
  * @returns {ClassInfo} Its information, stored for `ClassInfo.exposeToBlue`.
  * @throws {TypeError} For a structure field whose data type is not a Be::BlueStructureDataType.
@@ -573,9 +580,7 @@ function compileRecord(Constructor, inputs, definition)
     chainTo: exposureChainTo(Constructor),
     inherit: baseList(Constructor),
     members: orderByRows(Constructor, declared.filter(member => member.exposure)).filter(member => own.has(member.declaringClass)),
-    // The class's own input, then those of the helpers whose declarations are its own rows (`own`): temporary, the
-    // helpers' inherited read dies in the switch.
-    inputs: [ inputs[0].input, ...inputs.slice(1).filter(entry => own.has(entry.Class)).map(entry => entry.input) ],
+    inputs,
     methods: schema.methods
   });
 
