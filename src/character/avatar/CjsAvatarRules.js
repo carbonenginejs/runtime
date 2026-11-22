@@ -9,6 +9,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarModifier} CjsAvatarModifier
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarOptionFolder} CjsAvatarOptionFolder
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarBodyCarrier} CjsAvatarBodyCarrier
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarCoverData} CjsAvatarCoverData
  */
 
 /**
@@ -33,6 +34,10 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  *   part type or the body piece's path, the carrier's path and the share (`carrierCopied`, `carrierReplaced`).
  * @property {string} browCarrier The foundation's brow carrier's part folder below the root
  *   (`CjsAvatarDataMgr.GetBrowCarrierData`), which a drawn part's occludes can name (`foundationShown`).
+ * @property {Map<string, CjsAvatarCoverData>} covers The covers of each part's option, by part type name, for every
+ *   option whose `.type` the catalogue's cover items list (`CjsAvatarDataMgr.GetCoverData`): the categories it covers
+ *   and whether it is exempt from another's cover (`coveredParts`). A part without an entry covers nothing and is not
+ *   exempt.
  */
 
 /**
@@ -82,11 +87,12 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 
 
 /**
- * The paper doll rules: applies the part-type rules to a definition. Exclusive parts, held parts, suppression, body
- * carrier visibility, dependant meshes and fitting weights (tucks among them). Synchronous, no geometry; the rules
- * themselves are data and this class holds none. Called by the avatar factory with what it read from the catalogue.
- * The rules compute: they never change the definition. A part the exclusive groups leave out stays as it is in the
- * definition; switching it off is the controller's when the user puts on the part that excludes it.
+ * The paper doll rules: applies the part-type rules to a definition. Exclusive parts, held parts, item covers,
+ * suppression, body carrier visibility, dependant meshes and fitting weights (tucks among them). Synchronous, no
+ * geometry; the rules themselves are data and this class holds none. Called by the avatar factory with what it read
+ * from the catalogue. The rules compute: they never change the definition. A part the exclusive groups or a cover
+ * leave out stays as it is in the definition; switching it off is the controller's when the user puts on the part
+ * that excludes it.
  *
  * The rules read the catalogue's records handed in. Where an option is and the body carriers come from the
  * catalogue's doors (`GetOptionFolderData`, `GetBodyCarrierData`), and the catalogue decodes every metadata entry
@@ -101,9 +107,9 @@ export class CjsAvatarRules
     static className = "CjsAvatarRules";
 
     /**
-     * Runs the rules over a definition once: the effective outfit (exclusive groups, then held parts), the suppression
-     * walk, the body carriers shown, the foundation's generic head and brow carrier shown, the dependant meshes drawn and
-     * the fitting weights. The worn parts are the fitting items, then the shown carriers.
+     * Runs the rules over a definition once: the effective outfit (exclusive groups, then held parts, then the items'
+     * covers), the suppression walk, the body carriers shown, the foundation's generic head and brow carrier shown, the
+     * dependant meshes drawn and the fitting weights. The worn parts are the fitting items, then the shown carriers.
      * A failed part (`excluded`) is left out of the effective outfit: it is suppressed, occludes nothing and fits
      * nothing.
      * @param {CjsAvatarDefinition} definition The definition; not changed.
@@ -121,6 +127,7 @@ export class CjsAvatarRules
         const groups = generic.exclusiveParts.map(group => group.members.map(member => member.str));
         for (const name of CjsAvatarRules.exclusiveParts(state, groups, excluded)) state.enabled.set(name, false);
         for (const name of CjsAvatarRules.heldParts(state, excluded)) state.enabled.set(name, true);
+        for (const name of CjsAvatarRules.coveredParts(state, data.covers, generic.coverExcept, excluded)) state.enabled.set(name, false);
 
         const { suppressed, cyclic } = CjsAvatarRules.suppress(state, excluded);
         const worn = CjsAvatarRules._Worn(state, excluded).map(item => item.name);
@@ -380,6 +387,46 @@ export class CjsAvatarRules
             held.push(name);
         }
         return held;
+    }
+
+    /**
+     * The parts the items' covers leave out: while a part is worn and drawn (on, resolved, and not suppressed:
+     * `suppress` over the parts as they are), every other worn part whose category (`partCategory`) is one its option
+     * covers is left out, unless its own option is exempt (`except`). A part type whose category is in the generic's
+     * `coverExcept` neither covers nor is exempt: its items' cover data applies nothing. The caller leaves them out of
+     * the outfit; the definition keeps its switches, so taking the covering part off wears the other again. The covers
+     * walk as suppression does (`resolveSuppressions`): from the roots, so a part another covers covers nothing itself,
+     * and a cycle stays worn. Decided once, after the held parts, so covering and holding do not loop: a held part a
+     * covered part occluded stays off.
+     *
+     * Ours: the client's paper doll is Python. The covers are data the caller gives, per item: the female space suit
+     * bottom covers `topmiddle`, which its metadata does not occlude, and a top worn under it clips through.
+     * @param {CjsAvatarRulesState} state The outfit.
+     * @param {Map<string, CjsAvatarCoverData>} covers Each part's option's covers, by part type name
+     *   (`CjsAvatarRulesData.covers`).
+     * @param {string[]} except The categories whose items' cover data applies nothing
+     *   (`CjsAvatarDataGeneric.coverExcept`).
+     * @param {string[]} [excluded] Failed optional parts.
+     * @returns {string[]} The parts left out, in the outfit's order.
+     */
+    static coveredParts(state, covers, except, excluded = [])
+    {
+        const { suppressed } = CjsAvatarRules.suppress(state, excluded);
+        const drawn = CjsAvatarRules._Worn(state, excluded).filter(item => !suppressed.includes(item.name));
+        const applies = name => covers.has(name) && !except.includes(state.partTypes.get(name).partCategory);
+        const edges = new Map();
+        for (const target of drawn)
+        {
+            if (applies(target.name) && covers.get(target.name).except) continue;
+            for (const by of drawn)
+            {
+                if (by === target || !applies(by.name) || !covers.get(by.name).covers.includes(target.category)) continue;
+                if (!edges.has(target)) edges.set(target, []);
+                edges.get(target).push({ owner: by, rules: new Set([ "covers" ]) });
+            }
+        }
+        const { applied } = CjsAvatarRules.resolveSuppressions(drawn, edges);
+        return drawn.filter(item => applied.has(item)).map(item => item.name);
     }
 
     /**

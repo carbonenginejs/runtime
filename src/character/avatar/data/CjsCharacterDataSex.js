@@ -28,7 +28,8 @@ import "./CjsCharacterDataString.js";
     [ meta.ATTR, "bodyFallbacks", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "defaultMorphs", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "eyeWetReference", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "eyeWetMesh", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "eyeWetMesh", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "coverSex", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsCharacterDataSex
@@ -100,5 +101,12 @@ export class CjsCharacterDataSex
     /** The generic head's eye-wet mesh, which borrows the effect (`eyeWetReference`). */
     @type.string
     eyeWetMesh = "";
+
+    /**
+     * The value the cover items file's `sex` column holds for this sex's items (`CjsAvatarDataGeneric.coverItemsFile`),
+     * whose `.type` paths are below this sex's root (`CjsAvatarDataMgr.LoadCoverData`).
+     */
+    @type.uint8
+    coverSex = 0;
 
 }

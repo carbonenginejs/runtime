@@ -82,7 +82,7 @@ test("a drawn part's dependants' own folders' occludes hide dependant meshes, th
         const worn = { topMiddle: { item: "topmiddle/shirt", variation: "" }, bottomOuter: { item: "bottomouter/pants", variation: "v1" }, ...extra };
         const options = new Map(Object.entries(worn).map(([ name, { item, variation } ]) => [ name, { path: item, part: item, base: root + item, variation, colorVariant: "" } ]));
         const data = {
-            generic, partTypes, options, carriers: [], recipeShapes: [], copies: [], browCarrier: "",
+            generic, partTypes, options, carriers: [], recipeShapes: [], copies: [], browCarrier: "", covers: new Map(),
             metadata: new Map([
                 metadata("topmiddle/shirt", [ "dependants/drape/standard" ]),
                 metadata("bottomouter/pants", trousers),
@@ -116,4 +116,59 @@ test("a drawn part's dependants' own folders' occludes hide dependant meshes, th
     });
     assert.ok(hidden.result.suppressed.includes("outer"), "the skirt suppresses the coat");
     assert.equal(hidden.shown["dependants/tuck/basic"], true, "a suppressed part's dependants hide nothing");
+});
+
+test("a drawn part's cover leaves out another worn part of a covered category; an exempt part stays, and an undrawn part covers nothing", () =>
+{
+    const mgr = new CjsAvatarDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+    const generic = mgr.GetGenericData(), root = generic.sexes.find(sex => sex.name === "female").root;
+    const partTypes = new Map(mgr.ListPartTypeNames().map(name => [ name, mgr.GetPartTypeData(name) ]));
+    const category = name => partTypes.get(name).partCategory;
+
+    // Catalogue copies made by hand: each worn part's item folder, what its metadata occludes and its covers.
+    const Rules = (worn, rules = generic) =>
+    {
+        const options = new Map(), metadata = new Map(), covers = new Map();
+        for (const [ name, { item, occludes = [], cover } ] of Object.entries(worn))
+        {
+            options.set(name, { path: item, part: item, base: root + item, variation: "", colorVariant: "", type: root + item + "/types/" + name + ".type" });
+            metadata.set(root + item, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + item + "/metadata.yaml",
+                occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] }, generic.utilityShapeFolder));
+            if (cover) covers.set(name, cover);
+        }
+        const definition = new CjsAvatarDefinition();
+        definition.sex = "female";
+        for (const [ name, { item } ] of Object.entries(worn)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, { enabled: true, option: item.slice(item.indexOf("/") + 1) }));
+        const result = CjsAvatarRules.apply(definition, { generic: rules, partTypes, options, metadata, carriers: [], recipeShapes: [], copies: [], browCarrier: "", covers });
+        return { result, definition };
+    };
+
+    // A suit bottom that covers the top's category: the top is not worn, and the definition keeps it on.
+    const suit = { item: "bottomouter/suit", cover: { covers: [ category("topMiddle") ], except: false } };
+    const covered = Rules({ bottomOuter: suit, topMiddle: { item: "topmiddle/shirt" } });
+    assert.deepEqual(covered.result.parts, [ "bottomOuter" ], "the suit leaves the top out");
+    assert.deepEqual(covered.result.suppressed, [], "a covered part is not worn, so not suppressed");
+    assert.equal(covered.definition.GetPart("topMiddle").enabled, true, "the definition keeps its switch");
+    assert.deepEqual(Rules({ topMiddle: { item: "topmiddle/shirt" } }).result.parts, [ "topMiddle" ], "without the suit the top is worn");
+
+    // A part whose own option is exempt stays under the cover.
+    const exempt = Rules({ bottomOuter: suit, topMiddle: { item: "topmiddle/shirt", cover: { covers: [], except: true } } });
+    assert.deepEqual(exempt.result.parts.toSorted(), [ "bottomOuter", "topMiddle" ]);
+
+    // A suit another part suppresses is not drawn: it covers nothing.
+    const hidden = Rules({ bottomOuter: suit, topMiddle: { item: "topmiddle/shirt" }, outer: { item: "outer/coat", occludes: [ category("bottomOuter") ] } });
+    assert.deepEqual(hidden.result.suppressed, [ "bottomOuter" ]);
+    assert.ok(hidden.result.parts.includes("topMiddle"), "the suppressed suit leaves the top worn");
+
+    // The covers walk from the roots: a part another covers covers nothing itself.
+    const chain = Rules({ bottomOuter: suit, topMiddle: { item: "topmiddle/shirt", cover: { covers: [ category("feet") ], except: false } }, feet: { item: "feet/boots" } });
+    assert.deepEqual(chain.result.parts.toSorted(), [ "bottomOuter", "feet" ]);
+
+    // The generic's coverExcept: the shipped list names the body augmentations' category, so an augmentation's cover of
+    // the outer category applies nothing; with an empty list it covers as any item does.
+    assert.deepEqual([ ...generic.coverExcept ], [ category("bodyAugmentation") ]);
+    const augmentation = { bodyAugmentation: { item: "makeup/bodyaugmentations/arm", cover: { covers: [ category("outer") ], except: false } }, outer: { item: "outer/coat" } };
+    assert.deepEqual(Rules(augmentation).result.parts.toSorted(), [ "bodyAugmentation", "outer" ], "the coat stays under the augmentation");
+    assert.deepEqual(Rules(augmentation, { ...generic, coverExcept: [] }).result.parts, [ "bodyAugmentation" ], "with an empty list the augmentation covers the coat");
 });

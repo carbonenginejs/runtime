@@ -580,6 +580,8 @@
     "animationClipLabelPattern": "^(?:[Ff]em(?:ale)?|[Mm]ale)_(?:[Aa]dditive_)?(?:[Ff]ace_)?(?:[Vv]iseme_)?(.+)$",
     "animationClipLabelSeparator": "_",
     "animationClipLabelJoin": " ",
+    "coverItemsFile": "res:/staticdata/character_resources.fsdbinary",
+    "coverLocationsFile": "res:/staticdata/character_modifierlocations.fsdbinary",
     "movementStatesFile": "res:/animation/movementstates.yaml",
     "movementGroup": "MOVING",
     "movementMaxAliasCount": 1024,

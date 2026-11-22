@@ -256,9 +256,15 @@ import { vec3 } from "#math/vec3";
 
 /**
  * Where one option is (`GetOptionFolderData`): its item folder below the sex's root, the part folder its `.type` names
- * below the root (or the item folder), that part folder's `res:` path, its variation ("" for none), and its `.type`'s
- * colour variant ("" for none), each lower-case.
- * @typedef {{ path: string, part: string, base: string, variation: string, colorVariant: string }} CjsAvatarOptionFolder
+ * below the root (or the item folder), that part folder's `res:` path, its variation ("" for none), its `.type`'s
+ * colour variant ("" for none), and its `.type`'s `res:` path ("" for an option that is not a `.type`), each lower-case.
+ * @typedef {{ path: string, part: string, base: string, variation: string, colorVariant: string, type: string }} CjsAvatarOptionFolder
+ */
+
+/**
+ * One item's covers (`GetCoverData`): the category paths it covers (each a part type's `partCategory`), and whether it
+ * is exempt from another item's cover.
+ * @typedef {{ covers: string[], except: boolean }} CjsAvatarCoverData
  */
 
 /**
@@ -487,6 +493,12 @@ export class CjsAvatarDataMgr
     _lightData = new Map();
 
     /**
+     * Each item's covers, by its `.type`'s `res:` path (`LoadCoverData`); null until the cover files are read.
+     * @type {Map<string, CjsAvatarCoverData>|null}
+     */
+    _coverData = null;
+
+    /**
      * The backdrops, by name, in listing order (`_GetBackdrops`); null until first listed after `SetData`.
      * @type {Map<string, CjsAvatarBackdropData>|null}
      */
@@ -565,6 +577,7 @@ export class CjsAvatarDataMgr
         this._movementData.clear();
         this._lightData.clear();
         this._backdropData = null;
+        this._coverData = null;
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
         {
@@ -779,7 +792,7 @@ export class CjsAvatarDataMgr
     GetOptionFolderData(sex, partTypeName, option, recipePath, recipeVariation)
     {
         const root = this._GetSex(sex).root, partType = this._partTypeData.get(partTypeName);
-        if (option === "") return { path: recipePath, part: recipePath, base: root + recipePath, variation: recipeVariation, colorVariant: "" };
+        if (option === "") return { path: recipePath, part: recipePath, base: root + recipePath, variation: recipeVariation, colorVariant: "", type: "" };
 
         if (partType.options === CjsAvatarDataPartType.Options.type)
         {
@@ -787,11 +800,45 @@ export class CjsAvatarDataMgr
             if (type === null) return null;
 
             const path = type.path.slice(root.length, type.path.lastIndexOf("/types/"));
-            return { path, part: type.part, base: root + type.part, variation: type.variation, colorVariant: type.colorVariant };
+            return { path, part: type.part, base: root + type.part, variation: type.variation, colorVariant: type.colorVariant, type: type.path };
         }
 
         const path = partType.options === CjsAvatarDataPartType.Options.self ? partType.category : partType.category + "/" + option;
-        return { path, part: path, base: root + path, variation: "", colorVariant: "" };
+        return { path, part: path, base: root + path, variation: "", colorVariant: "", type: "" };
+    }
+
+    /**
+     * Reads the items' covers. Nothing it may read holds them, so it keeps none and answers false: covers
+     * apply nothing.
+     * @returns {Promise<boolean>} Whether the covers are known.
+     */
+    async LoadCoverData()
+    {
+        return false;
+    }
+
+    /**
+     * Whether the covers hold an item (`LoadCoverData`): false for an item the cover items file does not list, and for
+     * every item while the files are unread.
+     * @param {string} path The item's `.type` `res:` path, lower-case (`CjsAvatarOptionFolder.type`).
+     * @returns {boolean}
+     */
+    HasCoverData(path)
+    {
+        return this._coverData !== null && this._coverData.has(path);
+    }
+
+    /**
+     * One item's covers (`LoadCoverData`), a new object: the category paths it covers and whether it is exempt from
+     * another item's cover.
+     * @param {string} path The item's `.type` `res:` path, lower-case (`CjsAvatarOptionFolder.type`).
+     * @returns {CjsAvatarCoverData}
+     * @throws {Error} For an item the covers do not hold (`HasCoverData`).
+     */
+    GetCoverData(path)
+    {
+        if (!this.HasCoverData(path)) throw new Error("Avatar catalogue: the covers hold no item " + path);
+        return structuredClone(this._coverData.get(path));
     }
 
     /**
@@ -4838,7 +4885,8 @@ export class CjsAvatarDataMgr
         return CjsGraph.from(CjsAvatarData, {
             generic: {
                 ...avatarData.generic, sexes: genericDefaults.sexes, defaults,
-                exclusiveParts: genericDefaults.exclusiveParts, meshDependants: genericDefaults.meshDependants,
+                exclusiveParts: genericDefaults.exclusiveParts, coverExcept: genericDefaults.coverExcept,
+                meshDependants: genericDefaults.meshDependants,
                 bodyCarriers: genericDefaults.bodyCarriers, bodyCarrierGarmentDependants: genericDefaults.bodyCarrierGarmentDependants,
                 textureRoles: genericDefaults.textureRoles, textureRegions: genericDefaults.textureRegions,
                 textureAtlas: genericDefaults.textureAtlas, textureAtlasTolerance: genericDefaults.textureAtlasTolerance,

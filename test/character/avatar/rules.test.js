@@ -96,7 +96,7 @@ test("the rules compute the effective outfit and never change the definition", (
             metadata.set(root + item, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + item + "/metadata.yaml",
                 occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] }, generic.utilityShapeFolder));
         }
-        return { generic, partTypes, options, metadata, carriers: [], recipeShapes: [], copies: [], browCarrier: "" };
+        return { generic, partTypes, options, metadata, carriers: [], recipeShapes: [], copies: [], browCarrier: "", covers: new Map() };
     };
     const option = item => item.slice(item.lastIndexOf("/") + 1);
 
@@ -249,10 +249,11 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
     assert.ok((await Wear("male", [ [ "outer/robeam01", "robeam01_blue" ], [ "hair/hair_armycut_03" ] ])).suppressed.includes("hair"), "v2");
     assert.ok((await Wear("male", [ [ "outer/robeam01", "robeam01_default" ], [ "hair/hair_armycut_03" ] ])).parts.includes("hair"), "base");
 
-    // A-V29: jacketmilf02 depends on bottomouter/blank, which replaces no part: the trousers stay.
+    // A-V29: jacketmilf02 depends on bottomouter/blank, which replaces no part.
     const jacket = await Wear("female", [ [ "outer/jacketmilf02" ], [ "bottomouter/pantsmilf01" ] ]);
     assert.ok(jacket.state.resolved.get("outer").dependants.includes("bottomouter/blank"));
-    assert.ok(jacket.parts.includes("bottomOuter"));
+    // It brings its own bottom (bottomouter/blank, and it occludes bottominner), so its cover takes the trousers off.
+    assert.ok(!jacket.parts.includes("bottomOuter") && !jacket.suppressed.includes("bottomOuter"), "the jacket covers the trousers");
 
     // A-V30: the shown carriers are fitting items: the default's legs ask for their drape shapes.
     const bare = await Wear("female", []);

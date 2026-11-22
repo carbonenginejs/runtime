@@ -447,7 +447,9 @@ export const genericDefaults = {
     // `body`: the nude body's folder below the root. `bodyFallbacks`: for each foundation texture
     // (`region.Channel`) an archetype does not ship, the folder below the root that supplies it. `eyeWetReference` and
     // `eyeWetMesh`, a workaround: the generic head's eye-wet mesh (`eyeWetMesh`) takes the effect of the matching area
-    // of a baked character-select model (`eyeWetReference`; CjsAvatarDataMgr.GetEyeWetData).
+    // of a baked character-select model (`eyeWetReference`; CjsAvatarDataMgr.GetEyeWetData). `coverSex`: the value
+    // the cover items file's `sex` column holds for the sex's items (CjsAvatarDataMgr.LoadCoverData): 0 on the female
+    // space suits, and 0 on 1,059 items whose path is only below the female root, 1 on 833 only below the male root.
     // Eyelash category, option and target dimensions move the creator's existing selection into data. These are
     // our defaults, not authored content rules: both sexes previously took eyelashes_01 and composed at 2048x1024.
     sexes: [
@@ -470,7 +472,8 @@ export const genericDefaults = {
                 { name: "body.SpecularMap", value: "head/head_generic" }
             ],
             eyeWetReference: "res:/graphics/character/unique/characterselect/deteisfemaleclothing/unique.black",
-            eyeWetMesh: "EyeWet_GeoShape"
+            eyeWetMesh: "EyeWet_GeoShape",
+            coverSex: 0
         },
         {
             name: "male",
@@ -491,7 +494,8 @@ export const genericDefaults = {
                 { name: "body.SpecularMap", value: "head/head_generic" }
             ],
             eyeWetReference: "res:/graphics/character/unique/characterselect/deteismaleclothing/unique.black",
-            eyeWetMesh: "EyeWet_GeoShape"
+            eyeWetMesh: "EyeWet_GeoShape",
+            coverSex: 1
         }
     ],
 
@@ -760,6 +764,13 @@ export const genericDefaults = {
     exclusiveParts: [
         { members: [ { str: "topMiddle" }, { str: "topOuter" } ] }
     ],
+
+    // The categories whose items' cover data (the static data's per-item covers, CjsAvatarDataMgr.LoadCoverData)
+    // applies nothing (CjsAvatarRules.coveredParts); empty, every item's covers apply. The body augmentations' cover
+    // columns name outer, but neither their metadata nor a jacket's occludes the other, and a shipped NPC recipe
+    // (npc/lucastenzin.prs) wears an augmentation under a jacket. Ours: the client's paper doll is Python. Edit freely:
+    // the catalogue reads this as data.
+    coverExcept: [ "makeup/bodyaugmentations" ],
 
     // The body carriers: the nude parts every character wears under its garments, and the folders a garment's own body
     // pieces come from. Ours: the client's paper doll is Python, so no Carbon source states these. parts: each nude

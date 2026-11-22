@@ -69,6 +69,7 @@ import "./CjsCharacterDataListFormRecords.js";
     [ meta.ATTR, "morphCorrections", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "meshDependants", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "coverExcept", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "bodyCarriers", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "cutMaskClipResource", meta.READWRITE | meta.PERSIST ],
@@ -293,6 +294,13 @@ export class CjsCharacterGeneric
      */
     @type.list("CjsCharacterDataPartGroup")
     exclusiveParts = [];
+
+    /**
+     * The categories whose items' cover data applies nothing (`avatar/data/defaults/generic.js`), which the avatar
+     * catalogue's generic reads in place (`CjsAvatarDataGeneric.coverExcept`).
+     */
+    @type.string.array()
+    coverExcept = [];
 
     /**
      * The body carrier rules (`CjsAvatarDataMgr.GetBodyCarrierData`): the members from here to
