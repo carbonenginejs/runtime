@@ -12,7 +12,6 @@ import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 // ApplyConstantBuffers, the indirect-draw sibling, is unported: it takes a
 // Tr2IndirectDrawBufferWriter and nothing on this path draws indirectly yet.
 
-import { exposure as be } from "#be";
 import { CjsConstantPayload } from "#interfaces";
 import { meta } from "#schema";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
@@ -27,8 +26,7 @@ import { PER_OBJECT_PS, PER_OBJECT_VS } from "../../Tr2Renderer.js";
  * @abstract
  * @carbon
  */
-@meta.define("Tr2PerObjectData")
-@be.abstract
+@meta.define({ name: "Tr2PerObjectData", abstract: true })
 export class Tr2PerObjectData
 {
   /**

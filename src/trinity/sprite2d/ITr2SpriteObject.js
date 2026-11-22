@@ -10,9 +10,9 @@ import { meta } from "#schema";
  */
 @be.interface({
   name: "ITr2SpriteObject",
+  abstract: true,
   inherit: [ IRoot ]
 })
-@be.abstract
 export class ITr2SpriteObject extends IRoot
 {
   /**

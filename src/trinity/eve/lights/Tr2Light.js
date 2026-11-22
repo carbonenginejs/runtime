@@ -23,11 +23,11 @@ import { LightFeatures } from "./LightFeatures.js";
  */
 @be.define({
   name: "Tr2Light",
+  abstract: true,
   inherit: [ IInitialize, INotify ],
   // Tr2Light_Blue.cpp:25-26, in Carbon's order.
   members: []
 })
-@be.abstract
 export class Tr2Light
 {
   static LightType = {

@@ -21,6 +21,7 @@ import { TriGrannyRes } from "../../resources/geometry/granny/TriGrannyRes.js";
  */
 @be.define({
   name: "Tr2GrannyTrack",
+  abstract: true,
   inherit: [ ITriFunction, IInitialize, ITriCurveLength, INotify ],
   // Tr2GrannyTrack_Blue.cpp:11-21, in Carbon's order.
   interfaces: [ ITriFunction, IInitialize, INotify ],
@@ -33,7 +34,6 @@ import { TriGrannyRes } from "../../resources/geometry/granny/TriGrannyRes.js";
     [ be.ATTR, "cycle", be.READWRITE | be.PERSIST ]
   ]
 })
-@be.abstract
 export class Tr2GrannyTrack extends IRoot
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Curves/Tr2GrannyTrack_Blue.cpp:16); chooser TriGR2Chooser (trinity/trinity/TriConstants.cpp:87). */

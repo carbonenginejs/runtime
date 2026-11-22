@@ -21,8 +21,8 @@ export const DECORATOR_METADATA_KEY = Symbol.metadata ?? Symbol.for("Symbol.meta
 /** The slot of a class's pending input on its own decorator metadata object (`ClassInfo.setMetaData`). */
 const PENDING_INPUT = Symbol("carbonenginejs.classInfo.pendingInput");
 
-/** The facts of a class's pending input besides its members': the class marker's `abstract` and `meta.struct.define`'s size. */
-const INPUT_FACTS = [ "members", "abstract", "structureSize" ];
+/** The facts of a class's pending input besides its members': `meta.struct.define`'s size. */
+const INPUT_FACTS = [ "members", "structureSize" ];
 
 /** A member's facts besides its rows' type facts (VarEntry._memberFacts): its role, its own flag bits, `meta.ui` and `meta.struct`. */
 const MEMBER_FACTS = [ "role", "flags", "ui", "struct" ];
@@ -41,8 +41,7 @@ const DEFINED = Symbol("carbonenginejs.classInfo.defined");
 
 /**
  * A class's pending input: what its decorators declared before its define. `members` holds each decorated member's
- * facts by JS key; the class's own facts sit beside it (`abstract`, `structureSize`, and a class-level marker's
- * namespace).
+ * facts by JS key; the class's own facts sit beside it (`structureSize`).
  *
  * @typedef {object} PendingInput
  * @property {Object<string, PendingMember>} members The members' facts by JS key.
@@ -786,7 +785,7 @@ export class ClassInfo
     // MAP_METHOD* lines fill the method table, a name once; the build appends the parent's (`_build`).
     const members = input === null ? {} : input.members;
     // A fact the define does not read is refused where it reads the input, not ignored, as ClassInfoUI.setData refuses
-    // a key its record lacks: a class's input holds its members, its abstract marker and its structure size; a member's,
+    // a key its record lacks: a class's input holds its members and its structure size; a member's,
     // the type facts its rows take (VarEntry._memberFacts), its role, its own flag bits, its ui and its structure layout.
     if (input !== null) for (const fact in input) if (!INPUT_FACTS.includes(fact)) throw new TypeError(`${ci.classId}: "${fact}" is not a fact a define reads.`);
     for (const key in members)

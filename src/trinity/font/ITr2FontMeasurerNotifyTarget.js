@@ -1,4 +1,3 @@
-import { exposure as be } from "#be";
 import { meta } from "#schema";
 // Source: trinity/trinity/Font/Tr2FontMeasurer.h:20-24
 //
@@ -21,8 +20,7 @@ import { meta } from "#schema";
  * @abstract
  * @carbon
  */
-@meta.define("ITr2FontMeasurerNotifyTarget")
-@be.abstract
+@meta.define({ name: "ITr2FontMeasurerNotifyTarget", abstract: true })
 export class ITr2FontMeasurerNotifyTarget
 {
   /**

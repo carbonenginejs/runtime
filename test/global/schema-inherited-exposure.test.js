@@ -151,23 +151,21 @@ test("the subclass's row is Carbon's complete row: its flags replace the base's 
     assert.equal(base.editFlags, be.READWRITE | be.PERSIST | be.NOTIFY);
 });
 
-test("be.abstract and meta.abstract above a class mark it abstract, below the identity decorator", async () =>
+test("a class is abstract by its bag; be.abstract and meta.abstract above a class are refused", async () =>
 {
-    const { Plain, Marked, Ours } = await load(`
+    await load(`
       @be.define("AbstractPlain") export class Plain {}
-      @be.define("AbstractMarked") @be.abstract export class Marked {}
-      @meta.define("AbstractOurs") @meta.abstract export class Ours {}`);
+      @be.define({ name: "AbstractMarked", abstract: true }) export class Marked {}
+      @meta.define({ name: "AbstractOurs", abstract: true }) export class Ours {}`);
     assert.equal(getClassRegistration("AbstractMarked").flags, 1, "Blue refuses to construct it");
     assert.equal(getClassRegistration("AbstractPlain").flags, 0);
     assert.equal(getClassRegistration("AbstractOurs").flags, 1);
     class Late {}
-    be.abstract(Late);
-    be.define("AbstractLate")(Late);
-    assert.equal(getClassRegistration("AbstractLate").flags, 1, "be.abstract before a functional define");
-    // After the define has read the class's input, a marker is refused in either form.
-    class Late2 {}
-    be.define("AbstractLate2")(Late2);
-    assert.throws(() => be.abstract(Late2), /added to AbstractLate2 after it registered/);
-    await assert.rejects(load(`@be.abstract @be.define("AbstractAbove") export class Above {}`), /added to AbstractAbove after it registered/);
+    be.define({ name: "AbstractLate", abstract: true })(Late);
+    assert.equal(getClassRegistration("AbstractLate").flags, 1, "the bag's abstract in a functional define");
+    // The method decorator refuses a class, in either form.
+    class Marker {}
+    assert.throws(() => be.abstract(Marker), /a class is abstract by its bag/);
+    await assert.rejects(load(`@be.define("AbstractAbove") @be.abstract export class Above {}`), /a class is abstract by its bag/);
     // meta.noop above a define is not refused: it is parked and records nothing (meta.js), so nothing comes after the define.
 });

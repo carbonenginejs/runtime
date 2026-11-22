@@ -23,6 +23,7 @@ import { ITr2Pickable } from "../ITr2Pickable.js";
  */
 @be.define({
   name: "Tr2PrimitiveSet",
+  abstract: true,
   inherit: [ ITr2Renderable, ITr2Pickable, INotify ],
   // Tr2PrimitiveSet_Blue.cpp:10-30, in Carbon's order.
   interfaces: [ ITr2Renderable, ITr2Pickable, INotify ],
@@ -40,7 +41,6 @@ import { ITr2Pickable } from "../ITr2Pickable.js";
     [ be.METHOD, "SetCurrentColor", be.WRAP ]
   ]
 })
-@be.abstract
 export class Tr2PrimitiveSet extends IRoot
 {
 

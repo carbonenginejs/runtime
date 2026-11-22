@@ -66,9 +66,9 @@ test("after the define reads the input, a declaration is refused, keyed by the c
     type.float32(undefined, { kind: "field", name: "value", metadata, addInitializer() {} });
     const context = { kind: "class", metadata };
     meta.define({ name: "PendingStage3" })(Stage3, context);
-    // A class marker written above the define applies after it. (meta.noop is parked and records nothing, so it has
+    // A field decorator keyed by context.metadata after the define. (meta.noop is parked and records nothing, so it has
     // nothing to refuse after the define: meta.js.)
-    assert.throws(() => be.abstract(Stage3, context), /added to PendingStage3 after it registered/);
+    assert.throws(() => type.uint32(undefined, { kind: "field", name: "late", metadata, addInitializer() {} }), /added to PendingStage3 after it registered/);
 });
 
 test("there is no per-member exposure decorator: a row is a line of the bag", () =>

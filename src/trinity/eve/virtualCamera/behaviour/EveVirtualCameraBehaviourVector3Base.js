@@ -20,6 +20,7 @@ import { Tr2CurveExtrapolation } from "../../../curves/enums.js";
  */
 @be.define({
   name: "EveVirtualCameraBehaviourVector3Base",
+  abstract: true,
   inherit: [ INotify ],
   // EveVirtualCameraBehaviour_Blue.cpp:83-86, in Carbon's order.
   interfaces: [ INotify ],
@@ -28,7 +29,6 @@ import { Tr2CurveExtrapolation } from "../../../curves/enums.js";
     [ be.ATTR, "active", be.READWRITE | be.PERSIST ]
   ]
 })
-@be.abstract
 export class EveVirtualCameraBehaviourVector3Base extends IRoot
 {
   @type.boolean

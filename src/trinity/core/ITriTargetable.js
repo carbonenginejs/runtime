@@ -13,8 +13,7 @@ import { ImpactConfiguration } from "../generated/include/enums.js";
  *
  * @abstract
  */
-@be.interface("ITriTargetable")
-@be.abstract
+@be.interface({ name: "ITriTargetable", abstract: true })
 export class ITriTargetable extends IRoot
 {
   /**

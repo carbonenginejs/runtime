@@ -6,7 +6,6 @@
 // and regions are reused once their fence is reached. Carbon's header also
 // declares Tr2RingVertexBuffer and Tr2RingIndexBuffer; each has its own file.
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { exposure as be } from "#be";
 import { meta, type } from "#schema";
 import { ALResult, Failed, Tr2FenceAL } from "#trinityal";
 import { TriStorageFlags } from "#consts/graphics";
@@ -32,9 +31,9 @@ function Align(offset, alignment)
  */
 @meta.define({
   name: "Tr2DynamicRingBuffer",
+  abstract: true,
   inherit: [ Tr2DeviceResource ]
 })
-@be.abstract
 export class Tr2DynamicRingBuffer
 {
   /**

@@ -13,6 +13,7 @@ import { ITr2Sprite2dTextureNotifyTarget } from "./ITr2Sprite2dTextureNotifyTarg
  */
 @be.define({
   name: "Tr2TexturedSpriteObject",
+  abstract: true,
   inherit: [ ITr2Sprite2dTextureNotifyTarget ],
   // Tr2SpriteObject_Blue.cpp:239-252, in Carbon's order.
   members: [
@@ -21,7 +22,6 @@ import { ITr2Sprite2dTextureNotifyTarget } from "./ITr2Sprite2dTextureNotifyTarg
   ],
   chainTo: Tr2SpriteObject
 })
-@be.abstract
 export class Tr2TexturedSpriteObject extends Tr2SpriteObject
 {
 

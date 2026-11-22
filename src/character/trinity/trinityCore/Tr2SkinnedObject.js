@@ -31,6 +31,7 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
  */
 @be.define({
   name: "Tr2SkinnedObject",
+  abstract: true,
   inherit: [ ITr2Renderable, ITr2SkinnedObject, IWorldPosition, IListNotify, INotify, ITr2DebugRenderable ],
   interfaces: [ ITr2Renderable, IWorldPosition, IListNotify ],
   members: [
@@ -62,7 +63,6 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
     [ be.METHOD, "PrintAllBones", be.WRAP ]
   ]
 })
-@be.abstract
 export class Tr2SkinnedObject extends IRoot
 {
   /** Scratch for RenderDebugInfo, and for GetScaling's decomposition. */

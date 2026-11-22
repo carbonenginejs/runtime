@@ -549,8 +549,7 @@ test("the Copier and DictReader create through the class registry, so an abstrac
   const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
   class CopierAbstract { value = 0; }
   meta.decorateField(CopierAbstract, "value", type.int32);
-  CjsSchema.exposure.abstract(CopierAbstract);
-  meta.define(CopierAbstract, { name: "CopierAbstractClass", members: [
+  meta.define(CopierAbstract, { name: "CopierAbstractClass", abstract: true, members: [
     [ CjsSchema.exposure.ATTR, "value", 19 ]
   ] });
   // Carbon's Copier (Copier.cpp:85) and DictReader (DictReader.cpp:80-81) ask BeClasses, whose abstract factory refuses.

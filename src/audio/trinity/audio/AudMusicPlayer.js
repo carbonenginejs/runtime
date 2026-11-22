@@ -17,11 +17,11 @@ const FLOAT_MAX = 3.4028234663852886e38;
  */
 @be.define({
   name: "AudMusicPlayer",
+  abstract: true,
   // AudMusicPlayer_Blue.cpp:10-13, in Carbon's order.
   members: [],
   chainTo: AudEmitter
 })
-@be.abstract
 export class AudMusicPlayer extends AudEmitter
 {
 

@@ -158,8 +158,8 @@ function findPropertyDescriptor(target, key)
 
 /**
  * `meta.abstract` / `be.abstract`: installs the generated throwing body (abstract.js) in the method's place, as a
- * method decorator or applied to a prototype and a name. Above a class it marks the class abstract: Blue refuses to
- * construct it (BLUE_REGISTER_ABSTRACT_CLASS), so it sits below the class's identity decorator.
+ * method decorator or applied to a prototype and a name. A class is abstract by its bag (`abstract: true`,
+ * BLUE_DEFINE_ABSTRACT), never by this decorator, which refuses a class.
  *
  * @returns {Function} The decorator.
  */
@@ -167,18 +167,8 @@ export function abstractDecorator()
 {
     const decorator = function schemaAbstractDecorator(targetOrValue, contextOrMethodName)
     {
-        // Above a class, the class's fact; in decorator syntax the context's metadata keys it, as Babel puts the class's
-        // own metadata on it only after its class decorators.
-        if (contextOrMethodName && typeof contextOrMethodName === "object" && contextOrMethodName.kind === "class")
-        {
-            ClassInfo.setMetaData(contextOrMethodName.metadata, { abstract: true });
-            return;
-        }
-        if (contextOrMethodName === undefined && typeof targetOrValue === "function")
-        {
-            ClassInfo.setMetaData(ClassInfo.metadataOf(targetOrValue), { abstract: true });
-            return;
-        }
+        if (typeof targetOrValue === "function" && (contextOrMethodName === undefined || contextOrMethodName.kind === "class"))
+            throw new TypeError("meta.abstract marks a method; a class is abstract by its bag's abstract: true.");
         if (contextOrMethodName && typeof contextOrMethodName === "object")
         {
             return decorateAbstractMethod(targetOrValue, contextOrMethodName);

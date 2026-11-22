@@ -8,8 +8,7 @@ import { ITr2Updateable } from "./ITr2Updateable.js";
  *
  * @abstract
  */
-@be.interface("ITr2Scene")
-@be.abstract
+@be.interface({ name: "ITr2Scene", abstract: true })
 export class ITr2Scene extends ITr2Updateable
 {
   /**

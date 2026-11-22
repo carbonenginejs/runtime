@@ -13,12 +13,12 @@ const FLOAT_MAX = 3.4028234663852886e38;
  */
 @be.define({
   name: "AudListener",
+  abstract: true,
   members: [
     [ be.METHOD, "SetPosition", be.WRAP, "SetPlacementFromParent" ]
   ],
   chainTo: AudGameObjResource
 })
-@be.abstract
 export class AudListener extends AudGameObjResource
 {
 

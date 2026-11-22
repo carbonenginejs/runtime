@@ -11,7 +11,6 @@
 // Tr2AtlasTexture.cpp:463-471; notified at :491-497). Carbon declares it as its
 // own plain C++ interface (not a BLUE_INTERFACE), so it has no Blue exposure.
 // Implemented in Carbon by Tr2Sprite2dTexture (Sprite2d/Tr2Sprite2dTexture.h:20).
-import { exposure as be } from "#be";
 import { meta } from "#schema";
 
 /**
@@ -20,8 +19,7 @@ import { meta } from "#schema";
  * @abstract
  * @carbon
  */
-@meta.define("ITr2AtlasTextureNotifyTarget")
-@be.abstract
+@meta.define({ name: "ITr2AtlasTextureNotifyTarget", abstract: true })
 export class ITr2AtlasTextureNotifyTarget
 {
   /**

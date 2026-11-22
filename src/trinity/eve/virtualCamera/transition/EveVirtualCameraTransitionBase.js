@@ -14,11 +14,11 @@ import { EveVirtualCamera } from "../EveVirtualCamera.js";
  */
 @be.define({
   name: "EveVirtualCameraTransitionBase",
+  abstract: true,
   inherit: [ IRoot ],
   // EveVirtualCameraTransition_Blue.cpp:9-9, in Carbon's order.
   members: []
 })
-@be.abstract
 export class EveVirtualCameraTransitionBase extends IRoot
 {
   /** @carbon */

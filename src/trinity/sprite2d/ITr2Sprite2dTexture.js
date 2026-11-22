@@ -10,9 +10,9 @@ import { meta } from "#schema";
  */
 @be.interface({
   name: "ITr2Sprite2dTexture",
+  abstract: true,
   inherit: [ IRoot ]
 })
-@be.abstract
 export class ITr2Sprite2dTexture extends IRoot
 {
   /**

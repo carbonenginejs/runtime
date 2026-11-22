@@ -74,6 +74,7 @@ function NowMs()
  */
 @be.define({
   name: "AudGameObjResource",
+  abstract: true,
   inherit: [ IInitialize, IListNotify, INotify, IPrioritizedObject ],
   // AudGameObjResource_Blue.cpp:12-173, in Carbon's order.
   interfaces: [ IInitialize, IListNotify, INotify ],
@@ -116,7 +117,6 @@ function NowMs()
     [ be.METHOD, "HasUsableWorldPosition", be.WRAP ]
   ]
 })
-@be.abstract
 export class AudGameObjResource
 {
 

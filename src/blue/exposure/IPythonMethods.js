@@ -57,5 +57,4 @@ for (const name of [ "Destroy", "GetAttr", "SetAttr", "Repr" ])
   meta.decorateMethod(IPythonMethods, name, meta.abstract);
 }
 
-meta.abstract(IPythonMethods);
-be.interface("IPythonMethods")(IPythonMethods);
+be.interface({ name: "IPythonMethods", abstract: true })(IPythonMethods);

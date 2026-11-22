@@ -778,9 +778,9 @@ meta.decorateField(BlueAsyncRes, "isGood", type.boolean);
 meta.decorateField(BlueAsyncRes, "isPrepared", type.boolean);
 meta.decorateField(BlueAsyncRes, "isLoading", type.boolean);
 // Carbon: BLUE_DEFINE_ABSTRACT( BlueAsyncRes ) (BlueAsyncRes_Blue.cpp:6).
-be.abstract(BlueAsyncRes);
 be.define({
   name: "BlueAsyncRes",
+  abstract: true,
   interfaces: [ IBlueResource ],
   members: [
     [ be.ATTR, "path", be.READ, "_path" ],

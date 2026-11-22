@@ -13,13 +13,13 @@ import { meta, type } from "#schema";
  */
 @be.define({
   name: "TriRenderStep",
+  abstract: true,
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "enabled", be.READWRITE ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
   ]
 })
-@be.abstract
 export class TriRenderStep extends IRoot
 {
   static Result = Object.freeze({

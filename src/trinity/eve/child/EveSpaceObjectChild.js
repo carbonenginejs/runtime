@@ -46,6 +46,7 @@ export function EveCollectAreas(type, mesh, areaPool)
  */
 @be.define({
   name: "EveSpaceObjectChild",
+  abstract: true,
   // EveSpaceObjectChild_Blue.cpp:10-16, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
@@ -54,7 +55,6 @@ export function EveCollectAreas(type, mesh, areaPool)
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-@be.abstract
 export class EveSpaceObjectChild extends IEveSpaceObjectChild
 {
   @type.string

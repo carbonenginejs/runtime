@@ -74,5 +74,4 @@ for (const name of [ "Initialize", "GetPath", "GetExt", "IsLoading", "IsPrepared
   meta.decorateMethod(IBlueResource, name, meta.abstract);
 }
 
-meta.abstract(IBlueResource);
-be.interface("IBlueResource")(IBlueResource);
+be.interface({ name: "IBlueResource", abstract: true })(IBlueResource);

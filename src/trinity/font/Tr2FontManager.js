@@ -82,6 +82,7 @@ const INT_MAX = 0x7fffffff;
  */
 @be.define({
   name: "Tr2FontManager",
+  abstract: true,
   inherit: [ IRoot, IBlueEvents, Tr2DeviceResource ],
   members: [
     [ be.ATTR, "glyphCacheBudget", be.READWRITE ],
@@ -98,7 +99,6 @@ const INT_MAX = 0x7fffffff;
     [ be.PROP_RO, "numGlyphsCached" ]
   ]
 })
-@be.abstract
 export class Tr2FontManager extends IRoot
 {
   /**

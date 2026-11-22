@@ -61,5 +61,4 @@ for (const name of [ "SetPivots", "SetMatrix", "GetMatrix", "CopyMatrix", "Ident
   meta.decorateMethod(ITriMatrix, name, meta.abstract);
 }
 
-meta.abstract(ITriMatrix);
-be.interface("ITriMatrix")(ITriMatrix);
+be.interface({ name: "ITriMatrix", abstract: true })(ITriMatrix);

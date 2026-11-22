@@ -4,7 +4,6 @@
 // state plus the collect/sort contract. Concrete accumulators
 // (TriRenderBatchAccumulator) implement Commit/Finalize/Get*/TransferFrom. This
 // collects CPU batch data; dispatch to the device is not ported yet.
-import { exposure as be } from "#be";
 import { RenderingMode } from "#consts/graphics";
 import { CjsSchema, meta } from "#schema";
 
@@ -17,8 +16,7 @@ import { CjsSchema, meta } from "#schema";
  * @abstract
  * @carbon
  */
-@meta.define("ITriRenderBatchAccumulator")
-@be.abstract
+@meta.define({ name: "ITriRenderBatchAccumulator", abstract: true })
 export class ITriRenderBatchAccumulator
 {
   // Fields in Carbon's member order (TriRenderBatch.h:291-293), with the

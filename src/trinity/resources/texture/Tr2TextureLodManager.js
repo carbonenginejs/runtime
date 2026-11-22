@@ -482,9 +482,9 @@ meta.decorateField(Tr2TextureLodManager, "gpuMemorySize", type.uint32);
 meta.decorateField(Tr2TextureLodManager, "cpuMemorySize", type.uint32);
 meta.decorateField(Tr2TextureLodManager, "currentStats", type.rawStruct("Stats"));
 meta.decorateField(Tr2TextureLodManager, "lowDetailVtaFiles", type.boolean);
-be.abstract(Tr2TextureLodManager);
 be.define({
   name: "Tr2TextureLodManager",
+  abstract: true,
   inherit: [ IRoot, IBlueEvents ],
   members: [
     [ be.METHOD, "GetManagedTextures", be.WRAP ],

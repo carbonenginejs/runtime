@@ -20,6 +20,7 @@ import { blue, INotify } from "#blue";
  */
 @be.define({
   name: "Tr2SpriteObjectBase",
+  abstract: true,
   inherit: [ INotify ],
   interfaces: [ ITr2SpriteObject, INotify ],
   members: [
@@ -36,7 +37,6 @@ import { blue, INotify } from "#blue";
     [ be.ATTR, "pickingMask", be.READWRITE ]
   ]
 })
-@be.abstract
 export class Tr2SpriteObjectBase extends ITr2SpriteObject
 {
 

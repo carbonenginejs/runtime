@@ -334,12 +334,12 @@ function defineClass(Constructor, definition, members, context)
     // Before any consumer can copy them (`blue.inherit`), this class's own abstract throwers learn that it declares them.
     claimAbstractMethods(Constructor);
 
-    // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1); an interface
-    // identity has no factory either. The bag's `abstract` is the class's, before the class marker's (its input's).
+    // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1)
+    // (BlueRegistration.h:173-174, BlueRegistration.cpp:94-97, BlueTypes.h:417); an interface identity has no factory
+    // either. A class is abstract by its own bag (BLUE_DEFINE_ABSTRACT, BlueExposureMacros.h:69-72).
     // `skipRegistration` is an exposure no BLUE_REGISTER_* names, as BlueList_Impl's (BlueListUtil.h:236-242): the
     // record is built and nothing is registered.
-    const abstract = Object.hasOwn(definition, "abstract") ? definition.abstract : input !== null && input.abstract === true;
-    const refuses = abstract === true || definition.interface === true;
+    const refuses = definition.abstract === true || definition.interface === true;
     if (definition.skipRegistration !== true)
     {
         ClassInfo.registerClassInfo({

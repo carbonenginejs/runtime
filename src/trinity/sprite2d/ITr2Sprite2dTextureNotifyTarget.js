@@ -1,4 +1,3 @@
-import { exposure as be } from "#be";
 import { meta } from "#schema";
 // Source: trinity/trinity/Sprite2d/ITr2Sprite2dTexture.h:14-18
 //
@@ -19,8 +18,7 @@ import { meta } from "#schema";
  * @abstract
  * @carbon
  */
-@meta.define("ITr2Sprite2dTextureNotifyTarget")
-@be.abstract
+@meta.define({ name: "ITr2Sprite2dTextureNotifyTarget", abstract: true })
 export class ITr2Sprite2dTextureNotifyTarget
 {
   /**

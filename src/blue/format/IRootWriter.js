@@ -449,9 +449,9 @@ function ItemClassName(type)
 }
 
 
-be.abstract(IRootWriter);
 be.define({
   name: "IRootWriter",
+  abstract: true,
   inherit: [ IRoot ]
 })(IRootWriter);
 meta.decorateMethod(IRootWriter, "WriteBinaryBlock", meta.abstract);

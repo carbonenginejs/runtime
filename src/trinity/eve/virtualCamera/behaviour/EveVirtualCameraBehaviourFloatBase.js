@@ -15,6 +15,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveVirtualCameraBehaviourFloatBase",
+  abstract: true,
   inherit: [ INotify ],
   // EveVirtualCameraBehaviour_Blue.cpp:13-16, in Carbon's order.
   interfaces: [ INotify ],
@@ -23,7 +24,6 @@ import { type } from "#schema";
     [ be.ATTR, "active", be.READWRITE | be.PERSIST ]
   ]
 })
-@be.abstract
 export class EveVirtualCameraBehaviourFloatBase extends IRoot
 {
   @type.boolean

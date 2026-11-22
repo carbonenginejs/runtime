@@ -17,6 +17,7 @@ const FLOAT_MAX = 3.4028234663852886e38;
  */
 @be.define({
   name: "AudUIPlayer",
+  abstract: true,
   // AudUIPlayer_Blue.cpp:10-42, in Carbon's order.
   members: [
     [ be.METHOD, "SendEventWithCallback", be.WRAP ],
@@ -26,7 +27,6 @@ const FLOAT_MAX = 3.4028234663852886e38;
   ],
   chainTo: AudEmitter
 })
-@be.abstract
 export class AudUIPlayer extends AudEmitter
 {
 

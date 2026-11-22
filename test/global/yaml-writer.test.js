@@ -100,8 +100,7 @@ test("supplied defaults and disabled comparison do not call the registered facto
 test("a refusal factory does not construct comparison defaults or omit values", () => {
   let constructions = 0;
   class Root { value = 1; constructor() { constructions++; } }
-  meta.abstract(Root);
-  register(Root, { value: type.int32 });
+  register(Root, { value: type.int32 }, { abstract: true });
   const root = new Root();
   constructions = 0;
   assert.equal(parse(write(root)).value, 1);
