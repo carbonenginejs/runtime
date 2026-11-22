@@ -166,14 +166,14 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
 /**
  * The body a build draws (`CjsAvatarFactory._ReadBody`): the foundation's skeleton; the body's model, with no meshes
  * (null when it did not load); each body carrier, shown or not, with its model's path (its slot's name) and meshes; the
- * generic head's; the eye-wet borrow and the borrowed effect (null when a model did not load); and the brow carrier's,
+ * generic head's, shown or not; the eye-wet borrow and the borrowed effect (null when a model did not load); and the brow carrier's,
  * with its support maps, the worn carrier part it takes its maps from (null for none) and whether it is shown. Each
  * carrier, the head and the brow carrier says whether to build it (`build`): all of them in a build; in an update, those
  * whose own record or `reads` changed, the others' models null. An update reads no model of the body.
  * @typedef {{ skeleton: string, path: string, model: ?Tr2SkinnedModel,
  *   carriers: Array<{ carrier: import("./CjsAvatarRules.js").CjsAvatarCarrier, path: string, model: ?CjsAvatarBuildModel,
  *     build: boolean }>,
- *   head: { path: string, model: ?CjsAvatarBuildModel, build: boolean },
+ *   head: { path: string, model: ?CjsAvatarBuildModel, shown: boolean, build: boolean },
  *   eyeWet: ?{ borrow: { head: CjsAvatarEyeWetArea, reference: CjsAvatarEyeWetArea }, effect: Tr2Effect },
  *   brow: { path: string, model: ?CjsAvatarBuildModel, supportBindings: Object<string, string>, part: ?CjsAvatarBuildPart,
  *     shown: boolean, build: boolean } }} CjsAvatarBuildBodyData
@@ -1573,8 +1573,9 @@ export class CjsAvatarFactory
      * Reads what the paper doll rules apply to a definition from the catalogue, its records loaded (`LoadRecords`):
      * the generic, every part type's rules in the catalogue's order, where each option is, the decoded metadata of
      * every folder the rules read that the catalogue holds, the sex's body carriers, the definition's kept recipe
-     * entries that are utility shapes (`GetRecipeShapeData`), and how much each part's model copies each nude carrier's
-     * (`_GetMeshCopies`). The records are the catalogue's own, which the rules read and never change.
+     * entries that are utility shapes (`GetRecipeShapeData`), how much each part's model copies each nude carrier's
+     * (`_GetMeshCopies`), and the foundation's brow carrier's folder (`GetBrowCarrierData`). The records are the
+     * catalogue's own, which the rules read and never change.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {CjsAvatarRulesData}
      * @throws {Error} For a body carrier's metadata entry no rule reads (`GetBodyCarrierData`).
@@ -1598,7 +1599,8 @@ export class CjsAvatarFactory
         return {
             generic, partTypes, options, metadata, carriers,
             recipeShapes: this._dataMgr.GetRecipeShapeData(definition.modifiers),
-            copies: this._GetMeshCopies(options, carriers, root).filter(copy => copy.share !== null)
+            copies: this._GetMeshCopies(options, carriers, root).filter(copy => copy.share !== null),
+            browCarrier: this._dataMgr.GetBrowCarrierData(this._GetFoundation(definition)).part
         };
     }
 
@@ -2348,14 +2350,14 @@ export class CjsAvatarFactory
     /**
      * The body a build draws, made real: the foundation body's model with no meshes, on the foundation's skeleton; every
      * body carrier's meshes, shown or not (`_CreateModel`, set up for its category; layer 10 decision 5), each named by
-     * its model's path; the generic head's, and the eye-wet borrow (`GetEyeWetData`) with the reference area's effect;
-     * the foundation's brow carrier's (`GetBrowCarrierData`), shown while a worn part type is the carrier's (`carrier`),
-     * with that part read for its maps.
+     * its model's path; the generic head's, shown or not (the rules' `head`), and the eye-wet borrow (`GetEyeWetData`)
+     * with the reference area's effect; the foundation's brow carrier's (`GetBrowCarrierData`), shown or not (the rules'
+     * `brow`), with the worn carrier part read for its maps.
      *
      * In an update (`previous` given) nothing of the body's own model is read, and only what is built again is made real
-     * (`build`): a carrier whose rule entry changed; the generic head and the brow carrier where their step's `reads`
-     * changed (`CjsAvatarBuildBody.roles`), or the brow carrier's path did (another foundation's carrier, a slot of
-     * another name; the old one is named no more, `_TakeOutUnnamed`).
+     * (`build`): a carrier whose rule entry changed; the generic head and the brow carrier where they are shown or hidden
+     * now, or their step's `reads` changed (`CjsAvatarBuildBody.roles`), or the brow carrier's path did (another
+     * foundation's carrier, a slot of another name; the old one is named no more, `_TakeOutUnnamed`).
      *
      * Ours: read from the catalogue.
      * @param {CjsAvatarDefinition} definition The definition.
@@ -2390,7 +2392,7 @@ export class CjsAvatarFactory
         });
 
         // The head, and the eye-wet borrow it takes: the reference's area's effect, made real on its own.
-        const head = previous === null || CjsAvatarFactory._HasChangedRead(data, roles.head, steps);
+        const head = previous === null || previous.rules.head.shown !== rules.head.shown || CjsAvatarFactory._HasChangedRead(data, roles.head, steps);
         let eyeWet = null;
         const headSource = head ? this._dataMgr.GetModelData(headPath) : null, reference = head ? this._dataMgr.GetModelData(sex.eyeWetReference) : null;
         if (headSource !== null && reference !== null)
@@ -2402,16 +2404,16 @@ export class CjsAvatarFactory
 
         // The brow carrier: another foundation's is another slot.
         const brow = this._dataMgr.GetBrowCarrierData(foundation);
-        const browBuild = previous === null || CjsAvatarFactory._HasChangedRead(data, roles.brow, steps)
+        const browBuild = previous === null || previous.rules.brow.shown !== rules.brow.shown || CjsAvatarFactory._HasChangedRead(data, roles.brow, steps)
             || this._dataMgr.GetBrowCarrierData(previous.reads.foundation).modelPath !== brow.modelPath;
 
         return {
             skeleton, path: bodyPath, model, carriers,
-            head: { path: headPath, model: head ? this._CreateModel(headPath, foundation.genericHeadCategory) : null, build: head },
+            head: { path: headPath, model: head ? this._CreateModel(headPath, foundation.genericHeadCategory) : null, shown: rules.head.shown, build: head },
             eyeWet,
             brow: {
                 path: brow.modelPath, model: browBuild ? this._CreateModel(brow.modelPath, brow.category) : null, supportBindings: brow.supportBindings,
-                part: browBuild ? this._ReadBrowPart(definition, data) : null, shown: this._IsBrowShown(rules), build: browBuild
+                part: browBuild ? this._ReadBrowPart(definition, data) : null, shown: rules.brow.shown, build: browBuild
             }
         };
     }
@@ -2462,16 +2464,6 @@ export class CjsAvatarFactory
             if (mesh !== null) meshes.push(mesh);
         }
         return meshes;
-    }
-
-    /**
-     * Whether the rules wear a part type that is the brow carrier's (`carrier`, the eyebrows), which shows it.
-     * @param {CjsAvatarRulesResult} rules The rules' result.
-     * @returns {boolean}
-     */
-    _IsBrowShown(rules)
-    {
-        return rules.parts.some(name => this._dataMgr.GetPartTypeData(name).carrier);
     }
 
     /**

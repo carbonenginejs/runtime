@@ -238,6 +238,7 @@ export class CjsAvatarBuildBody
      * support maps, a lash mesh (the sex's `headLashMeshes`) with the generic's `lashMaps` over them, each parameter the
      * eyelash map of its use (`headMaps`). Each mesh's areas join their consumer group (`consumers`): skin, eyes, lashes,
      * or the head's others, and take no map the binding table binds over for it (`CjsAvatarBuildLayer.unboundMaps`).
+     * Every mesh is shown while the rules show the head (`CjsAvatarRules.foundationShown`), and hidden while not.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDoll} doll The doll.
      * @returns {Array<*>} What the head's slot built (`eyeMaps` reads its eye meshes); empty when the head did not load.
@@ -272,19 +273,21 @@ export class CjsAvatarBuildBody
             wet.GetAreas(borrow.batchType)[borrow.area].effect = body.eyeWet.effect;
         }
 
-        const { head, eye, rest, lash } = CjsAvatarBuildBody.headMaps(data);
+        const { head, eye, rest, lash } = CjsAvatarBuildBody.headMaps(data), shown = body.head.shown;
+
+        // Every mesh is shown or hidden alike: hidden while a drawn part occludes the head (the rules' `head`).
         for (const mesh of model.meshes)
         {
             const meshes = [ mesh ];
             if (mesh === wet)
             {
-                mesh.display = true;
+                mesh.display = shown;
                 doll.AddMeshes(slot, meshes);
             }
-            else if (skin.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, head, consumers.skin, true);
-            else if (eyes.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, eye, consumers.eyes, true);
-            else if (lashes.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, lash, consumers.lashes, true);
-            else CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, rest, consumers.head, true);
+            else if (skin.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, head, consumers.skin, shown);
+            else if (eyes.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, eye, consumers.eyes, shown);
+            else if (lashes.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, lash, consumers.lashes, shown);
+            else CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, rest, consumers.head, shown);
         }
         doll.SetSlot(body.head.path, slot);
         return slot.built;

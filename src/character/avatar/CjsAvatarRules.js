@@ -31,6 +31,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @property {Array<{ owner: string, carrier: string, share: number }>} copies How much a part's model copies a nude
  *   carrier's, for each pair the catalogue measured (`CjsAvatarDataMgr.GetMeshCopyData`): the part type, the carrier's
  *   path and the share (`carrierCopied`).
+ * @property {string} browCarrier The foundation's brow carrier's part folder below the root
+ *   (`CjsAvatarDataMgr.GetBrowCarrierData`), which a drawn part's occludes can name (`foundationShown`).
  */
 
 /**
@@ -68,6 +70,9 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @property {string[]} suppressed The suppressed part types, sorted.
  * @property {string[]} cyclic The part types a suppression cycle kept active.
  * @property {CjsAvatarCarrier[]} carriers The body carriers, each shown or not.
+ * @property {{ path: string, shown: boolean }} head The foundation's generic head (the sex's `genericHead`), shown or
+ *   not (`foundationShown`).
+ * @property {{ path: string, shown: boolean }} brow The foundation's brow carrier, shown or not (`foundationShown`).
  * @property {Array<{ path: string, owner: string, diffuseOwner: string, shown: boolean, state: number }>} dependants
  *   Each drawn dependant mesh's state.
  * @property {{ weights: Object<string, number> }} fitting The fitting weights, by lower-case morph target name.
@@ -95,8 +100,8 @@ export class CjsAvatarRules
 
     /**
      * Runs the rules over a definition once: the effective outfit (exclusive groups, then held parts), the suppression
-     * walk, the body carriers shown, the dependant meshes drawn and the fitting weights. The worn parts are the fitting
-     * items, then the shown carriers.
+     * walk, the body carriers shown, the foundation's generic head and brow carrier shown, the dependant meshes drawn and
+     * the fitting weights. The worn parts are the fitting items, then the shown carriers.
      * A failed part (`excluded`) is left out of the effective outfit: it is suppressed, occludes nothing and fits
      * nothing.
      * @param {CjsAvatarDefinition} definition The definition; not changed.
@@ -107,8 +112,8 @@ export class CjsAvatarRules
     static apply(definition, data, excluded = [])
     {
         const { generic } = data;
-        const root = generic.sexes.find(sex => sex.name === definition.sex).root;
-        const state = CjsAvatarRules.readState(definition, data, root);
+        const sex = generic.sexes.find(value => value.name === definition.sex);
+        const state = CjsAvatarRules.readState(definition, data, sex.root);
 
         // The effective outfit; the definition keeps its own switches.
         const groups = generic.exclusiveParts.map(group => group.members.map(member => member.str));
@@ -134,6 +139,11 @@ export class CjsAvatarRules
             if (shown) items.push(CjsAvatarRules.createFittingItem(carrier.part, carrier.category, carrier));
         }
 
+        // The foundation's own models: the generic head, and the brow carrier while a worn part dresses it.
+        const head = { path: sex.genericHead, shown: CjsAvatarRules.foundationShown(sex.genericHead, drawn) };
+        const dressed = parts.some(name => state.partTypes.get(name).carrier);
+        const brow = { path: data.browCarrier, shown: dressed && CjsAvatarRules.foundationShown(data.browCarrier, drawn) };
+
         const fitting = CjsAvatarRules.fitting(items, data.recipeShapes);
 
         // The values the dependant meshes read: each owner's option while it is worn, and its state member.
@@ -149,7 +159,7 @@ export class CjsAvatarRules
         const dependantsOf = member => state.resolved.has(member) ? state.resolved.get(member).dependants : [];
         const dependants = CjsAvatarRules.meshDependantStates(generic.meshDependants, value, new Set(suppressed), dependantsOf, ownOccludes);
 
-        return { parts, suppressed, cyclic, carriers, dependants, fitting };
+        return { parts, suppressed, cyclic, carriers, head, brow, dependants, fitting };
     }
 
     /**
@@ -504,6 +514,22 @@ export class CjsAvatarRules
     {
         if (carrier.garment) return false;
         return copies.some(copy => copy.carrier === carrier.path && copy.share >= share && worn.some(item => item.owner === copy.owner));
+    }
+
+    /**
+     * Whether one of the foundation's own models is shown: no worn part still drawn occludes its part folder or a
+     * folder above it (`occludes`). `outer/vanguardf01` occludes `head`, so its hood's face piece replaces the generic
+     * head `head/head_generic`; a face paint occludes `accessories/browbase`, the brow carrier's folder.
+     *
+     * Ours: the client's paper doll is Python. The paper doll this replaces hid every mesh of the generic head while an
+     * active part occluded its path (`headOccluded`), and its brow carrier while one occluded the carrier's.
+     * @param {string} path The model's part folder below the root; "" is never occluded.
+     * @param {Array<{ occludes: string[] }>} worn The worn items still drawn.
+     * @returns {boolean}
+     */
+    static foundationShown(path, worn)
+    {
+        return !worn.some(item => CjsAvatarRules.occludes(item.occludes, path));
     }
 
     /**
