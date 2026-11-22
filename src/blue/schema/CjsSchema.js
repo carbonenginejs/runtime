@@ -10,6 +10,7 @@ import {
     carbonChainToDecorator,
     cast,
     exposureChainTo,
+    hasOwnInterfaceTable,
     ownMappedInterfaces,
     setInterfaceClassResolver
 } from "../compose/interface.js";
@@ -299,9 +300,12 @@ function defineClass(Constructor, definition, members, context)
     // The own MAP_INTERFACE table as compose holds it; the define puts IRoot first when compose, defined before IRoot
     // registers, has not. A spelling alone is no IID: a mapped class is entered only as the class registered under its
     // name, as MAP_INTERFACE takes the interface's own IID (BlueExposureMacros.h:171-175). The class itself is named by
-    // its bag: its name is stamped below, once its lines are accepted.
+    // its bag: its name is stamped below, once its lines are accepted. Only the class's own table: one with none of its
+    // own (a meta.define with no interfaces and no chainTo) maps nothing and chains to nothing, whatever its JavaScript
+    // parent maps (agent-rules.md rule 8).
+    const ownTable = hasOwnInterfaceTable(Constructor);
     const interfaces = [];
-    for (const Interface of ownMappedInterfaces(Constructor))
+    for (const Interface of ownTable ? ownMappedInterfaces(Constructor) : [])
     {
         if (Interface === Constructor) interfaces.push(definition.name);
         else
@@ -313,7 +317,7 @@ function defineClass(Constructor, definition, members, context)
 
     try
     {
-        ClassInfo.define(Constructor, { ...definition, interfaces, chainTo: exposureChainTo(Constructor), inherit: baseList(Constructor), members }, input);
+        ClassInfo.define(Constructor, { ...definition, interfaces, chainTo: ownTable ? exposureChainTo(Constructor) : null, inherit: baseList(Constructor), members }, input);
         if (definition.unused) installUnusedMethods(Constructor, definition);
     }
     catch (error)

@@ -155,3 +155,20 @@ test("an inherited member's facts come from a record the bag relates the class t
     assert.throws(() => meta.define(UnrelatedAccessor, { name: "PendingUnrelatedAccessor", members: [ [ meta.ATTR, "live", meta.READ ] ] }),
         /names "live", which the class does not have or inherit/);
 });
+
+test("a define reads only the class's own interface table: a parent's, along extends, relates nothing", () =>
+{
+    // be.define gives its class an interface table; a meta.define with no interfaces and no chainTo has none.
+    class Exposed { x = 0; }
+    meta.decorateField(Exposed, "x", type.int32);
+    be.define({ name: "PendingTableParent", members: [ [ be.ATTR, "x", be.READ ] ] })(Exposed);
+
+    class Sub extends Exposed {}
+    meta.define(Sub, { name: "PendingTableSub" });
+    const sub = ClassInfo.getData(Sub);
+    assert.deepEqual([ sub.interfaceTable, sub.parentClassInfo ], [ [], null ], "no interfaces and no chain of its parent's");
+
+    class SubRow extends Exposed {}
+    assert.throws(() => meta.define(SubRow, { name: "PendingTableSubRow", members: [ [ meta.ATTR, "x", meta.PERSIST ] ] }),
+        /PendingTableSubRow: exposure row "x" names "x", which the class does not have or inherit/, "the parent's row is not related");
+});
