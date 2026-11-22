@@ -10,6 +10,7 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
  * A definition's values as plain data (`CjsAvatarDefinition.GetValues`).
  * @typedef {Object} CjsAvatarDefinitionValues
  * @property {string} sex The sex.
+ * @property {number} scale The character's uniform scale (`CjsAvatarDefinition.scale`).
  * @property {Object<string, *>[]} modifiers Each recipe modifier no part applies, its members.
  * @property {Object<string, Object<string, *>>} parts Each part's members, by part type name.
  */
@@ -31,6 +32,15 @@ export class CjsAvatarDefinition
 
     /** @type {string} The sex the character was made with; it picks the rule set and its default DNA. */
     sex = "";
+
+    /**
+     * The character's uniform scale, which makes it taller or shorter: a plain value, which the controller writes into
+     * the avatar's transform (`CjsAvatarController.SetScale`, through Carbon's `Tr2IntSkinnedObject::SetScaling`) and
+     * which builds nothing. A definition the avatar factory makes takes the catalogue's `defaultScale`; the range a
+     * panel offers is the generic's `scale` value range (`CjsAvatarController.GetValueRangeData`).
+     * @type {number}
+     */
+    scale = 1;
 
     /**
      * The recipe's entries that no part applies, as read: an entry whose path is in no part type's category, one no
@@ -100,7 +110,7 @@ export class CjsAvatarDefinition
     }
 
     /**
-     * The definition's values as plain data, which the caller owns: its sex, each modifier's members and each part's
+     * The definition's values as plain data, which the caller owns: its sex, its scale, each modifier's members and each part's
      * members (`CjsGraph.get`, every member, defaults included), by part type name, in the order they were set. A
      * controller loads them back (`CjsAvatarController.LoadValues`).
      *
@@ -112,7 +122,7 @@ export class CjsAvatarDefinition
     {
         const options = { full: true, persistOnly: false }, parts = {};
         for (const [ name, part ] of this._parts) parts[name] = CjsGraph.get(part, options);
-        return { sex: this.sex, modifiers: this.modifiers.map(modifier => CjsGraph.get(modifier, options)), parts };
+        return { sex: this.sex, scale: this.scale, modifiers:this.modifiers.map(modifier => CjsGraph.get(modifier, options)), parts };
     }
 
     /**

@@ -441,8 +441,10 @@
     "partValueRanges": [
       { "name": "strength", "min": 0, "max": 1, "step": 0.01 },
       { "name": "weight", "min": 0, "max": 1, "step": 0.01 },
-      { "name": "layerWeight", "min": 0, "max": 1, "step": 0.05 }
+      { "name": "layerWeight", "min": 0, "max": 1, "step": 0.05 },
+      { "name": "scale", "min": 0.85, "max": 1.15, "step": 0.01 }
     ],
+    "defaultScale": 1,
     "sections": [
       { "name": "archetype", "title": "Foundation", "colors": false },
       { "name": "skin", "title": "Skin" },
@@ -515,6 +517,7 @@
       { "name": "enabled", "label": "Worn" },
       { "name": "option", "label": "Item", "choices": "options", "minimumChoices": 2 },
       { "name": "strength", "label": "Archetype strength" },
+      { "name": "scale", "label": "Height" },
       { "name": "weight", "label": "Opacity" },
       { "name": "palette", "label": "Palette", "colors": true },
       { "name": "secondaryPalette", "label": "Secondary colour", "colors": true },
@@ -647,7 +650,7 @@
     "debugTextures": [ { "name": "NormalMap", "value": "dynamic:/color/0.5,0.5,1,1" }, { "name": "SpecularMap", "value": "dynamic:/color/0,0,0,1" } ]
   },
   "partType": [
-    { "name": "archetype", "sectionFields": ["sex", "option", "strength"], "partCategory": "archetypes", "buildClass": "CjsAvatarBuildBody", "targets": [], "archetype": true, "optionLabel": "bloodline" },
+    { "name": "archetype", "sectionFields": ["sex", "option", "strength", "scale"], "partCategory": "archetypes", "buildClass": "CjsAvatarBuildBody", "targets": [], "archetype": true, "optionLabel": "bloodline" },
     { "name": "skin", "buildClass": "CjsAvatarBuildLayer", "targets": ["SKIN"], "blend": "COLORIZE", "nudeSuffix": "_nude", "regions": [ { "name": "head", "value": "head" }, { "name": "body", "value": "body" } ], "defaultColors": [[0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 1]], "optionPalette": "keep", "paletteMenu": "listed", "paletteLabel": "shade" },
     { "name": "eyes", "buildClass": "CjsAvatarBuildLayer", "targets": ["EYES"], "blend": "COLORIZE", "nudeSuffix": "_nude", "regions": [ { "name": "eyes", "value": "head" } ], "channelOperations": [ { "name": "NormalMap", "value": "CopyNormal" }, { "name": "SpecularMap", "value": "Copy" } ], "defaultColors": [[0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 1]], "optionPalette": "listed", "paletteMenu": "listed", "paletteLabel": "name" },
     { "name": "eyebrows", "buildClass": "CjsAvatarBuildLayer", "targets": ["HEAD"], "blend": "COLORIZE", "paperDollPalettes": "CATALOG", "carrier": true, "weighted": false, "nudeSuffix": "_nude", "regions": [ { "name": "head", "value": "head" } ], "defaultColors": [[0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 1]], "optionPalette": "keep", "paletteMenu": "merged", "paletteLabel": "name" },

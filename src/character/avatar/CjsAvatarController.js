@@ -121,6 +121,9 @@ export class CjsAvatarController
     /** The class's registered name; never `Function.name`. The controller is a runtime door, not on the graph. */
     static className = "CjsAvatarController";
 
+    /** Scratch for `_applyScale`; a scale edit allocates nothing. */
+    static scratch = { vec3_0: vec3.create() };
+
     /**
      * Whether a sculpt edit holds each morph to the archetype's sculpt limits (`GetSculptLimitData`) where they name it.
      * Off: every morph's weight lies in
@@ -213,9 +216,11 @@ export class CjsAvatarController
     }
 
     /**
-     * The door for a definition's values (`CjsAvatarDefinition.GetValues`): a new definition of them, its sex, each
-     * modifier and each part made of its values (`CjsGraph.from`), then as `Load`. The values are read as they are: a
-     * sex or part type the catalogue does not know fails where the load reads it.
+     * The door for a definition's values (`CjsAvatarDefinition.GetValues`): a new definition of them, its sex, its
+     * scale, each modifier and each part made of its values (`CjsGraph.from`), then as `Load`. The values are read as
+     * they are: a sex or part type the catalogue does not know fails where the load reads it. Values that hold no scale
+     * (saved before the scale was one of them) take the catalogue's default (`CjsAvatarFactory.GetDefaultScaleData`),
+     * as a part member the values do not hold keeps its default (`CjsGraph.from`).
      *
      * Ours: the load half of the definition's values; `ReadRecipe` makes a definition the same way from a recipe.
      * @adapted the records and models load through resMan, which answers a promise in the browser.
@@ -226,6 +231,7 @@ export class CjsAvatarController
     {
         const definition = new CjsAvatarDefinition();
         definition.sex = values.sex;
+        definition.scale = Object.hasOwn(values, "scale") ? values.scale : this._factory.GetDefaultScaleData();
         for (const modifier of values.modifiers) definition.modifiers.push(CjsGraph.from(CjsCharacterRecipeModifier, modifier));
         for (const name in values.parts) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, values.parts[name]));
         return this._Load(definition);
@@ -254,7 +260,9 @@ export class CjsAvatarController
      * the parts' flags, and set up a new avatar's animation (`CjsAvatarFactory.SetupAnimation`), then shows the doll on
      * the avatar (`CjsAvatar.SetFrontDoll`), posed by its updater, and hands the avatar a new sculpt zone highlight
      * for its sex (`CjsAvatarFactory.CreateSculptOverlay`), its own, as the host ends an avatar it swaps out, and the debug mode
-     * chosen (`SetDebugMode`). The controller steps with the new avatar (`CjsAvatar.RegisterUpdateable`, `Update`), and
+     * chosen (`SetDebugMode`). The new avatar's transform takes the definition's scale first (`_applyScale`), so a host
+     * that then places and turns it (`SetPosition`, `SetRotation`) keeps the scale, as Carbon's `SetRotation` keeps the
+     * transform's (`Tr2IntSkinnedObject.cpp:414-428`). The controller steps with the new avatar (`CjsAvatar.RegisterUpdateable`, `Update`), and
      * leaves the avatar it had, which the avatar does not do for it (`CjsAvatar.UnRegisterUpdateable`). The movement
      * controller calls back as each loop starts (`Tr2Controller::RegisterCallback`): `_StartWaitingSequence` and
      * `_PlayWaitingClip`. Only a load and a sex switch build; every other edit updates the doll (`_Apply`).
@@ -267,6 +275,7 @@ export class CjsAvatarController
         this._ClearChangedParts();
 
         const avatar = new CjsAvatar();
+        CjsAvatarController._applyScale(avatar, this._definition.scale);
         this._factory.SetupAnimation(this._definition, avatar);
         avatar.SetFrontDoll(doll);
         avatar.SetSculptOverlay(this._factory.CreateSculptOverlay(this._definition.sex));
@@ -497,7 +506,7 @@ export class CjsAvatarController
     }
 
     /**
-     * A copy of the definition for an edit's loads (`_Apply`): its sex, and a copy of each part (`CjsGraph.clone`) set on
+     * A copy of the definition for an edit's loads (`_Apply`): its sex and scale, and a copy of each part (`CjsGraph.clone`) set on
      * it. Its flags are its own and are dropped with it.
      * @returns {CjsAvatarDefinition}
      */
@@ -505,6 +514,7 @@ export class CjsAvatarController
     {
         const definition = this._definition, copy = new CjsAvatarDefinition();
         copy.sex = definition.sex;
+        copy.scale = definition.scale;
         for (const name of definition.GetPartTypeNames()) copy.SetPart(name, CjsGraph.clone(definition.GetPart(name)));
         return copy;
     }
@@ -680,6 +690,47 @@ export class CjsAvatarController
     SetStrength(strength)
     {
         this._SetPartValues(this._factory.GetArchetypeName(), { strength });
+    }
+
+    /**
+     * Sets the character's uniform scale, which makes it taller or shorter (`CjsAvatarDefinition.scale`): a value edit.
+     * The definition keeps it, so its values save and load it (`GetValues`, `LoadValues`), and the avatar's transform
+     * takes it now (`_applyScale`). Nothing is built: the doll, its slots and its composition are untouched. Its range
+     * is data (`GetValueRangeData`, the `scale` row).
+     *
+     * Ours: the door that sets the definition's scale; the transform write is Carbon's `SetScaling`.
+     * @param {number} scale The scale, 1 for the character as authored.
+     * @returns {void}
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
+     */
+    SetScale(scale)
+    {
+        const avatar = this._GetLoadedAvatar();
+        this._GetLoadedDefinition().scale = scale;
+        CjsAvatarController._applyScale(avatar, scale);
+    }
+
+    /**
+     * The character's uniform scale (`CjsAvatarDefinition.scale`, `SetScale`), for a panel.
+     * @returns {number}
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
+     */
+    GetScale()
+    {
+        return this._GetLoadedDefinition().scale;
+    }
+
+    /**
+     * Writes a uniform scale into an avatar's transform through Carbon's `Tr2IntSkinnedObject::SetScaling`
+     * (`Tr2IntSkinnedObject.cpp:431-445`), which keeps the transform's rotation and translation: so its world bounds,
+     * its draws, its shadows and its picks are scaled about its own place.
+     * @param {CjsAvatar} avatar The avatar.
+     * @param {number} scale The scale.
+     * @returns {void}
+     */
+    static _applyScale(avatar, scale)
+    {
+        avatar.SetScaling(vec3.set(CjsAvatarController.scratch.vec3_0, scale, scale, scale));
     }
 
     /**

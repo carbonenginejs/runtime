@@ -193,6 +193,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "sculptMorphLabelSeparator", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptMorphLabelJoin", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partValueRanges", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "defaultScale", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sections", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sectionMap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sectionFields", meta.READWRITE | meta.PERSIST ],
@@ -963,11 +964,19 @@ export class CjsAvatarDataGeneric
     sculptMorphLabelJoin = "";
 
     /**
-     * The range an editor offers each part value in (`weight`, `strength`).
+     * The range an editor offers each part value in (`weight`, `strength`), and the definition's `scale`.
      * @type {CjsAvatarDataValueRange[]}
      */
     @type.list("CjsAvatarDataValueRange")
     partValueRanges = [];
+
+    /**
+     * The uniform scale a definition the avatar factory makes takes (`CjsAvatarDefinition.scale`), and a saved
+     * character's values that hold none (`CjsAvatarController.LoadValues`). Its range is the `scale` row of
+     * `partValueRanges`.
+     */
+    @type.float32
+    defaultScale = 1;
 
     /**
      * The editor's sections, one per part type, each its title and fields; where and in what order the editor lists

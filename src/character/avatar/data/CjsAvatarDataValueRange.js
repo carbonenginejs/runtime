@@ -1,8 +1,9 @@
 import { meta, type } from "#schema";
 
 /**
- * One part value's range, as data: the value's name (a `CjsAvatarPart` member, `weight`, `strength`, or `layerWeight`,
- * an animation layer's weight) and the least and greatest value an editor offers for it, with its step. The generic holds one per value
+ * One part value's range, as data: the value's name (a `CjsAvatarPart` member, `weight`, `strength`; `layerWeight`,
+ * an animation layer's weight; or `scale`, the definition's, `CjsAvatarDefinition.scale`) and the least and greatest
+ * value an editor offers for it, with its step. The generic holds one per value
  * (`CjsAvatarDataGeneric.partValueRanges`); the controller hands them on (`CjsAvatarController.GetValueRangeData`).
  *
  * Ours (extensions register): the paper doll is ours; the client's is Python.

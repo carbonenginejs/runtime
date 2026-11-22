@@ -1073,6 +1073,15 @@ export class CjsAvatarFactory
     }
 
     /**
+     * The uniform scale a new definition takes (the generic's `defaultScale`; `CjsAvatarDefinition.scale`).
+     * @returns {number}
+     */
+    GetDefaultScaleData()
+    {
+        return this._dataMgr.GetGenericData().defaultScale;
+    }
+
+    /**
      * The light set a stage lists its rigs from and the rig it starts with and its reset puts back (the generic's
      * `defaultLightSet` and `defaultLightRig`), and the stage's own sun, ambient and clear colour (`stageAmbientColor`,
      * `stageSunDirection`, `stageSunDiffuseColor`, `stageSunSpecularColor`, `stageClearColor`) and reflection map
@@ -1291,7 +1300,7 @@ export class CjsAvatarFactory
 
     /**
      * Reads a `.prs` recipe into a new definition. The sex is the recipe's, else the one given; the catalogue's default
-     * DNA keys are the sexes it knows. Each entry is resolved through the catalogue (`_ReadRecipeEntry`): the part type
+     * DNA keys are the sexes it knows. A recipe holds no scale, so the definition takes the generic's `defaultScale`. Each entry is resolved through the catalogue (`_ReadRecipeEntry`): the part type
      * whose category holds its path, and the option it selects. A part type takes the last entry for it. Then each
      * part type the sex's default DNA or the recipe names gets a part: its default's values with its entry's values
      * over them, unless the default is not overridable. An entry no part applies is kept in the definition's
@@ -1315,6 +1324,7 @@ export class CjsAvatarFactory
 
         const definition = new CjsAvatarDefinition();
         definition.sex = recipeSex;
+        definition.scale = generic.defaultScale;
         const root = generic.sexes.find(value => value.name === recipeSex).root;
 
         // Each entry over its part type; the last for a part type applies, and an earlier one is kept.
@@ -1606,8 +1616,9 @@ export class CjsAvatarFactory
     }
 
     /**
-     * A new definition of a sex's default DNA: each part type its defaults name, with their values. A character built
-     * from it is the sex's default character, as `ReadRecipe` lays a recipe over the same defaults.
+     * A new definition of a sex's default DNA: each part type its defaults name, with their values, at the generic's
+     * `defaultScale`. A character built from it is the sex's default character, as `ReadRecipe` lays a recipe over the
+     * same defaults.
      *
      * Modelled on: `EveSOF::Build` (`EveSOF.cpp:596-603`), which makes a DNA from a hull's, faction's and race's names
      * and builds from it.
@@ -1622,6 +1633,7 @@ export class CjsAvatarFactory
 
         const definition = new CjsAvatarDefinition();
         definition.sex = sex;
+        definition.scale = generic.defaultScale;
         const defaults = generic.defaults[sex].parts;
         for (const name of Object.keys(defaults)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, defaults[name]));
         return definition;
