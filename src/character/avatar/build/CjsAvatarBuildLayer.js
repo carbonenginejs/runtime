@@ -1,4 +1,4 @@
-import { meta, SettingCategory } from "#schema";
+import { meta, SettingApplies, SettingCategory } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
@@ -49,12 +49,13 @@ export class CjsAvatarBuildLayer
      * that effect's setup (`swapEffects`): the effects the client's baked characters draw. On by default. Off, every
      * area draws the effect it authors, for comparing the two; the seams and the lost scattering the rows fix come back.
      * Read each time a build class swaps a part's effects, so a change shows on the parts built after it (all of them
-     * once the character is built again). Ours (extensions register).
+     * once the character is built again), not on what is drawn now. Ours (extensions register).
      * @type {boolean}
      */
     @meta.setting({
         name: "characterBakedEffects",
-        category: SettingCategory.CHARACTERS
+        category: SettingCategory.CHARACTERS,
+        applies: SettingApplies.CREATE
     })
     static characterBakedEffects = true;
 
