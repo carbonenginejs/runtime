@@ -427,6 +427,9 @@ export class CjsFxEffectCompilerWebGPU
                     arrayLayerCount: 0,
                     type: resource.type,
                     ...(resource.type.startsWith("texture_depth_") ? { texture: { sampleType: "depth" } } : {}),
+                    // WebGPU binds a WGSL sampler_comparison only through a
+                    // "comparison" sampler layout entry; the block's default is "filtering".
+                    ...(resource.type === "sampler_comparison" ? { sampler: { type: "comparison" } } : {}),
                     generatedSymbol: resource.name,
                     transformId: ""
                 });

@@ -4,6 +4,7 @@ import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderComp
 import { Platform } from "../../src/resource/shader/compiler/platforms.js";
 import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../src/resource/shader/compiler/EffectCompilerWebGPU/index.js";
 import { readBackendBlock } from "../../src/resource/format/index.js";
+import { CarbonSamplerDescriptor } from "../../src/trinityal/webgpu/core/samplerDescriptor.js";
 import { parse } from "./support/parse.js";
 import { getDevice, releaseDevice, wgslErrors } from "./support/dawn.js";
 
@@ -60,9 +61,10 @@ const VERTEX = `@vertex fn main(@builtin(vertex_index) id: u32) -> @builtin(posi
  * @param {string} fragment Fragment WGSL.
  * @param {object[]} entries Resources for group zero.
  * @param {string} vertex Vertex WGSL.
+ * @param {object[]|null} layout Group zero's layout entries, or null for layout "auto".
  * @returns {Promise<number[]>} The RGBA pixel.
  */
-async function draw(fragment, entries = [], vertex = VERTEX)
+async function draw(fragment, entries = [], vertex = VERTEX, layout = null)
 {
     assert.deepEqual(await wgslErrors(fragment), []);
     assert.deepEqual(await wgslErrors(vertex), []);
@@ -72,8 +74,9 @@ async function draw(fragment, entries = [], vertex = VERTEX)
     const readback = device.createBuffer({ size: 256, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     try
     {
+        const groupLayout = layout === null ? null : device.createBindGroupLayout({ entries: layout });
         const pipeline = device.createRenderPipeline({
-            layout: "auto",
+            layout: groupLayout === null ? "auto" : device.createPipelineLayout({ bindGroupLayouts: [groupLayout] }),
             vertex: { module: device.createShaderModule({ code: vertex }), entryPoint: "main" },
             fragment: { module: device.createShaderModule({ code: fragment }), entryPoint: "main", targets: [{ format: "rgba32float" }] }
         });
@@ -82,7 +85,7 @@ async function draw(fragment, entries = [], vertex = VERTEX)
         pass.setPipeline(pipeline);
         if (entries.length)
         {
-            pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }));
+            pass.setBindGroup(0, device.createBindGroup({ layout: groupLayout === null ? pipeline.getBindGroupLayout(0) : groupLayout, entries }));
         }
         pass.draw(3);
         pass.end();
@@ -365,14 +368,17 @@ test("packoffset preserves matrix and array register strides", () =>
     assert.equal(layout.size, 84);
 });
 
-for (const method of ["SampleCmp", "SampleCmpLevelZero"])
+test("SampleCmp remains explicitly unsupported", () =>
 {
-    test(`${method} remains explicitly unsupported`, () =>
-    {
-        assert.throws(() => compile(`Texture2D T; SamplerComparisonState S;
-            float4 ps():SV_Target { return T.${method}(S,float2(0,0),0.5,int2(1,2)); }`), /texture method.*not supported yet/u);
-    });
-}
+    assert.throws(() => compile(`Texture2D T; SamplerComparisonState S;
+        float4 ps():SV_Target { return T.SampleCmp(S,float2(0,0),0.5,int2(1,2)); }`), /texture method.*not supported yet/u);
+});
+
+test("SampleCmpLevelZero on a non-depth texture is refused, as WGSL compare-samples only depth textures", () =>
+{
+    assert.throws(() => compile(`Texture2D T; SamplerComparisonState S;
+        float4 ps():SV_Target { return T.SampleCmpLevelZero(S,float2(0,0),0.5,int2(1,2)); }`), /SampleCmpLevelZero needs a DepthTexture2D/u);
+});
 
 test("depth textures reject non-scalar elements and unsupported sampling instead of emitting invalid WGSL", () =>
 {
@@ -383,4 +389,92 @@ test("depth textures reject non-scalar elements and unsupported sampling instead
     }
     assert.throws(() => compile("DepthTexture2D T; SamplerState S; float4 ps():SV_Target { return T.SampleLevel(S, float2(0,0), 0); }"),
         /depth texture method SampleLevel is not supported/u);
+});
+
+test("f16tof32 reads each component's low 16 bits as a half and ignores the high bits", async () =>
+{
+    const vector = compile("float4 ps():SV_Target { return f16tof32(uint4(0x3C00u, 0x7FFF4000u, 0x3800u, 0x1234C000u)); }");
+    assert.deepEqual(await draw(pixel(vector)), [1, 2, 0.5, -2]);
+    const mixed = compile(`float4 ps():SV_Target { float3 a = f16tof32(uint3(0x3C00u, 0x4200u, 0x7BFFu));
+        float b = f16tof32(0x2BCD3555u); return float4(a.yz, b, f16tof32(uint2(0x4400u, 0u)).x); }`);
+    assert.deepEqual(await draw(pixel(mixed)), [3, 65504, 0.333251953125, 4]);
+});
+
+test("f16tof32 ignores bit 31 set at run time and converts an int argument to uint", async () =>
+{
+    // The single pixel's centre is x = 0.5, so `high` is 0x80000000, computed by the GPU rather than written as a literal.
+    const result = compile(`float4 ps(float4 pos:SV_Position):SV_Target { uint high = uint(pos.x + 0.5) << 31;
+        int i = int(pos.x) + 0x3C00; float2 v = f16tof32(int2(0x4000, 0x3800));
+        return float4(f16tof32(high | 0x4400u), f16tof32(i), v.y, float(high >> 31)); }`);
+    assert.deepEqual(await draw(pixel(result)), [4, 1, 0.5, 1]);
+});
+
+test("sincos evaluates its argument once and assigns sin and cos to its out arguments", async () =>
+{
+    // G overwrites its argument with the sine before the cosine is taken: evaluated once, c is cos(1.5),
+    // while re-reading a would give cos(sin(1.5)), larger by about 0.47.
+    const result = compile(`float G(float a) { float c; sincos(a, a, c); return a + c; }
+        void F(float a, out float s, out float c) { sincos(a, s, c); }
+        float4 ps():SV_Target { float4 sc; sincos(0.5, sc.x, sc.y); float s, c; F(1.0, s, c);
+            float2 s2, c2; sincos(float2(2.0, 3.0), s2, c2); return float4(sc.x + sc.y, c + s, s2.y + c2.x, G(1.5)); }`);
+    const output = await draw(pixel(result));
+    const expected = [Math.sin(0.5) + Math.cos(0.5), Math.cos(1) + Math.sin(1), Math.sin(3) + Math.cos(2), Math.sin(1.5) + Math.cos(1.5)];
+    output.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-4, `component ${i}: expected ${expected[i]}, received ${value}`));
+});
+
+test("sincos stores a multi-component swizzle out per component", async () =>
+{
+    const result = compile("float4 ps():SV_Target { float4 v; sincos(float2(0.5, 2.0), v.xy, v.zw); return v; }");
+    const output = await draw(pixel(result));
+    const expected = [Math.sin(0.5), Math.sin(2), Math.cos(0.5), Math.cos(2)];
+    output.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-4, `component ${i}: expected ${expected[i]}, received ${value}`));
+});
+
+test("statements printed as a block are refused in a for header", () =>
+{
+    assert.throws(() => compile(`float4 ps():SV_Target { float s, c; for (int i = 0; i < 2; sincos(1.0, s, c)) { i++; } return float4(s, c, 0, 1); }`),
+        /for initializer or update .* not supported yet/u);
+    assert.throws(() => compile(`Texture2D T; float4 ps():SV_Target { uint w, h; for (int i = 0; i < 2; T.GetDimensions(w, h)) { i++; } return float4(w, h, 0, 1); }`),
+        /for initializer or update .* not supported yet/u);
+});
+
+test("SampleCmpLevelZero reads mip 0 through the effect's own comparison sampler and binding layout", async () =>
+{
+    // uv grows 64 per pixel, so a read with an implicit LOD would take mip 1. Mip 0 holds about 0.5 and mip 1
+    // holds 1.0: with Less (reference < texel) mip 0 gives [1, 0] and mip 1 would give [1, 1].
+    const result = compile(`DepthTexture2D<float> T;
+        SamplerComparisonState S { Filter = COMPARISON_MIN_MAG_MIP_POINT; ComparisonFunc = Less; AddressU = Clamp; AddressV = Clamp; };
+        float4 ps(float4 pos:SV_Position):SV_Target { float2 uv = pos.xy * 64.0;
+            return float4(T.SampleCmpLevelZero(S, uv, 0.25), T.SampleCmpLevelZero(S, uv, 0.75), 0, 1); }`);
+    const source = pixel(result);
+    assert.match(source, /textureSampleCompareLevel\(/u);
+    const record = [...result.pass.stages.find(stage => stage.type === 1).samplers.values()].find(sampler => sampler.name === "S");
+    assert.equal(record.comparison, 1);
+    const bindings = readBackendBlock(result.pass.backendBlock).bindGroups[0].bindings;
+    assert.deepEqual(bindings.map(binding => [binding.generatedSymbol, binding.type, binding.texture?.sampleType ?? binding.sampler?.type]),
+        [["S", "sampler_comparison", "comparison"], ["T", "texture_depth_2d", "depth"]]);
+    const layout = bindings.map(binding => ({ binding: binding.binding, visibility: GPUShaderStage.FRAGMENT, ...(binding.texture ? { texture: binding.texture } : { sampler: binding.sampler }) }));
+    const device = await getDevice();
+    const texture = device.createTexture({ size: [2, 2], mipLevelCount: 2, format: "depth16unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    try
+    {
+        device.queue.writeTexture({ texture, mipLevel: 0 }, new Uint16Array([0x8000, 0x8000, 0x8000, 0x8000]), { bytesPerRow: 4 }, [2, 2]);
+        device.queue.writeTexture({ texture, mipLevel: 1 }, new Uint16Array([0xFFFF]), { bytesPerRow: 2 }, [1, 1]);
+        const sampler = device.createSampler(CarbonSamplerDescriptor(record));
+        const entries = bindings.map(binding => ({ binding: binding.binding, resource: binding.generatedSymbol === "T" ? texture.createView() : sampler }));
+        assert.deepEqual(await draw(source, entries, VERTEX, layout), [1, 0, 0, 1]);
+    }
+    finally
+    {
+        texture.destroy();
+    }
+});
+
+test("SampleCmpLevelZero keeps a constant texel offset", async () =>
+{
+    const result = compile(`DepthTexture2D<float> T; SamplerComparisonState S;
+        float4 ps():SV_Target { return T.SampleCmpLevelZero(S, float2(0.5, 0.5), 0.5, int2(1, -1)).xxxx; }`);
+    const source = pixel(result);
+    assert.deepEqual(await wgslErrors(source), []);
+    assert.match(source, /textureSampleCompareLevel\(.*vec2<i32>\(1, \(-1\)\)\)/u);
 });

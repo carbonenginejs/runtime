@@ -596,6 +596,13 @@ export class CjsFxOutputWGSL
                     : this._expressionStatement(init.GetNodeType() === N.NT_EXPRESSION_STATEMENT ? init.GetChild(0) : init, "").replace(/;$/u, "");
                 const condition = node.GetChild(1) === null ? "" : this._condition(node.GetChild(1).GetNodeType() === N.NT_EXPRESSION_STATEMENT ? node.GetChild(1).GetChild(0) : node.GetChild(1));
                 const update = node.GetChild(2) === null ? "" : this._expressionStatement(node.GetChild(2), "").replace(/;$/u, "");
+                // A WGSL for header takes one simple statement per clause. The
+                // statements this printer writes as a block (sincos, GetDimensions,
+                // a multi-component swizzle assignment) cannot go there.
+                if (initText.includes("\n") || update.includes("\n"))
+                {
+                    throw new Error("CjsFxOutputWGSL: a for initializer or update that WGSL prints as several statements (sincos, GetDimensions, a multi-component swizzle assignment) is not supported yet");
+                }
                 return `${pad}for (${initText}; ${condition}; ${update})\n${this._block(node.GetChild(3), depth + 1)}`;
             }
             case N.NT_JUMP:
@@ -689,6 +696,10 @@ export class CjsFxOutputWGSL
         {
             return `${pad}${this._lvalue(node.GetChild(0))}${node.GetToken().type === T.OP_INC_OP ? "++" : "--"};`;
         }
+        if (node.GetNodeType() === N.NT_FUNCTION_CALL && intrinsicName(node) === "sincos")
+        {
+            return this._sincos(node.GetChildren(), pad);
+        }
         if (node.GetNodeType() === N.NT_FUNCTION_CALL)
         {
             const call = this._expression(node);
@@ -746,21 +757,9 @@ export class CjsFxOutputWGSL
         const swizzle = swizzleOf(target);
         if (swizzle !== null && swizzle.length > 1)
         {
-            // WGSL has no swizzle assignment: evaluate the value once, then
-            // assign each component.
-            const temp = `cjs_t${this._temps++}`;
-            const base = this._lvalue(target.GetChild(0));
             const value = operator === "" ? this._coerced(node.GetChild(1), targetType) : this._operand(node.GetChild(1), targetType, operator);
             const scalar = operator !== "" && operator !== "<<" && operator !== ">>" && typeOf(node.GetChild(1)).IsScalar();
-            const lines = [`${pad}{`, `${pad}    let ${temp} = ${value};`];
-            const components = "xyzw";
-            for (let i = 0; i < swizzle.length; ++i)
-            {
-                const field = normaliseComponent(swizzle[i]);
-                lines.push(`${pad}    ${base}.${field} ${operator}= ${temp}${scalar ? "" : `.${components[i]}`};`);
-            }
-            lines.push(`${pad}}`);
-            return lines.join("\n");
+            return this._swizzleStore(target, swizzle, value, operator, scalar, pad);
         }
         const left = this._lvalue(target);
         if (operator === "")
@@ -768,6 +767,34 @@ export class CjsFxOutputWGSL
             return `${pad}${left} = ${this._coerced(node.GetChild(1), targetType)};`;
         }
         return `${pad}${left} ${operator}= ${this._operand(node.GetChild(1), targetType, operator)};`;
+    }
+
+    /**
+     * An assignment to a multi-component swizzle, which WGSL cannot write:
+     * the value is evaluated once into a temporary, then each component is
+     * assigned.
+     *
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The swizzle expression.
+     * @param {string} swizzle Its components.
+     * @param {string} value The value, already converted.
+     * @param {string} operator The binary operator of a compound assignment, or "".
+     * @param {boolean} scalar Whether the value is a scalar applied to every component.
+     * @param {string} pad Indent.
+     * @returns {string} The statements.
+     */
+    _swizzleStore(target, swizzle, value, operator, scalar, pad)
+    {
+        const temp = `cjs_t${this._temps++}`;
+        const base = this._lvalue(target.GetChild(0));
+        const lines = [`${pad}{`, `${pad}    let ${temp} = ${value};`];
+        const components = "xyzw";
+        for (let i = 0; i < swizzle.length; ++i)
+        {
+            const field = normaliseComponent(swizzle[i]);
+            lines.push(`${pad}    ${base}.${field} ${operator}= ${temp}${scalar ? "" : `.${components[i]}`};`);
+        }
+        lines.push(`${pad}}`);
+        return lines.join("\n");
     }
 
     /**
@@ -1300,10 +1327,10 @@ export class CjsFxOutputWGSL
         const args = call.GetChildren();
         if (objectType.IsTexture())
         {
-            // Only Load is currently lowered for native depth textures.
-            // SampleLevel needs an integer LOD and Bias/Grad have no depth
-            // overload in WGSL; do not emit colour-texture calls for them.
-            if (objectType.isDepthTexture && method !== "Load")
+            // Only Load and SampleCmpLevelZero are lowered for native depth
+            // textures. SampleLevel needs an integer LOD and Bias/Grad have no
+            // depth overload in WGSL; do not emit colour-texture calls for them.
+            if (objectType.isDepthTexture && method !== "Load" && method !== "SampleCmpLevelZero")
             {
                 throw new Error(`CjsFxOutputWGSL: depth texture method ${method} is not supported yet`);
             }
@@ -1322,7 +1349,7 @@ export class CjsFxOutputWGSL
                 return `(${text}).${"xyzw".slice(0, width - 1)}, i32((${text}).${"xyzw"[width - 1]})`;
             };
             let sampled;
-            const argumentCount = { Sample: 2, SampleLevel: 3, SampleBias: 3, SampleGrad: 4 }[method];
+            const argumentCount = { Sample: 2, SampleLevel: 3, SampleBias: 3, SampleGrad: 4, SampleCmpLevelZero: 3 }[method];
             const offset = argumentCount === undefined ? "" : this._sampleOffset(objectType, method, args, argumentCount);
             switch (method)
             {
@@ -1338,6 +1365,21 @@ export class CjsFxOutputWGSL
                 case "SampleGrad":
                     sampled = `textureSampleGrad(${target}, ${this._expression(args[0])}, ${coords(args[1])}, ${coordinate(args[2])}, ${coordinate(args[3])}${offset})`;
                     break;
+                case "SampleCmpLevelZero":
+                {
+                    // HLSL t.SampleCmpLevelZero(s, location, compareValue [, offset])
+                    // compares compareValue against mip 0 through a comparison
+                    // sampler; WGSL textureSampleCompareLevel reads mip 0 the same
+                    // way. Carbon's Metal form is t.sample_compare(s, coord, cmp,
+                    // level(0)[, offset]) (TextureFunctionConversionDX11.cpp:968-977).
+                    if (!objectType.isDepthTexture)
+                    {
+                        throw new Error(`CjsFxOutputWGSL: texture method ${method} needs a DepthTexture2D; WGSL compare-samples only texture_depth_* textures`);
+                    }
+                    // No array layer: DepthTexture2DArray scans as DepthTexture2D (Carbon known defect CE-62).
+                    sampled = `textureSampleCompareLevel(${target}, ${this._expression(args[0])}, ${coordinate(args[1])}, ${this._coerced(args[2], float)}${offset})`;
+                    break;
+                }
                 case "Load":
                 {
                     // HLSL's Load(int3(x, y, mip)) on a 2D texture; the offset
@@ -1425,9 +1467,10 @@ export class CjsFxOutputWGSL
             }
             return `${CjsFxWgslTypes.wgslType(type, s => this._nameOf(s))}(${converted.join(", ")})`;
         }
-        if (symbol.definition === null || symbol.intrinsicType)
+        const intrinsic = intrinsicName(node);
+        if (intrinsic !== null)
         {
-            return this._intrinsic(symbol.name.ToString(), node, args);
+            return this._intrinsic(intrinsic, node, args);
         }
         const header = symbol.definition.GetNodeType() === N.NT_FUNCTION_DEFINITION ? symbol.definition.GetChild(0) : symbol.definition;
         const parts = [];
@@ -1519,6 +1562,8 @@ export class CjsFxOutputWGSL
                 const argType = typeOf(args[0]);
                 return this._convert(`sign(${this._expression(args[0])})`, argType, type);
             }
+            case "f16tof32":
+                return this._f16tof32(args[0]);
             default:
                 break;
         }
@@ -1528,6 +1573,77 @@ export class CjsFxOutputWGSL
             throw new Error(`CjsFxOutputWGSL: intrinsic ${name} is not supported yet`);
         }
         return `${wgsl}(${args.map(sameAs).join(", ")})`;
+    }
+
+    /**
+     * HLSL's `f16tof32(uint[N] x)` (ParserState.cpp:83: float of x's
+     * dimension): each component's low 16 bits read as an IEEE half, the high
+     * 16 bits ignored. WGSL's `unpack2x16float(u32)` returns the low half in
+     * `.x` and the high half in `.y`, so `.x` of each component is the HLSL
+     * value. Carbon's Metal prelude defines `f16tof32` as a function for a
+     * scalar and for a vector (MSLInclude.h:171-180); WGSL has no overloads,
+     * so this generates one helper per width.
+     *
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} arg The argument.
+     * @returns {string} The call.
+     */
+    _f16tof32(arg)
+    {
+        const argType = withComponent(typeOf(arg), T.OP_UINT);
+        const width = argType.width;
+        const name = `cjs_f16tof32_${width}`;
+        if (!this._helpers.has(name))
+        {
+            if (width === 1)
+            {
+                this._helpers.set(name, `fn ${name}(x : u32) -> f32\n{\n    return unpack2x16float(x).x;\n}\n`);
+            }
+            else
+            {
+                const components = [];
+                for (let i = 0; i < width; ++i)
+                {
+                    components.push(`unpack2x16float(x.${"xyzw"[i]}).x`);
+                }
+                this._helpers.set(name, `fn ${name}(x : vec${width}<u32>) -> vec${width}<f32>\n{\n    return vec${width}<f32>(${components.join(", ")});\n}\n`);
+            }
+        }
+        return `${name}(${this._coerced(arg, argType)})`;
+    }
+
+    /**
+     * HLSL's `sincos(x, out s, out c)` (ParserState.cpp:148: void, all three
+     * float of x's dimension), a statement in WGSL as in Carbon's Metal
+     * prelude, whose macro evaluates x once and assigns `s` and `c`
+     * (MSLInclude.h:11). WGSL has `sin` and `cos` but no combined builtin. A
+     * multi-component swizzle out is stored per component, as an assignment's.
+     *
+     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args x, s and c.
+     * @param {string} pad Indent.
+     * @returns {string} The statements.
+     */
+    _sincos(args, pad)
+    {
+        const shape = withComponent(typeOf(args[0]), T.OP_FLOAT);
+        const temp = `cjs_t${this._temps++}`;
+        const inner = `${pad}    `;
+        const store = (target, value) =>
+        {
+            const converted = this._convert(value, shape, typeOf(target));
+            const swizzle = swizzleOf(target);
+            if (swizzle !== null && swizzle.length > 1)
+            {
+                return this._swizzleStore(target, swizzle, converted, "", false, inner);
+            }
+            return `${inner}${this._lvalue(target)} = ${converted};`;
+        };
+        return [
+            `${pad}{`,
+            `${inner}let ${temp} = ${this._coerced(args[0], shape)};`,
+            store(args[1], `sin(${temp})`),
+            store(args[2], `cos(${temp})`),
+            `${pad}}`
+        ].join("\n");
     }
 
     // ---------------------------------------------------------------------
@@ -1606,11 +1722,33 @@ function assignedSymbols(node, out)
             }
         });
     }
+    if (type === N.NT_FUNCTION_CALL && intrinsicName(node) === "sincos")
+    {
+        root(node.GetChild(1));
+        root(node.GetChild(2));
+    }
     for (const child of node.GetChildren())
     {
         assignedSymbols(child, out);
     }
     return out;
+}
+
+/**
+ * The name of the intrinsic a call invokes: a symbol with no definition, or
+ * one the intrinsic table made. Null for a user function or a type constructor.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
+ * @returns {string|null} The intrinsic's name.
+ */
+function intrinsicName(node)
+{
+    const symbol = node.GetSymbol();
+    if (symbol === null || (symbol.definition !== null && !symbol.intrinsicType))
+    {
+        return null;
+    }
+    return symbol.name.ToString();
 }
 
 /**
