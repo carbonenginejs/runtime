@@ -34,6 +34,8 @@ const TRI_2PI = Math.fround(6.283185307);
  */
 @be.define({
   name: "Tr2SpotLight",
+  // Tr2SpotLight.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Light ],
   // Tr2SpotLight_Blue.cpp:11-46, in Carbon's order.
   interfaces: [ Tr2Light, IInitialize, INotify ],
   members: [

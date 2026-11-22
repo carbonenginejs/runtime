@@ -11,6 +11,7 @@ import { LifeTimeFormulas } from "./enums.js";
 /** Owns common smart-light activation state and a nominal modifier contract whose optional colour and controller hooks default to no-ops while required update and attribute-processing methods throw until a concrete modifier implements them. */
 @be.define({
   name: "EveSmartLightBaseAttributeModifier",
+  // EveSmartLightBaseAttributeModifier.h:13-15: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify ],
   // EveSmartLightBaseAttributeModifier_Blue.cpp:21-42, in Carbon's order.
   interfaces: [ IInitialize, INotify ],

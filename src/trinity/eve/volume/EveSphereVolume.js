@@ -33,7 +33,8 @@ const DEBUG_TRANSLATION = mat4.create();
  */
 @be.define({
   name: "EveSphereVolume",
-  inherit: [ INotify ],
+  // EveSphereVolume.h:9-11: the C++ base list, in Carbon's order.
+  inherit: [ IEveVolume, INotify ],
   // EveSphereVolume_Blue.cpp:9-18, in Carbon's order.
   interfaces: [ IEveVolume, INotify ],
   members: [

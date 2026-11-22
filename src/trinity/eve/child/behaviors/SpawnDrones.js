@@ -16,6 +16,7 @@ const NO_FORCES = [];
 /** A steering behaviour that populates and repopulates a drone group's agents, either regenerating a jittered spawn grid or spawning agents by count on a schedule or one-shot trigger. */
 @be.define({
   name: "SpawnDrones",
+  // SpawnDrones.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   interfaces: [ IBehavior ],
   members: [

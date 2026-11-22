@@ -16,6 +16,7 @@ import { FNV1_INITIAL, hashFnv1Identity } from "#utils/hash";
 /** Binds an editable cloud volume to a named effect texture parameter and records whether the effect consumes it. */
 @be.define({
   name: "EveCloudVolumeTextureParameter",
+  // EveCloudEditableVolume.h:141-142: the C++ base list, in Carbon's order.
   inherit: [ ITriEffectResourceParameter ],
   // EveCloudEditableVolume_Blue.cpp:49-55, in Carbon's order.
   interfaces: [ ITriEffectResourceParameter ],

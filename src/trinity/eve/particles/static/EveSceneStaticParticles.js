@@ -35,6 +35,7 @@ const OFFSET_SCRATCH = vec3.create();
  */
 @be.define({
   name: "EveSceneStaticParticles",
+  // EveSceneStaticParticles.h:20-23: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, ITr2DebugRenderable, ITr2Renderable ],
   // EveSceneStaticParticles_Blue.cpp:10-36, in Carbon's order.
   interfaces: [ IInitialize ],

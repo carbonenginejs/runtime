@@ -19,6 +19,7 @@ import { Tr2QuadRenderer } from "../core/Tr2QuadRenderer/Tr2QuadRenderer.js";
 /** Transient edit session for one modular EveSpaceObject2. */
 @be.define({
   name: "EveModularObjectModifier",
+  // EveModularObjectModifier.h:15: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveModularObjectModifier_Blue.cpp:11-19, in Carbon's order.
   members: [

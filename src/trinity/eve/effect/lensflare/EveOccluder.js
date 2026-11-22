@@ -24,6 +24,7 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
  */
 @be.define({
   name: "EveOccluder",
+  // EveOccluder.h:62: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveOccluder_Blue.cpp:10-16, in Carbon's order.
   members: [

@@ -25,6 +25,7 @@ const DEBUG_COLOR = color.create();
 /** A steering behaviour that pushes each drone away from its nearby neighbours, blended with its current velocity direction, to keep agents from clustering or overlapping. */
 @be.define({
   name: "DroneAvoidance",
+  // DroneAvoidance.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // DroneAvoidance_Blue.cpp:12-21, in Carbon's order.
   interfaces: [ IBehavior ],

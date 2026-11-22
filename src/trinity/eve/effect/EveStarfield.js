@@ -20,6 +20,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 /** Defines a procedurally seeded starfield with distance, flashing, effect, and star-count controls. */
 @be.define({
   name: "EveStarfield",
+  // EveStarfield.h:16-18: the C++ base list, in Carbon's order.
   inherit: [ INotify, IInitialize, Tr2DeviceResource ],
   // EveStarfield_Blue.cpp:10-63, in Carbon's order.
   interfaces: [ IInitialize, INotify ],

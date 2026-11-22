@@ -63,6 +63,7 @@ function rotateToPlane(out, point, planePoint, normal)
 /** Builds authored tactical connector curves into an EveCurveLineSet. */
 @be.define({
   name: "EveConnector",
+  // EveConnector.h:15-16: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveConnector_Blue.cpp:44-64, in Carbon's order.
   members: [

@@ -13,6 +13,8 @@ import { EveVirtualCameraTransitionBase } from "./EveVirtualCameraTransitionBase
  */
 @be.define({
   name: "EveVirtualCameraTransitionLerp",
+  // EveVirtualCameraTransition.h:46-47: the C++ base list, in Carbon's order.
+  inherit: [ EveVirtualCameraTransitionBase ],
   // EveVirtualCameraTransition_Blue.cpp:24-26, in Carbon's order.
   members: [
     [ be.ATTR, "tansitionTime", be.READWRITE | be.PERSIST ]

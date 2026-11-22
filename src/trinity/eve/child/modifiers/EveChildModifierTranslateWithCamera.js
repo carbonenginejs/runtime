@@ -13,6 +13,8 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
  */
 @be.define({
   name: "EveChildModifierTranslateWithCamera",
+  // EveChildModifierTranslateWithCamera.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierTranslateWithCamera_Blue.cpp:10-14, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: [

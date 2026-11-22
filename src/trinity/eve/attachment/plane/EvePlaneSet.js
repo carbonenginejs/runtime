@@ -94,7 +94,8 @@ const DEBUG_PLANE_ZFAIL_COLOR = vec4.fromValues(0.0, 0.7, 0.9, 0.1);
  */
 @be.define({
   name: "EvePlaneSet",
-  inherit: [ IInitialize, INotify, ITr2LightOwner, EveEntity ],
+  // EvePlaneSet.h:53-58: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObjectAttachment, IInitialize, INotify, ITr2LightOwner, EveEntity ],
   // EvePlaneSet_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ IInitialize, INotify, IEveSpaceObjectAttachment, ITr2LightOwner, EveEntity ],
   members: [

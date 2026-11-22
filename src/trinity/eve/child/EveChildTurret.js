@@ -41,8 +41,8 @@ const INVERSE_WORLD_SCRATCH = mat4.create();
  */
 @be.define({
   name: "EveChildTurret",
-  // EveChildTurret.h:15-17 after EveChildMesh (the extends chain).
-  inherit: [ ITr2PoseModifier ],
+  // EveChildTurret.h:15-17: the C++ base list, in Carbon's order.
+  inherit: [ EveChildMesh, ITr2PoseModifier ],
   // EveChildTurret_Blue.cpp:13-108, in Carbon's order.
   members: [
     [ be.ATTR, "isOnline", be.READWRITE ],

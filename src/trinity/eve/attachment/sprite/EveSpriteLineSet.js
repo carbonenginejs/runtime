@@ -45,7 +45,8 @@ const DEBUG_MISSING_BONE_ZFAIL_COLOR = vec4.fromValues(0.9, 0.2, 0.2, 0.1);
  */
 @be.define({
   name: "EveSpriteLineSet",
-  inherit: [ IInitialize, ITr2LightOwner, EveEntity ],
+  // EveSpriteLineSet.h:22-26: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObjectAttachment, IInitialize, ITr2LightOwner, EveEntity ],
   // EveSpriteLineSet_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ IInitialize, IEveSpaceObjectAttachment, ITr2LightOwner, EveEntity ],
   members: [

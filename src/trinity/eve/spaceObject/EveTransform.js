@@ -48,7 +48,8 @@ const INVERSE_PATCH_SCRATCH = mat4.create();
  */
 @be.define({
   name: "EveTransform",
-  inherit: [ IEveTransform, IEveSpaceObject2, ITr2Pickable, IWorldPosition, IInitialize, ITr2CurveSetOwner, ITr2BoundingBox, ITr2DebugRenderable ],
+  // EveTransform.h:33-42: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Transform, IEveTransform, IEveSpaceObject2, ITr2Pickable, IWorldPosition, IInitialize, ITr2CurveSetOwner, ITr2BoundingBox, ITr2DebugRenderable ],
   // EveTransform_Blue.cpp:12-88, in Carbon's order.
   interfaces: [ IEveTransform, IEveSpaceObject2, ITr2Pickable, IWorldPosition, IInitialize, ITr2BoundingBox ],
   members: [

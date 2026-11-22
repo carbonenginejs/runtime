@@ -26,6 +26,7 @@ import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
  */
 @be.define({
   name: "AudioGameObject",
+  // AudioGameObject.h:37-42: the C++ base list, in Carbon's order.
   inherit: [ IWorldPosition, IEveSpaceObject2, IInitialize, ITr2DebugRenderable, INotify ],
   interfaces: [ IEveSpaceObject2, IInitialize, IWorldPosition, ITr2DebugRenderable, INotify ],
   members: [

@@ -15,6 +15,8 @@ const UP = vec3.fromValues(0, 1, 0);
  */
 @be.define({
   name: "EveChildModifierCameraOrientedRotationConstrained",
+  // EveChildModifierCameraOrientedRotationConstrained.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierCameraOrientedRotationConstrained_Blue.cpp:10-12, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: []

@@ -82,7 +82,8 @@ const DEBUG_BOX_MAX = vec3.fromValues(0.5, 0.5, 0.5);
  */
 @be.define({
   name: "EveHazeSet",
-  inherit: [ IInitialize, Tr2DeviceResource, ITr2LightOwner, EveEntity ],
+  // EveHazeSet.h:40-45: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObjectAttachment, IInitialize, Tr2DeviceResource, ITr2LightOwner, EveEntity ],
   // EveHazeSet_Blue.cpp:10-22, in Carbon's order.
   interfaces: [ IInitialize, IEveSpaceObjectAttachment, ITr2LightOwner, EveEntity ],
   members: [

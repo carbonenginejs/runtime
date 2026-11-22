@@ -23,6 +23,8 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 /** A celestial effect root with scaled surface rendering and an ordinary-world depth proxy. */
 @be.define({
   name: "EvePlanet",
+  // EvePlanet.h:36-37: the C++ base list, in Carbon's order.
+  inherit: [ EveEffectRoot2 ],
   // EvePlanet_Blue.cpp:11-51, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITr2SecondaryLightSource, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, IWorldPosition, ITr2BoundingBox ],
   members: [

@@ -40,6 +40,7 @@ const EVE_LINE_DATA_SIZE = EVE_LINE_DATA_FLOATS * 4;
  */
 @be.define({
   name: "EveLineSet",
+  // EveLineSet.h:30-34: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2, Tr2DeviceResource ],
   // EveLineSet_Blue.cpp:10-78, in Carbon's order.
   interfaces: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2 ],

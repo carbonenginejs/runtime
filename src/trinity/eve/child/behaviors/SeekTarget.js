@@ -27,6 +27,7 @@ const DEBUG_DIRECTION = vec3.create();
 /** A steering behaviour that assigns drones to repair locators on a target ship, splitting the target's bounding box into buckets so damage-seeking agents distribute evenly across it. */
 @be.define({
   name: "SeekTarget",
+  // SeekTarget.h:42-43: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // SeekTarget_Blue.cpp:12-76, in Carbon's order.
   interfaces: [ IBehavior ],

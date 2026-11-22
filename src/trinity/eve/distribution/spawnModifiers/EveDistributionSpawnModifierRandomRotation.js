@@ -12,7 +12,8 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
 /** Applies or replaces each spawned placement's orientation with a seeded random yaw, pitch, and roll. */
 @be.define({
   name: "EveDistributionSpawnModifierRandomRotation",
-  inherit: [ IInitialize ],
+  // EveDistributionSpawnModifierRandomRotation.h:6-8: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawnModifier, IInitialize ],
   // EveDistributionSpawnModifierRandomRotation_Blue.cpp:10-18, in Carbon's order.
   interfaces: [ IEveDistributionSpawnModifier, IInitialize ],
   members: [

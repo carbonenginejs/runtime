@@ -16,6 +16,7 @@ import { type } from "#schema";
 @be.define({
   name: "EveVirtualCameraBehaviourFloatBase",
   abstract: true,
+  // EveVirtualCameraBehaviour.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // EveVirtualCameraBehaviour_Blue.cpp:13-16, in Carbon's order.
   interfaces: [ INotify ],

@@ -10,6 +10,8 @@ import { resolveFactionColor } from "../../resolveFactionColor.js";
 /** EveSmartLightAttributeModifierColor (eve/smartLights/attributeModifiers) - generated from schema shapeHash 1d22dfd5.... */
 @be.define({
   name: "EveSmartLightAttributeModifierColor",
+  // EveSmartLightAttributeModifierColor.h:10-12: the C++ base list, in Carbon's order.
+  inherit: [ EveSmartLightBaseAttributeModifier, IEveSmartLightGroupAttributeModifier ],
   // EveSmartLightAttributeModifierColor_Blue.cpp:11-26, in Carbon's order.
   interfaces: [ IEveSmartLightGroupAttributeModifier ],
   members: [

@@ -9,6 +9,8 @@ import { BlueList } from "#blue";
 /** Binds a named string socket value to external parameters while capturing defaults for restoration. */
 @be.define({
   name: "EveSocketParameterString",
+  // EveSocketParameter.h:79-80: the C++ base list, in Carbon's order.
+  inherit: [ IEveSocketParameter ],
   // EveSocketParameter_Blue.cpp:40-40, in Carbon's order.
   interfaces: [ IEveSocketParameter ],
   members: [

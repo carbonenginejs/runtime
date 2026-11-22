@@ -42,6 +42,7 @@ const DEBUG_COLOR = color.create();
 /** A drone-group component that builds and drives the group's shared booster and ambient or halo flare effects and contributes their point light to the scene. */
 @be.define({
   name: "BehaviorGroupBooster",
+  // BehaviorGroupBooster.h:21-23: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify ],
   // BehaviorGroupBooster_Blue.cpp:10-48, in Carbon's order.
   interfaces: [ IInitialize, INotify ],

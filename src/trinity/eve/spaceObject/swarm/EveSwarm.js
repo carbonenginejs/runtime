@@ -40,6 +40,8 @@ const FLT_MAX = 3.4028234663852886e38;
  */
 @be.define({
   name: "EveSwarm",
+  // EveSwarm.h:118-119: the C++ base list, in Carbon's order.
+  inherit: [ EveShip2 ],
   // EveSwarm_Blue.cpp:20-75, in Carbon's order.
   interfaces: [ IEveSpaceObject2, IInitialize, INotify, EveEntity, IEveShadowCaster ],
   members: [

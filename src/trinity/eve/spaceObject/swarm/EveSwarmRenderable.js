@@ -23,7 +23,8 @@ import { BlueList } from "#blue";
 /** Carbon's EveSwarmRenderable (EveSwarm.h:20-95): one fighter of an EveSwarm, drawing the squad's shared mesh at its own world transform. */
 @be.define({
   name: "EveSwarmRenderable",
-  inherit: [ ITr2Renderable, ITr2Pickable, IShaderConfigurer, IEveShadowCaster ],
+  // EveSwarm.h:19-24: the C++ base list, in Carbon's order.
+  inherit: [ ITr2Renderable, ITr2Pickable, IShaderConfigurer, IEveShadowCaster, EveEntity ],
   // EveSwarm_Blue.cpp:9-12, in Carbon's order.
   interfaces: [ ITr2Pickable, EveEntity, IEveShadowCaster ],
   members: []

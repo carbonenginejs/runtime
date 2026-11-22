@@ -10,6 +10,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 /** EveProceduralMethodAttributeMapParameter (eve/child/procedural/selection) - generated from schema shapeHash 5880f54c.... */
 @be.define({
   name: "EveProceduralMethodAttributeMapParameter",
+  // EveProceduralMethodAttributeMapParameter.h:8-10: the C++ base list, in Carbon's order.
   inherit: [ INotify, IInitialize ],
   // EveProceduralMethodAttributeMapParameter_Blue.cpp:10-16, in Carbon's order.
   interfaces: [ INotify, IInitialize ],

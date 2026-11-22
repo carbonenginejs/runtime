@@ -25,6 +25,7 @@ import { TriCurveSet } from "../../../curves/TriCurveSet.js";
  */
 @be.define({
   name: "EveMultiEffect",
+  // EveMultiEffect.h:29-35: the C++ base list, in Carbon's order.
   inherit: [ IListNotify, IInitialize, IEveSpaceObject2, ITr2DynamicBindingOwner, ITr2ControllerOwner, ITr2CurveSetOwner ],
   // EveMultiEffect_Blue.cpp:12-81, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITr2ControllerOwner, IInitialize, ITr2DynamicBindingOwner, ITr2CurveSetOwner ],

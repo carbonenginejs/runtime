@@ -58,7 +58,7 @@ const TRI_PI = Math.fround(3.141592654);
  */
 @be.define({
   name: "EveEllipseSet",
-  // EveEllipseSet.h:18: the C++ base list, in Carbon's order.
+  // EveEllipseSet.h:18-25: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2Renderable, IListNotify, INotify, Tr2DeviceResource, ITr2Pickable ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IListNotify, INotify ],
   members: [

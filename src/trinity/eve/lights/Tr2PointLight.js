@@ -26,6 +26,8 @@ const DEBUG_SELECTED_OFFSET = color.fromValues(0, 0, 0, 0.2);
  */
 @be.define({
   name: "Tr2PointLight",
+  // Tr2PointLight.h:8-9: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Light ],
   // Tr2PointLight_Blue.cpp:11-44, in Carbon's order.
   interfaces: [ Tr2Light, IInitialize, INotify ],
   members: [

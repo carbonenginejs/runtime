@@ -17,7 +17,8 @@ const BELIST_LOADING = 0x10;
 /** EveProceduralMethodCycling (eve/child/procedural/selection) - generated from schema shapeHash 2014815d.... */
 @be.define({
   name: "EveProceduralMethodCycling",
-  inherit: [ IListNotify, INotify ],
+  // EveProceduralMethodCycling.h:15-18: the C++ base list, in Carbon's order.
+  inherit: [ IEveProceduralSelectionMethod, IListNotify, INotify ],
   interfaces: [ IEveProceduralSelectionMethod, INotify ],
   members: [
     [ be.ATTR, "parameters", be.READ | be.PERSIST ],

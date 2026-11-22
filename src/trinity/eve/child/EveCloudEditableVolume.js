@@ -21,6 +21,7 @@ const Status = Object.freeze({ Working: 0, StopRequested: 1, DataReady: 2, Abort
 /** Holds the editable voxel dimensions, bitmap and texture backing, control balls, and curve sets used to author a cloud volume. */
 @be.define({
   name: "EveCloudEditableVolume",
+  // EveCloudEditableVolume.h:56-59: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify, IListNotify ],
   // EveCloudEditableVolume_Blue.cpp:25-41, in Carbon's order.
   interfaces: [ IListNotify, IInitialize, INotify ],

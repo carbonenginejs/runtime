@@ -47,6 +47,8 @@ export function EveCollectAreas(type, mesh, areaPool)
 @be.define({
   name: "EveSpaceObjectChild",
   abstract: true,
+  // EveSpaceObjectChild.h:60: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObjectChild ],
   // EveSpaceObjectChild_Blue.cpp:10-16, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

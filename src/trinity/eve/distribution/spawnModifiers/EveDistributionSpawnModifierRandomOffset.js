@@ -11,7 +11,8 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
 /** Adds a seeded random local translation offset to each spawned placement. */
 @be.define({
   name: "EveDistributionSpawnModifierRandomOffset",
-  inherit: [ IInitialize ],
+  // EveDistributionSpawnModifierRandomOffset.h:6-8: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawnModifier, IInitialize ],
   // EveDistributionSpawnModifierRandomOffset_Blue.cpp:10-18, in Carbon's order.
   interfaces: [ IEveDistributionSpawnModifier, IInitialize ],
   members: [

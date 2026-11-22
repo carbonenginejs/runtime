@@ -17,7 +17,8 @@ import { TriFloat } from "../../core/variable/TriFloat.js";
 /** A ship space object: booster drive, speed state, and ship shader data. */
 @be.define({
   name: "EveShip2",
-  inherit: [ IListNotify, IInitialize ],
+  // EveShip2.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ EveMobile ],
   // EveShip2_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITr2Renderable, IListNotify ],
   members: [

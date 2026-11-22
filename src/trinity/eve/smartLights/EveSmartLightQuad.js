@@ -25,7 +25,8 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
 /** A smart-light group member that places faction-colour-aware flare quads at each distribution placement and submits them to the quad renderer. */
 @be.define({
   name: "EveSmartLightQuad",
-  inherit: [ EveSmartLightBaseGroup, IListNotify, IInitialize, INotify ],
+  // EveSmartLightQuad.h:15-19: the C++ base list, in Carbon's order.
+  inherit: [ EveSmartLightBaseGroup, EveChildTransform, IInitialize, INotify ],
   // EveSmartLightQuad_Blue.cpp:10-28, in Carbon's order.
   interfaces: [ EveSmartLightBaseGroup, IInitialize, INotify, IListNotify ],
   members: [

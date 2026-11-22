@@ -73,6 +73,7 @@ const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
 /** Collects camera, quality, pass-toggle, overlay, background, and post-process state for driving an EVE space-scene frame. */
 @be.define({
   name: "EveSpaceSceneRenderDriver",
+  // EveSpaceSceneRenderDriver.h:27-29: the C++ base list, in Carbon's order.
   inherit: [ ITr2RenderNode, Tr2DeviceResource ],
   // EveSpaceSceneRenderDriver_Blue.cpp:62-269, in Carbon's order.
   interfaces: [ ITr2RenderNode ],

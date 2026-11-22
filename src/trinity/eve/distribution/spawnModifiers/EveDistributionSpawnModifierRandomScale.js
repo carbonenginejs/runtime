@@ -11,7 +11,8 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
 /** Applies or replaces each spawned placement's scale with seeded random per-axis or uniform values. */
 @be.define({
   name: "EveDistributionSpawnModifierRandomScale",
-  inherit: [ IInitialize ],
+  // EveDistributionSpawnModifierRandomScale.h:6-8: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawnModifier, IInitialize ],
   // EveDistributionSpawnModifierRandomScale_Blue.cpp:12-21, in Carbon's order.
   interfaces: [ IEveDistributionSpawnModifier, IInitialize ],
   members: [

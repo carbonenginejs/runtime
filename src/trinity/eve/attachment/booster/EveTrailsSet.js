@@ -16,6 +16,7 @@ import { Tr2VertexUsageCode } from "../../../core/vertex/usageCode.js";
 import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js";
 import { TriGeometryRes } from "#trinity/resources/geometry";
 import { EveTrailsSetSingleTrailData } from "./EveTrailsSetSingleTrailData.js";
+import { IBlueAsyncResNotifyTarget } from "../../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 /** sizeof( InstanceVertex ): the booster's position and size as one float4. */
 const INSTANCE_VERTEX_SIZE = 16;
@@ -26,7 +27,8 @@ const INSTANCE_VERTEX_SIZE = 16;
  */
 @be.define({
   name: "EveTrailsSet",
-  inherit: [ IInitialize, INotify, Tr2DeviceResource ],
+  // EveTrailsSet.h:24-28: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify, IBlueAsyncResNotifyTarget, Tr2DeviceResource ],
   // EveTrailsSet_Blue.cpp:10-22, in Carbon's order.
   interfaces: [ IInitialize, INotify ],
   members: [

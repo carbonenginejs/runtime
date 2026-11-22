@@ -63,6 +63,7 @@ const COLOR_PROPERTIES = Object.freeze([
 
 @be.define({
   name: "EveChildInheritProperties",
+  // EveChildInheritProperties.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "Primary", be.READ ],

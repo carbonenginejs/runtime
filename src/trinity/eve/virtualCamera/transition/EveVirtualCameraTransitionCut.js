@@ -10,6 +10,8 @@ import { EveVirtualCameraTransitionBase } from "./EveVirtualCameraTransitionBase
  */
 @be.define({
   name: "EveVirtualCameraTransitionCut",
+  // EveVirtualCameraTransition.h:31-32: the C++ base list, in Carbon's order.
+  inherit: [ EveVirtualCameraTransitionBase ],
   // EveVirtualCameraTransition_Blue.cpp:16-17, in Carbon's order.
   members: [],
   chainTo: EveVirtualCameraTransitionBase

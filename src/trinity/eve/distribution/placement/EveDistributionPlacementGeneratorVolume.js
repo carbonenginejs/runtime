@@ -13,7 +13,8 @@ import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.j
 /** Samples a volume into oriented distribution placements and requests regeneration when the volume or sampling settings change. */
 @be.define({
   name: "EveDistributionPlacementGeneratorVolume",
-  inherit: [ IInitialize, INotify ],
+  // EveDistributionPlacementGeneratorVolume.h:9-12: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionPlacementGenerators, IInitialize, INotify ],
   // EveDistributionPlacementGeneratorVolume_Blue.cpp:12-23, in Carbon's order.
   interfaces: [ IEveDistributionPlacementGenerators, IInitialize, INotify ],
   members: [

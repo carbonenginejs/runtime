@@ -10,6 +10,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 /** EveProceduralMethodThresholdParameter (eve/child/procedural/selection) - generated from schema shapeHash e31926d9.... */
 @be.define({
   name: "EveProceduralMethodThresholdParameter",
+  // EveProceduralMethodThresholdParameter.h:8-10: the C++ base list, in Carbon's order.
   inherit: [ INotify, IInitialize ],
   // EveProceduralMethodThresholdParameter_Blue.cpp:10-17, in Carbon's order.
   interfaces: [ INotify, IInitialize ],

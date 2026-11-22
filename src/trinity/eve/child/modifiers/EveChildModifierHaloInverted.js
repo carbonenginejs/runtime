@@ -13,6 +13,8 @@ import { EveChildModifierTransformCommon } from "./EveChildModifierTransformComm
  */
 @be.define({
   name: "EveChildModifierHaloInverted",
+  // EveChildModifierHaloInverted.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierHaloInverted_Blue.cpp:10-12, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: []

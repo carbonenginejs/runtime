@@ -47,6 +47,7 @@ import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
 import { IsMatch, blue, EnumRegistrationType, BlueClasses } from "#blue";
 import { TriGeometryResSkeletonData } from "#trinity/resources/geometry/TriGeometryResSkeletonData";
 import { trinity } from "../../../CjsTrinity.js";
+import { IBlueAsyncResNotifyTarget } from "../../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 /** Carbon BoundingSphereTransform (Utilities/BoundingSphere.cpp:70-81):
  * center = TransformCoord(center, tf); radius *= max of the basis row lengths
@@ -70,7 +71,8 @@ const DEBUG_CENTER = vec3.create();
 /** Owns a hull's instanced turrets and drives their aiming, animation, firing, visibility, batches, shadows, and per-object data. */
 @be.define({
   name: "EveTurretSet",
-  inherit: [ IInitialize, INotify, Tr2DeviceResource, ITr2Renderable, IShaderConfigurer, ITr2ControllerOwner, ITr2DebugRenderable, IEveShadowCaster ],
+  // EveTurretSet.h:100-110: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify, IBlueAsyncResNotifyTarget, Tr2DeviceResource, ITr2Renderable, IShaderConfigurer, ITr2ControllerOwner, EveEntity, ITr2DebugRenderable, IEveShadowCaster ],
   // EveTurretSet_Blue.cpp:50-217, in Carbon's order.
   interfaces: [ EveEntity, IInitialize, EveEntity, INotify, ITr2Renderable ],
   members: [

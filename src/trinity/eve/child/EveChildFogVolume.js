@@ -64,7 +64,7 @@ function createFroxelFogSettings()
  */
 @be.define({
   name: "EveChildFogVolume",
-  // EveChildFogVolume.h:16: the C++ base list, in Carbon's order.
+  // EveChildFogVolume.h:16-22: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, IInitialize, ITr2DebugRenderable, ITr2FroxelFogSettings, EveEntity ],
   // EveChildFogVolume_Blue.cpp:11-62, in Carbon's order.
   interfaces: [ ITr2FroxelFogSettings, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild, IInitialize ],

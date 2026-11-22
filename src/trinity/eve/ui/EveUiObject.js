@@ -20,6 +20,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
  */
 @be.define({
   name: "EveUiObject",
+  // EveUiObject.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObject2 ],
   // EveUiObject_Blue.cpp:10-22, in Carbon's order.
   interfaces: [ IEveSpaceObject2 ],
   members: [

@@ -8,6 +8,8 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 /** Spawns distribution entities at configurable, optionally randomized intervals for a bounded or unlimited repeat count. */
 @be.define({
   name: "EveDistributionSpawnerInterval",
+  // EveDistributionSpawnerInterval.h:8-9: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawner ],
   // EveDistributionSpawnerInterval_Blue.cpp:9-17, in Carbon's order.
   interfaces: [ IEveDistributionSpawner ],
   members: [

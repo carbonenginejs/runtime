@@ -12,6 +12,8 @@ import { IEveChildTransformModifier } from "./IEveChildTransformModifier.js";
  */
 @be.define({
   name: "EveChildModifierAttachToBone",
+  // EveChildModifierAttachToBone.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierAttachToBone_Blue.cpp:12-16, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: [

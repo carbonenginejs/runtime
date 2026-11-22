@@ -55,6 +55,7 @@ import { LightFeatures } from "../../lights/LightFeatures.js";
 import { LightData } from "../../lights/LightData.js";
 import { trinity } from "../../../CjsTrinity.js";
 import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState.js";
+import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
 
 
 /**
@@ -63,7 +64,8 @@ import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState
  */
 @be.define({
   name: "EveBannerSet",
-  inherit: [ IInitialize, Tr2DeviceResource, ITr2LightOwner, EveEntity ],
+  // EveBannerSet.h:45-51: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObjectAttachment, IInitialize, IBlueStructureListNotify, Tr2DeviceResource, ITr2LightOwner, EveEntity ],
   // EveBannerSet_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ IInitialize, IEveSpaceObjectAttachment, ITr2LightOwner, EveEntity ],
   members: [

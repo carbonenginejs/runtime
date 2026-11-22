@@ -10,7 +10,7 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 /** EveSmartLightAttributeModifierCameraDependency (eve/smartLights/attributeModifiers) - generated from schema shapeHash 5e9c1bd9.... */
 @be.define({
   name: "EveSmartLightAttributeModifierCameraDependency",
-  // EveSmartLightAttributeModifierCameraDependency.h:10: the C++ base list, in Carbon's order.
+  // EveSmartLightAttributeModifierCameraDependency.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ EveSmartLightAttributeModifierBucket ],
   // EveSmartLightAttributeModifierCameraDependency_Blue.cpp:10-41, in Carbon's order.
   interfaces: [ EveSmartLightAttributeModifierBucket, IEveSmartLightGroupAttributeModifier ],

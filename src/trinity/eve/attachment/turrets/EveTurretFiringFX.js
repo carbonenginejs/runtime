@@ -26,7 +26,8 @@ import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
 /** Coordinates a turret set's multi-muzzle firing effects, delays, stretch endpoints, observers, and impact timing. */
 @be.define({
   name: "EveTurretFiringFX",
-  inherit: [ IInitialize, INotify, IListNotify, ITr2ControllerOwner, ITr2DebugRenderable ],
+  // EveTurretFiringFX.h:33-38: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify, IListNotify, ITr2ControllerOwner, ITr2DebugRenderable, EveEntity ],
   // EveTurretFiringFX_Blue.cpp:12-69, in Carbon's order.
   interfaces: [ IInitialize, INotify, IListNotify, ITr2ControllerOwner, EveEntity ],
   members: [

@@ -7,6 +7,7 @@ import { type } from "#schema";
 import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacementGenerators.js";
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
+import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
 
 /**
  * Builds distribution placements from a named locator set on the parent space object.
@@ -15,7 +16,8 @@ import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.j
  */
 @be.define({
   name: "EveDistributionPlacementGeneratorParentLocators",
-  inherit: [ INotify ],
+  // EveDistributionPlacementGeneratorParentLocators.h:7-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionPlacementGenerators, INotify, IBlueStructureListNotify ],
   // EveDistributionPlacementGeneratorParentLocators_Blue.cpp:9-14, in Carbon's order.
   interfaces: [ IEveDistributionPlacementGenerators, INotify ],
   members: [

@@ -33,7 +33,7 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
  */
 @be.define({
   name: "EveSmartLightMesh",
-  // EveSmartLightMesh.h:12: the C++ base list, in Carbon's order.
+  // EveSmartLightMesh.h:12-14: the C++ base list, in Carbon's order.
   inherit: [ EveChildInstanceMeshRenderer, EveSmartLightBaseGroup ],
   // EveSmartLightMesh_Blue.cpp:12-43, in Carbon's order.
   interfaces: [ EveChildInstanceMeshRenderer, IEveSmartLightGroup, ITr2Renderable, IInitialize, INotify, IEveShadowCaster ],

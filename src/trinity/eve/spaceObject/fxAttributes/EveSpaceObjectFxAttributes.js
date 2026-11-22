@@ -73,6 +73,8 @@ function RotationQuaternion(out, matrix)
  */
 @be.define({
   name: "EveSpaceObjectFxAttributes",
+  // EveSpaceObjectFxAttributes.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ IEveFxAttribute ],
   // EveSpaceObjectFxAttributes_Blue.cpp:10-27, in Carbon's order.
   interfaces: [ IEveFxAttribute ],
   members: [

@@ -9,6 +9,8 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 /** Triggers a timed chain of nearby free placements, walking forward from each previously reached destination. */
 @be.define({
   name: "EveDistributionSpawnerTriggerSnake",
+  // EveDistributionSpawnerTriggerSnake.h:8-9: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawner ],
   // EveDistributionSpawnerTriggerSnake_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ IEveDistributionSpawner ],
   members: [

@@ -24,6 +24,7 @@ import { ITriVectorFunction } from "../../blue/interfaces/ITriVectorFunction.js"
  */
 @be.define({
   name: "EveDistanceField",
+  // EveDistanceField.h:21-24: the C++ base list, in Carbon's order.
   inherit: [ IListNotify, INotify, ITr2DebugRenderable ],
   // EveDistanceField_Blue.cpp:10-45, in Carbon's order.
   interfaces: [ IListNotify, INotify ],

@@ -21,6 +21,7 @@ import { Tr2CurveExtrapolation } from "../../../curves/enums.js";
 @be.define({
   name: "EveVirtualCameraBehaviourVector3Base",
   abstract: true,
+  // EveVirtualCameraBehaviour.h:136-137: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // EveVirtualCameraBehaviour_Blue.cpp:83-86, in Carbon's order.
   interfaces: [ INotify ],

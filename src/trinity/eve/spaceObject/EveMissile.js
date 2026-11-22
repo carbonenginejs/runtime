@@ -24,7 +24,8 @@ import { BlueList } from "#blue";
  */
 @be.define({
   name: "EveMissile",
-  inherit: [ IInitialize ],
+  // EveMissile.h:24: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObject2 ],
   // EveMissile_Blue.cpp:10-38, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITr2Renderable ],
   members: [

@@ -13,6 +13,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveSprite2dBracket",
+  // EveSprite2dBracket.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSprite2dBracket_Blue.cpp:10-31, in Carbon's order.
   members: [

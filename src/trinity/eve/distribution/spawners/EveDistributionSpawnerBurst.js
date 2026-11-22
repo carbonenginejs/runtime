@@ -7,6 +7,8 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 /** Spawns a configured fraction of the free distribution placements in one delayed burst. */
 @be.define({
   name: "EveDistributionSpawnerBurst",
+  // EveDistributionSpawnerBurst.h:6-7: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawner ],
   // EveDistributionSpawnerBurst_Blue.cpp:12-18, in Carbon's order.
   interfaces: [ IEveDistributionSpawner ],
   members: [

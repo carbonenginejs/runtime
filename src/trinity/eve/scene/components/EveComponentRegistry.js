@@ -15,6 +15,7 @@ import { ITr2PostProcessOwner } from "../../../postProcess/ITr2PostProcessOwner.
 /** Indexes Eve entities and their component collections for scene processing. */
 @be.define({
   name: "EveComponentRegistry",
+  // EveComponentRegistry.h:72-73: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveComponentRegistry_Blue.cpp:10-12, in Carbon's order.
   members: [

@@ -102,7 +102,7 @@ function TransformNormal(out, v, m)
 /** A volumetric cloud entity that renders as a raymarched unit-cube volume with its own lightmap, shadow map and lighting, and can also contribute reflection batches. */
 @be.define({
   name: "EveChildCloud2",
-  // EveChildCloud2.h:29: the C++ base list, in Carbon's order.
+  // EveChildCloud2.h:29-39: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, ITr2VolumetricRenderable, Tr2DeviceResource, IInitialize, INotify, IListNotify, ITr2DebugRenderable, ITr2Renderable, ITr2LightOwner, EveEntity ],
   interfaces: [ ITr2VolumetricRenderable, IInitialize, INotify, IListNotify, EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, ITr2LightOwner, EveEntity ],
   members: [

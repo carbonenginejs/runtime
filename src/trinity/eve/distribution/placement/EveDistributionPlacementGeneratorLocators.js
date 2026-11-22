@@ -5,10 +5,13 @@ import { type } from "#schema";
 import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacementGenerators.js";
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
+import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
 
 /** Builds distribution placements from an authored locator list and requests regeneration when that list changes. */
 @be.define({
   name: "EveDistributionPlacementGeneratorLocators",
+  // EveDistributionPlacementGeneratorLocators.h:11-13: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionPlacementGenerators, IBlueStructureListNotify ],
   // EveDistributionPlacementGeneratorLocators_Blue.cpp:10-14, in Carbon's order.
   interfaces: [ IEveDistributionPlacementGenerators ],
   members: [

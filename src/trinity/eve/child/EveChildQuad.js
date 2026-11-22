@@ -21,7 +21,7 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 /** A billboard quad child that renders through the shared quad renderer's additive instance batch rather than the normal render-batch path. */
 @be.define({
   name: "EveChildQuad",
-  // EveChildQuad.h:14: the C++ base list, in Carbon's order.
+  // EveChildQuad.h:14-18: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2Renderable, IInitialize ],
   // EveChildQuad_Blue.cpp:10-40, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, IInitialize ],

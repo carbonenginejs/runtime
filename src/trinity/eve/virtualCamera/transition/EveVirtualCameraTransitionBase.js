@@ -15,6 +15,7 @@ import { EveVirtualCamera } from "../EveVirtualCamera.js";
 @be.define({
   name: "EveVirtualCameraTransitionBase",
   abstract: true,
+  // EveVirtualCameraTransition.h:8-9: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveVirtualCameraTransition_Blue.cpp:9-9, in Carbon's order.
   members: []

@@ -10,7 +10,8 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
 /** Offsets each spawned placement's initial lifetime with random, normalized, or cascading timing. */
 @be.define({
   name: "EveDistributionSpawnModifierLifeTimeOffset",
-  inherit: [ IInitialize ],
+  // EveDistributionSpawnModifierLifeTimeOffset.h:6-8: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawnModifier, IInitialize ],
   // EveDistributionSpawnModifierLifeTimeOffset_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ IEveDistributionSpawnModifier, IInitialize ],
   members: [

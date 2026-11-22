@@ -19,6 +19,7 @@ const NO_FORCES = [];
  */
 @be.define({
   name: "CollisionAvoidance",
+  // CollisionAvoidance.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // CollisionAvoidance_Blue.cpp:12-19, in Carbon's order.
   interfaces: [ IBehavior ],

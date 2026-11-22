@@ -34,6 +34,7 @@ const DEBUG_POSITION = vec3.create();
 /** A steering behaviour that shuttles each drone between seek and deliver locators, slowing on approach, snapping its facing, and triggering effects on arrival. */
 @be.define({
   name: "BackAndForth",
+  // BackAndForth.h:32-33: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // BackAndForth_Blue.cpp:20-38, in Carbon's order.
   interfaces: [ IBehavior ],

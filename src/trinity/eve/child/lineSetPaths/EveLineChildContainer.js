@@ -12,6 +12,7 @@ import { type } from "#schema";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
 import { quat } from "#math/quat";
 import { IEveLineSetPath } from "./IEveLineSetPath.js";
+import { EveChildTransform } from "../EveChildTransform.js";
 
 // Debug-drawing scratch (debug rendering is single-threaded).
 const DEBUG_TRANSFORM = mat4.create();
@@ -21,7 +22,8 @@ const DEBUG_SPHERE = vec4.create();
 /** Groups line-path children beneath a shared transform with naming and visibility state. */
 @be.define({
   name: "EveLineChildContainer",
-  inherit: [ INotify, IListNotify ],
+  // EveLineChildContainer.h:11-15: the C++ base list, in Carbon's order.
+  inherit: [ IEveLineSetPath, EveChildTransform, INotify, IListNotify ],
   // EveLineChildContainer_Blue.cpp:10-22, in Carbon's order.
   interfaces: [ IEveLineSetPath, INotify, IListNotify ],
   members: [

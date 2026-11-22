@@ -20,7 +20,8 @@ const WORLD_SPHERE = vec4.create();
 /** An Eve-owned, transformed and visibility-culled Carbon curve-line set. */
 @be.define({
   name: "EveCurveLineSet",
-  inherit: [ IEveTransform, IEveSpaceObject2 ],
+  // EveCurveLineSet.h:16-19: the C++ base list, in Carbon's order.
+  inherit: [ Tr2CurveLineSet, IEveTransform, IEveSpaceObject2 ],
   // EveCurveLineSet_Blue.cpp:10-14, in Carbon's order.
   interfaces: [ IEveTransform, IEveSpaceObject2 ],
   members: [],

@@ -14,6 +14,7 @@ import { type } from "#schema";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
 import { IEveLineSetPath } from "./IEveLineSetPath.js";
 import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
+import { EveChildTransform } from "../EveChildTransform.js";
 
 // Debug-drawing scratch (debug rendering is single-threaded).
 const DEBUG_TRANSFORM = mat4.create();
@@ -27,7 +28,8 @@ const DEBUG_SPHERE = vec4.create();
  */
 @be.define({
   name: "EveCircle",
-  inherit: [ INotify, IInitialize ],
+  // EveCircle.h:8-12: the C++ base list, in Carbon's order.
+  inherit: [ IEveLineSetPath, EveChildTransform, INotify, IInitialize ],
   // EveCircle_Blue.cpp:10-55, in Carbon's order.
   interfaces: [ IEveLineSetPath, INotify ],
   members: [

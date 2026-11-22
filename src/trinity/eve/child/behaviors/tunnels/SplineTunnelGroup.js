@@ -22,6 +22,7 @@ const DEBUG_END = vec3.create();
 /** SplineTunnelGroup (eve/child/behaviors) - generated from schema shapeHash da595535.... */
 @be.define({
   name: "SplineTunnelGroup",
+  // SplineTunnelGroup.h:61-63: the C++ base list, in Carbon's order.
   inherit: [ IListNotify, INotify ],
   interfaces: [ INotify ],
   members: [

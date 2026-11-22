@@ -19,6 +19,7 @@ const NO_FORCES = [];
  */
 @be.define({
   name: "Wander",
+  // Wander.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // Wander_Blue.cpp:12-23, in Carbon's order.
   interfaces: [ IBehavior ],

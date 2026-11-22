@@ -22,7 +22,7 @@ import { ITr2DebugRenderable } from "#interfaces";
  */
 @be.define({
   name: "EveChildAudio",
-  // EveChildAudio.h:30: the C++ base list, in Carbon's order.
+  // EveChildAudio.h:30-35: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, IInitialize, INotify, ITr2DebugRenderable ],
   interfaces: [ IEveSpaceObjectChild, EveSpaceObjectChild, IInitialize, INotify ],
   members: [

@@ -13,6 +13,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveTacticalOverlayTrackObject",
+  // EveTacticalOverlay.h:14-15: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveTacticalOverlay_Blue.cpp:8-15, in Carbon's order.
   members: [

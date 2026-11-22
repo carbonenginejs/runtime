@@ -22,7 +22,7 @@ import { IEveVolume } from "../volume/IEveVolume.js";
 /** A child that unions a set of inclusion and exclusion volumes into a bounding sphere and drives a post-process effect's intensity from the camera's position relative to them. */
 @be.define({
   name: "EveChildPostProcessVolume",
-  // EveChildPostProcessVolume.h:19: the C++ base list, in Carbon's order.
+  // EveChildPostProcessVolume.h:19-25: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, IInitialize, ITr2DebugRenderable, ITr2PostProcessOwner, EveEntity ],
   // EveChildPostProcessVolume_Blue.cpp:14-30, in Carbon's order.
   interfaces: [ ITr2PostProcessOwner, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild, IInitialize ],

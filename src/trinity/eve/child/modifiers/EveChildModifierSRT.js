@@ -14,6 +14,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveChildModifierSRT",
+  // EveChildModifierSRT.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierSRT_Blue.cpp:11-17, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: [

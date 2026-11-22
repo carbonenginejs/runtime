@@ -53,6 +53,7 @@ function bicylindricProjection(out, source, projection, viewport, scratch)
 /** Projects an authored world position into a Sprite2D bracket. */
 @be.define({
   name: "EveProjectBracket",
+  // EveProjectBracket.h:17: the C++ base list, in Carbon's order.
   inherit: [ ITriFunction ],
   // EveProjectBracket_Blue.cpp:11-152, in Carbon's order.
   interfaces: [ ITriFunction ],

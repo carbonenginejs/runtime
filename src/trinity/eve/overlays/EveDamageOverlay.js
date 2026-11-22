@@ -27,6 +27,7 @@ export const IMPACT_ARMOR_SIZE_MAX = 10;
  */
 @be.define({
   name: "EveDamageOverlay",
+  // EveDamageOverlay.h:30-31: the C++ base list, in Carbon's order.
   inherit: [ IInitialize ],
   // EveDamageOverlay_Blue.cpp:14-59, in Carbon's order.
   members: [

@@ -14,6 +14,8 @@ import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
 @be.define({
   name: "EveSocketParameterBindingBase",
   abstract: true,
+  // EveSocketParameter.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ IEveSocketParameter ],
   // EveSocketParameter_Blue.cpp:12-12, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ]

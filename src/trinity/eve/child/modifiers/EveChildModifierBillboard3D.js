@@ -16,6 +16,8 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
  */
 @be.define({
   name: "EveChildModifierBillboard3D",
+  // EveChildModifierBillboard3D.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierBillboard3D_Blue.cpp:10-13, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: [

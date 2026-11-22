@@ -21,6 +21,7 @@ const NO_FORCES = [];
  */
 @be.define({
   name: "InclusionVolume",
+  // InclusionVolume.h:13-14: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // InclusionVolume_Blue.cpp:12-21, in Carbon's order.
   interfaces: [ IBehavior ],

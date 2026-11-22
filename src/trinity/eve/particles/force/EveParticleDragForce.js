@@ -10,6 +10,8 @@ import { Tr2ParticleDragForce } from "../../../particle/force/Tr2ParticleDragFor
  */
 @be.define({
   name: "EveParticleDragForce",
+  // EveParticleDragForce.h:18: the C++ base list, in Carbon's order.
+  inherit: [ Tr2ParticleDragForce ],
   // EveParticleDragForce_Blue.cpp:10-12, in Carbon's order.
   members: [],
   chainTo: Tr2ParticleDragForce

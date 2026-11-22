@@ -24,6 +24,7 @@ import { LightFeatures } from "./LightFeatures.js";
 @be.define({
   name: "Tr2Light",
   abstract: true,
+  // Tr2Light.h:64-66: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify ],
   // Tr2Light_Blue.cpp:25-26, in Carbon's order.
   members: []

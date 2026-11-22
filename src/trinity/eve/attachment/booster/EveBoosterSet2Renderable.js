@@ -27,6 +27,7 @@ import { EveBoosterSet2 } from "./EveBoosterSet2.js";
  */
 @be.define({
   name: "EveBoosterSet2Renderable",
+  // EveBoosterSet2.h:85-86: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable ],
   // EveBoosterSet2_Blue.cpp:9-24, in Carbon's order.
   interfaces: [ ITr2Renderable ],

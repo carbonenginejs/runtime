@@ -41,7 +41,8 @@ const INNER_TO_OUTER_BOX = mat4.create();
  */
 @be.define({
   name: "EveBoxVolume",
-  inherit: [ IInitialize, INotify ],
+  // EveBoxVolume.h:11-14: the C++ base list, in Carbon's order.
+  inherit: [ IEveVolume, IInitialize, INotify ],
   // EveBoxVolume_Blue.cpp:11-23, in Carbon's order.
   interfaces: [ IEveVolume, INotify, IInitialize ],
   members: [

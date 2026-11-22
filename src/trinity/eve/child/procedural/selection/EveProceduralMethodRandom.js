@@ -17,7 +17,8 @@ const BELIST_LOADING = 0x10;
 /** EveProceduralMethodRandom (eve/child/procedural/selection) - generated from schema shapeHash 9e2d2332.... */
 @be.define({
   name: "EveProceduralMethodRandom",
-  inherit: [ INotify, IListNotify, IInitialize ],
+  // EveProceduralMethodRandom.h:14-18: the C++ base list, in Carbon's order.
+  inherit: [ IEveProceduralSelectionMethod, INotify, IListNotify, IInitialize ],
   // EveProceduralMethodRandom_Blue.cpp:11-26, in Carbon's order.
   interfaces: [ IEveProceduralSelectionMethod, INotify, IListNotify, IInitialize ],
   members: [

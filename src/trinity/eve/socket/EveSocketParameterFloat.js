@@ -8,7 +8,7 @@ import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.j
 /** Binds a named float socket value to external parameters, capturing and restoring each binding's previous value. */
 @be.define({
   name: "EveSocketParameterFloat",
-  // EveSocketParameter.h:49-51 (SOCKET_PARAM_DECLARE): the C++ base list, in Carbon's order.
+  // EveSocketParameter.h:72, SOCKET_PARAM_DECLARE (EveSocketParameter.h:49-51): the C++ base list, in Carbon's order.
   inherit: [ EveSocketParameterBindingBase ],
   // EveSocketParameter_Blue.cpp:35-35, in Carbon's order.
   interfaces: [ IEveSocketParameter ],

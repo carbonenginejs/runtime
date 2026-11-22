@@ -11,6 +11,8 @@ import { Tr2ParticleSpring } from "../../../particle/force/Tr2ParticleSpring.js"
  */
 @be.define({
   name: "EveParticleSpring",
+  // EveParticleSpringAttractor.h:18: the C++ base list, in Carbon's order.
+  inherit: [ Tr2ParticleSpring ],
   // EveParticleSpringAttractor_Blue.cpp:10-12, in Carbon's order.
   members: [],
   chainTo: Tr2ParticleSpring

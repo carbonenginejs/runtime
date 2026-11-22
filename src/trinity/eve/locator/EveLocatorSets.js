@@ -63,6 +63,7 @@ export function EveGetLocatorPose(outPosition, outDirection, animationUpdater, l
  */
 @be.define({
   name: "EveLocatorSets",
+  // EveLocatorSets.h:26-27: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveLocatorSets_Blue.cpp:10-14, in Carbon's order.
   members: [

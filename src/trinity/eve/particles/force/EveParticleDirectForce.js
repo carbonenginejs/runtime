@@ -10,6 +10,8 @@ import { Tr2ParticleDirectForce } from "../../../particle/force/Tr2ParticleDirec
  */
 @be.define({
   name: "EveParticleDirectForce",
+  // EveParticleDirectForce.h:18: the C++ base list, in Carbon's order.
+  inherit: [ Tr2ParticleDirectForce ],
   // EveParticleDirectForce_Blue.cpp:10-12, in Carbon's order.
   members: [],
   chainTo: Tr2ParticleDirectForce

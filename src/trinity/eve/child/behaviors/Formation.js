@@ -39,6 +39,7 @@ function ClampLength(value, maxLength)
 /** A steering behaviour that detects when a drone group's motion has converged, organises the agents into a rotating slot grid, and pulls each agent toward its assigned slot. */
 @be.define({
   name: "Formation",
+  // Formation.h:19-20: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // Formation_Blue.cpp:12-24, in Carbon's order.
   interfaces: [ IBehavior ],

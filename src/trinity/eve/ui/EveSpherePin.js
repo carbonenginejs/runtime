@@ -36,6 +36,9 @@ const treeMap = new WeakMap();
 /** A UI sphere pin: authored SRT placement plus the pin constant record. */
 @be.define({
   name: "EveSpherePin",
+  // EveSpherePin.h:49-56: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:54).
+  // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its RemoveCachedData:
+  // listing it would install the interface's abstract thrower and make a cast to it succeed.
   inherit: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2, Tr2DeviceResource, ITr2Pickable, INotify ],
   // EveSpherePin_Blue.cpp:10-46, in Carbon's order.
   interfaces: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2, ITr2Pickable, INotify ],

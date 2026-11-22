@@ -25,6 +25,7 @@ import { Tr2Effect } from "../../shader/Tr2Effect.js";
  */
 @be.define({
   name: "EveMeshOverlayEffect",
+  // EveMeshOverlayEffect.h:32-36: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, IListNotify, ITr2ControllerOwner, ITr2CurveSetOwner ],
   // EveMeshOverlayEffect_Blue.cpp:13-29, in Carbon's order.
   interfaces: [ IInitialize, IListNotify, ITr2ControllerOwner, ITr2CurveSetOwner ],

@@ -10,6 +10,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
  */
 @be.define({
   name: "EveEntity",
+  // EveEntity.h:31-32: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveEntity_Blue.cpp:25-26, in Carbon's order.
   members: []

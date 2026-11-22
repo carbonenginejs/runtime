@@ -24,6 +24,7 @@ const DEBUG_COLOR = color.create();
 /** A spatial index that builds and incrementally rebalances a k-d tree over a group's drone agents and answers nearest-neighbour and multi-radius range queries against it. */
 @be.define({
   name: "EveKDdroneManagementTree",
+  // EveKDdroneManagementTree.h:11-12: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveKDdroneManagementTree_Blue.cpp:10-11, in Carbon's order.
   members: []

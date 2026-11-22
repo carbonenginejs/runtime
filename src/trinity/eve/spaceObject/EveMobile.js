@@ -25,7 +25,8 @@ import { EveSpaceObject2 } from "./EveSpaceObject2.js";
  */
 @be.define({
   name: "EveMobile",
-  inherit: [ IListNotify, IInitialize ],
+  // EveMobile.h:20-21: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObject2 ],
   // EveMobile_Blue.cpp:10-30, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITr2Renderable, IListNotify ],
   members: [

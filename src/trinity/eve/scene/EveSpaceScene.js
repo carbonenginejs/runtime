@@ -245,6 +245,7 @@ function EmptyShadowResources()
 /** Owns and updates an Eve space scene's entities, component registry, lighting, fog, post-process state, culling, and per-frame shader data. */
 @be.define({
   name: "EveSpaceScene",
+  // EveSpaceScene.h:101-106: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene, IInitialize, INotify, Tr2DeviceResource, IListNotify ],
   interfaces: [ ITr2Scene, ITr2Updateable, IInitialize, INotify ],
   members: [

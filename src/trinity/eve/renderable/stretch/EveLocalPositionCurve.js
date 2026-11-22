@@ -19,6 +19,8 @@ import { blue, ITriVectorFunction } from "#blue";
  */
 @be.define({
   name: "EveLocalPositionCurve",
+  // EveLocalPositionCurve.h:17: the C++ base list, in Carbon's order.
+  inherit: [ ITriVectorFunction ],
   // EveLocalPositionCurve_Blue.cpp:48-137, in Carbon's order.
   interfaces: [ ITriVectorFunction ],
   members: [

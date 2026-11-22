@@ -9,7 +9,7 @@ import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttri
 /** EveSmartLightAttributeModifierBucket (eve/smartLights/attributeModifiers) - generated from schema shapeHash cade668b.... */
 @be.define({
   name: "EveSmartLightAttributeModifierBucket",
-  // EveSmartLightAttributeModifierBucket.h:12: the C++ base list, in Carbon's order.
+  // EveSmartLightAttributeModifierBucket.h:12-14: the C++ base list, in Carbon's order.
   inherit: [ EveSmartLightBaseAttributeModifier, IEveSmartLightGroupAttributeModifier ],
   // EveSmartLightAttributeModifierBucket_Blue.cpp:11-29, in Carbon's order.
   interfaces: [ IEveSmartLightGroupAttributeModifier, EveSmartLightBaseAttributeModifier, IInitialize, INotify ],

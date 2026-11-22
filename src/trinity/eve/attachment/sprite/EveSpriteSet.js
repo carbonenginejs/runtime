@@ -55,7 +55,8 @@ function colorByte(value)
  */
 @be.define({
   name: "EveSpriteSet",
-  inherit: [ IInitialize, ITr2LightOwner, EveEntity ],
+  // EveSpriteSet.h:39-43: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObjectAttachment, IInitialize, ITr2LightOwner, EveEntity ],
   // EveSpriteSet_Blue.cpp:11-49, in Carbon's order.
   interfaces: [ IInitialize, IEveSpaceObjectAttachment, ITr2LightOwner, EveEntity ],
   members: [

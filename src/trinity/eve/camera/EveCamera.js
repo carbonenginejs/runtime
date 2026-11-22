@@ -116,6 +116,7 @@ const CAMERA_YAW_PITCH_ROLL = new Float64Array(3);
 /** Carbon's orbit camera and its CPU-side view/projection state. */
 @be.define({
   name: "EveCamera",
+  // EveCamera.h:20: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // EveCamera_Blue.cpp:10-341, in Carbon's order.
   interfaces: [ INotify ],

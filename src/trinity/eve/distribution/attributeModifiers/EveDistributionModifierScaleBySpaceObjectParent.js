@@ -9,6 +9,8 @@ import { vec3 } from "#math/vec3";
 /** Multiplies a distributed placement's additional scale from its parent space object's bounding radius or an authored scale curve. */
 @be.define({
   name: "EveDistributionModifierScaleBySpaceObjectParent",
+  // EveDistributionModifierScaleBySpaceObjectParent.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionModifier ],
   // EveDistributionModifierScaleBySpaceObjectParent_Blue.cpp:11-17, in Carbon's order.
   interfaces: [ IEveDistributionModifier ],
   members: [

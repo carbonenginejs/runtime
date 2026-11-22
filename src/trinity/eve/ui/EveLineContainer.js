@@ -13,6 +13,7 @@ import { EveConnector } from "./EveConnector.js";
 /** Owns and updates a connector-built EveCurveLineSet. */
 @be.define({
   name: "EveLineContainer",
+  // EveLineContainer.h:14-15: the C++ base list, in Carbon's order.
   inherit: [ IEveSpaceObject2 ],
   // EveLineContainer_Blue.cpp:10-17, in Carbon's order.
   interfaces: [ IEveSpaceObject2 ],

@@ -24,6 +24,7 @@ const DEBUG_COLOR = color.create();
 /** A steering behaviour that pulls each drone's acceleration toward the average acceleration direction of its nearby neighbours, recomputing the pull force on a throttled schedule and reusing it between refreshes. */
 @be.define({
   name: "Allign",
+  // Allign.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // Allign_Blue.cpp:21-30, in Carbon's order.
   interfaces: [ IBehavior ],

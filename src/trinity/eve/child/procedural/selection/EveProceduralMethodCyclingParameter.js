@@ -10,6 +10,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 /** EveProceduralMethodCyclingParameter (eve/child/procedural/selection) - generated from schema shapeHash 90bcbbe1.... */
 @be.define({
   name: "EveProceduralMethodCyclingParameter",
+  // EveProceduralMethodCyclingParameter.h:8-10: the C++ base list, in Carbon's order.
   inherit: [ INotify, IInitialize ],
   // EveProceduralMethodCyclingParameter_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ INotify, IInitialize ],

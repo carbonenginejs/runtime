@@ -78,7 +78,8 @@ const DEBUG_CONE_OFFSET = vec3.fromValues(0, 0, 0.5);
  */
 @be.define({
   name: "EveSpotlightSet",
-  inherit: [ IInitialize, ITr2LightOwner, EveEntity ],
+  // EveSpotlightSet.h:42-46: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObjectAttachment, IInitialize, ITr2LightOwner, EveEntity ],
   // EveSpotlightSet_Blue.cpp:10-54, in Carbon's order.
   interfaces: [ IInitialize, IEveSpaceObjectAttachment, ITr2LightOwner, EveEntity ],
   members: [

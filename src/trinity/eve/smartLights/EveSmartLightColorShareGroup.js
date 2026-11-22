@@ -19,7 +19,8 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
 /** A smart-light group that computes one shared faction-aware colour, applies it to its child light groups, and fans out their per-frame updates. */
 @be.define({
   name: "EveSmartLightColorShareGroup",
-  inherit: [ EveSmartLightBaseGroup, IListNotify, INotify ],
+  // EveSmartLightColorShareGroup.h:13-16: the C++ base list, in Carbon's order.
+  inherit: [ EveSmartLightBaseGroup, INotify, EveEntity ],
   // EveSmartLightColorShareGroup_Blue.cpp:11-23, in Carbon's order.
   interfaces: [ EveSmartLightBaseGroup, INotify, IListNotify, EveEntity ],
   members: [

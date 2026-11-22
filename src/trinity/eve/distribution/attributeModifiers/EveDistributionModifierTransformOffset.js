@@ -9,6 +9,8 @@ import { vec3 } from "#math/vec3";
 /** Accumulates authored or lifetime-sampled translation, rotation, and scale onto a distributed placement. */
 @be.define({
   name: "EveDistributionModifierTransformOffset",
+  // EveDistributionModifierTransformOffset.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionModifier ],
   // EveDistributionModifierTransformOffset_Blue.cpp:10-20, in Carbon's order.
   interfaces: [ IEveDistributionModifier ],
   members: [

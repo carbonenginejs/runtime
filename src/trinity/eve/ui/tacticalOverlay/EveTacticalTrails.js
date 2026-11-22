@@ -64,6 +64,7 @@ const LINE_VERTEX_BYTES = TRAIL_VERTEX_DEFINITION.nextOffset[0];
  */
 @be.define({
   name: "EveTacticalTrails",
+  // EveTacticalTrails.h:11-14: the C++ base list, in Carbon's order.
   inherit: [ IEveSpaceObject2, ITr2Renderable, Tr2DeviceResource ],
   // EveTacticalTrails_Blue.cpp:11-28, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITr2Renderable ],

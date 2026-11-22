@@ -12,6 +12,8 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
  */
 @be.define({
   name: "EveChildModifierHalo",
+  // EveChildModifierHalo.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierHalo_Blue.cpp:10-12, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: []

@@ -13,6 +13,8 @@ import { EveSpaceObject2 } from "./EveSpaceObject2.js";
  */
 @be.define({
   name: "EveStation2",
+  // EveStation2.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObject2 ],
   // EveStation2_Blue.cpp:10-15, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITr2Renderable ],
   members: [],

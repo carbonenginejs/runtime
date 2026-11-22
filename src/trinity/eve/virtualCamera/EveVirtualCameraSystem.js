@@ -17,6 +17,7 @@ import { BlueList } from "#blue";
  */
 @be.define({
   name: "EveVirtualCameraSystem",
+  // EveVirtualCameraSystem.h:13-15: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, ITr2DebugRenderable ],
   // EveVirtualCameraSystem_Blue.cpp:11-37, in Carbon's order.
   members: [

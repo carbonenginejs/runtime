@@ -19,6 +19,8 @@ import { EveChildPartDataPartData } from "./EveChildPartDataPartData.js";
  */
 @be.define({
   name: "EveChildPartData",
+  // EveChildPartData.h:13: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild ],
   // EveChildPartData_Blue.cpp:11-14, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild ],
   members: [

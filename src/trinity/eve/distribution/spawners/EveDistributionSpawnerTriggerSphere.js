@@ -9,6 +9,8 @@ import { vec3 } from "#math/vec3";
 /** Triggers pooled placements in the order reached by a timed sphere expansion. */
 @be.define({
   name: "EveDistributionSpawnerTriggerSphere",
+  // EveDistributionSpawnerTriggerSphere.h:6-7: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawner ],
   // EveDistributionSpawnerTriggerSphere_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ IEveDistributionSpawner ],
   members: [

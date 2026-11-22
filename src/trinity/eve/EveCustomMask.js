@@ -16,6 +16,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveCustomMask",
+  // EveCustomMask.h:17-18: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveCustomMask_Blue.cpp:9-19, in Carbon's order.
   members: [

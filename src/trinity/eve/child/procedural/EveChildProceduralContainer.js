@@ -28,7 +28,7 @@ import { IEveChildTransformModifier } from "../modifiers/IEveChildTransformModif
 /** EveChildProceduralContainer (eve/child/procedural) - generated from schema shapeHash 91d6cbc5.... */
 @be.define({
   name: "EveChildProceduralContainer",
-  // EveChildProceduralContainer.h:15: the C++ base list, in Carbon's order.
+  // EveChildProceduralContainer.h:15-26: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, ITr2CurveSetOwner, IEveInheritPropertiesOwner, EveChildTransform, ITr2SoundEmitterOwner, IInitialize, INotify, IListNotify, ITr2DebugRenderable, IShaderConfigurer, EveEntity ],
   // EveChildProceduralContainer_Blue.cpp:9-48, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, IListNotify, IShaderConfigurer, ITr2SoundEmitterOwner, IEveInheritPropertiesOwner, EveEntity ],

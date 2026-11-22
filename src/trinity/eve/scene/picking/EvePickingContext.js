@@ -11,6 +11,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EvePickingContext",
+  // EvePicking.h:28-29: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EvePicking_Blue.cpp:10-11, in Carbon's order.
   members: []

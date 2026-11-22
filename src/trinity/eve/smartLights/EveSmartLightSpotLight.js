@@ -20,6 +20,8 @@ const TRI_2PI = Math.fround(6.283185307);
 /** A spot-light specialization with persisted cone angles. */
 @be.define({
   name: "EveSmartLightSpotLight",
+  // EveSmartLightSpotLight.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ EveSmartLightPointLight ],
   // EveSmartLightSpotLight_Blue.cpp:10-16, in Carbon's order.
   members: [
     [ be.ATTR, "innerAngle", be.READWRITE | be.PERSIST ],

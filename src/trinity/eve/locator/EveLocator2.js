@@ -12,6 +12,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveLocator2",
+  // EveLocator2.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveLocator2_Blue.cpp:11-15, in Carbon's order.
   members: [

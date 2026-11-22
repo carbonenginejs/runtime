@@ -42,6 +42,7 @@ const SPHERE_RADIUS_EPSILON = 1e-4;
  */
 @be.define({
   name: "EveTriggerVolume",
+  // EveTriggerVolume.h:35-39: the C++ base list, in Carbon's order.
   inherit: [ IWorldPosition, IEveSpaceObject2, IInitialize, ITr2DebugRenderable ],
   // EveTriggerVolume_Blue.cpp:10-77, in Carbon's order.
   interfaces: [ IEveSpaceObject2, IInitialize, IWorldPosition, ITr2DebugRenderable ],

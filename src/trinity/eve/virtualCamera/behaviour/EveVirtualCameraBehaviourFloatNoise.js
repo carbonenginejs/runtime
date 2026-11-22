@@ -16,6 +16,8 @@ import { EveVirtualCameraBehaviourFloatBase } from "./EveVirtualCameraBehaviourF
  */
 @be.define({
   name: "EveVirtualCameraBehaviourFloatNoise",
+  // EveVirtualCameraBehaviour.h:88-89: the C++ base list, in Carbon's order.
+  inherit: [ EveVirtualCameraBehaviourFloatBase ],
   // EveVirtualCameraBehaviour_Blue.cpp:54-60, in Carbon's order.
   interfaces: [ INotify ],
   members: [

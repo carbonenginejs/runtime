@@ -10,6 +10,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 /** EveProceduralMethodRandomParameter (eve/child/procedural/selection) - generated from schema shapeHash 8b32e583.... */
 @be.define({
   name: "EveProceduralMethodRandomParameter",
+  // EveProceduralMethodRandomParameter.h:8-10: the C++ base list, in Carbon's order.
   inherit: [ INotify, IInitialize ],
   // EveProceduralMethodRandomParameter_Blue.cpp:10-17, in Carbon's order.
   interfaces: [ INotify, IInitialize ],

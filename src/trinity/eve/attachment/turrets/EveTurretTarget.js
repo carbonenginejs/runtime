@@ -27,6 +27,7 @@ export const EVE_TURRET_RANDOM_DELAY_MAX = 0.6;
  */
 @be.define({
   name: "EveTurretTarget",
+  // EveTurretTarget.h:28-29: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveTurretTarget_Blue.cpp:10-36, in Carbon's order.
   members: [

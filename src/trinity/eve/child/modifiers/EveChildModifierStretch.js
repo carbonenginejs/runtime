@@ -16,6 +16,8 @@ import { IEveChildTransformModifier } from "./IEveChildTransformModifier.js";
  */
 @be.define({
   name: "EveChildModifierStretch",
+  // EveChildModifierStretch.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ IEveChildTransformModifier ],
   // EveChildModifierStretch_Blue.cpp:10-14, in Carbon's order.
   interfaces: [ IEveChildTransformModifier ],
   members: [

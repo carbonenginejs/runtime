@@ -43,7 +43,8 @@ import { TriCurveSet } from "../../../curves/TriCurveSet.js";
  */
 @be.define({
   name: "EveStretch3",
-  inherit: [ ITr2DebugRenderable, ITr2DynamicBindingOwner, IEveSpaceObject2, ITr2ControllerOwner, INotify, IListNotify, IInitialize, ITr2CurveSetOwner, ITr2SoundEmitterOwner, EveEntity ],
+  // EveStretch3.h:33-44: the C++ base list, in Carbon's order.
+  inherit: [ IEveFiringEffectElement, ITr2DebugRenderable, ITr2DynamicBindingOwner, IEveSpaceObject2, ITr2ControllerOwner, INotify, IListNotify, IInitialize, ITr2CurveSetOwner, ITr2SoundEmitterOwner, EveEntity ],
   // EveStretch3_Blue.cpp:11-189, in Carbon's order.
   interfaces: [ INotify, IListNotify, IInitialize, IEveSpaceObject2, IEveFiringEffectElement, ITr2ControllerOwner, ITr2CurveSetOwner, ITr2DynamicBindingOwner, ITr2SoundEmitterOwner, EveEntity ],
   members: [

@@ -92,6 +92,7 @@ function getSubdivisionCount(pixelSize, low, medium, high, updateContext)
 /** Produces tactical anchor, range, and velocity quad-instance records. */
 @be.define({
   name: "EveTacticalOverlay",
+  // EveTacticalOverlay.h:58-61: the C++ base list, in Carbon's order.
   inherit: [ IEveSpaceObject2, IInitialize, INotify ],
   // EveTacticalOverlay_Blue.cpp:22-53, in Carbon's order.
   interfaces: [ IEveSpaceObject2, IInitialize ],

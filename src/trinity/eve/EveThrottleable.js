@@ -12,6 +12,7 @@ import { blue, CcpTime } from "#blue";
  */
 @be.define({
   name: "EveThrottleable",
+  // EveThrottleable.h:6-7: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveThrottleable_Blue.cpp:10-16, in Carbon's order.
   members: [

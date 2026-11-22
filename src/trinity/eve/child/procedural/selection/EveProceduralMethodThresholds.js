@@ -16,7 +16,8 @@ const BELIST_LOADING = 0x10;
 /** EveProceduralMethodThresholds (eve/child/procedural/selection) - generated from schema shapeHash 794abb42.... */
 @be.define({
   name: "EveProceduralMethodThresholds",
-  inherit: [ INotify, IListNotify, IInitialize ],
+  // EveProceduralMethodThresholds.h:15-19: the C++ base list, in Carbon's order.
+  inherit: [ IEveProceduralSelectionMethod, INotify, IListNotify, IInitialize ],
   // EveProceduralMethodThresholds_Blue.cpp:9-23, in Carbon's order.
   interfaces: [ IEveProceduralSelectionMethod, INotify, IListNotify, IInitialize ],
   members: [

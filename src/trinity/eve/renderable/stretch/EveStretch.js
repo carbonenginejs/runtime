@@ -33,7 +33,8 @@ import { TriCurveSet } from "../../../curves/TriCurveSet.js";
  */
 @be.define({
   name: "EveStretch",
-  inherit: [ INotify, IEveTransform, IEveSpaceObject2, ITr2DebugRenderable, ITr2LightOwner, EveEntity ],
+  // EveStretch.h:20-26: the C++ base list, in Carbon's order.
+  inherit: [ IEveFiringEffectElement, INotify, IEveTransform, IEveSpaceObject2, ITr2DebugRenderable, ITr2LightOwner, EveEntity ],
   // EveStretch_Blue.cpp:13-146, in Carbon's order.
   interfaces: [ INotify, IEveTransform, IEveSpaceObject2, IEveFiringEffectElement, ITr2DebugRenderable, ITr2LightOwner, EveEntity ],
   members: [

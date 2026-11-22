@@ -14,6 +14,7 @@ import { vec3 } from "#math/vec3";
  */
 @be.define({
   name: "EveEllipseDefinition",
+  // EveEllipseDefinition.h:13-14: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // EveEllipseDefinition_Blue.cpp:10-18, in Carbon's order.
   interfaces: [ INotify ],

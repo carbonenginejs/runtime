@@ -10,6 +10,8 @@ import { quat } from "#math/quat";
 /** Triggers pooled placements in the order reached by a timed plane sweep. */
 @be.define({
   name: "EveDistributionSpawnerTriggerPlane",
+  // EveDistributionSpawnerTriggerPlane.h:8-9: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawner ],
   // EveDistributionSpawnerTriggerPlane_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ IEveDistributionSpawner ],
   members: [

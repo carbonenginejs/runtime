@@ -12,7 +12,8 @@ import { IEveVolume } from "../../../volume/IEveVolume.js";
 /** EveProceduralMethodAttributeMap (eve/child/procedural/selection) - generated from schema shapeHash 691cb5f9.... */
 @be.define({
   name: "EveProceduralMethodAttributeMap",
-  inherit: [ INotify ],
+  // EveProceduralMethodAttributeMap.h:15-17: the C++ base list, in Carbon's order.
+  inherit: [ IEveProceduralSelectionMethod, INotify ],
   // EveProceduralMethodAttributeMap_Blue.cpp:9-19, in Carbon's order.
   interfaces: [ IEveProceduralSelectionMethod, INotify ],
   members: [

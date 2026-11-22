@@ -17,6 +17,7 @@ import { IsMatch, blue } from "#blue";
  */
 @be.define({
   name: "EveMultiEffectParameter",
+  // EveMultiEffectParameter.h:11-12: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // EveMultiEffectParameter_Blue.cpp:20-26, in Carbon's order.
   interfaces: [ INotify ],

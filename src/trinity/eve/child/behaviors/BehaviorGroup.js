@@ -65,7 +65,8 @@ function ClampLength(value, maxLength)
 /** Owns a group of drone agents, running its priority-ordered behaviours each frame to integrate their acceleration, velocity, orientation and position, and managing their count, visibility, lighting and rendering. */
 @be.define({
   name: "BehaviorGroup",
-  inherit: [ IInitialize, IListNotify, INotify, ITr2LightOwner ],
+  // BehaviorGroup.h:24-29: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, IListNotify, INotify, ITr2LightOwner, EveEntity ],
   // BehaviorGroup_Blue.cpp:10-42, in Carbon's order.
   interfaces: [ IInitialize, INotify, IListNotify, ITr2LightOwner, EveEntity ],
   members: [

@@ -8,6 +8,8 @@ import { DistributionEntityLifeTimeEvent } from "./enums.js";
 /** Ends or respawns a distributed placement with the authored lifetime event after its lifetime duration expires. */
 @be.define({
   name: "EveDistributionModifierProcessLifetime",
+  // EveDistributionModifierProcessLifetime.h:8-9: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionModifier ],
   // EveDistributionModifierProcessLifetime_Blue.cpp:23-28, in Carbon's order.
   interfaces: [ IEveDistributionModifier ],
   members: [

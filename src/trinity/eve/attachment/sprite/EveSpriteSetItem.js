@@ -14,6 +14,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "EveSpriteSetItem",
+  // EveSpriteSetItem.h:11-12: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveSpriteSetItem_Blue.cpp:10-54, in Carbon's order.
   members: [

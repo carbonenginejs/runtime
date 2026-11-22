@@ -20,7 +20,9 @@ import { IEveDistributionSpawnModifier } from "./spawnModifiers/IEveDistribution
 /** Manages an authored placement pool and updates its live entities through placement generators, spawners, and lifetime modifiers. */
 @be.define({
   name: "EveBaseDistributionMethod",
-  inherit: [ IInitialize, IListNotify ],
+  // EveBaseDistributionMethod.h:24-28: the C++ base list, in Carbon's order, less IEveDistributionRulesParent (h:26),
+  // which is not ported.
+  inherit: [ IEveDistributionMethod, IInitialize, IListNotify ],
   interfaces: [ IEveDistributionMethod, IInitialize, IListNotify ],
   members: [
     [ be.ATTR, "lifetimeModifiers", be.READ | be.PERSIST ],

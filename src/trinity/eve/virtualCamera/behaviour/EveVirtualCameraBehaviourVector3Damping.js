@@ -13,6 +13,8 @@ import { EveVirtualCameraBehaviourVector3Base } from "./EveVirtualCameraBehaviou
  */
 @be.define({
   name: "EveVirtualCameraBehaviourVector3Damping",
+  // EveVirtualCameraBehaviour.h:335-336: the C++ base list, in Carbon's order.
+  inherit: [ EveVirtualCameraBehaviourVector3Base ],
   // EveVirtualCameraBehaviour_Blue.cpp:204-207, in Carbon's order.
   interfaces: [ INotify ],
   members: [

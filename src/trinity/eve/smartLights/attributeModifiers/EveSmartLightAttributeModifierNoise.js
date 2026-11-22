@@ -10,6 +10,8 @@ import { perlin1DCarbon } from "#math/noise";
 /** EveSmartLightAttributeModifierNoise (eve/smartLights/attributeModifiers) - generated from schema shapeHash 60b52eeb.... */
 @be.define({
   name: "EveSmartLightAttributeModifierNoise",
+  // EveSmartLightAttributeModifierNoise.h:9-11: the C++ base list, in Carbon's order.
+  inherit: [ EveSmartLightBaseAttributeModifier, IEveSmartLightGroupAttributeModifier ],
   // EveSmartLightAttributeModifierNoise_Blue.cpp:10-18, in Carbon's order.
   interfaces: [ IEveSmartLightGroupAttributeModifier ],
   members: [

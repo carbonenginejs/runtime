@@ -15,6 +15,8 @@ import { TriCurveSet } from "../../curves/TriCurveSet.js";
  */
 @be.define({
   name: "EveChildSpherePin",
+  // EveChildSpherePin.h:30-31: the C++ base list, in Carbon's order.
+  inherit: [ EveChildMesh ],
   // EveChildSpherePin_Blue.cpp:10-22, in Carbon's order.
   members: [
     [ be.ATTR, "centerNormal", be.READWRITE | be.NOTIFY | be.PERSIST ],

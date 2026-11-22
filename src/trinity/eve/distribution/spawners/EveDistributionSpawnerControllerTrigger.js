@@ -9,7 +9,8 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 /** Gates a nested set of distribution spawners from a named controller variable. */
 @be.define({
   name: "EveDistributionSpawnerControllerTrigger",
-  inherit: [ INotify ],
+  // EveDistributionSpawnerControllerTrigger.h:9-11: the C++ base list, in Carbon's order.
+  inherit: [ IEveDistributionSpawner, INotify ],
   // EveDistributionSpawnerControllerTrigger_Blue.cpp:10-21, in Carbon's order.
   interfaces: [ IEveDistributionSpawner, INotify ],
   members: [

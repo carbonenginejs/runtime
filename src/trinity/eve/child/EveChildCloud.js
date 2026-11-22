@@ -57,7 +57,7 @@ function updateBoundingSphere(cloud)
  */
 @be.define({
   name: "EveChildCloud",
-  // EveChildCloud.h:22: the C++ base list, in Carbon's order.
+  // EveChildCloud.h:22-28: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable, Tr2DeviceResource, IInitialize, INotify, EveSpaceObjectChild, ITr2DebugRenderable ],
   // EveChildCloud_Blue.cpp:11-42, in Carbon's order.
   interfaces: [ ITr2Renderable, IInitialize, INotify, EveSpaceObjectChild, IEveSpaceObjectChild ],

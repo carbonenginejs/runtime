@@ -15,7 +15,8 @@ import { EveEntity } from "../../EveEntity.js";
  */
 @be.define({
   name: "EveFiringEffectElementContainer",
-  inherit: [ IEveSpaceObject2 ],
+  // EveFiringEffectElementContainer.h:17-19: the C++ base list, in Carbon's order.
+  inherit: [ IEveSpaceObject2, EveEntity ],
   // EveFiringEffectElementContainer_Blue.cpp:10-73, in Carbon's order.
   interfaces: [ IEveSpaceObject2, EveEntity ],
   members: [

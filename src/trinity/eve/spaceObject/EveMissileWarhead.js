@@ -27,6 +27,8 @@ import { State, StateChangeEvent } from "../../generated/eve/spaceObject/enums.j
  */
 @be.define({
   name: "EveMissileWarhead",
+  // EveMissileWarhead.h:21: the C++ base list, in Carbon's order.
+  inherit: [ EveTransform ],
   // EveMissileWarhead_Blue.cpp:10-46, in Carbon's order.
   interfaces: [ EveTransform ],
   members: [

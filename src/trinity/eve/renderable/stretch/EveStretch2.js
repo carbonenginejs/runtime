@@ -58,7 +58,8 @@ const STRETCH_VERTEX_DECL = [ { usage: Tr2VertexUsageCode.POSITION, usageIndex: 
  */
 @be.define({
   name: "EveStretch2",
-  inherit: [ ITr2Renderable, Tr2DeviceResource, IInitialize, INotify, ITr2DebugRenderable, ITr2LightOwner, EveEntity ],
+  // EveStretch2.h:25-33: the C++ base list, in Carbon's order.
+  inherit: [ IEveFiringEffectElement, ITr2Renderable, Tr2DeviceResource, IInitialize, INotify, ITr2DebugRenderable, ITr2LightOwner, EveEntity ],
   // EveStretch2_Blue.cpp:11-83, in Carbon's order.
   interfaces: [ ITr2Renderable, IEveFiringEffectElement, IInitialize, INotify, ITr2LightOwner, EveEntity ],
   members: [

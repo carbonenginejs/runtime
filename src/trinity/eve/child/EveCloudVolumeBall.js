@@ -12,6 +12,7 @@ import { vec4 } from "#math/vec4";
 /** Runtime model for one editable cloud-volume ball. */
 @be.define({
   name: "EveCloudVolumeBall",
+  // EveCloudEditableVolume.h:22-23: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // EveCloudEditableVolume_Blue.cpp:10-18, in Carbon's order.
   interfaces: [ INotify ],

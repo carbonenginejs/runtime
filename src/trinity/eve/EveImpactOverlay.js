@@ -34,6 +34,7 @@ const IMPACT_ARMOR_PARTICLE_LOD_FACTOR = 400;
  */
 @be.define({
   name: "EveImpactOverlay",
+  // EveImpactOverlay.h:26-27: the C++ base list, in Carbon's order.
   inherit: [ IInitialize ],
   // EveImpactOverlay_Blue.cpp:14-55, in Carbon's order.
   members: [

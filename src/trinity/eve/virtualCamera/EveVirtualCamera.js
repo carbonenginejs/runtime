@@ -24,6 +24,7 @@ const SCRUB_MAX_ITERATIONS = 20;
  */
 @be.define({
   name: "EveVirtualCamera",
+  // EveVirtualCamera.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ ITr2DebugRenderable ],
   // EveVirtualCamera_Blue.cpp:10-66, in Carbon's order.
   members: [

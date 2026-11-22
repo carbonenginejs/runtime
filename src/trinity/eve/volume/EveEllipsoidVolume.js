@@ -39,7 +39,8 @@ const RAY_DIR = vec3.create();
  */
 @be.define({
   name: "EveEllipsoidVolume",
-  inherit: [ INotify, IInitialize ],
+  // EveEllipsoidVolume.h:9-12: the C++ base list, in Carbon's order.
+  inherit: [ IEveVolume, INotify, IInitialize ],
   // EveEllipsoidVolume_Blue.cpp:9-23, in Carbon's order: shape before innerShape, which Setup clamps against it on read.
   interfaces: [ IEveVolume, INotify ],
   members: [

@@ -13,6 +13,8 @@ import { ITriVectorFunction, CcpTime } from "#blue";
  */
 @be.define({
   name: "EveRemotePositionCurve",
+  // EveRemotePositionCurve.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ ITriVectorFunction ],
   // EveRemotePositionCurve_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ ITriVectorFunction ],
   members: [

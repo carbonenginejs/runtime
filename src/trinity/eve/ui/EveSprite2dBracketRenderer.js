@@ -23,7 +23,8 @@ import { EveSprite2dBracket } from "./EveSprite2dBracket.js";
  */
 @be.define({
   name: "EveSprite2dBracketRenderer",
-  inherit: [ Tr2DeviceResource ],
+  // EveSprite2dBracketRenderer.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ Tr2SpriteObject, Tr2DeviceResource ],
   // EveSprite2dBracketRenderer_Blue.cpp:11-26, in Carbon's order.
   members: [
     [ be.ATTR, "brackets", be.READ ],

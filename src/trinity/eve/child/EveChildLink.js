@@ -20,6 +20,8 @@ import { ITriFunction } from "../../../blue/interfaces/ITriFunction.js";
  */
 @be.define({
   name: "EveChildLink",
+  // EveChildLink.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ EveChildMesh ],
   // EveChildLink_Blue.cpp:10-23, in Carbon's order.
   interfaces: [ EveChildMesh ],
   members: [

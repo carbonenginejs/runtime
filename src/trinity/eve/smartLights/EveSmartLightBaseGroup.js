@@ -34,6 +34,7 @@ export function resolveGroupColor(customColor, useFactionColor, factionColor, pa
 /** The shared faction-colour resolution and attribute-modifier surface flattened into every smart-light group implementation. */
 @be.define({
   name: "EveSmartLightBaseGroup",
+  // EveSmartLightBaseGroup.h:11-13: the C++ base list, in Carbon's order.
   inherit: [ IEveSmartLightGroup, IListNotify ],
   // EveSmartLightBaseGroup_Blue.cpp:10-20, in Carbon's order.
   interfaces: [ IEveSmartLightGroup, IListNotify ],

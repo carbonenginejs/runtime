@@ -29,6 +29,7 @@ function ClampLength(value, maxLength)
 /** A steering behaviour that smooths each agent's acceleration by rotating it toward the previous frame's direction at a limited angular speed and blending its magnitude toward the desired value. */
 @be.define({
   name: "Inertia",
+  // Inertia.h:22-23: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
   // Inertia_Blue.cpp:12-21, in Carbon's order.
   interfaces: [ IBehavior ],

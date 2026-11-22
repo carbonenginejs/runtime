@@ -33,7 +33,7 @@ const SPAWN_POSITION = vec3.create();
 /** ProcessLifetime (eve/child/behaviors) - generated from schema shapeHash 1fd3ebfa.... */
 @be.define({
   name: "ProcessLifetime",
-  // ProcessLifetime.h:32-36, in Carbon's order.
+  // ProcessLifetime.h:32-36: the C++ base list, in Carbon's order.
   inherit: [ IBehavior, IListNotify, INotify, IInitialize ],
   // ProcessLifetime_Blue.cpp:21-36, in Carbon's order.
   interfaces: [ IBehavior, INotify, IInitialize ],

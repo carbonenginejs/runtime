@@ -27,7 +27,8 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
 /** A smart-light group member that places faction-colour-aware point or spot lights at each distribution placement and submits them to the light manager. */
 @be.define({
   name: "EveSmartLightPointLight",
-  inherit: [ EveSmartLightBaseGroup, IListNotify, IInitialize, INotify, ITr2LightOwner ],
+  // EveSmartLightPointLight.h:14-19: the C++ base list, in Carbon's order.
+  inherit: [ EveSmartLightBaseGroup, IInitialize, INotify, ITr2LightOwner, EveEntity ],
   // EveSmartLightPointLight_Blue.cpp:12-37, in Carbon's order.
   interfaces: [ EveSmartLightBaseGroup, IInitialize, INotify, IListNotify, EveEntity ],
   members: [
