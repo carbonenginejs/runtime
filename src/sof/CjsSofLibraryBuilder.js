@@ -80,6 +80,14 @@ const CATALOGS = {
  * changes. The probe may be asynchronous, like EveSOF resources.exists.
  * The once-per-name warning is a custom lazy-fetch diagnostic; Carbon
  * GetMaterialData itself is silent.
+ *
+ * A FILE CAN HOLD A RECORD OF ANOTHER NAME (hulls/shoe01_t1.black holds
+ * shoe_t1). Carbon keys each record by its own name (EveSOFDataMgr::
+ * LoadHullData and the rest key m_hullData by m_name), so asked for the file's
+ * name the record publishes under its own name, the file's name answers null as
+ * an unknown name does, and the folder listing names the record from then on.
+ * A record whose file has not been read is not known by its own name. A file
+ * resMan cannot read (LoadObject's null) is an unknown name too: null.
  */
 @meta.define("CjsSofLibraryBuilder")
 export class CjsSofLibraryBuilder
@@ -119,6 +127,9 @@ export class CjsSofLibraryBuilder
 
   /** The paths service ListRecordNames lists through, or null for `blue.paths`. */
   _paths = null;
+
+  /** Record names learned from files that hold another name, keyed `kind:fileName`. */
+  _recordNames = new Map();
 
   /**
    * Creates a lazy catalog around one exact manager.
@@ -354,8 +365,9 @@ export class CjsSofLibraryBuilder
 
   /**
    * The record names one section's folder holds, listed through the paths service without reading a file: each
-   * record file's name, lowercase. A listed name is a candidate, as a record may name itself differently from its
-   * file (its fetch then fails loudly, `_PublishNamed`). Ours: Carbon installs its catalogue whole.
+   * record file's name, lowercase, or the record's own name once its file has been read and named it otherwise
+   * (`_PublishNamed`). A name not read yet is a candidate: asked for, a file holding another record answers null.
+   * Ours: Carbon installs its catalogue whole.
    *
    * @param {string} kind A catalogue kind: hull, faction, race, material, pattern or layout.
    * @returns {string[]} The names, in the folder's order.
@@ -367,7 +379,9 @@ export class CjsSofLibraryBuilder
     for (const entry of paths.GetDirectoryContents(`${this.basePath}/${CATALOGS[kind].directory}`))
     {
       const match = RECORD_FILE.exec(entry);
-      if (match) names.push(match[1].toLowerCase());
+      if (!match) continue;
+      const file = match[1].toLowerCase();
+      names.push(this._recordNames.get(`${kind}:${file}`) ?? file);
     }
     return names;
   }
@@ -429,6 +443,8 @@ export class CjsSofLibraryBuilder
       return findNamedRecord(this.data[kind], request.name)
         ?? this._dataMgr[config.get](request.name);
     }
+    // A file already read holds a record of another name, published under that name.
+    if (!force && !request.isPath && this._recordNames.has(`${kind}:${request.name}`)) return null;
 
     const revision = this._dataRevision;
     const key = `${kind}:${request.name}`;
@@ -455,7 +471,7 @@ export class CjsSofLibraryBuilder
         signal: options.signal ?? null
       });
       if (revision !== this._dataRevision) throw new Error(`SOF catalog replaced while loading: ${request.path}`);
-      return this._PublishNamed(kind, request, value);
+      return value === null ? null : this._PublishNamed(kind, request, value);
     })();
     this._pending.set(key, operation);
     const clear = () =>
@@ -483,7 +499,10 @@ export class CjsSofLibraryBuilder
     }
   }
 
-  /** Validates one fetched named record and updates the source and manager. */
+  /**
+   * Validates one fetched named record and updates the source and manager, under the record's own name.
+   * Asked for a file's name that holds another record, it answers null and remembers the record's name.
+   */
   _PublishNamed(kind, request, value)
   {
     if (!value || typeof value !== "object" || Array.isArray(value))
@@ -491,10 +510,6 @@ export class CjsSofLibraryBuilder
       throw new TypeError(`SOF ${kind} catalog did not contain an object: ${request.path}`);
     }
     const name = normalizeCatalogName(value.name, `${kind} object name`);
-    if (!request.isPath && name !== request.name)
-    {
-      throw new TypeError(`SOF ${kind} catalog ${request.path} returned ${JSON.stringify(name)} instead of ${JSON.stringify(request.name)}.`);
-    }
 
     const config = CATALOGS[kind];
     if (!this._dataMgr[config.update](name, value))
@@ -502,7 +517,10 @@ export class CjsSofLibraryBuilder
       throw new TypeError(`SOF manager rejected ${kind} catalog data: ${request.path}`);
     }
     replaceNamedRecord(this.data[kind], name, value);
-    return value;
+    if (request.isPath || name === request.name) return value;
+
+    this._recordNames.set(`${kind}:${request.name}`, name);
+    return null;
   }
 
   /** Loads every material and default pattern referenced by one faction. */
@@ -615,13 +633,14 @@ export class CjsSofLibraryBuilder
 /**
  * One catalog file as its source gave it: the object resMan built from it, as
  * Carbon's EveSOFDataMgr takes its data from BeResMan->LoadObject
- * (EveSOFDataMgr.cpp:592-610). SOF never decodes bytes; a source that returns
- * them is refused.
+ * (EveSOFDataMgr.cpp:592-610), or null for a file it could not read, as
+ * LoadObject answers. SOF never decodes bytes; a source that returns them is
+ * refused.
  *
  * @param {*} value What the source returned.
  * @param {string} path The file's res path.
- * @returns {object} The catalog object.
- * @throws {TypeError} When the source returned bytes or nothing.
+ * @returns {object|null} The catalog object, or null.
+ * @throws {TypeError} When the source returned bytes or something that is not an object.
  */
 async function normalizeSofObject(value, path)
 {
@@ -629,7 +648,8 @@ async function normalizeSofObject(value, path)
   {
     throw new TypeError(`SOF catalog source returned bytes for ${path}; load the file through resMan (LoadObject), which reads it into EveSOFData`);
   }
-  if (!value || typeof value !== "object")
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "object")
   {
     throw new TypeError(`SOF catalog source returned no object for ${path}`);
   }
