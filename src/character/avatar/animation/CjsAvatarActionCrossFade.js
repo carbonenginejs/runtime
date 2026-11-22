@@ -218,7 +218,8 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
 
     /**
      * Moves the kept pose's root bones from the place the pose was kept at to the avatar's place now: each root turned
-     * by the change of heading and moved by the old place as seen from the new one. Then each root takes the sampled
+     * by the change of heading and moved by the old place as seen from the new one, in model space: the places are in
+     * world space, so the shift is divided by the avatar's scale (`CjsAvatarActionCarry.readScale`). Then each root takes the sampled
      * root's rotation, keeping its place, and each child of a root is turned by the root's kept rotation less its
      * sampled one, so the child's place and turn in model space are what was kept. Bones further down are left as kept. Parents come before their children (Granny's
      * bone order), so a child's root is kept before the child is turned.
@@ -230,7 +231,8 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     {
         const count = this._boneCount, positions = this._positions, rotations = this._rotations, scratch = CjsAvatarActionCrossFade.scratch;
         const now = CjsAvatarActionCarry.readPlace(this._avatar, scratch.vec3_2), from = this._from;
-        const shift = CjsAvatarActionCarry.rotate(scratch.vec2_0, -now[2], from[0] - now[0], from[1] - now[1]), shiftX = shift[0], shiftZ = shift[1];
+        const scale = CjsAvatarActionCarry.readScale(this._avatar);
+        const shift = CjsAvatarActionCarry.rotate(scratch.vec2_0, -now[2], (from[0] - now[0]) / scale, (from[1] - now[1]) / scale), shiftX = shift[0], shiftZ = shift[1];
         const yaw = from[2] - now[2];
         quat.setAxisAngle(scratch.quat_1, scratch.vec3_1, yaw * Math.PI / 180);
 

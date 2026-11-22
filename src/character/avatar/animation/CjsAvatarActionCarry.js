@@ -22,7 +22,10 @@ import { ITr2Updateable } from "../../../trinity/core/ITr2Updateable.js";
  * avatar ends where the clip's root motion took it, and the next clip starts from there.
  *
  * The place is the avatar's transform: its translation on the ground plane and its heading about +Y, written through
- * Carbon's `Tr2IntSkinnedObject::SetPosition` and `SetRotation` (`Tr2IntSkinnedObject.cpp:400-428`), its height kept.
+ * Carbon's `Tr2IntSkinnedObject::SetPosition` and `SetRotation` (`Tr2IntSkinnedObject.cpp:400-428`), its height and
+ * scale kept. The clips' root motion, the speeds and the sequences' offsets are in model space, so each is scaled by the
+ * avatar's uniform scale (`readScale`) as it moves the avatar: a smaller character covers less ground and does not
+ * slide.
  *
  * Ours (extensions register: the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer` samples
  * every track as authored, `Tr2GrannyAnimationLayer.cpp:209-262`) and moves no model from it.
@@ -54,7 +57,10 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
     @type.string
     rotationVariable = "";
 
-    /** Metres a second the avatar moves along its heading while the state runs: the state's speed times the file's. */
+    /**
+     * Metres a second, in model space, the avatar moves along its heading while the state runs: the state's speed times
+     * the file's. The avatar's scale scales it (`move`).
+     */
     @type.float32
     speed = 0;
 
@@ -72,7 +78,7 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
     _carriedFrame = -1;
 
     /** Scratch for the place and the bone transform; the walk allocates nothing per frame. */
-    static scratch = { vec3_0: vec3.create(), vec2_0: vec2.create(), vec2_1: vec2.create(), mat4_0: mat4.create(), vec3_1: vec3.create(), quat_0: quat.create(), vec3_2: vec3.fromValues(0, 1, 0) };
+    static scratch = { vec3_0: vec3.create(), vec2_0: vec2.create(), vec2_1: vec2.create(), mat4_0: mat4.create(), vec3_1: vec3.create(), quat_0: quat.create(), vec3_2: vec3.fromValues(0, 1, 0), vec3_3: vec3.create() };
 
     /**
      * Carries the avatar's place across the switch to this state's clip, then, for a state with a speed, registers as
@@ -164,8 +170,19 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
     }
 
     /**
+     * The avatar's uniform scale: x of its transform's scale (`Tr2SkinnedObject::GetScaling`), which the movement keeps
+     * uniform (`SetRotation` keeps the scale it decomposes).
+     * @param {CjsAvatar} avatar The avatar.
+     * @returns {number}
+     */
+    static readScale(avatar)
+    {
+        return avatar.GetScaling(CjsAvatarActionCarry.scratch.vec3_3)[0];
+    }
+
+    /**
      * Sets the avatar's place: its position on the ground plane, its height kept (`SetPosition`), and its heading
-     * about +Y (`SetRotation`).
+     * about +Y (`SetRotation`, which keeps its scale).
      * @param {CjsAvatar} avatar The avatar.
      * @param {number} x The x.
      * @param {number} z The z.
@@ -180,24 +197,25 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
     }
 
     /**
-     * Moves the avatar in its own frame: by x and z along its heading's axes, then turns it by `yaw`.
+     * Moves the avatar in its own frame: by x and z along its heading's axes, in model space, so scaled by its scale
+     * (`readScale`), then turns it by `yaw`.
      * @param {CjsAvatar} avatar The avatar.
-     * @param {number} x Metres along its own x.
-     * @param {number} z Metres along its own z.
+     * @param {number} x Metres along its own x, in model space.
+     * @param {number} z Metres along its own z, in model space.
      * @param {number} yaw Degrees it turns.
      * @returns {void}
      */
     static move(avatar, x, z, yaw)
     {
-        const scratch = CjsAvatarActionCarry.scratch, place = CjsAvatarActionCarry.readPlace(avatar, scratch.vec3_0);
-        const offset = CjsAvatarActionCarry.rotate(scratch.vec2_0, place[2], x, z);
+        const scratch = CjsAvatarActionCarry.scratch, place = CjsAvatarActionCarry.readPlace(avatar, scratch.vec3_0), scale = CjsAvatarActionCarry.readScale(avatar);
+        const offset = CjsAvatarActionCarry.rotate(scratch.vec2_0, place[2], x * scale, z * scale);
         CjsAvatarActionCarry.place(avatar, place[0] + offset[0], place[1] + offset[1], place[2] + yaw);
     }
 
     /**
      * Moves the avatar across a switch of clip, so the motion bone stands where it stood: the heading turns by
      * `rotation`, and the position moves by the bone's place before the switch (at the old heading) less its place
-     * after it (at the new heading).
+     * after it (at the new heading), each in model space, so scaled by the avatar's scale (`readScale`).
      * @param {CjsAvatar} avatar The avatar.
      * @param {number} beforeX The motion bone's x in model space before the switch.
      * @param {number} beforeZ Its z.
@@ -209,7 +227,9 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
     static carry(avatar, beforeX, beforeZ, afterX, afterZ, rotation)
     {
         const scratch = CjsAvatarActionCarry.scratch, place = CjsAvatarActionCarry.readPlace(avatar, scratch.vec3_0), yaw = place[2] + rotation;
-        const before = CjsAvatarActionCarry.rotate(scratch.vec2_0, place[2], beforeX, beforeZ), after = CjsAvatarActionCarry.rotate(scratch.vec2_1, yaw, afterX, afterZ);
+        const scale = CjsAvatarActionCarry.readScale(avatar);
+        const before = CjsAvatarActionCarry.rotate(scratch.vec2_0, place[2], beforeX * scale, beforeZ * scale);
+        const after = CjsAvatarActionCarry.rotate(scratch.vec2_1, yaw, afterX * scale, afterZ * scale);
         CjsAvatarActionCarry.place(avatar, place[0] + before[0] - after[0], place[1] + before[1] - after[1], yaw);
     }
 
