@@ -44,7 +44,7 @@ export class IBlueResManNotifications
   OnResourceFromCache(_resource) {}
 }
 
-meta.define("IBlueResManNotifications")(IBlueResManNotifications);
+meta.interface("IBlueResManNotifications")(IBlueResManNotifications);
 
 // BOTH CALLBACKS ARE EMPTY IN THE DONOR, NOT PURE VIRTUAL:
 //

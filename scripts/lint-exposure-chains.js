@@ -9,24 +9,28 @@
 // (`exposureChainTo`), so a missing declaration skips a level silently: the
 // rows of the class it extends stop being read.
 //
-// WHAT FAILS, per registered class with a registered JS ancestor:
-// - ours (meta.define): no chain of its own, or a chain to anything but the
-//   registered class it extends. When that ancestor is an interface (registered as one, or Carbon's with no
-//   EXPOSURE_BEGIN of its own, as IRoot), the bag's
-//   `interfaces` must list it instead: Carbon's actions MAP_INTERFACE(
+// WHAT FAILS, per registered class:
+// - ours (meta.define) with a registered JS ancestor: no chain of its own, or a
+//   chain to anything but the registered class it extends. When that ancestor
+//   is an interface, the bag's `interfaces` must list it instead, and a chain to
+//   the interface does not stand in for that: Carbon's actions MAP_INTERFACE(
 //   ITr2ControllerAction ) and chain to nothing (Tr2ActionPython_Blue.cpp:12-17),
-//   as `extends` carries nothing and the bag does. A chain to the interface does
-//   not stand in for that;
-// - a class Carbon never exposes (a @carbon class in src with no EXPOSURE_BEGIN in Carbon's sources) is
-//   skipped: Carbon gives it no ClassInfo and maps no interface, so there is no chain and no listing to
-//   follow. BlueRttiType (BlueClasses.cpp:72) is a plain struct over IBlueRtti with no exposure block; asking
-//   its bag to list IBlueRtti would invent a MAP_INTERFACE. A @carbon class Carbon does expose is checked
-//   as above;
-// - Carbon's (be.define): a chain that differs from the EXPOSURE_CHAINTO, or
-//   EXPOSURE_END(), that closes its EXPOSURE_BEGIN in Carbon's sources, or no
-//   EXPOSURE_BEGIN for it at all.
-// A class with no registered ancestor is a chain root, and an interface has no
-// exposure block of its own; neither is checked. The generic
+//   as `extends` carries nothing and the bag does. An interface is a class
+//   registered as one (meta.interface, be.interface), or IRoot, the one
+//   implicit interface: EXPOSURE_BEGIN pushes IRoot itself into every class's
+//   table (BlueExposureMacrosPython.h:31-42), and nothing chains to it;
+// - a class Carbon never exposes (a @carbon class in src with no EXPOSURE_BEGIN
+//   in Carbon's sources) is skipped: Carbon gives it no ClassInfo and maps no
+//   interface, so there is no chain and no listing to follow. BlueRttiType
+//   (BlueClasses.cpp:72) is a plain struct over IBlueRtti with no exposure
+//   block; asking its bag to list IBlueRtti would invent a MAP_INTERFACE. A
+//   @carbon class Carbon does expose is checked as above;
+// - Carbon's (be.define), with or without a registered ancestor: a chain that
+//   differs from the EXPOSURE_CHAINTO, or EXPOSURE_END(), that closes its
+//   EXPOSURE_BEGIN in Carbon's sources, or no EXPOSURE_BEGIN for it at all.
+//   IRoot alone is exempt, as above.
+// An interface has no exposure block of its own and is not checked, and a class
+// with no registered ancestor that is ours is a chain root. The generic
 // EXPOSURE_BEGIN_IMP blocks (BlueDict.h, BlueListUtil.h, BlueStructureList.h)
 // name no class and are not read. A block a macro writes for its first
 // parameter (SOF_PARAM_EXPOSE_TO_BLUE, SOCKET_PARAM_EXPOSE_TO_BLUE) is read at
@@ -46,6 +50,9 @@ import { requireCarbonRoot } from "./lib/carbon-root.js";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(root, "npm", "dist");
 const SRC = path.join(root, "src");
+
+/** The one implicit interface: EXPOSURE_BEGIN pushes it into every class's table (BlueExposureMacrosPython.h:31-42). */
+const IROOT = "IRoot";
 
 /** Blocks of classes retired from Carbon that we still port, read from the donor commit their files cite. */
 const RETIRED_BLOCKS = new Map([
@@ -176,7 +183,7 @@ export async function check(carbon)
     {
         let parent = Object.getPrototypeOf(type);
         while (typeof parent === "function" && parent !== Function.prototype && !getRegisteredClassName(parent)) parent = Object.getPrototypeOf(parent);
-        if (typeof parent !== "function" || parent === Function.prototype) continue;
+        const hasParent = typeof parent === "function" && parent !== Function.prototype;
 
         const name = getRegisteredClassName(type);
         const info = ClassInfo.getData(type);
@@ -185,19 +192,19 @@ export async function check(carbon)
         const ownName = own ? getRegisteredClassName(own) : null;
         if (info.blue)
         {
+            // IRoot is the one implicit interface (BlueExposureMacrosPython.h:31-42): it has no block.
+            if (name === IROOT) continue;
             const block = carbon.get(name) ?? RETIRED_BLOCKS.get(name);
             if (!block) findings.push(`${name}: a Carbon class with no EXPOSURE_BEGIN in Carbon's sources.`);
             else if (block.chainTo !== ownName)
                 findings.push(`${name}: chains to ${ownName ?? "nothing"}; Carbon's ${block.chainTo ? `EXPOSURE_CHAINTO( ${block.chainTo} )` : "EXPOSURE_END()"} at ${block.at}.`);
             continue;
         }
+        if (!hasParent) continue;
         // Carbon exposes nothing for it: no chain and no interface listing to follow.
         if (tagged.has(type.name) && !carbon.has(name) && !RETIRED_BLOCKS.has(name)) continue;
         const parentName = getRegisteredClassName(parent);
-        // An interface: registered as one, or Carbon's but with no EXPOSURE_BEGIN of its own (IRoot is only ever
-        // MAP_INTERFACE'd), so nothing could chain to it.
-        const parentInfo = ClassInfo.getData(parent);
-        if (parentInfo.interface || (parentInfo.blue && !carbon.has(parentName) && !RETIRED_BLOCKS.has(parentName)))
+        if (parentName === IROOT || ClassInfo.getData(parent).interface)
         {
             if (!hasOwnInterfaceTable(type) || !ownMappedInterfaces(type).has(parent))
                 findings.push(`${name}: extends the interface ${parentName} and its bag's interfaces do not list it.`);

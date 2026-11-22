@@ -62,4 +62,4 @@ meta.define({
   name: "SolidColorTextureConstructor",
   interfaces: [ IBlueDynamicResourceConstructor ]
 })(SolidColorTextureConstructor);
-// Carbon gives SolidColorTextureConstructor no ClassInfo, so this chain is ours.
+

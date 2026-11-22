@@ -31,4 +31,4 @@ export class ISimTimeRebaseNotify
 
 meta.decorateMethod(ISimTimeRebaseNotify, "OnSimClockRebase", meta.abstract);
 
-meta.define("ISimTimeRebaseNotify")(ISimTimeRebaseNotify);
+meta.interface("ISimTimeRebaseNotify")(ISimTimeRebaseNotify);
