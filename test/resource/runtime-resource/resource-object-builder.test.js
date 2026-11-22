@@ -16,6 +16,7 @@ import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/CjsBlackFormat.js";
 import { Fixture } from "../../support/blackFixture.js";
+import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 
 // Carbon's LoadObject caches a builder and creates a new object per call
 // (BlueResMan.cpp:653-795). These pin that for routes that hydrate a Target.
@@ -28,7 +29,7 @@ function objectLoad(resMan, path)
 
 class TestGraphFormat
 {
-  static id = "TestGraphFormat";
+  static { CjsFormat.register(this, "TestGraphFormat"); }
   static read()
   {
     return {
@@ -162,7 +163,7 @@ test("values that cannot be copied fail the load by name", async () =>
 {
   class TestFunctionFormat
   {
-    static id = "TestFunctionFormat";
+    static { CjsFormat.register(this, "TestFunctionFormat"); }
     static read() { return { callback() {} }; }
   }
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });

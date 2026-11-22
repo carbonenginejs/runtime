@@ -234,7 +234,10 @@ export class CjsVtaFormat extends CjsImageFormat
         return CjsVtaFormat.readFrames(input, this.GetConfiguration(options));
     }
 
-    static id = "CjsVtaFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsVtaFormat");
+    }
 
 
     static outputs = CjsFormat.defineOutputs({

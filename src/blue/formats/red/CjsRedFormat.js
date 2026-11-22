@@ -74,7 +74,10 @@ export class CjsRedFormat extends CjsFormat
         return { className: first.value.value };
     }
 
-    static id = "CjsRedFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsRedFormat");
+    }
 
     static extensions = [ ".red" ];
 

@@ -67,7 +67,10 @@ export class CjsJsonFormat extends CjsFormat
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsJsonFormat";
 
-    static id = "CjsJsonFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsJsonFormat");
+    }
 
     static extensions = [ ".json" ];
 

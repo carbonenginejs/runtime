@@ -443,7 +443,10 @@ export class CjsDdsFormat extends CjsImageFormat
         defaultOutput: "raw"
     };
 
-    static id = "CjsDdsFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsDdsFormat");
+    }
 
     static inputs = CjsFormat.defineInputs({ bitmap: { default: true } });
 

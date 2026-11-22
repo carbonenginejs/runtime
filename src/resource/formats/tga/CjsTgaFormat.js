@@ -236,7 +236,10 @@ export class CjsTgaFormat extends CjsImageFormat
     }
 
 
-    static id = "CjsTgaFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsTgaFormat");
+    }
 
 
     static inputs = CjsFormat.defineInputs({

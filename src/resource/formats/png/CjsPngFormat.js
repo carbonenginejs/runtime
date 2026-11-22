@@ -271,7 +271,10 @@ export class CjsPngFormat extends CjsImageFormat
     }
 
 
-    static id = "CjsPngFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsPngFormat");
+    }
 
     static inputs = CjsFormat.defineInputs({
         // async because the compressing path is the real one; the sync writer

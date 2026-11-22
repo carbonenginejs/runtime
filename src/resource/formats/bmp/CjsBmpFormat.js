@@ -155,7 +155,10 @@ export class CjsBmpFormat extends CjsImageFormat
 
     static className = "CjsBmpFormat";
 
-    static id = "CjsBmpFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsBmpFormat");
+    }
 
     static extensions = [ ".bmp" ];
 

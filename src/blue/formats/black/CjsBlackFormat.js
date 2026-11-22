@@ -220,7 +220,10 @@ export class CjsBlackFormat extends CjsFormat
         return view.byteLength >= 4 && view.getUint32(0, true) === FOURCC;
     }
 
-    static id = "CjsBlackFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsBlackFormat");
+    }
 
     static extensions = [ EXTENSION ];
 

@@ -77,7 +77,7 @@ const READ_MODE_ASYNC = "async";
  * CjsResourceProbe.create__Report() is the optional resource-layer normalization.
  *
  * A concrete format declares these statics (checked by validateContract):
- * - `id`: stable format identity;
+ * - an id, registered with `CjsFormat.register(this, id)` in a static initialization block;
  * - `extensions`: lowercase dotted suffixes offered for routing;
  * - `outputs`: the defineOutputs map of exact output selectors;
  * - `requestResponseType`: how the source is acquired (default "arraybuffer");
@@ -356,7 +356,7 @@ export class CjsFormat
     try
     {
       return {
-        format: this.id,
+        format: CjsFormat.getId(this),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: true,
         metadata: this.inspect(input, options || {}),
@@ -366,7 +366,7 @@ export class CjsFormat
     catch (error)
     {
       return {
-        format: this.id,
+        format: CjsFormat.getId(this),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
         metadata: null,
@@ -400,7 +400,7 @@ export class CjsFormat
     catch (error)
     {
       report = {
-        format: this.id,
+        format: CjsFormat.getId(this),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
         reason: error?.message || "Support probe failed.",
@@ -635,10 +635,7 @@ export class CjsFormat
     {
       throw new TypeError("CjsFormat.validateContract requires a CjsFormat subclass.");
     }
-    if (typeof Constructor.id !== "string" || !Constructor.id)
-    {
-      throw new TypeError(`${FormatName(Constructor)} must declare a non-empty id.`);
-    }
+    CjsFormat.getId(Constructor);
     if (!Array.isArray(Constructor.extensions))
     {
       throw new TypeError(`${FormatName(Constructor)} must declare extensions.`);
@@ -721,17 +718,64 @@ export class CjsFormat
   });
 
   /**
-   * The format's identity. Every concrete format declares its own
-   * `static id`, which shadows this getter, so the getter runs only for a
-   * class with no own id anywhere up to CjsFormat: CjsFormat itself, a shared
-   * base such as CjsImageFormat, or a subclass that forgot its id.
+   * Format class to registered id. Read only through getId().
    *
-   * @type {string}
-   * @throws {TypeError} When the class declares no id of its own.
+   * @type {Map<Function, string>}
    */
-  static get id()
+  static _ids = new Map();
+
+  /**
+   * Register a format class's id. Each concrete format calls this from a
+   * static initialization block in its own class body, so a class that did not
+   * register itself has no id, even when its parent did.
+   *
+   * @param {Function} Format The format class.
+   * @param {string} id The format's stable, non-empty identity.
+   * @returns {void}
+   * @throws {TypeError} When the id is not a non-empty string.
+   * @throws {Error} When the class is already registered, or another class holds the id.
+   */
+  static register(Format, id)
   {
-    throw new TypeError(`${this.name} declares no id of its own.`);
+    if (typeof id !== "string" || !id)
+    {
+      throw new TypeError(`${Format.name} must register a non-empty string id.`);
+    }
+
+    if (CjsFormat._ids.has(Format))
+    {
+      throw new Error(`${Format.name} is already registered as "${CjsFormat._ids.get(Format)}".`);
+    }
+
+    for (const [ Other, otherId ] of CjsFormat._ids)
+    {
+      if (otherId === id)
+      {
+        throw new Error(`Format id "${id}" is already held by ${Other.name}.`);
+      }
+    }
+
+    CjsFormat._ids.set(Format, id);
+  }
+
+  /**
+   * Get a format class's registered id. Every read of a format id goes through
+   * here, and a class answers only for its own registration.
+   *
+   * @param {Function} Format The format class.
+   * @returns {string} The registered id.
+   * @throws {TypeError} When the class is not a registered format.
+   */
+  static getId(Format)
+  {
+    const id = CjsFormat._ids.get(Format);
+
+    if (id === undefined)
+    {
+      throw new TypeError(`${Format.name} is not a registered format.`);
+    }
+
+    return id;
   }
 
   static extensions = [];
@@ -803,7 +847,7 @@ function normalizeSupportReport(Format, rawReport, options)
     || outputs.find(entry => entry.supported)?.output
     || "";
 
-  const format = Format.id;
+  const format = CjsFormat.getId(Format);
 
   return {
     format,

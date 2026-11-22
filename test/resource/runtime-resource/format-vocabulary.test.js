@@ -25,8 +25,8 @@ test("every format is a CjsFormat with one canonical frozen contract", () =>
   {
     CjsFormat.validateContract(Format);
     assert.equal(Format.prototype instanceof CjsFormat, true, `${name} extends CjsFormat`);
-    assert.equal(ids.has(Format.id), false, `${name}.id is unique`);
-    ids.add(Format.id);
+    assert.equal(ids.has(CjsFormat.getId(Format)), false, `${name}.id is unique`);
+    ids.add(CjsFormat.getId(Format));
     assert.equal(typeof Format.requestResponseType, "string", `${name} declares requestResponseType`);
     assert.ok(Format.requestResponseType.length > 0, `${name}.requestResponseType is non-empty`);
     for (const retired of [ "type", "inputTypes", "outputTypes", "debugOutputTypes", "implementationStatus" ])

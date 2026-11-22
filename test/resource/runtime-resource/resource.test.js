@@ -23,6 +23,7 @@ import { RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
 import {blue} from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
+import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 const { fieldRow, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** A concrete family test double that owns its reader result. */
@@ -215,7 +216,7 @@ test("BlueResMan Register accepts composed extension route objects", async () =>
 {
   class TestValueFormat
   {
-    static id = "TestValueFormat";
+    static { CjsFormat.register(this, "TestValueFormat"); }
     static read() { return { type: "known", value: 4 }; }
   }
   class TestKnownTarget
@@ -283,7 +284,7 @@ test("BlueResMan exposes normalized resource paths to sources, formats and targe
   }
   class TestContextFormat
   {
-    static id = "TestContextFormat";
+    static { CjsFormat.register(this, "TestContextFormat"); }
     static read(_bytes, _options, context)
     {
       formatContext = context;

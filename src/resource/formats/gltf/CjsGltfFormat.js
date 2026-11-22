@@ -214,7 +214,10 @@ export class CjsGltfFormat extends CjsFormat
         }
     }
 
-    static id = "CjsGltfFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsGltfFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         shared: { default: true, decoded: true },

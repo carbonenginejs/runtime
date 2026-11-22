@@ -213,7 +213,10 @@ export class CjsDxbcFormat extends CjsFormat
         return toJsonValue(value);
     }
 
-    static id = "CjsDxbcFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsDxbcFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         json: { default: true, decoded: true },

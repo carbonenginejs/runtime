@@ -361,7 +361,10 @@ export class CjsWebgpuFormat extends CjsFormat
         return toJsonValue(value);
     }
 
-    static id = "CjsWebgpuFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsWebgpuFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         json: { default: true, decoded: true }

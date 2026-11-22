@@ -188,7 +188,10 @@ export class CjsObjFormat extends CjsFormat
         }
     }
 
-    static id = "CjsObjFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsObjFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         shared: { decoded: true },

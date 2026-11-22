@@ -73,7 +73,10 @@ export class CjsIESFormat extends CjsFormat
         return metadata;
     }
 
-    static id = "CjsIESFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsIESFormat");
+    }
 
     static extensions = [ ".ies" ];
 

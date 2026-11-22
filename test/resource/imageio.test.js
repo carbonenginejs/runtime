@@ -16,6 +16,7 @@ import { CjsDdsFormat } from "../../npm/dist/resource/formats/dds/index.js";
 import { PixelFormat as F, TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
 
 // The composing application registers formats once with each table that maps an
 // extension: ImageIO for the codec, its resource manager for the resource class.
@@ -288,7 +289,7 @@ for (const [ extension, Format, makeBytes, asyncOnly ] of imageCases)
 test("ImageIO serves only formats registered with it, says so when none is, and ignores ResMan", async t =>
 {
   // A format under an extension of its own, so the shared table is not disturbed.
-  class LateImage extends CjsPsdFormat { static extensions = [ ".late" ]; }
+  class LateImage extends CjsPsdFormat { static { CjsFormat.register(this, "LateImage"); } static extensions = [ ".late" ]; }
   const previous = blue.resMan;
   t.after(() => { blue.resMan = previous; });
   blue.resMan = new BlueResMan();
@@ -323,8 +324,8 @@ test("ImageIO serves only formats registered with it, says so when none is, and 
 test("ImageIO refuses non-image formats and keeps Carbon's first-registered lookup order", () =>
 {
   class DataFormat { static extensions = [ ".order" ]; }
-  class FirstImage extends CjsPsdFormat { static extensions = [ ".order" ]; }
-  class SecondImage extends CjsPsdFormat { static extensions = [ ".order" ]; }
+  class FirstImage extends CjsPsdFormat { static { CjsFormat.register(this, "FirstImage"); } static extensions = [ ".order" ]; }
+  class SecondImage extends CjsPsdFormat { static { CjsFormat.register(this, "SecondImage"); } static extensions = [ ".order" ]; }
   assert.throws(() => ImageIO.registerImageHandler(DataFormat), /requires an image format class/u);
   assert.equal(ImageIO.getImageHandler("order"), null);
   ImageIO.registerImageHandler(FirstImage);

@@ -17,6 +17,7 @@ import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IRoot } from "../exposure/IRoot.js";
 import { IRootReader } from "../format/IRootReader.js";
 import { IRootReaderException } from "../format/IRootReaderException.js";
+import { CjsFormat } from "../../resource/format/CjsFormat.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -1976,7 +1977,7 @@ export class BlueResMan
     const context = {
       ...BlueResMan._createResourcePathContext(resource.GetPath(), READ_CONTEXTS.get(options), options.ext),
       Format,
-      format: Format === null ? "" : Format.id,
+      format: Format === null ? "" : CjsFormat.getId(Format),
       options,
       resMan: this
     };
@@ -4016,7 +4017,7 @@ export class BlueResMan
     let candidates = [ ...descriptors ];
     if (options.format)
     {
-      candidates = candidates.filter(({ Format }) => Format === options.format || Format.id === options.format);
+      candidates = candidates.filter(({ Format }) => Format === options.format || CjsFormat.getId(Format) === options.format);
     }
     if (options.emit !== undefined)
     {

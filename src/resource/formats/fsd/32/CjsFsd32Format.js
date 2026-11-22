@@ -160,7 +160,10 @@ export class CjsFsd32Format extends CjsFormat
         return this.read(input, { ...options, emit: "json" });
     }
 
-    static id = "CjsFsd32Format";
+    static
+    {
+      CjsFormat.register(this, "CjsFsd32Format");
+    }
 
     static extensions = [ ".fsdbinary" ];
 

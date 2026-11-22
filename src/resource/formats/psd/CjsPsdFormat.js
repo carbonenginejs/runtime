@@ -195,7 +195,10 @@ export class CjsPsdFormat extends CjsImageFormat
 
     static className = "CjsPsdFormat";
 
-    static id = "CjsPsdFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsPsdFormat");
+    }
 
     static extensions = [ ".psd" ];
 

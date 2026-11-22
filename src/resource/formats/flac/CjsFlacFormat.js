@@ -161,7 +161,10 @@ export class CjsFlacFormat extends CjsFormat
         catch { return false; }
     }
 
-    static id = "CjsFlacFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsFlacFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         flacJson: { role: "debug", probes: [ "flacJson", "raw" ] },

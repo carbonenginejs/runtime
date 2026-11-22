@@ -33,9 +33,9 @@ for (const { name, Format } of FORMATS)
 {
     test(`${name} declares the canonical identity`, () =>
     {
-        assert.equal(Object.hasOwn(Format, "id"), true, `${name} declares its own id`);
-        assert.equal(typeof Format.id, "string");
-        assert.notEqual(Format.id, "", "id is the routing identity and cannot be empty");
+        const id = CjsFormat.getId(Format);
+        assert.equal(typeof id, "string", `${name} registers its own id`);
+        assert.notEqual(id, "", "id is the routing identity and cannot be empty");
 
         for (const extension of Format.extensions)
         {
@@ -118,7 +118,7 @@ for (const { name, Format } of FORMATS)
         const report = Format.getSupport(new Uint8Array([ 0xde, 0xad, 0xbe, 0xef ]));
 
         assert.equal(typeof report, "object");
-        assert.equal(report.format, Format.id);
+        assert.equal(report.format, CjsFormat.getId(Format));
         assert.equal(report.verified, false, "advice never claims verification");
         assert.equal(report.error, null);
         assert.ok(Array.isArray(report.outputs));
@@ -165,27 +165,54 @@ test("format ids are unique across the set", () =>
     const seen = new Map();
     for (const { name, Format } of FORMATS)
     {
-        const previous = seen.get(Format.id);
-        assert.equal(previous, undefined, `id "${Format.id}" is claimed by both ${previous} and ${name}`);
-        seen.set(Format.id, name);
+        const id = CjsFormat.getId(Format);
+        const previous = seen.get(id);
+        assert.equal(previous, undefined, `id "${id}" is claimed by both ${previous} and ${name}`);
+        seen.set(id, name);
     }
 });
 
-test("a format without an id of its own throws when asked to identify", () =>
+test("a class that did not register itself has no id", () =>
 {
     // A base class (CjsFormat, CjsImageFormat) is not a format of its own and
-    // declares no id; a subclass that forgets its id reaches CjsFormat's getter.
+    // registers nothing; a subclass of a registered format has no id either,
+    // because the id belongs to the class that registered it.
     class UnnamedFormat extends CjsFormat
     {
         static extensions = [ ".unnamed" ];
         static outputs = CjsFormat.defineOutputs({ payload: { default: true } });
         static inspect() { return {}; }
     }
+    class UnregisteredPng extends formats.CjsPngFormat {}
 
-    for (const Format of [ CjsFormat, CjsImageFormat, UnnamedFormat ])
+    for (const Format of [ CjsFormat, CjsImageFormat, UnnamedFormat, UnregisteredPng ])
     {
-        const error = { name: "TypeError", message: `${Format.name} declares no id of its own.` };
-        assert.throws(() => Format.id, error);
+        const error = { name: "TypeError", message: `${Format.name} is not a registered format.` };
+        assert.throws(() => CjsFormat.getId(Format), error);
         assert.throws(() => Format.getSupport(new Uint8Array([ 1 ])), error);
     }
+});
+
+test("register refuses a bad id, a second registration and a held id", () =>
+{
+    class FirstFormat extends CjsFormat {}
+    class SecondFormat extends CjsFormat {}
+    class ThirdFormat extends CjsFormat {}
+
+    for (const id of [ "", null, undefined, 7 ])
+    {
+        assert.throws(() => CjsFormat.register(FirstFormat, id), TypeError);
+    }
+    assert.throws(() => CjsFormat.getId(FirstFormat), TypeError, "a refused registration registers nothing");
+
+    CjsFormat.register(FirstFormat, "conformance-first");
+    assert.equal(CjsFormat.getId(FirstFormat), "conformance-first");
+    assert.throws(() => CjsFormat.register(FirstFormat, "conformance-other"), /already registered/);
+    assert.equal(CjsFormat.getId(FirstFormat), "conformance-first", "a refused second registration changes nothing");
+
+    assert.throws(() => CjsFormat.register(SecondFormat, "conformance-first"), /already held by FirstFormat/);
+    assert.throws(() => CjsFormat.getId(SecondFormat), TypeError);
+
+    CjsFormat.register(ThirdFormat, "conformance-third");
+    assert.equal(CjsFormat.getId(ThirdFormat), "conformance-third");
 });

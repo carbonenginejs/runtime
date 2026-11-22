@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsFormat } from "../../../../../src/resource/format/CjsFormat.js";
+import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
 import {
   CjsLoadingObject,
   BlueResMan
 } from "../../../../../npm/dist/resource/index.js";
-import { CjsPickleFormat } from "../../../../../src/resource/formats/pickle/index.js";
-import * as CjsPickleFormatModule from "../../../../../src/resource/formats/pickle/index.js";
+import { CjsPickleFormat } from "../../../../../npm/dist/resource/formats/pickle/index.js";
+import * as CjsPickleFormatModule from "../../../../../npm/dist/resource/formats/pickle/index.js";
 import "../../../../support/frameLoop.js";
 
 test("package subpath exports one public pickle format class", async () =>
 {
-  const mod = await import("../../../../../src/resource/formats/pickle/index.js");
+  const mod = await import("../../../../../npm/dist/resource/formats/pickle/index.js");
 
   assert.deepEqual(Object.keys(mod).sort(), [ "CjsPickleFormat" ]);
   assert.equal("default" in CjsPickleFormatModule, false);
@@ -24,7 +24,7 @@ test("pickle facade declares protocol 0 and the standard format vocabulary", () 
     "GetConfiguration", "Read", "ReadJSON", "ReadPayload", "ReadRaw", "SetConfiguration",
     "ToJSON", "constructor"
   ].sort());
-  assert.equal(CjsPickleFormat.id, "CjsPickleFormat");
+  assert.equal(CjsFormat.getId(CjsPickleFormat), "CjsPickleFormat");
   assert.deepEqual(CjsPickleFormat.extensions, [ ".pickle" ]);
   assert.deepEqual(CjsPickleFormat.supportedProtocols, [ 0, 1, 2, 3, 4 ]);
   assert.equal(typeof CjsPickleFormat.normalizeValues, "function");

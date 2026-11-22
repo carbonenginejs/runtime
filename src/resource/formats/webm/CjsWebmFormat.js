@@ -182,7 +182,10 @@ export class CjsWebmFormat extends CjsFormat
         }
     }
 
-    static id = "CjsWebmFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsWebmFormat");
+    }
 
 
     static outputs = CjsFormat.defineOutputs({

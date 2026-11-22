@@ -247,7 +247,10 @@ export class CjsYamlFormat extends CjsFormat
         document: { options: ["stringify"] }
     });
 
-    static id = "CjsYamlFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsYamlFormat");
+    }
 
     static extensions = [ ".yaml", ".yml" ];
 

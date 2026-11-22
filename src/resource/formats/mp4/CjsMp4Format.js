@@ -182,7 +182,10 @@ export class CjsMp4Format extends CjsFormat
         }
     }
 
-    static id = "CjsMp4Format";
+    static
+    {
+      CjsFormat.register(this, "CjsMp4Format");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         video: { outputStreams: StreamType.STREAM_AUDIO_VIDEO, probes: [ "container" ] },

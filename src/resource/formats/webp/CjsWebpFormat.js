@@ -204,7 +204,10 @@ export class CjsWebpFormat extends CjsFormat
         }
     }
 
-    static id = "CjsWebpFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsWebpFormat");
+    }
 
 
     static outputs = CjsFormat.defineOutputs({

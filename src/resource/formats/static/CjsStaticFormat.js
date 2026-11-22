@@ -61,7 +61,7 @@ export class CjsStaticFormat extends CjsFormat
   {
     const detected = this.describe(input);
     return {
-      format: this.id,
+      format: CjsFormat.getId(this),
       source: options?.source || "buffer",
       recognized: detected.family !== CJS_STATIC_FAMILIES.UNKNOWN,
       supported: false,
@@ -156,7 +156,9 @@ export class CjsStaticFormat extends CjsFormat
   }
 
 
-  static id = "CjsStaticFormat";
+  static {
+    CjsFormat.register(this, "CjsStaticFormat");
+  }
 
   static extensions = [ ".static" ];
 

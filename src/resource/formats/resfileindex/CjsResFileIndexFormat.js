@@ -159,7 +159,10 @@ export class CjsResFileIndexFormat extends CjsFormat
         }).join("");
     }
 
-    static id = "CjsResFileIndexFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsResFileIndexFormat");
+    }
 
     static extensions = [];
 

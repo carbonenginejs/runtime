@@ -196,7 +196,10 @@ export class CjsOggFormat extends CjsFormat
         }
     }
 
-    static id = "CjsOggFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsOggFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         pcm: { outputStreams: StreamType.STREAM_AUDIO, decoded: true },

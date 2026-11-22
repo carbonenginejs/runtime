@@ -186,7 +186,10 @@ export class CjsGifFormat extends CjsImageFormat
         }
     }
 
-    static id = "CjsGifFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsGifFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         image: { decoded: true, probes: [ "image", "rgba" ] },

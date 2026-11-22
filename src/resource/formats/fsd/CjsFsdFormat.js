@@ -102,7 +102,10 @@ export class CjsFsdFormat extends CjsFormat
 
     static worker = { module: import.meta.url, exportName: "CjsFsdFormat", outputTypes: [ "json", "payload", "cjstables" ], defaultOutput: "payload" };
 
-    static id = "CjsFsdFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsFsdFormat");
+    }
 
     static extensions = [ ".fsdbinary" ];
 

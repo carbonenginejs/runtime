@@ -4,13 +4,14 @@ import { test } from "node:test";
 import { CjsJsonFormat } from "../../../../../npm/dist/resource/formats/json/index.js";
 import * as CjsJsonFormatModule from "../../../../../npm/dist/resource/formats/json/index.js";
 import { CjsJsonFormat as BarrelCjsJsonFormat } from "../../../../../npm/dist/resource/formats/index.js";
+import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
 
 test("CjsJsonFormat is exported by name, by default and from the formats barrel", () =>
 {
     assert.equal("default" in CjsJsonFormatModule, false);
     assert.equal(BarrelCjsJsonFormat, CjsJsonFormat);
     assert.deepEqual(CjsJsonFormat.extensions, [ ".json" ]);
-    assert.equal(CjsJsonFormat.id, "CjsJsonFormat");
+    assert.equal(CjsFormat.getId(CjsJsonFormat), "CjsJsonFormat");
 });
 
 test("CjsJsonFormat parses text and UTF-8 bytes, stripping one BOM", () =>

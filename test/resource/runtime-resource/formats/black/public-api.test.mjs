@@ -8,6 +8,7 @@ import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index
 import * as CjsBlackFormatModule from "../../../../../npm/dist/blue/formats/black/index.js";
 import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackReader.js";
 import { Fixture, f32 } from "../../../../support/blackFixture.js";
+import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
 
 class Child { name = ""; weight = 0; }
 meta.define(Child, { name: "BlackFormatApiChild", members: [
@@ -44,7 +45,7 @@ test("the format exposes the standard profile API", () =>
     {
         assert.equal(typeof CjsBlackFormat[name], "function", name);
     }
-    assert.equal(CjsBlackFormat.id, "CjsBlackFormat");
+    assert.equal(CjsFormat.getId(CjsBlackFormat), "CjsBlackFormat");
     assert.equal(CjsBlackFormat.version, 1);
     assert.equal(new CjsBlackFormat().GetConfiguration().emit, "json");
     assert.equal(new CjsBlackFormat({ emit: "runtime" }).GetConfiguration().emit, "runtime");

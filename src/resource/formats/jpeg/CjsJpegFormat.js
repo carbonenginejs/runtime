@@ -239,7 +239,10 @@ export class CjsJpegFormat extends CjsImageFormat
 
 
 
-    static id = "CjsJpegFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsJpegFormat");
+    }
 
     static inputs = CjsFormat.defineInputs({
         rgba: { default: true, lossy: true, options: [ "quality", "subsampling" ] }

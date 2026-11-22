@@ -269,7 +269,10 @@ export class CjsJsonlFormat extends CjsFormat
 
     static worker = { module: import.meta.url, exportName: "CjsJsonlFormat", outputTypes: [ "json", "cjstables" ], defaultOutput: "json" };
 
-    static id = "CjsJsonlFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsJsonlFormat");
+    }
 
     static extensions = [ ".jsonl" ];
 

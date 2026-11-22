@@ -279,7 +279,10 @@ export class CjsStlFormat extends CjsFormat
         return isBinaryStl(input);
     }
 
-    static id = "CjsStlFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsStlFormat");
+    }
 
     // STL takes the shared geometry root directly rather than going through
     // CMF, because it carries triangles and nothing else worth preserving.

@@ -214,7 +214,10 @@ export class CjsCarbonEffectFormat extends CjsFormat
         return writeWithValues(parts, options);
     }
 
-    static id = "CjsCarbonEffectFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsCarbonEffectFormat");
+    }
 
     static inputs = CjsFormat.defineInputs({
         raw: { default: true, options: [ "version", "backend", "compilerVersion", "sourceHash" ] }

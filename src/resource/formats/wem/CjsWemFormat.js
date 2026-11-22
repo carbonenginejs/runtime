@@ -277,7 +277,10 @@ export class CjsWemFormat extends CjsFormat
         return codec === "pcm" || codec === "pcm-extensible" || getPcmDecoder(codec) !== null;
     }
 
-    static id = "CjsWemFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsWemFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         raw: { outputStreams: StreamType.STREAM_AUDIO, default: true, passthrough: true },

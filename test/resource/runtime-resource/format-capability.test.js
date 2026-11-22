@@ -5,7 +5,7 @@ import { CjsFormat, CjsResourceProbe } from "../../../npm/dist/resource/index.js
 
 class TestFormat extends CjsFormat
 {
-  static id = "test-proof";
+  static { CjsFormat.register(this, "test-proof"); }
   static extensions = Object.freeze([ ".proof" ]);
   static outputs = CjsFormat.defineOutputs({
     payload: { default: true, decoded: true }

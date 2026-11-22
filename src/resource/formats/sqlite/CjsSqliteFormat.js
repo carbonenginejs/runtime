@@ -69,7 +69,7 @@ export class CjsSqliteFormat extends CjsFormat {
   static probeSupport(input, options = null) {
     const recognized = this.is(null, input);
     return {
-      format: this.id,
+      format: CjsFormat.getId(this),
       source: options?.source || "buffer",
       recognized,
       supported: recognized,
@@ -83,7 +83,7 @@ export class CjsSqliteFormat extends CjsFormat {
         { kind: OUTPUT_PAYLOAD, supported: recognized },
         { kind: OUTPUT_RAW, supported: recognized }
       ],
-      metadata: recognized ? this.inspect(input) : { family: this.id, decodable: false }
+      metadata: recognized ? this.inspect(input) : { family: CjsFormat.getId(this), decodable: false }
     };
   }
 
@@ -95,7 +95,7 @@ export class CjsSqliteFormat extends CjsFormat {
    */
   static inspect(input) {
     const header = ReadHeader(Normalize(input));
-    return { family: this.id, decodable: true, header };
+    return { family: CjsFormat.getId(this), decodable: true, header };
   }
 
   /**
@@ -223,7 +223,9 @@ export class CjsSqliteFormat extends CjsFormat {
 
   static worker = { module: import.meta.url, exportName: "CjsSqliteFormat", outputTypes: [ "json", "payload", "raw", "cjstables" ], defaultOutput: "json" };
 
-  static id = "CjsSqliteFormat";
+  static {
+    CjsFormat.register(this, "CjsSqliteFormat");
+  }
 
   static extensions = [ ".sqlite", ".db", ".sqlite3" ];
 

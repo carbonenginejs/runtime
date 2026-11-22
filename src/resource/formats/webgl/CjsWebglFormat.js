@@ -218,7 +218,10 @@ export class CjsWebglFormat extends CjsFormat
         return toJsonValue(value);
     }
 
-    static id = "CjsWebglFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsWebglFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         json: { default: true, decoded: true }

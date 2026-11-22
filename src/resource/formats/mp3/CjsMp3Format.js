@@ -182,7 +182,10 @@ export class CjsMp3Format extends CjsFormat
         }
     }
 
-    static id = "CjsMp3Format";
+    static
+    {
+      CjsFormat.register(this, "CjsMp3Format");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         mp3Json: { role: "debug", probes: [ "mp3Json", "raw" ] },

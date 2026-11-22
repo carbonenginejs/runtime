@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { CjsYamlFormat } from "../../../../../src/resource/formats/yaml/index.js";
 import * as CjsYamlFormatModule from "../../../../../src/resource/formats/yaml/index.js";
+import { CjsFormat } from "../../../../../src/resource/format/CjsFormat.js";
 
 test("package root exports one public format class", async () =>
 {
@@ -18,7 +19,7 @@ test("format facade exposes the standard reusable API", () =>
         "GetConfiguration", "Inspect", "Read", "ReadDocument", "ReadPayload", "ReadRaw",
         "SetConfiguration", "ToJSON", "Write", "constructor"
     ].sort());
-    assert.equal(CjsYamlFormat.id, "CjsYamlFormat");
+    assert.equal(CjsFormat.getId(CjsYamlFormat), "CjsYamlFormat");
     assert.deepEqual(CjsYamlFormat.extensions, [ ".yaml", ".yml" ]);
 });
 

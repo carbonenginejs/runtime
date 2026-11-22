@@ -238,7 +238,10 @@ export class CjsFbxFormat extends CjsFormat
         }
     }
 
-    static id = "CjsFbxFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsFbxFormat");
+    }
 
     // FBX is written THROUGH CMF: `write` takes a native CMF graph and
     // `writeShared` converts shared or GR2-shaped geometry into one first.

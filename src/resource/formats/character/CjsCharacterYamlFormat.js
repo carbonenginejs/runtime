@@ -30,7 +30,10 @@ export class CjsCharacterYamlFormat extends CjsYamlFormat
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsCharacterYamlFormat";
 
-    static id = "CjsCharacterYamlFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsCharacterYamlFormat");
+    }
 
     static extensions = [ ".base", ".color", ".face", ".info", ".pose", ".proj", ".prs", ".trif", ".type" ];
 

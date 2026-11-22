@@ -497,7 +497,10 @@ export class CjsCmfFormat extends CjsFormat
         return writeCmfAsync({ ...packed.graph, buffers: packed.buffers }, options);
     }
 
-    static id = "CjsCmfFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsCmfFormat");
+    }
 
     // The writer's own graph is the default: `write` takes a CMF-native graph,
     // while `writeShared` converts a shared geometry root through it first.

@@ -189,7 +189,10 @@ export class CjsResourceGroupFormat extends CjsFormat
         return stringify(source);
     }
 
-    static id = "CjsResourceGroupFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsResourceGroupFormat");
+    }
 
     static extensions = [];
 

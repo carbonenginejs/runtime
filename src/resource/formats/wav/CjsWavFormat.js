@@ -187,7 +187,10 @@ export class CjsWavFormat extends CjsFormat
         }
     }
 
-    static id = "CjsWavFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsWavFormat");
+    }
 
     static outputs = CjsFormat.defineOutputs({
         audio: { outputStreams: StreamType.STREAM_AUDIO, decoded: true, probes: [ "audio", "pcm" ] },

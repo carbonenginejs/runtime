@@ -406,7 +406,10 @@ export class CjsGr2Format extends CjsFormat
         defaultOutput: "json"
     };
 
-    static id = "CjsGr2Format";
+    static
+    {
+      CjsFormat.register(this, "CjsGr2Format");
+    }
 
     // Same shape as the other geometry writers: a native CMF v1 graph is the
     // default input, and `writeShared` adapts a shared or GR2-shaped root.

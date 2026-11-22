@@ -191,7 +191,10 @@ export class CjsOpenTypeFormat extends CjsFormat
         return freetypeBitmapBox(path);
     }
 
-    static id = "CjsOpenTypeFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsOpenTypeFormat");
+    }
 
     static extensions = [ ".otf", ".ttf" ];
 

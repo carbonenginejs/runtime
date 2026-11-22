@@ -315,7 +315,10 @@ export class CjsBnkFormat extends CjsFormat
         parseSfxLayer
     };
 
-    static id = "CjsBnkFormat";
+    static
+    {
+      CjsFormat.register(this, "CjsBnkFormat");
+    }
 
 
     static outputs = CjsFormat.defineOutputs({

@@ -269,7 +269,9 @@ export class CjsPickleFormat extends CjsFormat
 
   static supportedProtocols = [ 0, 1, 2, 3, 4 ];
 
-  static id = "CjsPickleFormat";
+  static {
+    CjsFormat.register(this, "CjsPickleFormat");
+  }
 
   static extensions = [ ".pickle" ];
 

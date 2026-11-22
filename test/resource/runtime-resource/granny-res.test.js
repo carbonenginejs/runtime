@@ -15,6 +15,7 @@ import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js"
 import { classRows } from "../../support/classRows.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
+import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 const { fieldRow, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Our own generated GR2, made for the racing demo: not a client asset, and the
@@ -385,6 +386,7 @@ test("a superseded direct tools load cannot finish or close its successor", asyn
   blue.resMan = manager;
   class DelayedGrannyFormat extends CjsGr2Format
   {
+    static { CjsFormat.register(this, "DelayedGrannyFormat"); }
     async ReadDataAsync(bytes) { return { models: [{ name: String(bytes[TAG]) }], meshes: [], animations: [] }; }
   }
   // A Granny header with no sections (the resource reads its section array, cpp:253-258), tagged after it.
