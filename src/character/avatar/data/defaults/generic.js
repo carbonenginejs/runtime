@@ -48,7 +48,7 @@ export const genericDefaults = {
     // How the catalogue finds each paper doll category's options, maps, palettes and colour
     // areas, by its path below the sex's paper doll root. Ours: the client's paper doll is Python. Derived: the
     // content does not state these rules. Each was found from the content (build 3670638) and from the sources that
-    // read it (character-structure-and-plugins.md R5). options: type, one option per
+    // read it. options: type, one option per
     // .type, named by its file; folder, one option per first-level folder, whose .types name the bloodlines that wear
     // it (underwear: telling it from the content would mean reading every .type); self, the category folder is its one
     // option (skin tone). maps: name, a variation's map replaces the part folder's of the same name (map decals);
@@ -528,8 +528,8 @@ export const genericDefaults = {
             inputOf: "",
             plan: "replace",
             covered: false,
-            source: "simpleblit: RGB = Texture.rgb, SRC_ALPHA/INV_SRC_ALPHA (character-compositing.md:370, :395); DiffuseMap (shaders.yaml partSlots)",
-            derived: "its alpha is coverage: matches Graphene's working behaviour, today's look (Graphene 6a47517 augmentations.js:13)"
+            source: "simpleblit (res:/graphics/effect/utility/compositing/simpleblit.fx): RGB = Texture.rgb, SRC_ALPHA/INV_SRC_ALPHA; DiffuseMap, the character effects' texture parameter",
+            derived: "its alpha is coverage: matches the look Graphene's earlier character view drew"
         },
         {
             name: "l",
@@ -543,8 +543,8 @@ export const genericDefaults = {
             inputOf: "",
             plan: "replace",
             covered: false,
-            source: "colorizedblit D (character-compositing.md:367, :395)",
-            derived: "drawn as it is (Simple) without a zone map or palette (CjsPaperDollCompositor.CreateMaterialLayer); comp_body_l is a garment detail: matches Graphene's working behaviour, today's look (Graphene 6a47517 bodyComposition.js:74)"
+            source: "colorizedblit D (res:/graphics/effect/utility/compositing/colorizedblit.fx)",
+            derived: "drawn as it is (Simple) without a zone map or palette; comp_body_l is a garment detail: matches the look Graphene's earlier character view drew"
         },
         {
             name: "z",
@@ -560,7 +560,7 @@ export const genericDefaults = {
             inputOf: "l",
             plan: "replace",
             covered: false,
-            source: "colorizedblit Z, and the one-channel compact zone decode (character-compositing.md:367, :379-383)"
+            source: "colorizedblit Z, and its one-channel compact zone decode (res:/graphics/effect/utility/compositing/colorizedblit.fx)"
         },
         {
             name: "comp_z",
@@ -576,8 +576,8 @@ export const genericDefaults = {
             inputOf: "",
             plan: "replace",
             covered: false,
-            source: "the colorizedblit Z decode (character-compositing.md:367, :379-383); every head tattoo folder holds one `comp_head_z` beside its `projection.proj` (resource index)",
-            derived: "PROVISIONAL (Ruru, 2026-11-09): the zone of the head tattoo's bake, which is its colourised detail (no source states it): matches Graphene's working behaviour, today's look (Graphene 5a7e30d tattoos.js); every head tattoo's is a 16x16 map of one texel selecting colour area 1 everywhere (all 115, both sexes)"
+            source: "the colorizedblit Z decode (res:/graphics/effect/utility/compositing/colorizedblit.fx); every head tattoo folder holds one `comp_head_z` beside its `projection.proj` (resource index)",
+            derived: "provisional: the zone of the head tattoo's bake, which is its colourised detail (no source states it): matches the look Graphene's earlier character view drew; every head tattoo's is a 16x16 map of one texel selecting colour area 1 everywhere (all 115, both sexes)"
         },
         {
             name: "n",
@@ -588,8 +588,8 @@ export const genericDefaults = {
             inputOf: "",
             plan: "replace",
             covered: true,
-            source: "covered SimpleBlit replacement (character-compositing.md:593); RGB at 4k, LA at base (:337-338)",
-            derived: "the coverage is the option's own diffuse: matches Graphene's working behaviour, today's look (Graphene 6a47517 bodyComposition.js:146, hairSupport.js:144, beardSupport.js:67, augmentations.js:14)"
+            source: "covered SimpleBlit replacement (res:/graphics/effect/utility/compositing/simpleblit.fx); RGB at 4k, LA at base (the shipped PNGs' colour types)",
+            derived: "the coverage is the option's own diffuse: matches the look Graphene's earlier character view drew"
         },
         {
             name: "s",
@@ -600,8 +600,8 @@ export const genericDefaults = {
             inputOf: "",
             plan: "replace",
             covered: true,
-            source: "LA versus RGBA (character-compositing.md:329-330); SpecularMap (shaders.yaml partSlots)",
-            derived: "drawn by simpleblit, through the option's diffuse coverage as n; colorize_body_s is a boot's only specular: matches Graphene's working behaviour, today's look (Graphene 6a47517 surfaceDetails.js:60, bodyComposition.js:63)"
+            source: "LA versus RGBA (the shipped PNGs: LA at base, RGBA in some variations); SpecularMap, the character effects' texture parameter",
+            derived: "drawn by simpleblit, through the option's diffuse coverage as n; colorize_body_s is a boot's only specular: matches the look Graphene's earlier character view drew"
         },
         {
             name: "tn",
@@ -617,7 +617,7 @@ export const genericDefaults = {
             inputOf: "",
             plan: "add",
             covered: false,
-            source: "twistnormalblit, two passes ONE/ONE ADD then REV_SUBTRACT, destination alpha kept (character-compositing.md:373, :397)"
+            source: "twistnormalblit (res:/graphics/effect/utility/compositing/twistnormalblit.fx), two passes ONE/ONE ADD then REV_SUBTRACT, destination alpha kept"
         },
         {
             name: "mn",
@@ -628,7 +628,7 @@ export const genericDefaults = {
             inputOf: "",
             plan: "replace",
             covered: false,
-            source: "maskednormalblit: XY = 2 * rg - 1, alpha = b * strength; SRC_ALPHA/INV_SRC_ALPHA, destination alpha kept (character-compositing.md:372, :396)"
+            source: "maskednormalblit (res:/graphics/effect/utility/compositing/maskednormalblit.fx): XY = 2 * rg - 1, alpha = b * strength; SRC_ALPHA/INV_SRC_ALPHA, destination alpha kept"
         },
         {
             name: "m",
@@ -639,8 +639,8 @@ export const genericDefaults = {
             inputOf: "",
             plan: "replace",
             covered: false,
-            source: "black RGB, variable alpha, drawn through alpha onto a white target (character-compositing.md:341-348); CutMaskMap (shaders.yaml partSlots)",
-            derived: "the white target and a simpleblit: matches Graphene's working behaviour, today's look (Graphene 6a47517 bodyComposition.js:149, :335)"
+            source: "black RGB, variable alpha (the shipped comp_body_m.png files), drawn through alpha onto a white target; CutMaskMap, the character effects' texture parameter",
+            derived: "the white target and a simpleblit: matches the look Graphene's earlier character view drew"
         }
     ],
 

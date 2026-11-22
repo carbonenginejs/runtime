@@ -47,10 +47,9 @@ const TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256
  *   index, build 3670638): families `comp` and `colorize`; regions `head`, `body`, `hair`, `acc`; tiers `_4k`,
  *   `_512`, `_256` and none (`CjsCharacterTextureRoles.splitTier`).
  *
- * The catalogue's one texture-role reader (character-structure-and-plugins.md, "One role per manager": the
- * catalogue is the only code that parses content paths). The tables are the catalogue's data, the generic's texture
- * members over the shipped `avatar/data/defaults/generic.js`: a caller passes the set in force
- * (`CjsAvatarDataMgr.SetData` builds it). The map size tiers and the `characterTextureQuality` setting live
+ * The catalogue's one texture-role reader: the catalogue is the only code that parses content paths. The tables are
+ * the catalogue's data, the generic's texture members over the shipped `avatar/data/defaults/generic.js`: a caller
+ * passes the set in force (`CjsAvatarDataMgr.SetData` builds it). The map size tiers and the `characterTextureQuality` setting live
  * here.
  *
  * Ours (no Carbon counterpart): Carbon ships no paper doll; the client's is Python. The name is a working name.
@@ -177,8 +176,7 @@ export class CjsCharacterTextureRoles
      * A garment option's maps by the set's garment names, with today's precedence: each map is the first name found
      * searching the option's folders in order (its variation's, then its part's), then the size tiers (`tierOrder`),
      * then the names in order; `<part>` is the part folder's name, and `*` any name. A name the lists do not hold is
-     * not drawn. One part's layers on one property draw replacements first, then additions
-     * (character-compositing.md:593, `PlanNormal`).
+     * not drawn. One part's layers on one property draw replacements first, then additions.
      *
      * Derived, every garment name (no source states them; Carbon ships no paper doll). Today's look first, with its
      * exact precedence. Then the names that are drawn where they exist, each after today's names for its map, so they draw only where today's draw nothing:

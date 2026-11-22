@@ -365,7 +365,8 @@ export class CjsAvatarSources
      * part type's own (`bakeTextures`), and its parameters: the part type's `bakeVectors` and `bakeFloats`, then the
      * projection's values packed as the part type's rows say (`getBake`).
      *
-     * Ours: the packing is derived from the shipped shader's DXBC (`character-graphene-demo.md:2830-2832`).
+     * Ours: the packing is derived from the shipped bake shader's DXBC (the part type's `bakeEffect`,
+     * `res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobaking.fx`).
      * @param {CjsAvatarPart} partData The part's settings.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarSourceData} mapData The catalogue's answers and the generic's targets.
