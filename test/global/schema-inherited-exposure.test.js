@@ -169,4 +169,5 @@ test("be.abstract and meta.abstract above a class mark it abstract, below the id
     be.define("AbstractLate2")(Late2);
     assert.throws(() => be.abstract(Late2), /added to AbstractLate2 after it registered/);
     await assert.rejects(load(`@be.abstract @be.define("AbstractAbove") export class Above {}`), /added to AbstractAbove after it registered/);
+    // meta.noop above a define is not refused: it is parked and records nothing (meta.js), so nothing comes after the define.
 });
