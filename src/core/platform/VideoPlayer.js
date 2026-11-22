@@ -603,6 +603,7 @@ meta.decorateField(VideoPlayer, "downloaded_media_time", type.uint64);
 meta.decorateField(VideoPlayer, "state", type.int32);
 be.define({
   name: "VideoPlayer",
+  // VideoPlayer.h:20: the C++ base list, in Carbon's order.
   inherit: [ INotify, IBlueEvents ],
   members: [
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3, "Create" ],

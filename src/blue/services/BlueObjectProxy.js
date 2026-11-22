@@ -349,6 +349,8 @@ meta.decorateField(BlueObjectProxy, "isResident", type.boolean);
 // BlueObjectProxy_Blue.cpp:14-72, in Carbon's order. MAP_INTERFACE( BlueObjectProxy ) is the class's own entry.
 be.define({
   name: "BlueObjectProxy",
+  // BlueObjectProxy.h:11: the C++ base list, in Carbon's order.
+  inherit: [ IBlueObjectProxy ],
   interfaces: [ IBlueObjectProxy ],
   members: [
     [ be.PROP, "object" ],

@@ -793,7 +793,8 @@ be.define({
     [ be.METHOD, "IsPrepared", be.WRAP ],
     [ be.METHOD, "IsGood", be.WRAP ]
   ],
-  inherit: [ IBlueResource ]
+  // BlueAsyncRes.h:30-31: the C++ base list, in Carbon's order.
+  inherit: [ IBlueResource ],
 })(BlueAsyncRes);
 
 

@@ -65,6 +65,7 @@ blueEnums.Create("trinity.WodBakingScene.VisualizerChooser", VisualizeMethod, {
  */
 @be.define({
   name: "WodBakingScene",
+  // WodBakingScene.h:13: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene ],
   // WodBakingScene_Blue.cpp:61-67, in Carbon's order.
   interfaces: [ ITr2Scene ],

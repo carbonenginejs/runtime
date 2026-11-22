@@ -29,6 +29,7 @@ function BankKey(name)
 /** Coordinates audio lifecycle, banks, global controls, culling, and caller-supplied obstruction/occlusion. */
 @be.define({
   name: "AudManager",
+  // AudManager.h:64-66: the C++ base list, in Carbon's order.
   inherit: [ IRoot, IBlueEvents ],
   members: [
     [ be.ATTR, "log", be.READWRITE ],

@@ -245,6 +245,7 @@ export class Tr2VideoAdapters
 meta.decorateField(Tr2VideoAdapters, "DEFAULT_ADAPTER", type.uint32);
 be.define({
   name: "Tr2VideoAdapters",
+  // Tr2VideoAdapters.h:18-19: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "DEFAULT_ADAPTER", be.READ ],

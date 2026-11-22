@@ -14,6 +14,7 @@ import { StretchAudio } from "../audio/StretchAudio.js";
 /** Creates and updates the three Carbon emitters used by a Trinity audio stretch. */
 @be.define({
   name: "Tr2AudioStretchBase",
+  // Tr2AudioStretchBase.h:9-12: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, ITr2Audio, ITr2DebugRenderable ],
   // Tr2AudioStretchBase_Blue.cpp:12-27, in Carbon's order.
   interfaces: [ IInitialize, ITr2DebugRenderable, ITr2Audio ],

@@ -21,6 +21,7 @@ import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 /** Interior placeable with typed resource loading and native uniqueness notifications. */
 @be.define({
   name: "Tr2InteriorPlaceable",
+  // Tr2InteriorPlaceable.h:41-46: the C++ base list, in Carbon's order.
   inherit: [ INotify, IInitialize, ITr2Renderable, ITr2Pickable, ITr2InteriorDynamic, ITr2BoundingBox ],
   interfaces: [ ITr2Interior, ITr2InteriorDynamic, INotify, IInitialize, ITr2Renderable, ITr2Pickable, ITr2BoundingBox ],
   members: [
@@ -41,7 +42,7 @@ import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
     [ be.METHOD, "BoundingBoxReset", be.WRAP ]
   ]
 })
-// Tr2InteriorPlaceable.h:41-46 and Tr2InteriorPlaceable_Blue.cpp:15-22, in Carbon's order.
+// Tr2InteriorPlaceable_Blue.cpp:15-22 (the interfaces), in Carbon's order.
 export class Tr2InteriorPlaceable extends IRoot
 {
 

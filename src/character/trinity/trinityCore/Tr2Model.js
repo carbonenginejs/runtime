@@ -15,6 +15,7 @@ import { Tr2Mesh } from "../../../trinity/core/mesh/Tr2Mesh.js";
 /** Named character model record grouping its Trinity mesh objects. */
 @be.define({
   name: "Tr2Model",
+  // Tr2Model.h:18: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2Model_Blue.cpp:10-17, in Carbon's order.
   members: [

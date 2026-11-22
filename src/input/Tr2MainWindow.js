@@ -774,6 +774,7 @@ meta.decorateField(Tr2MainWindow, "imeState_MacOS", type.int32);
 meta.decorateField(Tr2MainWindow, "active", type.boolean);
 be.define({
     name: "Tr2MainWindow",
+    // Tr2MainWindow.h:93: the C++ base list, in Carbon's order.
     inherit: [ IRoot, IBlueEvents ],
     members: [
         [ be.ATTR, "onKeyDown", be.READWRITE ],

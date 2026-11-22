@@ -32,7 +32,8 @@ const PI_F = Math.fround(3.14159265);
  */
 @be.define({
   name: "Tr2IntSkinnedObject",
-  inherit: [ ITr2InteriorDynamic, IInitialize, ITr2Pickable, IBluePlacementObserver, ITr2BoundingBox ],
+  // Tr2IntSkinnedObject.h:25-30: the C++ base list, in Carbon's order.
+  inherit: [ ITr2InteriorDynamic, IInitialize, Tr2SkinnedObject, ITr2Pickable, IBluePlacementObserver, ITr2BoundingBox ],
   interfaces: [ ITr2InteriorDynamic, ITr2Interior, IInitialize, ITr2Pickable, ITr2BoundingBox, INotify, IBluePlacementObserver ],
   members: [
     [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "_boundingSphere" ],
@@ -42,7 +43,7 @@ const PI_F = Math.fround(3.14159265);
   ],
   chainTo: Tr2SkinnedObject
 })
-// Tr2IntSkinnedObject.h:25-30 with Tr2SkinnedObject as the extends, and Tr2IntSkinnedObject_Blue.cpp:12-19, in Carbon's order.
+// Tr2IntSkinnedObject_Blue.cpp:12-19 (the interfaces), in Carbon's order.
 export class Tr2IntSkinnedObject extends Tr2SkinnedObject
 {
 

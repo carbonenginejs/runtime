@@ -309,6 +309,8 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
 meta.decorateField(BlueResFileSystemLocal, "initialWorkingDirectory", type.wstring);
 be.define({
   name: "BlueResFileSystemLocal",
+  // BlueResFileSystemLocal.h:10: the C++ base list, in Carbon's order.
+  inherit: [ IBlueResFileSystem ],
   interfaces: [ IBlueResFileSystem ],
   members: [
     [ be.METHOD, "exists", be.WRAP, "FileExists" ],

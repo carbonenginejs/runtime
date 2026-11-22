@@ -104,6 +104,7 @@ meta.decorateField(Tr2DisplayMode, "scanlineOrdering", type.int32, type.enum("tr
 meta.decorateField(Tr2DisplayMode, "scaling", type.int32, type.enum("trinity.Tr2RenderContextEnum_DisplayScaling_Chooser"));
 be.define({
   name: "Tr2DisplayMode",
+  // Tr2VideoAdapters.h:85-86: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "width", be.READ ],

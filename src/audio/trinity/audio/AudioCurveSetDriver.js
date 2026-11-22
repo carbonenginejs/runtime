@@ -15,7 +15,8 @@ import { AudGameObjResource } from "./AudGameObjResource.js";
  */
 @be.define({
   name: "AudioCurveSetDriver",
-  inherit: [ IInitialize ],
+  // AudioCurveSetDriver.h:11-13: the C++ base list, in Carbon's order.
+  inherit: [ ICurveSetDriver, IInitialize ],
   // AudioCurveSetDriver_Blue.cpp:12-49, in Carbon's order.
   interfaces: [ ICurveSetDriver, IInitialize ],
   members: [

@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Stores Carbon audio path, language, device-name, and spatial-audio settings. */
 @be.define({
   name: "AudSettings",
+  // AudSettings.h:7: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // AudSettings_Blue.cpp:10-57, in Carbon's order.
   members: [

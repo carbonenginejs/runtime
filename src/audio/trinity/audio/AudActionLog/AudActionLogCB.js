@@ -17,6 +17,8 @@ import { AudActionRecordSetRTPC } from "./AudActionRecordSetRTPC.js";
  */
 @be.define({
   name: "AudActionLogCB",
+  // AudActionLog.h:86-87: the C++ base list, in Carbon's order.
+  inherit: [ IAudActionLog ],
   // AudActionLog_Blue.cpp:12-16, in Carbon's order.
   interfaces: [ IAudActionLog ],
   members: [

@@ -32,6 +32,7 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 @be.define({
   name: "Tr2SkinnedObject",
   abstract: true,
+  // Tr2SkinnedObject.h:27-32: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable, ITr2SkinnedObject, IWorldPosition, IListNotify, INotify, ITr2DebugRenderable ],
   interfaces: [ ITr2Renderable, IWorldPosition, IListNotify ],
   members: [

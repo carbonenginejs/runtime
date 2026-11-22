@@ -15,6 +15,7 @@ const INVALID_UNIQUE_ID = 0;
  */
 @be.define({
   name: "AudStaticDataRepository",
+  // AudStaticDataRepository.h:12: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // AudStaticDataRepository_Blue.cpp:10-13, in Carbon's order.
   members: [

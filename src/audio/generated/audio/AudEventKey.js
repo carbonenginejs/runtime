@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Stores one authored event name and time for an audio event curve. */
 @be.define({
   name: "AudEventKey",
+  // AudEventKey.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // AudEventKey_Blue.cpp:10-21, in Carbon's order.
   members: [

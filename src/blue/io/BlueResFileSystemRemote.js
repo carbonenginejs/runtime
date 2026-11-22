@@ -130,5 +130,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
 
 be.define({
   name: "BlueResFileSystemRemote",
+  // BlueResFileSystemRemote.h:9: the C++ base list, in Carbon's order.
+  inherit: [ IBlueResFileSystem ],
   interfaces: [ IBlueResFileSystem ]
 })(BlueResFileSystemRemote);

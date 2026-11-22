@@ -10,6 +10,7 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 /** Authored placeable geometry, animations, fade distances and cached bounds. */
 @be.define({
   name: "WodPlaceableRes",
+  // WodPlaceableRes.h:17-18: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // WodPlaceableRes_Blue.cpp:11-20, in Carbon's order.
   members: [

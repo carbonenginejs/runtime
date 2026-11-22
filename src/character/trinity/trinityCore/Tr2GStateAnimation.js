@@ -62,6 +62,10 @@ function FindChildByName(nodes, name)
  */
 @be.define({
   name: "Tr2GStateAnimation",
+  // Tr2GStateAnimation.h:32-35: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:35).
+  // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its ReleaseCachedData,
+  // RebuildCachedData and RemoveCachedData: listing it would install the interface's abstract throwers and make a cast
+  // to it succeed.
   inherit: [ IInitialize, ITr2AnimationUpdater ],
   // Tr2GStateAnimation_Blue.cpp:16-255, in Carbon's order.
   interfaces: [ IInitialize, ITr2AnimationUpdater ],

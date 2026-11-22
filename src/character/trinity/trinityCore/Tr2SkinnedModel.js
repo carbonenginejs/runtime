@@ -11,6 +11,7 @@ import { Tr2PerAreaDataSkinned } from "./Tr2PerAreaDataSkinned.js";
 import { TR2_MAX_BONES_PER_MESHAREA } from "./Tr2PerObjectDataSkinned.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
+import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 /** Carbon NO_SKELETON (Tr2SkinnedModel.cpp:10). */
 const NO_SKELETON = 0xffffffff;
@@ -26,7 +27,8 @@ const FLT_MAX = 3.4028234663852886e38;
  */
 @be.define({
   name: "Tr2SkinnedModel",
-  inherit: [ IInitialize, INotify, IListNotify ],
+  // Tr2SkinnedModel.h:21-25: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Model, IInitialize, INotify, IListNotify, IBlueAsyncResNotifyTarget ],
   // Tr2SkinnedModel_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ IInitialize, INotify ],
   members: [

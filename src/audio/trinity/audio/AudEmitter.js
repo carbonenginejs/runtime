@@ -58,7 +58,8 @@ function GenerateDebugColor(minRange, maxRange)
 /** Represents the concrete content-facing audio emitter (ITr2AudEmitter) with authored placement and attenuation controls. */
 @be.define({
   name: "AudEmitter",
-  inherit: [ IBlueEventListener, IBluePlacementObserver, ITr2DebugRenderable, ITr2AudEmitter ],
+  // AudEmitter.h:24-30: the C++ base list, in Carbon's order, less ITr2AudParentBall (h:30), which is not ported.
+  inherit: [ IBlueEventListener, IBluePlacementObserver, AudGameObjResource, ITr2DebugRenderable, ITr2AudEmitter ],
   interfaces: [ IBlueEventListener, IBluePlacementObserver, ITr2AudEmitter, ITr2DebugRenderable ],
   members: [
     [ be.ATTR, "rotation", be.READWRITE | be.PERSIST | be.NOTIFY ],

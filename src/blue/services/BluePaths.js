@@ -534,6 +534,8 @@ meta.decorateField(BluePaths, "_cacheFileExistance", type.boolean);
 // Carbon's rows: BluePaths_Blue.cpp:28-36 (cacheFileExistance) and the method rows :123-192.
 be.define({
   name: "BluePaths",
+  // BluePaths.h:13: the C++ base list, in Carbon's order.
+  inherit: [ IBluePaths ],
   interfaces: [ IBluePaths ],
   members: [
     [ be.ATTR, "cacheFileExistance", be.READWRITE, "_cacheFileExistance" ],

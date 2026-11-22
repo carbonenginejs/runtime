@@ -17,6 +17,7 @@ import { vec3 } from "#math/vec3";
  */
 @be.define({
   name: "TriMatrix",
+  // TriMatrix.h:16-20: the C++ base list, in Carbon's order, less Matrix (h:20), which is not ported.
   inherit: [ ITriMatrix, IPythonMethods ],
   interfaces: [ ITriMatrix, IPythonMethods ],
   // TriMatrix_Blue.cpp:12-146, in Carbon's order.

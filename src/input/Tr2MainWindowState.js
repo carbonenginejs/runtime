@@ -180,6 +180,7 @@ meta.decorateField(Tr2MainWindowState, "top", type.int32);
 meta.decorateField(Tr2MainWindowState, "showState", type.int32, type.enum("trinity.Tr2WindowShowState"));
 be.define({
   name: "Tr2MainWindowState",
+  // Tr2MainWindow.h:50: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.METHOD, "__str__", be.WRAP, "ToString" ],

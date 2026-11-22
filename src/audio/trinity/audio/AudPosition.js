@@ -10,6 +10,8 @@ import { vec3 } from "#math/vec3";
  */
 @be.define({
   name: "AudPosition",
+  // AudPosition.h:13: the C++ base list, in Carbon's order.
+  inherit: [ IBluePlacementObserver ],
   // AudPosition_Blue.cpp:10-12, in Carbon's order.
   interfaces: [ IBluePlacementObserver ],
   members: []

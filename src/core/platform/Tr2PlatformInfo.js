@@ -87,6 +87,7 @@ const CAPABILITY_NAMES = Object.freeze(Object.fromEntries(
 /** Browser feature report replacing Carbon's compile-time platform macros. */
 @be.define({
   name: "Tr2PlatformInfo",
+  // Tr2PlatformInfo.h:5-6: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2PlatformInfo_Blue.cpp:44-51, in Carbon's order.
   members: [

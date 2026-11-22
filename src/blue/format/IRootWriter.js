@@ -452,7 +452,8 @@ function ItemClassName(type)
 be.define({
   name: "IRootWriter",
   abstract: true,
-  inherit: [ IRoot ]
+  // IRootWriter.h:18: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
 })(IRootWriter);
 meta.decorateMethod(IRootWriter, "WriteBinaryBlock", meta.abstract);
 meta.decorateMethod(IRootWriter, "WriteMemberName", meta.abstract);

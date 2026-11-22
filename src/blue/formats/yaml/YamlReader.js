@@ -1304,10 +1304,11 @@ export class YamlReader extends IRootReaderBase
 // Explicit registration keeps the public Blue source importable without a decorator transform (YamlReader_Blue.cpp:11-60).
 meta.decorateField(YamlReader, "_isStrict", type.boolean);
 meta.decorateField(YamlReader, "_doInitialize", type.boolean);
-// YamlReader.h:31-35, in Carbon's order. IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
+// IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
 be.define({
   name: "YamlReader",
-  inherit: [ IBlueObjectBuilder, ICacheable, IRootReader ],
+  // YamlReader.h:31-35: the C++ base list, in Carbon's order.
+  inherit: [ IBlueObjectBuilder, ICacheable, IRootReader, IRootReaderBase ],
   interfaces: [ IRootReader, IBlueObjectBuilder, ICacheable ],
   members: [
     [ be.ATTR, "isStrict", be.READWRITE, "_isStrict" ],

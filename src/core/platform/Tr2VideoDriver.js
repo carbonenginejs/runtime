@@ -75,6 +75,7 @@ meta.decorateField(Tr2VideoDriver, "isOptimus", type.boolean);
 meta.decorateField(Tr2VideoDriver, "isAmdDynamicSwitchable", type.boolean);
 be.define({
   name: "Tr2VideoDriver",
+  // Tr2VideoAdapters.h:104-105: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "driverVersion", be.READ ],

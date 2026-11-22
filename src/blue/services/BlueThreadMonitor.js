@@ -70,6 +70,8 @@ export class BlueThreadMonitor extends IBlueThreadMonitor
 // BlueThreadMonitor_Blue.cpp:10-23: its own table maps no interface beyond IRoot and the class.
 be.define({
   name: "BlueThreadMonitor",
+  // BlueThreadMonitor.h:9: the C++ base list, in Carbon's order.
+  inherit: [ IBlueThreadMonitor ],
   members: [
     [ be.METHOD, "GetStatus", be.WRAP ]
   ]

@@ -1144,10 +1144,11 @@ export class BlackReader extends IRootReaderBase
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform.
-// BlackReader.h:17-21, in Carbon's order. IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
+// IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
 be.define({
   name: "BlackReader",
-  inherit: [ IBlueObjectBuilder, ICacheable, IRootReader ],
+  // BlackReader.h:17-21: the C++ base list, in Carbon's order.
+  inherit: [ IBlueObjectBuilder, ICacheable, IRootReader, IRootReaderBase ],
   interfaces: [ IRootReader, IBlueObjectBuilder, ICacheable ],
   members: [
     [ be.METHOD, "CreateObjectFromStream", be.WRAP ],

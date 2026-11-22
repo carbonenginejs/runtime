@@ -584,5 +584,7 @@ export class Copier extends ICopier
 
 be.define({
   name: "Copier",
+  // Copier.h:36: the C++ base list, in Carbon's order.
+  inherit: [ ICopier ],
   interfaces: [ ICopier ]
 })(Copier);

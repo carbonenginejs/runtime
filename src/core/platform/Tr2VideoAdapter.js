@@ -143,6 +143,7 @@ meta.decorateField(Tr2VideoAdapter, "subSystemID", type.uint32);
 meta.decorateField(Tr2VideoAdapter, "deviceIdentifier", type.string);
 be.define({
   name: "Tr2VideoAdapter",
+  // Tr2VideoAdapters.h:60-61: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "index", be.READ ],

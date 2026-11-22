@@ -744,6 +744,7 @@ export class YamlWriter extends IRootWriter
 // Explicit registration keeps the public Blue source importable without a decorator transform.
 be.define({
   name: "YamlWriter",
+  // YamlWriter.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRootWriter ],
   members: [
     [ be.METHOD, "WriteObjectToStream", be.WRAP ],

@@ -96,6 +96,8 @@ function MakeGeometryParams(geometryData, manager)
  */
 @be.define({
   name: "AudGeometry",
+  // AudGeometry.h:28-29: the C++ base list, in Carbon's order.
+  inherit: [ ITr2AudGeometry ],
   // AudGeometry_Blue.cpp:9-10, in Carbon's order.
   interfaces: [ ITr2AudGeometry ],
   members: []

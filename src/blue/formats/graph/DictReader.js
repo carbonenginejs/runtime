@@ -1916,7 +1916,8 @@ export function CreateAnchorTable()
 
 be.define({
   name: "DictReader",
-  inherit: [ IRoot ],
+  // DictReader.h:20-22: the C++ base list, in Carbon's order.
+  inherit: [ IRoot, IRootReaderBase ],
   members: [
     [ be.METHOD, "CreateObject" ]
   ]

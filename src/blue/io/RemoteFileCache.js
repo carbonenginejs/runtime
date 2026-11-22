@@ -610,6 +610,7 @@ meta.decorateField(RemoteFileCache, "verifyContentsOnSave", type.boolean);
 meta.decorateField(RemoteFileCache, "verifyContentsOnLoad", type.boolean);
 be.define({
   name: "RemoteFileCache",
+  // RemoteFileCache.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "server", be.READWRITE ],

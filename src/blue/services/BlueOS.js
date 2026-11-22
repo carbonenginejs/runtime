@@ -383,7 +383,8 @@ meta.decorateField(BlueOS, "frameClock", type.pyObject);
 // Carbon's rows: BlueOS_Blue.cpp:280 (frameClock) and :474-479 (Pump).
 be.define({
   name: "BlueOS",
-  inherit: [ BeInfo ],
+  // BlueOS.h:41-43: the C++ base list, in Carbon's order.
+  inherit: [ IBlueOS, BeInfo ],
   interfaces: [ IBlueOS ],
   members: [
     [ be.ATTR, "frameClock", be.READWRITE ],

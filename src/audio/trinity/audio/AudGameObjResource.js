@@ -75,6 +75,7 @@ function NowMs()
 @be.define({
   name: "AudGameObjResource",
   abstract: true,
+  // AudGameObjResource.h:22-25: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, IListNotify, INotify, IPrioritizedObject ],
   // AudGameObjResource_Blue.cpp:12-173, in Carbon's order.
   interfaces: [ IInitialize, IListNotify, INotify ],

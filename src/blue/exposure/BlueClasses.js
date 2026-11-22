@@ -999,6 +999,8 @@ export class BlueClasses extends IBlueClasses
 // Carbon's exposure: BlueClasses_Blue.cpp:311-444.
 be.define({
   name: "BlueClasses",
+  // BlueClasses.h:23: the C++ base list, in Carbon's order.
+  inherit: [ IBlueClasses ],
   unused: [
     "FindVariable", "UpdateObjectCount",
     "ProcessPendingDeletes",

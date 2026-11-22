@@ -1440,6 +1440,8 @@ export class BlueCallbackMan extends IBlueCallbackMan
 
 be.define({
   name: "BlueCallbackMan",
+  // CallbackMan.h:21: the C++ base list, in Carbon's order.
+  inherit: [ IBlueCallbackMan ],
   interfaces: [ IBlueCallbackMan ]
 })(BlueCallbackMan);
 

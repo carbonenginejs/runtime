@@ -188,6 +188,8 @@ export const BeObjectMetadata = new BlueObjectMetadata();
 
 be.define({
   name: "BlueObjectMetadata",
+  // BlueObjectMetadata.h:7: the C++ base list, in Carbon's order, less IWeakRef (h:7), which is not ported.
+  inherit: [ IBlueObjectMetadata ],
   interfaces: [ IBlueObjectMetadata ],
   members: [
     [ be.METHOD, "Set", be.WRAP ],

@@ -12,6 +12,8 @@ import { IInitialize } from "#exposure/IInitialize";
  */
 @be.define({
   name: "Tr2GStateParameter",
+  // Tr2GStateParameter.h:19-20: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize ],
   // Tr2GStateParameter_Blue.cpp:13-38, in Carbon's order.
   interfaces: [ IInitialize ],
   members: [

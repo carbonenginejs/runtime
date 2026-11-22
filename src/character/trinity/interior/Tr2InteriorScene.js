@@ -77,7 +77,8 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
  */
 @be.define({
   name: "Tr2InteriorScene",
-  inherit: [ IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable ],
+  // Tr2InteriorScene.h:45-53: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, ITr2PickableScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable ],
   interfaces: [ ITr2Scene, ITr2MultiPassScene, IInitialize, INotify, ITr2Updateable ],
   members: [
     [ be.ATTR_CHOOSER, "backgroundCubemapPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
@@ -119,7 +120,6 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
     [ meta.ATTR, "backgroundCubemapVariableNames", meta.READWRITE | meta.NOTIFY ]
   ]
 })
-// Tr2InteriorScene.h:45-53 after ITr2PickableScene (the extends), in Carbon's order.
 export class Tr2InteriorScene extends ITr2PickableScene
 {
   /**

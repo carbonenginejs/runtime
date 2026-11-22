@@ -10,6 +10,8 @@ import { AudGameObjResource } from "./AudGameObjResource.js";
 /** Binds a real-time parameter value to its owning audio game object. */
 @be.define({
   name: "AudParameter",
+  // AudParameter.h:9: the C++ base list, in Carbon's order.
+  inherit: [ INotify ],
   // AudParameter_Blue.cpp:10-15, in Carbon's order.
   interfaces: [ INotify ],
   members: [

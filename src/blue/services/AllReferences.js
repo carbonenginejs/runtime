@@ -556,6 +556,7 @@ export class AllReferences extends IRoot
 // AllReferences_Blue.cpp:9-52: its own table maps no interface beyond IRoot and the class.
 be.define({
   name: "AllReferences",
+  // AllReferences.h:8-9: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.METHOD, "Update", be.WRAP ],

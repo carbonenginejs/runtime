@@ -14,7 +14,8 @@ import { AudGameObjResource } from "./AudGameObjResource.js";
 /** Positions source, destination, and stretch emitters along one beam segment, with the listener projected onto that segment. */
 @be.define({
   name: "StretchAudio",
-  inherit: [ IInitialize, ITr2DebugRenderable ],
+  // StretchAudio.h:19-22: the C++ base list, in Carbon's order.
+  inherit: [ IStretchAudio, IInitialize, ITr2DebugRenderable ],
   // StretchAudio_Blue.cpp:12-60, in Carbon's order.
   interfaces: [ IInitialize, ITr2DebugRenderable, IStretchAudio ],
   members: [

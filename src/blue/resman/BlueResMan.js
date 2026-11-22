@@ -4769,6 +4769,7 @@ meta.decorateField(BlueResMan, "autoPurgeMaxIdleMilliseconds", type.float64);
 // Carbon's method rows: BlueResMan_Blue.cpp:236-356.
 be.define({
   name: "BlueResMan",
+  // BlueResMan.h:21-23: the C++ base list, in Carbon's order.
   inherit: [ IBlueResMan, IBlueEvents ],
   interfaces: [ IBlueResMan ],
   members: [

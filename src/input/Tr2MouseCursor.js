@@ -209,6 +209,7 @@ export class Tr2MouseCursor
 meta.decorateField(Tr2MouseCursor, "isValid", type.boolean);
 be.define({
     name: "Tr2MouseCursor",
+    // Tr2MouseCursor.h:16: the C++ base list, in Carbon's order.
     inherit: [ IRoot ],
     members: [
         [ be.METHOD, "Create", be.WRAP_OPTIONAL_ARGS, 1 ],

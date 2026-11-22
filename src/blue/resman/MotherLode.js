@@ -1510,6 +1510,7 @@ function defaultNow()
 // The method rows: MotherLode_Blue.cpp:45-125 (the MAP_METHOD_AS_METHOD rows are not ported).
 be.define({
   name: "MotherLode",
+  // MotherLode.h:50-52: the C++ base list, in Carbon's order, less IMotherLode (h:51), which is not ported.
   inherit: [ IBlueEvents ],
   members: [
     [ be.METHOD, "keys", be.WRAP, "GetKeys" ],

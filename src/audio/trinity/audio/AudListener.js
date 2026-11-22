@@ -14,6 +14,8 @@ const FLOAT_MAX = 3.4028234663852886e38;
 @be.define({
   name: "AudListener",
   abstract: true,
+  // AudListener.h:18: the C++ base list, in Carbon's order.
+  inherit: [ AudGameObjResource ],
   members: [
     [ be.METHOD, "SetPosition", be.WRAP, "SetPlacementFromParent" ]
   ],
