@@ -290,7 +290,7 @@ test("for every shipped recipe, apply equals today's statics over the same recip
     for (const path of Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).filter(path => !listed.has(path)).sort())
         for (const sex of Object.keys(generic.defaults)) runs.push({ path, sex, given: sex });
 
-    const failures = [], report = [], totals = { runs: 0, worn: 0, suppressed: 0, cyclic: 0, hidden: 0, pieces: 0, dependants: 0, weights: 0, fittingErrors: 0 };
+    const failures = [], report = [], totals = { runs: 0, worn: 0, suppressed: 0, cyclic: 0, hidden: 0, pieces: 0, dependants: 0, dependantsHidden: 0, weights: 0, fittingErrors: 0 };
     for (const { path, sex, given } of runs)
     {
         const label = path + " (" + sex + ")";
@@ -326,6 +326,26 @@ test("for every shipped recipe, apply equals today's statics over the same recip
             {
                 const differing = ours.carriers.filter((carrier, index) => JSON.stringify(carrier) !== JSON.stringify(today.carriers[index]));
                 if (JSON.stringify(differing.map(carrier => [ carrier.part, carrier.shown ])) === JSON.stringify([ [ "dependants/sleevesupper/creased_01", false ], [ "dependants/sleeveslower/longcreased_01", false ] ])) continue;
+            }
+
+            // A drawn part's dependants' own folders' occludes hide dependant meshes too (`meshDependantStates`); today's
+            // read the parts' own occludes only. Each mesh shown today and hidden here must be one those occludes name.
+            if (key === "dependants" && ours.error === undefined && ours.dependants.length === today.dependants.length)
+            {
+                const state = CjsAvatarRules.readState(definition, factory.ReadRulesData(definition), generic.sexes.find(value => value.name === definition.sex).root);
+                const hiding = ours.parts.flatMap(name => state.resolved.has(name) ? state.resolved.get(name).dependantOwnOccludes : []);
+                const same = (left, right) => left.path === right.path && left.owner === right.owner && left.diffuseOwner === right.diffuseOwner;
+                const explained = ours.dependants.every((entry, index) =>
+                {
+                    const old = today.dependants[index];
+                    if (JSON.stringify(entry) === JSON.stringify(old)) return true;
+                    return same(entry, old) && !entry.shown && old.shown && CjsAvatarRules.occludes(hiding, entry.path);
+                });
+                if (explained)
+                {
+                    totals.dependantsHidden += ours.dependants.filter((entry, index) => !entry.shown && today.dependants[index].shown).length;
+                    continue;
+                }
             }
             failures.push(label + ": " + key + " " + left + ", today " + right);
         }

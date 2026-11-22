@@ -44,6 +44,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @property {string[]} folders The folders its metadata is read from, the variation's first (`res:` paths).
  * @property {string[]} occludes What it occludes: its own `occludesModifiers` and its dependants', cut to paths.
  * @property {string[]} ownOccludes Its own `occludesModifiers`, cut to paths.
+ * @property {string[]} dependantOwnOccludes Its dependants' own folders' `occludesModifiers`, cut to paths, each once
+ *   (`dependantPart`): with `ownOccludes`, what it hides of the dependant meshes (`meshDependantStates`).
  * @property {string[]} dependants Its `dependantModifiers` outside the utility shapes, cut to paths.
  * @property {{ utility: { requests: object[], occlusions: object[] }, promoted: { dependants: object[],
  *   withoutMetadata: string[] } }} fitting Its own utility shapes, and its dependants' shapes.
@@ -124,8 +126,9 @@ export class CjsAvatarRules
         const worn = CjsAvatarRules._Worn(state, excluded).map(item => item.name);
         const parts = worn.filter(name => !suppressed.includes(name));
 
-        // Every worn part is a fitting item, suppressed or not, with the shapes of every dependant it lists.
-        const ownOccludes = parts.map(name => state.resolved.get(name).ownOccludes);
+        // Every worn part is a fitting item, suppressed or not, with the shapes of every dependant it lists. A part still
+        // drawn hides dependant meshes by its own occludes and its dependants' own folders' occludes.
+        const meshOccludes = parts.map(name => [ ...state.resolved.get(name).ownOccludes, ...state.resolved.get(name).dependantOwnOccludes ]);
         const items = worn.map(name => CjsAvatarRules.createGarmentFittingItem(name, state.partTypes.get(name).partCategory, state.resolved.get(name)));
 
         // Only the parts still drawn hide body carriers, by what they fill or occlude or by a copy of the carrier's mesh,
@@ -160,7 +163,7 @@ export class CjsAvatarRules
             if (entry.state) value[entry.owner][entry.state] = state.parts.has(entry.owner) ? state.parts.get(entry.owner)[entry.state] : 0;
         }
         const dependantsOf = member => state.resolved.has(member) ? state.resolved.get(member).dependants : [];
-        const dependants = CjsAvatarRules.meshDependantStates(generic.meshDependants, value, new Set(suppressed), dependantsOf, ownOccludes);
+        const dependants = CjsAvatarRules.meshDependantStates(generic.meshDependants, value, new Set(suppressed), dependantsOf, meshOccludes);
 
         return { parts, suppressed, cyclic, carriers, head, brow, dependants, fitting };
     }
@@ -264,6 +267,7 @@ export class CjsAvatarRules
         // entries that are not utility shapes (`decodeModifiers`).
         const dependantParts = decoded.dependants.map(dependant => CjsAvatarRules.dependantPart(root, dependant, variation, data));
         const occludes = [ ...new Set([ ...decoded.occludes, ...CjsAvatarRules.dependantOccludes(dependantParts.filter(Boolean)) ]) ];
+        const dependantOwnOccludes = [ ...new Set(dependantParts.filter(Boolean).flatMap(record => record.ownOccludes)) ];
         const promoted = { dependants: [], withoutMetadata: [] };
         decoded.dependants.forEach((dependant, index) =>
         {
@@ -273,26 +277,28 @@ export class CjsAvatarRules
         });
 
         return {
-            path, part: where.part, variation, folders, occludes, ownOccludes: decoded.occludes,
+            path, part: where.part, variation, folders, occludes, ownOccludes: decoded.occludes, dependantOwnOccludes,
             dependants: decoded.dependants, fitting: { utility: decoded.shapes, promoted }
         };
     }
 
     /**
      * A dependant's metadata, decoded: its folder's version for the owner's variation where that folder has one, else
-     * its own; null where neither holds one. Its utility shapes are its own folder's. Read from the catalogue's
-     * records.
-     * @adapted the shapes are the own folder's, never the version's: the client's character-select output applies the own folder's.
+     * its own; null where neither holds one. `occludes` is that metadata's, what its owner suppresses (`suppress`).
+     * Its utility shapes are its own folder's, and so is `ownOccludes`, what it hides of the dependant meshes
+     * (`meshDependantStates`). Read from the catalogue's records.
+     * @adapted the shapes and the occludes that hide dependant meshes are the own folder's, never the version's: the client's character-select output applies the own folder's.
      *   All 24 character-select `blendshapes.yaml` with a recipe agree: Civire female
-     *   wears `pantscf01` v1, and the client applies `waisttucking/standard`'s tuck occlusions, not `v1`'s hip pinches.
-     *   The version's occludes are kept (`rules.test.js`, A-V28); no client output tells
-     *   the two apart, and `waisttucking/standard/v1` occluding a drape the client still draws points the other way.
+     *   wears `pantscf01` v1, and the client applies `waisttucking/standard`'s tuck occlusions, not `v1`'s hip pinches;
+     *   `waisttucking/standard/v1` occludes `dependants/drape`, and the client still draws the drape. The version's
+     *   occludes are kept for the suppression walk (`rules.test.js`, A-V28), where no client output tells the two apart.
      * @param {string} root The sex's paper doll root.
      * @param {string} path The dependant's modifier path as the catalogue decodes it, lower-case
      *   (`accessories/masks/mask_big_f`; `CjsAvatarDataMgr.decodeModifier`).
      * @param {string} variation The owner's variation (`v6`), or "".
      * @param {CjsAvatarRulesData} data The catalogue's records.
-     * @returns {{ path: string, metadataPath: string, occludes: string[], dependants: string[], shapes: object }|null}
+     * @returns {{ path: string, metadataPath: string, occludes: string[], ownOccludes: string[], dependants: string[],
+     *   shapes: object }|null} The own folder's lists are empty where only the version holds a metadata file.
      * @throws {Error} For an entry no rule reads (`decodeModifiers`).
      */
     static dependantPart(root, path, variation, data)
@@ -301,10 +307,10 @@ export class CjsAvatarRules
         const metadata = CjsAvatarRules._FirstMetadata(data, variation ? [ folder + "/" + variation, folder ] : [ folder ]);
         if (metadata === null) return null;
 
-        // The version's occludes; the own folder's shapes.
+        // The version's occludes; the own folder's occludes and shapes.
         const own = CjsAvatarRules._FirstMetadata(data, [ folder ]);
-        const shapes = own === null ? { requests: [], occlusions: [] } : CjsAvatarRules.decodeModifiers(own, path).shapes;
-        return { path, metadataPath: metadata.metadataPath, ...CjsAvatarRules.decodeModifiers(metadata, path), shapes };
+        const decodedOwn = own === null ? { occludes: [], shapes: { requests: [], occlusions: [] } } : CjsAvatarRules.decodeModifiers(own, path);
+        return { path, metadataPath: metadata.metadataPath, ...CjsAvatarRules.decodeModifiers(metadata, path), ownOccludes: decodedOwn.occludes, shapes: decodedOwn.shapes };
     }
 
     /**
@@ -566,17 +572,24 @@ export class CjsAvatarRules
 
     /**
      * Each drawn dependant mesh's state for one build, by the generic's entries: shown while its owner is worn with an
-     * option, not suppressed, its option lists the dependant, and no worn part's own occludes remove it
+     * option, not suppressed, its option lists the dependant, and no worn, unsuppressed part's list removes it
      * (`dependantMeshShown`); its diffuse supplier must also be worn and unsuppressed. An empty diffuseOwner uses the
-     * requesting owner. Its version is the owner's state member while shown, or 0 without a state member.
+     * requesting owner. Its version is the owner's state member while shown, or 0 without a state member. A part's
+     * list is its own occludes with its dependants' own folders' occludes, so a dependant's metadata can hide a mesh
+     * its own owner lists (trousers' waist tuck occludes the tuck mesh they list).
+     *
+     * Ours: the client's paper doll is Python. No character-select bake draws `dependants/tuck/basic`; the female bakes
+     * whose trousers list it under a draped shirt list `waisttucking/standard` too, whose own folder occludes it, and no
+     * worn part's own occludes name it.
      * @param {Array<{ path: string, owner: string, diffuseOwner: string, state: string }>} entries The generic's entries.
      * @param {object} value Each owner's option while worn (`value[owner].option`) and its state member.
      * @param {Set<string>} suppressed The suppressed parts (`suppress`).
      * @param {(member: string, option: string) => string[]} dependantsOf The worn option's dependants.
-     * @param {string[][]} ownOccludes The worn, unsuppressed parts' own occludes (`dependantMeshShown`).
+     * @param {string[][]} occludes Each worn, unsuppressed part's own occludes with its dependants' own folders'
+     *   (`CjsAvatarOptionFacts.ownOccludes`, `dependantOwnOccludes`; `dependantMeshShown`).
      * @returns {Array<{ path: string, owner: string, diffuseOwner: string, shown: boolean, state: number }>} One per entry, in order.
      */
-    static meshDependantStates(entries, value, suppressed, dependantsOf, ownOccludes)
+    static meshDependantStates(entries, value, suppressed, dependantsOf, occludes)
     {
         return entries.map(entry =>
         {
@@ -585,7 +598,7 @@ export class CjsAvatarRules
             const diffuse = value[diffuseOwner];
             const shown = owner.option !== "" && !suppressed.has(entry.owner) && dependantsOf(entry.owner, owner.option).includes(entry.path)
                 && diffuse.option !== "" && !suppressed.has(diffuseOwner)
-                && CjsAvatarRules.dependantMeshShown(entry.path, ownOccludes);
+                && CjsAvatarRules.dependantMeshShown(entry.path, occludes);
             return { path: entry.path, owner: entry.owner, diffuseOwner, shown, state: shown && entry.state ? owner[entry.state] : 0 };
         });
     }
@@ -613,27 +626,30 @@ export class CjsAvatarRules
     }
 
     /**
-     * Which of a worn part's dependants draw (`dependantMeshShown`): those no worn, unsuppressed part's own
-     * `occludesModifiers` remove. The fitting counts every listed dependant, drawn or not.
+     * Which of a worn part's dependants draw (`dependantMeshShown`): those no worn, unsuppressed part's list removes,
+     * its own `occludesModifiers` with its dependants' own folders'. The fitting counts every listed dependant, drawn
+     * or not.
      * @template {{ path: string }} T
      * @param {T[]} dependants The part's dependants, each with its lower-case modifier path.
-     * @param {string[][]} ownOccludes Each worn, unsuppressed part's own occludes.
+     * @param {string[][]} occludes Each worn, unsuppressed part's own occludes with its dependants' own folders'.
      * @returns {T[]} The dependants no list removes, in order.
      */
-    static shownDependants(dependants, ownOccludes)
+    static shownDependants(dependants, occludes)
     {
-        return dependants.filter(dependant => CjsAvatarRules.dependantMeshShown(dependant.path, ownOccludes));
+        return dependants.filter(dependant => CjsAvatarRules.dependantMeshShown(dependant.path, occludes));
     }
 
     /**
-     * Whether a dependant's mesh draws: only a worn, unsuppressed part's own `occludesModifiers` remove it.
+     * Whether a dependant's mesh draws: no list names its path or a folder above it (`occludes`). Each list is a worn,
+     * unsuppressed part's own `occludesModifiers` with its dependants' own folders' (never their versions';
+     * `dependantPart`), so a part that is not drawn hides nothing.
      * @param {string} path The dependant's modifier path (`dependants/drape/standard`).
-     * @param {string[][]} ownOccludes Each worn, unsuppressed part's own occludes.
-     * @returns {boolean} True while no part's own metadata occludes it.
+     * @param {string[][]} occludes Each worn, unsuppressed part's own occludes with its dependants' own folders'.
+     * @returns {boolean} True while no list occludes it.
      */
-    static dependantMeshShown(path, ownOccludes)
+    static dependantMeshShown(path, occludes)
     {
-        return !ownOccludes.some(list => CjsAvatarRules.occludes(list, path));
+        return !occludes.some(list => CjsAvatarRules.occludes(list, path));
     }
 
     /**
