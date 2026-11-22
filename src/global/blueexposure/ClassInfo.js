@@ -480,6 +480,23 @@ export class ClassInfo
     return Class[DECORATOR_METADATA_KEY];
   }
 
+  /**
+   * Ours: removes the record of a class whose define refused a line, so the class is undefined and may be defined
+   * again. The name keeps the record it found first, if that is another class's.
+   *
+   * Carbon has no refused definition at run time: a MAP_* line C++ refuses does not compile, so no ClassInfo exists.
+   *
+   * @param {Function} Constructor The class.
+   * @returns {void}
+   */
+  static discard(Constructor)
+  {
+    const info = ClassInfo.getData(Constructor);
+    ClassInfo._byType.delete(Constructor);
+    if (ClassInfo._byName.get(info.classId) === info) ClassInfo._byName.delete(info.classId);
+    ClassInfo.unbuilt.delete(info);
+  }
+
   /** Assigns declarations to an existing record without changing its identity; the record is built again on its next lookup. */
   static setData(type, data)
   {

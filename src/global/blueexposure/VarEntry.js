@@ -6,7 +6,6 @@ import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
-import { getRegisteredClassName } from "./className.js";
 import { GRAPH_TYPES, GraphMemberFlags } from "./graphTypes.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { OURS_ROW_PREFIX, PROPERTY_MACROS, ROW, STRUCT_TYPES, exposureName } from "./meta.js";
@@ -639,7 +638,7 @@ export class VarEntry
     // MAP_PROPERTY* takes, which the class may inherit with no facts.
     const property = macro.startsWith("MAP_PROPERTY");
     if (own === null && ownDescriptor === undefined && inherited === null && !(property && entry.key in Constructor.prototype))
-      throw new TypeError(`${getRegisteredClassName(Constructor)}: exposure row "${entry.name}" names "${entry.key}", which the class does not have or inherit.`);
+      throw new TypeError(`${ci.classId}: exposure row "${entry.name}" names "${entry.key}", which the class does not have or inherit.`);
 
     const descriptor = ownDescriptor ?? findDescriptor(Constructor.prototype, entry.key);
     const accessor = descriptor !== null && (descriptor.get !== undefined || descriptor.set !== undefined);
@@ -674,7 +673,7 @@ export class VarEntry
     {
       // A property row on an accessor: MAP_PROPERTY* takes the class's getter and setter (BlueExposureMacrosPython.h:182-230),
       // so it needs them, and its flags are the macro's: READ, WRITE with a setter, PERSIST when persisted.
-      const where = `${getRegisteredClassName(Constructor) || "<unregistered>"}.${String(entry.key)}`;
+      const where = `${ci.classId}.${String(entry.key)}`;
       if (typeof entry.getProperty !== "function") throw new TypeError(`${where}: a property needs a getter.`);
       if (kind === ROW.PROP_PERSISTED && typeof descriptor.set !== "function")
         throw new TypeError(`${where}: MAP_PROPERTY_PERSISTED takes a setter; a getter alone is READ only.`);

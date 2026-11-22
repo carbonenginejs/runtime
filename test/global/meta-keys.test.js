@@ -48,11 +48,13 @@ test("an attribute row maps an external name without changing storage, and has n
 test("meta has no key or alias decorators, and an ATTR_INDEX row rejects an invalid index", () =>
 {
     for (const name of ["key", "keyAlias", "alias", "keyIndex"]) assert.equal(Object.hasOwn(meta, name), false);
-    for (const value of [undefined, null, -1, 0.5, "0", Infinity, Number.MAX_SAFE_INTEGER + 1])
+    // Each pass its own class and name, so each refusal is the index's and not a name a previous pass took.
+    for (const [ pass, value ] of [undefined, null, -1, 0.5, "0", Infinity, Number.MAX_SAFE_INTEGER + 1].entries())
     {
         class Indexed {}
         meta.decorateField(Indexed, "values", type.vec2);
-        assert.throws(() => meta.define(Indexed, { name: "KeyMetadataIndexed", members: [ [ meta.ATTR_INDEX, "x", meta.NONE, value, "values" ] ] }), TypeError);
+        assert.throws(() => meta.define(Indexed, { name: `KeyMetadataIndexed${pass}`, members: [ [ meta.ATTR_INDEX, "x", meta.NONE, value, "values" ] ] }),
+            /ATTR_INDEX requires the element index/);
     }
 });
 

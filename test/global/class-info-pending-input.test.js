@@ -5,6 +5,8 @@ import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
+import { getOwnClassName } from "../../src/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { classRows } from "../support/classRows.js";
 const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
@@ -102,6 +104,26 @@ test("a row on a key the class neither has nor inherits is refused, as a MAP_* l
     class Missing {}
     assert.throws(() => be.define({ name: "PendingMissingRow", members: [ [ be.PROP_RO, "missing" ] ] })(Missing),
         /PendingMissingRow: exposure row "missing" names "missing", which the class does not have or inherit/);
+});
+
+test("a refused line leaves the class undefined, its input pending, and a corrected define may follow", () =>
+{
+    // The first line is accepted and the second refused: nothing of the define is left, as a MAP_* line C++ refuses
+    // leaves no ClassInfo.
+    class Refused { count = 0; values = [ 0, 0 ]; }
+    meta.decorateField(Refused, "count", type.int32);
+    meta.decorateField(Refused, "values", type.vec2);
+    const lines = index => [ [ meta.ATTR, "count", meta.READ ], [ meta.ATTR_INDEX, "y", meta.READ, index, "values" ] ];
+    assert.throws(() => meta.define(Refused, { name: "PendingRefused", members: lines(-1) }), /ATTR_INDEX requires the element index/);
+    assert.equal(ClassInfo.getData(Refused), null, "no record by class");
+    assert.equal(ClassInfo.getData("PendingRefused"), null, "no record by name");
+    assert.equal(getRegisteredConstructor("PendingRefused"), null, "no registration");
+    assert.equal(getOwnClassName(Refused), null, "no name stamped");
+    assert.deepEqual(Object.keys(ClassInfo.getMetaData(ClassInfo.metadataOf(Refused)).members), [ "count", "values" ], "the input still pending");
+
+    meta.define(Refused, { name: "PendingRefused", members: lines(1) });
+    assert.equal(getRegisteredConstructor("PendingRefused"), Refused);
+    assert.deepEqual(memberRows(Refused).map(row => [ row.name, row.type ]), [ [ "count", VARTYPE.LONG ], [ "y", VARTYPE.FLOAT ] ]);
 });
 
 test("an inherited member's facts come from a record the bag relates the class to, never from extends", () =>

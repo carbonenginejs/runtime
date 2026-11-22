@@ -2,7 +2,7 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../global/blueexposure/ClassInfoCompile.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
 import { claimAbstractMethods } from "../../global/blueexposure/abstract.js";
-import { CJS_CLASS_NAME, getRegisteredClassName } from "../compose/className.js";
+import { CJS_CLASS_NAME, getOwnClassName } from "../compose/className.js";
 import {
     baseList,
     carbonInheritDecorator,
@@ -277,10 +277,12 @@ function assertContextFirstMethod(fn, methodName)
 }
 
 /**
- * The define's body, after the bag's compose installs: the class's own pending input (its decorators' facts, on its
- * own metadata only: `context.metadata` in decorator syntax, the class's own outside it) taken and closed, so a later
- * declaration throws; its name stamped; its unused methods and abstract throwers; its registration and lifetime; then
- * its record (`ClassInfo.define`).
+ * The define's body, after the bag's compose installs: the class's record (`ClassInfo.define`), from its bag and its
+ * own pending input (its decorators' facts, on its own metadata only: `context.metadata` in decorator syntax, the
+ * class's own outside it), and its unused methods; then that input taken and closed, so a later declaration throws;
+ * its name stamped; its abstract throwers; its registration and lifetime. A refused line or unused name throws before
+ * any of the second half and removes the record, so the class is left undefined, its input pending, and a corrected
+ * define can follow: a MAP_* line C++ refuses does not compile, so no ClassInfo or registration exists.
  *
  * @param {Function} Constructor The class.
  * @param {object} definition Its normalized bag.
@@ -292,13 +294,39 @@ function assertContextFirstMethod(fn, methodName)
 function defineClass(Constructor, definition, members, context)
 {
     const metadata = context === undefined ? ClassInfo.metadataOf(Constructor) : context.metadata;
-    const input = ClassInfo.takeMetaData(metadata);
-    ClassInfo.closeMetaData(metadata, definition.name);
+    const input = ClassInfo.getMetaData(metadata);
 
+    // The own MAP_INTERFACE table as compose holds it; the define puts IRoot first when compose, defined before IRoot
+    // registers, has not. A spelling alone is no IID: a mapped class is entered only as the class registered under its
+    // name, as MAP_INTERFACE takes the interface's own IID (BlueExposureMacros.h:171-175). The class itself is named by
+    // its bag: its name is stamped below, once its lines are accepted.
+    const interfaces = [];
+    for (const Interface of ownMappedInterfaces(Constructor))
+    {
+        if (Interface === Constructor) interfaces.push(definition.name);
+        else
+        {
+            const name = getOwnClassName(Interface);
+            if (name !== null && getRegisteredConstructor(name) === Interface) interfaces.push(name);
+        }
+    }
+
+    try
+    {
+        ClassInfo.define(Constructor, { ...definition, interfaces, chainTo: exposureChainTo(Constructor), inherit: baseList(Constructor), members }, input);
+        if (definition.unused) installUnusedMethods(Constructor, definition);
+    }
+    catch (error)
+    {
+        ClassInfo.discard(Constructor);
+        throw error;
+    }
+
+    ClassInfo.takeMetaData(metadata);
+    ClassInfo.closeMetaData(metadata, definition.name);
     // Non-enumerable and own-property, so it neither pollutes exported values nor is mistaken for an inherited name
     // further down the chain.
     Object.defineProperty(Constructor, CJS_CLASS_NAME, { value: definition.name, configurable: true });
-    if (definition.unused) installUnusedMethods(Constructor, definition);
     // Before any consumer can copy them (`blue.inherit`), this class's own abstract throwers learn that it declares them.
     claimAbstractMethods(Constructor);
 
@@ -314,17 +342,6 @@ function defineClass(Constructor, definition, members, context)
     // A class's capabilities are its bag's; a base's are on its record's lifetime, made by its own define.
     const capabilitiesOf = type => type === Constructor ? definition.capabilities ?? [] : ClassInfo.getData(type)?.lifetime?.capabilities ?? [];
     ClassInfoCompile.registerLifetime(Constructor, baseList, capabilitiesOf);
-
-    // The own MAP_INTERFACE table as compose holds it; the define puts IRoot first when compose, defined before IRoot
-    // registers, has not. A spelling alone is no IID: a mapped class is entered only as the class registered under its
-    // name, as MAP_INTERFACE takes the interface's own IID (BlueExposureMacros.h:171-175).
-    const interfaces = [];
-    for (const Interface of ownMappedInterfaces(Constructor))
-    {
-        const name = getRegisteredClassName(Interface);
-        if (Interface === Constructor || getRegisteredConstructor(name) === Interface) interfaces.push(name);
-    }
-    ClassInfo.define(Constructor, { ...definition, interfaces, chainTo: exposureChainTo(Constructor), inherit: baseList(Constructor), members }, input);
 }
 
 function normalizeClassDefinition(definition)
@@ -396,10 +413,14 @@ function normalizeUnused(unused)
 function installUnusedMethods(Constructor, definition)
 {
     const className = definition.name;
+    // Every name checked before any is installed, so a refusal leaves the prototype as it was.
     for (const name of definition.unused)
     {
         if (Object.hasOwn(Constructor.prototype, name))
             throw new TypeError(`CjsSchema.define lists ${className}.${name} as unused, but the class also declares it.`);
+    }
+    for (const name of definition.unused)
+    {
         Object.defineProperty(Constructor.prototype, name, {
             value: function unusedCarbonMethod() { throw new CjsUnusedMethodError(className, name); },
             writable: true,
@@ -476,7 +497,7 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
         if (context && context.kind !== "class") throw new TypeError("An exposure bag decorates a class.");
         if (typeof Constructor !== "function") throw new TypeError("CjsSchema type.define requires a class constructor.");
         // The record first, so the chain, the interfaces and the bases below write into it (R14), once the definition is
-        // known to be valid: a refused definition leaves no record.
+        // known to be valid: a refused definition leaves no record, and a refused line removes it (defineClass).
         const normalized = normalizeClassDefinition(definition);
         openClassInfo(Constructor, normalized);
         // As a stacked declaration applies them: the chain, the interfaces, the C++ bases, then the identity.

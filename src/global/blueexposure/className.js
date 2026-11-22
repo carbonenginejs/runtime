@@ -38,6 +38,20 @@ export function getRegisteredClassName(Constructor)
 }
 
 /**
+ * The class's own registered name: its own `CJS_CLASS_NAME` stamp or its own string `static className`. A class
+ * name is defined only on its own class and nothing inherits it, so a class its define has not named yet has none,
+ * whatever its parent is called.
+ *
+ * @param {Function} Constructor Class to name.
+ * @returns {string|null} Its own name, or `null`.
+ */
+export function getOwnClassName(Constructor)
+{
+    if (Object.hasOwn(Constructor, CJS_CLASS_NAME)) return Constructor[CJS_CLASS_NAME];
+    return Object.hasOwn(Constructor, "className") && typeof Constructor.className === "string" ? Constructor.className : null;
+}
+
+/**
  * Require a stable declared name wherever a class name becomes data.
  * @param {Function} Constructor Class to name.
  * @returns {string} Registered or explicitly declared class name.
