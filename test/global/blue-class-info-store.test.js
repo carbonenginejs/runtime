@@ -13,7 +13,7 @@ const { getClassRegistrations, unregisterClass } = await ImportDist("global/blue
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
 const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
 const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
-const { declaredMemberType } = (await ImportDist("global/blueexposure/VarEntry.js")).VarEntry;
+const { memberFacts } = await ImportDist("global/blueexposure/type.js");
 
 const classes = new BlueClasses();
 const registrations = getClassRegistrations();
@@ -60,7 +60,7 @@ test("the record's factory follows the class's first live registration as names 
 test("a PyObject* member is Be::PYOBJECTPTR, as Carbon's type trait says", () =>
 {
   // BLUE_DEFINE_TYPE_TRAIT( PyObject*, Be::PYOBJECTPTR ) (BlueTypeTraits.h:76); PYOBJECTPTR is 11 (BlueTypes.h:230).
-  assert.equal(declaredMemberType({ kind: "pyObject" }).type, 11);
+  assert.equal(memberFacts({ kind: "pyObject" }, "value").type, 11);
   const frameClock = ClassInfo.exposeToBlue(getRegisteredConstructor("BlueOS")).memberTable.find(row => row.name === "frameClock");
   assert.equal(frameClock.type, 11);
 });

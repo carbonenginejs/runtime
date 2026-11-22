@@ -7,11 +7,12 @@ import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { meta as schemaMeta, meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 
-const float = VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: "float32" } });
+const float = VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: "float32" }, "value") });
 
 test("anchored references enforce declared types in either input order", () =>
 {

@@ -12,6 +12,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { exposure as be } from "#be";
 const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
@@ -318,7 +319,6 @@ test("a class's defaults keep their own element storage, so an in-place write do
 
 test("Blue's own row holds an object array's count, before the graph writes", () =>
 {
-  const { declaredMemberType } = VarEntry;
-  assert.equal(declaredMemberType(declared("fixed")).length, 3);
-  assert.equal(declaredMemberType(declared("embedded")).length, 0);
+  assert.equal(memberFacts(declared("fixed"), "fixed").length, 3);
+  assert.equal(memberFacts(declared("embedded"), "embedded").length, 0);
 });

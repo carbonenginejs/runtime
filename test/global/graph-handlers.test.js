@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, GRAPH_TYPES, VARTYPE, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 
 /** The row a typed field of a type makes, with its BlueVariable. */
-const member = type => VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: type } });
+const member = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });
 
 /** Writes a value into a fresh holder through its row (CjsGraph.valueWrite). */
 function write(type, value, stored = null)
@@ -79,7 +80,7 @@ test("a compiled member is Carbon's row: its VARTYPE is type, with no type-name 
 
 test("an edge type is always a list of class names, the declared class first, and empty is dynamic", () =>
 {
-  const reference = (className, accepts) => VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: "rootRef", className, accepts } });
+  const reference = (className, accepts) => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: "rootRef", className, accepts }, "value") });
 
   assert.deepEqual(member("rootRef").edgeType, []);
   assert.deepEqual(reference("First").edgeType, [ "First" ]);
@@ -635,7 +636,7 @@ test("copy and clone never lose a member to a default", () =>
 
 test("a path takes any text with no control characters, empty included, and keeps its accepts", () =>
 {
-  const path = VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: "path", accepts: [ "TriTextureRes" ] } });
+  const path = VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: "path", accepts: [ "TriTextureRes" ] }, "value") });
 
   for (const value of [ "", "res:/dx9/model/a.black", "RES:/A/B.DDS", "res:/a\\b.dds", "dynamic:/name", "a b.dds", "c:/x/y.tga" ])
   {

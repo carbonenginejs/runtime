@@ -6,6 +6,7 @@ import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
 import { GraphMemberFlags } from "./graphTypes.js";
 import { STRUCT_TYPES } from "./meta.js";
 import { getRegisteredConstructor } from "./registry.js";
+import { memberFacts } from "./type.js";
 import { VarEntry } from "./VarEntry.js";
 
 /**
@@ -165,7 +166,7 @@ export class ClassInfoCompile
     {
       const row = rows.get(field.name);
       const typeName = VarEntry.typeNameOf(row);
-      const type = VarEntry.declaredMemberType({ kind: typeName });
+      const type = memberFacts({ kind: typeName }, field.name);
       boundaries.push(field.offset + STRUCT_TYPES[dataTypeNames.get(field.dataType)][1]);
       return {
         name: field.name, key: row.key, index: row.index, type: type.type, notify: false, isProperty: false,

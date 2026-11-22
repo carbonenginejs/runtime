@@ -882,8 +882,9 @@ export class ClassInfo
       if (offset % alignment) fail(`misaligned struct offset for ${dataType}`);
       if (offset + width > input.structureSize) fail("struct member ends outside size");
       if (member.role !== "member") fail("struct storage must be a member");
-      if (member.type && !(dataType === "FLOAT32_4" && (member.type.kind === "color" || member.type.kind === "quat"))) fail(`incompatible or repeated schema type ${member.type.kind} for ${dataType}`);
-      if (member.enum && ![ "uint32", "int32", "uint16", "int16", "uint8", "int8" ].includes(kind)) fail("enum requires integer struct storage");
+      // FLOAT32_4 holds a Color or a Rotation (BlueTypeTraits.h:432-457) as well as its Vector4.
+      if (member.type !== undefined && !(dataType === "FLOAT32_4" && (member.iid === "Color" || member.iid === "Rotation"))) fail(`incompatible or repeated schema type ${VarEntry.typeNameOf(member)} for ${dataType}`);
+      if ((member.flags & EDITFLAGS.ENUM) !== 0 && ![ "uint32", "int32", "uint16", "int16", "uint8", "int8" ].includes(kind)) fail("enum requires integer struct storage");
       fields.push({ name, offset, dataType, width });
     }
     if (!fields.length)

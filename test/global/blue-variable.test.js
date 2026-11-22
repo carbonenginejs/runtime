@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { BlueVariable } from "../../src/global/blueexposure/BlueVariable.js";
 import { VARTYPE } from "../../src/global/graph/index.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { memberFacts } from "../../src/global/blueexposure/type.js";
 
 // Each row holds its type's BlueVariable, which the graph's value operations use for every leaf value (CjsGraph.value*).
 // A3 took Carbon's extraction where the deleted leaf handlers differed: BOOL takes any int (BlueExtractArgument.cpp:54-66),
@@ -10,7 +11,7 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 // (BlueVariable.cpp:1020-1027), and a script object compares by identity.
 
 /** The row a typed field of a type makes. */
-const row = type => VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: type } });
+const row = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });
 
 const LEAF_TYPES = [
   "float32", "float64", "boolean", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64",

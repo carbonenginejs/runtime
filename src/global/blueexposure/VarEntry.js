@@ -10,179 +10,16 @@ import { getRegisteredClassName } from "./className.js";
 import { GRAPH_TYPES, GraphMemberFlags } from "./graphTypes.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { OURS_ROW_PREFIX, PROPERTY_MACROS, ROW, STRUCT_TYPES, exposureName } from "./meta.js";
-import { normalizeEnumDefinition } from "./type.js";
-
-// The helpers below are VarEntry.create__Member's: they turn a declared type into a row's type facts, and only it
-// (and the statics that expose its parts) reads them.
+import { memberFacts, normalizeEnumDefinition } from "./type.js";
 
 /** The bits of a bag row's flags its row's graph flags keep: Carbon's access and serialization bits and the editor's. */
 const ROW_FLAG_BITS = EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.NOTIFY | EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST | EDITFLAGS.EDMASK;
 
-/** Float vector types whose components are float32, for an element row on one of them. */
-const FLOAT_VECTOR_TYPES = new Set([ "vec2", "vec3", "vec4", "quat", "color" ]);
+/** A member's own bits that a row keeps, beside its row's: a value that may be null, and one never read. */
+const MEMBER_ROW_BITS = GraphMemberFlags.RUNTIMEONLY | GraphMemberFlags.NULLABLE;
 
-/** The VARTYPEs that hold an object. A trait with one is an object member, which `declaredMemberType` works out itself. */
-const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTWEAKREF ]);
-
-/**
- * A declared container's interface, the member's IID in Carbon (BlueTypeTraits.h:376-389), which Carbon's reader
- * casts the member to (IRootReader.cpp:161-188). A std::vector or std::set member has no Blue interface.
- */
-const CONTAINER_IIDS = Object.freeze({ list: "IList", set: null, map: "IBlueDict" });
-
-/** The graph type of a std::vector's item row, by the edge that holds its objects. */
-const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", refWeak: "rootRef", weak: "rootWeak" });
-
-/** How each object type holds its object on the graph. `type.object.ref.weak` is a rootRef on the edge `refWeak`. */
-const KIND_EDGES = Object.freeze({ rootRef: "ref", rootWeak: "weak", root: "embed", rawStruct: "embed", list: "ref", array: "ref", set: "ref", structList: "embed" });
-
-/** The object types an array's item may be: `type.object.embed`, `ref` (and `ref.weak`) and `weak`. */
-const OBJECT_ITEMS = new Set([ "root", "rootRef", "rootWeak" ]);
-
-/**
- * Whether the type table names a type.
- *
- * @param {*} name A type name.
- * @returns {boolean} Whether it does.
- */
-function isTypeName(name)
-{
-  return Object.hasOwn(GRAPH_TYPES, name);
-}
-
-/**
- * The class a declared object type holds: a reference's or embed's class, a container's item or value class.
- *
- * @param {object} type The declared type.
- * @returns {string|Function|null} The class or its registered name, or null.
- */
-function heldClass(type)
-{
-  const item = type.kind === "list" || type.kind === "array" || type.kind === "set" ? type.itemType : type.kind === "map" ? type.valueType : undefined;
-  if (item === undefined) return type.className ?? null;
-  // A type name is no class: `type.array("rootRef")` holds any object, `type.array("uint32")` none.
-  if (typeof item === "string") return isTypeName(item) ? null : item;
-  return typeof item === "function" ? item : item?.className ?? null;
-}
-
-/**
- * The classes a map of objects holds, or undefined when the member is not a map of objects. A value named by its
- * object type (`type.map("rootRef")`, `{ kind: "rootRef" }` with no class) holds any object: no names.
- *
- * @param {object} type The declared type.
- * @returns {string[]|undefined} The class names.
- */
-function mapValueClasses(type)
-{
-  if (type.kind !== "map") return undefined;
-  const value = type.valueType;
-  if (value === "rootRef" || (value?.kind === "rootRef" && !value.className)) return [];
-  // A constructor names its class, as `heldClass` and `declaredTypes` read one.
-  const name = typeof value === "function" ? getRegisteredClassName(value) : typeof value === "string" ? value : value?.kind === "rootRef" ? value.className : undefined;
-  return name === undefined || isTypeName(name) ? undefined : [ name ];
-}
-
-/**
- * What a map or list of plain values holds on the graph: a type name, or a nested list of one.
- *
- * @param {string|object|undefined} item The declared item.
- * @returns {string|object|undefined} The graph's item, or undefined when it is not plain.
- */
-function plainItem(item)
-{
-  if (typeof item === "string") return isTypeName(item) && !KIND_EDGES[item] ? item : undefined;
-  if (item?.kind !== "list" && item?.kind !== "array") return undefined;
-  const nested = plainItem(item.itemType);
-  return nested === undefined ? undefined : { type: item.kind === "array" ? "array" : "values", item: nested, collection: item.kind };
-}
-
-/**
- * The item type name of a list or array of plain values, or null for any other member.
- *
- * @param {object} type The declared type.
- * @returns {string|object|null} The item type, including a nested collection.
- */
-function valuesItem(type)
-{
-  if (type.kind !== "list" && type.kind !== "array") return null;
-  const nested = plainItem(type.itemType);
-  if (nested !== undefined) return nested;
-  const item = typeof type.itemType === "string" ? type.itemType : type.itemType?.kind;
-  return isTypeName(item) && !KIND_EDGES[item] ? item : null;
-}
-
-/**
- * How a member holds its objects on the graph, or undefined for a value. A private field cannot be walked, and an
- * array of plain values is not an object list. An array whose item is an object type (`type.object.embed.array("X")`,
- * or `type.array("rootRef")` by its name) holds each item as that type does.
- *
- * @param {object} type The declared type.
- * @param {string|symbol|undefined} key The member's key.
- * @returns {string|undefined} The edge: embed, ref, refWeak or weak.
- */
-function edgeKindOf(type, key)
-{
-  if (typeof key === "string" && key.startsWith("#")) return undefined;
-  const kind = type.kind;
-  const declared = kind === "array" ? type.itemType : null;
-  const item = typeof declared === "string" && OBJECT_ITEMS.has(declared) ? { kind: declared } : declared;
-  if (typeof item === "object" && item !== null && OBJECT_ITEMS.has(item.kind)) return item.owned === false ? "refWeak" : KIND_EDGES[item.kind];
-  const held = heldClass(type);
-  if (kind === "array" && (!held || held === "unknown" || isTypeName(held))) return undefined;
-  return type.owned === false ? "refWeak" : KIND_EDGES[kind];
-}
-
-/**
- * A declared type as the graph's definition takes it: the graph type name, a values item, the edge that holds its
- * objects, the count and a path's accepted files. A type the table does not name stays Invalid, which throws when
- * used.
- *
- * @param {object} type The declared type.
- * @param {string|symbol|undefined} key The member's key.
- * @returns {{type: (string|undefined), item: *, collection: (string|undefined), length: (number|undefined), options: (object|undefined), edge: ({kind: string, collection: (string|null), type: string[]}|null)}} The graph member's type facts.
- */
-function graphMemberOf(type, key)
-{
-  const kind = type.kind;
-  const mapClasses = mapValueClasses(type);
-  if (mapClasses !== undefined) return { type: "map", edge: { kind: "ref", collection: "map", type: mapClasses } };
-  if (kind === "map")
-  {
-    const item = plainItem(type.valueType);
-    if (item !== undefined) return { type: "valuesMap", item, edge: null };
-  }
-  const item = valuesItem(type);
-  // A ported std::vector is the graph's `array`, of values or objects; its item row says which.
-  if (item !== null) return { type: kind === "array" ? "array" : "values", item, collection: kind, length: type.length, edge: null };
-
-  const edge = edgeKindOf(type, key);
-  // A typed array is named for its constructor (`Float32Array` is `float32Array`); one declared without it has none.
-  const name = kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined) : kind;
-  return {
-    type: isTypeName(name) && (edge || (name !== "map" && name !== "list" && name !== "array")) ? name : undefined,
-    // A std::vector's objects are each held as an object member of its edge is.
-    item: kind === "array" && edge ? { type: VECTOR_ITEM_TYPES[edge], edge: { kind: edge, type: VarEntry.declaredTypes(type) } } : undefined,
-    length: type.length,
-    options: kind === "path" || kind === "wpath" ? { accepts: type.accepts ?? [] } : undefined,
-    edge: edge ? {
-      kind: edge,
-      collection: kind === "structList" ? "list" : kind === "list" || kind === "array" || kind === "set" ? kind : null,
-      type: VarEntry.declaredTypes(type)
-    } : null
-  };
-}
-
-/**
- * Whether a declared item names a value type (`type.vec4.array()` holds `vec4`), not a class.
- *
- * @param {object|string|Function|undefined} itemType The declared item.
- * @returns {boolean} Whether its trait stores a value.
- */
-function isValueItem(itemType)
-{
-  const kind = typeof itemType === "string" ? itemType : typeof itemType === "object" && itemType !== null ? itemType.kind : undefined;
-  return typeof kind === "string" && isTypeName(kind) && !OBJECT_STORAGE.has(GRAPH_TYPES[kind].storage);
-}
+/** The value type of an element of a float, double or int array member: decltype( m[ i ] ). */
+const ELEMENT_TYPES = { [VARTYPE.FLOATARRAY]: "float32", [VARTYPE.DOUBLEARRAY]: "float64", [VARTYPE.INTARRAY]: "int32" };
 
 /**
  * The accessor descriptor for a key, wherever it is on the prototype chain.
@@ -810,17 +647,16 @@ export class VarEntry
     // accessor it names.
     entry.role = property ? (accessor ? "property" : "member") : own !== null ? own.role : inherited !== null ? inherited.role : accessor ? "property" : "member";
 
-    let memberFlags;
-    if (inherited !== null) memberFlags = VarEntry._copyMemberFacts(entry, inherited);
-    else
+    // The member's facts, set as they are; two rows on one member take the same.
+    const memberFlags = VarEntry._copyMemberFacts(entry, inherited ?? VarEntry._factsOf(own ?? {}, entry.key)) & MEMBER_ROW_BITS;
+    if (macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK")
     {
-      let type = own === null ? undefined : VarEntry._memberType(own);
-      // An element row's type is its array's item type, or float32 for a float vector's component.
-      if (entry.index >= 0) type = type?.itemType ?? (FLOAT_VECTOR_TYPES.has(type?.kind) ? { kind: "float32" } : type);
-      // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK's member is a BINARYBLOCK, whatever value it holds.
-      if (macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK") type = { ...type, binary: true };
-      memberFlags = VarEntry._setMemberType(entry, type, entry.key);
-      entry.enumType = own?.enum?.enumType ?? null;
+      // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK's member is a BINARYBLOCK, whatever value it holds (BlueExposureMacros.h:157-161).
+      entry.type = VARTYPE.BINARYBLOCK;
+      entry.variable = BlueVariable.getBlueVariableFromVarType(VARTYPE.BINARYBLOCK);
+      entry.signed = false;
+      entry.iid = null;
+      entry.structClass = null;
     }
     if (chooser !== null) entry.setChooserSource(null, chooser, true);
 
@@ -870,52 +706,17 @@ export class VarEntry
     entry.key = key;
     entry.origin = ClassInfo.Origin.CJS;
     entry.role = member.role;
-    const type = VarEntry._memberType(member);
-    const memberFlags = VarEntry._setMemberType(entry, type, key);
-    entry.enumType = member.enum?.enumType ?? null;
-    if (member.enum?.enumType?.includes(".")) entry.setChooserSource(null, member.enum.enumType, false);
+    const typeFlags = VarEntry._copyMemberFacts(entry, VarEntry._factsOf(member, key));
+    if (entry.enumType?.includes(".")) entry.setChooserSource(null, entry.enumType, false);
     if (entry.role === "property")
     {
       const descriptor = findDescriptor(Constructor.prototype, key);
       entry.getProperty = descriptor?.get ?? null;
       entry.setProperty = descriptor?.set ?? null;
     }
-    entry.flags = (type?.flags === true ? EDITFLAGS.FLAGS : 0) | (member.enum ? EDITFLAGS.ENUM : 0) | memberFlags;
+    // Its type's editor bits (ENUM, FLAGS) with its own, as no macro wrote any.
+    entry.flags = (member.flags ?? 0) | typeFlags;
     return entry;
-  }
-
-  /**
-   * Ours: a member's declared type, or the value type of its struct layout's data type when it declares only that:
-   * BlueStructureDefinition's m_dataType is its type (IBlueStructureList.h:116-122).
-   *
-   * @param {object} member The member's facts.
-   * @returns {object|undefined} The type.
-   */
-  static _memberType(member)
-  {
-    return member.type ?? (member.struct === undefined ? undefined : { kind: STRUCT_TYPES[member.struct.dataType][0] });
-  }
-
-  /**
-   * Ours: sets a row's type facts from its member's declared type (`declaredMemberType`): Carbon's VARTYPE, sign and
-   * IID, and the graph's (`_setGraphType`).
-   *
-   * @param {VarEntry} entry The row.
-   * @param {object|string|Function|undefined} type The member's declared type.
-   * @param {string} key The member's key: a private field holds no graph edge.
-   * @returns {number} The member's own flag bits (GraphMemberFlags).
-   */
-  static _setMemberType(entry, type, key)
-  {
-    const declared = VarEntry.declaredMemberType(type, key);
-    entry.type = declared.type;
-    entry.signed = declared.signed;
-    entry.keepsNulls = type?.kind === "array";
-    entry.structClass = declared.structClass;
-    entry.iid = VarEntry.rowIid(type, declared);
-    VarEntry._setGraphType(entry, declared.graph);
-    return (type?.binary === true ? GraphMemberFlags.BINARY : 0) | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
-      | (type?.nullable === true ? GraphMemberFlags.NULLABLE : 0);
   }
 
   /**
@@ -956,22 +757,46 @@ export class VarEntry
   }
 
   /**
-   * Ours: sets a row's type facts from a row of its member on a related record: the same member, so the same
-   * facts. An element row takes the member's item row's, or float32's for a float vector's component.
+   * Ours: a member's type facts as its decorators declared them (`memberFacts`, type.js); for a member that declares
+   * only its struct layout, its data type's value type's: BlueStructureDefinition's m_dataType is its type
+   * (IBlueStructureList.h:116-122); for one with no type, no type's.
+   *
+   * @param {object} member The member's facts in its class's pending input.
+   * @param {string} key The member's key.
+   * @returns {object} The facts.
+   */
+  static _factsOf(member, key)
+  {
+    if (member.type !== undefined) return member;
+    const facts = memberFacts(member.struct === undefined ? undefined : { kind: STRUCT_TYPES[member.struct.dataType][0] }, key);
+    if ("enumType" in member) facts.enumType = member.enumType;
+    return facts;
+  }
+
+  /**
+   * Ours: sets a row's type facts from its member's (its decorators' values, or a related record's row of the member):
+   * each value of `_memberFacts` the member holds. An element row's are its element's: an array member's item row's,
+   * or the value type of a float, double or int array's element (decltype( m[ i ] ), BlueExposureMacros.h:149-155), and
+   * the member's enum.
    *
    * @param {VarEntry} entry The row.
-   * @param {VarEntry} from The member's row.
-   * @returns {number} The member's own flag bits (GraphMemberFlags).
+   * @param {object} from The member's facts or row.
+   * @returns {number} The member's flag bits.
    */
   static _copyMemberFacts(entry, from)
   {
+    let facts = from;
     if (entry.index >= 0)
     {
-      if (from.item !== null) from = from.item;
-      else if (from.type === VARTYPE.FLOATARRAY) return VarEntry._setMemberType(entry, { kind: "float32" }, entry.key);
+      if (from.item !== null && from.item !== undefined) facts = from.item;
+      else if (Object.hasOwn(ELEMENT_TYPES, from.type)) facts = memberFacts({ kind: ELEMENT_TYPES[from.type] }, entry.key);
     }
-    for (const field of VarEntry._memberFacts) entry[field] = from[field];
-    return from.flags & (GraphMemberFlags.BINARY | GraphMemberFlags.RUNTIMEONLY | GraphMemberFlags.NULLABLE);
+    for (const field of VarEntry._memberFacts) if (field in facts) entry[field] = facts[field];
+    if (facts !== from && "enumType" in from) entry.enumType = from.enumType;
+    // An element of an array of pointers is a pointer member: its IID is its class (GetBlueIID, BlueTypeTraits.h:391-411),
+    // which the array's item row, a row of no member, does not carry.
+    if (facts === from.item && facts.edgeKind !== null && entry.iid === null) entry.iid = facts.edgeType[0] ?? null;
+    return from.flags ?? 0;
   }
 
   /** Ours: the fields a row takes from its member's type, which two rows on one member share. */
@@ -1006,198 +831,6 @@ export class VarEntry
     const { enumType } = normalizeEnumDefinition(chooser);
     if (typeof enumType !== "string" || !enumType.includes(".")) throw new TypeError("chooser requires a registered enum's qualified name or object.");
     return enumType;
-  }
-
-  /**
-   * Ours: what the graph reads from a row's type, from the graph type its declaration names (`declaredMemberType`'s
-   * `graph`): the value conversion, whether a value is assigned with no copy, the count, width, typed-array class and
-   * check, the item row, the rare options and how it holds objects. The row's VARTYPE is set before.
-   *
-   * Carbon reads all of these from the C++ member type.
-   *
-   * @param {VarEntry} entry The row.
-   * @param {{type: (string|undefined), item: *, collection: (string|undefined), length: (number|undefined), options: (object|undefined), edge: ({kind: string, collection: (string|null), type: string[]}|null)}} graph
-   *   The graph type facts.
-   * @returns {void}
-   */
-  static _setGraphType(entry, graph)
-  {
-    const trait = GRAPH_TYPES[graph.type ?? "invalid"];
-    // A value Carbon persists through a Blue math wrapper (an IROOT row whose type stores a value) is held as that value:
-    // its variable is the value's type's.
-    entry.variable = BlueVariable.getBlueVariableFromVarType(entry.type === VARTYPE.IROOT && trait.storage !== VARTYPE.IROOT ? trait.storage : entry.type);
-    entry.direct = trait.direct === true;
-    entry.length = graph.length ?? trait.length ?? 0;
-    entry.bits = trait.bits ?? 0;
-    entry.ctor = trait.ctor ?? null;
-    entry.check = trait.check ?? null;
-    entry.item = graph.item === undefined ? null : VarEntry._createItem(entry.name, graph.item);
-    entry.options = graph.options ?? null;
-    entry.edgeKind = graph.edge === null ? null : graph.edge.kind;
-    entry.edgeType = graph.edge === null ? VarEntry._noTypes : graph.edge.type;
-    entry.collection = graph.edge === null ? graph.collection ?? null : graph.edge.collection;
-  }
-
-  /**
-   * Ours: the row of a container member's items, which `item` holds: a values list's item type name, a nested list
-   * (`{ type, item, collection }`) or a std::vector's object item (`{ type, edge }`), in graph type names. It has no
-   * owner and no exposure, and takes READWRITE | PERSIST.
-   *
-   * Carbon's container knows its own item type.
-   *
-   * @param {string} name The member's exposed name, which the item row takes.
-   * @param {string|{type: string, item?: *, collection?: string, edge?: {kind: string, type: string[]}}} item The item.
-   * @returns {VarEntry} The item row.
-   */
-  static _createItem(name, item)
-  {
-    const spec = typeof item === "string" ? { type: item } : item;
-    const trait = GRAPH_TYPES[spec.type];
-    const entry = new VarEntry();
-    entry.origin = ClassInfo.Origin.CJS;
-    entry.name = name;
-    entry.key = name;
-    entry.type = trait.storage;
-    entry.signed = trait.signed === true;
-    entry.iid = trait.iid ?? null;
-    entry.flags = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
-    VarEntry._setGraphType(entry, {
-      type: spec.type, item: spec.item, collection: spec.collection,
-      edge: spec.edge === undefined ? null : { kind: spec.edge.kind, collection: null, type: spec.edge.type }
-    });
-    return entry;
-  }
-
-  /** The edgeType of a member that holds no object. */
-  static _noTypes = [];
-
-  /**
-   * Ours: the class names an object member may hold, the declared one first, as declared: whether each is registered
-   * is asked when the member is used, so a class may name classes registered after it. Empty when any is held: no
-   * class declared, or `unknown` (`type.unknown`).
-   *
-   * Carbon's row has one mIID; ours may accept several.
-   *
-   * @param {object} type The declared type.
-   * @returns {string[]} The class names.
-   */
-  static declaredTypes(type)
-  {
-    const item = type.itemType !== null && typeof type.itemType === "object" ? type.itemType : null;
-    const names = (type.accepts ?? item?.accepts ?? [ heldClass(type) ]).map(name => typeof name === "function" ? getRegisteredClassName(name) : name);
-    return names.every(name => name && name !== "unknown") ? names : [];
-  }
-
-  /**
-   * A declared type as a row holds it: Carbon's member type (VARTYPE, sign, element count, and for an IROOT member
-   * what it holds) and the graph's (`graph`, its definition's type facts). The one translation of a declared type. A
-   * type with no VARTYPE gives INVALID, so reading it gives Carbon's "Invalid attribute type".
-   *
-   * `collection` is how JavaScript stores a container member ("list", "array", "set", "map"), and `edgeType` the
-   * classes an object member may hold, both as the graph holds them; `iid` is the interface Carbon's member has, or
-   * the wrapper class of a wrapped member.
-   *
-   * Carbon: VarTypeForVariable and GetBlueIID of the C++ member type (blueexposure/include/BlueTypeTraits.h:64-74,
-   *   376-411), which MAP_ATTRIBUTE passes to MAP_MEMBER (BlueExposureMacros.h:153).
-   *
-   * @adapted the type is the field's `type.*` declaration, not a C++ type.
-   * @param {object|string|Function|undefined} declared The member's declared type.
-   * @param {string|symbol} [key] The member's key: a private field holds no graph edge.
-   * @returns {{type: number, signed: boolean, length: number, collection: (string|null), edgeType: string[], iid: (string|null), structClass: (string|Function|null), graph: object}} The member type.
-   */
-  static declaredMemberType(declared, key = undefined)
-  {
-    let type = declared;
-    if (typeof type === "function") type = { kind: "rootRef", className: type };
-    if (typeof type === "string") type = { kind: type };
-    const graph = graphMemberOf(type ?? {}, key);
-    const result = {
-      type: VARTYPE.INVALID, signed: false, length: 0,
-      collection: graph.edge !== null ? graph.edge.collection : graph.collection ?? null,
-      edgeType: graph.edge !== null ? graph.edge.type : [],
-      iid: null, structClass: null, graph
-    };
-    if (!type || type.runtimeOnly === true) return result;
-
-    // type.binary is Carbon's BINARYBLOCK, whatever value the member holds.
-    if (type.binary === true)
-    {
-      result.type = VARTYPE.BINARYBLOCK;
-      return result;
-    }
-    // type.mat4.wrapped("TriMatrix") etc.: an embedded Blue math wrapper read into the declared value.
-    if (type.wrapped)
-    {
-      result.type = VARTYPE.IROOT;
-      // Carbon's member is a P-class of the wrapper, whose IID is the wrapper's (GetBlueIID, BlueTypeTraits.h:391-411).
-      result.iid = type.wrapped;
-      // The count of the value the member holds, which the graph writes too.
-      result.length = isTypeName(type.kind) ? GRAPH_TYPES[type.kind].length ?? 0 : 0;
-      return result;
-    }
-
-    // A value type: its trait gives the VARTYPE, sign and element count; so does a ported std::vector, whose trait is
-    // `array` (STD_VECTOR) whatever it holds. Object members are worked out below.
-    // A typed array's trait is named for its constructor (`Float32Array` is `float32Array`), as the graph names it.
-    const kind = type.kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined) : type.kind;
-    const trait = isTypeName(kind) ? GRAPH_TYPES[kind] : undefined;
-    if (trait !== undefined && !OBJECT_STORAGE.has(trait.storage))
-    {
-      result.type = trait.storage;
-      result.signed = trait.signed === true;
-      result.length = type.length ?? trait.length ?? 0;
-      // The IID Carbon's MAP_ATTRIBUTE writes for the member type, or ours (the type table).
-      result.iid = trait.iid ?? null;
-      return result;
-    }
-    if (kind === "rootRef") result.type = VARTYPE.IROOTPTR;
-    else if (kind === "rootWeak") result.type = VARTYPE.IROOTWEAKREF;
-    else if (kind === "root") result.type = VARTYPE.IROOT;
-    else if (kind === "structList")
-    {
-      result.type = VARTYPE.IROOT;
-      result.iid = "IBlueStructureList";
-      result.structClass = type.className;
-    }
-    else if (Object.hasOwn(CONTAINER_IIDS, kind))
-    {
-      // A ported std::vector never reaches here: its trait (`array`, STD_VECTOR) answers above, whatever it holds.
-      let itemType = kind === "map" ? type.valueType : type.itemType;
-      // A container of values (`type.vec4.list()`) has a VARTYPE of ours, its graph type's: Carbon exposes no
-      // container of values. A set of values has none.
-      if (isValueItem(itemType))
-      {
-        if (graph.type === "values" || graph.type === "valuesMap") result.type = GRAPH_TYPES[graph.type].storage;
-        result.length = type.length ?? 0;
-        return result;
-      }
-      // A string item names a class, except `unknown`, which has no VARTYPE.
-      if (typeof itemType === "function" || (typeof itemType === "string" && itemType !== "unknown")) itemType = { kind: "rootRef" };
-      if (itemType?.kind === "root" || itemType?.kind === "rootRef" || itemType?.kind === "rootWeak")
-      {
-        result.type = VARTYPE.IROOT;
-        result.iid = CONTAINER_IIDS[kind];
-        result.length = type.length ?? 0;
-      }
-    }
-    return result;
-  }
-
-  /**
-   * A row's `mIID`: what `declaredMemberType` gives (a container's interface, a wrapper, the type's own IID), else the
-   * class a reference member holds, by registered name, else null.
-   *
-   * Carbon: GetBlueIID of the member type (blueexposure/include/BlueTypeTraits.h:376-411).
-   *
-   * @adapted read from the declared type.
-   * @param {object|string|Function|undefined} type The member's declared type.
-   * @param {{iid: (string|null)}} declared The member type `declaredMemberType` gave.
-   * @returns {string|null} The IID name.
-   */
-  static rowIid(type, declared)
-  {
-    const reference = type && (type.kind === "rootRef" || type.kind === "rootWeak") ? type.className : null;
-    return declared.iid ?? (typeof reference === "function" ? getRegisteredClassName(reference) : reference || null);
   }
 
   /**
