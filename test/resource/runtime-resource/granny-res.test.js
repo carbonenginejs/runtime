@@ -9,7 +9,6 @@ import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, BlueResMan, Mothe
 import { clientResources } from "../../support/clientResources.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";

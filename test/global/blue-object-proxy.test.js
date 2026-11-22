@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 // blue/blue is raw source (no decorators), so its own tests import src.
 import { blue, BlueObjectProxy, CcpTime, IBlueObjectBuilder, IBlueObjectProxy, IUnloadable } from "../../src/blue/index.js";
-import { CjsSchema } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
@@ -48,7 +48,7 @@ class UnloadableThing
   ReloadWhenReferenced() { this.reloads++; }
 }
 // Its define reads its base list into its record, which the proxy's cast answers from.
-CjsSchema.meta.define({ name: "ProxyUnloadableThing", inherit: [ IUnloadable ] })(UnloadableThing);
+meta.define({ name: "ProxyUnloadableThing", inherit: [ IUnloadable ] })(UnloadableThing);
 
 /** Drives `BeOS->GetInfo()->mRealTime` for the duration of one test. */
 function realClock(t, start = 1000, os = blue.os)

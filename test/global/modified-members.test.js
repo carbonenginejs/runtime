@@ -1,9 +1,7 @@
 import { NotifyModified, IsMatch } from "#blue";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema, meta, type } from "#schema";
-
-const be = CjsSchema.exposure;
+import { meta, type, be } from "#schema";
 
 let serial = 0;
 function fixture()

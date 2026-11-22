@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type, be } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -15,7 +15,6 @@ import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { GraphMemberFlags } from "../../src/global/blueexposure/graphTypes.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
-const be = CjsSchema.exposure;
 
 let sequence = 0;
 const name = () => `ResourceDeclaration${++sequence}`;

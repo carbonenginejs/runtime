@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
 import { EveSpaceScene, EvePendingPickingReadback, Tr2RenderContext, Tr2PrimitiveScene,
   Tr2PerObjectData, ITr2PickableScene } from "../../npm/dist/trinity/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
@@ -14,7 +14,7 @@ function Pixel(objectId, areaId)
 test("one non-Carbon setting defaults to objectId and routes the scene wrapper", t =>
 {
   assert.equal(Tr2RenderContext.eveSpacePickingFramework, "objectId");
-  const setting = CjsSchema.getSettings().find(entry => entry.name === "eveSpacePickingFramework");
+  const setting = getSettings().find(entry => entry.name === "eveSpacePickingFramework");
   assert.equal(setting.carbon, false);
   assert.deepEqual(setting.values, ["objectId", "pointer"]);
   const previous = Tr2RenderContext.eveSpacePickingFramework, scene = new EveSpaceScene();

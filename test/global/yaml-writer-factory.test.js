@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/blue/schema/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
@@ -10,7 +10,6 @@ import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 test("writer defaults come from the factory registered for the instance's class ID", () =>
 {
-    const be = CjsSchema.exposure;
     const name = "YamlWriterCanonicalDefaults";
     let initialized = 0, factoryCalls = 0;
     class Source
@@ -24,8 +23,8 @@ test("writer defaults come from the factory registered for the instance's class 
         factoryCalls++;
         return factory();
     } }), true);
-    CjsSchema.meta.decorateField(Source, "value", type.int32);
-    CjsSchema.exposure.define({ name, interfaces: [ IInitialize ], members: [
+    meta.decorateField(Source, "value", type.int32);
+    be.define({ name, interfaces: [ IInitialize ], members: [
         [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
     ] })(Source);
     const source = new Source(), writer = new YamlWriter();

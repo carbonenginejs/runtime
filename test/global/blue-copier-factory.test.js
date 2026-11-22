@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/blue/schema/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses, unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 test("Copier creates through the source constructor's canonical registration", () =>
 {
-    const be = CjsSchema.exposure;
     const name = "CopierFactoryCanonical", alias = "CopierFactoryAlias";
     class Source { value = 0; }
-    CjsSchema.meta.decorateField(Source, "value", type.uint32);
-    CjsSchema.exposure.define({ name, members: [
+    meta.decorateField(Source, "value", type.uint32);
+    be.define({ name, members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(Source);
     const source = Object.assign(new Source(), { value: 9 });

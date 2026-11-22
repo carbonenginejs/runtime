@@ -4,7 +4,7 @@
 // macro: READWRITE, READ, READWRITE | PERSIST. Decision 2026-10-18.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type, be } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -28,7 +28,6 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon exposure rows (#be). */
-const be = CjsSchema.exposure;
 
 /** BlueTypes.h EDITFLAGS: READ 0x1, WRITE 0x2, PERSIST 0x10. */
 const READ = 0x1, WRITE = 0x2, PERSIST = 0x10;
@@ -39,7 +38,7 @@ class PropertyLeaf
 }
 meta.decorateField(PropertyLeaf, "value", type.int32);
 meta.define(PropertyLeaf, { name: "SchemaPropertyLeaf", interfaces: [ PropertyLeaf ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    [ be.ATTR, "value", 19 ]
   ] });
 
 /** The shape the ruling gives: Carbon's Get/Set methods, and accessors that only call them. */

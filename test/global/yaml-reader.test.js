@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -22,8 +22,6 @@ const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // Importing Blue (blue/index.js) installs Blue's metadata store on the graph; this test loads Blue's modules one by one.
 CjsGraph.setMetadataStore(BeObjectMetadata);
-
-const be = CjsSchema.exposure;
 
 let serial = 0;
 /**

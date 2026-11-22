@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta, be } from "../../src/blue/schema/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
@@ -17,7 +17,7 @@ class ValuesInputChild
 }
 meta.decorateField(ValuesInputChild, "value", type.float32);
 meta.define(ValuesInputChild, { name: "ValuesInputChild", members: [
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    [ be.ATTR, "value", 19 ]
   ] });
 
 class ValuesInputParent
@@ -28,8 +28,8 @@ class ValuesInputParent
 meta.decorateField(ValuesInputParent, "label", type.string);
 meta.decorateField(ValuesInputParent, "child", type.rootRef("ValuesInputChild"));
 meta.define(ValuesInputParent, { name: "ValuesInputParent", members: [
-    [ CjsSchema.exposure.ATTR, "label", 19 ],
-    [ CjsSchema.exposure.ATTR, "child", 19 ]
+    [ be.ATTR, "label", 19 ],
+    [ be.ATTR, "child", 19 ]
   ] });
 
 const NOT_VALUES = [

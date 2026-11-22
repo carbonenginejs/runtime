@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2Mesh, Tr2MeshBase } from "../../npm/dist/trinity/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";

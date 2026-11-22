@@ -57,7 +57,7 @@ test("shipped minified bundle constructs an operator-provided generated Red mate
     const bytes = await fixture("CJS_BUNDLE_RED_FILE");
     assert.equal(createHash("sha256").update(bytes).digest("hex"), "da2144e298b1e27b90ca6c4fedf735c32c73edb5c837d1155c1272f5ba61d437");
     const result = { root: new runtime.YamlReader().CreateObjectFromString(bytes.toString("utf8")) };
-    // CjsSchema is a separate public subpath; keep this check inside the shipped bundle.
+    // The schema is a separate public subpath (./schema); keep this check inside the shipped bundle.
     const values = new runtime.DictWriter().WriteObject(result.root, {}, { typeTags: true });
     assert.equal(values._type, "EveSOFDataMaterial");
     assert.equal(typeof values.name, "string");

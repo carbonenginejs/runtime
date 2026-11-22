@@ -1,12 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type, be } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
-const be = CjsSchema.exposure;
 
 
 test("an attribute row maps an external name without changing storage, and has no storage index", () =>

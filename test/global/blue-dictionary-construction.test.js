@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { be } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -8,7 +8,6 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { registerClass, unregisterClass } from "../../npm/dist/global/blueexposure/registry.js";
-const be = CjsSchema.exposure;
 
 let sequence = 0;
 const name = () => `DeclaredConstruction${++sequence}`;

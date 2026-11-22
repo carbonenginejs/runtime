@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { type } from "../../src/blue/schema/index.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { getReaderMemberValue, applyReaderMember, finalizeReaderObject } from "../../src/blue/schema/hydration.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";

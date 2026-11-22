@@ -3,14 +3,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
-import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { be, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 
-const be = CjsSchema.exposure;
 
 let serial = 0;
 /**
@@ -269,7 +268,7 @@ test("standalone binary writes initialize canonical QI without loading domain se
       globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
     }
     const { YamlWriter } = await import(process.argv[1]);
-    const { CjsSchema, meta, type } = await import(process.argv[2]);
+    const { be, meta, type } = await import(process.argv[2]);
     const { ICustomPersist } = await import(process.argv[3]);
     for (const native of [false, true]) {
       class Root extends (native ? ICustomPersist : class {}) {
@@ -280,7 +279,7 @@ test("standalone binary writes initialize canonical QI without loading domain se
       }
       meta.decorateField(Root, "bytes", type.uint8Array);
       meta.define(Root, { name: "StandaloneBinaryWriter" + native, interfaces: [ ICustomPersist ], members: [
-        [ CjsSchema.exposure.ATTR_BINARY, "bytes" ]
+        [ be.ATTR_BINARY, "bytes" ]
       ] });
       const value = new Root();
       assert.match(new YamlWriter().WriteObjectToString(value), /bytes: AQID/);

@@ -5,7 +5,7 @@ import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -22,7 +22,7 @@ class RefWeakLeaf
   value = 0;
 }
 meta.decorateField(RefWeakLeaf, "value", type.int32);
-CjsSchema.exposure.define({ name: "RefWeakLeaf", members: [
+be.define({ name: "RefWeakLeaf", members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(RefWeakLeaf);
 
@@ -31,7 +31,7 @@ class OwnedHolder
   target = null;
 }
 meta.decorateField(OwnedHolder, "target", type.object.ref("RefWeakLeaf"));
-CjsSchema.exposure.define({ name: "RefWeakOwnedHolder", members: [
+be.define({ name: "RefWeakOwnedHolder", members: [
     [ be.ATTR, "target", be.PERSIST ]
   ] })(OwnedHolder);
 
@@ -40,7 +40,7 @@ class UnownedHolder
   target = null;
 }
 meta.decorateField(UnownedHolder, "target", type.object.ref.weak("RefWeakLeaf"));
-CjsSchema.exposure.define({ name: "RefWeakUnownedHolder", members: [
+be.define({ name: "RefWeakUnownedHolder", members: [
     [ be.ATTR, "target", be.PERSIST ]
   ] })(UnownedHolder);
 
@@ -79,7 +79,7 @@ test("a subclass that redeclares the member replaces the ownership fact", () =>
 {
   class Redeclared extends UnownedHolder {}
   meta.decorateField(Redeclared, "target", type.object.ref("RefWeakLeaf"));
-  CjsSchema.exposure.define({ name: "RefWeakRedeclared", members: [
+  be.define({ name: "RefWeakRedeclared", members: [
     [ be.ATTR, "target", be.PERSIST ]
   ] })(Redeclared);
 

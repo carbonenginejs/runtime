@@ -9,7 +9,6 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { ISimTimeRebaseNotify } from "../../npm/dist/blue/interfaces/ISimTimeRebaseNotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -140,7 +139,7 @@ test("concrete child tables retain exact exposure in a fresh process", () =>
     ...process.execArgv,
     "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
-      import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))};
+      import { meta } from ${JSON.stringify(moduleURL("blue/schema/index.js"))};
       import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
       import { IInitialize } from ${JSON.stringify(moduleURL("blue/exposure/IInitialize.js"))};

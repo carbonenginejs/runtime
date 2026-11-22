@@ -5,7 +5,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 // A dictionary member (Carbon's IBlueDict, `DictReader::ReadDict`, blue/src/DictReader.cpp:479-530) holds objects:
 // each value is built as `ReadIRootClass` builds an object member, so its own typed members coerce. The default
 // values mode reads it so, as the declared mode does.
-const { CjsSchema, type, meta } = await ImportDist("blue/schema/index.js");
+const { type, meta } = await ImportDist("blue/schema/index.js");
 const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { DictReader } = await ImportDist("blue/formats/graph/DictReader.js");
 
@@ -70,7 +70,7 @@ test("the declared mode reads the same map to the same records", () =>
 test("a map of an interface keeps plain values, which no declared class can be built for", () =>
 {
   class DictMapInterfaceProbe {}
-  CjsSchema.exposure.interface("DictMapInterfaceProbe")(DictMapInterfaceProbe);
+  be.interface("DictMapInterfaceProbe")(DictMapInterfaceProbe);
   class DictMapInterfaceOwner
   {
     parameters = new Map();

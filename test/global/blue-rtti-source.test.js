@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { BlueRttiValue } from "../../src/blue/exposure/BlueRttiValue.js";
@@ -18,7 +18,7 @@ test("GetRtti projects visible members before methods in the declared exposure c
         baseMethod() {}
     }
     for (const key of [ "baseValue", "inheritedOnly", "suppressed", "fallbackValue", "hidden" ]) meta.decorateField(Base, key, type.uint32);
-    CjsSchema.exposure.define({ name: "BlueRttiSourceBase", members: [
+    be.define({ name: "BlueRttiSourceBase", members: [
         [ be.ATTR, "shared", be.READ, "baseValue" ],
         [ be.ATTR, "inheritedOnly", be.READ ],
         [ be.ATTR, "suppressed", be.READ ],
@@ -39,7 +39,7 @@ test("GetRtti projects visible members before methods in the declared exposure c
         ownMethod() {}
     }
     for (const key of [ "ownValue", "ours", "hiddenFallback", "visible" ]) meta.decorateField(Derived, key, type.uint32);
-    CjsSchema.exposure.define({ name: "BlueRttiSourceDerived", chainTo: Base, members: [
+    be.define({ name: "BlueRttiSourceDerived", chainTo: Base, members: [
         [ be.ATTR, "shared", be.READ, "ownValue" ],
         [ be.ATTR, "fallback", be.PERSISTONLY, "hiddenFallback" ],
         [ be.PROP_RO, "visible" ],
@@ -51,7 +51,7 @@ test("GetRtti projects visible members before methods in the declared exposure c
     ] })(Derived);
 
     class Unchained extends Base {}
-    CjsSchema.exposure.define({ name: "BlueRttiSourceUnchained" })(Unchained);
+    be.define({ name: "BlueRttiSourceUnchained" })(Unchained);
 
     const classes = new BlueClasses();
     const info = ClassInfo.exposeToBlue(Derived);

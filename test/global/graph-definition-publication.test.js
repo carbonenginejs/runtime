@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { be, type, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
-const be = CjsSchema.exposure;
 
 test("a raw schema definition publishes shared graph rows immediately", () =>
 {
@@ -24,7 +23,7 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
     }));
     meta.decorateField(Host, "saved", type.uint32);
     meta.decorateField(Host, "privateValue", type.uint32);
-    CjsSchema.exposure.define({ name: "GraphPublishedRawHost", members: [
+    be.define({ name: "GraphPublishedRawHost", members: [
         [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
         [ be.PROP_PERSISTED, "saved" ]
     ] })(Host);
@@ -55,7 +54,7 @@ test("a chain parent that is not defined yet refuses the define", () =>
     class Parent { inherited = 0; }
     class Child extends Parent { value = 0; }
     meta.decorateField(Child, "value", type.uint32);
-    assert.throws(() => CjsSchema.exposure.define({ name: "GraphPublishedRawChild", chainTo: Parent, members: [
+    assert.throws(() => be.define({ name: "GraphPublishedRawChild", chainTo: Parent, members: [
         [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
     ] })(Child), /GraphPublishedRawChild: its exposure parent is not defined/);
 });

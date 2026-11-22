@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../src/blue/index.js";
-import { CjsSchema, meta } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { exposure as be } from "#be";
 
 test("FindInterface uses the nearest declared table and the registered constructor", () =>

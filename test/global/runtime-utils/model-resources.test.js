@@ -4,7 +4,7 @@ import { GetResources } from "../../../src/blue/getResources.js";
 // readiness check would pass while a child's textures were still loading, which
 // is exactly the progressive pop-in the fold exists to prevent.
 //
-// Declared through the CjsSchema API rather than decorator syntax, so the test
+// Declared through meta.decorateField and meta.define rather than decorator syntax, so the test
 // runs against src without a build step.
 import assert from "node:assert/strict";
 import { test } from "node:test";

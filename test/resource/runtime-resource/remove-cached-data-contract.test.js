@@ -5,7 +5,7 @@ import "../../../npm/dist/index.js";
 import "../../../npm/dist/character/index.js";
 import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { type } from "../../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";

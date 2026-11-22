@@ -5,7 +5,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 
 import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/blue/schema/index.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -24,7 +24,7 @@ class ObjectArrayItem
   value = 0;
 }
 meta.decorateField(ObjectArrayItem, "value", type.int32);
-CjsSchema.exposure.define({ name: "ObjectArrayItem", members: [
+be.define({ name: "ObjectArrayItem", members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(ObjectArrayItem);
 
@@ -156,7 +156,7 @@ class ObjectArrayOtherItem extends ObjectArrayItem
 {
 }
 meta.decorateField(ObjectArrayOtherItem, "value", type.int32);
-CjsSchema.exposure.define({ name: "ObjectArrayOtherItem", interfaces: [ ObjectArrayItem ], members: [
+be.define({ name: "ObjectArrayOtherItem", interfaces: [ ObjectArrayItem ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(ObjectArrayOtherItem);
 

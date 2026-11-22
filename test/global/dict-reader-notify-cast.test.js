@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema, meta as schemaMeta } from "../../npm/dist/blue/schema/index.js";
+import { meta as schemaMeta, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -9,7 +9,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 // through a BlueCastPtr to INotify, and not at all when the object is IInitialize. ReadInto applies the same cast to
 // the notify target it is given.
 
-const { meta, type: storage } = CjsSchema;
+const storage = type;
 
 /**
  * A registered probe with one NOTIFY member that records the OnModified calls it receives.

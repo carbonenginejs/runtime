@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { unregisterClass } from "../../src/global/blueexposure/registry.js";
-
-const be = CjsSchema.exposure;
 
 test("default DictReader honors an explicit type's exact registered factory", () =>
 {
@@ -17,8 +15,8 @@ test("default DictReader honors an explicit type's exact registered factory", ()
         value = 0;
         constructor() { ordinaryConstructions++; }
     }
-    CjsSchema.meta.decorateField(Host, "value", type.int32);
-    CjsSchema.exposure.define({ name, members: [
+    meta.decorateField(Host, "value", type.int32);
+    be.define({ name, members: [
     [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
   ] })(Host);
     const aliased = new Host(), replacement = new Host();
@@ -94,7 +92,7 @@ test("default DictReader preserves class-owned from precedence and call context"
             return instance;
         }
     }
-    CjsSchema.exposure.define({ name })(Host);
+    be.define({ name })(Host);
     const instance = new Host();
     const reader = new DictReader({ initialize: false, privateOption: sentinel });
     const anchors = reader._anchors;

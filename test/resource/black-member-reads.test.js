@@ -2,7 +2,7 @@
 // the retired plain-data reader's tests pinned that Carbon's reader owes too.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
@@ -16,7 +16,6 @@ import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
-const be = CjsSchema.exposure;
 
 /** A read that must fail: BlackReader returns null and says why. */
 function readFails(bytes, pattern)
@@ -53,8 +52,8 @@ test("a member a class does not persist, or a class Blue lacks, fails the read w
 {
   class OnlyProperty { get value() { return 0; } set value(_) { assert.fail("setter"); } }
   meta.decorateField(OnlyProperty, "value", type.float32);
-  CjsSchema.exposure.define({ name: "BlackReadsPropertyOnly", members: [
-    [ CjsSchema.exposure.PROP, "value" ]
+  be.define({ name: "BlackReadsPropertyOnly", members: [
+    [ be.PROP, "value" ]
   ] })(OnlyProperty);
   const f = new Fixture();
   readFails(f.Finish(f.Object(1, "BlackReadsPropertyOnly", [ [ "value", u32(0) ] ])), /Invalid attribute: value/);
@@ -251,7 +250,7 @@ const itemName = "BlackReadsListItem", ownerName = "BlackReadsListOwner";
 class ListItem { value = 0; initializeCount = 0; Initialize() { this.initializeCount++; } }
 meta.decorateField(ListItem, "value", type.int32);
 meta.define(ListItem, { name: itemName, interfaces: [ IInitialize ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 16 ]
+    [ be.ATTR, "value", 16 ]
   ] });
 const Info = list => { const info = {}; list.GetInfo(info); return info; };
 class ListOwner
@@ -266,7 +265,7 @@ class ListOwner
 }
 meta.decorateField(ListOwner, "items", type.list(itemName));
 meta.define(ListOwner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], inherit: [ IListNotify ], members: [
-    [ CjsSchema.exposure.ATTR, "items", 17 ]
+    [ be.ATTR, "items", 17 ]
   ] });
 
 test("a list member keeps the owner's IList, its observer, and duplicate children; children initialize as they are read", () =>
@@ -298,7 +297,7 @@ test("a list member keeps the owner's IList, its observer, and duplicate childre
 class FilterBase { inheritedHidden = "retained"; }
 meta.decorateField(FilterBase, "inheritedHidden", type.string);
 meta.define(FilterBase, { name: "BlackReadsFilterBase", members: [
-    [ CjsSchema.exposure.ATTR, "inheritedHidden", 16 ]
+    [ be.ATTR, "inheritedHidden", 16 ]
   ] });
 class FilterOwner extends FilterBase { value = 0; readonly = 4; cache = { retained: true }; hiddenPersisted = "old"; }
 meta.decorateField(FilterOwner, "value", type.int32);
@@ -306,10 +305,10 @@ meta.decorateField(FilterOwner, "readonly", type.int32);
 meta.decorateField(FilterOwner, "cache", type.resource());
 meta.decorateField(FilterOwner, "hiddenPersisted", type.string);
 meta.define(FilterOwner, { name: "BlackReadsFilterOwner", chainTo: FilterBase, members: [
-    [ CjsSchema.exposure.ATTR, "value", 16 ],
-    [ CjsSchema.exposure.ATTR, "readonly", 1 ],
-    [ CjsSchema.exposure.ATTR, "cache", 16 ],
-    [ CjsSchema.exposure.ATTR, "hiddenPersisted", 24 ]
+    [ be.ATTR, "value", 16 ],
+    [ be.ATTR, "readonly", 1 ],
+    [ be.ATTR, "cache", 16 ],
+    [ be.ATTR, "hiddenPersisted", 24 ]
   ] });
 
 test("only persisted members read: a READ member and an unknown name fail; a chained parent's member and HIDDEN with PERSIST read", () =>
@@ -330,13 +329,13 @@ test("only persisted members read: a READ member and an unknown name fail; a cha
 class Notified { value = 0; notifications = []; OnModified(name) { this.notifications.push([ name, this.value ]); return true; } }
 meta.decorateField(Notified, "value", type.int32);
 meta.define(Notified, { name: "BlackReadsPlainNotified", interfaces: [ INotify ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 20 ]
+    [ be.ATTR, "value", 20 ]
   ] });
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped; it maps value itself, as Carbon's table would have to.
 meta.decorateField(UnexposedNotify, "value", type.int32);
 meta.define(UnexposedNotify, { name: "BlackReadsPlainUnexposedNotify", interfaces: [ UnexposedNotify ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 20 ]
+    [ be.ATTR, "value", 20 ]
   ] });
 
 test("OnModified is called only on a class that maps INotify", () =>

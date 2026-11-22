@@ -13,7 +13,7 @@ import {
   EveSpaceScene,
   Tr2RenderContext
 } from "../../npm/dist/trinity/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 
 // Test fixture standing in for a define bag's `inherit` as a base-class
@@ -24,7 +24,7 @@ let composedSerial = 0;
 function WithInterfaces(Base, ...Interfaces)
 {
   const Composed = class extends Base {};
-  CjsSchema.meta.define(Composed, { name: "EveSpaceSceneTestComposed" + ++composedSerial, inherit: Interfaces });
+  meta.define(Composed, { name: "EveSpaceSceneTestComposed" + ++composedSerial, inherit: Interfaces });
   return Composed;
 }
 

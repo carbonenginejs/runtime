@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
@@ -13,7 +12,7 @@ class Effect
   name = "";
 }
 meta.decorateField(Effect, "name", type.string);
-CjsSchema.exposure.define({ name: "BlueClassesManagerEffect", members: [
+be.define({ name: "BlueClassesManagerEffect", members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
   ] })(Effect);
 
@@ -31,7 +30,7 @@ meta.decorateField(Holder, "name", type.string);
 meta.decorateField(Holder, "persisted", type.rootRef("IRoot"));
 meta.decorateField(Holder, "transient", type.rootRef("IRoot"));
 meta.decorateField(Holder, "items", type.list("IRoot"));
-CjsSchema.exposure.define({ name: "BlueClassesManagerHolder", members: [
+be.define({ name: "BlueClassesManagerHolder", members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "persisted", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "transient", be.READWRITE ],
@@ -91,7 +90,7 @@ test("type information does not advertise a registered IID from an unregistered 
   class Spoof { static className = "TypeInfoRegisteredContract"; }
   class SpoofHolder {}
   meta.define(Contract, { name: "TypeInfoRegisteredContract" });
-  CjsSchema.exposure.define({ name: "TypeInfoSpoofHolder", interfaces: [ Spoof ] })(SpoofHolder);
+  be.define({ name: "TypeInfoSpoofHolder", interfaces: [ Spoof ] })(SpoofHolder);
   const expected = { IRoot: 0, TypeInfoSpoofHolder: 0 };
   assert.deepEqual(blue.classes.GetTypeInfo(new SpoofHolder())[1], expected);
   assert.deepEqual(blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoSpoofHolder")[1], expected);
@@ -105,9 +104,9 @@ test("type information preserves inherited tables, explicit chains and own-table
   class Chained extends Parent {}
   class Isolated extends Parent {}
   meta.define(Contract, { name: "TypeInfoChainContract" });
-  CjsSchema.exposure.define({ name: "TypeInfoChainParent", interfaces: [ Contract ] })(Parent);
-  CjsSchema.exposure.define({ name: "TypeInfoChained", chainTo: Parent })(Chained);
-  CjsSchema.exposure.define({ name: "TypeInfoIsolated" })(Isolated);
+  be.define({ name: "TypeInfoChainParent", interfaces: [ Contract ] })(Parent);
+  be.define({ name: "TypeInfoChained", chainTo: Parent })(Chained);
+  be.define({ name: "TypeInfoIsolated" })(Isolated);
   assert.deepEqual(blue.classes.GetTypeInfo(new Parent())[1], { IRoot: 0, TypeInfoChainParent: 0, TypeInfoChainContract: 0 });
   assert.deepEqual(blue.classes.GetTypeInfo(new Inherited())[1], { IRoot: 0, TypeInfoChainParent: 0, TypeInfoChainContract: 0 });
   assert.deepEqual(blue.classes.GetTypeInfo(new Chained())[1], {

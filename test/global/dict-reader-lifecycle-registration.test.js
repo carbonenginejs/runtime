@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/blue/schema/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { carbonInterfaceDecorator } from "../../src/blue/compose/interface.js";
-
-const be = CjsSchema.exposure;
 
 for (const declarations of [ false, true ])
 {
@@ -29,8 +27,8 @@ for (const declarations of [ false, true ])
             Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
             OnModified(member) { this.calls.push([ member, this.value ]); return true; }
         }
-        CjsSchema.meta.decorateField(Host, "value", type.int32);
-        CjsSchema.exposure.define({ name, interfaces: [ INotify, IInitialize ], members: [
+        meta.decorateField(Host, "value", type.int32);
+        be.define({ name, interfaces: [ INotify, IInitialize ], members: [
             [ be.ATTR, "value", be.READWRITE | be.PERSIST | be.NOTIFY ]
         ] })(Host);
         const expect = (calls, options, doInitialize) =>
@@ -78,8 +76,8 @@ for (const declarations of [ false, true ])
         const define = (Ctor, variant, mapped = []) =>
         {
             const name = `DictLifecycle${mode}${variant}`;
-            CjsSchema.meta.decorateField(Ctor, "value", type.int32);
-            CjsSchema.exposure.define({ name, interfaces: [ ...mapped, IInitialize ], members: [
+            meta.decorateField(Ctor, "value", type.int32);
+            be.define({ name, interfaces: [ ...mapped, IInitialize ], members: [
                 [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
             ] })(Ctor);
             return name;

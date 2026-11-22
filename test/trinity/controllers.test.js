@@ -4,7 +4,7 @@ import { Tr2CameraFollowCurveKey } from "../../npm/dist/trinity/curves/key/Tr2Ca
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import { CjsControllerExpressionProgram, ExecuteMainThreadActions, EveChildUpdateParams, ITr2ControllerAction, ITr2GenericEmitterUpdateArguments, ITr2StateMachineStateFinalizer, Tr2ActionAnimateCurveSet, Tr2ActionAnimateValue, Tr2ActionBindRTPC, Tr2ActionCallback, Tr2ActionChildEffect, Tr2ActionOverlay, Tr2ActionPlayCurveSet, Tr2ActionPlayMeshAnimation, Tr2ActionPlaySound, Tr2ActionPython, Tr2ActionResetClipSphereCenter, Tr2ActionSetAttenuationScaling, Tr2ActionSetAudioEmitterPrefix, Tr2ActionSetAudioSwitch, Tr2ActionSetExternalControllerVariable, Tr2ActionSetShaderOption, Tr2ActionSetValue, Tr2ActionSpawnParticles, Tr2BindingPoint, Tr2Controller, Tr2ControllerEventHandler, Tr2ControllerExpression, Tr2ControllerFloatVariable, Tr2ControllerReference, Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2SyncToAnimation, Tr2TimelineController, PlayAction, ResetBehavior, StopAction, Type } from "../../npm/dist/trinity/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -390,7 +390,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   handler.name = "activate";
   for (const action of [first, second])
   {
-    CjsSchema.meta.define({ name: action.constructor.className, interfaces: [ ITr2ControllerAction ] })(action.constructor);
+    meta.define({ name: action.constructor.className, interfaces: [ ITr2ControllerAction ] })(action.constructor);
     handler.actions.Append(action);
   }
   assertEquals(handler.GetName(), "activate");
@@ -399,7 +399,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   handler.Execute(controller);
   assertEquals(events.join(","), "first:link,second:link,first:start,second:start,first:stop,second:stop");
   const inserted = makeAction("inserted", events, controller);
-  CjsSchema.meta.define({ name: inserted.constructor.className, interfaces: [ ITr2ControllerAction ] })(inserted.constructor);
+  meta.define({ name: inserted.constructor.className, interfaces: [ ITr2ControllerAction ] })(inserted.constructor);
   handler.actions.Append(inserted);
   assertEquals(events.at(-1), "inserted:link");
   handler.actions.Remove(2);
@@ -422,7 +422,7 @@ test("Tr2Controller links variables, events, callbacks, and updateables", () =>
   const action = makeAction("ignite", events, controller);
   const handler = new Tr2ControllerEventHandler();
   handler.name = "ignite";
-  CjsSchema.meta.define({ name: action.constructor.className, interfaces: [ ITr2ControllerAction ] })(action.constructor);
+  meta.define({ name: action.constructor.className, interfaces: [ ITr2ControllerAction ] })(action.constructor);
   handler.actions.Append(action);
   const stateMachine = {
     Link(value)

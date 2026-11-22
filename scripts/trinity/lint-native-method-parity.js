@@ -425,8 +425,8 @@ function DefineTimeRenamed(body)
       definition = callee.arguments[0];
       callee = callee.callee;
     }
-    // The writers' owners: `meta`, and `CjsSchema`, kept for callers outside the package.
-    else if (callee?.type !== "MemberExpression" || ![ "meta", "CjsSchema" ].includes(callee.object?.name)) continue;
+    // The writers' owner: `meta`.
+    else if (callee?.type !== "MemberExpression" || callee.object?.name !== "meta") continue;
     if (target?.type !== "Identifier") continue;
     if (callee.property?.name === "decorateMethod")
     {

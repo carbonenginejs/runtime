@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF, EveSOFDNA, CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { type } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeObjectMetadata } from "../../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";

@@ -8,7 +8,7 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -291,7 +291,7 @@ test("insert and remove notifications select their native event after masking lo
 test("state payload admission requires exact query exposure even for nominal subclasses", t =>
 {
   class UnexposedState extends Tr2StateMachineState {}
-  CjsSchema.exposure.define({ name: "NativeStateListUnexposedState" })(UnexposedState);
+  be.define({ name: "NativeStateListUnexposedState" })(UnexposedState);
   const machine = new Tr2StateMachine(), state = new UnexposedState();
   Linked(t, machine, [state]);
   const calls = TraceStates([[state, "state"]]);

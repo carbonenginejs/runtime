@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta, be, type } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../../npm/dist/blue/exposure/IInitialize.js";
@@ -43,9 +43,9 @@ test("CjsGraph.from resolves the class, applies values, and calls a mapped class
       order.push(["Initialize", this.name]);
     }
   }
-  meta.decorateField(ProbeFromTarget, "name", CjsSchema.type.string);
-  CjsSchema.exposure.define({ name: "ProbeFromTarget", interfaces: [ IInitialize ], members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ]
+  meta.decorateField(ProbeFromTarget, "name", type.string);
+  be.define({ name: "ProbeFromTarget", interfaces: [ IInitialize ], members: [
+    [ be.ATTR, "name", 19 ]
   ] })(ProbeFromTarget);
   const probe = CjsGraph.from("ProbeFromTarget", { name: "p" });
   assert.equal(probe.name, "p");
@@ -57,7 +57,7 @@ test("CjsGraph.from resolves the class, applies values, and calls a mapped class
 test("a plain decorated class without a setter goes through the graph", () =>
 {
   class Plain { n = 0; }
-  meta.decorateField(Plain, "n", CjsSchema.type.int32);
+  meta.decorateField(Plain, "n", type.int32);
   meta.define(Plain, { name: "PlainStateFreeProbe" });
 
   const plain = new Plain();

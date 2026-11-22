@@ -1,5 +1,5 @@
 // Reads a class's or member's implementation-marker tag from runtime source (decorator-upgrade.md § 00: markers are
-// JSDoc tags, not runtime metadata). Tests that assert a method's state ask here instead of CjsSchema.getMethod().impl.
+// JSDoc tags, not runtime metadata). Tests that assert a method's state ask here instead of a runtime method record.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

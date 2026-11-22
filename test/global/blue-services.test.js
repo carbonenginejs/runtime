@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, CjsBlue, BlueOS, BlueResMan, BlueClasses, BluePaths } from "../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../npm/dist/blue/blue.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";

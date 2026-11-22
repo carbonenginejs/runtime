@@ -3,7 +3,7 @@ import test from "node:test";
 import * as children from "../../../src/blue/children.js";
 import { getRuntimeState } from "../../../src/blue/compose/runtimeState.js";
 import { NotifyModified } from "../../../src/blue/compose/modified.js";
-import { CjsSchema, meta } from "../../../src/blue/schema/index.js";
+import { meta, be, type } from "../../../src/blue/schema/index.js";
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 
 const BELIST_UNLOADSTART = 0x07;
@@ -16,11 +16,11 @@ class ChildModel
     deleteRequested = false;
 }
 
-meta.decorateField(ChildModel, "name", CjsSchema.type.string);
-meta.decorateField(ChildModel, "deleteRequested", CjsSchema.type.boolean);
+meta.decorateField(ChildModel, "name", type.string);
+meta.decorateField(ChildModel, "deleteRequested", type.boolean);
 meta.define(ChildModel, { name: "ChildMutationTestChild", members: [
-    [ CjsSchema.exposure.ATTR, "name", 16 ],
-    [ CjsSchema.exposure.ATTR, "deleteRequested", 16 ]
+    [ be.ATTR, "name", 16 ],
+    [ be.ATTR, "deleteRequested", 16 ]
   ] });
 
 class ParentModel
@@ -67,9 +67,9 @@ class ParentModel
     }
 }
 
-meta.decorateField(ParentModel, "children", CjsSchema.type.list("ChildMutationTestChild"));
+meta.decorateField(ParentModel, "children", type.list("ChildMutationTestChild"));
 meta.define(ParentModel, { name: "ChildMutationTestParent", members: [
-    [ CjsSchema.exposure.ATTR, "children", 20 ]
+    [ be.ATTR, "children", 20 ]
   ] });
 
 test("Schema remove detaches without deleting and delete uses explicit teardown", () => {
@@ -162,8 +162,8 @@ test("Schema child helpers reject non-child collections and values", () => {
         }
     }
 
-    meta.decorateField(InvalidParent, "bytes", CjsSchema.type.uint8Array);
-    meta.decorateField(InvalidParent, "value", CjsSchema.type.float32);
+    meta.decorateField(InvalidParent, "bytes", type.uint8Array);
+    meta.decorateField(InvalidParent, "value", type.float32);
     meta.define(InvalidParent, { name: "InvalidChildMutationParent" });
 
     const parent = new InvalidParent();

@@ -4,11 +4,9 @@ import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ICopierCustomAssignment } from "../../src/blue/exposure/ICopierCustomAssignment.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses, getClassRegistration, unregisterClass } from "../../src/global/blueexposure/registry.js";
-
-const be = CjsSchema.exposure;
 
 function withReplacement(name, Contract, exercise)
 {
@@ -40,8 +38,8 @@ test("raw Copier dispatches lifecycle callbacks only for their registered interf
         Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
         OnModified(member) { this.calls.push([ member, this.value ]); return true; }
     }
-    CjsSchema.meta.decorateField(Host, "value", type.uint32);
-    CjsSchema.exposure.define({ name: "CopierOwnershipLifecycle", interfaces: [ IInitialize, INotify ], members: [
+    meta.decorateField(Host, "value", type.uint32);
+    be.define({ name: "CopierOwnershipLifecycle", interfaces: [ IInitialize, INotify ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(Host);
     const copy = () =>
@@ -71,8 +69,8 @@ test("raw Copier runs registered custom assignment before initialization", () =>
         AssignTo(destination) { destination.calls.push([ "assign", this.value, destination.value ]); return true; }
         Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
     }
-    CjsSchema.meta.decorateField(Host, "value", type.uint32);
-    CjsSchema.exposure.define({ name: "CopierOwnershipAssignment", interfaces: [ ICopierCustomAssignment, IInitialize ], members: [
+    meta.decorateField(Host, "value", type.uint32);
+    be.define({ name: "CopierOwnershipAssignment", interfaces: [ ICopierCustomAssignment, IInitialize ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(Host);
 
@@ -93,19 +91,18 @@ test("Copier retains configured list storage while IList registration changes", 
     const { IList } = await import("../../src/blue/exposure/IList.js");
     const { IListNotify } = await import("../../src/blue/exposure/IListNotify.js");
     const { BLUELISTEVENT } = await import("../../src/global/consts/blue.js");
-    const be = CjsSchema.exposure;
     const itemName = "CopierOwnershipListItem";
     class Item {}
     class OtherItem {}
-    CjsSchema.exposure.define({ name: itemName })(Item);
+    be.define({ name: itemName })(Item);
     class Leaf { value = 0; }
-    CjsSchema.meta.decorateField(Leaf, "value", type.int32);
-    CjsSchema.exposure.define({ name: "CopierOwnershipListLeaf", interfaces: [ Item ], members: [
+    meta.decorateField(Leaf, "value", type.int32);
+    be.define({ name: "CopierOwnershipListLeaf", interfaces: [ Item ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(Leaf);
     class Host { items = null; }
-    CjsSchema.meta.decorateField(Host, "items", type.list(itemName));
-    CjsSchema.exposure.define({ name: "CopierOwnershipListHost", members: [
+    meta.decorateField(Host, "items", type.list(itemName));
+    be.define({ name: "CopierOwnershipListHost", members: [
     [ be.ATTR, "items", be.PERSIST ]
   ] })(Host);
     class Observer extends IListNotify

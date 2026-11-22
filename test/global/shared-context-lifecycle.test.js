@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type, be } from "../../src/blue/schema/index.js";
 import { CreateAnchorTable, DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 
@@ -16,8 +16,8 @@ class Node
 meta.decorateField(Node, "left", ref);
 meta.decorateField(Node, "right", ref);
 meta.define(Node, { name: nodeName, interfaces: [ IInitialize ], members: [
-  [ CjsSchema.exposure.ATTR, "left", 16 ],
-  [ CjsSchema.exposure.ATTR, "right", 16 ]
+  [ be.ATTR, "left", 16 ],
+  [ be.ATTR, "right", 16 ]
 ] });
 
 test("shared reads resolve forward aliases before completing borrowed dependencies once", () =>
@@ -59,8 +59,8 @@ test("shared completion traverses borrowed nodes in reverse field order and igno
   meta.decorateField(Owner, "right", ref);
   meta.decorateField(Owner, "untouched", type.rootRef(nodeName));
   meta.define(Owner, { name: "SharedContextLifecycleOwner", members: [
-    [ CjsSchema.exposure.ATTR, "left", 16 ],
-    [ CjsSchema.exposure.ATTR, "right", 16 ],
+    [ be.ATTR, "left", 16 ],
+    [ be.ATTR, "right", 16 ],
     [ meta.PROP_PERSISTED, "untouched" ]
   ] });
   const context = CreateAnchorTable(), order = [];

@@ -2,7 +2,7 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue, IRootReader } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../npm/dist/blue/schema/index.js";
 import {
   CjsLoadingObject,
   MotherLode,
@@ -238,7 +238,7 @@ class InitRecordingReader
   SetDoInitialize(value) { this._doInitialize = value; }
   CreateObject() { return { initialized: this._doInitialize }; }
 }
- CjsSchema.meta.define({ name: "InitRecordingReader", interfaces: [ IRootReader ] })(InitRecordingReader);
+ meta.define({ name: "InitRecordingReader", interfaces: [ IRootReader ] })(InitRecordingReader);
 
 test("LoadObject's init flag sets a reader builder's initialization per call, each caller its own", async () =>
 {

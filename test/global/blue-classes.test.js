@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue, BlueClasses } from "../../src/blue/index.js";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import * as CcpLog from "../../src/global/logging/ccpLog.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
@@ -123,7 +123,7 @@ test("RegisterClasses registers under the explicit name, not type.name", () =>
   assert.equal(blue.classes.GetClassRegistration("TestUnschemed"), null);
 });
 
-test("Blue and CjsSchema share registrations in both directions", () =>
+test("Blue and ClassInfo share registrations in both directions", () =>
 {
   class Schemed {}
   meta.define(Schemed, { name: "TestSchemed" });
@@ -197,13 +197,13 @@ test("duplicates through either facade keep the first whole registration and log
   try
   {
     first.RegisterClasses([ { name: "AtomicFirst", type: Unschemed, createFn: factory, flags: 1 } ]);
-    CjsSchema.setConstructor("AtomicFirst", Other);
+    ClassInfo.registerClassInfo({ name: "AtomicFirst", type: Other });
     second.RegisterClasses([ { name: "AtomicFirst", type: Other, createFn: () => null, flags: 16 } ]);
     assert.equal(getRegisteredConstructor("AtomicFirst"), Unschemed);
     assert.deepEqual(second.GetClassRegistration("AtomicFirst"), { name: "AtomicFirst", type: Unschemed, createFn: factory, flags: 1, classInfo: ClassInfo.exposeToBlue(Unschemed) });
     assert.equal(second.CreateInstance("AtomicFirst"), made);
 
-    CjsSchema.setConstructor("SchemaFirst", Unschemed);
+    ClassInfo.registerClassInfo({ name: "SchemaFirst", type: Unschemed });
     second.RegisterClasses([ { name: "SchemaFirst", type: Other, createFn: factory, flags: 1 } ]);
     assert.equal(first.GetClassRegistration("SchemaFirst").type, Unschemed);
     assert.equal(first.GetClassRegistration("SchemaFirst").flags, 0);
@@ -226,7 +226,7 @@ test("explicit deletion and schema re-registration discard former factory extras
   class Replacement { value = 7; }
   first.RegisterClasses([ { name: "ReplaceAfterDelete", type: Unschemed, createFn: () => oldValue, flags: 1 } ]);
   assert.equal(classRegistry.unregisterClass(" ReplaceAfterDelete "), true);
-  assert.equal(CjsSchema.setConstructor("ReplaceAfterDelete", Replacement), CjsSchema);
+  assert.equal(ClassInfo.registerClassInfo({ name: "ReplaceAfterDelete", type: Replacement }), true);
   try
   {
     const registration = second.GetClassRegistration("ReplaceAfterDelete");
@@ -258,7 +258,7 @@ test("registration uses explicit names without inspecting Function.name and pres
   class HiddenName {}
   Object.defineProperty(HiddenName, "name", { get() { throw new Error("Function.name was read"); } });
   const registry = new BlueClasses();
-  assert.throws(() => CjsSchema.setConstructor(" ", HiddenName), /non-empty name/);
+  assert.throws(() => ClassInfo.registerClassInfo({ name: " ", type: HiddenName }), /non-empty name/);
   assert.throws(() => registry.RegisterClasses([ { name: "InvalidConstructor", type: {} } ]), /must be a function/);
   assert.equal(getRegisteredConstructor("InvalidConstructor"), null);
   registry.RegisterClasses([ { name: " StableIdentity ", type: HiddenName } ]);

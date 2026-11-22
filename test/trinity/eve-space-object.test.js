@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { UpdateContext, FixedFrustum } from "../support/eveUpdateContext.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -50,7 +50,7 @@ function WithInterfaces(Base, ...Interfaces)
 {
   // Named for the record its declaration makes.
   const Composed = class extends Base { static className = `With${Interfaces.map(Interface => Interface.className).join("")}`; };
-  CjsSchema.meta.define({ name: Composed.className, inherit: [ ...Interfaces ] })(Composed);
+  meta.define({ name: Composed.className, inherit: [ ...Interfaces ] })(Composed);
   return Composed;
 }
 

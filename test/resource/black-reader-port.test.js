@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/blue/schema/index.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
@@ -98,7 +98,7 @@ class Owner
     set prop(value) { this._prop = value + 1; }
     OnModified(name) { this.notified.push(name); }
 }
-CjsSchema.exposure.define({ name: "BlackPortOwner", interfaces: [ INotify ], members: persisted(Owner, {
+be.define({ name: "BlackPortOwner", interfaces: [ INotify ], members: persisted(Owner, {
     count: type.uint32,
     negative: type.int16,
     big: type.int64,
@@ -806,9 +806,8 @@ test("standalone BlackReader initializes canonical QI without starting domain se
             globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
         }
         const { BlackReader } = await import(process.argv[1]);
-        const { CjsSchema, type, meta } = await import(process.argv[2]);
+        const { be, type, meta } = await import(process.argv[2]);
         const { Fixture } = await import(process.argv[3]);
-        const be = CjsSchema.exposure;
         class Contract {}
         meta.define(Contract, {name: "StandaloneBlackContract"});
         class Value {}
@@ -843,11 +842,10 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
     const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
         const { BlackReader } = await import(process.argv[1]);
-        const { CjsSchema, type, meta } = await import(process.argv[2]);
+        const { be, type, meta } = await import(process.argv[2]);
         const { Fixture } = await import(process.argv[3]);
         const { IList } = await import(process.argv[4]);
         const { BlueClasses } = await import(process.argv[5]);
-        const be = CjsSchema.exposure;
         class Item {}
         be.define("BlackListDispatchItem")(Item);
         class Storage

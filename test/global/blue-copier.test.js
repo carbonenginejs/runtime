@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue, Copier, ICopier, ICopierCustomAssignment, IInitialize, INotify } from "../../src/blue/index.js";
-import { CjsSchema, CJS_CLASS_NAME, type, meta } from "../../src/blue/schema/index.js";
+import { CJS_CLASS_NAME, type, meta } from "../../src/blue/schema/index.js";
 import { exposure as be } from "#be";
 
 // Blue's Copier (blueexposure/Copier.cpp), reached through blue.classes.CopyTo
@@ -20,7 +20,7 @@ class CopierLeaf
 meta.decorateField(CopierLeaf, "value", type.int32);
 meta.decorateField(CopierLeaf, "label", type.string);
 meta.decorateField(CopierLeaf, "scratch", type.int32);
-CjsSchema.exposure.define({ name: "CopierLeaf", members: [
+be.define({ name: "CopierLeaf", members: [
     [ be.ATTR, "value", be.PERSIST ],
     [ be.ATTR, "label", be.PERSIST ],
     [ be.ATTR, "scratch", be.READWRITE ]
@@ -46,7 +46,7 @@ meta.decorateField(CopierNode, "left", type.rootRef("CopierLeaf"));
 meta.decorateField(CopierNode, "right", type.rootRef("CopierLeaf"));
 meta.decorateField(CopierNode, "items", type.list("CopierLeaf"));
 meta.decorateField(CopierNode, "byName", type.map("CopierLeaf"));
-CjsSchema.exposure.define({ name: "CopierNode", interfaces: [ INotify ], members: [
+be.define({ name: "CopierNode", interfaces: [ INotify ], members: [
     [ be.ATTR, "position", be.PERSIST ],
     [ be.ATTR, "left", be.PERSIST ],
     [ be.ATTR, "right", be.PERSIST ],
@@ -74,7 +74,7 @@ class CopierInitialized
   }
 }
 meta.decorateField(CopierInitialized, "value", type.int32);
-CjsSchema.exposure.define({ name: "CopierInitialized", interfaces: [ IInitialize, INotify ], members: [
+be.define({ name: "CopierInitialized", interfaces: [ IInitialize, INotify ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(CopierInitialized);
 
@@ -223,7 +223,7 @@ test("AssignTo on the source copies state outside the schema", () =>
     }
   }
   meta.decorateField(CopierCustom, "value", type.int32);
-  CjsSchema.exposure.define({ name: "CopierCustom", interfaces: [ ICopierCustomAssignment ], members: [
+  be.define({ name: "CopierCustom", interfaces: [ ICopierCustomAssignment ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(CopierCustom);
 
@@ -247,7 +247,7 @@ test("a list typed by an unregistered interface still copies its items as object
     bindings = [];
   }
   meta.decorateField(CopierInterfaceHost, "bindings", type.list("ICopierUnregisteredBinding"));
-  CjsSchema.exposure.define({ name: "CopierInterfaceHost", members: [
+  be.define({ name: "CopierInterfaceHost", members: [
     [ be.ATTR, "bindings", be.PERSIST ]
   ] })(CopierInterfaceHost);
 
@@ -280,10 +280,10 @@ test("canonical members copy backing keys and indexes without invoking live prop
   meta.decorateField(CopierStoredSlots, "_label", type.wstring);
   meta.decorateField(CopierStoredSlots, "label", type.wstring);
   meta.define(CopierStoredSlots, { name: "CopierStoredSlots", interfaces: [ INotify ], members: [
-    [ CjsSchema.exposure.ATTR_INDEX, "first", 16, 0, "_slots" ],
-    [ CjsSchema.exposure.ATTR_INDEX, "second", 16, 1, "_slots" ],
-    [ CjsSchema.exposure.ATTR, "label", 16, "_label" ],
-    [ CjsSchema.exposure.PROP_PERSISTED, "label" ]
+    [ be.ATTR_INDEX, "first", 16, 0, "_slots" ],
+    [ be.ATTR_INDEX, "second", 16, 1, "_slots" ],
+    [ be.ATTR, "label", 16, "_label" ],
+    [ be.PROP_PERSISTED, "label" ]
   ] });
   const source = new CopierStoredSlots();
   source._slots = [ 12, 34, 999 ];
@@ -310,12 +310,12 @@ test("same-name inherited members copy derived first without merging declaration
   }
   meta.decorateField(CopierStoredBase, "baseValue", type.int32);
   meta.define(CopierStoredBase, { name: "CopierStoredBase", interfaces: [ INotify ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 16, "baseValue" ]
+    [ be.ATTR, "value", 16, "baseValue" ]
   ] });
   class CopierStoredDerived extends CopierStoredBase { derivedValue = 0; }
   meta.decorateField(CopierStoredDerived, "derivedValue", type.int32);
   meta.define(CopierStoredDerived, { name: "CopierStoredDerived", chainTo: CopierStoredBase, members: [
-    [ CjsSchema.exposure.ATTR, "value", 16, "derivedValue" ]
+    [ be.ATTR, "value", 16, "derivedValue" ]
   ] });
   const source = Object.assign(new CopierStoredDerived(), { derivedValue: 2, baseValue: 1 });
   const copy = blue.classes.CopyTo(source, null);
@@ -327,7 +327,7 @@ test("declared storage rejects accessors on either side and at an indexed elemen
   class CopierStorageGuard { backing = [ 0 ]; }
   meta.decorateField(CopierStorageGuard, "backing", type.int32);
   meta.define(CopierStorageGuard, { name: "CopierStorageGuard", members: [
-    [ CjsSchema.exposure.ATTR_INDEX, "value", 16, 0, "backing" ]
+    [ be.ATTR_INDEX, "value", 16, 0, "backing" ]
   ] });
   for (const side of [ "source", "dest" ])
   {
@@ -363,7 +363,7 @@ test("unmapped lifecycle and custom-assignment methods are ignored", () =>
     AssignTo() { throw new Error("unmapped AssignTo"); }
   }
   meta.decorateField(CopierUnmapped, "value", type.int32);
-  CjsSchema.exposure.define({ name: "CopierUnmapped", members: [
+  be.define({ name: "CopierUnmapped", members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(CopierUnmapped);
   assert.equal(blue.classes.CopyTo(Object.assign(new CopierUnmapped(), { value: 7 }), null).value, 7);
@@ -375,7 +375,7 @@ test("mapped but missing lifecycle and custom-assignment methods fail visibly", 
   {
     class CopierMissingMethod { value = 0; }
     meta.decorateField(CopierMissingMethod, "value", type.int32);
-    CjsSchema.exposure.define({ name: `CopierMissing${name}`, interfaces: [ Interface ], members: [
+    be.define({ name: `CopierMissing${name}`, interfaces: [ Interface ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(CopierMissingMethod);
     const source = Object.assign(new CopierMissingMethod(), { value: 1 });
@@ -395,7 +395,7 @@ test("false notification aborts after its member and before custom assignment", 
   }
   meta.decorateField(CopierRejectNotification, "first", type.int32);
   meta.decorateField(CopierRejectNotification, "second", type.int32);
-  CjsSchema.exposure.define({ name: "CopierRejectNotification", interfaces: [ INotify, ICopierCustomAssignment ], members: [
+  be.define({ name: "CopierRejectNotification", interfaces: [ INotify, ICopierCustomAssignment ], members: [
     [ be.ATTR, "first", be.PERSIST ],
     [ be.ATTR, "second", be.PERSIST ]
   ] })(CopierRejectNotification);
@@ -430,7 +430,7 @@ test("custom assignment precedes mapped initialization, which suppresses notific
     }
   }
   meta.decorateField(CopierOrderedLifecycle, "value", type.int32);
-  CjsSchema.exposure.define({ name: "CopierOrderedLifecycle", interfaces: [ IInitialize, INotify, ICopierCustomAssignment ], members: [
+  be.define({ name: "CopierOrderedLifecycle", interfaces: [ IInitialize, INotify, ICopierCustomAssignment ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(CopierOrderedLifecycle);
   const source = Object.assign(new CopierOrderedLifecycle(), { value: 4, hidden: "custom" });
@@ -468,7 +468,7 @@ test("cycles reuse allocated copies but existing destinations are not added to t
 {
   class CopierCycle { next = null; }
   meta.decorateField(CopierCycle, "next", type.rootRef("CopierCycle"));
-  CjsSchema.exposure.define({ name: "CopierCycle", members: [
+  be.define({ name: "CopierCycle", members: [
     [ be.ATTR, "next", be.PERSIST ]
   ] })(CopierCycle);
   const source = new CopierCycle();
@@ -493,7 +493,7 @@ test("embedded members keep destination objects while pointer members allocate",
   }
   meta.decorateField(CopierEmbeddedAndPointer, "embedded", type.object.embed("CopierLeaf"));
   meta.decorateField(CopierEmbeddedAndPointer, "pointer", type.rootRef("CopierLeaf"));
-  CjsSchema.exposure.define({ name: "CopierEmbeddedAndPointer", members: [
+  be.define({ name: "CopierEmbeddedAndPointer", members: [
     [ be.ATTR, "embedded", be.PERSIST ],
     [ be.ATTR, "pointer", be.PERSIST ]
   ] })(CopierEmbeddedAndPointer);
@@ -535,7 +535,7 @@ test("weak-reference members retain their referents rather than cloning them", (
 {
   class CopierWeakReference { owner = null; }
   meta.decorateField(CopierWeakReference, "owner", type.object.weak("CopierLeaf"));
-  CjsSchema.exposure.define({ name: "CopierWeakReference", members: [
+  be.define({ name: "CopierWeakReference", members: [
     [ be.ATTR, "owner", be.PERSIST ]
   ] })(CopierWeakReference);
   const source = new CopierWeakReference();
@@ -550,7 +550,7 @@ test("the Copier and DictReader create through the class registry, so an abstrac
   class CopierAbstract { value = 0; }
   meta.decorateField(CopierAbstract, "value", type.int32);
   meta.define(CopierAbstract, { name: "CopierAbstractClass", abstract: true, members: [
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    [ be.ATTR, "value", 19 ]
   ] });
   // Carbon's Copier (Copier.cpp:85) and DictReader (DictReader.cpp:80-81) ask BeClasses, whose abstract factory refuses.
   assert.equal(blue.classes.CopyTo(Object.assign(new CopierAbstract(), { value: 2 }), null), null);
@@ -577,7 +577,7 @@ for (const [ name, stamp, notify, expected ] of [
       AssignTo(other) { other.calls.push("assign"); return true; }
     }
     meta.decorateField(CopierUnregisteredMapping, "value", type.int32);
-    CjsSchema.exposure.define({ name: `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`, interfaces: notify ? [ UnregisteredContract, INotify ] : [ UnregisteredContract ], members: [
+    be.define({ name: `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`, interfaces: notify ? [ UnregisteredContract, INotify ] : [ UnregisteredContract ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(CopierUnregisteredMapping);
 
@@ -593,7 +593,7 @@ test("an unnamed listed interface still rejects the copy", () =>
 {
   class UnnamedContract {}
   class CopierUnnamedMapping {}
-  CjsSchema.exposure.define({ name: "CopierUnnamedMapping", interfaces: [ UnnamedContract ] })(CopierUnnamedMapping);
+  be.define({ name: "CopierUnnamedMapping", interfaces: [ UnnamedContract ] })(CopierUnnamedMapping);
   assert.throws(() => new Copier().CopyTo(new CopierUnnamedMapping(), new CopierUnnamedMapping()), {
     name: "TypeError",
     message: "Copier interface mappings require a declared class identity."

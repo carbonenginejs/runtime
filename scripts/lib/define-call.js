@@ -1,6 +1,5 @@
 // The post-class define spellings the audits read from an AST: `meta.define(Class, { ... })`, the curried
-// `be.define({ ... })(Class)` and `meta.define({ ... })(Class)`, and `CjsSchema.define(Class, { ... })`, which the
-// schema keeps for callers outside the package.
+// `be.define({ ... })(Class)` and `meta.define({ ... })(Class)`.
 
 /**
  * The class and the definition object a top-level define call names.
@@ -13,9 +12,9 @@ export function defineCallDefinition(call)
 {
   if (call?.type !== "CallExpression" || call.arguments[0]?.type !== "Identifier") return null;
   const callee = call.callee;
-  // meta.define(Class, { ... }) and CjsSchema.define(Class, { ... }).
+  // meta.define(Class, { ... }).
   if (callee?.type === "MemberExpression" && !callee.computed && callee.property?.name === "define"
-    && [ "meta", "CjsSchema" ].includes(callee.object?.name))
+    && callee.object?.name === "meta")
   {
     const definition = call.arguments[1];
     return definition?.type === "ObjectExpression" ? { target: call.arguments[0].name, definition } : null;

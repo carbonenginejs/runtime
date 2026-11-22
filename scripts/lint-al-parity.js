@@ -231,8 +231,8 @@ function declaredDonors(code)
     // Held legacy bindings name unexposed Carbon identities, including nested structs.
     const blocks = [
         ...code.matchAll(/@(?:type|types|meta|blue)\.define\(\s*\{([\s\S]*?)\}\s*\)/g),
-        // meta.define(Class, { ... }), and CjsSchema.define, kept for callers outside the package; never a bare define(.
-        ...code.matchAll(/(?<![\w.])(?:CjsSchema\.(?:(?:blue|meta)\.)?|meta\.)define\(\s*[A-Za-z0-9_]+\s*,\s*\{([\s\S]*?)\}\s*\)/g),
+        // meta.define(Class, { ... }); never a bare define(.
+        ...code.matchAll(/(?<![\w.])meta\.define\(\s*[A-Za-z0-9_]+\s*,\s*\{([\s\S]*?)\}\s*\)/g),
         // The curried be.define({ ... })(Class) and meta.define({ ... })(Class).
         ...code.matchAll(/(?<![\w.@])(?:be|meta)\.define\(\s*\{([\s\S]*?)\}\s*\)\s*\(\s*[A-Za-z0-9_]+\s*\)/g)
     ];
@@ -432,7 +432,7 @@ function jsMethods(code)
  * class name: `Tr2BufferALStub`, `CjsWebgpuBufferAL`.
  *
  * THAT DIVERGENCE IS DECLARED, NOT DERIVED. Each such class names its donor
- * with `carbon:` in its own `CjsSchema.define` (see `Tr2TextureALStub.js`), so
+ * with `carbon:` in its own `meta.define` (see `Tr2TextureALStub.js`), so
  * nothing is inferred from spelling and a declaration that is wrong FAILS
  * instead of quietly matching something. Identity is the one case needing no
  * declaration, because there is then nothing to declare.

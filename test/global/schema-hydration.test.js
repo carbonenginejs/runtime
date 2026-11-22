@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsSchema, meta } from "#schema";
+import { meta, be, type } from "#schema";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { resolveHydrationAdapter } from "#schema/hydration";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
@@ -25,11 +25,11 @@ function declareBaseless(persist = false)
   };
 
   Object.defineProperty(Fixture, "name", { value: className });
-  meta.decorateField(Fixture, "position", CjsSchema.type.vec3);
-  meta.decorateField(Fixture, "derived", CjsSchema.type.string);
+  meta.decorateField(Fixture, "position", type.vec3);
+  meta.decorateField(Fixture, "derived", type.string);
   // Persisted: a READWRITE | PERSIST row on position; otherwise position is a typed field no row maps.
-  const members = persist ? [ [ CjsSchema.exposure.ATTR, "position", CjsSchema.exposure.READWRITE | CjsSchema.exposure.PERSIST ] ] : [];
-  members.push([ CjsSchema.exposure.ATTR, "derived", 1 ]);
+  const members = persist ? [ [ be.ATTR, "position", be.READWRITE | be.PERSIST ] ] : [];
+  members.push([ be.ATTR, "derived", 1 ]);
   meta.define(Fixture, { name: className, members });
   return Fixture;
 }

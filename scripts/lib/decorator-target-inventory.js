@@ -28,7 +28,7 @@ function files(dir, extensions, excluded = new Set([".git", "node_modules", "npm
 export const MARKER_TAGS = ["implemented","adapted","noop","notSupported","renamed","carbon","abstract","notImplemented","notUsed"];
 
 /**
- * The JS keys of a class's Blue-exposed members: the `be` rows of its define bags, read as CjsSchema's applyExposureRow
+ * The JS keys of a class's Blue-exposed members: the `be` rows of its define bags, read as the define (VarEntry.create__Member)
  * reads a row's key, and members a `be.map*` decorator names. A `meta` row is ours. A Blue-exposed member is Carbon's
  * without a `@carbon` tag (graph plan § 2.1).
  *
@@ -127,7 +127,7 @@ for (const file of files(path.join(root,"src"), [".js"])) {
         if(n.type === "MemberExpression") return dotted(n.object)+"."+key(n.property);
         return src(n);
     };
-    const normalize = s => s.replace(/^CjsSchema\./,"").replace(/^meta\.(blue|type)\./,"$1.").replace(/^carbon\./,"blue.");
+    const normalize = s => s.replace(/^meta\.(blue|type)\./,"$1.").replace(/^carbon\./,"blue.");
     const val = (n, env = constants) => {
         if(!n) return null;
         if(["StringLiteral","NumericLiteral","BooleanLiteral"].includes(n.type)) return n.value;
@@ -258,11 +258,11 @@ for (const file of files(path.join(root,"src"), [".js"])) {
                     if (c) member(c, k, !instance).decorators.push(deco(n.callee, env));
                 }
             }
-            if((["blue.define","meta.define"].includes(name) || dotted(n.callee)==="CjsSchema.define") && n.arguments.length>=2) {
+            if(["blue.define","meta.define"].includes(name) && n.arguments.length>=2) {
                 const c=target(src(n.arguments[0]));
                 if(c) definition(c,n.arguments[1],name.split(".")[0],n,env);
             }
-            // meta.decorateMethod(...) and the CjsSchema spelling kept for callers outside the package.
+            // meta.decorateMethod(...) and the other writers.
             const writer=name.replace(/^meta\./,"");
             if(["decorateMethod","decorateField","decorateProperty","decorateStaticMethod"].includes(writer)) {
                 const c=target(src(n.arguments[0])), k=val(n.arguments[1],env);

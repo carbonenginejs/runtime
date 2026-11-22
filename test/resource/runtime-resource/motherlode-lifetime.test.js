@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test, beforeEach, afterEach} from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { meta } from "../../../npm/dist/blue/schema/index.js";
 import {blue, BlueAsyncRes, BlueResMan, MotherLode, ICacheable, getMotherLodeKey} from "../../../npm/dist/blue/index.js";
 import {TriTextureRes} from "../../../npm/dist/resource/index.js";
 import {normalizeResourcePath} from "#utils/path";
@@ -21,7 +21,7 @@ class SizedResource extends CacheFixture
   IsMemoryUsageKnown() { return this.known; }
   GetMemoryUsage() { return this.size; }
 }
-CjsSchema.meta.define(SizedResource, { name: "MotherLodeLifetimeSizedResource", inherit: [ ICacheable ], interfaces: [ ICacheable ] });
+meta.define(SizedResource, { name: "MotherLodeLifetimeSizedResource", inherit: [ ICacheable ], interfaces: [ ICacheable ] });
 
 /** Build a cache-policy fixture without scheduling a source load. */
 function cacheResource(path, Resource = CacheFixture)

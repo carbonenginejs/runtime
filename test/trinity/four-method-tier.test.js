@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { ITriVectorFunction } from "../../npm/dist/blue/index.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
@@ -222,7 +222,7 @@ test("FollowASpline registry: list events wire the callback; the registry flatte
 });
 
 class SequencerFunction extends ITriVectorFunction { static className = "SequencerFunction";}
- CjsSchema.meta.define({ name: "SequencerFunction", interfaces: [ ITriVectorFunction ] })(SequencerFunction);
+ meta.define({ name: "SequencerFunction", interfaces: [ ITriVectorFunction ] })(SequencerFunction);
 
 function constantCurve(x, y, z)
 {

@@ -9,7 +9,7 @@ import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
@@ -170,7 +170,7 @@ test("each concrete action exposes its own identity independently of action-inte
 test("the action-interface list rejects nominal-only, duck, null and wrong-child objects", () =>
 {
   class UnexposedControllerAction extends Tr2ActionCallback {}
-  CjsSchema.exposure.define({ name: "ControllerActionDeclarationsUnexposed" })(UnexposedControllerAction);
+  be.define({ name: "ControllerActionDeclarationsUnexposed" })(UnexposedControllerAction);
   const nominalOnly = new UnexposedControllerAction();
   assert.equal(CjsGraph.cast(nominalOnly, Tr2ActionCallback), nominalOnly);
   assert.equal(CjsGraph.cast(nominalOnly, ITr2ControllerAction), nominalOnly);
@@ -332,7 +332,6 @@ test("all action tables have a null chain: a table on the JavaScript parent is n
 {
   // Each action's _Blue.cpp has no EXPOSURE_CHAINTO, so QueryInterface reads its own table only
   // (blueexposure/BlueClasses.cpp:388-400). A parent's table is declared in the parent's bag, before any child is defined.
-  const be = CjsSchema.exposure;
   class ParentOnlyInterface {}
   be.interface("ControllerActionDeclarationsParentOnly")(ParentOnlyInterface);
   class MappedParent extends ITr2ControllerAction {}

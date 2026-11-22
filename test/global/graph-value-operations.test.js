@@ -3,7 +3,7 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot } from "../../src/global/graph/index.js";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { be } from "../../src/blue/schema/index.js";
 import { meta as schemaMeta, meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
@@ -69,7 +69,6 @@ test("value operations honor explicit row origins through nested objects and cac
     privateValue = 0;
     child = null;
   }
-  const { exposure: be, meta, type } = CjsSchema;
   schemaMeta.decorateField(OriginValue, "native", type.int32);
   schemaMeta.decorateField(OriginValue, "extra", type.int32);
   schemaMeta.decorateField(OriginValue, "privateValue", type.int32);
@@ -142,7 +141,6 @@ test("origin-filtered default comparison uses the selected row when an exposed n
 {
   class OriginBase { native = 1; }
   class OriginDerived extends OriginBase { extra = 2; }
-  const { exposure: be, meta, type } = CjsSchema;
   schemaMeta.decorateField(OriginBase, "native", type.int32);
   be.define({
     name: "GraphOriginBase",

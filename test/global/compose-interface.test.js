@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsSchema, meta } from "#schema";
+import { meta, be } from "#schema";
 import { cast, composedContracts, installInterface, mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -186,17 +186,17 @@ test("installed methods are reported to the decoration hook, and only those", ()
 
 test("the decorator refuses a non-class", () =>
 {
-  assert.throws(() => CjsSchema.exposure.inherit(null), TypeError);
-  assert.throws(() => CjsSchema.exposure.inherit({}), TypeError);
+  assert.throws(() => be.inherit(null), TypeError);
+  assert.throws(() => be.inherit({}), TypeError);
 
-  const decorate = CjsSchema.exposure.inherit(Contract);
+  const decorate = be.inherit(Contract);
   assert.throws(() => decorate(() => {}, { kind: "method" }), TypeError);
 });
 
 test("through the namespace, installed members carry impl.abstract", () =>
 {
   class Thing extends Base {}
-  CjsSchema.exposure.define({ name: "ComposeNamespaceThing", inherit: [ Contract ] })(Thing);
+  be.define({ name: "ComposeNamespaceThing", inherit: [ Contract ] })(Thing);
 
   assert.equal(new Thing().Ping(), "contract-ping");
 
@@ -367,7 +367,7 @@ test("an installed member keeps what the interface declared about it", () =>
   meta.decorateMethod(IThing, "Pure", meta.abstract);
 
   class Impl {}
-  CjsSchema.exposure.define({ name: "ComposeKeepsStatusImpl", inherit: [ IThing ] })(Impl);
+  be.define({ name: "ComposeKeepsStatusImpl", inherit: [ IThing ] })(Impl);
 
   assert.equal(isAbstractMethod(Impl.prototype["Pure"]), true);
   assert.equal(isAbstractMethod(Impl.prototype["Noopy"]), false);
@@ -407,7 +407,7 @@ test("a bag's inherit gives the transitive base facts", () =>
   class Middle { static className = "ComposeClosureMiddle"; }
   class Bag {}
   meta.define({ name: "ComposeClosureMiddle", inherit: [ Leaf ] })(Middle);
-  CjsSchema.exposure.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);
+  be.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);
   const bag = ClassInfo.ready(ClassInfo.getData(Bag));
   assert.deepEqual(bag.compiled.bases, [ Middle, Leaf ]);
   assert.ok(bag.compiled.bases.includes(Leaf));

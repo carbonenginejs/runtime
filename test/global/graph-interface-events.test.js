@@ -2,13 +2,12 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta, be } from "../../src/blue/schema/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { BLUELISTEVENT, EDITFLAGS } from "../../src/global/consts/blue.js";
 
-const be = CjsSchema.exposure;
 const NOTIFIED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY;
 const PERSISTED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
 

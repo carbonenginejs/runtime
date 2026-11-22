@@ -2,7 +2,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { CjsSchema, meta } from "../../src/blue/schema/index.js";
+import { be, meta, type } from "../../src/blue/schema/index.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IList } from "../../src/blue/exposure/IList.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
@@ -16,16 +16,16 @@ const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const itemName = "BlueListReaderItem";
 
 class Item { value = 0; }
-meta.decorateField(Item, "value", CjsSchema.type.int32);
+meta.decorateField(Item, "value", type.int32);
 meta.define(Item, { name: itemName, interfaces: [ Item ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 16 ]
+    [ be.ATTR, "value", 16 ]
   ] });
 
 class WrongItem extends Item {}
 // No chain: it is not an Item to the list. It maps value itself, as Carbon's table would have to.
-meta.decorateField(WrongItem, "value", CjsSchema.type.int32);
+meta.decorateField(WrongItem, "value", type.int32);
 meta.define(WrongItem, { name: "BlueListReaderWrongItem", interfaces: [ WrongItem ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 16 ]
+    [ be.ATTR, "value", 16 ]
   ] });
 
 class Owner
@@ -35,15 +35,15 @@ class Owner
   ordinary = [];
   numbers = [];
 }
-meta.decorateField(Owner, "items", CjsSchema.type.list(itemName));
-meta.decorateField(Owner, "target", CjsSchema.type.rootRef(itemName));
-meta.decorateField(Owner, "ordinary", CjsSchema.type.list(itemName));
-meta.decorateField(Owner, "numbers", CjsSchema.type.array("int32"));
+meta.decorateField(Owner, "items", type.list(itemName));
+meta.decorateField(Owner, "target", type.rootRef(itemName));
+meta.decorateField(Owner, "ordinary", type.list(itemName));
+meta.decorateField(Owner, "numbers", type.array("int32"));
 meta.define(Owner, { name: "BlueListReaderOwner", members: [
-    [ CjsSchema.exposure.ATTR, "items", 16 ],
-    [ CjsSchema.exposure.ATTR, "target", 16 ],
-    [ CjsSchema.exposure.ATTR, "ordinary", 16 ],
-    [ CjsSchema.exposure.ATTR, "numbers", 16 ]
+    [ be.ATTR, "items", 16 ],
+    [ be.ATTR, "target", 16 ],
+    [ be.ATTR, "ordinary", 16 ],
+    [ be.ATTR, "numbers", 16 ]
   ] });
 
 class Observer extends IListNotify
@@ -178,9 +178,9 @@ test("reentrant replacement supersedes an older refill during its callback", () 
 test("shared-context values notifications observe completed live lists", () =>
 {
   class NotifiedOwner extends LiveOwner {}
-  meta.decorateField(NotifiedOwner, "ordinary", CjsSchema.type.list(itemName));
+  meta.decorateField(NotifiedOwner, "ordinary", type.list(itemName));
   meta.define(NotifiedOwner, { name: "BlueListReaderNotifiedOwner", interfaces: [ IListNotify, INotify ], chainTo: LiveOwner, members: [
-    [ CjsSchema.exposure.ATTR, "ordinary", 20 ]
+    [ be.ATTR, "ordinary", 20 ]
   ] });
   const owner = new NotifiedOwner(), context = CreateAnchorTable(), seen = [];
   owner.ordinary.push(MakeItem(0));
@@ -195,9 +195,9 @@ test("shared-context values notifications observe completed live lists", () =>
 test("empty interface-typed refills detach objects even without a registered item class", () =>
 {
   class InterfaceOwner extends LiveOwner {}
-  meta.decorateField(InterfaceOwner, "ordinary", CjsSchema.type.list("UnregisteredListItemInterface"));
+  meta.decorateField(InterfaceOwner, "ordinary", type.list("UnregisteredListItemInterface"));
   meta.define(InterfaceOwner, { name: "BlueListReaderInterfaceOwner", interfaces: [ IListNotify ], chainTo: LiveOwner, members: [
-    [ CjsSchema.exposure.ATTR, "ordinary", 16 ]
+    [ be.ATTR, "ordinary", 16 ]
   ] });
   const owner = new InterfaceOwner(), child = MakeItem(1);
   owner.ordinary.push(child);
@@ -432,9 +432,9 @@ test("two declared fields addressing the same IList supersede its earlier pendin
       this.items.SetNotify(observer);
     }
   }
-  meta.decorateField(AliasedOwner, "replacement", CjsSchema.type.list(itemName));
+  meta.decorateField(AliasedOwner, "replacement", type.list(itemName));
   meta.define(AliasedOwner, { name: "BlueListReaderAliasedOwner", chainTo: Owner, members: [
-    [ CjsSchema.exposure.ATTR, "replacement", 16 ]
+    [ be.ATTR, "replacement", 16 ]
   ] });
   const owner = new DictReader().CreateObject({
     _type: "BlueListReaderAliasedOwner",
@@ -606,9 +606,8 @@ test("standalone dictionary list admission follows canonical IList registration 
     for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"])
       globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
     const { DictReader } = await import(process.argv[1]);
-    const { CjsSchema, type, meta } = await import(process.argv[2]);
+    const { be, type, meta } = await import(process.argv[2]);
     const { IList } = await import(process.argv[3]);
-    const be = CjsSchema.exposure;
     class Item { value = 0; }
     meta.decorateField(Item, "value", type.int32);
     be.define({ name: "DictListAdmissionItem", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })(Item);
@@ -713,12 +712,11 @@ test("ordinary-array live owner notifications use canonical IListNotify admissio
   const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
     import assert from "node:assert/strict";
     const { DictReader } = await import(process.argv[1]);
-    const { CjsSchema, type, meta } = await import(process.argv[2]);
+    const { be, type, meta } = await import(process.argv[2]);
     const { IListNotify } = await import(process.argv[3]);
     const { BlueClasses } = await import(process.argv[4]);
     const { BLUELISTEVENT } = await import(process.argv[5]);
     const { BELIST_UNLOADSTART, BELIST_INSERTED } = BLUELISTEVENT;
-    const be = CjsSchema.exposure;
     class Item { value = 0; }
     meta.decorateField(Item, "value", type.int32);
     be.define({ name: "DictOwnerAdmissionItem", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })(Item);

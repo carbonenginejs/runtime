@@ -289,7 +289,6 @@ test("VTA textures load the first volume frame through the ordinary texture reso
 
 test("SetTextureFromRT wraps a render target as a live view (TriTextureRes.cpp:871-892)", async () =>
 {
-  const { CjsSchema } = await import("../../npm/dist/blue/schema/index.js");
   const { Tr2Event } = await import("../../npm/dist/trinity/index.js");
 
   /** A render target with Carbon's IsValid / GetRenderTarget / OnTextureChange, and the use renewal the wrapper forwards. */

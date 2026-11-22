@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IPrioritizedObject } from "../../npm/dist/audio/trinity/audio/IPrioritizedObject.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 
@@ -43,7 +43,7 @@ test("IPrioritizedObject composes inheritance without fabricating a Blue exposur
     Cull() { this.culled = true; }
   }
   const getID = PrioritizedObject.prototype.GetID;
-   CjsSchema.meta.define({ name: "PrioritizedObject", inherit: [ IPrioritizedObject ] })(PrioritizedObject);
+   meta.define({ name: "PrioritizedObject", inherit: [ IPrioritizedObject ] })(PrioritizedObject);
   const object = new PrioritizedObject();
   assert.equal(PrioritizedObject.prototype.GetID, getID);
   assert.equal(CjsGraph.cast(object, IPrioritizedObject), object);

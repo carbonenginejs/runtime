@@ -9,7 +9,7 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -170,7 +170,7 @@ test("list admission and direct payload dispatch require exact query identities"
   class UnexposedTransition extends StateListObservedTransition {}
   for (const Type of [UnexposedAction, UnexposedTransition])
   {
-    CjsSchema.exposure.define({ name: `StateNativeLists${Type.name}` })(Type);
+    be.define({ name: `StateNativeLists${Type.name}` })(Type);
   }
   const state = State();
   Linked(t, state);

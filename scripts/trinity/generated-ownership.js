@@ -28,8 +28,7 @@ function literal(object, name)
 
 /**
  * The namespace a `define` callee names: `meta` or `blue` for the decorator
- * (`@blue.define`), `meta` or `be` for the explicit registration (and
- * `CjsSchema`, kept for callers outside the package). Anything else
+ * (`@blue.define`), `meta` or `be` for the explicit registration. Anything else
  * (`meta.struct.define`) is not a class define.
  *
  * @param {object} callee Call expression callee.
@@ -83,7 +82,7 @@ function definitions(ast)
       }
     }
     const call = statement.expression;
-    if (call?.type === "CallExpression" && isDefine(call.callee, [ "meta", "be", "CjsSchema" ]))
+    if (call?.type === "CallExpression" && isDefine(call.callee, [ "meta", "be" ]))
     {
       if (call.arguments[0]?.type === "Identifier") remember(result, call.arguments[0].name, call.arguments[1]);
     }

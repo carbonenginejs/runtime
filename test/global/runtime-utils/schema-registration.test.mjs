@@ -4,12 +4,11 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../../src/blue/schema/index.js";
+import { meta, type, be } from "../../../src/blue/schema/index.js";
 import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../src/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
-const be = CjsSchema.exposure;
 
 
 test("lookups on a registered class return the one table registration built", () =>

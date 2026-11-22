@@ -46,7 +46,7 @@
 // any other expression - is unresolved. A write the resolved part of the chain
 // does not declare is then counted as unresolvedBase rather than dropped.
 //
-// `CjsSchema.*.define(X, { fields })` IS NOT A DECLARATION. It records
+// `meta.define(X, { ... })` IS NOT A DECLARATION. It records
 // metadata in the class's schema table and installs nothing on the instance;
 // A class's defaults are what a new instance holds: `instance[name]`. The
 // property itself still comes from the constructor's assignment, which is the
@@ -93,8 +93,7 @@
 //   function) and `Function["prototype"]` (a class's prototype), alone or as
 //   a union. The JSDoc is the declaration at the site that the bare parameter
 //   lacks. `{object|Function}` does not qualify: `object` admits instances.
-//   Sites: installAbstractMethod (global/blueexposure/abstract.js) and describeDecorator
-//   (CjsSchema.js).
+//   Site: installAbstractMethod (global/blueexposure/abstract.js).
 //
 //   JSON output record. The ruling: a write of a data key into a plain JSON
 //   output record, which is data and never a class instance, is not a class

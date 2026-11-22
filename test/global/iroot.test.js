@@ -2,7 +2,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
-import { CjsSchema, meta } from "../../src/blue/schema/index.js";
+import { meta, be, type } from "../../src/blue/schema/index.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
@@ -13,10 +13,10 @@ class RootTestObject extends IRoot
 {
   value = 7;
 }
-meta.decorateField(RootTestObject, "value", CjsSchema.type.float32);
+meta.decorateField(RootTestObject, "value", type.float32);
 meta.define(RootTestObject, {
   name: "IRootTestObject", interfaces: [ RootTestObject ], chainTo: IRoot, members: [
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    [ be.ATTR, "value", 19 ]
   ]
 });
 

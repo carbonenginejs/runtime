@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { be, type } from "../../src/blue/schema/index.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 
@@ -8,13 +8,13 @@ class Node
 {
   constructor(name) { this.name = name; }
 }
-meta.decorateField(Node, "child", CjsSchema.type.rootRef(Node));
-meta.decorateField(Node, "items", CjsSchema.type.list("BlueFindNode"));
-meta.decorateField(Node, "byName", CjsSchema.type.map(Node));
+meta.decorateField(Node, "child", type.rootRef(Node));
+meta.decorateField(Node, "items", type.list("BlueFindNode"));
+meta.decorateField(Node, "byName", type.map(Node));
 meta.define(Node, { name: "BlueFindNode", members: [
-    [ CjsSchema.exposure.ATTR, "child", 3 ],
-    [ CjsSchema.exposure.ATTR, "items", 3 ],
-    [ CjsSchema.exposure.ATTR, "byName", 3 ]
+    [ be.ATTR, "child", 3 ],
+    [ be.ATTR, "items", 3 ],
+    [ be.ATTR, "byName", 3 ]
   ] });
 
 function graph()
@@ -116,11 +116,11 @@ test("FindInterface tests only the object's own interface table, as Carbon's IsM
 test("Find follows only rows with Carbon's own PERSIST bit, not a READ row our values path persists (Find.cpp:243)", () =>
 {
   class Owner { persisted = null; readOnly = null; }
-  meta.decorateField(Owner, "persisted", CjsSchema.type.rootRef(Node));
-  meta.decorateField(Owner, "readOnly", CjsSchema.type.rootRef(Node));
+  meta.decorateField(Owner, "persisted", type.rootRef(Node));
+  meta.decorateField(Owner, "readOnly", type.rootRef(Node));
   meta.define(Owner, { name: "BlueFindPersistOwner", members: [
-    [ CjsSchema.exposure.ATTR, "persisted", 19 ],
-    [ CjsSchema.exposure.ATTR, "readOnly", 1 ]
+    [ be.ATTR, "persisted", 19 ],
+    [ be.ATTR, "readOnly", 1 ]
   ] });
   const owner = Object.assign(new Owner(), { persisted: new Node("persisted"), readOnly: new Node("read") });
   assert.deepEqual(blue.classes.Find(owner, "x.BlueFindNode").map(value => value.name), [ "persisted" ]);

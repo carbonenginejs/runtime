@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "@carbonenginejs/runtime/blue";
-import { CjsSchema, type, meta } from "@carbonenginejs/runtime/schema";
+import { type, meta } from "@carbonenginejs/runtime/schema";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
@@ -19,7 +19,7 @@ class Item
 }
 meta.decorateField(Item, "value", type.float64);
 meta.decorateField(Item, "peer", type.rootRef("TestBlueListItem"));
-CjsSchema.exposure.define({ name: "TestBlueListItem", members: [
+be.define({ name: "TestBlueListItem", members: [
     [ be.ATTR, "value", be.PERSIST ],
     [ be.ATTR, "peer", be.PERSIST ]
   ] })(Item);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { CreateAnchorTable } from "../../src/blue/formats/graph/DictReader.js";

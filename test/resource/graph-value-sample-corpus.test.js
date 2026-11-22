@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";

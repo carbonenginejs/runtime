@@ -56,7 +56,7 @@ test("independent object fields retain population order", () =>
 
 test("creation follows a borrowed canonical IList's private storage", async () =>
 {
-  const { CjsSchema } = await import("../../src/blue/schema/CjsSchema.js");
+  const { be } = await import("../../src/blue/schema/index.js");
   const { IList } = await import("../../src/blue/exposure/IList.js");
   await import("../../src/blue/exposure/BlueClasses.js");
   class Storage extends IList
@@ -66,7 +66,7 @@ test("creation follows a borrowed canonical IList's private storage", async () =
     GetSize() { return this.#items.length; }
     GetAt(index) { return this.#items[index]; }
   }
-  CjsSchema.exposure.define({ name: "CompletionStorage", interfaces: [ IList ] })(Storage);
+  be.define({ name: "CompletionStorage", interfaces: [ IList ] })(Storage);
   const later = new Node(), borrowed = new Storage([later]);
   class User
   {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { be } from "../../src/blue/schema/index.js";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
@@ -9,7 +9,6 @@ import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 
-const be = CjsSchema.exposure;
 const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 let sequence = 0;

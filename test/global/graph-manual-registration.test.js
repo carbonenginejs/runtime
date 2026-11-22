@@ -7,14 +7,15 @@ test("importing Blue does not publish graph values for manual class registration
     const url = path => JSON.stringify(new URL("../../src/" + path, import.meta.url).href);
     const source = `
         import assert from "node:assert/strict";
-        import { CjsSchema, meta } from ${url("blue/schema/index.js")};
+        import { meta } from ${url("blue/schema/index.js")};
+        import { ClassInfo } from ${url("global/blueexposure/ClassInfo.js")};
         import { CjsGraph } from ${url("global/graph/CjsGraph.js")};
         import { BeClasses, createInstance } from ${url("global/blueexposure/registry.js")};
 
         class Early {}
         class Late {}
         class Standalone {}
-        CjsSchema.setConstructor("ManualBridgeEarly", Early);
+        ClassInfo.registerClassInfo({ name: "ManualBridgeEarly", type: Early });
         meta.define({ name: "ManualBridgeStandalone" })(Standalone);
         const info = CjsGraph.getClassInfo(Standalone);
         const checkEarly = () =>
@@ -29,7 +30,7 @@ test("importing Blue does not publish graph values for manual class registration
         await import(${url("blue/index.js")});
         checkEarly();
 
-        CjsSchema.setConstructor("ManualBridgeLate", Late);
+        ClassInfo.registerClassInfo({ name: "ManualBridgeLate", type: Late });
         assert.equal(createInstance("ManualBridgeLate").constructor, Late);
         assert.equal(CjsGraph.isDefined(Late), false);
         assert.equal(CjsGraph.getClassInfo(Standalone), info);

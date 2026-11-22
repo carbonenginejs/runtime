@@ -6,7 +6,7 @@ import {
   ITr2ActionController,
   ITr2Controller
 } from "../../npm/dist/trinity/controllers/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 
 // Test fixture standing in for `@carbon.inherit(X)` as a base-class
 // expression, because these files are plain scripts and carry no decorators.
@@ -16,7 +16,7 @@ function WithInterfaces(Base, ...Interfaces)
 {
   // Named for the record its declaration makes.
   const Composed = class extends Base { static className = `With${Interfaces.map(Interface => Interface.className).join("")}`; };
-  CjsSchema.meta.define({ name: Composed.className, inherit: [ ...Interfaces ] })(Composed);
+  meta.define({ name: Composed.className, inherit: [ ...Interfaces ] })(Composed);
   return Composed;
 }
 

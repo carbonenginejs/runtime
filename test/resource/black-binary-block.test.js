@@ -4,7 +4,7 @@
 // and the Copier never copies one (Copier.cpp:173-176 with a 0-size member).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Copier, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
@@ -95,7 +95,6 @@ test("DictReader refuses a binary block; the values bag and the Copier carry non
 
 test("a binary-block row is BINARYBLOCK and PERSISTONLY, and the build refuses it without ICustomPersist", () =>
 {
-  const be = CjsSchema.exposure;
   const declare = Constructor => meta.decorateField(Constructor, "bytes", type.uint8Array);
 
   class Plain { bytes = new Uint8Array(0); }

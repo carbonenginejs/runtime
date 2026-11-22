@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, be, meta, type } from "../../src/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { blue } from "../../src/blue/index.js";
 import { mappedInterfaces, exposureChainTo } from "../../src/blue/compose/interface.js";
@@ -85,7 +85,7 @@ test("retired donor definition options fail before registering a class", () =>
   for (const option of ["donors", "modelledOn"])
   {
     const className = `RetiredDonor${option}be`;
-    assert.throws(() => CjsSchema.exposure.define({name: className, [option]: option === "donors" ? ["Native"] : "Native"})(Shape()), /retired.*JSDoc/);
+    assert.throws(() => be.define({name: className, [option]: option === "donors" ? ["Native"] : "Native"})(Shape()), /retired.*JSDoc/);
     assert.equal(getRegisteredConstructor(className), null);
   }
 });

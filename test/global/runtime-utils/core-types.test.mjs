@@ -33,6 +33,8 @@ import { exposure as be } from "#be";
 import { ClassInfoUI } from "../../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../../src/global/blueexposure/VarEntryUI.js";
 import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
+import { blueEnums } from "../../../src/global/enums/CjsBlueEnumRegistry.js";
+import { getEnumName } from "../../../src/global/blueexposure/type.js";
 import { carbonTypeOfEntry } from "../../../src/blue/schema/types/index.js";
 const { fieldRow, fieldType, methodRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
@@ -55,25 +57,25 @@ test("objects nested in declared records keep their identity through a values ro
     class NestedParam {}
     schema.meta.decorateField(NestedParam, "name", schema.type.string);
     meta.define(NestedParam, { name: "NestedParam", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ]
+    [ be.ATTR, "name", 19 ]
   ] });
 
     class NestedTextureSlot { sourceValue = null; }
     schema.meta.decorateField(NestedTextureSlot, "sourceValue", schema.type.rootRef("NestedParam"));
     meta.define(NestedTextureSlot, { name: "NestedTextureSlot", members: [
-    [ CjsSchema.exposure.ATTR, "sourceValue", 19 ]
+    [ be.ATTR, "sourceValue", 19 ]
   ] });
     class NestedRecord { textures = []; }
     schema.meta.decorateField(NestedRecord, "textures", schema.type.list("NestedTextureSlot"));
     meta.define(NestedRecord, { name: "NestedRecord", members: [
-    [ CjsSchema.exposure.ATTR, "textures", 19 ]
+    [ be.ATTR, "textures", 19 ]
   ] });
     class NestedHolder {}
     schema.meta.decorateField(NestedHolder, "records", schema.type.list("NestedRecord"));
     schema.meta.decorateField(NestedHolder, "params", schema.type.list("NestedParam"));
     meta.define(NestedHolder, { name: "NestedHolder", members: [
-    [ CjsSchema.exposure.ATTR, "records", 19 ],
-    [ CjsSchema.exposure.ATTR, "params", 19 ]
+    [ be.ATTR, "records", 19 ],
+    [ be.ATTR, "params", 19 ]
   ] });
 
     const holder = new NestedHolder();
@@ -106,20 +108,20 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
     class BaseItem {}
     schema.meta.decorateField(BaseItem, "name", schema.type.string);
     meta.define(BaseItem, { name: "CloneBaseItem", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ]
+    [ be.ATTR, "name", 19 ]
   ] });
     class DerivedItem extends BaseItem {}
     schema.meta.decorateField(DerivedItem, "extra", schema.type.string);
     meta.define(DerivedItem, { name: "CloneDerivedItem", chainTo: BaseItem, members: [
-    [ CjsSchema.exposure.ATTR, "extra", 19 ]
+    [ be.ATTR, "extra", 19 ]
   ] });
 
     class Owner {}
     schema.meta.decorateField(Owner, "view", schema.type.rootRef("CloneBaseItem"));
     schema.meta.decorateField(Owner, "item", schema.type.rootRef("CloneBaseItem"));
     meta.define(Owner, { name: "CloneOwner", members: [
-    [ CjsSchema.exposure.ATTR, "view", 1 ],
-    [ CjsSchema.exposure.ATTR, "item", 19 ]
+    [ be.ATTR, "view", 1 ],
+    [ be.ATTR, "item", 19 ]
   ] });
 
     const owner = new Owner();
@@ -140,7 +142,7 @@ test("a field-less model exports and clones inside a graph", () => {
     class HolderModel {}
     schema.meta.decorateField(HolderModel, "items", schema.type.list("EmptyModel"));
     meta.define(HolderModel, { name: "HolderModel", members: [
-    [ CjsSchema.exposure.ATTR, "items", 19 ]
+    [ be.ATTR, "items", 19 ]
   ] });
 
     const holder = new HolderModel();
@@ -166,8 +168,8 @@ test("EnumerateChildren walks are cycle-safe and GetResources visits every model
     schema.meta.decorateField(GraphModel, "children", schema.type.array("GraphModel"));
     schema.meta.decorateField(GraphModel, "peer", schema.type.rootRef("GraphModel"));
     meta.define(GraphModel, { name: "GraphModel", members: [
-    [ CjsSchema.exposure.ATTR, "children", 19 ],
-    [ CjsSchema.exposure.ATTR, "peer", 19 ]
+    [ be.ATTR, "children", 19 ],
+    [ be.ATTR, "peer", 19 ]
   ] });
 
     const root = new GraphModel();
@@ -225,14 +227,13 @@ test("registers classes, structs, schema metadata, and enums", () => {
     meta.define(DemoNode, {
         name: "DemoNode"
     });
-    CjsSchema.defineEnum(DemoEnum, {
-        name: "DemoEnum",
+    blueEnums.Register("DemoEnum", DemoEnum, {
         members: [{ name: "A", value: 1 }]
     });
 
     assert.equal(getRegisteredConstructor("DemoNode"), DemoNode);
     assert.equal(carbonTypeOfEntry(fieldRow(DemoNode, "name")).kind, "string");
-    assert.equal(CjsSchema.getEnum(DemoEnum).name, "DemoEnum");
+    assert.equal(blueEnums.GetEnumInfo(getEnumName(DemoEnum)).name, "DemoEnum");
 
     class InvalidPurpose {}
     assert.throws(
@@ -244,13 +245,13 @@ test("registers classes, structs, schema metadata, and enums", () => {
 test("enum registration rejects a conflicting name without changing its object identity", () => {
     const first = Object.freeze({ FIRST: 1 });
     const second = Object.freeze({ SECOND: 2 });
-    CjsSchema.defineEnum(first, { name: "EnumIdentityCollision", members: [{ name: "FIRST", value: 1 }] });
-    const firstMetadata = CjsSchema.getEnum(first);
-    assert.throws(() => CjsSchema.defineEnum(second, { name: "EnumIdentityCollision", members: [{ name: "SECOND", value: 2 }] }), /conflicts/);
+    blueEnums.Register("EnumIdentityCollision", first, { members: [{ name: "FIRST", value: 1 }] });
+    const firstMetadata = blueEnums.GetEnumInfo(getEnumName(first));
+    assert.throws(() => blueEnums.Register("EnumIdentityCollision", second, { members: [{ name: "SECOND", value: 2 }] }), /conflicts/);
 
-    assert.equal(CjsSchema.getEnum(first), firstMetadata);
-    assert.equal(CjsSchema.getEnum(second), null);
-    assert.equal(CjsSchema.getEnum("EnumIdentityCollision"), firstMetadata);
+    assert.equal(blueEnums.GetEnumInfo(getEnumName(first)), firstMetadata);
+    assert.equal(getEnumName(second), null);
+    assert.equal(blueEnums.GetEnumInfo("EnumIdentityCollision"), firstMetadata);
 });
 
 test("schema constructor registration keeps the first name", () => {
@@ -258,14 +259,14 @@ test("schema constructor registration keeps the first name", () => {
     class ReplacementConstructor {}
 
     assert.equal(getRegisteredConstructor("DirectConstructorMapTest"), null);
-    assert.equal(CjsSchema.setConstructor(" DirectConstructorMapTest ", FirstConstructor), CjsSchema);
+    assert.equal(ClassInfo.registerClassInfo({ name: " DirectConstructorMapTest ", type: FirstConstructor }), true);
     assert.equal(getRegisteredConstructor("DirectConstructorMapTest"), FirstConstructor);
 
-    CjsSchema.setConstructor("DirectConstructorMapTest", ReplacementConstructor);
+    ClassInfo.registerClassInfo({ name: "DirectConstructorMapTest", type: ReplacementConstructor });
     assert.equal(getRegisteredConstructor("DirectConstructorMapTest"), FirstConstructor);
     assert.equal(Object.hasOwn(CjsSchema, "deleteConstructor"), false, "deleting a name is the registry's unregisterClass");
-    assert.throws(() => CjsSchema.setConstructor("", FirstConstructor), /non-empty name/);
-    assert.throws(() => CjsSchema.setConstructor("InvalidConstructorMapTest", {}), /must be a function/);
+    assert.throws(() => ClassInfo.registerClassInfo({ name: "", type: FirstConstructor }), /non-empty name/);
+    assert.throws(() => ClassInfo.registerClassInfo({ name: "InvalidConstructorMapTest", type: {} }), /must be a function/);
 });
 
 test("method provenance and implementation notes are JSDoc tags or bag rows, not decorators", () => {
@@ -374,7 +375,7 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
 
     schema.meta.decorateField(ManualSchemaNode, "value", schema.type.float32);
     meta.define(ManualSchemaNode, { name: "ManualSchemaNode", members: [
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    [ be.ATTR, "value", 19 ]
   ] });
 
     const node = CjsGraph.from(getRegisteredClassName(ManualSchemaNode), { value: 1.25 });
@@ -404,7 +405,7 @@ test("uses schema metadata as the default schema value shape", () => {
 
     schema.meta.decorateField(SchemaChild, "label", schema.type.string);
     meta.define(SchemaChild, { name: "SchemaChild", members: [
-    [ CjsSchema.exposure.ATTR, "label", 19 ]
+    [ be.ATTR, "label", 19 ]
   ] });
 
     schema.meta.decorateField(SchemaNode, "name", schema.type.string);
@@ -415,12 +416,12 @@ test("uses schema metadata as the default schema value shape", () => {
     schema.meta.decorateField(SchemaNode, "uiLocked", schema.type.string);
     schema.meta.decorateField(SchemaNode, "uiLocked", schema.meta.ui({ hidden: true }));
     meta.define(SchemaNode, { name: "SchemaNode", members: [
-    [ CjsSchema.exposure.ATTR, "position", 4 ],
-    [ CjsSchema.exposure.ATTR, "computed", 1 ],
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "child", 19 ],
-    [ CjsSchema.exposure.ATTR, "children", 19 ],
-    [ CjsSchema.exposure.ATTR, "uiLocked", 19 ]
+    [ be.ATTR, "position", 4 ],
+    [ be.ATTR, "computed", 1 ],
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "child", 19 ],
+    [ be.ATTR, "children", 19 ],
+    [ be.ATTR, "uiLocked", 19 ]
   ] });
 
     const node = new SchemaNode();
@@ -464,22 +465,22 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
 
     schema.meta.decorateField(CanonicalChild, "label", schema.type.string);
     meta.define(CanonicalChild, { name: "CanonicalChild", members: [
-    [ CjsSchema.exposure.ATTR, "label", 19 ]
+    [ be.ATTR, "label", 19 ]
   ] });
     schema.meta.decorateField(CanonicalParent, "child", schema.type.rootRef("CanonicalChild"));
     schema.meta.decorateField(CanonicalParent, "children", schema.type.list({ kind: "rootRef", className: "CanonicalChild" }));
     class NativePayload { native = 0; }
     schema.meta.decorateField(NativePayload, "native", schema.type.int32);
     meta.define(NativePayload, { name: "NativePayload", members: [
-    [ CjsSchema.exposure.ATTR, "native", 19 ]
+    [ be.ATTR, "native", 19 ]
   ] });
     schema.meta.decorateField(CanonicalParent, "payload", schema.type.rawStruct("NativePayload"));
     schema.meta.decorateField(CanonicalParent, "reference", schema.type.rootRef("IRoot"));
     meta.define(CanonicalParent, { name: "CanonicalParent", members: [
-    [ CjsSchema.exposure.ATTR, "child", 19 ],
-    [ CjsSchema.exposure.ATTR, "children", 19 ],
-    [ CjsSchema.exposure.ATTR, "payload", 19 ],
-    [ CjsSchema.exposure.ATTR, "reference", 19 ]
+    [ be.ATTR, "child", 19 ],
+    [ be.ATTR, "children", 19 ],
+    [ be.ATTR, "payload", 19 ],
+    [ be.ATTR, "reference", 19 ]
   ] });
 
     const parent = CjsGraph.from(getRegisteredClassName(CanonicalParent), {
@@ -530,12 +531,12 @@ test("registered struct fields copy values into their constructor-owned instance
     schema.meta.decorateField(ValueStruct, "position", schema.type.vec3);
     schema.meta.decorateField(ValueStruct, "radius", schema.type.float32);
     meta.define(ValueStruct, { name: "ValueStruct", members: [
-    [ CjsSchema.exposure.ATTR, "position", 19 ],
-    [ CjsSchema.exposure.ATTR, "radius", 19 ]
+    [ be.ATTR, "position", 19 ],
+    [ be.ATTR, "radius", 19 ]
   ] });
     schema.meta.decorateField(StructOwner, "data", schema.type.object.embed("ValueStruct"));
     meta.define(StructOwner, { name: "StructOwner", members: [
-    [ CjsSchema.exposure.ATTR, "data", 19 ]
+    [ be.ATTR, "data", 19 ]
   ] });
 
     const owner = new StructOwner();
@@ -576,11 +577,11 @@ test("hydrates list schema items as registered model classes", () => {
 
     schema.meta.decorateField(ListedChild, "label", schema.type.string);
     meta.define(ListedChild, { name: "ListedChild", members: [
-    [ CjsSchema.exposure.ATTR, "label", 19 ]
+    [ be.ATTR, "label", 19 ]
   ] });
     schema.meta.decorateField(ListedParent, "children", schema.type.list("ListedChild"));
     meta.define(ListedParent, { name: "ListedParent", members: [
-    [ CjsSchema.exposure.ATTR, "children", 19 ]
+    [ be.ATTR, "children", 19 ]
   ] });
 
     const parent = CjsGraph.from(getRegisteredClassName(ListedParent), { children: [{ label: "nested" }] });
@@ -609,9 +610,9 @@ test("GetValues export options control persistence, type tags and refs", () => {
     }
     schema.meta.decorateField(ExportChild, "name", schema.type.string);
     schema.meta.decorateField(ExportChild, "value", schema.type.float32);
-    CjsSchema.exposure.define({ name: "ExportChild", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    be.define({ name: "ExportChild", members: [
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "value", 19 ]
   ] })(ExportChild);
 
     class ExportChildSpecial extends ExportChild
@@ -619,9 +620,9 @@ test("GetValues export options control persistence, type tags and refs", () => {
     }
     schema.meta.decorateField(ExportChildSpecial, "name", schema.type.string);
     schema.meta.decorateField(ExportChildSpecial, "value", schema.type.float32);
-    CjsSchema.exposure.define({ name: "ExportChildSpecial", chainTo: ExportChild, members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    be.define({ name: "ExportChildSpecial", chainTo: ExportChild, members: [
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "value", 19 ]
   ] })(ExportChildSpecial);
 
     class ExportRoot
@@ -635,11 +636,11 @@ test("GetValues export options control persistence, type tags and refs", () => {
     schema.meta.decorateField(ExportRoot, "runtimeFlag", schema.type.boolean);
     schema.meta.decorateField(ExportRoot, "child", schema.type.rootRef("ExportChild"));
     schema.meta.decorateField(ExportRoot, "children", schema.type.list("ExportChild"));
-    CjsSchema.exposure.define({ name: "ExportRoot", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "runtimeFlag", 3 ],
-    [ CjsSchema.exposure.ATTR, "child", 17 ],
-    [ CjsSchema.exposure.ATTR, "children", 17 ]
+    be.define({ name: "ExportRoot", members: [
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "runtimeFlag", 3 ],
+    [ be.ATTR, "child", 17 ],
+    [ be.ATTR, "children", 17 ]
   ] })(ExportRoot);
 
     const shared = CjsGraph.from(getRegisteredClassName(ExportChild), { name: "shared", value: 1 });
@@ -707,10 +708,10 @@ test("imports _ref identity: shared children, cycles, self and forward reference
     schema.meta.decorateField(RefNode, "name", schema.type.string);
     schema.meta.decorateField(RefNode, "next", schema.type.rootRef("RefNode"));
     schema.meta.decorateField(RefNode, "items", schema.type.list("RefNode"));
-    CjsSchema.exposure.define({ name: "RefNode", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "next", 19 ],
-    [ CjsSchema.exposure.ATTR, "items", 19 ]
+    be.define({ name: "RefNode", members: [
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "next", 19 ],
+    [ be.ATTR, "items", 19 ]
   ] })(RefNode);
 
     // Shared child identity survives a JSON round trip without duplication.
@@ -755,8 +756,8 @@ test("from and singular imports honor polymorphic _type", () => {
         name = "";
     }
     schema.meta.decorateField(PolyBase, "name", schema.type.string);
-    CjsSchema.exposure.define({ name: "PolyBase", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ]
+    be.define({ name: "PolyBase", members: [
+    [ be.ATTR, "name", 19 ]
   ] })(PolyBase);
 
     class PolySpecial extends PolyBase
@@ -765,9 +766,9 @@ test("from and singular imports honor polymorphic _type", () => {
     }
     schema.meta.decorateField(PolySpecial, "name", schema.type.string);
     schema.meta.decorateField(PolySpecial, "extra", schema.type.float32);
-    CjsSchema.exposure.define({ name: "PolySpecial", chainTo: PolyBase, members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "extra", 19 ]
+    be.define({ name: "PolySpecial", chainTo: PolyBase, members: [
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "extra", 19 ]
   ] })(PolySpecial);
 
     class PolyHost
@@ -775,8 +776,8 @@ test("from and singular imports honor polymorphic _type", () => {
         child = null;
     }
     schema.meta.decorateField(PolyHost, "child", schema.type.rootRef("PolyBase"));
-    CjsSchema.exposure.define({ name: "PolyHost", members: [
-    [ CjsSchema.exposure.ATTR, "child", 19 ]
+    be.define({ name: "PolyHost", members: [
+    [ be.ATTR, "child", 19 ]
   ] })(PolyHost);
 
     // A singular field constructs the concrete subtype named by _type.
@@ -808,8 +809,8 @@ test("reference import errors are loud and specific", () => {
         name = "";
     }
     schema.meta.decorateField(StrictRefNode, "name", schema.type.string);
-    CjsSchema.exposure.define({ name: "StrictRefNode", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ]
+    be.define({ name: "StrictRefNode", members: [
+    [ be.ATTR, "name", 19 ]
   ] })(StrictRefNode);
 
     class StrictOther
@@ -817,8 +818,8 @@ test("reference import errors are loud and specific", () => {
         name = "";
     }
     schema.meta.decorateField(StrictOther, "name", schema.type.string);
-    CjsSchema.exposure.define({ name: "StrictOther", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ]
+    be.define({ name: "StrictOther", members: [
+    [ be.ATTR, "name", 19 ]
   ] })(StrictOther);
 
     class StrictRefHost
@@ -830,10 +831,10 @@ test("reference import errors are loud and specific", () => {
     schema.meta.decorateField(StrictRefHost, "node", schema.type.rootRef("StrictRefNode"));
     schema.meta.decorateField(StrictRefHost, "nodes", schema.type.list("StrictRefNode"));
     schema.meta.decorateField(StrictRefHost, "others", schema.type.list("StrictOther"));
-    CjsSchema.exposure.define({ name: "StrictRefHost", members: [
-    [ CjsSchema.exposure.ATTR, "node", 19 ],
-    [ CjsSchema.exposure.ATTR, "nodes", 19 ],
-    [ CjsSchema.exposure.ATTR, "others", 19 ]
+    be.define({ name: "StrictRefHost", members: [
+    [ be.ATTR, "node", 19 ],
+    [ be.ATTR, "nodes", 19 ],
+    [ be.ATTR, "others", 19 ]
   ] })(StrictRefHost);
 
     // An unresolved reference names the missing id.
@@ -866,9 +867,9 @@ test("list items honor an explicit _type on input", () => {
     }
     schema.meta.decorateField(MapChild, "name", schema.type.string);
     schema.meta.decorateField(MapChild, "value", schema.type.float32);
-    CjsSchema.exposure.define({ name: "MapChild", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    be.define({ name: "MapChild", members: [
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "value", 19 ]
   ] })(MapChild);
 
     class MapChildAlt extends MapChild
@@ -876,9 +877,9 @@ test("list items honor an explicit _type on input", () => {
     }
     schema.meta.decorateField(MapChildAlt, "name", schema.type.string);
     schema.meta.decorateField(MapChildAlt, "value", schema.type.float32);
-    CjsSchema.exposure.define({ name: "MapChildAlt", chainTo: MapChild, members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ],
-    [ CjsSchema.exposure.ATTR, "value", 19 ]
+    be.define({ name: "MapChildAlt", chainTo: MapChild, members: [
+    [ be.ATTR, "name", 19 ],
+    [ be.ATTR, "value", 19 ]
   ] })(MapChildAlt);
 
     class MapHost
@@ -886,8 +887,8 @@ test("list items honor an explicit _type on input", () => {
         children = [];
     }
     schema.meta.decorateField(MapHost, "children", schema.type.list("MapChild"));
-    CjsSchema.exposure.define({ name: "MapHost", members: [
-    [ CjsSchema.exposure.ATTR, "children", 19 ]
+    be.define({ name: "MapHost", members: [
+    [ be.ATTR, "children", 19 ]
   ] })(MapHost);
 
     const host = new MapHost();
@@ -915,12 +916,12 @@ test("records carbon.contextual tier provenance", () => {
     meta.decorateMethod(
         ContextualNode,
         "ApplyTransform",
-        CjsSchema.exposure.contextual(["camera"])
+        be.contextual(["camera"])
     );
 
     // Rejects an empty tier list.
-    assert.throws(() => CjsSchema.exposure.contextual([]), TypeError);
-    assert.throws(() => CjsSchema.exposure.contextual(["  "]), TypeError);
+    assert.throws(() => be.contextual([]), TypeError);
+    assert.throws(() => be.contextual(["  "]), TypeError);
 
     // Runtime validation must accept mangled parameters even when a default
     // expression retains a readable property name. Source lint owns spelling.
@@ -930,7 +931,7 @@ test("records carbon.contextual tier provenance", () => {
     }
     meta.define(MinifiedContextual, { name: "MinifiedContextual" });
     assert.doesNotThrow(() => meta.decorateMethod(MinifiedContextual,
-        "ApplyTransform", CjsSchema.exposure.contextual(["camera"])));
+        "ApplyTransform", be.contextual(["camera"])));
 
     class ZeroArgContextual
     {
@@ -942,7 +943,7 @@ test("records carbon.contextual tier provenance", () => {
     // context, and `fn.length` survives minification where parameter NAMES do
     // not. Source lint, rather than runtime reflection, checks parameter names.
     assert.throws(
-        () => meta.decorateMethod(ZeroArgContextual, "Tick", CjsSchema.exposure.contextual(["camera"])),
+        () => meta.decorateMethod(ZeroArgContextual, "Tick", be.contextual(["camera"])),
         /must take a context as its first parameter/
     );
 });
@@ -999,8 +1000,8 @@ test("the legacy dictionary writer retains its size warning until it is retired"
         name = "";
     }
     schema.meta.decorateField(SizedNode, "name", schema.type.string);
-    CjsSchema.exposure.define({ name: "SizedNode", members: [
-    [ CjsSchema.exposure.ATTR, "name", 19 ]
+    be.define({ name: "SizedNode", members: [
+    [ be.ATTR, "name", 19 ]
   ] })(SizedNode);
     const node = new SizedNode();
     node.name = "x".repeat(1000);
@@ -1031,7 +1032,7 @@ test("nested numeric arrays retain their item type through graph values", () => 
     class NestedIndices { indices = []; }
     schema.meta.decorateField(NestedIndices, "indices", schema.type.array({ kind: "array", itemType: "uint32" }));
     meta.define(NestedIndices, { name: "NestedIndices", members: [
-    [ CjsSchema.exposure.ATTR, "indices", 19 ]
+    [ be.ATTR, "indices", 19 ]
   ] });
     const values = { indices: [[1, 2, 3], [], [4, 5, 6]] };
     const object = CjsGraph.from(NestedIndices, values);

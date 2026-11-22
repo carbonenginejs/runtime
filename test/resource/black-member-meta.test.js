@@ -6,7 +6,6 @@ import test from "node:test";
 
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -62,8 +61,8 @@ test("persisted members keep their declared key and table order", () =>
   meta.decorateField(Owner, "_boosters", type.rootRef());
   meta.decorateField(Owner, "baseName", type.wstring);
   meta.define(Owner, { name: "BlackMetaFirstPersisted", members: [
-    [ CjsSchema.exposure.ATTR, "boosters", 16, "_boosters" ],
-    [ CjsSchema.exposure.ATTR, "baseName", 16 ]
+    [ be.ATTR, "boosters", 16, "_boosters" ],
+    [ be.ATTR, "baseName", 16 ]
   ] });
   const { entries } = ClassInfo.exposeToBlue(Owner);
   assert.deepEqual([ ...entries.keys() ], [ "boosters", "baseName" ]);
@@ -76,7 +75,7 @@ test("a structure list's item class must be registered and declare a structure",
 {
   class Item { value = 0; }
   meta.decorateField(Item, "value", type.uint32);
-  CjsSchema.exposure.define({ name: "BlackMetaNoStructItem", members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Item);
+  be.define({ name: "BlackMetaNoStructItem", members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Item);
   assert.throws(() => ClassInfoCompile.structureLayout("BlackMetaNoStructItem"), /BlackMetaNoStructItem has no structureDefinition/);
   assert.throws(() => ClassInfoCompile.structureLayout("BlackMetaNeverRegisteredItem"), /BlackMetaNeverRegisteredItem is not registered \(import its package\)/);
 });

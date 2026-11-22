@@ -1,5 +1,6 @@
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta } from "../../../npm/dist/blue/schema/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { unregisterClass } from "../../../npm/dist/global/blueexposure/registry.js";
@@ -3452,7 +3453,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
   // The registry is first-wins: the tracking class replaces EveHazeSet for
   // this hydration only.
   unregisterClass("EveHazeSet");
-  CjsSchema.setConstructor("EveHazeSet", TrackingEveHazeSet);
+  ClassInfo.registerClassInfo({ name: "EveHazeSet", type: TrackingEveHazeSet });
   let hydrated;
   try
   {
@@ -3461,7 +3462,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
   finally
   {
     unregisterClass("EveHazeSet");
-    CjsSchema.setConstructor("EveHazeSet", trinity.EveHazeSet);
+    ClassInfo.registerClassInfo({ name: "EveHazeSet", type: trinity.EveHazeSet });
   }
   assert.ok(hydrated.root.attachments[0] instanceof TrackingEveHazeSet);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].hazes[0].constructor), "EveHazeSetItem");
@@ -6471,7 +6472,6 @@ test("typed EveSOFDataParameter subclasses flatten with Carbon's GetValue rules"
   assert.deepEqual(scalar.Assign({}, "Pfx"), { PfxIntensity: [2, 2, 2, 2] });
 
   // Every subclass registers under its own class name for document hydration.
-  const { CjsSchema } = await import("../../../npm/dist/blue/schema/index.js");
   for (const name of [
     "EveSOFDataParameterBool", "EveSOFDataParameterInt", "EveSOFDataParameterFloat",
     "EveSOFDataParameterVector2", "EveSOFDataParameterVector3", "EveSOFDataParameterColor",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CjsRedFormat } from "../../../../../npm/dist/blue/formats/red/index.js";
 import * as entry from "../../../../../npm/dist/blue/formats/red/index.js";
 import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
-import { CjsSchema, meta, type } from "../../../../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../../../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../../../../npm/dist/blue/exposure/IInitialize.js";
@@ -28,7 +28,6 @@ class RedContractRoot
     items = [];
     position = new Float32Array(3);
 }
-const be = CjsSchema.exposure;
 meta.decorateField(RedContractLeaf, "value", type.float32);
 be.define({
     name: "RedContractLeaf",

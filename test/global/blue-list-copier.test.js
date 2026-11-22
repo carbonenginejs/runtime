@@ -7,7 +7,7 @@ import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ICopier } from "../../src/blue/exposure/ICopier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/blue/schema/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
@@ -28,7 +28,7 @@ class Leaf
 }
 meta.decorateField(Leaf, "value", type.int32);
 meta.decorateField(Leaf, "owner", type.rootRef("BlueListCopierHost"));
-CjsSchema.exposure.define({ name: "BlueListCopierLeaf", interfaces: [ ItemContract ], inherit: [ ItemContract ], members: [
+be.define({ name: "BlueListCopierLeaf", interfaces: [ ItemContract ], inherit: [ ItemContract ], members: [
     [ be.ATTR, "value", be.PERSIST ],
     [ be.ATTR, "owner", be.PERSIST ]
   ] })(Leaf);
@@ -39,7 +39,7 @@ class DerivedLeaf extends Leaf
   extra = 0;
 }
 meta.decorateField(DerivedLeaf, "extra", type.int32);
-CjsSchema.exposure.define({ name: "BlueListCopierDerivedLeaf", interfaces: [ ItemContract ], members: [
+be.define({ name: "BlueListCopierDerivedLeaf", interfaces: [ ItemContract ], members: [
     [ be.ATTR, "extra", be.PERSIST ]
   ] })(DerivedLeaf);
 
@@ -57,7 +57,7 @@ class Host
 }
 meta.decorateField(Host, "items", type.list("BlueListCopierItem"));
 meta.decorateField(Host, "sibling", type.rootRef("BlueListCopierItem"));
-CjsSchema.exposure.define({ name: "BlueListCopierHost", interfaces: [ IInitialize ], members: [
+be.define({ name: "BlueListCopierHost", interfaces: [ IInitialize ], members: [
     [ be.ATTR, "items", be.PERSIST ],
     [ be.ATTR, "sibling", be.PERSIST ]
   ] })(Host);
@@ -134,7 +134,7 @@ test("empty explicitly configured lists dispatch before the object-content heuri
   class UnregisteredItem {}
   class EmptyHost { items = new BlueList(UnregisteredItem); }
   meta.decorateField(EmptyHost, "items", type.list("BlueListCopierUnregisteredItem"));
-  CjsSchema.exposure.define({ name: "BlueListCopierEmptyHost", members: [
+  be.define({ name: "BlueListCopierEmptyHost", members: [
     [ be.ATTR, "items", be.PERSIST ]
   ] })(EmptyHost);
   const source = new EmptyHost(), destination = new EmptyHost();
@@ -167,7 +167,7 @@ test("array declarations preserve explicit storage and notify the owner after li
     }
   }
   meta.decorateField(ArrayHost, "items", type.array({ kind: "rootRef", className: "BlueListCopierItem" }));
-  CjsSchema.exposure.define({ name: "BlueListCopierArrayHost", interfaces: [ INotify ], members: [
+  be.define({ name: "BlueListCopierArrayHost", interfaces: [ INotify ], members: [
     [ be.ATTR, "items", be.PERSIST ]
   ] })(ArrayHost);
   const source = new ArrayHost(), destination = new ArrayHost(), original = destination.items;
@@ -210,7 +210,7 @@ test("explicit/plain and mismatched empty configurations cannot bypass validatio
 test("nominal source custom assignment is required despite an inherited AssignTo method", () =>
 {
   class ListWithoutAssignment extends BlueList {}
-  CjsSchema.exposure.define({ name: "BlueListCopierListWithoutAssignment", interfaces: [ IList ] })(ListWithoutAssignment);
+  be.define({ name: "BlueListCopierListWithoutAssignment", interfaces: [ IList ] })(ListWithoutAssignment);
   const source = new ListWithoutAssignment(ItemContract), destination = new ListWithoutAssignment(ItemContract);
   source.AssignTo = () => assert.fail("unmapped assignment must not be called");
   assert.equal(new Copier().CopyTo(source, destination), null);
@@ -231,7 +231,7 @@ test("generic root and embedded struct copies need no fabricated registered list
   assert.notEqual(destination[0], source[0]);
   class EmbeddedHost { items = new BlueList(ItemContract); }
   meta.decorateField(EmbeddedHost, "items", type.object.embed("IList"));
-  CjsSchema.exposure.define({ name: "BlueListCopierEmbeddedHost", members: [
+  be.define({ name: "BlueListCopierEmbeddedHost", members: [
     [ be.ATTR, "items", be.PERSIST ]
   ] })(EmbeddedHost);
   const from = new EmbeddedHost(), to = new EmbeddedHost(), original = to.items;
@@ -329,7 +329,7 @@ test("plain list and map fallback keeps its established shared-child copy behavi
   class PlainHost { items = []; byName = new Map(); }
   meta.decorateField(PlainHost, "items", type.list("BlueListCopierItem"));
   meta.decorateField(PlainHost, "byName", type.map("BlueListCopierItem"));
-  CjsSchema.exposure.define({ name: "BlueListCopierPlainHost", members: [
+  be.define({ name: "BlueListCopierPlainHost", members: [
     [ be.ATTR, "items", be.PERSIST ],
     [ be.ATTR, "byName", be.PERSIST ]
   ] })(PlainHost);

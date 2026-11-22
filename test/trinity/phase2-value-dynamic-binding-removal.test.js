@@ -2,7 +2,6 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, Copier, DictReader, IInitialize, INotify, ISimTimeRebaseNotify } from "../../npm/dist/blue/index.js";
 import { TriValueBinding, Tr2DynamicBinding, Tr2FloatParameter } from "../../npm/dist/trinity/index.js";

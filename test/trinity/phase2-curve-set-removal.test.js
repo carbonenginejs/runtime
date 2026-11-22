@@ -5,7 +5,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -44,7 +44,6 @@ class SampleFunction extends ITriFunction
   Reset() { this.resets++; }
   UpdateValue(time) { this.samples.push([time]); }
 }
-const be = CjsSchema.exposure;
 meta.decorateField(SampleFunction, "name", type.string);
 be.define({
   name: "Phase2CurveSetSampleFunction",

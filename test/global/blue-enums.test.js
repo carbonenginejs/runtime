@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "#blue";
-import { CjsSchema, type, meta } from "#schema";
+import { be, type, meta } from "#schema";
+import { getEnumName } from "../../src/global/blueexposure/type.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -14,7 +15,6 @@ const enumIdentityOf = row => row.enumType === null ? null : row.enumType.includ
 const enumMembersOf = (row, enums) => row.enumType.includes(".") ? enums.GetEnum(row.enumType) : row.owner.ctor[row.enumType];
 /** The names of a row's chooser table (MAP_ATTRIBUTE_WITH_CHOOSER), in its order. */
 const chooserNamesOf = row => row.chooserTable.map(([ name ]) => name);
-const be = CjsSchema.exposure;
 
 test("Blue enum names preserve Carbon chooser order, aliases and partial masks", () =>
 {
@@ -113,8 +113,7 @@ test("Blue and schema share registration and resolve qualified fields after regi
     [ be.ATTR, "mode", be.PERSIST ]
   ] });
     const values = blue.enums.RegisterEnum("test.LateEnum", { FIRST: 1, SECOND: 2 });
-    assert.equal(CjsSchema.getEnum(values), blue.enums.GetEnumInfo("test.LateEnum"));
-    assert.equal(CjsSchema.getEnumName(values), "test.LateEnum");
+    assert.equal(getEnumName(values), "test.LateEnum");
     // The row names its enum and resolves it when read, so an enum registered after the class is found.
     assert.equal(blue.enums.GetEnum(fieldRow(Host, "mode").enumType), values);
     assert.equal(rowsOf(Host)[0].enumType, "test.LateEnum");
@@ -132,11 +131,11 @@ test("Blue and schema share registration and resolve qualified fields after regi
     class LegacyChild extends Legacy {}
     assert.equal(LegacyChild[rowsOf(LegacyChild)[0].enumType], values);
     const facadeValues = { VALUE: 3 };
-    CjsSchema.defineEnum(facadeValues, { name: "test.Facade" });
+    blue.enums.Register("test.Facade", facadeValues);
     assert.equal(blue.enums.GetEnum("test.Facade"), facadeValues);
     const wrapper = { Type: { VALUE: 4 } };
-    CjsSchema.defineEnum(wrapper, { name: "test.Wrapped" });
-    assert.equal(CjsSchema.getEnum(wrapper), blue.enums.GetEnumInfo("test.Wrapped"));
+    blue.enums.Register("test.Wrapped", wrapper.Type);
+    assert.equal(getEnumName(wrapper), "test.Wrapped");
 });
 
 test("the SOF blink enum uses one native-owned object through Blue and its static", async () =>
@@ -433,7 +432,7 @@ test("definition-site Create names the enum in the registry and adds no property
     assert.equal(registry.Set("test.Created", values), values);
     assert.equal(registry.GetValueName("test.Created", 1), "FIRST | ALIAS");
     assert.equal(registry.GetValueNameAsBitMask("test.Created", 3), "FIRST | ALIAS | SECOND");
-    assert.equal(CjsSchema.getEnumName(values), null, "schema reads the one global registry");
+    assert.equal(getEnumName(values), null, "getEnumName reads the one global registry");
     assert.equal(blue.enums.HasEnum("test.Created"), false, "local registry must not publish globally");
 });
 

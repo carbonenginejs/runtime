@@ -5,7 +5,7 @@ import { IList } from "../../npm/dist/blue/exposure/IList.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, be, type } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
@@ -23,9 +23,9 @@ class Item
   initializeCount = 0;
   Initialize() { this.initializeCount++; }
 }
-meta.decorateField(Item, "value", CjsSchema.type.int32);
+meta.decorateField(Item, "value", type.int32);
 meta.define(Item, { name: itemName, interfaces: [ IInitialize ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 16 ]
+    [ be.ATTR, "value", 16 ]
   ] });
 
 function Info(list)
@@ -58,11 +58,11 @@ class Owner
     this.childInitializeCounts = Array.from(this.items, item => item.initializeCount);
   }
 }
-meta.decorateField(Owner, "name", CjsSchema.type.string);
-meta.decorateField(Owner, "items", CjsSchema.type.list(itemName));
+meta.decorateField(Owner, "name", type.string);
+meta.decorateField(Owner, "items", type.list(itemName));
 meta.define(Owner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], inherit: [ IListNotify ], members: [
-    [ CjsSchema.exposure.ATTR, "name", 16 ],
-    [ CjsSchema.exposure.ATTR, "items", 17 ]
+    [ be.ATTR, "name", 16 ],
+    [ be.ATTR, "items", 17 ]
   ] });
 
 const classes = { [itemName]: Item, [ownerName]: Owner };
@@ -79,9 +79,9 @@ function AssertOwned(owner)
 }
 
 class FilterBase { inheritedHidden = "retained"; }
-meta.decorateField(FilterBase, "inheritedHidden", CjsSchema.type.string);
+meta.decorateField(FilterBase, "inheritedHidden", type.string);
 meta.define(FilterBase, { name: "BlueReaderFilterBase", members: [
-    [ CjsSchema.exposure.ATTR, "inheritedHidden", 16 ]
+    [ be.ATTR, "inheritedHidden", 16 ]
   ] });
 class FilterOwner extends FilterBase
 {
@@ -90,15 +90,15 @@ class FilterOwner extends FilterBase
   cache = { retained: true };
   hiddenPersisted = "old";
 }
-meta.decorateField(FilterOwner, "value", CjsSchema.type.int32);
-meta.decorateField(FilterOwner, "readonly", CjsSchema.type.int32);
-meta.decorateField(FilterOwner, "cache", CjsSchema.type.resource());
-meta.decorateField(FilterOwner, "hiddenPersisted", CjsSchema.type.string);
+meta.decorateField(FilterOwner, "value", type.int32);
+meta.decorateField(FilterOwner, "readonly", type.int32);
+meta.decorateField(FilterOwner, "cache", type.resource());
+meta.decorateField(FilterOwner, "hiddenPersisted", type.string);
 meta.define(FilterOwner, { name: "BlueReaderFilterOwner", chainTo: FilterBase, members: [
-    [ CjsSchema.exposure.ATTR, "value", 16 ],
-    [ CjsSchema.exposure.ATTR, "readonly", 1 ],
-    [ CjsSchema.exposure.ATTR, "cache", 16 ],
-    [ CjsSchema.exposure.ATTR, "hiddenPersisted", 24 ]
+    [ be.ATTR, "value", 16 ],
+    [ be.ATTR, "readonly", 1 ],
+    [ be.ATTR, "cache", 16 ],
+    [ be.ATTR, "hiddenPersisted", 24 ]
   ] });
 
 class Notified
@@ -107,15 +107,15 @@ class Notified
   notifications = [];
   OnModified(name) { this.notifications.push([name, this.value]); return true; }
 }
-meta.decorateField(Notified, "value", CjsSchema.type.int32);
+meta.decorateField(Notified, "value", type.int32);
 meta.define(Notified, { name: "BlueReaderPlainNotified", interfaces: [ INotify ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 20 ]
+    [ be.ATTR, "value", 20 ]
   ] });
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped. It maps value itself, as Carbon's table would have to.
-meta.decorateField(UnexposedNotify, "value", CjsSchema.type.int32);
+meta.decorateField(UnexposedNotify, "value", type.int32);
 meta.define(UnexposedNotify, { name: "BlueReaderPlainUnexposedNotify", interfaces: [ UnexposedNotify ], members: [
-    [ CjsSchema.exposure.ATTR, "value", 20 ]
+    [ be.ATTR, "value", 20 ]
   ] });
 
 class LegacyOwner extends Owner

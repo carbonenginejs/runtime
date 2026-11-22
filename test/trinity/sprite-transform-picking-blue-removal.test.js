@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, GetResources } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -38,7 +38,7 @@ test("PickingMask declarations preserve native property order, chooser and held 
  assert.equal(propertyRows(Tr2Sprite2dPickingMask)[0].role,"property");
  assert.deepEqual(members.map(m=>m.name),["maskPath","channel","threshold","leftEdge","topEdge","rightEdge","bottomEdge","mask"]);
  const path=fieldRow(Tr2Sprite2dPickingMask,"maskPath");assert.equal(carbonTypeOfEntry(path).kind,"wstring");assert.equal(((path.flags & EDITFLAGS.WRITE) !== 0),true);
- const channel=fieldRow(Tr2Sprite2dPickingMask,"channel");assert.equal(channel.enumType,"trinity.Tr2Sprite2dPickingMask.Channel_Chooser");assert.deepEqual(CjsSchema.getEnum(channel.enumType).type,{Red:2,Green:1,Blue:0,Alpha:3});assert.equal(carbonTypeOfEntry(channel).kind,"uint32");
+ const channel=fieldRow(Tr2Sprite2dPickingMask,"channel");assert.equal(channel.enumType,"trinity.Tr2Sprite2dPickingMask.Channel_Chooser");assert.deepEqual(blueEnums.GetEnum(channel.enumType),{Red:2,Green:1,Blue:0,Alpha:3});assert.equal(carbonTypeOfEntry(channel).kind,"uint32");
  const resource=fieldRow(Tr2Sprite2dPickingMask,"mask");assert.equal(((resource.flags & GraphMemberFlags.RUNTIMEONLY) !== 0),true);assert.equal(resource.edgeType[0],"Tr2ImageRes");assert.equal(((resource.flags & EDITFLAGS.READ) !== 0),true);
  for(const member of members)assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0),true);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta } from "../../../src/blue/schema/index.js";
+import { meta, be, type } from "../../../src/blue/schema/index.js";
 import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 
@@ -20,9 +20,9 @@ class Observed
     name = "";
 }
 
-meta.decorateField(Observed, "name", CjsSchema.type.string);
+meta.decorateField(Observed, "name", type.string);
 meta.define(Observed, { name: "ObjectRefTestObserved", members: [
-    [ CjsSchema.exposure.ATTR, "name", 16 ]
+    [ be.ATTR, "name", 16 ]
   ] });
 
 class Observer
@@ -32,12 +32,12 @@ class Observer
     observer = null;
 }
 
-meta.decorateField(Observer, "name", CjsSchema.type.string);
+meta.decorateField(Observer, "name", type.string);
 // The declared type names an interface on purpose: no registry resolves it.
-meta.decorateField(Observer, "observer", CjsSchema.type.rootRef("IObjectRefTestInterface"));
+meta.decorateField(Observer, "observer", type.rootRef("IObjectRefTestInterface"));
 meta.define(Observer, { name: "ObjectRefTestObserver", members: [
-    [ CjsSchema.exposure.ATTR, "name", 16 ],
-    [ CjsSchema.exposure.ATTR, "observer", 16 ]
+    [ be.ATTR, "name", 16 ],
+    [ be.ATTR, "observer", 16 ]
   ] });
 
 test("SetValues aliases a live model in a rootRef field rather than copying it", () =>
@@ -148,11 +148,11 @@ class ResourceHolder
     resources = [];
 }
 
-meta.decorateField(ResourceHolder, "resource", CjsSchema.type.rootRef("IObjectRefTestResource"));
-meta.decorateField(ResourceHolder, "resources", CjsSchema.type.list("IObjectRefTestResource"));
+meta.decorateField(ResourceHolder, "resource", type.rootRef("IObjectRefTestResource"));
+meta.decorateField(ResourceHolder, "resources", type.list("IObjectRefTestResource"));
 meta.define(ResourceHolder, { name: "ObjectRefTestResourceHolder", members: [
-    [ CjsSchema.exposure.ATTR, "resource", 16 ],
-    [ CjsSchema.exposure.ATTR, "resources", 16 ]
+    [ be.ATTR, "resource", 16 ],
+    [ be.ATTR, "resources", 16 ]
   ] });
 
 test("a live registered instance preserves identity when assigned to an object reference", () =>

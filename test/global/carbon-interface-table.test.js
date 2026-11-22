@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
-import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/blue/schema/index.js";
 import { classRows } from "../support/classRows.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -104,7 +104,7 @@ test("chainTo resolves its named parent after the own entries, not the JS parent
 test("Stage-3 and imperative declarations share the public Blue exposure facade", async () =>
 {
   const source = `
-    import { CjsSchema } from ${JSON.stringify(new URL("../../src/blue/schema/index.js", import.meta.url).href)}; const be = CjsSchema.exposure;
+    import { be } from ${JSON.stringify(new URL("../../src/blue/schema/index.js", import.meta.url).href)};
     import { INotify } from ${JSON.stringify(new URL("../../src/blue/exposure/INotify.js", import.meta.url).href)};
     @be.define({ name: "InterfaceTableStageParent" })
     export class Parent {}

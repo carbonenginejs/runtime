@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/index.js";
 
 // Trinity decorator syntax requires the compiled package. Resource declarations
-// use CjsSchema.define and can also be imported directly from source.
+// use meta.define and can also be imported directly from source.
 import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/index.js";
 
 test("a CMF first-triangle becomes an index, a Carbon first-index does not", () =>

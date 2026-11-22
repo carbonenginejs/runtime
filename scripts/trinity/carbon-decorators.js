@@ -14,22 +14,15 @@ export function isCarbonDecorator(expression, name)
     || expression.property.name !== name) return false;
 
   const owner = expression.object;
-  // `renamed` is `meta.renamed` (or `CjsSchema.meta.renamed`), not a carbon/blue member.
-  if (name === "renamed")
-  {
-    if (owner?.type === "Identifier") return owner.name === "meta";
-    return owner?.type === "MemberExpression"
-      && owner.computed === false
-      && owner.property?.type === "Identifier"
-      && owner.property.name === "meta";
-  }
-  // `be.method` and `be.abstract` (the `#be` import), `blue.method` (ruling 2026-10-15), `CjsSchema.be.method`, and the
-  // transitional `meta.blue.method`.
+  // `renamed` is `meta.renamed`, not a carbon/blue member.
+  if (name === "renamed") return owner?.type === "Identifier" && owner.name === "meta";
+  // `be.method` and `be.abstract` (the `#be` import), `blue.method` (ruling 2026-10-15), and the transitional
+  // `meta.blue.method`.
   if (owner?.type === "Identifier") return [ "be", "blue", "carbon" ].includes(owner.name);
   return owner?.type === "MemberExpression"
     && owner.computed === false
     && owner.object?.type === "Identifier"
-    && [ "meta", "CjsSchema" ].includes(owner.object.name)
+    && owner.object.name === "meta"
     && owner.property?.type === "Identifier"
     && ["blue", "be", "carbon"].includes(owner.property.name);
 }

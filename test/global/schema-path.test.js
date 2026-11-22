@@ -1,6 +1,6 @@
 // type.path: what a path field may name, for tools such as the editor.
 //
-// Ours (CjsSchema pathDecorator): Carbon's Blue types have no path kind. An
+// Ours (type.js pathDecorator): Carbon's Blue types have no path kind. An
 // entry is a registered class name (a path the resource manager turns into
 // that class), "object" (a graph LoadObject builds), or a ".ext" file type
 // (a raw stream). Bare use still means any file.

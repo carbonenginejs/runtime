@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   IBlueEventListener, IBluePlacementObserver, IBlueMultiPlacementObserver, PositionDescription, blue
 } from "@carbonenginejs/runtime/blue";
-import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
+import { meta } from "@carbonenginejs/runtime/schema";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";

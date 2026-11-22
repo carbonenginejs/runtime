@@ -1,7 +1,7 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -17,8 +17,6 @@ import { composeStubResMan } from "../support/stubResMan.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
-const { meta } = CjsSchema;
-
 // A BlueStructureList record: a shared string at 0 and a float4 at 8, as
 // Tr2ConstantEffectParameter lays it out.
 class StructListRecord
@@ -26,10 +24,10 @@ class StructListRecord
     name = "";
     value = new Float32Array(4);
 }
-CjsSchema.meta.decorateField(StructListRecord, "name", meta.struct.SHAREDSTRING_1(0));
-CjsSchema.meta.decorateField(StructListRecord, "value", meta.struct.FLOAT32_4(8));
+meta.decorateField(StructListRecord, "name", meta.struct.SHAREDSTRING_1(0));
+meta.decorateField(StructListRecord, "value", meta.struct.FLOAT32_4(8));
 meta.struct.define({ size: 24 })(StructListRecord);
-CjsSchema.exposure.define({ name: "StructListRecord", members: [
+be.define({ name: "StructListRecord", members: [
     [ be.ATTR, "name", be.PERSIST ],
     [ be.ATTR, "value", be.PERSIST ]
   ] })(StructListRecord);
@@ -38,8 +36,8 @@ class StructListOwner
 {
     records = [];
 }
-CjsSchema.meta.decorateField(StructListOwner, "records", type.structList("StructListRecord"));
-CjsSchema.exposure.define({ name: "StructListOwner", members: [
+meta.decorateField(StructListOwner, "records", type.structList("StructListRecord"));
+be.define({ name: "StructListOwner", members: [
     [ be.ATTR, "records", be.PERSIST ]
   ] })(StructListOwner);
 
@@ -176,8 +174,8 @@ class StructReferenceLifecycle
     Initialize() { this.initialized.push(this.records.map(record => record.name)); }
     OnModified(name) { this.notifications.push([name, this.records.map(record => record.name)]); }
 }
-CjsSchema.meta.decorateField(StructReferenceLifecycle, "records", type.structList("StructListRecord"));
-CjsSchema.exposure.define({ name: "StructReferenceLifecycle", interfaces: [ IInitialize, INotify ], members: [
+meta.decorateField(StructReferenceLifecycle, "records", type.structList("StructListRecord"));
+be.define({ name: "StructReferenceLifecycle", interfaces: [ IInitialize, INotify ], members: [
     [ be.ATTR, "records", be.NOTIFY | be.PERSIST ]
   ] })(StructReferenceLifecycle);
 
@@ -226,8 +224,8 @@ test("new values-only owners notify after their struct references resolve", () =
         notifications = [];
         OnModified(name) { this.notifications.push([name, this.records.map(record => record.name)]); }
     }
-    CjsSchema.meta.decorateField(NotifiedStructOwner, "records", type.structList("StructListRecord"));
-    CjsSchema.exposure.define({ name: "NotifiedStructOwner", interfaces: [ INotify ], members: [
+    meta.decorateField(NotifiedStructOwner, "records", type.structList("StructListRecord"));
+    be.define({ name: "NotifiedStructOwner", interfaces: [ INotify ], members: [
     [ be.ATTR, "records", be.NOTIFY ]
   ] })(NotifiedStructOwner);
     const owner = CjsGraph.from("NotifiedStructOwner", {
@@ -259,8 +257,8 @@ class StructListPrefilled
 {
     records = [ Object.assign(new StructListRecord(), { name: "constructor" }) ];
 }
-CjsSchema.meta.decorateField(StructListPrefilled, "records", type.structList("StructListRecord"));
-CjsSchema.exposure.define({ name: "StructListPrefilled", members: [
+meta.decorateField(StructListPrefilled, "records", type.structList("StructListRecord"));
+be.define({ name: "StructListPrefilled", members: [
     [ be.ATTR, "records", be.PERSIST ]
   ] })(StructListPrefilled);
 

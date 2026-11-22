@@ -5,7 +5,8 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { unregisterClass, getClassRegistration, getClassRegistrationRevision } from "../../src/blue/exposure/classes/registry.js";
 import { exposure } from "#be";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { be, meta, type } from "../../src/blue/schema/index.js";
+import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -15,7 +16,6 @@ import { hasOwnInterfaceTable, mappedInterfaces } from "../../src/blue/compose/i
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { memberRows, methodRow, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
-const be = CjsSchema.exposure;
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -49,9 +49,9 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
 {
     class Parent { value = 0; }
     class Child extends Parent {}
-    CjsSchema.defineEnum({ ZERO: 0 }, { name: "Target.Flags", chooser: [{name:"ZERO",value:0}] });
+    blueEnums.Register("Target.Flags", { ZERO: 0 }, { chooser: [{name:"ZERO",value:0}] });
     meta.decorateField(Parent, "value", type.int32);
-    CjsSchema.exposure.define({ name: "TargetParent", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })(Parent);
+    be.define({ name: "TargetParent", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })(Parent);
     meta.decorateField(Child, "value", type.int32, type.enum("Target.Flags"));
     exposure.define({ name: "TargetChild", members: [ [ exposure.ATTR_CHOOSER, "value", exposure.READ, "Target.Flags" ] ] })(Child);
     const own = memberRows(Child).find(m => m.owner.ctor === Child);
@@ -100,7 +100,7 @@ test("Babel Stage-3 declarations record before instances exist, including class 
 {
     const schemaUrl = new URL("../../src/blue/schema/index.js",import.meta.url).href;
     const targetUrl = new URL("../../src/blue/exposure/be.js",import.meta.url).href;
-    const source = `import {meta,type,CjsSchema} from ${JSON.stringify(schemaUrl)};
+    const source = `import {meta,type} from ${JSON.stringify(schemaUrl)};
         import {exposure as target} from ${JSON.stringify(targetUrl)};
         @target.define({ name: "TargetStage3", members: [
           [ target.ATTR_CHOOSER, "value", target.READWRITE | target.PERSIST, null ],
@@ -151,7 +151,7 @@ test("own complete attributes keep explicit flags and aliases without Carbon ori
 {
     class Parent { value = 0; }
     class Child extends Parent {}
-    CjsSchema.defineEnum({ ZERO: 0 }, { name: "Goal3.OwnEnum", chooser: [{name:"ZERO",value:0}] });
+    blueEnums.Register("Goal3.OwnEnum", { ZERO: 0 }, { chooser: [{name:"ZERO",value:0}] });
     meta.decorateField(Parent, "value", type.int32);
     meta.define({ name: "Goal3OwnParent", members: [ [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ] ] })(Parent);
     meta.decorateField(Child, "value", type.int32, type.enum("Goal3.OwnEnum"));

@@ -4,7 +4,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 
 // The array forms (graph plan 2.2): `.array(length)` on a value type is a list of that value, its row's length the
 // count or 0 for any; a counted typed array (`float32Array(6 * 16)`) is one flat array whose row length is the count.
-const { CjsSchema, type, meta } = await ImportDist("blue/schema/index.js");
+const { type, meta } = await ImportDist("blue/schema/index.js");
 const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");

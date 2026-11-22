@@ -3,7 +3,6 @@
 // Carbon leaves it unset, the type's neutral value.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import {

@@ -1,7 +1,7 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -31,11 +31,11 @@ class Action extends ITr2ControllerAction
   Stop(owner) { this.calls.push(["stop", owner]); }
 }
 meta.decorateField(Action, "name", type.string);
-CjsSchema.exposure.define({
+be.define({
   name: "Phase2RecordAction",
   interfaces: [ ITr2ControllerAction ],
   members: [
-    [ CjsSchema.exposure.ATTR, "name", CjsSchema.exposure.READWRITE | CjsSchema.exposure.PERSIST ]
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
   ]
 })(Action);
 

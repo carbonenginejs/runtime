@@ -131,8 +131,6 @@ test("an indexed row needs its flags, a name and an index", () =>
     assert.throws(() => define([ be.ATTR_INDEX, "First", be.READ, undefined, "slots" ]), /element index/);
 });
 
-// The define refuses two rows under one exposed name today (CjsSchema RejectDuplicateExposedNames); Carbon keeps both
-// rows, so commit 4 changes these when that refusal goes.
 // Carbon keeps every MAP_ATTRIBUTE line, so two lines under one name are two rows (Tr2FontMeasurer_Blue.cpp:27-31 and
 // :89-93 map letterSpace twice); the refusal of a repeated name is gone with it.
 test("two rows with one exposed name are both kept, identical or not, each with its own flags", () =>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta, be } from "../../../npm/dist/blue/schema/index.js";
 import { isAbstractMethod } from "../../../npm/dist/global/blueexposure/abstract.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -14,7 +14,7 @@ function probeInterface()
     Run(_count, _out = null) {}
   }
   meta.decorateMethod(IProbe, "GetData", meta.abstract);
-  meta.decorateMethod(IProbe, "Run", CjsSchema.exposure.abstract);
+  meta.decorateMethod(IProbe, "Run", be.abstract);
   meta.define(IProbe, { name: "IProbe" });
   return IProbe;
 }
@@ -46,7 +46,7 @@ test("a contract copied in by a bag's inherit still names the contract", () =>
 {
   const IProbe = probeInterface();
   class InheritingProbe {}
-  CjsSchema.exposure.define({ name: "InheritingProbe", inherit: [ IProbe ] })(InheritingProbe);
+  be.define({ name: "InheritingProbe", inherit: [ IProbe ] })(InheritingProbe);
 
   assert.throws(() => new InheritingProbe().Run(), /^Error: InheritingProbe does not implement IProbe\.Run\(count, out\)\.$/u);
 });
@@ -67,8 +67,8 @@ test("an abstract method decorated before the define installs its body at regist
   {
     Endl() { return "not abstract"; }
   }
-  meta.decorateMethod(IListed, "Endl", CjsSchema.exposure.abstract);
-  CjsSchema.exposure.define({ name: "IListed" })(IListed);
+  meta.decorateMethod(IListed, "Endl", be.abstract);
+  be.define({ name: "IListed" })(IListed);
   assert.throws(() => new IListed().Endl(), /^Error: IListed\.Endl\(\) must be implemented\.$/u);
 });
 

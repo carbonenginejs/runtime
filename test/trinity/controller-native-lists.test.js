@@ -4,7 +4,7 @@ import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, be } from "../../npm/dist/blue/schema/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
@@ -188,7 +188,7 @@ test("notification payloads require exact self exposure even for nominal subclas
   class UnexposedHandler extends Tr2ControllerEventHandler {}
   for (const [Type, className] of [[UnexposedMachine, "ControllerListUnexposedMachine"], [UnexposedHandler, "ControllerListUnexposedHandler"]])
   {
-    CjsSchema.exposure.define({ name: className })(Type);
+    be.define({ name: className })(Type);
   }
   const controller = new Tr2Controller(), machine = new UnexposedMachine(), handler = new UnexposedHandler(), calls = [];
   controller.Link({});

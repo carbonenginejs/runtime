@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -80,7 +80,7 @@ test("a chooser row declares a chooser without the ENUM bit; a missing chooser t
   class ChooserProbe {}
   meta.decorateField(ChooserProbe, "bits", type.uint16);
   meta.define(ChooserProbe, { name: "ChooserProbe", members: [
-    [ CjsSchema.exposure.ATTR_CHOOSER, "bits", CjsSchema.exposure.READWRITE, "test.ChooserProbeFlags" ]
+    [ be.ATTR_CHOOSER, "bits", be.READWRITE, "test.ChooserProbeFlags" ]
   ] });
   const [ , , members ] = blue.classes.GetTypeInfo(new ChooserProbe());
   assert.equal(members.bits.editflags, 0x003);
@@ -89,12 +89,12 @@ test("a chooser row declares a chooser without the ENUM bit; a missing chooser t
   class NoChooserProbe {}
   meta.decorateField(NoChooserProbe, "bits", type.uint16);
   meta.define(NoChooserProbe, { name: "NoChooserProbe", members: [
-    [ CjsSchema.exposure.ATTR_CHOOSER, "bits", CjsSchema.exposure.READWRITE, "test.ChooserProbeNoChooser" ]
+    [ be.ATTR_CHOOSER, "bits", be.READWRITE, "test.ChooserProbeNoChooser" ]
   ] });
   assert.throws(() => fieldRow(NoChooserProbe, "bits").chooserTable, /registers no chooser/);
   class UnqualifiedProbe {}
   meta.decorateField(UnqualifiedProbe, "bits", type.uint16);
   assert.throws(() => meta.define(UnqualifiedProbe, { name: "UnqualifiedChooserProbe", members: [
-    [ CjsSchema.exposure.ATTR_CHOOSER, "bits", CjsSchema.exposure.READWRITE, "Unqualified" ]
+    [ be.ATTR_CHOOSER, "bits", be.READWRITE, "Unqualified" ]
   ] }), /qualified name/);
 });

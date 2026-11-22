@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/trinity/index.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";

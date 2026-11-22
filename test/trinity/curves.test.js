@@ -14,7 +14,7 @@ import { vec2 } from "../../npm/dist/global/math/vec2.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { color } from "../../npm/dist/global/math/color.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -64,7 +64,7 @@ function assertVector(actual, expected, epsilon = 1e-6)
 test("TriVectorSequencer ports Carbon combination and derivative behavior", () =>
 {
   class TestFunction extends ITriVectorFunction { static className = "TestFunction";}
-   CjsSchema.meta.define({ name: "TestFunction", interfaces: [ ITriVectorFunction ] })(TestFunction);
+   meta.define({ name: "TestFunction", interfaces: [ ITriVectorFunction ] })(TestFunction);
   const makeFunction = (value, dot, doubleDot) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec3.copy(out, value),
       GetValueDotAt: (_time, out) => vec3.copy(out, dot),
@@ -101,7 +101,7 @@ test("TriVectorSequencer ports Carbon combination and derivative behavior", () =
 test("TriColorSequencer preserves Carbon's double-time additive quirk", () =>
 {
   class TestFunction extends ITriColorFunction { static className = "TestFunction";}
-   CjsSchema.meta.define({ name: "TestFunction", interfaces: [ ITriColorFunction, ITriCurveLength ] })(TestFunction);
+   meta.define({ name: "TestFunction", interfaces: [ ITriColorFunction, ITriCurveLength ] })(TestFunction);
   const makeFunction = (value, length) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec4.copy(out, value),
       Length: () => length
@@ -1430,7 +1430,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
       return 7;
     }
   }
-   CjsSchema.meta.define({ name: "TestCurve", interfaces: [ ITriFunction, ITriDuration ], inherit: [ ITriDuration ] })(TestCurve);
+   meta.define({ name: "TestCurve", interfaces: [ ITriFunction, ITriDuration ], inherit: [ ITriDuration ] })(TestCurve);
   const curve = new TestCurve();
   curveSet.AddCurve(curve);
   class TestBinding extends ITr2ValueBinding
@@ -1440,7 +1440,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
       bindingCopies++;
     }
   }
-   CjsSchema.meta.define({ name: "TestBinding", interfaces: [ ITr2ValueBinding ] })(TestBinding);
+   meta.define({ name: "TestBinding", interfaces: [ ITr2ValueBinding ] })(TestBinding);
   curveSet.AddBinding(new TestBinding());
   curveSet.PlayFrom(1);
   assertEquals(resets, 1);

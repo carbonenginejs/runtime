@@ -3,18 +3,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLUELISTEVENT as E } from '../../npm/dist/global/consts/blue.js';
 import { IListNotify } from '../../npm/dist/blue/index.js';
-import { CjsSchema } from '../../npm/dist/blue/schema/index.js';
+import { meta } from '../../npm/dist/blue/schema/index.js';
 import { Tr2ParticleSystem, Tr2SphereConstraint, Tr2PlaneConstraint, ITr2GenericEmitter, PlayFX, IEveFiringEffectElement, Tr2Sprite2dPolygon, Tr2Sprite2dLineTrace, Tr2Sprite2dVertex, Tr2Sprite2dTriangle, Tr2Sprite2dLineTraceVertex } from '../../npm/dist/trinity/index.js';
 import { Tr2InteriorScene, ITr2InteriorDynamic } from '../../npm/dist/character/index.js';
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
 class TestEmitter extends ITr2GenericEmitter { static className = "TestEmitter";}
- CjsSchema.meta.define({ name: "TestEmitter", interfaces: [ ITr2GenericEmitter ] })(TestEmitter);
+ meta.define({ name: "TestEmitter", interfaces: [ ITr2GenericEmitter ] })(TestEmitter);
 class TestEffect extends IEveFiringEffectElement { static className = "TestEffect";}
- CjsSchema.meta.define({ name: "TestEffect", interfaces: [ IEveFiringEffectElement ] })(TestEffect);
+ meta.define({ name: "TestEffect", interfaces: [ IEveFiringEffectElement ] })(TestEffect);
 class TestDynamic extends ITr2InteriorDynamic { static className = "TestDynamic";}
- CjsSchema.meta.define({ name: "TestDynamic", interfaces: [ ITr2InteriorDynamic ] })(TestDynamic);
+ meta.define({ name: "TestDynamic", interfaces: [ ITr2InteriorDynamic ] })(TestDynamic);
 
 function observer(owner, name)
 {

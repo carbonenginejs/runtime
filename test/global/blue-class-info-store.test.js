@@ -7,7 +7,7 @@ import { ImportAllDistModules, ImportDist } from "../support/allDistClasses.js";
 // what the schema answers, and its Blue view must be what PyGetTypeInfo reports.
 
 await ImportAllDistModules();
-const { CjsSchema } = await ImportDist("blue/schema/CjsSchema.js");
+const { meta, type } = await ImportDist("blue/schema/index.js");
 const { getRegisteredConstructor } = await ImportDist("global/blueexposure/registry.js");
 const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
@@ -121,7 +121,7 @@ test("the Blue view is PyGetTypeInfo's members and methods", () =>
 
 test("our own map rows are in the store and left out of the Blue view", () =>
 {
-  const { meta, type: storage } = CjsSchema;
+  const storage = type;
   class OwnStoreProbe
   {
     speed = 0;

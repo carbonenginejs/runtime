@@ -16,7 +16,7 @@ const urls = [
 const setup = `
   import assert from "node:assert/strict";
   const { DictReader, CreateAnchorTable } = await import(process.argv[1]);
-  const { CjsSchema, type, meta } = await import(process.argv[2]);
+  const { be, type, meta } = await import(process.argv[2]);
   const { IList } = await import(process.argv[3]);
   const { IListNotify } = await import(process.argv[4]);
   const { IInitialize } = await import(process.argv[5]);
@@ -24,7 +24,7 @@ const setup = `
   const { BlueClasses } = await import(process.argv[7]);
   const { BLUELISTEVENT } = await import(process.argv[8]);
   const { BELIST_UNLOADSTART, BELIST_INSERTED, BELIST_LOADFINISHED } = BLUELISTEVENT;
-  const be = CjsSchema.exposure, classes = new BlueClasses();
+  const classes = new BlueClasses();
   const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
   const lifecycle = [];
   let onItemInitialize = null;
@@ -146,7 +146,7 @@ test("deferred list completion rechecks destination admission at completion time
   // observer notification plus the ordinary-array branch's explicit owner callback.
   class OmittedList extends BlueList { static className = "BoundaryOmittedList"; }
   // Its own table, read by its define, is what the reader asks: not BlueList's.
-  CjsSchema.meta.define({ name: "BoundaryOmittedList" , interfaces: [ OmittedList ]})(OmittedList);
+  meta.define({ name: "BoundaryOmittedList" , interfaces: [ OmittedList ]})(OmittedList);
   const OmittedOwner = ownerClass("BoundaryDeferredOmittedOwner", () => {
     const value = new OmittedList(Item, {className: "BoundaryItem"});
     value.push(new Item());

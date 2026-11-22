@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type, be } from "../../src/blue/schema/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -12,7 +12,6 @@ import { Fixture, concat, u32 } from "../support/blackFixture.js";
 
 test("Black and YAML use the registered IInitialize interface to choose between initialization and notification", () =>
 {
-    const be = CjsSchema.exposure;
 
     // One host class per interface table, each declared in its bag: the notifying one, then one that also initializes.
     const DefineHost = (name, interfaces) =>
@@ -86,7 +85,6 @@ test("Black and YAML use the registered IInitialize interface to choose between 
 
 test("Black leaves the binary size field unread without the registered ICustomPersist interface", () =>
 {
-    const be = CjsSchema.exposure;
     class Host
     {
         bytes = new Uint8Array();

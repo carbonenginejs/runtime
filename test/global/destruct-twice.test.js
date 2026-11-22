@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { blue, BlueAsyncRes, BlueResMan } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { type } from "../../npm/dist/blue/schema/index.js";
 import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";

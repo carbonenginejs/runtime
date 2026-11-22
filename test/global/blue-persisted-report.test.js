@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
@@ -16,7 +15,7 @@ test("GetPersistedClassesReport walks the chained Blue rows with the write persi
   }
   meta.decorateField(ReportBase, "baseValue", type.uint32);
   meta.decorateField(ReportBase, "hidden", type.uint32);
-  CjsSchema.exposure.define({ name: "BlueClassesManagerReportBase", members: [
+  be.define({ name: "BlueClassesManagerReportBase", members: [
     [ be.ATTR, "shared", be.PERSIST, "baseValue" ],
     [ be.ATTR, "hidden", be.PERSIST ]
   ] })(ReportBase);
@@ -35,7 +34,7 @@ test("GetPersistedClassesReport walks the chained Blue rows with the write persi
   meta.decorateField(ReportChild, "readPersist", type.uint32);
   meta.decorateField(ReportChild, "ours", type.uint32);
   meta.decorateField(ReportChild, "saved", type.uint32);
-  CjsSchema.exposure.define({ name: "BlueClassesManagerReportChild", chainTo: ReportBase, members: [
+  be.define({ name: "BlueClassesManagerReportChild", chainTo: ReportBase, members: [
     [ be.ATTR, "shared", be.PERSISTONLY, "childValue" ],
     [ be.ATTR, "readPersist", be.READ | be.RPERSIST ],
     [ be.PROP_PERSISTED, "saved" ],

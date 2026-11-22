@@ -54,9 +54,7 @@ function rejectReasonDecorator()
             {
                 const { object, property, computed } = member.node;
                 if (computed || property.name !== "reason") return;
-                const namespace = object.type === "Identifier" ? object.name
-                    : object.type === "MemberExpression" && object.object.name === "CjsSchema"
-                        ? object.property.name : null;
+                const namespace = object.type === "Identifier" ? object.name : null;
                 if (namespace === "meta" || namespace === "impl")
                 {
                     throw member.buildCodeFrameError("reason decorators are retired; put adaptation rationale in JSDoc");

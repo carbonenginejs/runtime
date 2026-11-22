@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta, be } from "#schema";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
-const be = CjsSchema.exposure;
 
 
 let serial = 0;

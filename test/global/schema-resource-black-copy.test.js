@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
@@ -14,7 +13,7 @@ class ResourceLeaf
     value = 1;
 }
 meta.decorateField(ResourceLeaf, "value", type.int32);
-CjsSchema.exposure.define({ name: "ResourceBlackCopyLeaf", members: [
+be.define({ name: "ResourceBlackCopyLeaf", members: [
     [ be.ATTR, "value", be.PERSIST ]
 ] })(ResourceLeaf);
 
@@ -27,7 +26,7 @@ class ResourceHolder
 meta.decorateField(ResourceHolder, "count", type.uint32);
 meta.decorateField(ResourceHolder, "_cache", type.resource(ResourceLeaf));
 meta.decorateField(ResourceHolder, "ordinary", type.rootRef(ResourceLeaf));
-CjsSchema.exposure.define({ name: "ResourceBlackCopyHolder", members: [
+be.define({ name: "ResourceBlackCopyHolder", members: [
     [ be.ATTR, "count", be.PERSIST ],
     // Contradictory persistence flags must never override the runtime-only fact.
     [ be.ATTR, "_cache", be.PERSIST ],
@@ -57,7 +56,7 @@ class ResourceProperty extends ResourceBase
     get cache() { throw new Error("resource property getter must not run"); }
 }
 meta.decorateField(ResourceProperty, "cache", type.resource());
-CjsSchema.exposure.define({ name: "ResourceBlackCopyProperty", chainTo: ResourceBase, members: [
+be.define({ name: "ResourceBlackCopyProperty", chainTo: ResourceBase, members: [
     [ be.PROP_RO, "cache" ]
 ] })(ResourceProperty);
 

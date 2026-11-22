@@ -8,7 +8,7 @@ import { vec3 } from '../../npm/dist/global/math/vec3.js';
 import { Tr2Lod } from '../../npm/dist/trinity/eve/EveLODHelper.js';
 import { ITr2Controller } from '../../npm/dist/trinity/controllers/ITr2Controller/ITr2Controller.js';
 import { UnlinkReason } from '../../npm/dist/trinity/controllers/enums.js';
-import { CjsSchema } from '../../npm/dist/blue/schema/index.js';
+import { meta } from '../../npm/dist/blue/schema/index.js';
 import { TriBatchType } from '../../npm/dist/global/consts/graphics/index.js';
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -235,7 +235,7 @@ test('lensflare controller initialization, insertion replay and destruction pres
     SetVariable(name,value) { log.push([name,value]); }
     Unlink(reason) { log.push(['unlink',reason]); this.owner = undefined; }
   }
-   CjsSchema.meta.define({ name: "Controller", interfaces: [ ITr2Controller ] })(Controller);
+   meta.define({ name: "Controller", interfaces: [ ITr2Controller ] })(Controller);
   const loaded = new Controller();
   flare.controllers.push(loaded);
   flare.Initialize(); flare.Initialize();
