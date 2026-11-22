@@ -6,6 +6,10 @@ import { join } from "node:path";
 import { compileLibrary } from "../../scripts/shadercompiler/compile-library.mjs";
 import { CjsCarbonEffectReader } from "../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { readGlslBackendBlock } from "../../src/resource/formats/webgl/core/glslBackendBlock.js";
+import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
+import { Platform } from "../../src/resource/shader/compiler/platforms.js";
+import { Macro } from "../../src/resource/shader/compiler/Macro.js";
+import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/EffectCompilerWebGL2/index.js";
 
 const EFFECT = "specialfx/backgroundimage.fx";
 
@@ -114,4 +118,92 @@ test("the WebGL2 stages are GLSL ES 3.00 that keeps WebGL2's clip convention", (
     assert.ok(pixel.includes("lessThan(uv, vec2(0.0))"));
     assert.ok(!/\bSampler\b|BackgroundMapSampler/u.test(pixel));
     assert.ok(!/__/u.test(vertex + pixel));
+});
+
+/**
+ * Compiles a pixel shader for WebGL2 alone and returns its GLSL.
+ *
+ * @param {string} source The HLSL declarations, with a pixel shader `ps`.
+ * @returns {string} The pixel stage's GLSL.
+ */
+function compilePixelGlsl(source)
+{
+    const results = [];
+    const factory = session =>
+    {
+        const compiler = new CjsFxEffectCompilerWebGL2(session);
+        return {
+            Create: () => compiler.Create(),
+            CompileEffect: (text, defines, result) =>
+            {
+                const ok = compiler.CompileEffect(text, defines, result);
+                results.push(result);
+                return ok;
+            }
+        };
+    };
+    const { bytes, messages } = CompileEffectFile("/probe.fx", {
+        read: () => `${source}\ntechnique Main { pass P { PixelShader = compile ps_5_0 ps(); } }`,
+        compilers: new Map([ [ Platform.PLATFORM_WEBGL2, factory ] ]),
+        defines: [ new Macro("PLATFORM", "webgl2") ]
+    });
+    assert.deepEqual(messages, []);
+    assert.ok(bytes);
+    const shaderData = results[0].techniques[0].passes[0].stages.find(stage => stage.type === 1).shaderData;
+    return typeof shaderData === "string" ? shaderData : new TextDecoder().decode(shaderData);
+}
+
+test("a u literal is a uint in GLSL, and a shift keeps its left operand's type", () =>
+{
+    const pixel = compilePixelGlsl(`float F(int x) { return 1.0; } float F(uint x) { return 2.0; }
+        float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            int i = int(p.x) - 3;
+            uint u = uint(p.y);
+            uint product = (i * 3u) % 9u;
+            int shifted = i >> u;
+            return float4(product, shifted, F(3u), max(i, 3u));
+        }`);
+
+    // GLSL ES 3.00 converts nothing implicitly: the int operand is converted to uint, as HLSL does.
+    assert.ok(pixel.includes("(uint(i) * 3u)"));
+    assert.ok(pixel.includes("(i >> u)"));
+    assert.ok(pixel.includes("max(uint(i), 3u)"));
+    // F(3u) resolves to the uint overload, whose body returns 2.0.
+    assert.ok(pixel.includes("float F(uint x)"));
+
+    // Hexadecimal and octal literals are uints as HLSL types them, converted from the int text literal() writes.
+    const hex = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            int i = int(p.x);
+            uint g = 0x3;
+            return float4(i * 0x3, i < 010, g, i * 3);
+        }`);
+    assert.ok(hex.includes("uint g = uint(3);"));
+    assert.ok(hex.includes("(uint(i) * uint(3))"));
+    assert.ok(hex.includes("(uint(i) < uint(8))"));
+    assert.ok(hex.includes("(i * 3)"));
+    assert.ok(pixel.includes("F(3u)"));
+    assert.ok(!pixel.includes("float F(int x)"));
+});
+
+test("a compound assignment in GLSL applies the operator in the operands' common type", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            int i = int(p.x) + 3;
+            i *= 0.5;
+            int j = int(p.x) - 6;
+            uint u = uint(p.y) + 4;
+            j /= u;
+            float f = p.x;
+            f *= i;
+            return float4(i, j, f, 1);
+        }`);
+
+    assert.ok(pixel.includes("i = int((float(i) * 0.5));"));
+    assert.ok(pixel.includes("j = int((uint(j) / u));"));
+    assert.ok(!pixel.includes("int(0.5)"));
+    // A float target with an int operand already computes in float.
+    assert.ok(pixel.includes("f *= float(i);"));
 });

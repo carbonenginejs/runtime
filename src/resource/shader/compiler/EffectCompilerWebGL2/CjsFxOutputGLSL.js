@@ -861,7 +861,8 @@ export class CjsFxOutputGLSL
     }
 
     /**
-     * An assignment statement, with HLSL's implicit conversion of the value.
+     * An assignment statement, with HLSL's implicit conversion of the value
+     * (for a compound assignment, of the operands and the result).
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_EXPRESSION` assignment.
      * @param {string} pad Indent.
@@ -880,6 +881,22 @@ export class CjsFxOutputGLSL
         if (operator === "*" && targetType.IsMatrix() && typeOf(node.GetChild(1)).IsMatrix())
         {
             return `${pad}${left} = matrixCompMult(${left}, ${this._coerced(node.GetChild(1), targetType)});`;
+        }
+        const right = node.GetChild(1);
+        const rightType = typeOf(right);
+        // HLSL's `a op= b` is `a = a op b`: the operands take their common
+        // type (Type.getCommonType, as `_binary`), and the result converts to
+        // a's type. Where that type's component differs from the target's
+        // (`i *= 0.5` multiplies in float, `i /= u` divides unsigned), it is
+        // printed as that assignment. Shifts keep their compound form, as
+        // `_operand` converts the amount to uint and the target keeps its type.
+        const common = new Type();
+        if (operator !== "<<" && operator !== ">>" && Type.getCommonType(targetType, rightType, common) && common.builtInType !== targetType.builtInType)
+        {
+            const leftText = targetType.IsScalar() && (rightType.IsVector() || rightType.IsMatrix()) ? this._coerced(target, scalarOf(common)) : this._coerced(target, common);
+            const rightText = rightType.IsScalar() && (targetType.IsVector() || targetType.IsMatrix()) ? this._coerced(right, scalarOf(common)) : this._coerced(right, common);
+            const value = operator === "%" && CjsFxGlslTypes.glslScalar(common.builtInType) === "float" ? this._fmod(leftText, rightText, common) : `(${leftText} ${operator} ${rightText})`;
+            return `${pad}${left} = ${this._convert(value, common, targetType)};`;
         }
         return `${pad}${left} ${operator}= ${this._operand(node.GetChild(1), targetType, operator)};`;
     }
@@ -1021,7 +1038,13 @@ export class CjsFxOutputGLSL
             case N.NT_VAR_IDENTIFIER:
                 return this._nameOf(node.GetSymbol());
             case N.NT_CONSTANT:
-                return literal(node);
+            {
+                // literal() writes an integer literal without a `u` suffix as
+                // an int, a hexadecimal or octal one too, which
+                // TypeConversionStrict types uint as HLSL does.
+                const text = literal(node);
+                return node.GetToken().type === T.OP_INT_CONST && !text.endsWith("u") ? this._convert(text, Type.hlsl.int_t, typeOf(node)) : text;
+            }
             case N.NT_EXPRESSION:
                 return this._binary(node);
             case N.NT_PREFIX_EXPRESSION:
@@ -1116,8 +1139,10 @@ export class CjsFxOutputGLSL
         }
         if (token === T.OP_LEFT_OP || token === T.OP_RIGHT_OP)
         {
-            const amount = withComponent(rightType.width > 1 ? shapeOf(common) : scalarOf(common), T.OP_UINT);
-            return `(${this._coerced(left, common)} ${operator} ${this._coerced(right, amount)})`;
+            // A shift is typed by its left operand (TypeConversionStrict).
+            const shifted = typeOf(node);
+            const amount = withComponent(rightType.width > 1 ? shapeOf(shifted) : scalarOf(shifted), T.OP_UINT);
+            return `(${this._coerced(left, shifted)} ${operator} ${this._coerced(right, amount)})`;
         }
         if (token === T.OP_STAR && leftType.IsMatrix() && rightType.IsMatrix())
         {

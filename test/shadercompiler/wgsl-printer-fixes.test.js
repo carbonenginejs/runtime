@@ -584,3 +584,245 @@ test("an overload calling another overload prints the callee's own name", async 
     assert.match(source, /K__float\(a\)/u);
     assert.deepEqual(await draw(source), [2, 9, 0, 1]);
 });
+
+// HLSL converts the operands of a binary operator to a common type (the usual arithmetic conversions: a float
+// operand makes it float, otherwise int with uint is uint, bool promotes, a scalar splats); WGSL converts nothing.
+// Each shader below reads its values from SV_Position (0.5, 0.5 in the one pixel drawn) so nothing folds, and the
+// expected values are HLSL's: a negative int beside a uint is read as a uint.
+test("an int with a u literal or a uint is converted to uint, as Carbon's _PCFTransform needs", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) - 3;
+            uint u = uint(p.y) + 7;
+            uint literal = (i * 3u) % 9u;
+            uint variable = (i * u) % 9u;
+            return float4(literal, variable, 0, 1);
+        }`));
+    assert.match(source, /\(u32\(i\) \* 3u\)/u);
+    // uint(-3) * 3 is 4294967287, whose remainder by 9 is 4; uint(-3) * 7 leaves 1. Signed arithmetic gives 0 and -3.
+    assert.deepEqual(await draw(source), [4, 1, 0, 1]);
+});
+
+test("a uint vector with an int scalar, and an int vector with a u literal, compute in uint", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint2 v = uint2(p.xy) + uint2(1, 2);
+            int s = int(p.x) - 1;
+            int2 w = int2(p.xy) - int2(1, 2);
+            return float4((v * s) % 5u, (w * 2u) % 5u);
+        }`));
+    assert.match(source, /\(v \* u32\(s\)\)/u);
+    assert.match(source, /\(vec2<u32>\(w\) \* 2u\)/u);
+    // (1, 2) * uint(-1) is (4294967295, 4294967294); (-1, -2) * 2u is (4294967294, 4294967292).
+    assert.deepEqual(await draw(source), [0, 4, 4, 2]);
+});
+
+test("a float with an int computes in float", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            float f = p.x + 1.0;
+            int i = int(p.x) + 3;
+            return float4(f * i, i / 2.0, i + 0.25, 1);
+        }`));
+    assert.match(source, /\(f \* f32\(i\)\)/u);
+    assert.deepEqual(await draw(source), [4.5, 1.5, 3.25, 1]);
+});
+
+test("a comparison of an int with a u literal or a uint compares unsigned", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) - 1;
+            uint u = uint(p.y) + 3;
+            return float4(i < 3u, i < u, i < 3, 1);
+        }`));
+    assert.match(source, /\(u32\(i\) < 3u\)/u);
+    // uint(-1) is 4294967295, which is not below 3; as an int, -1 is.
+    assert.deepEqual(await draw(source), [0, 0, 1, 1]);
+});
+
+test("a conditional converts both branches to their common type", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            bool b = p.x > 0;
+            int i = int(p.x) - 1;
+            uint wide = (b ? i : 3u) >> 28u;
+            float f = b ? i : 0.5;
+            uint2 v = (b ? int2(i, i) : 3u) >> 30u;
+            return float4(wide, f, v);
+        }`));
+    assert.match(source, /select\(3u, u32\(i\), b\)/u);
+    // The int branch is read as uint(-1), 4294967295, before the shift; the float branch makes -1.0.
+    assert.deepEqual(await draw(source), [15, -1, 3, 3]);
+});
+
+test("operands whose types already match are printed without a conversion", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int a = int(p.x) + 2;
+            int c = int(p.y) + 3;
+            uint u = uint(p.x) + 4u;
+            uint w = uint(p.y) + 5u;
+            return float4(a * c, u * w, a < c, 1);
+        }`));
+    assert.match(source, /\(a \* c\)/u);
+    assert.match(source, /\(u \* w\)/u);
+    assert.match(source, /\(a < c\)/u);
+    assert.doesNotMatch(source, /i32\((a|c)\)|u32\((u|w)\)|u32\(4u\)|u32\(5u\)/u);
+    assert.deepEqual(await draw(source), [6, 20, 1, 1]);
+});
+
+test("a compound assignment applies the operator in the operands' common type and converts the result", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) + 3;
+            i *= 0.5;
+            int j = int(p.x) - 6;
+            uint u = uint(p.y) + 4;
+            j /= u;
+            int k = int(p.x) - 6;
+            k >>= 1u;
+            return float4(i, j, k, 1);
+        }`));
+    assert.match(source, /i = i32\(\(f32\(i\) \* 0\.5\)\);/u);
+    assert.match(source, /j = i32\(\(u32\(j\) \/ u\)\);/u);
+    assert.match(source, /k >>= 1u;/u);
+    // int(3 * 0.5) is 1; uint(-6) / 4 is 1073741822 (1073741824 as a float); a shift keeps the int's sign.
+    assert.deepEqual(await draw(source), [1, Math.fround(1073741822), -3, 1]);
+});
+
+// TypeConversionStrict types a `u` literal uint (Carbon types it int, HLSLParser.y:156-171), and resolves a call
+// again when its argument types change, so overload resolution and intrinsic typing see a uint argument, as HLSL does.
+test("a u literal picks the uint overload and makes an intrinsic compute in uint", async () =>
+{
+    const source = pixel(compile(`float F(int x) { return 1; } float F(uint x) { return 2; }
+        float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) - 1;
+            return float4(F(3u), F(3), max(i, 3u) >> 28u, min(i, 3u));
+        }`));
+    assert.match(source, /F__uint\(3u\), F__int\(3\)/u);
+    assert.match(source, /max\(u32\(i\), 3u\)/u);
+    // max(uint(-1), 3u) is 4294967295; min(uint(-1), 3u) is 3. Signed, they would be 3 and -1.
+    assert.deepEqual(await draw(source), [2, 1, 15, 3]);
+});
+
+// TypeConversionStrict types a shift by its left operand, as HLSL does (Carbon takes the common type,
+// HLSLParser.y:549-584), so an int shifted by a u literal or a uint stays a signed, arithmetic shift.
+test("an int shifted right by a u literal or a uint keeps its sign", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) - 6;
+            uint u = uint(p.y) + 1;
+            int2 v = int2(p.xy) - int2(6, 8);
+            int literal = i >> 1u;
+            int variable = i >> u;
+            int2 halved = v >> 1u;
+            return float4(literal, variable, halved);
+        }`));
+    assert.match(source, /\(i >> 1u\)/u);
+    assert.match(source, /\(i >> u\)/u);
+    assert.match(source, /\(v >> vec2<u32>\(1u\)\)/u);
+    // -6 >> 1 is -3 and (-6, -8) >> 1 is (-3, -4); as uints they would be 2147483645 and more.
+    assert.deepEqual(await draw(source), [-3, -3, -3, -4]);
+});
+
+test("a shift takes its left operand's type when that operand is an int literal", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint s = uint(p.x) + 31u;
+            uint one = uint(p.y) + 1u;
+            return float4(float(1 << s), 6 >> one, 0, 1);
+        }`));
+    assert.match(source, /\(1 << s\)/u);
+    assert.doesNotMatch(source, /u32\(1\)|u32\(6\)/u);
+    // 1 << 31 as an int is -2147483648; as a uint it would be 2147483648.
+    assert.deepEqual(await draw(source), [-2147483648, 3, 0, 1]);
+});
+
+// TypeConversionStrict resolves a call again among the declarations the parser had seen at the call.
+test("a call resolves among the functions declared before it, as the parser saw them", async () =>
+{
+    const source = pixel(compile(`float F(int x) { return 1.0; }
+        float G() { return F(3u); }
+        float F(uint x) { return 2.0; }
+        float4 ps():SV_Target { return float4(G(), 0, 0, 1); }`));
+    assert.match(source, /return F\(i32\(3u\)\);/u);
+    assert.doesNotMatch(source, /F__/u);
+    assert.deepEqual(await draw(source), [1, 0, 0, 1]);
+});
+
+for (const [name, declaration] of [
+    ["a uint max", "uint max(uint a, uint b) { return 77u; }"],
+    ["a three-parameter max", "float max(float a, float b, float c) { return 77.0; }"]
+])
+{
+    test(`${name} declared after an intrinsic max call does not replace the intrinsic`, async () =>
+    {
+        const source = pixel(compile(`uint G(int i) { return max(i, 3u) >> 28u; }
+            ${declaration}
+            float4 ps(float4 p:SV_Position):SV_Target { return float4(G(int(p.x) - 1), 0, 0, 1); }`));
+        assert.match(source, /max\(u32\(i\), 3u\)/u);
+        // max(uint(-1), 3u) is 4294967295, and >> 28 leaves 15.
+        assert.deepEqual(await draw(source), [15, 0, 0, 1]);
+    });
+}
+
+test("a hexadecimal or octal literal is a uint, and a decimal one or an octal zero an int", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) - 1;
+            uint one = uint(p.y) + 1u;
+            return float4((i * 0x3) >> 28u, i < 010, 0x6 >> one, ((i * 3) >> 28u) + ((00 + i) >> 28u));
+        }`));
+    assert.match(source, /\(u32\(i\) \* u32\(3\)\)/u);
+    assert.match(source, /\(u32\(i\) < u32\(8\)\)/u);
+    assert.match(source, /\(u32\(6\) >> one\)/u);
+    assert.match(source, /\(i \* 3\)\) >> 28u\)/u);
+    assert.match(source, /\(\(0 \+ i\)\) >> 28u\)/u);
+    // uint(-1) * 3 is 4294967293 (>> 28: 15), and uint(-1) is not below 8. -1 * 3 stays -3 and 00 + -1 stays -1,
+    // each -1 after >> 28; were 00 a uint, its sum would be 4294967295 and the total 14.
+    assert.deepEqual(await draw(source), [15, 0, 3, -2]);
+});
+
+// A local declared after a call is not visible to the call, as in the parser, at any block depth.
+test("a local declared after an intrinsic call does not take part in the call's lookup", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) - 1;
+            float r = max(i, 3u) >> 28u;
+            float max = r;
+            return float4(r, max, 0, 1);
+        }`));
+    assert.match(source, /max\(u32\(i\), 3u\)/u);
+    assert.deepEqual(await draw(source), [15, 15, 0, 1]);
+});
+
+test("a local declared after an intrinsic call in a nested block does not take part in the call's lookup", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) - 1;
+            float r = 0;
+            {
+                r = max(i, 3u) >> 28u;
+                {
+                    float max = r;
+                    r += max;
+                }
+            }
+            return float4(r, 0, 0, 1);
+        }`));
+    assert.match(source, /max\(u32\(i\), 3u\)/u);
+    assert.deepEqual(await draw(source), [30, 0, 0, 1]);
+});

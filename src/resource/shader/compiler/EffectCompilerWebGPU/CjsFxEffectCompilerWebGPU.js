@@ -26,6 +26,7 @@ import { ParserState } from "../ParserState/ParserState.js";
 import { PreprocessorDefine } from "../ParserState/PreprocessorDefine.js";
 import { SortProgramNodes, MarkUsedSymbols } from "../ParserUtils/parserUtils.js";
 import { TransferSRGBToTexturesDX11, ConvertTextureFunctionsDX11, MergeSamplers } from "../TextureFunctionConversionDX11/index.js";
+import { TypeConversionStrict } from "./typeConversionStrict.js";
 import { Constant } from "../EffectData/Constant.js";
 import { Annotation } from "../EffectData/Annotation.js";
 import { ParameterAnnotation } from "../EffectData/ParameterAnnotation.js";
@@ -131,6 +132,11 @@ export class CjsFxEffectCompilerWebGPU
         {
             return false;
         }
+
+        // WGSL and GLSL convert nothing implicitly: give the tree HLSL's
+        // types before any pass or printer reads them, while its nodes are
+        // still in source order.
+        TypeConversionStrict(state);
 
         const root = state.GetTree();
         SortProgramNodes(root);
