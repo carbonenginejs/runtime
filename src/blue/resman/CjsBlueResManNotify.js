@@ -234,7 +234,8 @@ export class CjsBlueResManNotify
   {
     const time = now ?? this._Now();
     const seconds = this._resMan.GetLinkExpirySeconds();
-    if (seconds !== Infinity) assertNonNegativeNumber(seconds, "BlueResMan linkExpirySeconds");
+    // A computed expiry is a positive limit or Infinity (no limit); only a host-set one needs checking.
+    if (this._resMan.linkExpirySeconds !== null) assertNonNegativeNumber(seconds, "BlueResMan linkExpirySeconds");
 
     const expiry = time - seconds * 1000;
     const entries = this._targets;

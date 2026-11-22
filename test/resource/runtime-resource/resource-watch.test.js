@@ -66,6 +66,29 @@ function track(promise)
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 
+test("a watch renews its resources on the idle clock, and stops when the idle limit is 0 or less", t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  const { effect, texture } = watchedEffect();
+  let renewals = 0;
+  texture.KeepAlive = () => { renewals++; };
+  resMan.Watch(effect).catch(() => {});
+
+  resMan.UpdateWatched({ time: 0 });
+  const first = renewals;
+  resMan.UpdateWatched({ time: 1e9 });
+  assert.ok(renewals > first, "a positive limit renews");
+
+  resMan.autoPurgeMaxIdleMilliseconds = 0;
+  const before = renewals;
+  resMan.UpdateWatched({ time: 2e9 });
+  resMan.UpdateWatched({ time: 3e9 });
+  assert.equal(renewals, before, "no idle limit: nothing to renew against");
+});
+
+
 test("a watch resolves after two updates with nothing pending", async t =>
 {
   // The test counts its own updates; a frame-loop Update between them is a third.

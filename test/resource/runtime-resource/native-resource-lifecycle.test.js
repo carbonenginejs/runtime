@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueAsyncRes, BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
-import { getSettings } from "../../../npm/dist/global/blueexposure/meta.js";
 import "../../support/frameLoop.js";
 
 /** A concrete test resource whose owned value comes through the native load hook. */
@@ -242,24 +241,14 @@ test("automatic identity purge follows the configured cadence", async t =>
   assert.equal(manager.PumpAutoPurge({time: 100}), null);
 });
 
-test("a manager on the default policy reads the two purge settings at each sweep; a set policy wins", async t =>
+test("the sweep reads the manager's interval and idle-limit members at each sweep; a set policy writes them", async t =>
 {
-  for (const [ name, value ] of [ [ "autoPurgeIntervalMilliseconds", 1000 ], [ "autoPurgeMaxIdleMilliseconds", 30000 ] ])
-  {
-    const record = getSettings().find(setting => setting.name === name);
-    assert.equal(record.owner, BlueResMan, name);
-    assert.equal(record.key, name);
-    assert.equal(record.default, value);
-    assert.equal(record.category, "resources");
-    assert.equal(record.applies, "always");
-    assert.equal(record.carbon, false);
-  }
-  t.after(() => { BlueResMan.autoPurgeIntervalMilliseconds = 1000; BlueResMan.autoPurgeMaxIdleMilliseconds = 30000; });
-
   let time = 0;
   const manager = managerFor(t, () => new Uint8Array([1]), {
     motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
   });
+  assert.equal(manager.autoPurgeIntervalMilliseconds, 1000);
+  assert.equal(manager.autoPurgeMaxIdleMilliseconds, 30000);
   manager.RegisterObjectLoader("plain", () => 1);
   manager.RegisterExtension("plain", ValueResource);
   const resource = manager.GetResource("res:/live.plain");
@@ -267,9 +256,9 @@ test("a manager on the default policy reads the two purge settings at each sweep
   // Ready's updates have already swept at time 0 on the default second's cadence.
   assert.equal(manager.PumpAutoPurge({time}), null);
 
-  // Changed after the manager was made; the defaults would neither sweep at 10 ms nor expire at 20 ms.
-  BlueResMan.autoPurgeIntervalMilliseconds = 10;
-  BlueResMan.autoPurgeMaxIdleMilliseconds = 20;
+  // Changed on the instance; the defaults would neither sweep at 10 ms nor expire at 20 ms.
+  manager.autoPurgeIntervalMilliseconds = 10;
+  manager.autoPurgeMaxIdleMilliseconds = 20;
   assert.equal(manager.GetLinkExpirySeconds(), 0.02);
   time = 5;
   assert.equal(manager.PumpAutoPurge({time}), null, "within the new interval");
@@ -280,10 +269,10 @@ test("a manager on the default policy reads the two purge settings at each sweep
   manager.PumpAutoPurge({time});
   assert.equal(manager.GetResourceStatus(resource).purged, true, "the new idle limit expires it");
 
-  // An explicit policy is fixed when set.
+  // A set policy writes the members.
   manager.SetAutoPurgePolicy({ intervalMilliseconds: 500, maxIdleMilliseconds: 700 });
-  BlueResMan.autoPurgeIntervalMilliseconds = 1;
-  BlueResMan.autoPurgeMaxIdleMilliseconds = 2;
+  assert.equal(manager.autoPurgeIntervalMilliseconds, 500);
+  assert.equal(manager.autoPurgeMaxIdleMilliseconds, 700);
   assert.equal(manager.GetAutoPurgePolicy().intervalMilliseconds, 500);
   assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 700);
 });
@@ -292,7 +281,7 @@ test("an automatic purge policy naming no limit takes the default identity limit
 {
   const manager = managerFor(t, () => new Uint8Array([1]));
   manager.SetAutoPurgePolicy({ intervalMilliseconds: 50 });
-  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, BlueResMan.autoPurgeMaxIdleMilliseconds);
+  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 30000);
   manager.SetAutoPurgePolicy({ payloadMaxIdleMilliseconds: 500 });
   assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, undefined, "a payload-only policy keeps identities");
   manager.SetAutoPurgePolicy(null);
@@ -301,9 +290,8 @@ test("an automatic purge policy naming no limit takes the default identity limit
 
 for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseconds" ])
 {
-  test(`${name} of 0 or less turns the default policy's sweep off; a positive value still sweeps`, async t =>
+  test(`${name} of 0 or less turns the sweep off; a positive value still sweeps`, async t =>
   {
-    t.after(() => { BlueResMan.autoPurgeIntervalMilliseconds = 1000; BlueResMan.autoPurgeMaxIdleMilliseconds = 30000; });
     let time = 0;
     const manager = managerFor(t, () => new Uint8Array([1]), {
       motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
@@ -315,16 +303,31 @@ for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseco
 
     for (const value of [ 0, -1 ])
     {
-      BlueResMan[name] = value;
+      manager[name] = value;
       time += 1e6;
+      assert.equal(manager.IsAutoPurgeEnabled(), false, `${name} ${value}`);
       assert.equal(manager.PumpAutoPurge({ time }), null, `${name} ${value}`);
       assert.equal(manager.GetResourceStatus(resource).purged, false, `${name} ${value} expires nothing`);
     }
 
-    BlueResMan.autoPurgeIntervalMilliseconds = 10;
-    BlueResMan.autoPurgeMaxIdleMilliseconds = 20;
+    manager.autoPurgeIntervalMilliseconds = 10;
+    manager.autoPurgeMaxIdleMilliseconds = 20;
     time += 1e6;
+    assert.equal(manager.IsAutoPurgeEnabled(), true);
     assert.notEqual(manager.PumpAutoPurge({ time }), null, "a positive value sweeps");
     assert.equal(manager.GetResourceStatus(resource).purged, true);
   });
 }
+
+test("a policy that omits a field inherits the manager's value, and an inherited 0 is off", t =>
+{
+  const manager = managerFor(t, () => new Uint8Array([1]));
+  manager.autoPurgeMaxIdleMilliseconds = 0;
+  manager.SetAutoPurgePolicy({ intervalMilliseconds: 5000, payloadMaxIdleMilliseconds: 1 });
+  assert.equal(manager.autoPurgeMaxIdleMilliseconds, undefined, "payload-only keeps identities");
+  assert.equal(manager.IsAutoPurgeEnabled(), true);
+  manager.autoPurgeMaxIdleMilliseconds = 0;
+  manager.SetAutoPurgePolicy({ intervalMilliseconds: 5000 });
+  assert.equal(manager.autoPurgeMaxIdleMilliseconds, 0);
+  assert.equal(manager.IsAutoPurgeEnabled(), false, "an inherited 0 is off, never purge-everything");
+});

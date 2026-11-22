@@ -12,25 +12,6 @@ import "../../support/frameLoop.js";
  * @param {Map[]} [maps] Maps whose slots the owner holds.
  * @returns {object}
  */
-test("links do not expire while the default idle limit is 0 or less", t =>
-{
-  t.after(() => { BlueResMan.autoPurgeMaxIdleMilliseconds = 30000; });
-  const { manager, resource, owner, advance } = fixture();
-  manager.linkExpirySeconds = null;
-  manager.notify.Add(owner, resource);
-  for (const value of [ 0, -1 ])
-  {
-    BlueResMan.autoPurgeMaxIdleMilliseconds = value;
-    advance(1e12);
-    assert.doesNotThrow(() => manager.notify.Update(), `idle limit ${value}`);
-    assert.equal(owner.resource, resource, `idle limit ${value} expires no link`);
-    assert.equal(manager._GetWatchRenewalMilliseconds(), Infinity);
-  }
-  BlueResMan.autoPurgeMaxIdleMilliseconds = 1000;
-  manager.notify.Update();
-  assert.equal(owner.resource, null, "a positive limit expires it");
-});
-
 function holder(calls, fields = {}, maps = [])
 {
   const owner = {
@@ -58,6 +39,26 @@ function fixture()
   const owner = holder(calls, { resource });
   return { manager, resource, owner, calls, advance(value) { time = value; manager.activityTime = value; } };
 }
+
+test("links do not expire while a default manager's idle limit is 0 or less", () =>
+{
+  let time = 0;
+  const manager = new BlueResMan({ motherLode: new MotherLode({ now: () => time }) });
+  const resource = new BlueAsyncRes();
+  const owner = holder([], { resource });
+  manager.notify.Add(owner, resource);
+  for (const value of [ 0, -1 ])
+  {
+    manager.autoPurgeMaxIdleMilliseconds = value;
+    time = 1e12;
+    manager.activityTime = time;
+    assert.doesNotThrow(() => manager.notify.Update(), `idle limit ${value}`);
+    assert.equal(owner.resource, resource, `idle limit ${value} expires no link`);
+  }
+  manager.autoPurgeMaxIdleMilliseconds = 1000;
+  manager.notify.Update();
+  assert.equal(owner.resource, null, "a positive limit expires it");
+});
 
 test("manager notification tracking is isolated and remains usable after Clear", () =>
 {
@@ -405,7 +406,7 @@ test("link expiry falls back to the policy, then the default when sweeping is of
 {
   const { manager } = fixture();
   manager.linkExpirySeconds = null;
-  assert.equal(manager.GetLinkExpirySeconds(), BlueResMan.autoPurgeMaxIdleMilliseconds / 1000);
+  assert.equal(manager.GetLinkExpirySeconds(), manager.autoPurgeMaxIdleMilliseconds / 1000);
   manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 2000 });
   assert.equal(manager.GetLinkExpirySeconds(), 2);
   manager.linkExpirySeconds = 5;
