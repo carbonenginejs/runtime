@@ -467,7 +467,8 @@ export class CjsAvatarFactory
      * Has the catalogue load what an editor lists for one part type's options for a sex, so the list doors that follow
      * answer synchronously: the part type's items (`ListPartNames`), each option's part folder and its variation's
      * folder (`GetOptionFolderData`), whose metadata states the colour areas it paints (`GetOptionColorAreaData`), and
-     * the folders each option's palettes are read from (`LoadPartPaletteData`); for the archetype, the bloodline heads its offered foundations are found by (`CjsAvatarDataMgr._IsOfferedFoundation`).
+     * the folders each option's palettes are read from (`LoadPartPaletteData`); for the archetype, the bloodline heads
+     * its offered foundations are found by (`CjsAvatarDataMgr._IsOfferedFoundation`).
      *
      * Ours: loaded per part type ahead of the synchronous doors, as `LoadRecords` loads a definition's.
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
@@ -1699,12 +1700,13 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: the items
-     * of each part type whose options are `.type`s (its options are read from them), the folder a part's recipe option
-     * names, and each chosen option's part folder (`GetOptionFolderData`); then the folders each part's palettes are read from
-     * (`LoadPartPaletteData`); then what the paper doll rules read (`_GetRuleFolders`, then
+     * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: the
+     * items of each part type whose options are `.type`s (its options are read from them), the folder a part's recipe
+     * option names, and each chosen option's part folder (`GetOptionFolderData`); then the folders each part's palettes
+     * are read from (`LoadPartPaletteData`); then what the paper doll rules read (`_GetRuleFolders`, then
      * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`) and the archetype's sculpt limits
-     * (`LoadSculptLimitData`); then the sex's eyelash folder; then the items' covers (`LoadCoverData`). The models follow (`LoadModels`).
+     * (`LoadSculptLimitData`); then the sex's eyelash folder; then the items' covers (`LoadCoverData`). The models
+     * follow (`LoadModels`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.

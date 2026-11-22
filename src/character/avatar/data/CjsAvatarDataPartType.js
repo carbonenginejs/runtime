@@ -20,10 +20,10 @@ import "./CjsAvatarDataAreaBatch.js";
 
 /**
  * One part type's rules, as data: the paper doll part it serves, where its items are and how the catalogue finds their
- * options, maps and palettes, the colour areas its options paint by default, the build class that makes it, and the targets it bakes into: a
- * `CjsCharacterDataCategory`'s rules with the part's name and category path (`partCategories.json`), its build class
- * and targets, and its part rules (blend, palettes, weight, carrier, shape dependence, palette hints, the archetype,
- * the recipe option, the bare state). An empty rule is no rule.
+ * options, maps and palettes, the colour areas its options paint by default, the build class that makes it, and the
+ * targets it bakes into: a `CjsCharacterDataCategory`'s rules with the part's name and category path
+ * (`partCategories.json`), its build class and targets, and its part rules (blend, palettes, weight, carrier, shape
+ * dependence, palette hints, the archetype, the recipe option, the bare state). An empty rule is no rule.
  *
  * Modelled on: EveSOFDataGenericHullCategory (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2317-2334)
  * The category rules Carbon holds as data in

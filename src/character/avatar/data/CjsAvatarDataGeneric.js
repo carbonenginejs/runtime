@@ -802,7 +802,10 @@ export class CjsAvatarDataGeneric
     @type.string
     eyelashOutput = "";
 
-    /** The eyelashes' colours for areas 1 to 3, for the areas they paint (`eyelashNumColorAreas`), where their folder takes no palette. */
+    /**
+     * The eyelashes' colours for areas 1 to 3, for the areas they paint (`eyelashNumColorAreas`), where their folder
+     * takes no palette.
+     */
     @type.array("vec4")
     eyelashColors = [];
 

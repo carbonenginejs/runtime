@@ -51,8 +51,8 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
     lod2Replacement = "";
 
     /**
-     * The part's colour-area count; -1 when the file does not state one, so a
-     * reader can fall back to counting the areas its zone map selects.
+     * The part's colour-area count; -1 when the file does not state one, so the
+     * catalogue takes its part type's count (`CjsAvatarDataPartType.numColorAreas`).
      */
     @type.int32
     numColorAreas = -1;
