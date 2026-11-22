@@ -110,7 +110,6 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
     [ meta.ATTR, "_singleBoosters", meta.PERSISTONLY ]
   ]
 })
-// EveChildBoosterSet.h:78-86 after EveSpaceObjectChild (the extends chain), in Carbon's order.
 export class EveChildBoosterSet extends EveSpaceObjectChild
 {
 

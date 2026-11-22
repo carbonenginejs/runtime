@@ -69,7 +69,8 @@ function FindDamageLocators(sets)
  */
 @be.define({
   name: "EveChildInstancedMeshes",
-  // EveChildInstancedMeshes.h:16: the C++ base list, in Carbon's order.
+  // EveChildInstancedMeshes.h:16-24: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:19). That
+  // interface is ported (blue/interfaces), but declaring it installs notify-target throwers this class does not implement.
   inherit: [ EveSpaceObjectChild, EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, EveEntity, IEveShadowCaster, ITr2Renderable ],
   members: [
@@ -95,8 +96,6 @@ function FindDamageLocators(sets)
     [ meta.ATTR, "meshes", meta.PERSIST ]
   ]
 })
-// EveChildInstancedMeshes.h:16-24 after EveSpaceObjectChild (the extends chain), in Carbon's order. IBlueAsyncResNotifyTarget
-// (h:19) is left out: declaring it installs notify-target throwers this class does not implement.
 export class EveChildInstancedMeshes extends EveSpaceObjectChild
 {
 

@@ -4,7 +4,6 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator_Blue.cpp
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { type } from "#schema";
 import { EveSpaceObject2 } from "../spaceObject/EveSpaceObject2.js";
 import { EveChildContainer } from "./EveChildContainer.js";
@@ -65,8 +64,8 @@ function SortByCircleDist(lhs, rhs)
 /** EveChildEffectPropagator (eve/child) - generated from schema shapeHash 0f2a96e8.... */
 @be.define({
   name: "EveChildEffectPropagator",
-  // EveChildEffectPropagator.h:19: the C++ base list, in Carbon's order.
-  inherit: [ INotify, IInitialize, EveChildContainer ],
+  // EveChildEffectPropagator.h:19-20: the C++ base list, in Carbon's order.
+  inherit: [ EveChildContainer ],
   // EveChildEffectPropagator_Blue.cpp:27-78, in Carbon's order.
   interfaces: [ EveChildContainer, EveSpaceObjectChild, IEveSpaceObjectChild, INotify, EveEntity ],
   members: [

@@ -53,7 +53,6 @@ import { IEveSocketParameter } from "../socket/IEveSocketParameter.js";
     [ be.METHOD, "StartControllers", be.WRAP ]
   ]
 })
-// EveChildSocket.h:21-31 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
 export class EveChildSocket extends EveChildTransform
 {
   /**

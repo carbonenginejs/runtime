@@ -31,9 +31,9 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 /** A child that instantiates a source template across a list of authored or locator-driven transforms, forwarding controller and registration calls to the instances. */
 @be.define({
   name: "EveChildInstanceContainer",
-  // EveChildInstanceContainer.h:34-45 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
-  // IBlueStructureListNotify (h:43) is not ported yet, so it is left out.
-  // EveChildInstanceContainer.h:34: the C++ base list, in Carbon's order.
+  // EveChildInstanceContainer.h:34-45: the C++ base list, in Carbon's order, less IBlueStructureListNotify (h:43). That
+  // interface is ported (blue/exposure), but this class does not implement its OnStructureListModified: listing it would
+  // install the interface's abstract thrower and make a cast to it succeed.
   inherit: [ EveSpaceObjectChild, ITr2CurveSetOwner, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2ControllerOwner, EveChildTransform, IListNotify, EveEntity ],
   // EveChildInstanceContainer_Blue.cpp:11-69, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2ControllerOwner, IListNotify, EveEntity ],

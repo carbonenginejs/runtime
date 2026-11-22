@@ -42,7 +42,6 @@ import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js
     [ be.METHOD, "StartControllers", be.WRAP ]
   ]
 })
-// EveChildPlug.h:21-32 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
 export class EveChildPlug extends EveChildTransform
 {
 
