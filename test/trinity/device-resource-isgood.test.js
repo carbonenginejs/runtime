@@ -97,3 +97,21 @@ test("OnTick prepares pending resources and performs the idle sweep", t => {
   at(TriDevice.resourceSweepInterval + TriDevice.resourceIdleRule + 1);
   device.OnTick(); assert.equal(r.releases, 1); assert.deepEqual(device.GetResourcesRegistered(), []);
 });
+test("the idle rule and sweep interval are settings that the next tick reads", t => {
+  const settings = Tr2Renderer.getSettings();
+  for (const [ name, value ] of [ [ "resourceIdleRule", 30 ], [ "resourceSweepInterval", 60 ] ]) {
+    assert.equal(settings.GetDefault(name), value, name);
+    const info = settings.GetSettingInfo(name);
+    assert.equal(info.category, "resources"); assert.equal(info.applies, "always"); assert.equal(info.carbon, false);
+  }
+  t.after(() => { settings.SetValue("resourceIdleRule", 30); settings.SetValue("resourceSweepInterval", 60); });
+  const { device, at } = setup(t), r = resource();
+  t.mock.method(device, "Update", () => {}); t.mock.method(device, "HandleRenderTick", () => {});
+  r.KeepAlive(); device.OnTick(); assert.equal(r.prepares, 1);
+
+  // Written through the registry, as a settings panel does: the defaults would sweep neither at 3 s nor at 5 s.
+  settings.SetValue("resourceSweepInterval", 5); settings.SetValue("resourceIdleRule", 2);
+  assert.equal(TriDevice.resourceSweepInterval, 5); assert.equal(TriDevice.resourceIdleRule, 2);
+  at(3); device.OnTick(); assert.equal(r.releases, 0, "the sweep waits for the new interval");
+  at(5); device.OnTick(); assert.equal(r.releases, 1, "the new idle rule releases it"); assert.deepEqual(device.GetResourcesRegistered(), []);
+});

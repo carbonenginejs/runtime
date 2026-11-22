@@ -7,7 +7,7 @@ import { DestroyGlobalGpuResourcePool, Tr2GpuResourcePool } from "../Tr2GpuResou
 // unported Carbon behaviour, not a boundary: Carbon holds its handles on this
 // class and calls the AL from it.
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { type } from "#schema";
+import { meta, SettingApplies, SettingCategory, type } from "#schema";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import {
@@ -773,13 +773,32 @@ export class TriDevice extends IRoot
   /** Registration generations for safe removal during callbacks. */
   static _registeredGenerations = [];
 
-  /** Idle scene-content lifetime, in seconds of Blue frame time. */
+  /**
+   * Idle scene-content lifetime, in seconds of Blue frame time: a registered resource unused for longer is released
+   * at the next sweep. Read at every sweep (CollectResources), so a change applies at the next one. Ours: Carbon has
+   * no idle sweep.
+   * @type {number}
+   */
+  @meta.setting({
+    name: "resourceIdleRule",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.ALWAYS
+  })
   static resourceIdleRule = 30;
 
   /** Latest optional active-frame tick; shared with the static device registry. */
   static activeTime = 0;
 
-  /** Seconds between idle sweeps. */
+  /**
+   * Seconds of Blue frame time between idle sweeps. Read at every tick (OnTick), so a change applies from the next
+   * tick. Ours: Carbon has no idle sweep.
+   * @type {number}
+   */
+  @meta.setting({
+    name: "resourceSweepInterval",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.ALWAYS
+  })
   static resourceSweepInterval = 60;
 
   /**

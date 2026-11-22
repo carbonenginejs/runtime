@@ -386,7 +386,7 @@ test("link expiry falls back to the policy, then the default when sweeping is of
 {
   const { manager } = fixture();
   manager.linkExpirySeconds = null;
-  assert.equal(manager.GetLinkExpirySeconds(), BlueResMan.defaultAutoPurgePolicy.maxIdleMilliseconds / 1000);
+  assert.equal(manager.GetLinkExpirySeconds(), BlueResMan.autoPurgeMaxIdleMilliseconds / 1000);
   manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 2000 });
   assert.equal(manager.GetLinkExpirySeconds(), 2);
   manager.linkExpirySeconds = 5;

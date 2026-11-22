@@ -34,7 +34,7 @@ const SECOND = 10000000;
 const FRAME = SECOND / 30;
 
 /** resMan's idle limit for the sweep, in milliseconds: the default policy's. */
-const IDLE = BlueResMan.defaultAutoPurgePolicy.maxIdleMilliseconds;
+const IDLE = BlueResMan.autoPurgeMaxIdleMilliseconds;
 
 let index = null;
 
