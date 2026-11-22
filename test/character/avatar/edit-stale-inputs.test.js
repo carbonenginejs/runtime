@@ -33,7 +33,7 @@ const SECOND = 10000000;
 /** Blue ticks per frame, at 30 frames a second. */
 const FRAME = SECOND / 30;
 
-/** resMan's idle limit for the sweep, in milliseconds: the default policy's. */
+/** resMan's idle limit for the sweep, in milliseconds: a new manager's autoPurgeMaxIdleMilliseconds. */
 const IDLE = 30000;
 
 let index = null;

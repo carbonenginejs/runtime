@@ -2352,7 +2352,7 @@ export class BlueResMan
    * JavaScript owner links expire because destructors are not guaranteed.
    *
    * @implemented
-   * @returns {number} Expiry in seconds; Infinity when the idle limit is 0 or less (off).
+   * @returns {number} Expiry in seconds; Infinity when the sweep is off (either member 0 or less, or Infinity, as `IsAutoPurgeEnabled` says), so an off manager gives links no expiry.
    */
   GetLinkExpirySeconds()
   {
