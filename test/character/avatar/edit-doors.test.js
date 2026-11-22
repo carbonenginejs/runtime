@@ -1,6 +1,6 @@
 // The edit doors (character plan, layer 10a): the catalogue's `Has<Type>Data` doors the controller checks an edit
 // with, as `EveSOFDNA::ValidateContent` checks a DNA's names (EveSOFDNA.cpp:130-199); the lists Graphene's panel
-// shows: the tuck states, option colour areas and sculpt limits, each equal to the old library's answers for the same
+// shows: the tuck states and sculpt limits, each equal to the old library's answers for the same
 // records, and the sculpt zones, equal to Graphene's own tables before the cutover (graphene 126c990^
 // sculptPicking.js:13-28, pinned below as literals); the controller handing each on to the avatar factory; and the
 // archetype part's sculpt map, round-tripping through the values a definition is read from and written to.
@@ -268,7 +268,7 @@ test("every archetype's sculpt limits, both sexes, equal today's library's", { s
     t.diagnostic(counts.join("; "));
 });
 
-test("every option of every part type, both sexes: Has knows it, and its tuck states, colour areas and accessory palettes equal today's",
+test("every option of every part type, both sexes: Has knows it, and its tuck states and accessory palettes equal today's",
     { skip: resources.skip ?? false, timeout: 7200000 }, async t =>
 {
     const { today: answers, mgr, generic } = await Content(t);
@@ -314,25 +314,9 @@ test("every option of every part type, both sexes: Has knows it, and its tuck st
                 if (states.length > 1) tucked++;
             }
 
-            // Colour areas: today's FetchColorAreas over the same option.
-            let coloured = 0;
-            await mgr.LoadOptionColorAreaData(sex.name, name, options);
-            for (const option of options)
-            {
-                const own = today.get(option);
-                if (own === undefined)
-                {
-                    failures.push(sex.name + " " + name + " " + option + ": not one of today's options");
-                    continue;
-                }
-                let areas;
-                const expected = own.areas;
-                try { areas = mgr.GetOptionColorAreaData(sex.name, name, option); }
-                catch (error) { areas = "throws"; }
-                if (JSON.stringify(areas) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + option + " areas " + JSON.stringify(areas) + " != " + JSON.stringify(expected));
-                if (Array.isArray(areas) && areas.length > 0) coloured++;
-            }
-            counts.push(sex.name + " " + name + " " + options.length + " options, " + tucked + " tucked, " + coloured + " coloured");
+            // Every listed option is one of today's.
+            for (const option of options) if (!today.has(option)) failures.push(sex.name + " " + name + " " + option + ": not one of today's options");
+            counts.push(sex.name + " " + name + " " + options.length + " options, " + tucked + " tucked");
         }
     }
     t.diagnostic(counts.join("; "));

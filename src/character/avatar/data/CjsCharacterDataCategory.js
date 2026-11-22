@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 
 /**
- * One paper doll category's rules: how the parts library finds its options, maps, palettes and colour areas. The
+ * One paper doll category's rules: how the parts library finds its options, maps and palettes. The
  * generic holds these in a list keyed by `name`, the category path (`CjsCharacterGeneric.categories`); the shipped
  * defaults are `avatar/data/defaults/generic.js`, which also says what each value means. An empty rule is no rule.
  *
@@ -20,7 +20,6 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "occlusionSource", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "maps", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "palettes", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "areas", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "defaultColors", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "requiresModel", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "partFailure", meta.READWRITE | meta.PERSIST ],
@@ -61,10 +60,6 @@ export class CjsCharacterDataCategory
     /** Where an option's palettes are: `own`, `shared`, `variant`, `folders` or `styles`. */
     @type.string
     palettes = "";
-
-    /** How an option's colour areas are found: `zone`, `detail`, `count`, `stated` or `none`. */
-    @type.string
-    areas = "";
 
     /** The colours of areas 1 to 3 for an option that takes no palette (the lashes' black); empty for none. */
     @type.array("vec4")

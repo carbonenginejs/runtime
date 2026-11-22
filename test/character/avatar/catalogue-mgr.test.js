@@ -1,7 +1,8 @@
 // The avatar catalogue's manager builds its lookups as EveSOFDataMgr::SetData does (EveSOFDataMgr.cpp:514-660): one
 // map by name per record class, a repeated name fails, no data fails; its lookups answer the catalogue's own record, as
 // Carbon answers a const pointer, and its decoded answers are each caller's copy; every rule's vocabulary is one its row
-// class lists; and an output another names as its base is not neutral.
+// class lists; an output another names as its base is not neutral; and an option's colour areas are the count its
+// metadata states, else its part type's.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr } from "../../../npm/dist/character/avatar/data/CjsAvatarDataMgr.js";
@@ -9,6 +10,7 @@ import { CjsAvatarData } from "../../../npm/dist/character/avatar/data/CjsAvatar
 import { CjsAvatarDataGeneric } from "../../../npm/dist/character/avatar/data/CjsAvatarDataGeneric.js";
 import { CjsAvatarDataPartType } from "../../../npm/dist/character/avatar/data/CjsAvatarDataPartType.js";
 import { CjsCharacterPart } from "../../../npm/dist/character/model/catalog/CjsCharacterPart.js";
+import { CjsAvatarPartMetaData } from "../../../npm/dist/character/model/catalog/CjsAvatarPartMetaData.js";
 import "../../../npm/dist/character/index.js";
 
 function data({ parts = [ "hair/hair_long_01" ], partTypes = [ "hair" ], generic = true } = {})
@@ -46,7 +48,7 @@ test("a lookup answers the catalogue's own record, the same on each call", () =>
 test("SetData rejects a rule value its row class does not list, and finds the archetype once", () =>
 {
     const mgr = new CjsAvatarDataMgr();
-    for (const [ field, value ] of [ [ "options", "types" ], [ "maps", "garmet" ], [ "palettes", "shard" ], [ "areas", "zones" ], [ "paletteFallback", "firstArea" ], [ "blend", "Decal" ] ])
+    for (const [ field, value ] of [ [ "options", "types" ], [ "maps", "garmet" ], [ "palettes", "shard" ], [ "paletteFallback", "firstArea" ], [ "blend", "Decal" ] ])
     {
         const set = data();
         set.partType[0][field] = value;
@@ -55,7 +57,7 @@ test("SetData rejects a rule value its row class does not list, and finds the ar
 
     // Every value the class lists, and empty (no rule), is taken.
     for (const [ field, values ] of [ [ "options", CjsAvatarDataPartType.Options ], [ "maps", CjsAvatarDataPartType.Maps ], [ "palettes", CjsAvatarDataPartType.Palettes ],
-        [ "areas", CjsAvatarDataPartType.Areas ], [ "paletteFallback", CjsAvatarDataPartType.PaletteFallback ], [ "blend", CjsAvatarDataPartType.Blend ] ])
+        [ "paletteFallback", CjsAvatarDataPartType.PaletteFallback ], [ "blend", CjsAvatarDataPartType.Blend ] ])
     {
         for (const value of [ "", ...Object.values(values) ])
         {
@@ -118,4 +120,39 @@ test("a decoded answer is the caller's copy: a write to it does not reach the ne
     answer.push({ name: "added", value: 1 });
     assert.deepEqual(mgr.GetDefaultMorphData(sex), before);
     assert.notEqual(mgr.GetDefaultMorphData(sex), mgr.GetDefaultMorphData(sex));
+});
+
+test("an option's colour areas: the count its metadata states wins, else its part type's numColorAreas", t =>
+{
+    // The part type's default: 3 unless its row states one; the eyelashes' likewise.
+    assert.equal(new CjsAvatarDataPartType().numColorAreas, 3);
+    assert.equal(new CjsAvatarDataGeneric().eyelashNumColorAreas, 3);
+    assert.deepEqual(CjsAvatarDataMgr.colorAreas(0), []);
+    assert.deepEqual(CjsAvatarDataMgr.colorAreas(3), [ 1, 2, 3 ]);
+
+    const mgr = new CjsAvatarDataMgr(), set = data({ parts: [] });
+    set.partType[0].numColorAreas = 2;
+    assert.equal(mgr.SetData(set), true);
+
+    // Each option is its own part folder; a count of -1 is the metadata's unstated value.
+    const stated = { "hair/one": 1, "hair/none": 0, "hair/three": 3, "hair/unstated": -1 };
+    for (const [ name, numColorAreas ] of Object.entries(stated))
+    {
+        const metadata = Object.assign(new CjsAvatarPartMetaData(), { numColorAreas, _pdpID: name + "/metadata.yaml" });
+        mgr._AddPart(Object.assign(new CjsCharacterPart(), { name, _pdpID: name, metadata }));
+    }
+    mgr._AddPart(Object.assign(new CjsCharacterPart(), { name: "hair/bare", _pdpID: "hair/bare" }));
+    t.mock.method(mgr, "GetOptionFolderData", (sex, partTypeName, option) => option === "missing" ? null : { base: "hair/" + option, variation: "" });
+
+    assert.deepEqual(mgr.GetOptionColorAreaData("female", "hair", "one"), [ 1 ], "stated 1");
+    assert.deepEqual(mgr.GetOptionColorAreaData("female", "hair", "none"), [], "stated 0");
+    assert.deepEqual(mgr.GetOptionColorAreaData("female", "hair", "three"), [ 1, 2, 3 ], "stated over the type's 2");
+    assert.deepEqual(mgr.GetOptionColorAreaData("female", "hair", "unstated"), [ 1, 2 ], "unstated: the type's");
+    assert.deepEqual(mgr.GetOptionColorAreaData("female", "hair", "bare"), [ 1, 2 ], "no metadata: the type's");
+    assert.deepEqual(mgr.GetOptionColorAreaData("female", "hair", "missing"), [], "no folder: none");
+
+    // A new list each call.
+    const answer = mgr.GetOptionColorAreaData("female", "hair", "one");
+    answer.push(9);
+    assert.deepEqual(mgr.GetOptionColorAreaData("female", "hair", "one"), [ 1 ]);
 });

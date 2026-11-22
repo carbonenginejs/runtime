@@ -45,8 +45,7 @@ export const genericDefaults = {
     sculptingLimitsPattern: "res:/graphics/character/global/facesetup/scultpinglimits/{head}_{sex}_blendshape_limits.yaml",
     sculptingLimitsDefault: "res:/graphics/character/global/facesetup/scultpinglimits/default_blendshape_limits.yaml",
 
-    // How the catalogue finds each paper doll category's options, maps, palettes and colour
-    // areas, by its path below the sex's paper doll root. Ours: the client's paper doll is Python. Derived: the
+    // How the catalogue finds each paper doll category's options, maps and palettes, by its path below the sex's paper doll root. Ours: the client's paper doll is Python. Derived: the
     // content does not state these rules. Each was found from the content (build 3670638) and from the sources that
     // read it. options: type, one option per
     // .type, named by its file; folder, one option per first-level folder, whose .types name the bloodlines that wear
@@ -62,9 +61,7 @@ export const genericDefaults = {
     // their own); variant, its own where its .type's colour variant names one, else the category's colors/ (hair;
     // derived); folders, the .color files of an accessory's folders (derived); styles, every option's colour-variant
     // (else default) palette, the option's own first (beards; any style may wear any style's;
-    // derived). areas: how its colour areas are found: zone, detail, count (the metadata's
-    // numColorAreas where stated, else as detail; derived), stated (the part metadata's numColorAreas where stated and
-    // a palette ships, else none; accessories, derived) or none. Every category that ships .type files is listed. An
+    // derived). Every category that ships .type files is listed. An
     // empty rule is no rule: the content has not been surveyed for it (the mesh parts, and categories no paper doll
     // part reads), and the query for it throws. head has no option rule: a head is a folder whose options the
     // archetype decides. An archetype is one option per folder. accessories/piercings repeats type names across its
@@ -76,52 +73,50 @@ export const genericDefaults = {
     // shape: `categories`, a CjsCharacterDataCategory each, keyed by `name`, the category path. Which category each
     // part type reads is partCategories.json. Edit freely: the catalogue reads this as data.
     categories: [
-        { name: "makeup/aging", options: "type", maps: "name", palettes: "own", areas: "none" },
-        { name: "makeup/augmentations", options: "type", maps: "name", palettes: "own", areas: "none" },
-        { name: "makeup/freckles", options: "type", maps: "name", palettes: "own", areas: "none" },
-        { name: "makeup/scarring", options: "type", maps: "name", palettes: "own", areas: "none" },
-        { name: "scars", options: "type", maps: "name", palettes: "own", areas: "none" },
-        { name: "makeup/eyeshadow", options: "type", maps: "composed", palettes: "own", areas: "zone" },
-        { name: "makeup/eyeliner", options: "type", maps: "composed", palettes: "own", areas: "zone" },
-        { name: "makeup/lipstick", options: "type", maps: "composed", palettes: "own", areas: "zone" },
-        { name: "tattoo/head", options: "type", maps: "composed", palettes: "shared", areas: "zone" },
-        { name: "skintone/basic", options: "self", maps: "composed", palettes: "own", areas: "detail" },
-        { name: "makeup/blush", options: "type", maps: "catalog", palettes: "shared", areas: "detail" },
-        { name: "makeup/eyebrows", options: "type", maps: "catalog", palettes: "shared", areas: "detail" },
-        { name: "makeup/eyes", options: "type", maps: "catalog", palettes: "shared", areas: "detail" },
-        { name: "makeup/armleft", options: "type", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "makeup/armright", options: "type", maps: "garment", palettes: "own", areas: "detail" },
+        { name: "makeup/aging", options: "type", maps: "name", palettes: "own" },
+        { name: "makeup/augmentations", options: "type", maps: "name", palettes: "own" },
+        { name: "makeup/freckles", options: "type", maps: "name", palettes: "own" },
+        { name: "makeup/scarring", options: "type", maps: "name", palettes: "own" },
+        { name: "scars", options: "type", maps: "name", palettes: "own" },
+        { name: "makeup/eyeshadow", options: "type", maps: "composed", palettes: "own" },
+        { name: "makeup/eyeliner", options: "type", maps: "composed", palettes: "own" },
+        { name: "makeup/lipstick", options: "type", maps: "composed", palettes: "own" },
+        { name: "tattoo/head", options: "type", maps: "composed", palettes: "shared" },
+        { name: "skintone/basic", options: "self", maps: "composed", palettes: "own" },
+        { name: "makeup/blush", options: "type", maps: "catalog", palettes: "shared" },
+        { name: "makeup/eyebrows", options: "type", maps: "catalog", palettes: "shared" },
+        { name: "makeup/eyes", options: "type", maps: "catalog", palettes: "shared" },
+        { name: "makeup/armleft", options: "type", maps: "garment", palettes: "own" },
+        { name: "makeup/armright", options: "type", maps: "garment", palettes: "own" },
         {
             name: "makeup/bodyaugmentations",
             options: "type",
             maps: "garment",
-            palettes: "own",
-            areas: "detail"
+            palettes: "own"
         },
-        { name: "bottommiddle", options: "type", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "bottomouter", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
-        { name: "topmiddle", options: "type", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "topouter", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
-        { name: "outer", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
-        { name: "feet", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
-        { name: "bottomunderwear", options: "folder", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "topunderwear", options: "folder", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "hair", options: "type", maps: "variation", palettes: "variant", areas: "count" },
-        { name: "beard", options: "type", maps: "variation", palettes: "styles", areas: "detail" },
-        { name: "bottominner", options: "type", maps: "", palettes: "", areas: "" },
-        { name: "skintype", options: "type", maps: "", palettes: "", areas: "" },
-        { name: "tattoo/armleft", options: "type", maps: "", palettes: "", areas: "" },
-        { name: "makeup/blemish", options: "type", maps: "", palettes: "", areas: "" },
+        { name: "bottommiddle", options: "type", maps: "garment", palettes: "own" },
+        { name: "bottomouter", options: "type", maps: "garment", palettes: "own", partFailure: "skip" },
+        { name: "topmiddle", options: "type", maps: "garment", palettes: "own" },
+        { name: "topouter", options: "type", maps: "garment", palettes: "own", partFailure: "skip" },
+        { name: "outer", options: "type", maps: "garment", palettes: "own", partFailure: "skip" },
+        { name: "feet", options: "type", maps: "garment", palettes: "own", partFailure: "skip" },
+        { name: "bottomunderwear", options: "folder", maps: "garment", palettes: "own" },
+        { name: "topunderwear", options: "folder", maps: "garment", palettes: "own" },
+        { name: "hair", options: "type", maps: "variation", palettes: "variant" },
+        { name: "beard", options: "type", maps: "variation", palettes: "styles" },
+        { name: "bottominner", options: "type", maps: "", palettes: "" },
+        { name: "skintype", options: "type", maps: "", palettes: "" },
+        { name: "tattoo/armleft", options: "type", maps: "", palettes: "" },
+        { name: "makeup/blemish", options: "type", maps: "", palettes: "" },
         {
             name: "makeup/eyelashes",
             options: "type",
             maps: "composed",
             palettes: "own",
-            areas: "zone",
             defaultColors: [ [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ] ]
         },
-        { name: "makeup/implants", options: "type", maps: "", palettes: "", areas: "" },
-        { name: "makeup/teeth", options: "type", maps: "", palettes: "", areas: "" },
+        { name: "makeup/implants", options: "type", maps: "", palettes: "" },
+        { name: "makeup/teeth", options: "type", maps: "", palettes: "" },
         {
             name: "accessories/brow",
             options: "type",
@@ -132,7 +127,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -146,7 +140,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -160,7 +153,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -174,7 +166,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -188,7 +179,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -203,7 +193,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -217,7 +206,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -231,7 +219,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -245,7 +232,6 @@ export const genericDefaults = {
             partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
@@ -254,12 +240,11 @@ export const genericDefaults = {
             options: "type",
             maps: "accessory",
             palettes: "folders",
-            areas: "stated",
             requiresModel: true,
             skipPatternedPalettes: true
         },
-        { name: "head", options: "", maps: "", palettes: "", areas: "" },
-        { name: "archetypes", options: "folder", maps: "", palettes: "", areas: "" }
+        { name: "head", options: "", maps: "", palettes: "" },
+        { name: "archetypes", options: "folder", maps: "", palettes: "" }
     ],
 
     // Each character area shader's generic data, which only the catalogue loads and resolves

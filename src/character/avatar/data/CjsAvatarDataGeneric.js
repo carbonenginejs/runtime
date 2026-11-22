@@ -166,6 +166,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "outputBindings", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyelashOutput", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyelashColors", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "eyelashNumColorAreas", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "materialMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ],
@@ -801,9 +802,16 @@ export class CjsAvatarDataGeneric
     @type.string
     eyelashOutput = "";
 
-    /** The eyelashes' colours for areas 1 to 3, for the areas their zone map selects, where their folder takes no palette. */
+    /** The eyelashes' colours for areas 1 to 3, for the areas they paint (`eyelashNumColorAreas`), where their folder takes no palette. */
     @type.array("vec4")
     eyelashColors = [];
+
+    /**
+     * The colour areas the eyelashes paint: areas 1 to this count, 0 for none (`CjsAvatarDataMgr.GetEyelashColorData`),
+     * as a part type's `numColorAreas` gives an option's.
+     */
+    @type.int32
+    eyelashNumColorAreas = 3;
 
     /** The channels of the carrier part type's maps (the eyebrows') that its carrier mesh takes, over its support maps. */
     @type.string.array()

@@ -15,7 +15,6 @@ import {
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2GrannyStateRes, Tr2ImageRes } from "../../../npm/dist/resource/index.js";
-import { Cutout } from "../../../npm/dist/global/imageio/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -90,7 +89,7 @@ test("an option whose metadata holds an entry no rule reads throws out of the ru
     assert.throws(() => CjsAvatarRules.readState(definition, data, "r/"), /No paper doll rule for the occludesModifiers entry utilityshapes\/\.\.\/bad/u);
 });
 
-test("texels and graphs load as resMan's resources on ex raw: Tr2ImageRes with its cutout, Tr2GrannyStateRes", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("texels and graphs load as resMan's resources on ex raw: Tr2ImageRes, Tr2GrannyStateRes", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     const resMan = await Content(t), mgr = Catalogue(), generic = mgr.GetGenericData();
 
@@ -104,14 +103,6 @@ test("texels and graphs load as resMan's resources on ex raw: Tr2ImageRes with i
         assert.equal(mgr._sculptZoneData.get(map.zoneMap), image, "the catalogue holds the resource, not its texels");
         assert.equal(mgr.GetSculptZoneData(map.name, 2, 2), mgr.GetSculptZoneData(map.name, 1, 1), "clamped to the map");
     }
-
-    // A colour-area read: the zone map's image resource, its cutout kept beside its bitmap.
-    const zones = mgr.GetEyelashData("female").maps.zones;
-    assert.equal(await mgr.LoadColorAreaData([ zones ]), true);
-    const zone = CjsGraph.cast(resMan.Lookup(zones, { ex: "raw" }), Tr2ImageRes);
-    assert.notEqual(zone, null, zones + " is resMan's Tr2ImageRes");
-    assert.ok(CjsGraph.cast(zone.cutout, Cutout) !== null && zone.cutout.width > 0 && zone.cutout.height > 0);
-    assert.ok(mgr.GetColorAreaData(zones).length > 0);
 
     // The animation graphs: resMan's Granny State resources, good.
     assert.equal(await mgr.LoadAnimationData("female"), true);
@@ -195,13 +186,7 @@ test("SetData resets the index and takes out the object builders it registered; 
 test("a load that fails is not kept: the next request reads it again", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     const resMan = await Content(t), mgr = Catalogue();
-    const missing = "res:/graphics/character/female/paperdoll/no/such/map.png", model = "res:/graphics/character/female/paperdoll/no/such/model.black";
-
-    const fetch = t.mock.method(resMan, "FetchResource");
-    assert.equal(await mgr.LoadColorAreaData([ missing ]), false);
-    assert.equal(await mgr.LoadColorAreaData([ missing ]), false);
-    assert.equal(fetch.mock.calls.filter(call => call.arguments[0] === missing).length, 2, "read again");
-    assert.equal(mgr.GetColorAreaData(missing), null);
+    const model = "res:/graphics/character/female/paperdoll/no/such/model.black";
 
     // resMan answers null for a model it cannot read, and logs it.
     const load = t.mock.method(resMan, "LoadObject", async () => null);

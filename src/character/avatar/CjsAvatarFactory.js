@@ -328,7 +328,7 @@ export class CjsAvatarFactory
 
     /**
      * The colour areas an option paints for a sex (`CjsAvatarDataMgr.GetOptionColorAreaData`), for the panel; its
-     * section's options' areas must be loaded (`CjsAvatarDataMgr.LoadOptionColorAreaData`).
+     * part type's options must be loaded (`LoadOptionData`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @param {string} option The option's name.
@@ -466,9 +466,8 @@ export class CjsAvatarFactory
     /**
      * Has the catalogue load what an editor lists for one part type's options for a sex, so the list doors that follow
      * answer synchronously: the part type's items (`ListPartNames`), each option's part folder and its variation's
-     * folder (`GetOptionFolderData`), the folders each option's palettes are read from (`LoadPartPaletteData`), and,
-     * for a part type with a colour areas rule, the areas each option paints (`LoadOptionColorAreaData`); for the
-     * archetype, the bloodline heads its offered foundations are found by (`CjsAvatarDataMgr._IsOfferedFoundation`).
+     * folder (`GetOptionFolderData`), whose metadata states the colour areas it paints (`GetOptionColorAreaData`), and
+     * the folders each option's palettes are read from (`LoadPartPaletteData`); for the archetype, the bloodline heads its offered foundations are found by (`CjsAvatarDataMgr._IsOfferedFoundation`).
      *
      * Ours: loaded per part type ahead of the synchronous doors, as `LoadRecords` loads a definition's.
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
@@ -493,7 +492,6 @@ export class CjsAvatarFactory
         if (!await this._dataMgr.LoadPartData(Array.from(folders))) loaded = false;
 
         for (const where of places) if (!await this._dataMgr.LoadPartPaletteData(where.base, root + where.path, where.variation)) loaded = false;
-        if (partType.areas !== "" && !await this._dataMgr.LoadOptionColorAreaData(sex, partTypeName, options.map(option => option.name))) loaded = false;
 
         // The archetype lists only offered foundations, which its bloodline heads say (`ListOptionNames`).
         if (partType.archetype && !await this._dataMgr.LoadPartData(this._dataMgr.ListFolderNames(root + this._dataMgr.GetGenericData().bloodlineHeadFolder))) loaded = false;
@@ -1706,8 +1704,7 @@ export class CjsAvatarFactory
      * names, and each chosen option's part folder (`GetOptionFolderData`); then the folders each part's palettes are read from
      * (`LoadPartPaletteData`); then what the paper doll rules read (`_GetRuleFolders`, then
      * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`) and the archetype's sculpt limits
-     * (`LoadSculptLimitData`); then the sex's eyelash folder and the colour areas its zone map selects
-     * (`LoadColorAreaData`); then the items' covers (`LoadCoverData`). The models follow (`LoadModels`).
+     * (`LoadSculptLimitData`); then the sex's eyelash folder; then the items' covers (`LoadCoverData`). The models follow (`LoadModels`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.
@@ -1759,7 +1756,6 @@ export class CjsAvatarFactory
 
         const lashes = this._dataMgr.GetEyelashData(definition.sex);
         if (!await this._dataMgr.LoadPartData([ lashes.partName ])) loaded = false;
-        if (!await this._dataMgr.LoadColorAreaData([ lashes.maps.zones ])) loaded = false;
         if (!await this._dataMgr.LoadCoverData()) loaded = false;
         return loaded;
     }

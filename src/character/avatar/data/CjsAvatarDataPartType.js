@@ -20,7 +20,7 @@ import "./CjsAvatarDataAreaBatch.js";
 
 /**
  * One part type's rules, as data: the paper doll part it serves, where its items are and how the catalogue finds their
- * options, maps, palettes and colour areas, the build class that makes it, and the targets it bakes into: a
+ * options, maps and palettes, the colour areas its options paint by default, the build class that makes it, and the targets it bakes into: a
  * `CjsCharacterDataCategory`'s rules with the part's name and category path (`partCategories.json`), its build class
  * and targets, and its part rules (blend, palettes, weight, carrier, shape dependence, palette hints, the archetype,
  * the recipe option, the bare state). An empty rule is no rule.
@@ -42,7 +42,7 @@ import "./CjsAvatarDataAreaBatch.js";
         [ meta.ATTR, "occlusionSource", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "maps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "palettes", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "areas", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "numColorAreas", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaultColors", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "requiresModel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partFailure", meta.READWRITE | meta.PERSIST ],
@@ -106,11 +106,6 @@ export class CjsAvatarDataPartType
      * Where an option's palettes are (`palettes`; `CjsAvatarDataMgr.GetPartPaletteData` reads each).
      */
     static Palettes = { own: "own", shared: "shared", variant: "variant", folders: "folders", styles: "styles" };
-
-    /**
-     * How an option's colour areas are found (`areas`; `CjsAvatarDataMgr.GetOptionColorAreaData` reads each).
-     */
-    static Areas = { zone: "zone", detail: "detail", count: "count", stated: "stated", none: "none" };
 
     /**
      * The palette an item takes when none is chosen and no default palette is among its own (`paletteFallback`): its
@@ -226,10 +221,12 @@ export class CjsAvatarDataPartType
     @type.string
     palettes = "";
 
-    /** How an option's colour areas are found (`Areas`); empty for no rule. */
-    @type.enum("Areas")
-    @type.string
-    areas = "";
+    /**
+     * The colour areas an option paints where its metadata states no `numColorAreas`: areas 1 to this count, 0 for
+     * none (`CjsAvatarDataMgr.GetOptionColorAreaData`). An option's stated count wins over it.
+     */
+    @type.int32
+    numColorAreas = 3;
 
     /** The colours of areas 1 to 3 for an option that takes no palette; empty for none. */
     @type.array("vec4")

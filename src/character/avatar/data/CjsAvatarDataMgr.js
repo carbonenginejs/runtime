@@ -20,7 +20,6 @@ import partCategories from "./defaults/partCategories.json" with { type: "json" 
 import defaultFemalePaperDoll from "./defaults/defaultFemalePaperDoll.json" with { type: "json" };
 import defaultMalePaperDoll from "./defaults/defaultMalePaperDoll.json" with { type: "json" };
 import { CjsCharacterTextureRoles } from "./CjsCharacterTextureRoles.js";
-import { CjsCharacterTexture } from "../../model/resources/CjsCharacterTexture.js";
 import avatarData from "./avatarData.json" with { type: "json" };
 import { CjsAvatarData } from "./CjsAvatarData.js";
 import { CjsAvatarRules } from "../CjsAvatarRules.js";
@@ -440,19 +439,6 @@ export class CjsAvatarDataMgr
     _meshCopyData = new Map();
 
     /**
-     * The colour areas each zone map the catalogue read selects, by its `res:` path, ascending (`LoadColorAreaData`).
-     * @type {Map<string, number[]>}
-     */
-    _colorAreaData = new Map();
-
-    /**
-     * The colour areas each colourise detail the catalogue read paints through its zone map, by the pair's key
-     * (`maskAreaKey`), ascending (`LoadColorAreaData__Detail`).
-     * @type {Map<string, number[]>}
-     */
-    _maskAreaData = new Map();
-
-    /**
      * Each sculpt limits file the catalogue read, by its `res:` path: its limits, each morph's name in lower case, the
      * spelling the morph bake keys by (`CjsAvatarBuildMorph.namedWeights`) (`LoadSculptLimitData`).
      * @type {Map<string, Array<{ name: string, min: number, max: number }>>}
@@ -568,8 +554,6 @@ export class CjsAvatarDataMgr
         this._eyelashData.clear();
         this._meshDependantData.clear();
         this._modelData.clear();
-        this._colorAreaData.clear();
-        this._maskAreaData.clear();
         this._sculptLimitData.clear();
         this._defaultMorphData.clear();
         this._sculptZoneData.clear();
@@ -2266,20 +2250,18 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * A sex's eyelash colours for areas 1 to 3: for each area the eyelashes' zone map selects (`GetColorAreaData`), the
-     * palette the eyelash folder takes (its first palette named as one of the generic's `defaultPalettes`, where that
-     * palette sets the area), else, with no such palette, the generic's `eyelashColors`; null for any other area. The
-     * zone map's areas and the folder's records must be loaded (`LoadColorAreaData`, `LoadPartData`).
+     * A sex's eyelash colours for areas 1 to 3: for each area the eyelashes paint (the generic's
+     * `eyelashNumColorAreas`, `colorAreas`), the palette the eyelash folder takes (its first palette named as one of the
+     * generic's `defaultPalettes`, where that palette sets the area), else, with no such palette, the generic's
+     * `eyelashColors`; null for any other area. The folder's records must be loaded (`LoadPartData`).
      *
      * Ours: no category fallback palette: the eyelash category names none.
      * @param {string} sex The sex's name.
      * @returns {Array<?Float32Array>}
-     * @throws {Error} For a zone map whose areas are not loaded or could not be read.
      */
     GetEyelashColorData(sex)
     {
-        const lashes = this._GetEyelashes(sex), areas = this.GetColorAreaData(lashes.maps.zones);
-        if (areas === null) throw new Error("Avatar catalogue: the eyelash zone map " + lashes.maps.zones + " has no colour areas loaded");
+        const lashes = this._GetEyelashes(sex), areas = CjsAvatarDataMgr.colorAreas(this._genericData.eyelashNumColorAreas);
 
         const palettes = this._PalettesIn(lashes.folder.slice(0, -1));
         let chosen = "";
@@ -2308,180 +2290,23 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * Reads the colour areas each named zone map selects from its texels (`readZoneAreas`), so the build that follows
-     * reads them synchronously (`GetColorAreaData`). A map already read is not read again; one whose texels cannot be
-     * read is logged and not kept, so the next request reads it again.
+     * The colour areas an option paints, ascending: areas 1 to the `numColorAreas` its metadata states (the first of
+     * its variation's and its part's folders with metadata), else to its part type's `numColorAreas`. An option the
+     * catalogue holds no folder for has none. The option's folders must be loaded (`LoadPartData`).
      *
-     * Ours: read ahead of the synchronous build, as `LoadModelData` reads the models (layer 7 decision 8: colour areas
-     * from texels are a catalogue door).
-     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
-     * @param {string[]} paths The zone maps' `res:` paths.
-     * @returns {Promise<boolean>} Whether every named zone map's areas are known.
-     * @throws {Error} For a zone map that selects no colour area (`CjsCharacterTexture.areasOfZone`).
-     */
-    async LoadColorAreaData(paths)
-    {
-        const pending = Array.from(new Set(paths)).filter(path => !this._colorAreaData.has(path));
-        const areas = await Promise.all(pending.map(path => CjsAvatarDataMgr.readZoneAreas(path)));
-        for (let i = 0; i < pending.length; i++) if (areas[i] !== null) this._colorAreaData.set(pending[i], areas[i]);
-        return paths.every(path => this._colorAreaData.has(path));
-    }
-
-    /**
-     * The colour areas a zone map selects (`LoadColorAreaData`): a new list, ascending; null for one not loaded or not
-     * read.
-     * @param {string} path The zone map's `res:` path.
-     * @returns {number[]|null}
-     */
-    GetColorAreaData(path)
-    {
-        const areas = this._colorAreaData.get(path);
-        return areas === undefined ? null : areas.slice();
-    }
-
-    /**
-     * Reads the colour areas a colourise detail paints through its zone map, from both maps' texels
-     * (`readMaskAreas`), so `GetColorAreaData__Detail` answers synchronously. A pair already read is not read again; one
-     * whose texels cannot be read is logged and not kept, so the next request reads it again.
-     *
-     * Ours: read ahead of the synchronous door, as `LoadColorAreaData` reads its zone-only form.
-     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
-     * @param {Array<{ detail: string, zone: string }>} pairs Each detail map's and its zone map's `res:` paths.
-     * @returns {Promise<boolean>} Whether every named pair's areas are known.
-     * @throws {Error} For an encoding or cutout the colourize blit does not cover (`CjsCharacterTexture.usedColourAreas`).
-     */
-    async LoadColorAreaData__Detail(pairs)
-    {
-        const pending = new Map();
-        for (const { detail, zone } of pairs)
-        {
-            const key = CjsAvatarDataMgr.maskAreaKey(detail, zone);
-            if (!this._maskAreaData.has(key)) pending.set(key, { detail, zone });
-        }
-        const keys = Array.from(pending.keys());
-        const areas = await Promise.all(keys.map(key => CjsAvatarDataMgr.readMaskAreas(pending.get(key).detail, pending.get(key).zone)));
-        for (let i = 0; i < keys.length; i++) if (areas[i] !== null) this._maskAreaData.set(keys[i], areas[i]);
-        return pairs.every(({ detail, zone }) => this._maskAreaData.has(CjsAvatarDataMgr.maskAreaKey(detail, zone)));
-    }
-
-    /**
-     * The colour areas a colourise detail paints through its zone map (`LoadColorAreaData__Detail`): a new list,
-     * ascending; null for a pair not loaded or not read.
-     * @param {string} detail The detail map's `res:` path.
-     * @param {string} zone The zone map's `res:` path.
-     * @returns {number[]|null}
-     */
-    GetColorAreaData__Detail(detail, zone)
-    {
-        const areas = this._maskAreaData.get(CjsAvatarDataMgr.maskAreaKey(detail, zone));
-        return areas === undefined ? null : areas.slice();
-    }
-
-    /**
-     * Reads the texels the named options' colour areas come from (`_ColorAreaSources`): each zone map read alone
-     * (`LoadColorAreaData`) and each colourise detail with its zone map (`LoadColorAreaData__Detail`), so
-     * `GetOptionColorAreaData` answers synchronously. The options' folders and, for a `.type` part type, its items must be
-     * loaded (`LoadPartData`), and their palettes (`LoadPartPaletteData`).
-     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
-     * @param {string} sex The sex's name.
-     * @param {string} partTypeName The part type's name.
-     * @param {string[]} options The options' names.
-     * @returns {Promise<boolean>} Whether every named option's colour areas are known.
-     */
-    async LoadOptionColorAreaData(sex, partTypeName, options)
-    {
-        const zones = [], pairs = [];
-        for (const option of options)
-        {
-            const sources = this._ColorAreaSources(sex, partTypeName, option);
-            zones.push(...sources.zones);
-            pairs.push(...sources.details);
-        }
-        const [ zoned, detailed ] = await Promise.all([ this.LoadColorAreaData(zones), this.LoadColorAreaData__Detail(pairs) ]);
-        return zoned && detailed;
-    }
-
-    /**
-     * The colour areas an option paints, by its part type's `areas` rule (`_ColorAreaSources`), ascending: the areas its
-     * metadata states, else those its maps' texels select, each region's joined. The texels must be read
-     * (`LoadOptionColorAreaData`).
+     * Ours: the paper doll is Python; the count is data, the content's metadata and the part type's row.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @param {string} option The option's name.
      * @returns {number[]} A new list.
-     * @throws {Error} For a map whose texels are not read (`LoadOptionColorAreaData`) or could not be.
      */
     GetOptionColorAreaData(sex, partTypeName, option)
     {
-        const sources = this._ColorAreaSources(sex, partTypeName, option);
-        if (sources.stated !== null) return sources.stated;
-
-        const areas = new Set(), read = (found, path) =>
-        {
-            if (found === null) throw new Error("Avatar catalogue: the colour areas of " + path + " are not read");
-            for (const area of found) areas.add(area);
-        };
-        for (const zone of sources.zones) read(this.GetColorAreaData(zone), zone);
-        for (const { detail, zone } of sources.details) read(this.GetColorAreaData__Detail(detail, zone), detail);
-        return Array.from(areas).sort((a, b) => a - b);
-    }
-
-    /**
-     * What an option's colour areas come from, by its part type's `areas` rule: `none`, none; `stated`, its part folder's
-     * metadata's `numColorAreas` where it states one and the item has a palette (`GetPartPaletteData`), else none;
-     * `count`, its metadata's `numColorAreas` where stated, else as below. Otherwise a garment (maps rule `garment`)
-     * takes its metadata's count where stated, else its picked detail through its zone (none without both); any other
-     * item, for each region of its maps (`GetPartMapData`) holding a colourised map or a zone map, the zone alone (rule
-     * `zone`) or the colourised map through the zone (a region missing what it needs adds nothing). An option the
-     * catalogue holds no `.type` for has none.
-     *
-     * Ours: its option facts are the catalogue's folders and metadata.
-     * @param {string} sex The sex's name.
-     * @param {string} partTypeName The part type's name.
-     * @param {string} option The option's name.
-     * @returns {{ stated: ?number[], zones: string[], details: Array<{ detail: string, zone: string }> }} The stated areas
-     *   (null where texels decide), or the zone maps and detail pairs whose texels select them.
-     * @throws {Error} For ambiguous maps.
-     */
-    _ColorAreaSources(sex, partTypeName, option)
-    {
-        const partType = this._partTypeData.get(partTypeName), none = { stated: [], zones: [], details: [] }, Areas = CjsAvatarDataPartType.Areas;
-        const counted = count => ({ stated: Array.from({ length: count }, (_, index) => index + 1), zones: [], details: [] });
-        if (partType.areas === Areas.none) return none;
-
         const where = this.GetOptionFolderData(sex, partTypeName, option, "", "");
-        if (where === null) return none;
-        const item = this._GetSex(sex).root + where.path, folders = this._PartFolders(where.base, where.variation);
-
-        if (partType.areas === Areas.stated)
-        {
-            const own = this._FirstMetadataFolder([ where.base + "/" ]), count = own === null ? -1 : this._partData.get(own).metadata.numColorAreas;
-            const palettes = this.GetPartPaletteData(where.base, item, where.variation, "", "", where.colorVariant).palettes;
-            return count > 0 && palettes.length > 0 ? counted(count) : none;
-        }
-
-        const metadata = this._FirstMetadataFolder(folders), count = metadata === null ? -1 : this._partData.get(metadata).metadata.numColorAreas;
-        if (partType.areas === Areas.count && count >= 0) return counted(count);
-
-        if (partType.maps === CjsAvatarDataPartType.Maps.garment)
-        {
-            const maps = CjsCharacterTextureRoles.pickGarmentMaps(this._textureRoles, folders, this._ListFiles(where.base));
-            if (maps.detail === null || maps.zone === null) return none;
-            return count >= 0 ? counted(count) : { stated: null, zones: [], details: [ { detail: maps.detail, zone: maps.zone } ] };
-        }
-
-        // Each region's colourised map and its zone map (the role that is another's input).
-        const roles = this.GetPartMapData(where.base, item, where.variation).roles, colorized = this._genericData.colorizedOperation;
-        const sources = { stated: null, zones: [], details: [] };
-        for (const region of new Set(roles.filter(role => role.operation === colorized || role.inputOf !== "").map(role => role.region)))
-        {
-            const detail = CjsCharacterTextureRoles.one(roles, role => role.region === region && role.operation === colorized);
-            const zone = CjsCharacterTextureRoles.one(roles, role => role.region === region && role.inputOf !== "");
-            if (zone === null || partType.areas !== Areas.zone && detail === null) continue;
-            if (partType.areas === Areas.zone) sources.zones.push(zone.path);
-            else sources.details.push({ detail: detail.path, zone: zone.path });
-        }
-        return sources;
+        if (where === null) return [];
+        const metadata = this._FirstMetadataFolder(this._PartFolders(where.base, where.variation));
+        const stated = metadata === null ? -1 : this._partData.get(metadata).metadata.numColorAreas;
+        return CjsAvatarDataMgr.colorAreas(stated >= 0 ? stated : this._partTypeData.get(partTypeName).numColorAreas);
     }
 
     /**
@@ -3698,36 +3523,6 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The colour areas one zone map selects, from its texels (`readTexels`), as `CjsCharacterTexture.areasOfZone` decodes
-     * them. Null, logged, for a map that cannot be read.
-     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
-     * @param {string} path The zone map's `res:` path.
-     * @returns {Promise<number[]|null>}
-     * @throws {Error} For a zone map that selects no colour area.
-     */
-    static async readZoneAreas(path)
-    {
-        const texture = await CjsAvatarDataMgr.readTexels(path);
-        return texture === null ? null : CjsCharacterTexture.areasOfZone(texture, path);
-    }
-
-    /**
-     * The colour areas a colourise detail paints through its zone map, from both maps' texels (`readTexels`), as
-     * `CjsCharacterTexture.usedColourAreas` decodes them. Null, logged, for a map that cannot be read.
-     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
-     * @param {string} detailPath The detail map's `res:` path.
-     * @param {string} zonePath The zone map's `res:` path.
-     * @returns {Promise<number[]|null>}
-     * @throws {Error} For an encoding or cutout the colourize blit does not cover.
-     */
-    static async readMaskAreas(detailPath, zonePath)
-    {
-        const [ detail, zone ] = await Promise.all([ CjsAvatarDataMgr.readTexels(detailPath), CjsAvatarDataMgr.readTexels(zonePath) ]);
-        if (detail === null || zone === null) return null;
-        return CjsCharacterTexture.usedColourAreas(detail, zone, CjsCharacterTexture.encodingOf(detail), CjsCharacterTexture.encodingOf(zone));
-    }
-
-    /**
      * One map as resMan's CPU image: `Tr2ImageRes`, requested on `ex` "raw" as Carbon requests a CPU pick image
      * (`BeResMan->GetResource(path, L"raw", ...)`, `Tr2Sprite2dPickingMask.cpp:29`), its texels decoded with their native
      * channels and its cutout kept (`Tr2ImageRes.cutout`). Null, logged, for a map that does not load.
@@ -3749,36 +3544,13 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * One map's texels, as the texture `CjsCharacterTexture` reads: its CPU image's bitmap (`readImage`), its format and
-     * size, and its cutout. Null, logged, for a map that does not load.
-     *
-     * Ours: read on resMan's raw image route.
-     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
-     * @param {string} path The map's `res:` path.
-     * @returns {Promise<{ loadedBitmap: object, format: number, width: number, height: number, cutoutX: number,
-     *   cutoutY: number, cutoutWidth: number, cutoutHeight: number }|null>} Its bitmap and its cutout.
+     * The colour areas 1 to a count, ascending, as a `numColorAreas` names them.
+     * @param {number} count The count; 0 for none.
+     * @returns {number[]} A new list.
      */
-    static async readTexels(path)
+    static colorAreas(count)
     {
-        const image = await CjsAvatarDataMgr.readImage(path);
-        if (image === null) return null;
-
-        const bitmap = image.GetBitmap(), cutout = image.cutout;
-        return {
-            loadedBitmap: bitmap, format: bitmap.GetFormat(), width: bitmap.GetWidth(), height: bitmap.GetHeight(),
-            cutoutX: cutout.x, cutoutY: cutout.y, cutoutWidth: cutout.width, cutoutHeight: cutout.height
-        };
-    }
-
-    /**
-     * The key a colourise detail and its zone map's areas are kept by.
-     * @param {string} detail The detail map's `res:` path.
-     * @param {string} zone The zone map's `res:` path.
-     * @returns {string}
-     */
-    static maskAreaKey(detail, zone)
-    {
-        return detail + "|" + zone;
+        return Array.from({ length: count }, (_, index) => index + 1);
     }
 
     /**
@@ -4670,7 +4442,6 @@ export class CjsAvatarDataMgr
             known(owner, "options", partType.options, CjsAvatarDataPartType.Options, true);
             known(owner, "maps", partType.maps, CjsAvatarDataPartType.Maps, true);
             known(owner, "palettes", partType.palettes, CjsAvatarDataPartType.Palettes, true);
-            known(owner, "areas", partType.areas, CjsAvatarDataPartType.Areas, true);
             known(owner, "paletteFallback", partType.paletteFallback, CjsAvatarDataPartType.PaletteFallback, true);
             known(owner, "optionPalette", partType.optionPalette, CjsAvatarDataPartType.OptionPalette, true);
             known(owner, "secondaryPaletteFallback", partType.secondaryPaletteFallback, CjsAvatarDataPartType.SecondaryPaletteFallback, true);
