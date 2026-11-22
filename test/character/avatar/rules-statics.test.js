@@ -48,21 +48,15 @@ test("suppression runs from the roots and leaves cycles active", () =>
     assert.deepEqual([ ...cycle.applied.keys() ], [ "C" ]);
 });
 
-test("what a worn part occludes is hidden whether that part is drawn or suppressed; filling and naming take a drawn part", () =>
+test("only a drawn part hides: a part another suppresses covers nothing, so the head and carriers it occludes show", () =>
 {
-    // A hood that a jacket suppresses still occludes the head and the torso; the suppressed hood names no body piece.
-    const hood = { category: "outer", occludes: [ "head", "topinner" ], dependants: [ "sleeves" ] };
-    const jacket = { category: "topouter", occludes: [ "outer" ], dependants: [] };
-    const drawn = [ jacket ], worn = [ jacket, hood ];
-
-    assert.equal(CjsAvatarRules.foundationShown("head/head_generic", worn), false, "the suppressed hood hides the head");
-    assert.equal(CjsAvatarRules.carrierShown({ part: "torso", category: "topinner", path: "topinner/torso", garment: false }, drawn, worn), false,
-        "the suppressed hood hides the carrier it occludes");
-    assert.equal(CjsAvatarRules.carrierShown({ part: "sleeves", category: "sleeves", path: "sleeves", garment: true }, drawn, worn), false,
-        "a suppressed part's dependants show no body piece");
-    assert.equal(CjsAvatarRules.carrierShown({ part: "outer_nude", category: "outer", path: "outer/nude", garment: false }, [], worn), false,
-        "the jacket occludes the outer category");
-    assert.equal(CjsAvatarRules.carrierShown({ part: "feet_nude", category: "feet", path: "feet/nude", garment: false }, drawn, [ ...worn, { category: "feet", occludes: [], dependants: [] } ]), true,
-        "a suppressed part does not fill a carrier's category");
-    assert.equal(CjsAvatarRules.dependantMeshShown("dependants/drape/standard", [ [], [ "dependants/drape" ] ]), false);
+    // A hood a jacket suppresses is not drawn, so the head and the torso it occludes show; the jacket's own occludes hide.
+    const jacket = { category: "topouter", occludes: [ "outer", "topinner/torso" ], dependants: [] };
+    const drawn = [ jacket ];
+    assert.equal(CjsAvatarRules.foundationShown("head/head_generic", drawn), true, "the suppressed hood hides no head");
+    assert.equal(CjsAvatarRules.carrierShown({ part: "torso", category: "topinner", path: "topinner/torso", garment: false }, drawn), false,
+        "the drawn jacket hides the carrier it occludes");
+    assert.equal(CjsAvatarRules.carrierShown({ part: "sleeves", category: "sleeves", path: "sleeves", garment: true }, drawn), false,
+        "no drawn part names the body piece");
+    assert.equal(CjsAvatarRules.dependantMeshShown("dependants/drape/standard", [ [ "dependants/drape" ] ]), false);
 });
