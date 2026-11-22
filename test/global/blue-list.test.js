@@ -73,6 +73,8 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
   assert.equal(getRegisteredConstructor("IList"), IList);
   assert.equal(blue.classes.GetClassRegistration("IList").type, IList);
   assert.equal(getRegisteredConstructor("BlueList"), null);
+  // Exposed and not registered (skipRegistration), as BlueList_Impl's ExposeToBlue is (BlueListUtil.h:236-242).
+  assert.deepEqual(CjsGraph.getClassInfo(BlueList).interfaceTable, [ "IRoot", "BlueList", "IList", "ICopierCustomAssignment" ]);
   for (const name of [ "GetSize", "GetInfo", "Insert", "Remove", "Append", "GetAt", "FindKey", "Swap", "Sort", "SetNotify", "Move", "GetAllItems" ])
   {
     assert.equal(MarkerTag("IList", name), "abstract");

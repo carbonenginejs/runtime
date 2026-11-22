@@ -1,4 +1,3 @@
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blueexposure/include/BlueListUtil.h:172-347,459-476,506-781
 import { BLUELISTEVENT } from "#consts/blue";
@@ -620,17 +619,13 @@ export class BlueList extends Array
 
 // Array methods create ordinary arrays, never pass a result length as ItemType.
 Object.defineProperty(BlueList, Symbol.species, { value: Array });
-be.inherit(IList, ICopierCustomAssignment)(BlueList, { kind: "class" });
-be.mapInterface(IList)(BlueList);
-be.mapInterface(ICopierCustomAssignment)(BlueList);
-// BlueList has no define (Carbon exposes it nameless), so its lifetime is declared here, after its base list: the
-// array and its C++ bases, whose destruct capability reaches it.
-CjsGraph.defineLifetime(BlueList, { name: "BlueList", bases: [ Array, IList, ICopierCustomAssignment ] });
 // Carbon exposes BlueList_Impl and registers it nowhere: its ExposeToBlue fills a ClassInfo with IRoot, the list, IList
-// and ICopierCustomAssignment (BlueListUtil.h:237-242). Its methods and debugItems row are not ported.
-ClassInfo.define(BlueList, {
-  interfaces: [ "IRoot", "BlueList", "IList", "ICopierCustomAssignment" ],
-  chainTo: null,
+// and ICopierCustomAssignment (BlueListUtil.h:236-242), and no BLUE_REGISTER_* names it. Its methods and debugItems row
+// are not ported. Its lifetime is its define's: the array and its C++ bases, whose destruct capability reaches it.
+be.define({
+  name: "BlueList",
+  skipRegistration: true,
   inherit: [ IList, ICopierCustomAssignment ],
+  interfaces: [ IList, ICopierCustomAssignment ],
   members: []
-}, null);
+})(BlueList);

@@ -336,12 +336,17 @@ function defineClass(Constructor, definition, members, context)
 
     // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1); an interface
     // identity has no factory either. The bag's `abstract` is the class's, before the class marker's (its input's).
+    // `skipRegistration` is an exposure no BLUE_REGISTER_* names, as BlueList_Impl's (BlueListUtil.h:236-242): the
+    // record is built and nothing is registered.
     const abstract = Object.hasOwn(definition, "abstract") ? definition.abstract : input !== null && input.abstract === true;
     const refuses = abstract === true || definition.interface === true;
-    ClassInfo.registerClassInfo({
-        name: definition.name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
-        flags: refuses ? 1 : 0, classInfo: ClassInfo.getData(Constructor)
-    });
+    if (definition.skipRegistration !== true)
+    {
+        ClassInfo.registerClassInfo({
+            name: definition.name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
+            flags: refuses ? 1 : 0, classInfo: ClassInfo.getData(Constructor)
+        });
+    }
 
     // A class's capabilities are its bag's; a base's are on its record's lifetime, made by its own define.
     const capabilitiesOf = type => type === Constructor ? definition.capabilities ?? [] : ClassInfo.getData(type)?.lifetime?.capabilities ?? [];
@@ -349,7 +354,7 @@ function defineClass(Constructor, definition, members, context)
 }
 
 /** The keys of a define besides its lines and relations (inherit, interfaces, chainTo, members): `blue` and `interface` are set by be.define and the interface defines. */
-const DEFINITION_KEYS = [ "name", "abstract", "unused", "capabilities", "carbon", "iid", "blue", "interface" ];
+const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "capabilities", "carbon", "iid", "blue", "interface" ];
 
 function normalizeClassDefinition(definition)
 {
@@ -361,9 +366,10 @@ function normalizeClassDefinition(definition)
         throw new TypeError("CjsSchema.define requires an explicit non-empty name.");
     }
     result.name = result.name.trim();
-    if (Object.hasOwn(result, "abstract") && typeof result.abstract !== "boolean")
+    for (const key of [ "abstract", "skipRegistration" ])
     {
-        throw new TypeError("CjsSchema.define abstract must be a boolean when provided.");
+        if (Object.hasOwn(result, key) && typeof result[key] !== "boolean")
+            throw new TypeError(`CjsSchema.define ${key} must be a boolean when provided.`);
     }
     // A class family and a source class were inventions; nothing reads them.
     if (Object.hasOwn(result, "sourceClass")) throw new TypeError("Class sourceClass is retired; remove it from the define options.");

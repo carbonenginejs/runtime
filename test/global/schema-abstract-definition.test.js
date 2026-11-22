@@ -98,6 +98,20 @@ test("abstract registration is own-class policy rather than inherited metadata o
   finally { remove(...names); }
 });
 
+test("skipRegistration builds the record and registers nothing, as BlueList_Impl's exposure (BlueListUtil.h:236-242)", () =>
+{
+  class Unregistered { value = 0; }
+  meta.decorateField(Unregistered, "value", type.int32);
+  const revision = getClassRegistrationRevision();
+  meta.define(Unregistered, {name: "SkipRegistrationDefined", skipRegistration: true, members: [[meta.ATTR, "value", meta.READWRITE]]});
+  assert.equal(getClassRegistrationRevision(), revision, "no registration");
+  assert.equal(registry.GetClassRegistration("SkipRegistrationDefined"), null);
+  assert.equal(ClassInfo.getData(Unregistered).exposed, true);
+  assert.equal(memberRows(Unregistered)[0].name, "value");
+  class Invalid {}
+  assert.throws(() => meta.define(Invalid, {name: "SkipRegistrationInvalid", skipRegistration: "yes"}), /skipRegistration must be a boolean/);
+});
+
 test("abstract method provenance alone does not select class factory refusal", () =>
 {
   class MethodOnly { Work() {} }
