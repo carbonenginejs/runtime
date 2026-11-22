@@ -124,6 +124,37 @@ test("a method row's exposed name may differ from its JS method", () =>
     assert.equal(ClassInfo.exposeToBlue(Own).pyMethodTable.find(m => m.key === "Go").name, "go");
 });
 
+// The class-level be.map* decorators still validate their arguments; these hold until the decorators go (commit 4).
+test("above a class the name is required, a single string for non-methods, and must name a member for methods and properties", () =>
+{
+    class Base { Go() {} get prop() { return 1; } }
+    for (const name of [ "mapMethod", "mapMethodAndWrap", "mapMethodAsMethod",
+        "mapProperty", "mapPropertyReadOnly", "mapPropertyPersisted", "mapProperty__Field", "mapPropertyReadOnly__Field", "mapPropertyPersisted__Field" ])
+        assert.throws(() => { class Sub extends Base {} be[name]()(Sub); }, /requires the name of the inherited member/, name);
+    assert.throws(() => { class Sub extends Base {} be.mapMethodAndWrapOptionalArgs(1)(Sub); }, /requires the name of the inherited member/);
+    // Carbon always writes the optional-argument count (BlueExposureMacrosPython.h:140).
+    assert.throws(() => be.mapMethodAndWrapOptionalArgs("Go"), /optional-argument count/);
+    assert.throws(() => be.mapMethodAndWrapOptionalArgs(), /optional-argument count/);
+    assert.throws(() => { class Sub extends Base {} be.mapAttribute(be.READ)(Sub); }, /requires the name of the inherited member/);
+    assert.throws(() => { class Sub extends Base {} be.mapAttributeWithChooser(be.READ, null)(Sub); }, /requires the name of the inherited member/);
+    assert.throws(() => { class Sub extends Base {} be.mapMethodAndWrap([])(Sub); }, /requires the name/);
+    assert.throws(() => { class Sub extends Base {} be.mapMethodAndWrap([ "Go", "" ])(Sub); }, /requires the name/);
+    assert.throws(() => { class Sub extends Base {} be.mapProperty([ "prop" ])(Sub); }, /only methods take an array/);
+    assert.throws(() => { class Sub extends Base {} be.mapAttribute(be.READ, [ "x" ])(Sub); }, /only methods take an array/);
+    assert.throws(() => { class Sub extends Base {} be.mapMethodAndWrap("Missing")(Sub); }, /does not have or inherit/);
+    assert.throws(() => { class Sub extends Base {} be.mapPropertyReadOnly("missing")(Sub); }, /does not have or inherit/);
+});
+
+test("below a member the name stays the optional exposed name and an array is refused", () =>
+{
+    class Base { Go() {} }
+    assert.throws(() => be.mapMethodAndWrap([ "A" ])(Base.prototype, "Go"), /array of names only above a class/);
+    class Own { Go() {} }
+    be.mapMethodAndWrap("go")(Own.prototype, "Go");
+    meta.define("InhOwn")(Own);
+    assert.equal(ClassInfo.exposeToBlue(Own).pyMethodTable.find(m => m.key === "Go").name, "go");
+});
+
 test("the subclass's row is Carbon's complete row: its flags replace the base's instead of overlaying them", async () =>
 {
     const { Base, Sub } = await load(`
@@ -159,4 +190,10 @@ test("be.abstract and meta.abstract above a class mark it abstract, below the id
     be.abstract(Late);
     be.define("AbstractLate")(Late);
     assert.equal(getClassRegistration("AbstractLate").flags, 1, "be.abstract before a functional define");
+    // After the define has read the class's input, a marker is refused in either form.
+    class Late2 {}
+    be.define("AbstractLate2")(Late2);
+    assert.throws(() => be.abstract(Late2), /added to AbstractLate2 after it registered/);
+    await assert.rejects(load(`@be.abstract @be.define("AbstractAbove") export class Above {}`), /added to AbstractAbove after it registered/);
+    await assert.rejects(load(`@meta.noop @meta.define("NoopAbove") export class NoopAbove {}`), /added to NoopAbove after it registered/);
 });

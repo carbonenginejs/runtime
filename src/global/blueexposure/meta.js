@@ -353,7 +353,7 @@ export function memberDecorator(namespace, value)
         }
         if (typeof targetOrValue === "function" && contextOrMemberName === undefined)
         {
-            ClassInfo.setMetaData(targetOrValue, { [namespace]: value });
+            ClassInfo.setMetaData(ClassInfo.metadataOf(targetOrValue), { [namespace]: value });
             return;
         }
         // Outside decorator syntax a method target resolves to a function on the prototype; anything else is a field.
@@ -399,7 +399,7 @@ export function abstractDecorator(parts)
         }
         if (contextOrMethodName === undefined && typeof targetOrValue === "function")
         {
-            ClassInfo.setMetaData(targetOrValue, { abstract: true });
+            ClassInfo.setMetaData(ClassInfo.metadataOf(targetOrValue), { abstract: true });
             return;
         }
         if (contextOrMethodName && typeof contextOrMethodName === "object")
@@ -673,7 +673,7 @@ function createStructNamespace()
     const result = {
         define: ({ size } = {}) => function defineStruct(Constructor, context)
         {
-            ClassInfo.setMetaData(context === undefined ? Constructor : context.metadata, { structureSize: size });
+            ClassInfo.setMetaData(context === undefined ? ClassInfo.metadataOf(Constructor) : context.metadata, { structureSize: size });
         }
     };
     for (const dataType of Object.keys(STRUCT_TYPES)) result[dataType] = offset => fieldDecorator("struct", { dataType, offset });

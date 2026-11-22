@@ -1,4 +1,4 @@
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfo, DECORATOR_METADATA_KEY } from "../../global/blueexposure/ClassInfo.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
 import { claimAbstractMethods, installAbstractMethod } from "../../global/blueexposure/abstract.js";
 import { CJS_CLASS_NAME, getRegisteredClassName } from "../compose/className.js";
@@ -69,10 +69,6 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Compose stays below Blue; supply the existing registration lookup for lazy IRoot entries.
 setInterfaceClassResolver(getRegisteredConstructor);
 
-
-// Where a class's decorator metadata lives: `Symbol.metadata`, which Babel's
-// 2023-11 decorators fall back to `Symbol.for("Symbol.metadata")` for.
-const DECORATOR_METADATA_KEY = Symbol.metadata ?? Symbol.for("Symbol.metadata");
 
 // Decorator metadata objects whose method declarations were already replayed into a class schema.
 const CONSUMED_DECORATOR_METADATA = new WeakSet();
@@ -350,11 +346,11 @@ function fieldDecorator(namespace, value)
 {
     return describeDecorator(function schemaFieldDecorator(targetOrValue, contextOrFieldName)
     {
-        // A row is one line of the class's bag (decorator-upgrade.md § 000a; commit5-scope ruling 5): in decorator syntax a
-        // field decorator has no class to write it into, and these record no pending input.
+        // A row is one line of the class's bag (decorator-upgrade.md § 000a): in decorator syntax a field decorator has no
+        // class to write it into, and these record no pending input.
         if (contextOrFieldName && typeof contextOrFieldName === "object")
         {
-            throw new TypeError(`"${String(contextOrFieldName.name)}": an exposure row (${namespace}) is a line of the class's bag, not a decorator on the member.`);
+            throw new TypeError(`"${String(contextOrFieldName.name)}": a per-member exposure row is a line of the class's bag, not a decorator on the member.`);
         }
 
         const Constructor = targetOrValue?.constructor;
@@ -420,7 +416,7 @@ function classDefinitionDecorator(definition, open)
             if (context.kind !== "class") throw new TypeError("CjsSchema type.define only supports classes.");
             const normalized = normalizeClassDefinition(value, definition);
             if (open) openClassInfo(value, normalized);
-            registerStage3FieldMetadata(value, context.metadata);
+            consumePendingInput(value, context.metadata, normalized.name);
             defineClassMetadata(value, normalized);
             return;
         }
@@ -639,9 +635,18 @@ function validateDeclaration(entry)
     return entry;
 }
 
+/**
+ * A declaration's role: the role a pending input's member carries (its decorator read it, ClassInfo.setMetaData), else
+ * the decorator context's kind, else whether the class owns an accessor at the key.
+ *
+ * @param {Function} Constructor The class.
+ * @param {string|symbol} key The member's key.
+ * @param {string|undefined} kind A decorator context's kind, for a replayed method or row.
+ * @param {"member"|"property"|undefined} role A pending input member's role.
+ * @returns {"member"|"property"} The role.
+ */
 function inferredDeclarationRole(Constructor, key, kind, role)
 {
-    // A pending input's member carries the role its decorator read (ClassInfo.setMetaData).
     if (role) return role;
     if (kind) return [ "getter", "setter", "accessor" ].includes(kind) ? "property" : "member";
     // A class field may shadow an inherited accessor. Only an accessor owned
@@ -859,7 +864,7 @@ function defineClassMetadata(Constructor, definition)
     // The decorators recorded this class's members, and those of any ancestor
     // that never registers itself, on the classes' decorator metadata.
     // Consumed here, so the table built below is complete.
-    const lineage = consumeLineageDecoratorMetadata(Constructor);
+    const lineage = consumeLineageDecoratorMetadata(Constructor, definition.name);
 
     const schema = declarationsFor(Constructor);
     if (definition.name)
@@ -1047,10 +1052,15 @@ function RejectAfterRegistration(Constructor, what)
  * not registered, base first, so a class registering below an unregistered
  * base still carries the base's members.
  *
+ * The ancestors' inputs are read and deleted here, an inherited read through the JS chain kept only so the output stays
+ * identical; it goes with CjsSchema's declarations (classinfo commit 4), before the define reports an input left at
+ * build. The class's own metadata is closed (`ClassInfo.closeMetaData`), so a later declaration throws.
+ *
  * @param {Function} Constructor The class being defined.
+ * @param {string} classId Its registered name.
  * @returns {Array<Function>} The class and its consumed ancestors, base first.
  */
-function consumeLineageDecoratorMetadata(Constructor)
+function consumeLineageDecoratorMetadata(Constructor, classId)
 {
     const pending = [];
     let current = Constructor;
@@ -1064,22 +1074,24 @@ function consumeLineageDecoratorMetadata(Constructor)
 
     for (const Class of pending.reverse())
     {
-        const metadata = Object.prototype.hasOwnProperty.call(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null;
-        registerStage3FieldMetadata(Class, metadata);
+        if (Class === Constructor) consumePendingInput(Class, ClassInfo.metadataOf(Class), classId);
+        else consumePendingInput(Class, Object.hasOwn(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null, null);
     }
     return pending;
 }
 
 /**
  * Reads what a class's decorators declared on one metadata object into its declarations: its method declarations, and
- * its pending input (`ClassInfo.getMetaData`), which is then deleted. A class fact (`abstract`, `structureSize`, a class
- * marker's namespace) first, then each member's facts by JS key; a member's `binary` lands on its `type` after the type.
+ * its pending input (`ClassInfo.takeMetaData`). A class fact (`abstract`, `structureSize`, a class marker's namespace)
+ * first, then each member's facts by JS key; a member's `binary` lands on its `type` after the type. The class being
+ * defined closes its metadata (`classId`); a helper ancestor's is only emptied.
  *
  * @param {Function} Constructor The class whose declarations take them.
  * @param {object|null} metadata Its decorator metadata, or null when it has none.
+ * @param {string|null} classId The registered name, when Constructor is the class being defined.
  * @returns {void}
  */
-function registerStage3FieldMetadata(Constructor, metadata)
+function consumePendingInput(Constructor, metadata, classId)
 {
     if (!metadata || typeof metadata !== "object") return;
 
@@ -1095,9 +1107,9 @@ function registerStage3FieldMetadata(Constructor, metadata)
         }
     }
 
-    const pending = ClassInfo.getMetaData(metadata);
+    const pending = ClassInfo.takeMetaData(metadata);
+    if (classId !== null) ClassInfo.closeMetaData(metadata, classId);
     if (pending === null) return;
-    ClassInfo.setMetaData(metadata, null);
 
     const schema = declarationsFor(Constructor);
     for (const [ fact, value ] of Object.entries(pending))
@@ -1458,15 +1470,17 @@ function applyExposureRow(Constructor, row, context)
     // inherited, so the declaration resolves the base's type and metadata. Own members: declared by this class's decorators (its pending
     // input, which its define has not read yet: in decorator syntax the context's metadata, else the class's own), already in its schema,
     // or an own accessor or method. A key counts as inherited only when a base declares it, in its schema or its own pending input, since
-    // an undecorated field of the class body is not visible before construction.
-    const pending = ClassInfo.getMetaData(context === undefined ? Constructor : context.metadata);
+    // an undecorated field of the class body is not visible before construction. The bases' inputs are an inherited read through the JS
+    // chain, kept only so the output stays identical; it goes with CjsSchema's declarations (classinfo commit 4).
+    const ownMetadata = context === undefined ? (Object.hasOwn(Constructor, DECORATOR_METADATA_KEY) ? Constructor[DECORATOR_METADATA_KEY] : null) : context.metadata;
+    const pending = ownMetadata === null ? null : ClassInfo.getMetaData(ownMetadata);
     const ownSchema = declarationsOf(Constructor);
     const declaredByBase = key =>
     {
         for (let Base = Object.getPrototypeOf(Constructor); typeof Base === "function" && Base !== Function.prototype; Base = Object.getPrototypeOf(Base))
         {
             if (declarationsOf(Base)?.declarations.some(record => record.entry.key === key)) return true;
-            const basePending = ClassInfo.getMetaData(Base);
+            const basePending = Object.hasOwn(Base, DECORATOR_METADATA_KEY) ? ClassInfo.getMetaData(Base[DECORATOR_METADATA_KEY]) : null;
             if (basePending !== null && Object.hasOwn(basePending.members, key)) return true;
         }
         return false;
@@ -1905,7 +1919,7 @@ function exposureMethodDecorator(macro, name, blue, numOptional)
     return decorator;
 }
 
-/** Records a class-level state whether it is placed above or below its identity decorator. */
+/** Records a class-level state; placed above its identity decorator it is refused, the define having read the input. */
 function classStateMetadata(Constructor, namespace, value)
 {
     const schema = declarationsFor(Constructor);

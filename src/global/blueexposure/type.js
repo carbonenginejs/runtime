@@ -206,7 +206,7 @@ function memberFactDecorator(namespace, value, facts)
 
         const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, contextOrFieldName);
         const role = descriptor && (descriptor.get || descriptor.set) ? "property" : "member";
-        ClassInfo.setMetaData(Constructor, { members: { [contextOrFieldName]: { role, ...facts } } });
+        ClassInfo.setMetaData(ClassInfo.metadataOf(Constructor), { members: { [contextOrFieldName]: { role, ...facts } } });
     }, namespace, value);
 }
 

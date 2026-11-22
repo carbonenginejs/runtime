@@ -10,28 +10,48 @@ import { VarEntry } from "./VarEntry.js";
  * Where a class's decorator metadata lives: `Symbol.metadata`, which Babel's 2023-11 decorators fall back to
  * `Symbol.for("Symbol.metadata")` for.
  */
-const DECORATOR_METADATA_KEY = Symbol.metadata ?? Symbol.for("Symbol.metadata");
+export const DECORATOR_METADATA_KEY = Symbol.metadata ?? Symbol.for("Symbol.metadata");
 
 /** The slot of a class's pending input on its own decorator metadata object (`ClassInfo.setMetaData`). */
 const PENDING_INPUT = Symbol("carbonenginejs.classInfo.pendingInput");
 
+/** The slot the define leaves on a class's own metadata once it has read the input: the class's registered name. */
+const DEFINED = Symbol("carbonenginejs.classInfo.defined");
+
 /**
- * What a decorator declares about one member, by JS key, for the class's define to read: the factories' inputs under
- * their own names. Each fact is one decorator's: `type` (`@type.*`), `enum` (`type.enum`, `type.flags`), `ui`
+ * What a decorator declares about one member, by JS key, for the class's define to read. Each fact is one decorator's
+ * value as the old define path reads it today: `type` (`@type.*`), `enum` (`type.enum`, `type.flags`), `ui`
  * (`@meta.ui`), `struct` (`@meta.struct.<DATATYPE>`), `binary` (`type.binary`) and `impl` (`meta.noop` on a field).
+ * Not yet VarEntry's own field values: classinfo commit 4a moves them there with the define.
  *
  * @typedef {object} PendingMember
  * @property {"member"|"property"} role A plain field is a member; a getter, setter or accessor a property.
  */
 
 /**
- * A class's pending input: what its decorators declared before its define, in ClassInfo's shape. `members` holds
- * each decorated member's facts by JS key; the class's own facts sit beside it (`abstract`, `structureSize`, and a
- * class-level marker's namespace).
+ * A class's pending input: what its decorators declared before its define. `members` holds each decorated member's
+ * facts by JS key; the class's own facts sit beside it (`abstract`, `structureSize`, and a class-level marker's
+ * namespace).
  *
  * @typedef {object} PendingInput
  * @property {Object<string, PendingMember>} members The members' facts by JS key.
  */
+
+/**
+ * Sets each value on a record: a value replaces, null deletes, nothing merges.
+ *
+ * @param {object} record The record.
+ * @param {object} values The values by key.
+ * @returns {void}
+ */
+function setValues(record, values)
+{
+  for (const key in values)
+  {
+    if (values[key] === null) delete record[key];
+    else record[key] = values[key];
+  }
+}
 
   /**
  * A class's Blue type information: Carbon's `Be::ClassInfo`, which a class's
@@ -382,110 +402,85 @@ export class ClassInfo
   }
 
   /**
-   * Ours: records what a decorator declares for a class whose define has not read it yet, as the class's pending
-   * input (`PendingInput`), on the class's OWN decorator metadata object. A field decorator in decorator syntax has no
-   * reference to its class, only the context's `metadata`, so that object is the key; outside decorator syntax the
-   * class is, and its own metadata object is made when it has none. A subclass's metadata has its parent's as its
-   * prototype (Babel `applyDecs2311`), so the slot is read and written own only.
-   *
-   * Set-values rules, one level down for `members`: a value replaces, `null` deletes, nothing merges. `facts` of null
-   * deletes the whole pending input.
+   * Ours: sets what a decorator declares for a class whose define has not read it yet: the class's pending input
+   * (`PendingInput`) on its own decorator metadata object, `context.metadata` in decorator syntax and
+   * `ClassInfo.metadataOf(Class)` outside it. The class's facts and, under `members`, each member's by JS key take
+   * set-values: a value replaces, null deletes, nothing merges.
    *
    * Carbon's macros fill the ClassInfo directly (BlueExposureMacrosPython.h:23-70); a JS decorator runs before its
    * class's define can.
    *
-   * @param {object|Function} target The decorator context's `metadata`, or the class outside decorator syntax.
-   * @param {PendingInput|object|null} facts The facts to set: `members` by JS key, then each class fact.
+   * @param {object} metadata The class's own decorator metadata object.
+   * @param {object} facts `members` by JS key, and the class's own facts.
    * @returns {void}
-   * @throws {TypeError} When the target is neither, or the class's define has already built its record.
+   * @throws {TypeError} When the class's define has already read its input (`closeMetaData`).
    */
-  static setMetaData(target, facts)
+  static setMetaData(metadata, facts)
   {
-    if (facts === null)
-    {
-      const metadata = ClassInfo._ownMetadata(target, false);
-      if (metadata !== null) delete metadata[PENDING_INPUT];
-      return;
-    }
+    if (Object.hasOwn(metadata, DEFINED))
+      throw new TypeError(`ClassInfo.setMetaData: a declaration added to ${metadata[DEFINED]} after it registered; declare it before the class's define.`);
+    if (!Object.hasOwn(metadata, PENDING_INPUT)) metadata[PENDING_INPUT] = { members: {} };
+    const pending = metadata[PENDING_INPUT];
 
-    // A pending input exists only before the define reads it: Carbon builds the ClassInfo once.
-    const defined = typeof target === "function" ? ClassInfo._byType.get(target) : undefined;
-    if (defined !== undefined && defined.exposed)
-      throw new TypeError(`ClassInfo.setMetaData: a declaration added to ${defined.classId} after it registered; declare it before the class's define.`);
-
-    const metadata = ClassInfo._ownMetadata(target, true);
-    let pending = Object.hasOwn(metadata, PENDING_INPUT) ? metadata[PENDING_INPUT] : null;
-    if (pending === null)
+    const { members, ...classFacts } = facts;
+    setValues(pending, classFacts);
+    for (const key in members)
     {
-      pending = { members: Object.create(null) };
-      Object.defineProperty(metadata, PENDING_INPUT, { configurable: true, value: pending });
-    }
-
-    for (const field of Reflect.ownKeys(facts))
-    {
-      const value = facts[field];
-      if (field !== "members")
-      {
-        if (value === null) delete pending[field];
-        else pending[field] = value;
-        continue;
-      }
-      if (value === null)
-      {
-        pending.members = Object.create(null);
-        continue;
-      }
-      for (const key of Reflect.ownKeys(value))
-      {
-        const member = value[key];
-        if (member === null)
-        {
-          delete pending.members[key];
-          continue;
-        }
-        const entry = pending.members[key] ?? (pending.members[key] = Object.create(null));
-        for (const name of Reflect.ownKeys(member))
-        {
-          if (member[name] === null) delete entry[name];
-          else entry[name] = member[name];
-        }
-      }
+      if (!Object.hasOwn(pending.members, key)) pending.members[key] = {};
+      setValues(pending.members[key], members[key]);
     }
   }
 
   /**
-   * Ours: a class's pending input (`setMetaData`), read from its own decorator metadata only; null when it has none.
+   * Ours: a class's pending input on its own decorator metadata object, or null when it has none.
    *
-   * @param {object|Function} target The decorator context's `metadata`, or the class.
+   * @param {object} metadata The class's own decorator metadata object.
    * @returns {PendingInput|null} The pending input.
    */
-  static getMetaData(target)
+  static getMetaData(metadata)
   {
-    const metadata = ClassInfo._ownMetadata(target, false);
-    return metadata !== null && Object.hasOwn(metadata, PENDING_INPUT) ? metadata[PENDING_INPUT] : null;
+    return Object.hasOwn(metadata, PENDING_INPUT) ? metadata[PENDING_INPUT] : null;
   }
 
   /**
-   * A class's own decorator metadata object: the target itself when it is one, else the class's own
-   * `Symbol.metadata`, made (as Babel's `defineMetadata` makes it) when asked to and the class has none of its own.
+   * Ours: a class's pending input, removed from its metadata object, as the define reads it; null when it has none.
    *
-   * @param {object|Function} target The metadata object, or the class.
-   * @param {boolean} create Whether to make a class's metadata object when it has none.
-   * @returns {object|null} The metadata object, or null when the class has none and none was made.
-   * @throws {TypeError} When the target is neither an object nor a class.
+   * @param {object} metadata The class's own decorator metadata object.
+   * @returns {PendingInput|null} The pending input.
    */
-  static _ownMetadata(target, create)
+  static takeMetaData(metadata)
   {
-    if (typeof target === "function")
-    {
-      if (Object.hasOwn(target, DECORATOR_METADATA_KEY)) return target[DECORATOR_METADATA_KEY];
-      if (!create) return null;
-      const metadata = Object.create(null);
-      Object.defineProperty(target, DECORATOR_METADATA_KEY, { configurable: true, enumerable: true, value: metadata });
-      return metadata;
-    }
-    if (target === null || typeof target !== "object") throw new TypeError("ClassInfo's pending input is keyed by a class or its decorator metadata.");
-    return target;
+    const pending = ClassInfo.getMetaData(metadata);
+    delete metadata[PENDING_INPUT];
+    return pending;
+  }
+
+  /**
+   * Ours: marks a class's own metadata object as read by its define, so a later `setMetaData` throws, keyed by the
+   * class or by `context.metadata` alike.
+   *
+   * @param {object} metadata The class's own decorator metadata object.
+   * @param {string} classId The class's registered name, for the refusal.
+   * @returns {void}
+   */
+  static closeMetaData(metadata, classId)
+  {
+    metadata[DEFINED] = classId;
+  }
+
+  /**
+   * Ours: a class's own decorator metadata object, made with a null prototype when the class has none of its own (a
+   * class written without decorator syntax). Babel's makes `Object.create(parent[Symbol.metadata])`; every read here
+   * is own-only, so either serves.
+   *
+   * @param {Function} Class The class.
+   * @returns {object} Its own metadata object.
+   */
+  static metadataOf(Class)
+  {
+    if (!Object.hasOwn(Class, DECORATOR_METADATA_KEY))
+      Object.defineProperty(Class, DECORATOR_METADATA_KEY, { configurable: true, enumerable: true, value: Object.create(null) });
+    return Class[DECORATOR_METADATA_KEY];
   }
 
   /** Assigns declarations to an existing record without changing its identity; the record is built again on its next lookup. */

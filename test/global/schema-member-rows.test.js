@@ -131,6 +131,32 @@ test("an indexed row needs its flags, a name and an index", () =>
     assert.throws(() => define([ be.ATTR_INDEX, "First", be.READ, undefined, "slots" ]), /element index/);
 });
 
+// The define refuses two rows under one exposed name today (CjsSchema RejectDuplicateExposedNames); Carbon keeps both
+// rows, so commit 4 changes these when that refusal goes.
+test("two rows with one exposed name throw, identical or not", () =>
+{
+    let serial = 0;
+    const define = rows =>
+    {
+        class RowsDup { value = 1; }
+        meta.decorateField(RowsDup, "value", type.float32);
+        be.define({ name: `RowsDup${serial++}`, members: rows })(RowsDup);
+    };
+    assert.throws(() => define([ [ be.ATTR, "value", be.READWRITE ], [ be.ATTR, "value", be.READWRITE ] ]), /named "value"|duplicate/);
+    assert.throws(() => define([ [ be.ATTR, "value", be.READ ], [ be.ATTR, "value", be.READWRITE ] ]), /named "value"|duplicate/);
+    assert.throws(() => define([ [ be.ATTR, "same", be.READ, "value" ], [ be.ATTR, "same", be.READWRITE, "value" ] ]), /named "same"|duplicate/);
+});
+
+test("two indexed rows with one exposed name throw", () =>
+{
+    class RowsIndexedDup { slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ]; }
+    meta.decorateField(RowsIndexedDup, "slots", type.array({ kind: "color" }));
+    assert.throws(() => be.define({ name: "RowsIndexedDup", members: [
+        [ be.ATTR_INDEX, "Same", be.READ, 0, "slots" ],
+        [ be.ATTR_INDEX, "Same", be.READ, 1, "slots" ]
+    ] })(RowsIndexedDup), /named "Same"|duplicate/);
+});
+
 test("isWritableField matches the model path's rule exactly", () =>
 {
   assert.equal(isWritableField({ }), true, "no edit metadata is writable");
