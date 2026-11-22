@@ -4,6 +4,7 @@ import { GraphMemberFlags } from "./graphTypes.js";
 import { registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
+import { getOwnClassName } from "./className.js";
 import { METHOD_MACROS, OURS_ROW_PREFIX, ROW, STRUCT_TYPES, exposureName, getSettings, requireOptionalArgCount } from "./meta.js";
 import { VarEntry } from "./VarEntry.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
@@ -584,6 +585,9 @@ export class ClassInfo
       }
     }
 
+    for (const row of info.memberTable) ClassInfo._nameRowClasses(row);
+    for (const row of info._typedFields) ClassInfo._nameRowClasses(row);
+
     // Built only once the compile and its checks succeed: one that throws leaves the record unbuilt, for the next lookup
     // to report.
     const compiled = ClassInfoCompile.compile(info);
@@ -593,6 +597,26 @@ export class ClassInfo
     info._entriesWithOurs = null;
     this.unbuilt.delete(info);
     building.delete(info);
+  }
+
+  /**
+   * Ours: names, by its own registered name, each class a row holds by constructor (its `iid`, its `edgeType`, and its
+   * item row's): a type decorator applied before that class's define (a class naming itself, or one defined later)
+   * could not name it. Carbon's mIID is the class's IID (GetBlueIID, BlueTypeTraits.h:391-411). Run at the build, after
+   * the defines it follows; a class still unnamed stays its constructor, which `VarEntry.iids` takes.
+   *
+   * Carbon's member type names its class when it compiles.
+   *
+   * @param {VarEntry} row The row.
+   * @returns {void}
+   */
+  static _nameRowClasses(row)
+  {
+    // A row supplied whole through `setData` may be a plain object with no edge type or item.
+    if (typeof row.iid === "function") row.iid = getOwnClassName(row.iid) ?? row.iid;
+    if (Array.isArray(row.edgeType) && row.edgeType.some(Class => typeof Class === "function"))
+      row.edgeType = row.edgeType.map(Class => typeof Class === "function" ? getOwnClassName(Class) ?? Class : Class);
+    if (row.item !== undefined && row.item !== null) ClassInfo._nameRowClasses(row.item);
   }
 
   /**

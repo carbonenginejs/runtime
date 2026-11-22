@@ -793,7 +793,8 @@ export class VarEntry
     for (const field of VarEntry._memberFacts) if (field in facts) entry[field] = facts[field];
     if (facts !== from && "enumType" in from) entry.enumType = from.enumType;
     // An element of an array of pointers is a pointer member: its IID is its class (GetBlueIID, BlueTypeTraits.h:391-411),
-    // which the array's item row, a row of no member, does not carry.
+    // which the array's item row, a row of no member, does not carry; a class not named yet is named at the build
+    // (ClassInfo._nameRowClasses), so the element's IID is the class's registered name.
     if (facts === from.item && facts.edgeKind !== null && entry.iid === null) entry.iid = facts.edgeType[0] ?? null;
     return from.flags ?? 0;
   }

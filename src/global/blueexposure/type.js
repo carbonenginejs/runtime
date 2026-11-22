@@ -3,7 +3,7 @@ import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { requireWrapperHolds } from "./blueMathWrappers.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
-import { getRegisteredClassName } from "./className.js";
+import { getOwnClassName } from "./className.js";
 import { GRAPH_TYPES, GraphMemberFlags } from "./graphTypes.js";
 import { VarEntry } from "./VarEntry.js";
 
@@ -547,8 +547,9 @@ function mapValueClasses(type)
   const value = type.valueType;
   if (value === "rootRef" || (value?.kind === "rootRef" && !value.className)) return [];
   // A constructor names its class, as `heldClass` and `declaredTypes` read one.
-  // A class not registered yet (its own define has not run) stays its constructor, which the row resolves on use.
-  const name = typeof value === "function" ? getRegisteredClassName(value) ?? value : typeof value === "string" ? value : value?.kind === "rootRef" ? value.className : undefined;
+  // By its own name only: a class its define has not named yet (itself, or one defined later) stays its constructor,
+  // which the build names (ClassInfo._nameRowClasses).
+  const name = typeof value === "function" ? getOwnClassName(value) ?? value : typeof value === "string" ? value : value?.kind === "rootRef" ? value.className : undefined;
   return name === undefined || isTypeName(name) ? undefined : [ name ];
 }
 
@@ -730,8 +731,9 @@ const NO_TYPES = [];
 function declaredTypes(type)
 {
   const item = type.itemType !== null && typeof type.itemType === "object" ? type.itemType : null;
-  // A class not registered yet (a class naming itself before its define) stays its constructor (VarEntry.iids takes one).
-  const names = (type.accepts ?? item?.accepts ?? [ heldClass(type) ]).map(name => typeof name === "function" ? getRegisteredClassName(name) ?? name : name);
+  // By its own name only: a class its define has not named yet (itself, or one defined later) stays its constructor,
+  // which the build names (ClassInfo._nameRowClasses).
+  const names = (type.accepts ?? item?.accepts ?? [ heldClass(type) ]).map(name => typeof name === "function" ? getOwnClassName(name) ?? name : name);
   return names.every(name => name && name !== "unknown") ? names : [];
 }
 
@@ -832,19 +834,20 @@ function declaredMemberType(declared, key = undefined)
 
 /**
  * A row's `mIID`: what `declaredMemberType` gives (a container's interface, a wrapper, the type's own IID), else the
- * class a reference member holds, by registered name, else null.
+ * class a reference member holds, by its own registered name, else null. A class its define has not named yet stays
+ * its constructor, which the build names (ClassInfo._nameRowClasses).
  *
  * Carbon: GetBlueIID of the member type (blueexposure/include/BlueTypeTraits.h:376-411).
  *
  * @adapted read from the declared type.
  * @param {object|string|Function|undefined} type The member's declared type.
  * @param {{iid: (string|null)}} declared The member type `declaredMemberType` gave.
- * @returns {string|null} The IID name.
+ * @returns {string|Function|null} The IID name, or the class not named yet.
  */
 function rowIid(type, declared)
 {
   const reference = type && (type.kind === "rootRef" || type.kind === "rootWeak") ? type.className : null;
-  return declared.iid ?? (typeof reference === "function" ? getRegisteredClassName(reference) : reference || null);
+  return declared.iid ?? (typeof reference === "function" ? getOwnClassName(reference) ?? reference : reference || null);
 }
 
 

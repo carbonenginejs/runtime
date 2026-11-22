@@ -156,6 +156,28 @@ test("an inherited member's facts come from a record the bag relates the class t
         /names "live", which the class does not have or inherit/);
 });
 
+test("a class naming itself before its define gets its own name as edge type and IID, never an ancestor's", () =>
+{
+    // A class name is defined only on its own class: the decorator, applied before the define names the class, keeps
+    // the constructor, and the build names it.
+    class Ancestor {}
+    meta.define(Ancestor, { name: "PendingSelfAncestor" });
+    class Node extends Ancestor { next = null; items = []; }
+    meta.decorateField(Node, "next", type.object.ref(Node));
+    meta.decorateField(Node, "items", type.object.ref.array(Node));
+    meta.define(Node, { name: "PendingSelfNode", members: [ [ meta.ATTR, "next", meta.READWRITE ], [ meta.ATTR_INDEX, "first", meta.READ, 0, "items" ] ] });
+    const [ next, first ] = ClassInfo.ready(ClassInfo.getData(Node)).memberTable;
+    assert.deepEqual([ next.edgeType, next.iid ], [ [ "PendingSelfNode" ], "PendingSelfNode" ]);
+    assert.equal(first.iid, "PendingSelfNode", "an element of a pointer array: its class's registered name");
+
+    // With no registered ancestor, the same: not null.
+    class Lone { next = null; }
+    meta.decorateField(Lone, "next", type.object.ref(Lone));
+    meta.define(Lone, { name: "PendingSelfLone", members: [ [ meta.ATTR, "next", meta.READWRITE ] ] });
+    const [ lone ] = ClassInfo.ready(ClassInfo.getData(Lone)).memberTable;
+    assert.deepEqual([ lone.edgeType, lone.iid ], [ [ "PendingSelfLone" ], "PendingSelfLone" ]);
+});
+
 test("a define reads only the class's own interface table: a parent's, along extends, relates nothing", () =>
 {
     // be.define gives its class an interface table; a meta.define with no interfaces and no chainTo has none.
