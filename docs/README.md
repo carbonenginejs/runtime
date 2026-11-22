@@ -16,8 +16,9 @@ Summary: Explains the consolidated private runtime and routes readers to its cur
 `@carbonenginejs/runtime` consolidates the browser-safe runtime, its executable
 layer contract, and migration metadata. Maintained domains include the global
 foundation, resource/formats, Trinity/EVE graphs, standalone SOF,
-headless-by-default audio, CPU/data character with isolated appearance backends,
-browser platform snapshots, and host-window/input adapters.
+headless-by-default audio, character (the avatar, its catalogue data, the
+character file formats and the native interior and skinned classes), browser
+platform snapshots, and host-window/input adapters.
 WebGPU is an explicit opt-in subpath. The residual `/tools` surface owns
 browser-safe file-index helpers; demo UI and the realtime client moved to
 `@carbonenginejs/demos`.
