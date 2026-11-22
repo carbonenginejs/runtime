@@ -42,7 +42,6 @@ import { exposure as be } from "#be";
 /** @type {WeakMap<object, CjsResourceReadContext>} */
 const READ_CONTEXTS = new WeakMap();
 
-
 /** `s_ch = CCP_LOG_DEFINE_CHANNEL( "ResMan" )` (BlueResMan.cpp:32): resMan's log channel. */
 const s_ch = CcpLog.CCP_LOG_DEFINE_CHANNEL("ResMan", "blue");
 
@@ -2315,7 +2314,7 @@ export class BlueResMan
   /**
    * Replace or disable the automatic inactivity policy, which is on by
    * default. It writes the manager's interval and idle-limit members, which
-   * are the whole state: `false` or `null` writes interval 0, and setting the
+   * hold the on/off state: `false` or `null` writes interval 0, and setting the
    * interval above 0 turns sweeping on again. A field the policy omits leaves
    * its member as it is. Configuration resets cadence, so the first subsequent
    * pump performs a sweep immediately. Frame-based limits are rejected because
@@ -2337,7 +2336,10 @@ export class BlueResMan
       validateAutoPurgePolicy(policy);
       if (policy.intervalMilliseconds !== undefined) this.autoPurgeIntervalMilliseconds = policy.intervalMilliseconds;
       if (policy.maxIdleMilliseconds !== undefined) this.autoPurgeMaxIdleMilliseconds = policy.maxIdleMilliseconds;
-      this._autoPurgePolicy = { payloadMaxIdleMilliseconds: policy.payloadMaxIdleMilliseconds, now: policy.now ?? null };
+      this._autoPurgePolicy = {
+        payloadMaxIdleMilliseconds: policy.payloadMaxIdleMilliseconds,
+        now: policy.now ?? null
+      };
     }
     this._lastAutoPurgeTime = null;
     return this;
@@ -2367,24 +2369,28 @@ export class BlueResMan
   GetAutoPurgePolicy()
   {
     if (!this.IsAutoPurgeEnabled()) return null;
-    return {
+    const snapshot = {
       intervalMilliseconds: this.autoPurgeIntervalMilliseconds,
       maxIdleMilliseconds: this.autoPurgeMaxIdleMilliseconds,
-      payloadMaxIdleMilliseconds: this._autoPurgePolicy.payloadMaxIdleMilliseconds,
-      now: () => this._GetAutoPurgeTime()
+      payloadMaxIdleMilliseconds: this._autoPurgePolicy.payloadMaxIdleMilliseconds
     };
+    // The default clock is left out, so the snapshot sets back to the same state.
+    if (this._autoPurgePolicy.now !== null) snapshot.now = this._autoPurgePolicy.now;
+    return snapshot;
   }
 
   /**
    * Report whether {@link BlueResMan#Update} may run automatic inactivity
-   * sweeps: neither the interval nor the idle limit is 0 or less. This is the one place that rule lives. A pure
+   * sweeps: neither the interval nor the idle limit is 0 or less or Infinity. This is the one place that rule lives. A pure
    * query: it does not advance cadence or activity.
    *
    * @returns {boolean} Whether the automatic sweep runs.
    */
   IsAutoPurgeEnabled()
   {
-    return this.autoPurgeIntervalMilliseconds > 0 && this.autoPurgeMaxIdleMilliseconds > 0;
+    const interval = this.autoPurgeIntervalMilliseconds, idle = this.autoPurgeMaxIdleMilliseconds;
+    // Infinity is a limit that never comes, so it is off too, as MotherLode takes only finite limits.
+    return interval > 0 && interval < Infinity && idle > 0 && idle < Infinity;
   }
 
   /**
@@ -4757,7 +4763,7 @@ for (const method of [ "ReserveBackgroundLoadMemory", "ReleaseBackgroundLoadMemo
 {
   meta.decorateMethod(BlueResMan, method, meta.noop);
 }
-// Our two sweep tunables are doubles, so Blue reads their value and accepts a number (YamlReader.js does the same).
+// Our two sweep tunables are doubles, so Blue reads their value and accepts a number; an untyped row reads null.
 meta.decorateField(BlueResMan, "autoPurgeIntervalMilliseconds", type.float64);
 meta.decorateField(BlueResMan, "autoPurgeMaxIdleMilliseconds", type.float64);
 // Carbon's method rows: BlueResMan_Blue.cpp:236-356.

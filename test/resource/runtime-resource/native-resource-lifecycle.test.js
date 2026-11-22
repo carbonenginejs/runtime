@@ -344,6 +344,39 @@ test("a policy that omits a field keeps the member, and an inherited 0 or -1 is 
   assert.throws(() => manager.SetAutoPurgePolicy({ intervalMilliseconds: -1 }), TypeError, "a named negative still throws");
 });
 
+test("a policy snapshot sets back to the same state and still sweeps", async t =>
+{
+  let time = 0;
+  const manager = managerFor(t, () => new Uint8Array([1]), {
+    motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
+  });
+  manager.RegisterObjectLoader("plain", () => 1);
+  manager.RegisterExtension("plain", ValueResource);
+  const resource = manager.GetResource("res:/snap.plain");
+  await manager.Ready(resource);
+  manager.SetAutoPurgePolicy({ intervalMilliseconds: 10, maxIdleMilliseconds: 20 });
+  manager.SetAutoPurgePolicy(manager.GetAutoPurgePolicy());
+  time = 100;
+  assert.doesNotThrow(() => manager.PumpAutoPurge());
+  assert.equal(manager.GetResourceStatus(resource).purged, true, "it sweeps on the default clock");
+
+  manager.SetAutoPurgePolicy({ now: () => 7 });
+  manager.SetAutoPurgePolicy(manager.GetAutoPurgePolicy());
+  assert.equal(manager.GetAutoPurgePolicy().now(), 7, "a custom clock survives the round trip");
+});
+
+test("an idle limit or interval of Infinity is off, and nothing throws", t =>
+{
+  const manager = managerFor(t, () => new Uint8Array([1]));
+  for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseconds" ])
+  {
+    manager[name] = Infinity;
+    assert.equal(manager.IsAutoPurgeEnabled(), false, name);
+    assert.doesNotThrow(() => manager.Update(), name);
+    manager[name] = 1000;
+  }
+});
+
 test("the two rows read and write through the exposure as numbers", t =>
 {
   const manager = managerFor(t, () => new Uint8Array([1]));

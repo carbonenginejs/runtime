@@ -526,7 +526,8 @@ export class TriDevice extends IRoot
 
     this.frameCounter++;
     const now = TriDevice.activeTime;
-    if (TriDevice.resourceSweepInterval > 0 && now - this._lastResourceSweep >= TriDevice.resourceSweepInterval * TICKS_PER_SECOND)
+    const interval = TriDevice.resourceSweepInterval;
+    if (interval > 0 && now - this._lastResourceSweep >= interval * TICKS_PER_SECOND)
     {
       this._lastResourceSweep = now;
       this.CollectResources();
