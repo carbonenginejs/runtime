@@ -66,6 +66,21 @@ test("#error in an active block stops with Carbon's user-error message", () =>
     assert.deepEqual(preprocess("#if 0\n#error not reached\n#endif\nok").tokens, ["ok"]);
 });
 
+test("permutation discovery does not report #error, as Carbon's scanner skips it in discover mode (HLSLScanner.re:570)", () =>
+{
+    // Carbon System.fxh's guard: discovery runs without the caller's defines.
+    const source = "#ifndef PLATFORM\n#error Missing value for PLATFORM macro\n#endif\n#pragma permutation(MODE, (MODE_A, MODE_B))\nfloat x;";
+    const state = createState(source);
+    const permutations = [];
+    assert.equal(state.DiscoverPermutations(permutations), true);
+    assert.deepEqual(state._messages.GetMessages(), []);
+    assert.deepEqual(permutations.map(p => p.name), ["MODE"]);
+    // Outside discovery the same guard still stops the preprocessor.
+    const { result, state: parsed } = preprocess(source);
+    assert.equal(result, 0);
+    assert.match(parsed._messages.GetMessages()[0], /error t1043:  ?Missing value for PLATFORM macro/u);
+});
+
 test("__LINE__ is the current line of the file", () =>
 {
     assert.deepEqual(preprocess("a\n\n__LINE__").tokens, ["a", "3"]);

@@ -826,7 +826,8 @@ function handleDirective(state, kind)
         {
             const start = state.GetStreamPosition();
             skipToNewline(state);
-            if (!state.InSkipMode())
+            // HLSLScanner.re:570
+            if (!state.InSkipMode() && !state.InDiscoverMode())
             {
                 state.ShowMessage(ParserState.ErrorCode.EC_USER_ERROR, InlineString.makeInlineString__StartEnd(state.GetStreamCode().buffer, start, state.GetStreamPosition()).ToString());
                 return ParserState.PreprocessorScanResult.PPSR_ERROR;
