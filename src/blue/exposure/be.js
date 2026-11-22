@@ -1,11 +1,5 @@
-import { CjsSchema } from "../schema/CjsSchema.js";
-import { carbonSettingDecorator } from "../../global/blueexposure/meta.js";
-
 /**
- * Target Carbon exposure vocabulary. Named exposure until the service namespace swap. `setting` is Carbon's
- * `TRI_REGISTER_SETTING` (TriSettingsRegistrar.h:13-14), with `meta.setting`'s bag.
+ * Target Carbon exposure vocabulary, `#be`. Named exposure until the service namespace swap. The object is the schema's
+ * public `be` (`@carbonenginejs/runtime/schema`), defined there because blue/schema may not import blue/exposure.
  */
-export const exposure = {
-    ...CjsSchema.exposure,
-    setting: carbonSettingDecorator
-};
+export { be as exposure } from "../schema/index.js";
