@@ -1,4 +1,4 @@
-import { meta } from "#schema";
+import { meta, SettingCategory } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
@@ -43,6 +43,20 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
 @meta.define("CjsAvatarBuildLayer")
 export class CjsAvatarBuildLayer
 {
+
+    /**
+     * Whether an area draws the effect a generic replacement row names in place of the one its `.black` authors, with
+     * that effect's setup (`swapEffects`): the effects the client's baked characters draw. On by default. Off, every
+     * area draws the effect it authors, for comparing the two; the seams and the lost scattering the rows fix come back.
+     * Read each time a build class swaps a part's effects, so a change shows on the parts built after it (all of them
+     * once the character is built again). Ours (extensions register).
+     * @type {boolean}
+     */
+    @meta.setting({
+        name: "characterBakedEffects",
+        category: SettingCategory.CHARACTERS
+    })
+    static characterBakedEffects = true;
 
     /**
      * Builds each of the step's part types the rules wear into its slot: the part's bake layers, read with the part
@@ -193,7 +207,8 @@ export class CjsAvatarBuildLayer
      * swapped effect then takes the generic's setup for the file it draws, where `swapEffectSetups` keys one: its textures
      * by path, held by the slot (`CjsAvatarDollSlot.SetEffectTextures`), and its Vector4 parameters, over what the area
      * authors. Shared by every build class that draws an effect in place of the one its area authors (the drape's
-     * `meshDependantEffects`, the body's `bodyEffects`, a garment's `garmentEffects`).
+     * `meshDependantEffects`, the body's `bodyEffects`, a garment's `garmentEffects`). With `characterBakedEffects` off it
+     * swaps nothing.
      * @param {CjsAvatarBuildData} data What the factory read for the build: the generic's `swapEffectSetups`.
      * @param {CjsAvatarDollSlot} slot The slot that holds the effects' meshes and maps.
      * @param {Tr2Effect[]} effects The effects.
@@ -203,6 +218,8 @@ export class CjsAvatarBuildLayer
      */
     static swapEffects(data, slot, effects, replacements)
     {
+        if (!CjsAvatarBuildLayer.characterBakedEffects) return;
+
         for (const effect of effects)
         {
             const path = normalizeResPath(effect.effectFilePath), replacement = replacements.find(entry => entry.name === path);

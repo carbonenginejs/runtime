@@ -9,7 +9,8 @@
 // by the composed lash alpha. Every swapped area, the drape's and the trousers' skin piece's too, takes the setup the
 // generic keys by the effect it draws (`generic.swapEffectSetups`): each texture by path, the one resMan holds for it,
 // and each value; each setup value is what every baked area on that effect holds, alike in all the bakes, and some of
-// it is not in the area's own file, so the rows are needed.
+// it is not in the area's own file, so the rows are needed. With the `characterBakedEffects` setting off
+// (`CjsAvatarBuildLayer.characterBakedEffects`), every body area draws the effect it authors.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -17,7 +18,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarBuildBody, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
+    CjsAvatarBuildBody, CjsAvatarBuildLayer, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -429,5 +430,47 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
         }
         assert.ok(garmentSwapped > 0, sex + " the trousers' skin piece draws the replacement");
     }
+    assert.ok(!errors.some(line => /^Avatar build/u.test(line)), "no build errors: " + errors.filter(line => /^Avatar build/u.test(line)).join("; "));
+});
+
+test("characterBakedEffects is a characters setting, on by default, read each time a build class swaps effects", async () =>
+{
+    const { getSettings } = await import("../../../npm/dist/global/blueexposure/meta.js");
+    const record = getSettings().find(entry => entry.name === "characterBakedEffects");
+    assert.ok(record, "registered");
+    assert.deepEqual([ record.category, record.default, record.applies ], [ "characters", true, "always" ]);
+});
+
+test("with characterBakedEffects off, every body area draws the effect it authors", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    const previous = CjsAvatarBuildLayer.characterBakedEffects;
+    CjsAvatarBuildLayer.characterBakedEffects = false;
+    t.after(() => { CjsAvatarBuildLayer.characterBakedEffects = previous; });
+    await Content(t);
+    const gpu = Device(t);
+    const errors = CaptureErrors(t);
+
+    const mgr = new CjsAvatarDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+    const factory = new CjsAvatarFactory();
+    factory.SetDataMgr(mgr);
+    const rows = mgr.GetGenericData().bodyEffects;
+    const definition = factory.ReadDefault("female");
+    assert.equal(await factory.LoadRecords(definition), true);
+    await factory.LoadModels(definition);
+    const doll = new CjsAvatarDoll();
+    t.after(() => doll.Destruct());
+    factory.BuildFromDefinition(definition, doll);
+    await UntilGood(gpu.device, doll);
+
+    const body = BodyAreas(doll, mgr);
+    let authoredSwappable = 0;
+    for (const { mesh, area, authored } of body)
+    {
+        const built = normalizeResPath(area.effect.effectFilePath);
+        assert.ok(built === authored, "female " + mesh.name + " " + area.name + " draws " + built + ", authors " + authored);
+        if (rows.some(row => row.name === authored)) authoredSwappable++;
+    }
+    assert.ok(authoredSwappable > 0, "areas a row would swap were built and kept their own effect");
     assert.ok(!errors.some(line => /^Avatar build/u.test(line)), "no build errors: " + errors.filter(line => /^Avatar build/u.test(line)).join("; "));
 });
