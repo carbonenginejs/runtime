@@ -172,16 +172,16 @@ test("a u literal is a uint in GLSL, and a shift keeps its left operand's type",
     // F(3u) resolves to the uint overload, whose body returns 2.0.
     assert.ok(pixel.includes("float F(uint x)"));
 
-    // Hexadecimal and octal literals are uints as HLSL types them, converted from the int text literal() writes.
+    // Hexadecimal and octal literals are uints as HLSL types them, and keep their form with a u suffix.
     const hex = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
         {
             int i = int(p.x);
             uint g = 0x3;
             return float4(i * 0x3, i < 010, g, i * 3);
         }`);
-    assert.ok(hex.includes("uint g = uint(3);"));
-    assert.ok(hex.includes("(uint(i) * uint(3))"));
-    assert.ok(hex.includes("(uint(i) < uint(8))"));
+    assert.ok(hex.includes("uint g = 0x3u;"));
+    assert.ok(hex.includes("(uint(i) * 0x3u)"));
+    assert.ok(hex.includes("(uint(i) < 010u)"));
     assert.ok(hex.includes("(i * 3)"));
     assert.ok(pixel.includes("F(3u)"));
     assert.ok(!pixel.includes("float F(int x)"));
@@ -206,4 +206,79 @@ test("a compound assignment in GLSL applies the operator in the operands' common
     assert.ok(!pixel.includes("int(0.5)"));
     // A float target with an int operand already computes in float.
     assert.ok(pixel.includes("f *= float(i);"));
+});
+
+// An integer literal prints from its token text, with the type TypeConversionStrict gives it. The values are
+// fxc's: 2147483647 is an int; the hexadecimal and octal literals are uints; 4294967295 is the int -1 and
+// 2147483648 the int -2147483648; -3u is the uint 4294967293, which GLSL's unary minus on a uint gives.
+test("integer literals at and above 2147483647 keep their 32 bits and their HLSL type in GLSL", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            uint s = uint(p.x) + 28u;
+            float4 a = float4(2147483647 >> s, 0x7FFFFFFF >> s, 0x80000000u >> s, 0xFFFFFFFFu >> s);
+            float4 b = float4(4294967295 >> s, 2147483648 >> s, 020000000000 >> s, 017777777777 >> s);
+            float4 c = float4(-3u >> s, 0xFFFF3C00u & 0xFFFF, 00 + s, 0);
+            return a + b + c;
+        }`);
+
+    assert.ok(pixel.includes("(2147483647 >> s)"));
+    assert.ok(pixel.includes("(0x7FFFFFFFu >> s)"));
+    assert.ok(pixel.includes("(0x80000000u >> s)"));
+    assert.ok(pixel.includes("(0xFFFFFFFFu >> s)"));
+    assert.ok(pixel.includes("((-1) >> s)"));
+    assert.ok(pixel.includes("((-2147483647 - 1) >> s)"));
+    assert.ok(pixel.includes("(020000000000u >> s)"));
+    assert.ok(pixel.includes("(017777777777u >> s)"));
+    assert.ok(pixel.includes("((-3u) >> s)"));
+    assert.ok(pixel.includes("(0xFFFF3C00u & 0xFFFFu)"));
+    // An octal zero is an int, converted where it meets a uint.
+    assert.ok(pixel.includes("(uint(00) + s)"));
+    assert.ok(!pixel.includes("2147483647u"));
+});
+
+test("a struct initializer converts each value to its member's type in GLSL, through nested structs and arrays", () =>
+{
+    const pixel = compilePixelGlsl(`struct S { float a; uint b; int c; float d; };
+        struct Pair { float x; uint y; };
+        struct Q { Pair p; float z; };
+        static const Pair T[2] = { { 1, 2 }, { 3.0, 4 } };
+        float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            uint s28 = uint(p.x) + 28u;
+            uint k = uint(p.x);
+            S s = { 1, 0xFFFFFFFF, 4294967295, -1 };
+            Q q = { { 5, -1 }, 7 };
+            Pair list[2] = { { 0x1l, 0xFFFFFFFFl }, T[k] };
+            return float4(s.a + T[k + 1].x, s.b >> s28, s.c, s.d * T[k].y)
+                + float4(q.p.x + q.z, q.p.y >> s28, list[0].x, list[0].y >> s28) * 16;
+        }`);
+
+    // GLSL ES 3.00 converts nothing implicitly, so each member's value is converted to its type.
+    assert.ok(pixel.includes("Pair[2](Pair(float(1), uint(2)), Pair(3.0, uint(4)))"));
+    assert.ok(pixel.includes("S(float(1), 0xFFFFFFFFu, (-1), float((-1)))"));
+    assert.ok(pixel.includes("Q(Pair(float(5), uint((-1))), float(7))"));
+    assert.ok(pixel.includes("Pair(float(0x1), uint((-1))), T[k]"));
+});
+
+test("l, L, ul, lu and UL suffixes are dropped in GLSL, and an l keeps a hexadecimal or octal literal int", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            uint s = uint(p.x) + 28u;
+            int i = int(p.x);
+            return float4(0xFFFFFFFFl >> s, (010l - 9 + i) >> s, (0x1ul - 2 + i) >> s, 3lu + 3L + 3UL + 3l + 0x1lu + 0x1L);
+        }`);
+
+    assert.ok(pixel.includes("((-1) >> s)"));
+    assert.ok(pixel.includes("(010 - 9)"));
+    assert.ok(pixel.includes("(0x1u - uint(2))"));
+    assert.ok(pixel.includes("(((((3u + uint(3)) + 3u) + uint(3)) + 0x1u) + uint(0x1))"));
+    assert.ok(!/\d[lL]/u.test(pixel));
+});
+
+test("an integer literal wider than 32 bits, or a leading-zero literal with an 8 or 9, is refused in GLSL", () =>
+{
+    assert.throws(() => compilePixelGlsl(`float4 ps() : SV_Target { return float4(4294967296 >> 28, 0, 0, 1); }`), /does not fit in 32 bits/u);
+    assert.throws(() => compilePixelGlsl(`float4 ps() : SV_Target { return float4(08, 0, 0, 1); }`), /is not an HLSL integer literal/u);
 });

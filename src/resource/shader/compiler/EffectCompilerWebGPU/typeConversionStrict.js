@@ -6,8 +6,9 @@
 // - every integer literal is typed int (HLSLParser.y:156-171), though the
 //   scanner accepts the INT_SUFFIX `[uUlL]*` (HLSLScanner.re:29, :122), so
 //   `3u` and `0xFF` are ints (Carbon known defect CE-249). HLSL types a
-//   hexadecimal or octal literal uint whatever its suffix, and a decimal one
-//   uint only with a `u` or `U` suffix (`l` and `L` leave it int);
+//   literal uint when its suffix holds a `u` or `U`, int when it holds only
+//   `l` or `L`, and otherwise uint for a hexadecimal or octal literal and
+//   int for a decimal one;
 // - a shift takes the common type of its operands (HLSLParser.y:549-584,
 //   GetCommonType), so `int >> uint` is a uint (Carbon known defect CE-250).
 //   HLSL, as C, gives a shift its left operand's type, a literal included:
@@ -302,20 +303,21 @@ function ExpressionType(node, childChanged)
 }
 
 /**
- * Whether a constant is an integer literal HLSL types uint: a hexadecimal
- * literal (`0x`, HLSLScanner.re:122) or an octal one with a digit other than
- * zero (`07`, `010`; `00` is zero, an int as a decimal `0` is) whatever its
- * suffix, or any with `u` or `U` in its suffix. The token text is the
- * literal's own, a macro's expansion or a `##` paste; hexadecimal digits hold
- * no `u`, so a `u` is in the suffix.
+ * Whether a constant is an integer literal HLSL types uint: any with `u` or
+ * `U` in its suffix, or, with no suffix at all, a hexadecimal literal (`0x`,
+ * HLSLScanner.re:122) or an octal one with a digit other than zero (`07`,
+ * `010`; `00` is zero, an int as a decimal `0` is). An `l` or `L` suffix
+ * without a `u` leaves even a hexadecimal or octal literal int. The token
+ * text is the literal's own, a macro's expansion or a `##` paste;
+ * hexadecimal digits hold no `u` or `l`, so either is in the suffix.
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
- * @returns {boolean} True for `3u`, `3ul`, `0x3`, `0xFFFFFFFF`, `010`; false for `3`, `3l`, `0`, `00`, `4294967295`.
+ * @returns {boolean} True for `3u`, `3ul`, `0x3`, `0x3lu`, `0xFFFFFFFF`, `010`; false for `3`, `3l`, `0x3l`, `010L`, `0`, `00`, `4294967295`.
  */
 function IsUnsignedLiteral(node)
 {
     const token = node.GetToken();
-    return token.type === T.OP_INT_CONST && /^0[xX]|^0[0-7]*[1-7]|[uU]/u.test(token.stringValue.ToString());
+    return token.type === T.OP_INT_CONST && /[uU]|^0[xX][0-9a-fA-F]+$|^0[0-7]*[1-7][0-7]*$/u.test(token.stringValue.ToString());
 }
 
 /**

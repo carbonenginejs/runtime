@@ -476,7 +476,7 @@ test("SampleCmpLevelZero keeps a constant texel offset", async () =>
         float4 ps():SV_Target { return T.SampleCmpLevelZero(S, float2(0.5, 0.5), 0.5, int2(1, -1)).xxxx; }`);
     const source = pixel(result);
     assert.deepEqual(await wgslErrors(source), []);
-    assert.match(source, /textureSampleCompareLevel\(.*vec2<i32>\(1, \(-1\)\)\)/u);
+    assert.match(source, /textureSampleCompareLevel\(.*vec2<i32>\(1i, \(-1i\)\)\)/u);
 });
 
 // WGSL has no overloading: each overload prints as Name__ plus its parameter types, and each call as the
@@ -492,7 +492,7 @@ test("overloads differing by parameter type print as Name__Types and each call p
     // `out` is not part of the type.
     assert.match(source, /^fn S__float\(x : ptr<function, f32>\)/mu);
     assert.match(source, /^fn S__float2\(x : ptr<function, vec2<f32>>\)/mu);
-    assert.match(source, /F__float\(1\.5\), F__int\(2\)/u);
+    assert.match(source, /F__float\(1\.5\), F__int\(2i\)/u);
     assert.match(source, /S__float\(&s\);\s+S__float2\(&s2\);/u);
     assert.deepEqual(await draw(source), [3, 12, 3, 5]);
 });
@@ -707,7 +707,7 @@ test("a u literal picks the uint overload and makes an intrinsic compute in uint
             int i = int(p.x) - 1;
             return float4(F(3u), F(3), max(i, 3u) >> 28u, min(i, 3u));
         }`));
-    assert.match(source, /F__uint\(3u\), F__int\(3\)/u);
+    assert.match(source, /F__uint\(3u\), F__int\(3i\)/u);
     assert.match(source, /max\(u32\(i\), 3u\)/u);
     // max(uint(-1), 3u) is 4294967295; min(uint(-1), 3u) is 3. Signed, they would be 3 and -1.
     assert.deepEqual(await draw(source), [2, 1, 15, 3]);
@@ -742,8 +742,8 @@ test("a shift takes its left operand's type when that operand is an int literal"
             uint one = uint(p.y) + 1u;
             return float4(float(1 << s), 6 >> one, 0, 1);
         }`));
-    assert.match(source, /\(1 << s\)/u);
-    assert.doesNotMatch(source, /u32\(1\)|u32\(6\)/u);
+    assert.match(source, /\(1i << s\)/u);
+    assert.doesNotMatch(source, /u32\(1i?\)|u32\(6i?\)/u);
     // 1 << 31 as an int is -2147483648; as a uint it would be 2147483648.
     assert.deepEqual(await draw(source), [-2147483648, 3, 0, 1]);
 });
@@ -784,11 +784,11 @@ test("a hexadecimal or octal literal is a uint, and a decimal one or an octal ze
             uint one = uint(p.y) + 1u;
             return float4((i * 0x3) >> 28u, i < 010, 0x6 >> one, ((i * 3) >> 28u) + ((00 + i) >> 28u));
         }`));
-    assert.match(source, /\(u32\(i\) \* u32\(3\)\)/u);
-    assert.match(source, /\(u32\(i\) < u32\(8\)\)/u);
-    assert.match(source, /\(u32\(6\) >> one\)/u);
-    assert.match(source, /\(i \* 3\)\) >> 28u\)/u);
-    assert.match(source, /\(\(0 \+ i\)\) >> 28u\)/u);
+    assert.match(source, /\(u32\(i\) \* 0x3u\)/u);
+    assert.match(source, /\(u32\(i\) < 8u\)/u);
+    assert.match(source, /\(0x6u >> one\)/u);
+    assert.match(source, /\(i \* 3i\)\) >> 28u\)/u);
+    assert.match(source, /\(\(0i \+ i\)\) >> 28u\)/u);
     // uint(-1) * 3 is 4294967293 (>> 28: 15), and uint(-1) is not below 8. -1 * 3 stays -3 and 00 + -1 stays -1,
     // each -1 after >> 28; were 00 a uint, its sum would be 4294967295 and the total 14.
     assert.deepEqual(await draw(source), [15, 0, 3, -2]);
@@ -825,4 +825,118 @@ test("a local declared after an intrinsic call in a nested block does not take p
         }`));
     assert.match(source, /max\(u32\(i\), 3u\)/u);
     assert.deepEqual(await draw(source), [30, 0, 0, 1]);
+});
+
+// An integer literal prints from its token text, with the type TypeConversionStrict gives it, so values of
+// 0x80000000 and above keep their bits. Each value here is fxc's for the same expression.
+test("integer literals at and above 2147483647 keep their 32 bits and their HLSL type", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint s = uint(p.x) + 28u;
+            return float4(2147483647 >> s, 0x7FFFFFFF >> s, 0x80000000u >> s, 0xFFFFFFFFu >> s);
+        }`));
+    assert.match(source, /\(2147483647i >> s\)/u);
+    assert.match(source, /\(0x7FFFFFFFu >> s\)/u);
+    assert.match(source, /\(0x80000000u >> s\)/u);
+    assert.match(source, /\(0xFFFFFFFFu >> s\)/u);
+    // 2147483647 is an int, the hexadecimal literals uints: 7, 7, 8 and 15 after >> 28.
+    assert.deepEqual(await draw(source), [7, 7, 8, 15]);
+});
+
+test("an unsuffixed decimal above 2147483647 is an int with its bits wrapped, and an octal literal a uint", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint s = uint(p.x) + 28u;
+            return float4(4294967295 >> s, 2147483648 >> s, 020000000000 >> s, 017777777777 >> s);
+        }`));
+    assert.match(source, /\(\(-1i\) >> s\)/u);
+    assert.match(source, /\(\(-2147483647i - 1i\) >> s\)/u);
+    assert.match(source, /\(2147483648u >> s\)/u);
+    assert.match(source, /\(2147483647u >> s\)/u);
+    // 4294967295 is the int -1 and 2147483648 the int -2147483648, shifted arithmetically; the octal literals
+    // are 0x80000000 and 0x7FFFFFFF as uints.
+    assert.deepEqual(await draw(source), [-1, -8, 8, 7]);
+});
+
+test("a negated uint prints in valid WGSL with HLSL's value, and f16tof32 reads the literal's low half", async () =>
+{
+    const literals = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint s = uint(p.x) + 28u;
+            int i = int(p.x) + 2;
+            return float4(-3u >> s, f16tof32(0xFFFF3C00u), float(-3u), i * 4294967295);
+        }`));
+    assert.match(literals, /u32\(\(-i32\(3u\)\)\)/u);
+    assert.match(literals, /cjs_f16tof32_1\(0xFFFF3C00u\)/u);
+    assert.match(literals, /\(i \* \(-1i\)\)/u);
+    assert.doesNotMatch(literals, /\(-3u\)/u);
+    // -3u is 4294967293 (>> 28: 15; as a float 4294967296), the low half of 0xFFFF3C00 is the half 1.0, and
+    // 2 * 4294967295 is 2 * -1.
+    assert.deepEqual(await draw(literals), [15, 1, Math.fround(4294967293), -2]);
+
+    const negated = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint s = uint(p.x) + 28u;
+            int i = int(p.x) + 2;
+            uint u = uint(p.y) + 3u;
+            return float4(-u >> s, -(0x80000000u) >> s, -2147483648 >> s, 00 + i);
+        }`));
+    assert.match(negated, /u32\(\(-i32\(u\)\)\)/u);
+    assert.match(negated, /\(-\(-2147483647i - 1i\)\)/u);
+    assert.doesNotMatch(negated, /\(-u\)/u);
+    // -3 as a uint >> 28 is 15, -0x80000000u is 0x80000000 (8), -(-2147483648) wraps to -2147483648 (-8), and
+    // the octal zero is an int.
+    assert.deepEqual(await draw(negated), [15, 8, -8, 2]);
+});
+
+// A brace initializer converts each value to its own member's or element's type, nested initializers included.
+test("a struct initializer converts each value to its member's type, through nested structs and arrays", async () =>
+{
+    const source = pixel(compile(`struct S { float a; uint b; int c; float d; };
+        struct Pair { float x; uint y; };
+        struct Q { Pair p; float z; };
+        static const Pair T[2] = { { 1, 2 }, { 3.0, 4 } };
+        float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint s28 = uint(p.x) + 28u;
+            uint k = uint(p.x);
+            S s = { 1, 0xFFFFFFFF, 4294967295, -1 };
+            Q q = { { 5, -1 }, 7 };
+            Pair list[2] = { { 0x1l, 0xFFFFFFFFl }, T[k] };
+            return float4(s.a + T[k + 1].x, s.b >> s28, s.c, s.d * T[k].y)
+                + float4(q.p.x + q.z, q.p.y >> s28, list[0].x, list[0].y >> s28) * 16;
+        }`));
+    assert.match(source, /array<Pair, 2>\(Pair\(f32\(1i\), u32\(2i\)\), Pair\(3\.0, u32\(4i\)\)\)/u);
+    assert.match(source, /S\(f32\(1i\), 0xFFFFFFFFu, \(-1i\), f32\(\(-1i\)\)\)/u);
+    assert.match(source, /Q\(Pair\(f32\(5i\), u32\(\(-1i\)\)\), f32\(7i\)\)/u);
+    assert.match(source, /Pair\(f32\(0x1i\), u32\(\(-1i\)\)\), T\[k\]/u);
+    // (1 + 3, 0xFFFFFFFF >> 28, -1, -1 * 2) + (5 + 7, uint(-1) >> 28, 1, uint(-1) >> 28) * 16, as fxc computes it.
+    assert.deepEqual(await draw(source), [196, 255, 15, 238]);
+});
+
+// An l or L suffix without a u leaves a hexadecimal or octal literal int; a u makes any literal uint.
+test("l, L, ul, lu and UL suffixes are dropped, and an l keeps a hexadecimal or octal literal int", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            uint s = uint(p.x) + 28u;
+            int i = int(p.x);
+            return float4(0xFFFFFFFFl >> s, (010l - 9 + i) >> s, (0x1ul - 2 + i) >> s, 3lu + 3L + 3UL + 3l + 0x1lu + 0x1L);
+        }`));
+    assert.match(source, /\(\(-1i\) >> s\)/u);
+    assert.match(source, /\(8i - 9i\)/u);
+    assert.match(source, /\(0x1u - u32\(2i\)\)/u);
+    assert.match(source, /\(\(\(\(\(3u \+ u32\(3i\)\) \+ 3u\) \+ u32\(3i\)\) \+ 0x1u\) \+ u32\(0x1i\)\)/u);
+    assert.doesNotMatch(source, /\d[lL]/u);
+    // 0xFFFFFFFFl is the int -1, and 010l - 9 the int -1; 0x1ul - 2 is a uint; the sum is the uint 14.
+    assert.deepEqual(await draw(source), [-1, -1, 15, 14]);
+});
+
+test("an integer literal wider than 32 bits, or a leading-zero literal with an 8 or 9, is refused", () =>
+{
+    assert.throws(() => compile(`float4 ps():SV_Target { return float4(4294967296 >> 28, 0, 0, 1); }`), /does not fit in 32 bits/u);
+    assert.throws(() => compile(`float4 ps():SV_Target { return float4(0x100000000 >> 28, 0, 0, 1); }`), /does not fit in 32 bits/u);
+    assert.throws(() => compile(`float4 ps():SV_Target { return float4(08, 0, 0, 1); }`), /is not an HLSL integer literal/u);
 });

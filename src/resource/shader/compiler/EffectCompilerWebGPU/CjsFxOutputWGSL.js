@@ -22,7 +22,6 @@
 
 import { HLSLParserTokens } from "../hlslParserTokens.js";
 import { Type } from "../Type.js";
-import { ParseNumber } from "../ParserUtils/parserUtils.js";
 import { CjsFxWgslTypes } from "./CjsFxWgslTypes.js";
 import { CjsFxHlslPacking } from "./CjsFxHlslPacking.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
@@ -646,7 +645,9 @@ export class CjsFxOutputWGSL
 
     /**
      * An initializer converted to its declaration's type; an inline
-     * constructor `{ ... }` becomes the type's constructor.
+     * constructor `{ ... }` becomes the type's constructor. An array's
+     * elements and a struct's members are each converted to their own type,
+     * nested initializers included, one value per element or member.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The initializer.
      * @param {Type} type The declared type.
@@ -662,6 +663,16 @@ export class CjsFxOutputWGSL
             {
                 element.arrayDimensions = 0;
                 return `${target}(${node.GetChildren().map(child => this._initializer(child, element)).join(", ")})`;
+            }
+            if (type.IsStruct())
+            {
+                const members = structMemberTypes(type);
+                const values = node.GetChildren();
+                if (values.length !== members.length)
+                {
+                    throw new Error("CjsFxOutputWGSL: a struct initializer that does not give each member one value is not supported yet");
+                }
+                return `${target}(${values.map((value, i) => this._initializer(value, members[i])).join(", ")})`;
             }
             const component = type.Copy();
             component.width = 1;
@@ -1012,13 +1023,7 @@ export class CjsFxOutputWGSL
                 return this._pointerParams.has(symbol) ? `(*${name})` : name;
             }
             case N.NT_CONSTANT:
-            {
-                // literal() writes an integer literal without a `u` suffix as
-                // an int, a hexadecimal or octal one too, which
-                // TypeConversionStrict types uint as HLSL does.
-                const text = literal(node);
-                return node.GetToken().type === T.OP_INT_CONST && !text.endsWith("u") ? this._convert(text, Type.hlsl.int_t, typeOf(node)) : text;
-            }
+                return literal(node);
             case N.NT_EXPRESSION:
                 return this._binary(node);
             case N.NT_PREFIX_EXPRESSION:
@@ -1129,7 +1134,17 @@ export class CjsFxOutputWGSL
         switch (node.GetToken().type)
         {
             case T.OP_DASH:
-                return `(-${this._coerced(operand, type)})`;
+            {
+                if (type.builtInType !== T.OP_UINT)
+                {
+                    return `(-${this._coerced(operand, type)})`;
+                }
+
+                // WGSL has no unary minus on u32. HLSL's -u is 0 - u modulo
+                // 2^32, the bits that negating u's bits as an i32 gives.
+                const signed = withComponent(type, T.OP_INT);
+                return this._convert(`(-${this._coerced(operand, signed)})`, signed, type);
+            }
             case T.OP_PLUS:
                 return this._coerced(operand, type);
             case T.OP_BANG:
@@ -2183,16 +2198,121 @@ export function literal(node)
             return /[.eE]/u.test(plain) ? plain : `${plain}.0`;
         }
         case T.OP_INT_CONST:
-        {
-            const unsigned = /[uU]/u.test(text);
-            const value = ParseNumber(token.stringValue) >>> 0;
-            return unsigned ? `${value}u` : String(ParseNumber(token.stringValue) | 0);
-        }
+            return integerLiteral(node);
         case T.OP_BOOL_CONST:
             return text;
         default:
             throw new Error(`CjsFxOutputWGSL: literal ${text} is not supported`);
     }
+}
+
+/**
+ * An integer literal in WGSL, of the type the tree gives it
+ * (TypeConversionStrict): `u` for a uint and `i` for an int, so that a
+ * constant expression is evaluated in 32 bits, never as an abstract int.
+ * A hexadecimal literal stays hexadecimal; an octal one, which WGSL lacks, is
+ * written in decimal. An int whose bits set the sign (an unsuffixed decimal
+ * above 2147483647) is written as its negative value, as HLSL reads it;
+ * WGSL has no literal for -2147483648, so that one is a subtraction. A
+ * constant a pass made without a type is written without a suffix.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
+ * @returns {string} The literal.
+ */
+function integerLiteral(node)
+{
+    const digits = integerLiteralDigits(node);
+    const bits = integerLiteralBits(digits);
+    const hex = /^0[xX]/u.test(digits);
+    switch (typeOf(node).builtInType)
+    {
+        case T.OP_UINT:
+            return hex ? `${digits}u` : `${bits}u`;
+        case T.OP_INT:
+        {
+            const value = bits | 0;
+            if (value === -2147483648)
+            {
+                return "(-2147483647i - 1i)";
+            }
+            if (value < 0)
+            {
+                return `(-${-value}i)`;
+            }
+            return hex ? `${digits}i` : `${value}i`;
+        }
+        default:
+            return String(bits);
+    }
+}
+
+/**
+ * An integer literal's digits: its token text without the `u`/`l` suffix.
+ * Carbon's printers write the token text as it is (OutputHLSL.cpp:786-787,
+ * 1319-1320) and leave the value to the next compiler.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
+ * @returns {string} The digits, with any `0x` prefix.
+ */
+export function integerLiteralDigits(node)
+{
+    return node.GetToken().stringValue.ToString().replace(/[uUlL]+$/u, "");
+}
+
+/**
+ * An integer literal's 32 bits, read from its token text as HLSL reads it:
+ * `0x` hexadecimal, a leading `0` octal, otherwise decimal. Carbon's
+ * ParseNumber is not used: it clamps to a 32-bit signed long, so
+ * `0xFFFFFFFF` would read as 2147483647. HLSL refuses a literal wider than
+ * 32 bits, and a leading-zero literal with an 8 or 9 in it, so this throws
+ * for both.
+ *
+ * A value above 2^53 reads inexactly, but still above 0xFFFFFFFF.
+ *
+ * @param {string} digits The literal's digits (integerLiteralDigits).
+ * @returns {number} The bits, 0 to 0xFFFFFFFF.
+ */
+export function integerLiteralBits(digits)
+{
+    let value;
+    if (/^0[xX][0-9a-fA-F]+$/u.test(digits) || /^[1-9][0-9]*$/u.test(digits))
+    {
+        value = Number(digits);
+    }
+    else if (/^0[0-7]*$/u.test(digits))
+    {
+        value = parseInt(digits, 8);
+    }
+    else
+    {
+        throw new Error(`CjsFxOutputWGSL: ${digits} is not an HLSL integer literal`);
+    }
+
+    if (value > 0xFFFFFFFF)
+    {
+        throw new Error(`CjsFxOutputWGSL: the integer literal ${digits} does not fit in 32 bits`);
+    }
+    return value;
+}
+
+/**
+ * The types of a struct's members, in declaration order, as `_writeStruct`
+ * writes them.
+ *
+ * @param {Type} type The struct type.
+ * @returns {Type[]} Each member's type.
+ */
+export function structMemberTypes(type)
+{
+    const members = [];
+    for (const memberNode of type.symbol.definition.GetChildren())
+    {
+        for (const nameNode of memberNode.GetChildren())
+        {
+            members.push(nameNode.GetSymbol().type);
+        }
+    }
+    return members;
 }
 
 /**

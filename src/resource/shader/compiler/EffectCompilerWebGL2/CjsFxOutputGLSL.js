@@ -33,8 +33,8 @@ import { Type } from "../Type.js";
 import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
-    ASSIGNMENT, BINARY, COMPARISONS, isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf,
-    typeOf, withComponent
+    ASSIGNMENT, BINARY, COMPARISONS, integerLiteralBits, integerLiteralDigits, isReferenceParam, literal, nodeName,
+    normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -771,7 +771,9 @@ export class CjsFxOutputGLSL
 
     /**
      * An initializer converted to its declaration's type; an inline
-     * constructor `{ ... }` becomes the type's constructor.
+     * constructor `{ ... }` becomes the type's constructor. An array's
+     * elements and a struct's members are each converted to their own type,
+     * nested initializers included, one value per element or member.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The initializer.
      * @param {Type} type The declared type.
@@ -787,6 +789,16 @@ export class CjsFxOutputGLSL
             {
                 element.arrayDimensions = 0;
                 return `${target}(${node.GetChildren().map(child => this._initializer(child, element)).join(", ")})`;
+            }
+            if (type.IsStruct())
+            {
+                const members = structMemberTypes(type);
+                const values = node.GetChildren();
+                if (values.length !== members.length)
+                {
+                    throw new Error("CjsFxOutputGLSL: a struct initializer that does not give each member one value is not supported yet");
+                }
+                return `${target}(${values.map((value, i) => this._initializer(value, members[i])).join(", ")})`;
             }
             const component = type.Copy();
             component.width = 1;
@@ -1038,13 +1050,7 @@ export class CjsFxOutputGLSL
             case N.NT_VAR_IDENTIFIER:
                 return this._nameOf(node.GetSymbol());
             case N.NT_CONSTANT:
-            {
-                // literal() writes an integer literal without a `u` suffix as
-                // an int, a hexadecimal or octal one too, which
-                // TypeConversionStrict types uint as HLSL does.
-                const text = literal(node);
-                return node.GetToken().type === T.OP_INT_CONST && !text.endsWith("u") ? this._convert(text, Type.hlsl.int_t, typeOf(node)) : text;
-            }
+                return node.GetToken().type === T.OP_INT_CONST ? integerLiteral(node) : literal(node);
             case N.NT_EXPRESSION:
                 return this._binary(node);
             case N.NT_PREFIX_EXPRESSION:
@@ -1833,4 +1839,32 @@ function interpolationOf(member)
     }
     const integer = CjsFxGlslTypes.glslScalar(member.type.builtInType) !== "float";
     return integer || member.interpolationModifier === T.OP_NOINTERPOLATION ? "flat " : "";
+}
+
+/**
+ * An integer literal in GLSL ES 3.00, of the type the tree gives it
+ * (TypeConversionStrict): `u` for a uint. Decimal, hexadecimal and octal
+ * keep their form, all three of which GLSL reads. An int whose bits set the
+ * sign (an unsuffixed decimal above 2147483647) is written as its negative
+ * value, as HLSL reads it, and -2147483648 as a subtraction. A constant a
+ * pass made without a type is written as an int.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
+ * @returns {string} The literal.
+ */
+function integerLiteral(node)
+{
+    const digits = integerLiteralDigits(node);
+    const bits = integerLiteralBits(digits);
+    if (typeOf(node).builtInType === T.OP_UINT)
+    {
+        return `${digits}u`;
+    }
+
+    const value = bits | 0;
+    if (value === -2147483648)
+    {
+        return "(-2147483647 - 1)";
+    }
+    return value < 0 ? `(-${-value})` : digits;
 }
