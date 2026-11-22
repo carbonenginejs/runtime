@@ -775,17 +775,32 @@ export class VarEntry
     // getter and setter are nullptr (BlueExposureMacros.h:142-155). An attribute over a JavaScript accessor is still
     // reached through `key`. Our own rows have no macro and follow their declared role.
     const macro = member.exposure?.macro;
+    let propertyFlags = EDITFLAGS.NONE;
     if (typeof macro === "string" ? macro.startsWith("MAP_PROPERTY") : member.role === "property" || member.property)
     {
       const descriptor = findDescriptor(Constructor.prototype, entry.key);
       entry.getProperty = descriptor?.get ?? null;
       // MAP_PROPERTY_READONLY writes no setter, whatever the class defines (BlueExposureMacrosPython.h:198-212).
       entry.setProperty = macro === "MAP_PROPERTY_READONLY" ? null : descriptor?.set ?? null;
+
+      // A property row on an accessor: MAP_PROPERTY* takes the class's getter and setter (BlueExposureMacrosPython.h:182-230),
+      // so it needs them, and its flags are the macro's: READ, WRITE with a setter, PERSIST when persisted.
+      if (member.role === "property" && member.property)
+      {
+        const where = `${getRegisteredClassName(Constructor) || "<unregistered>"}.${String(entry.key)}`;
+        if (typeof entry.getProperty !== "function") throw new TypeError(`${where}: a property needs a getter.`);
+        if (member.property.persisted && typeof descriptor.set !== "function")
+          throw new TypeError(`${where}: MAP_PROPERTY_PERSISTED takes a setter; a getter alone is READ only.`);
+        if (Object.hasOwn(member, "index")) throw new TypeError(`${where}: a property has no storage index.`);
+        if (macro && macro !== "MAP_PROPERTY_READONLY" && typeof descriptor.set !== "function")
+          throw new TypeError(`${where}: ${macro} requires a setter.`);
+        propertyFlags = EDITFLAGS.READ | (entry.setProperty !== null ? EDITFLAGS.WRITE : 0) | (member.property.persisted ? EDITFLAGS.PERSIST : 0);
+      }
     }
 
     // The graph's facts: the declaration's role, every declared flag with the graph's own bits, and the type's.
     entry.role = member.role ?? "attribute";
-    entry.flags = VarEntry.getDeclaredEditFlags(member)
+    entry.flags = VarEntry.getDeclaredEditFlags(member) | propertyFlags
       | (type?.binary === true ? GraphMemberFlags.BINARY : 0)
       | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
       | (type?.nullable === true ? GraphMemberFlags.NULLABLE : 0);

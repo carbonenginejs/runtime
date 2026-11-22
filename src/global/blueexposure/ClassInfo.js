@@ -758,6 +758,10 @@ export class ClassInfo
           const member = input.members[key];
           if (member.role !== role || mapped.has(key)) continue;
           mapped.add(key);
+          // An accessor no row maps may carry only status facts: its other facts would describe a row it does not have.
+          const facts = Object.keys(member).filter(fact => fact !== "role" && fact !== "impl");
+          if (role === "property" && facts.length)
+            throw new TypeError(`${ci.classId}.${key} is an accessor with ${facts.join(", ")} metadata; add a PROP row to the class's bag, or map it as an attribute.`);
           // A member typed only by its struct layout takes its data type's value type: BlueStructureDefinition's
           // m_dataType is its type (IBlueStructureList.h:116-122).
           const type = member.type ?? (member.struct === undefined ? undefined : { kind: STRUCT_TYPES[member.struct.dataType][0] });

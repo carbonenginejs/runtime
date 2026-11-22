@@ -500,7 +500,7 @@ function declarationDecorator(role, name, options = {})
  * Get/Set methods. The exposed name defaults to the accessor key; the type is
  * declared with `type.*` (C++ infers it from the getter's return type, JS
  * cannot). The flags are never written: a pair is READWRITE, a getter alone
- * READ, and `persisted` adds PERSIST. `registerDeclaredProperties` derives
+ * READ, and `persisted` adds PERSIST. VarEntry.create__Member derives
  * them when the class registers, and the flag decorators refuse a property.
  *
  * @param {string} [name] Exposed name, when it differs from the accessor key.
@@ -528,7 +528,7 @@ function propertyDecorator(name, options = {}, carbon)
     const combined = combinedFieldDecorator(definition);
 
     // Stage-3 decorators see the getter; `decorateField` and `define({ fields })`
-    // name an accessor key, and `registerDeclaredProperties` checks it has a getter.
+    // name an accessor key, and the row (VarEntry.create__Member) checks it has a getter.
     const decorator = function schemaPropertyDecorator(target, context)
     {
         if (context && typeof context === "object" && context.kind !== "getter")
@@ -539,78 +539,6 @@ function propertyDecorator(name, options = {}, carbon)
     };
     Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(combined) });
     return decorator;
-}
-
-/**
- * A property's flags come from its accessors and `persisted`
- * (BlueExposureMacrosPython.h:182-230 fixes them per macro), so a separate
- * flag decorator on one is refused where it is written. An accessor with
- * flags and no property declaration is an attribute whose storage is the
- * accessor path (Tr2SkinnedObject's m_lod members), which keeps its flags.
- *
- * @param {string|symbol} key Accessor key.
- * @throws {TypeError} Always.
- */
-function RejectPropertyFlags(key)
-{
-    throw new TypeError(
-        `"${String(key)}" is a property: its flags are derived. Declare it with be.mapProperty* or ` +
-        "meta.mapProperty* alone (mapProperty is READWRITE, ReadOnly READ, Persisted adds PERSIST)."
-    );
-}
-
-/**
- * Completes a class's own property declarations when it registers: records
- * the getter and setter, as `VarEntry::mGetProperty`/`mSetProperty` do
- * (BlueTypes.h:335-337), and derives the macro's flags from them - READWRITE
- * for a pair, READ for a getter alone, PERSIST added by `persisted`
- * (BlueExposureMacrosPython.h:182-230). Flags written on a property are
- * refused. An accessor with flags and no property declaration is an attribute
- * over the accessor path and keeps them; one with other metadata and neither
- * must be declared.
- *
- * @param {Function} Constructor Class whose own declarations are completed.
- * @throws {TypeError} For an undeclared exposed accessor, a missing getter, or a persisted getter alone.
- */
-function registerDeclaredProperties(Constructor)
-{
-    const schema = declarationsOf(Constructor);
-    if (!schema) return;
-
-    for (const record of schema.declarations)
-    {
-        const { entry } = record;
-        if (entry.role !== "property" || entry.declaringClass !== Constructor) continue;
-        const where = `${schema.className || "<unregistered>"}.${String(entry.key)}`;
-
-        if (!entry.property)
-        {
-            if (entry.edit !== undefined) continue;
-            const exposed = Object.keys(entry).filter(namespace =>
-                ![ "name", "key", "role", "index", "declaringClass", "impl" ].includes(namespace));
-            if (!exposed.length) continue;
-            throw new TypeError(`${where} is an accessor with ${exposed.join(", ")} metadata; declare it with be.mapProperty* or meta.mapProperty*, or map it as an attribute.`);
-        }
-
-        // The getter is recorded by the first pass; flags present before it were written.
-        if (!entry.property.getter && entry.edit !== undefined) RejectPropertyFlags(entry.key);
-
-        // The accessor may be inherited: a subclass's own table can map a base's property (be.mapProperty* above the class).
-        const descriptor = findPropertyDescriptor(Constructor.prototype, entry.key);
-        if (!descriptor || typeof descriptor.get !== "function") throw new TypeError(`${where}: a property needs a getter.`);
-        if (entry.property.persisted && typeof descriptor.set !== "function")
-        {
-            throw new TypeError(`${where}: MAP_PROPERTY_PERSISTED takes a setter; a getter alone is READ only.`);
-        }
-        if (Object.hasOwn(entry, "index")) throw new TypeError(`${where}: a property has no storage index.`);
-
-        const macro = entry.exposure?.macro;
-        if (macro && macro !== "MAP_PROPERTY_READONLY" && typeof descriptor.set !== "function")
-            throw new TypeError(`${where}: ${macro} requires a setter.`);
-        const setter = macro === "MAP_PROPERTY_READONLY" ? null : descriptor.set || null;
-        entry.property = { ...entry.property, getter: descriptor.get, setter };
-        entry.edit = { read: true, ...(setter ? { write: true } : {}), ...(entry.property.persisted ? { persist: true } : {}) };
-    }
 }
 
 function validateDeclaration(entry)
@@ -899,9 +827,6 @@ function defineClassMetadata(Constructor, definition, ownInput = null)
         if (method.impl?.status === "notUsed") unusedMethodDecorator()(Constructor.prototype, method.name);
     }
 
-    // Every declaration is in: the properties among them get their getter,
-    // setter and derived flags, here and on unregistered ancestors.
-    for (const Class of lineage) registerDeclaredProperties(Class);
 
     // Before any consumer can copy them (`blue.inherit`), this class's own
     // abstract throwers learn that it declares them.

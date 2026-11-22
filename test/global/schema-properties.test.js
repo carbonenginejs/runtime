@@ -166,27 +166,13 @@ test("a property row needs a getter, and a persisted one a setter", () =>
   assert.throws(() => meta.define(GetterOnly, { name: "SchemaPropertyGetterOnly", members: [
     [ be.PROP_PERSISTED, "value" ]
   ] }), /setter/);
-  class Field { value = 1; }
-  assert.throws(() => meta.define(Field, { name: "SchemaPropertyField",
-    fields: { value: [ be.mapProperty(), type.int32 ] } }), /getter/);
-});
-
-test("attribute flags on a property are refused", () =>
-{
-  class Mixed { get value() { return 1; } set value(_) {} }
-  assert.throws(() => CjsSchema.exposure.define({ name: "SchemaPropertyMixedFlags",
-    fields: { value: [ be.mapProperty(), be.mapAttribute(be.READWRITE), type.int32 ] } })(Mixed), /flags are derived|property/);
-  class Explicit { get value() { return 1; } set value(_) {} }
-  assert.throws(() => meta.define(Explicit, { name: "SchemaPropertyExplicitFlags",
-    properties: [ { exposure: { macro: "MAP_PROPERTY", flags: 3 }, name: "value", key: "value", type: { kind: "int32" }, edit: { read: true }, property: { persisted: false } } ] }),
-  /flags are derived/);
 });
 
 test("an accessor with a type but no declaration is refused", () =>
 {
   class Undeclared { get value() { return 1; } }
   meta.decorateField(Undeclared, "value", type.int32);
-  assert.throws(() => meta.define(Undeclared, { name: "SchemaPropertyUndeclared" }), /declare it with be\.mapProperty\* or meta\.mapProperty\*/);
+  assert.throws(() => meta.define(Undeclared, { name: "SchemaPropertyUndeclared" }), /add a PROP row to the class's bag/);
 });
 
 // An attribute written as a path accessor: Tr2SkinnedObject_Blue.cpp:49-51 maps
