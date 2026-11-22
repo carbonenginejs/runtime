@@ -93,12 +93,12 @@ test("Black leaves the binary size field unread without the registered ICustomPe
         AllocateReadBuffer(_name, size) { return new Uint8Array(size); }
         SetBufferAndSize(_name, bytes) { this.bytes = bytes; }
     }
-    meta.decorateField(Host, "bytes", type.binary);
+    meta.decorateField(Host, "bytes", type.uint8Array);
     be.define({
         name: "ReaderCapabilitiesBinary",
         interfaces: [ ICustomPersist ],
         members: [
-            [ be.ATTR, "bytes", be.PERSISTONLY ]
+            [ be.ATTR_BINARY, "bytes" ]
         ]
     })(Host);
     const definition = ClassInfo.exposeToBlue(Host);

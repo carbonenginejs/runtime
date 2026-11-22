@@ -57,16 +57,6 @@ export const type = {
     bigUint64Array: typedArrayDecorator("BigUint64Array"),
     // A bitmask: uint32 storage whose values combine (Carbon's FLAGS bit, 0x100).
     flags: values => combinedFieldDecorator({ type: { kind: "uint32", flags: true }, enum: normalizeEnumDefinition(values) }),
-    /**
-     * Carbon's BINARYBLOCK (`MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK`,
-     * BlueExposureMacros.h:157-161): how the member is stored. Readers move
-     * the block's bytes only; the class decodes them through its
-     * ICustomPersist methods. It implies nothing else: the member also
-     * declares the value it holds (`uint32Array`, ...) and
-     * `be.mapAttribute(be.PERSISTONLY)`, and `define` refuses it without either, or
-     * on a class that does not map ICustomPersist. Its fact is `binary`, beside the member's `type`.
-     */
-    binary: memberFactDecorator("type", { binary: true }, { binary: true }),
     expression: fieldDecorator("type", { kind: "expression", js: "string" }),
     float32: valueTypeDecorator("float32"),
     float64: valueTypeDecorator("float64"),

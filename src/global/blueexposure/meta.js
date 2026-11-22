@@ -147,6 +147,8 @@ export function exposureConstants()
  * - `[ATTR, name, flags, field?]` - `MAP_ATTRIBUTE`; `field` is the JS member when it differs from the name.
  * - `[ATTR_CHOOSER, name, flags, chooser, field?]` - `MAP_ATTRIBUTE_WITH_CHOOSER`.
  * - `[ATTR_INDEX, name, flags, index, field]` - `MAP_ATTRIBUTE` on one element of an array member.
+ * - `[ATTR_BINARY, name, field?]` - `MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK`: a BINARYBLOCK row, PERSISTONLY, which the macro
+ *   fixes (BlueExposureMacros.h:157-161); the class reads and writes the bytes through its ICustomPersist.
  * - `[PROP | PROP_RO | PROP_PERSISTED, name, field?]` - `MAP_PROPERTY`, `_READONLY`, `_PERSISTED`; on an accessor when the
  *   class has one under that key, else on the plain field that stores the value.
  * - `[METHOD, name, mode?, method?]` - `MAP_METHOD`, or with `WRAP` or `AS_METHOD` the matching macro;
@@ -165,6 +167,7 @@ export function exposureRowConstants(prefix = "")
 {
     return {
         ATTR: prefix + "attribute", ATTR_CHOOSER: prefix + "attributeWithChooser", ATTR_INDEX: prefix + "attributeIndex",
+        ATTR_BINARY: prefix + "attributeAsCustomBinaryBlock",
         PROP: prefix + "property", PROP_RO: prefix + "propertyReadOnly", PROP_PERSISTED: prefix + "propertyPersisted",
         METHOD: prefix + "method", WRAP: "wrap", WRAP_OPTIONAL_ARGS: "wrapOptionalArgs", AS_METHOD: "asMethod",
         ICACHEABLE_METHODS: prefix + "icacheableMethods"

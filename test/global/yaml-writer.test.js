@@ -217,9 +217,9 @@ test("mapped binary persistence writes and releases buffers without native ances
     GetWriteBufferAndSize(name) { assert.equal(name, "binary"); return this.binary; }
     ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.binary); this.releases++; }
   }
-  meta.decorateField(Root, "binary", type.uint8Array, type.binary);
+  meta.decorateField(Root, "binary", type.uint8Array);
   register(Root, {}, { interfaces: [ ICustomPersist ], members: [
-    [ be.ATTR, "binary", be.PERSISTONLY ]
+    [ be.ATTR_BINARY, "binary" ]
   ] });
   const root = new Root();
   assert.equal(CjsGraph.cast(root, ICustomPersist), null, "interface exposure does not imply a native base");
@@ -246,9 +246,9 @@ test("binary persistence follows an explicit exposure chain", () => {
   }
   register(Parent, {}, { interfaces: [ ICustomPersist ] });
   class Child extends Parent {}
-  meta.decorateField(Child, "binary", type.uint8Array, type.binary);
+  meta.decorateField(Child, "binary", type.uint8Array);
   register(Child, {}, { chainTo: Parent, members: [
-    [ be.ATTR, "binary", be.PERSISTONLY ]
+    [ be.ATTR_BINARY, "binary" ]
   ] });
   const child = new Child();
   assert.equal(parse(write(child)).binary, "BAUG");
@@ -279,9 +279,9 @@ test("standalone binary writes initialize canonical QI without loading domain se
         GetWriteBufferAndSize() { return this.bytes; }
         ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.bytes); this.releases++; }
       }
-      meta.decorateField(Root, "bytes", type.uint8Array, type.binary);
+      meta.decorateField(Root, "bytes", type.uint8Array);
       meta.define(Root, { name: "StandaloneBinaryWriter" + native, interfaces: [ ICustomPersist ], members: [
-        [ CjsSchema.exposure.ATTR, "bytes", CjsSchema.exposure.PERSISTONLY ]
+        [ CjsSchema.exposure.ATTR_BINARY, "bytes" ]
       ] });
       const value = new Root();
       assert.match(new YamlWriter().WriteObjectToString(value), /bytes: AQID/);

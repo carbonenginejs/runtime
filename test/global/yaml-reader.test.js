@@ -37,14 +37,15 @@ let serial = 0;
 function register(Constructor, fields, extra = {})
 {
   // Carbon exposure rows (MAP_ATTRIBUTE): only exposed members are in the member table the reader walks. A binary
-  // member is PERSISTONLY, as MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK gives it (BlueExposureMacros.h:157-161).
+  // member's row is MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK (BlueExposureMacros.h:157-161), given as extra.binary.
   const members = [];
   for (const [ key, declared ] of Object.entries(fields))
   {
     const decorators = Array.isArray(declared) ? declared : [ declared ];
     meta.decorateField(Constructor, key, ...decorators);
-    members.push([ be.ATTR, key, decorators.includes(type.binary) ? be.PERSISTONLY : be.READWRITE | be.PERSIST ]);
+    members.push(extra.binary === key ? [ be.ATTR_BINARY, key ] : [ be.ATTR, key, be.READWRITE | be.PERSIST ]);
   }
+  delete extra.binary;
   meta.define(Constructor, { name: "YamlReaderTest" + ++serial, members, ...extra });
   return getRegisteredClassName(Constructor);
 }
@@ -192,7 +193,7 @@ test("custom binary persistence receives allocated storage and decoded used size
     AllocateReadBuffer(_name, size) { return new Uint8Array(size); }
     SetBufferAndSize(_name, bytes, size) { this.binary = bytes.subarray(0, size); }
   }
-  const name = register(Root, { binary: [ type.uint8Array, type.binary ] }, { interfaces: [ ICustomPersist ] });
+  const name = register(Root, { binary: type.uint8Array }, { interfaces: [ ICustomPersist ], binary: "binary" });
   assert.deepEqual(read(`type: ${name}\nbinary: AQI=`).binary, new Uint8Array([1, 2]));
   assert.deepEqual(read(`type: ${name}\nbinary: "!!!!"`).binary, new Uint8Array(3));
 });
@@ -340,7 +341,7 @@ test("binary decoding writes bytes into a bounded wider typed allocation", () =>
       this.binary = buffer.subarray(0, size / 4);
     }
   }
-  const name = register(Root, { binary: [ type.uint32Array, type.binary ] }, { interfaces: [ ICustomPersist ] });
+  const name = register(Root, { binary: type.uint32Array }, { interfaces: [ ICustomPersist ], binary: "binary" });
   const root = read(`type: ${name}\nbinary: !!binary AQAAAAIAAAA=\n`);
   assert.deepEqual(root.binary, new Uint32Array([1, 2]));
   assert.equal(root.storage[0], 0xdeadbeef);

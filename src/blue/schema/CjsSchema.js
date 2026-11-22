@@ -945,7 +945,7 @@ function consumeLineageDecoratorMetadata(Constructor, classId, ownInput)
 /**
  * Reads what a class's decorators declared on one metadata object into its declarations: its method declarations, and
  * its pending input (`ClassInfo.takeMetaData`). A class fact (`abstract`, `structureSize`, a class marker's namespace)
- * first, then each member's facts by JS key; a member's `binary` lands on its `type` after the type. The class being
+ * first, then each member's facts by JS key. The class being
  * defined takes its input and closes its metadata (`classId`). A JS-only helper ancestor's input is read and left in
  * place, its facts replayed once: an inherited read through the JS chain, kept until the define reads only the class's
  * own input (it dies in the switch; the build's leftover report then flags such a helper).
@@ -977,9 +977,8 @@ function consumePendingInput(Constructor, metadata, classId)
 
     for (const key of Reflect.ownKeys(pending.members))
     {
-        const { role, binary, ...facts } = pending.members[key];
+        const { role, ...facts } = pending.members[key];
         for (const namespace of Object.keys(facts)) defineFieldMetadata(Constructor, key, namespace, facts[namespace], { role });
-        if (binary !== undefined) defineFieldMetadata(Constructor, key, "type", { binary }, { role });
     }
     return pending;
 }
@@ -1370,6 +1369,14 @@ function applyExposureRow(Constructor, row, context)
             defineField(key, exposureAttributeDecorator("MAP_ATTRIBUTE_WITH_CHOOSER", flags, chooser, optionalName(key), blue));
             return { kind, role: "member", key, name, macro: "MAP_ATTRIBUTE_WITH_CHOOSER", flags, chooser };
         }
+        case ROW.ATTR_BINARY:
+        {
+            // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK (BlueExposureMacros.h:157-161): BINARYBLOCK, PERSISTONLY; the field keeps the
+            // bytes in its typed array.
+            const key = row[2] ?? name;
+            defineField(key, exposureBinaryBlockDecorator(optionalName(key), blue));
+            return { kind, role: "member", key, name, macro: "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK", flags: EDITFLAGS.PERSISTONLY };
+        }
         case ROW.ATTR_INDEX:
         {
             const [ , , flags, index, field ] = row;
@@ -1658,6 +1665,18 @@ function exposureIndexDecorator(flags, name, index, blue)
         exposure: exposureRecord("MAP_ATTRIBUTE", { flags }, blue),
         declaration: { name: exposureName(name), index }
     });
+}
+
+/** A binary-block row (MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK): PERSISTONLY, its storage Carbon's BINARYBLOCK. */
+function exposureBinaryBlockDecorator(name, blue)
+{
+    const definition = {
+        edit: exposureEditFlags(EDITFLAGS.PERSISTONLY), ...(blue ? { carbon: { member: true } } : {}),
+        exposure: exposureRecord("MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK", { flags: EDITFLAGS.PERSISTONLY }, blue),
+        type: { binary: true }
+    };
+    if (name !== undefined) definition.declaration = { name: exposureName(name) };
+    return combinedFieldDecorator(definition);
 }
 
 /** One complete attribute row; chooser identity and literal flags are independent. */

@@ -14,7 +14,7 @@ import { ICustomPersist } from "#blue";
   name: "EveSOFDataDecalIndexBuffer",
   interfaces: [ ICustomPersist ],
   members: [
-    [ be.ATTR, "indexBuffer", be.PERSISTONLY ],
+    [ be.ATTR_BINARY, "indexBuffer" ],
     [ be.METHOD, "AddIndex", be.WRAP ],
     [ be.METHOD, "GetIndices", be.WRAP ]
   ]
@@ -23,7 +23,6 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
 {
 
   /** m_indexBuffer (std::vector<uint32_t>), persisted as the custom binary block "indexBuffer" [PERSISTONLY] */
-  @type.binary
   @type.uint32Array
   indexBuffer = new Uint32Array(0);
 

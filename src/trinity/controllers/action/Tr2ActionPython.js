@@ -30,7 +30,7 @@ import { ContinueOnMainThread } from "../../core/continueOnMainThread.js";
   members: [
     [ be.ATTR, "module", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "className", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "state", be.PERSISTONLY ],
+    [ be.ATTR_BINARY, "state" ],
     [ be.METHOD, "GetInstance", be.WRAP ]
   ]
 })
@@ -149,7 +149,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *   no Python; a JavaScript host receives the bytes through OnLoad as they are.
    * @type {Uint8Array}
    */
-  @type.binary
   @type.uint8Array
   state = new Uint8Array(0);
 
