@@ -380,7 +380,7 @@
       ],
       "why": [
         "Tny: optional application wrappers (cameras, gizmos, outlines, input routing, storage).",
-        "It may use the engine; nothing in the runtime may import it (operator, 2026-10-27)."
+        "It may use the engine; nothing in the runtime may import it (cppctamber, 2026-10-27)."
       ]
     },
     "core": {
@@ -422,7 +422,7 @@
         "belongs lower down.",
         "It also holds Carbon's resources library (tools/fileindex/carbon: ResourceGroup,",
         "ResourceInfo and their data), which needs blue/schema for its carbon: identities",
-        "and @impl markers like every other port (operator, 2026-09-27). Formats are",
+        "and @impl markers like every other port (cppctamber, 2026-09-27). Formats are",
         "reached through layers.json standalone, not through this list."
       ]
     },

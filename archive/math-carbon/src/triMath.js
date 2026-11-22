@@ -1,7 +1,7 @@
 // Carbon TriMath, ported literally from trinity
 // (trinity/trinity/Include/TriMath.h, trinity/trinity/TriMath.cpp).
 // TriMath.h is a home for free functions, not a class, so this module is a camelCase
-// namespace (`triMath.triClamp` for TriClamp; operator, 2026-10-27). Names are Carbon's
+// namespace (`triMath.triClamp` for TriClamp; cppctamber, 2026-10-27). Names are Carbon's
 // with the first letter lowercased; argument order is Carbon's.
 // Storage is plain Float32Array (Float64Array for the Matrix4d/Vector4d doubles); Carbon
 // float locals take Math.fround where a threshold or a returned float depends on them,
