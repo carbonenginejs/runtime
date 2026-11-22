@@ -431,6 +431,8 @@ function SampleSlot(doll, name, path, generic)
     doll.model.AddMesh(mesh);
     const slot = new CjsAvatarDollSlot();
     slot.built.push(mesh);
+    // Joined, as `CjsAvatarDoll.AddMeshes` marks a built slot whose meshes it adds to the model.
+    slot.joined = true;
     slot.SetTexture(path);
     doll.SetSlot(name, slot);
     return { slot, parameter: effect.GetResourceByName(generic.materialMaps[0]) };

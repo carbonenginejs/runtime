@@ -1270,6 +1270,10 @@ export class CjsAvatarDoll
         let good = this.IsUpdateGood();
         for (const [ name, slot ] of this._slots) if (!this._IsSlotGood(name, slot)) good = false;
 
+        // The meshes after every slot's resources: a resource requested again (a morph source) bakes the geometry a
+        // mesh of another slot draws (`RebuildCachedData`), so asking that mesh first would find it not yet good.
+        for (const slot of this._slots.values()) if (!this._AreSlotMeshesGood(slot)) good = false;
+
         // A mesh that draws a morph source draws the geometry baked from it (`RebuildCachedData`), so its slot is not
         // good while the source's slot is not: a part never draws unbaked before its source loads.
         for (const slot of this._slots.values())
@@ -1308,13 +1312,13 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Whether a slot is good: each of its textures and geometry good or failed (`_IsEntryGood`), and each mesh it built
-     * (`_IsMeshGood`, which asks its geometry and its areas' materials, those another slot built into it included).
-     * Each is asked, so each renews. Records the slot's answer for what it draws (`CjsAvatarDollSlot.good`): all but
-     * its bake layers' textures, which only the composition reads and the compositor waits for.
+     * Whether a slot's resources are good: each of its textures and geometry good or failed (`_IsEntryGood`). Each is
+     * asked, so each renews. Records the slot's answer for what it draws (`CjsAvatarDollSlot.good`): all but its bake
+     * layers' textures, which only the composition reads and the compositor waits for; its meshes are asked after
+     * (`_AreSlotMeshesGood`).
      * @param {string} name The slot's name, for the log.
      * @param {CjsAvatarDollSlot} slot The slot.
-     * @returns {boolean} Whether everything it holds is good, its bake layers' textures included.
+     * @returns {boolean} Whether every resource it holds is good, its bake layers' textures included.
      */
     _IsSlotGood(name, slot)
     {
@@ -1326,12 +1330,26 @@ export class CjsAvatarDoll
             if (slot.SamplesTexture(path)) drawn = false;
         }
         for (const entry of slot.geometry.values()) if (!this._IsEntryGood(entry, name)) good = drawn = false;
+        slot.good = drawn;
+        return good;
+    }
+
+    /**
+     * Whether each mesh a slot built is good (`_IsMeshGood`, which asks its geometry and its areas' materials, those
+     * another slot built into it included). Each is asked, so each renews; a mesh not good marks the slot not good for
+     * what it draws (`CjsAvatarDollSlot.good`).
+     * @param {CjsAvatarDollSlot} slot The slot, its resources asked (`_IsSlotGood`).
+     * @returns {boolean}
+     */
+    _AreSlotMeshesGood(slot)
+    {
+        let good = true;
         for (const item of slot.built)
         {
             const mesh = CjsGraph.cast(item, Tr2Mesh);
-            if (mesh !== null && !this._IsMeshGood(mesh)) good = drawn = false;
+            if (mesh !== null && !this._IsMeshGood(mesh)) good = false;
         }
-        slot.good = drawn;
+        if (!good) slot.good = false;
         return good;
     }
 
