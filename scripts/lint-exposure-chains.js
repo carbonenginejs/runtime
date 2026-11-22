@@ -11,7 +11,11 @@
 //
 // WHAT FAILS, per registered class with a registered JS ancestor:
 // - ours (meta.define): no chain of its own, or a chain to anything but the
-//   registered class it extends;
+//   registered class it extends. When that ancestor is an interface, the bag's
+//   `interfaces` must list it instead: Carbon's actions MAP_INTERFACE(
+//   ITr2ControllerAction ) and chain to nothing (Tr2ActionPython_Blue.cpp:12-17),
+//   as `extends` carries nothing and the bag does. A chain to the interface is
+//   still accepted, as it was before this rule;
 // - an unexposed Carbon class (meta.define with a @carbon tag) the same way: Carbon gives it no
 //   ClassInfo, so there is no Carbon chain to follow;
 // - Carbon's (be.define): a chain that differs from the EXPOSURE_CHAINTO, or
@@ -120,12 +124,12 @@ export function readCarbonChains(carbonRoot)
 }
 
 /**
- * The findings for every registered class.
+ * The findings for every registered class. Exported so a check can register a class of its own first.
  *
  * @param {Map<string, {chainTo: string|null, at: string}>} carbon Carbon's chains, from readCarbonChains.
  * @returns {Promise<string[]>} One line per finding.
  */
-async function check(carbon)
+export async function check(carbon)
 {
     // Every module registers its classes on import; their log output is not this lint's.
     const quiet = [ "warn", "info", "debug", "error" ].map(name => [ name, console[name] ]);
@@ -142,7 +146,7 @@ async function check(carbon)
     const { getRegisteredClassName } = await load("global/blueexposure/className.js");
     const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
     const { getClassRegistrations } = await load("global/blueexposure/registry.js");
-    const { exposureChainTo, hasOwnInterfaceTable } = await load("blue/compose/interface.js");
+    const { exposureChainTo, hasOwnInterfaceTable, ownMappedInterfaces } = await load("blue/compose/interface.js");
 
     const findings = failedImports.map(line => `import failed: ${line}`);
     for (const { type } of getClassRegistrations())
@@ -165,6 +169,12 @@ async function check(carbon)
             continue;
         }
         const parentName = getRegisteredClassName(parent);
+        if (ClassInfo.getData(parent).interface && own !== parent)
+        {
+            if (!hasOwnInterfaceTable(type) || !ownMappedInterfaces(type).has(parent))
+                findings.push(`${name}: extends the interface ${parentName} and its bag's interfaces do not list it.`);
+            continue;
+        }
         if (!own) findings.push(`${name}: extends ${parentName} and declares no exposure chain.`);
         else if (own !== parent) findings.push(`${name}: extends ${parentName} but chains to ${ownName}.`);
     }
