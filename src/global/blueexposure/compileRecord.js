@@ -462,7 +462,8 @@ export function declaredCapabilities(Constructor)
  * first, by the define (`new ClassInfo(Class, bag)`), and the declarations were sealed.
  *
  * @param {Function} Constructor The class, defined.
- * @param {object[]} inputs The pending inputs of the class and its JS-only helper bases, the class first.
+ * @param {Array<{Class: Function, input: (object|null)}>} inputs The pending inputs of the class and its JS-only helper
+ *   bases, the class first.
  * @returns {ClassInfo} Its record.
  */
 export function defineClassInfo(Constructor, inputs)
@@ -526,7 +527,8 @@ function declaredMemberUI(Constructor, ci)
  * follows `EXPOSURE_CHAINTO`, never `extends`, as Carbon's does.
  *
  * @param {Function} Constructor The class.
- * @param {object[]} inputs The pending inputs of the class and its JS-only helper bases, the class first.
+ * @param {Array<{Class: Function, input: (object|null)}>} inputs The pending inputs of the class and its JS-only helper
+ *   bases, the class first.
  * @returns {ClassInfo} Its information, stored for `ClassInfo.exposeToBlue`.
  * @throws {TypeError} For a structure field whose data type is not a Be::BlueStructureDataType.
  */
@@ -576,7 +578,9 @@ function compileRecord(Constructor, inputs)
     chainTo: exposureChainTo(Constructor),
     inherit: baseList(Constructor),
     members: orderByRows(Constructor, declared.filter(member => member.exposure)).filter(member => own.has(member.declaringClass)),
-    inputs,
+    // The class's own input, then those of the helpers whose declarations are its own rows (`own`): temporary, the
+    // helpers' inherited read dies in the switch.
+    inputs: [ inputs[0].input, ...inputs.slice(1).filter(entry => own.has(entry.Class)).map(entry => entry.input) ],
     methods: schema.methods
   });
 

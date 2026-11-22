@@ -131,7 +131,7 @@ export class CjsSchema
      */
     static enum(values)
     {
-        return fieldDecorator("enum", normalizeEnumDefinition(values));
+        return typeVocabulary.enum(values);
     }
 
     /** Registers enum identity, members, and optional source metadata. */
@@ -1028,8 +1028,9 @@ function RejectAfterRegistration(Constructor, what)
  * @param {Function} Constructor The class being defined.
  * @param {string} classId Its registered name.
  * @param {object|null} ownInput The class's own pending input, when decorator syntax's define already took it.
- * @returns {{lineage: Function[], inputs: Array<object|null>}} The class and its consumed ancestors, base first, and their
- *   pending inputs: the class's own first (null when it has none), then its helper bases' (ClassInfo.define reads them).
+ * @returns {{lineage: Function[], inputs: Array<{Class: Function, input: (object|null)}>}} The class and its consumed
+ *   ancestors, base first, and their pending inputs: the class's own first (null when it has none), then its helper
+ *   bases'.
  */
 function consumeLineageDecoratorMetadata(Constructor, classId, ownInput)
 {
@@ -1046,11 +1047,11 @@ function consumeLineageDecoratorMetadata(Constructor, classId, ownInput)
     const inputs = [];
     for (const Class of pending.reverse())
     {
-        if (Class === Constructor) inputs.unshift(consumePendingInput(Class, ClassInfo.metadataOf(Class), classId) ?? ownInput);
+        if (Class === Constructor) inputs.unshift({ Class, input: consumePendingInput(Class, ClassInfo.metadataOf(Class), classId) ?? ownInput });
         else
         {
             const input = consumePendingInput(Class, Object.hasOwn(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null, null);
-            if (input !== null) inputs.unshift(input);
+            if (input !== null) inputs.unshift({ Class, input });
         }
     }
     return { lineage: pending, inputs };

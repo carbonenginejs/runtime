@@ -93,19 +93,21 @@ test("DictReader refuses a binary block; the values bag and the Copier carry non
   assert.deepEqual([ ...copy.indexBuffer ], [], "Carbon's Copier never copies a BINARYBLOCK");
 });
 
-test("define refuses type.binary without persistOnly or without ICustomPersist", () =>
+test("the build refuses type.binary without persistOnly or without ICustomPersist", () =>
 {
   const be = CjsSchema.exposure;
   const declare = Constructor => meta.decorateField(Constructor, "bytes", type.uint8Array, type.binary);
 
   class Persisting { bytes = new Uint8Array(0); AllocateReadBuffer() {} SetBufferAndSize() {} GetWriteBufferAndSize() {} ReleaseWriteBuffer() {} }
   declare(Persisting);
-  assert.throws(() => meta.define(Persisting, { name: "BinaryWithoutPersistOnly", interfaces: [ ICustomPersist ], members: [ [ be.ATTR, "bytes", be.PERSIST ] ] }),
+  meta.define(Persisting, { name: "BinaryWithoutPersistOnly", interfaces: [ ICustomPersist ], members: [ [ be.ATTR, "bytes", be.PERSIST ] ] });
+  assert.throws(() => ClassInfo.exposeToBlue(Persisting),
     /BinaryWithoutPersistOnly\.bytes: type\.binary requires be\.mapAttribute\(be\.PERSISTONLY\)/);
 
   class Plain { bytes = new Uint8Array(0); }
   declare(Plain);
-  assert.throws(() => meta.define(Plain, { name: "BinaryWithoutCustomPersist", members: [ [ be.ATTR, "bytes", be.PERSISTONLY ] ] }),
+  meta.define(Plain, { name: "BinaryWithoutCustomPersist", members: [ [ be.ATTR, "bytes", be.PERSISTONLY ] ] });
+  assert.throws(() => ClassInfo.exposeToBlue(Plain),
     /BinaryWithoutCustomPersist: type\.binary requires the class to map ICustomPersist/);
 
   class Valid { bytes = new Uint8Array(0); AllocateReadBuffer() {} SetBufferAndSize() {} GetWriteBufferAndSize() {} ReleaseWriteBuffer() {} }

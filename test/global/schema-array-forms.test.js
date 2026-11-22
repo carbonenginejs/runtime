@@ -148,7 +148,7 @@ test("a subclass that declares a member's type again does not inherit its nullab
   assert.deepEqual(carbonTypeOfEntry(graphRow(ReferenceAsValue, "target")), { kind: "float32" });
 });
 
-test("a type re-declared alone keeps the exposure row's flags fact for the same value type", async () =>
+test("a type re-declared on a subclass is its own declaration: the base's flags fact does not carry over", async () =>
 {
   class FlagsBase { mask = 0; }
   meta.decorateField(FlagsBase, "mask", type.flags({ A: 1, B: 2 }));
@@ -162,6 +162,8 @@ test("a type re-declared alone keeps the exposure row's flags fact for the same 
 
   const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
   const flagsBit = Class => (graphRow(Class, "mask").flags & EDITFLAGS.FLAGS) !== 0;
-  assert.equal(flagsBit(FlagsRedeclared), true);
+  // A definition comes from the class itself, never from JavaScript extends (agent-rules rule 8).
+  assert.equal(flagsBit(FlagsBase), true);
+  assert.equal(flagsBit(FlagsRedeclared), false);
   assert.equal(flagsBit(FlagsAsFloat), false);
 });

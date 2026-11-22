@@ -116,7 +116,7 @@ test("stage-3 member metadata builds the layout before any instance is construct
     class Record { constructor() { assert.fail("registration must not construct"); } }
     const metadata = {};
     meta.struct.UINT32_1(4)(undefined, { kind: "field", name: "value", metadata, addInitializer() {} });
-    meta.struct.define({ size: 8 })(Record);
+    meta.struct.define({ size: 8 })(Record, { kind: "class", metadata });
     meta.define({ name: "Stage3StructRegistration" })(Record, { kind: "class", metadata });
     assert.deepEqual(layoutOf("Stage3StructRegistration").fields.map(field => [ field.name, field.offset, field.typeName ]),
         [ [ "value", 4, "uint32" ] ]);
