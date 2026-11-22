@@ -2816,6 +2816,5 @@ be.define({
   // TriGeometryRes.h:261-265: the C++ base list, in Carbon's order.
   inherit: [ BlueAsyncRes, ICacheable, Tr2DeviceResource, ITr2InstanceData ],
 })(TriGeometryRes);
-// Carbon: BLUE_CLASS( TriGeometryRes ) : BlueAsyncRes, ICacheable, Tr2DeviceResource, ITr2InstanceData
-// (TriGeometryRes.h:261-265); MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
+// MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
 // Carbon: TriGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:175).

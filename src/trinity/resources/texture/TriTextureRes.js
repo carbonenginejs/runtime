@@ -1222,8 +1222,7 @@ be.define({
   // succeed. Tr2AsyncSave is dropped (resource/dropped), not ported.
   inherit: [ BlueAsyncRes, ITr2TextureProvider, ICacheable, ITriTextureRes, Tr2DeviceResource ],
 })(TriTextureRes);
-// Carbon's base list after BlueAsyncRes (TriTextureRes.h:28-31), and its interface map in its order
-// (TriTextureRes_Blue.cpp:138-142; the class's own line is the define above).
+// Its interface map in Carbon's order (TriTextureRes_Blue.cpp:138-142; the class's own line is the define above).
 // Carbon: TriTextureRes::ExposeToBlue (trinity/trinity/Resources/TriTextureRes_Blue.cpp:318).
 // Carbon maps these in TriTextureRes_Blue.cpp:227-229 although BlueAsyncRes (BlueAsyncRes) declares them.
 

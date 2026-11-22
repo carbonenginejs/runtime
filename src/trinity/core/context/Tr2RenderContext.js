@@ -43,8 +43,8 @@ const DEFAULT_TECHNIQUE = "Main";
 /** Tr2RenderContext (trinityCore) - generated from schema shapeHash 73e2a4e7.... */
 @be.define({
   name: "Tr2RenderContext",
-  // Tr2RenderContext.h:84-86: the C++ base list, in Carbon's order, less Tr2RenderContextBase (h:85) and
-  // Tr2RenderContextAL (h:86), which are not ported.
+  // Tr2RenderContext.h:84-86: the C++ base list, in Carbon's order, less Tr2RenderContextBase (h:85), not ported, and
+  // Tr2RenderContextAL (h:86), ported per backend and held as a field, since one JS class cannot inherit every backend.
   inherit: [],
   // Tr2RenderContext_Blue.cpp:310-313. The two methods that follow are Tr2PrimaryRenderContext's where the platform has one.
   interfaces: [ IRoot ]

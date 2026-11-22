@@ -104,7 +104,7 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
   name: "EveSpaceObject2",
   abstract: true,
   // EveSpaceObject2.h:220-246: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:225).
-  // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its RemoveCachedData:
+  // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its RemoveCachedData (ours, IBlueAsyncResNotifyTarget.js):
   // listing it would install the interface's abstract thrower and make a cast to it succeed.
   inherit: [ IInitialize, ITr2Renderable, IEveSpaceObject2, IEveShadowCaster, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2DebugRenderable, IListNotify, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, EveEntity ],
   interfaces: [ EveEntity, IEveShadowCaster, IInitialize, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, ITr2LightOwner, IEveSpaceObjectAttachmentOwner ],

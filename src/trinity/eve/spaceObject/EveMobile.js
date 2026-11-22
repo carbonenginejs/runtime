@@ -2,7 +2,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/EveMobile.cpp
 import { exposure as be } from "#be";
 
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { mat4 } from "#math/mat4";
 import { vec4 } from "#math/vec4";
 import { IEveSpaceObject2ParentData } from "./IEveSpaceObject2ParentData.js";

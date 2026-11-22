@@ -2,7 +2,6 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/EveShip2.h
 // Source: trinity/trinity/Eve/SpaceObject/EveShip2.cpp
 import { exposure as be } from "#be";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";

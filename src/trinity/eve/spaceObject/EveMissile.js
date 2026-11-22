@@ -2,7 +2,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/EveMissile.cpp
 import { exposure as be } from "#be";
 
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";

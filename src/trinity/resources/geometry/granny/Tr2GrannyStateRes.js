@@ -323,7 +323,7 @@ be.define({
   ],
   // Tr2GrannyStateRes.h:30-33: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:33).
   // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its ReleaseCachedData,
-  // RebuildCachedData and RemoveCachedData: listing it would install the interface's abstract throwers and make a cast
+  // RebuildCachedData and RemoveCachedData (ours): listing it would install the interface's abstract throwers and make a cast
   // to it succeed.
   inherit: [ BlueAsyncRes, ICacheable ],
 })(Tr2GrannyStateRes);
