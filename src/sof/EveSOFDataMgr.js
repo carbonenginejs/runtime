@@ -9,6 +9,7 @@ import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { blue, BeObjectMetadata } from "#blue";
 import * as CcpLog from "../global/logging/ccpLog.js";
+import { EveSOFData } from "./EveSOFData.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { EveSOFDataFactionColorSet } from "./faction/EveSOFDataFactionColorSet.js";
@@ -95,26 +96,29 @@ export class EveSOFDataMgr extends IRoot
   _sofLibraryBuilder = null;
 
   /**
-   * Carbon's LoadData( filePath ) (EveSOFDataMgr.cpp:592-610): loads the catalogue through resMan, then SetData.
+   * Carbon's LoadData( filePath ) (EveSOFDataMgr.cpp:592-610): loads the catalogue through resMan as an
+   * EveSOFData, refusing an object of another class as Carbon's LoadObject<EveSOFData> does, then SetData.
    *
-   * @adapted returns a promise, as resMan's LoadObject does (JS cannot block on a read). Carbon's
-   *   LoadObject<EveSOFData> also refuses an object of another class; SetData here checks the catalogue's shape.
+   * @adapted returns a promise, as resMan's LoadObject does (JS cannot block on a read).
    * @param {string} filePath Res path of the catalogue file.
    * @returns {Promise<boolean>} Whether the catalogue was installed.
-   * @carbon
    */
   async LoadData(filePath)
   {
-    CcpLog.CCP_LOGNOTICE_CH(CcpLog.GetModuleChannel("trinity"), "SOF: start loading data from: %s", filePath);
-    const dbData = await blue.resMan.LoadObject(filePath);
+    CcpLog.CCP_LOGNOTICE("SOF: start loading data from: %s", filePath);
+
+    // load via resman
+    const dbData = CjsGraph.cast(await blue.resMan.LoadObject(filePath), EveSOFData);
     if (!dbData)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Couldn't find SOF db data resource file %s or it is not of correct type!", filePath);
+      CcpLog.CCP_LOGERR("Couldn't find SOF db data resource file %s or it is not of correct type!", filePath);
       return false;
     }
+
+    // set it, so we create the stl containers in here
     if (!this.SetData(dbData))
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "resource set SOF db data resource file: %s", filePath);
+      CcpLog.CCP_LOGERR("resource set SOF db data resource file: %s", filePath);
       return false;
     }
     return true;
@@ -162,13 +166,13 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Tests the exact hull key in the manager's normalized projection table.
+   * Tests whether the manager holds a hull of this name.
    *
-   * @implemented
+   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
    */
   HasHullData(name)
   {
-    return this._hullData.has(String(name));
+    return findEntry(this._hullData, name) !== undefined;
   }
 
   /**
@@ -176,23 +180,24 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
+   *   lowercases DNA before parsing; Carbon's key is exact.
    * @carbon
    */
 
   GetHullData(name)
   {
-    return getProjection(this._hullData.get(String(name)));
+    return getProjection(findEntry(this._hullData, name));
   }
 
   /**
-   * Tests the exact faction key in the manager's normalized projection table.
+   * Tests whether the manager holds a faction of this name.
    *
-   * @implemented
+   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
    */
   HasFactionData(name)
   {
-    return this._factionData.has(String(name));
+    return findEntry(this._factionData, name) !== undefined;
   }
 
   /**
@@ -200,23 +205,24 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
+   *   lowercases DNA before parsing; Carbon's key is exact.
    * @carbon
    */
 
   GetFactionData(name)
   {
-    return getProjection(this._factionData.get(String(name)));
+    return getProjection(findEntry(this._factionData, name));
   }
 
   /**
-   * Tests the exact race key in the manager's normalized projection table.
+   * Tests whether the manager holds a race of this name.
    *
-   * @implemented
+   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
    */
   HasRaceData(name)
   {
-    return this._raceData.has(String(name));
+    return findEntry(this._raceData, name) !== undefined;
   }
 
   /**
@@ -224,23 +230,24 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
+   *   lowercases DNA before parsing; Carbon's key is exact.
    * @carbon
    */
 
   GetRaceData(name)
   {
-    return getProjection(this._raceData.get(String(name)));
+    return getProjection(findEntry(this._raceData, name));
   }
 
   /**
-   * Tests the exact material key in the manager's normalized projection table.
+   * Tests whether the manager holds a material of this name.
    *
-   * @implemented
+   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
    */
   HasMaterialData(name)
   {
-    return this._materialData.has(String(name));
+    return findEntry(this._materialData, name) !== undefined;
   }
 
   /**
@@ -248,23 +255,24 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
+   *   lowercases DNA before parsing; Carbon's key is exact.
    * @carbon
    */
 
   GetMaterialData(name)
   {
-    return getProjection(this._materialData.get(String(name)));
+    return getProjection(findEntry(this._materialData, name));
   }
 
   /**
-   * Tests the exact pattern key in the manager's normalized projection table.
+   * Tests whether the manager holds a pattern of this name.
    *
-   * @implemented
+   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
    */
   HasPatternData(name)
   {
-    return this._patternData.has(String(name));
+    return findEntry(this._patternData, name) !== undefined;
   }
 
   /**
@@ -272,38 +280,40 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
+   *   lowercases DNA before parsing; Carbon's key is exact.
    * @carbon
    */
 
   GetPatternData(name)
   {
-    return getProjection(this._patternData.get(String(name)));
+    return getProjection(findEntry(this._patternData, name));
   }
 
   /**
-   * Tests the exact layout key in the manager's normalized projection table.
+   * Tests whether the manager holds a layout of this name.
    *
-   * @implemented
+   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
    * @carbon
    */
 
   HasLayoutData(name)
   {
-    return this._layoutData.has(String(name));
+    return findEntry(this._layoutData, name) !== undefined;
   }
 
   /**
    * Carbon's GetLayoutData( name ) (EveSOFDataMgr.cpp:321): one layout, or null.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
+   *   lowercases DNA before parsing; Carbon's key is exact.
    * @carbon
    */
 
   GetLayoutData(name)
   {
-    return getProjection(this._layoutData.get(String(name)));
+    return getProjection(findEntry(this._layoutData, name));
   }
 
   /**
@@ -654,6 +664,26 @@ function listCatalogNames(values)
   )].sort((left, right) => left.localeCompare(right));
 }
 
+/**
+ * One stored record entry by name: the exact key, else the key equal to it ignoring case, as the listers
+ * lowercase names and EveSOF lowercases DNA.
+ *
+ * @param {Map<string, object>} values The records.
+ * @param {string} name The name asked for.
+ * @returns {object|undefined} The entry, or undefined.
+ */
+function findEntry(values, name)
+{
+  const exact = values.get(String(name));
+  if (exact !== undefined) return exact;
+  const requested = normalizeCatalogName(name);
+  for (const [key, entry] of values)
+  {
+    if (normalizeCatalogName(key) === requested) return entry;
+  }
+  return undefined;
+}
+
 function getCatalogValue(values, name)
 {
   const requested = normalizeCatalogName(name);
@@ -812,6 +842,8 @@ function projectHull(value)
   }
   return {
     ...value,
+    // EveSOFDataHull's default, BUILDCLASS_SHIP, for a record that stores none (EveSOFData.cpp:346); Carbon copies it at EveSOFDataMgr.cpp:677.
+    buildClass: Number(value.buildClass ?? 0),
     impactEffectType: Number(value.impactEffectType ?? 0),
     geometryResFilePath: String(value.geometryResFilePath ?? ""),
     boundingSphere: copyArray(value.boundingSphere, [0, 0, 0, 0]),
