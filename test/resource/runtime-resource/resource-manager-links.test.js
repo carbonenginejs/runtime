@@ -97,7 +97,7 @@ test("notify.Update reads its owner's current clock and link expiry", () =>
   assert.equal(owner.resource, resource);
 
   manager.linkExpirySeconds = null;
-  manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 1000 });
+  manager.SetAutoPurgePolicy({ intervalMilliseconds: 1000, maxIdleMilliseconds: 1000 });
   manager.notify.Update();
   assert.equal(owner.resource, null);
   assert.equal(manager.notify.GetByOwner(owner).length, 0);
@@ -402,12 +402,12 @@ test("the resource index follows Add and Remove, and dispatch reaches only that 
   assert.equal(manager.notify.GetByResource(unrelated).length, 1);
 });
 
-test("link expiry falls back to the policy, then the default when sweeping is off", () =>
+test("link expiry follows the idle limit, and is none while sweeping is off", () =>
 {
   const { manager } = fixture();
   manager.linkExpirySeconds = null;
-  assert.equal(manager.GetLinkExpirySeconds(), manager.autoPurgeMaxIdleMilliseconds / 1000);
-  manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 2000 });
+  assert.equal(manager.GetLinkExpirySeconds(), Infinity);
+  manager.SetAutoPurgePolicy({ intervalMilliseconds: 1000, maxIdleMilliseconds: 2000 });
   assert.equal(manager.GetLinkExpirySeconds(), 2);
   manager.linkExpirySeconds = 5;
   assert.equal(manager.GetLinkExpirySeconds(), 5);

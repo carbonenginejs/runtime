@@ -11,7 +11,7 @@ import { blue as blueService } from "../blue.js";
 import { CjsBlueResManNotify } from "./CjsBlueResManNotify.js";
 import { CjsLoadingObject } from "./CjsLoadingObject.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
-import { meta } from "#schema";
+import { meta, type } from "#schema";
 import { BlueResManQueue, IBlueResMan } from "../interfaces/IBlueResMan.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IRoot } from "../exposure/IRoot.js";
@@ -42,8 +42,6 @@ import { exposure as be } from "#be";
 /** @type {WeakMap<object, CjsResourceReadContext>} */
 const READ_CONTEXTS = new WeakMap();
 
-/** Milliseconds an unlocked identity may go unused before the automatic sweep expires it, when no policy sets one. */
-const DEFAULT_AUTO_PURGE_MAX_IDLE_MILLISECONDS = 30000;
 
 /** `s_ch = CCP_LOG_DEFINE_CHANNEL( "ResMan" )` (BlueResMan.cpp:32): resMan's log channel. */
 const s_ch = CcpLog.CCP_LOG_DEFINE_CHANNEL("ResMan", "blue");
@@ -131,14 +129,15 @@ let nextLocalValueIdentity = 1;
  * MotherLode activity frames: the latter count explicit activity observations
  * and are not guaranteed to match renderer frames. The policy is on by
  * default, from the manager's {@link BlueResMan#autoPurgeIntervalMilliseconds} and
- * {@link BlueResMan#autoPurgeMaxIdleMilliseconds}; a policy that omits a field
- * keeps the manager's current value, and one naming neither limit gets the
- * default identity limit. A value of 0 or less turns the sweep off: the explicit
- * fields are validated as non-negative, so 0 is accepted and means off.
+ * {@link BlueResMan#autoPurgeMaxIdleMilliseconds}. A policy that omits either
+ * limit leaves that member as it is; it resets the payload limit and the clock
+ * back to none and the default. A value of 0 or less turns the sweep off: the
+ * fields a caller names are validated as non-negative, so 0 is accepted and
+ * means off.
  *
  * @typedef {object} CjsResManAutoPurgePolicy
- * @property {number} [intervalMilliseconds=1000] Minimum elapsed milliseconds between automatic sweeps; 0 is off.
- * @property {number} [maxIdleMilliseconds=30000] Elapsed milliseconds after which an unlocked canonical identity is removed and cleaned. Defaults only when `payloadMaxIdleMilliseconds` is also unset.
+ * @property {number} [intervalMilliseconds] Minimum elapsed milliseconds between automatic sweeps; 0 is off. Omitted keeps the member (1000 by default).
+ * @property {number} [maxIdleMilliseconds] Elapsed milliseconds after which an unlocked canonical identity is removed and cleaned; 0 is off. Omitted keeps the member (30000 by default).
  * @property {number} [payloadMaxIdleMilliseconds] Elapsed milliseconds after which an unlocked CPU payload is released.
  * @property {() => number} [now] Cadence clock; defaults to this manager's MotherLode activity clock. Use the MotherLode activity clock when supplying a custom clock.
  */
@@ -415,8 +414,8 @@ export class BlueResMan
   urgentResourceLoads = false;
 
   /**
-   * Milliseconds between automatic inactivity sweeps; 0 or less: off, no sweep runs. Read at each update, so a change
-   * applies from the next one. Ours: Carbon has no inactivity sweep.
+   * Milliseconds between automatic inactivity sweeps; 0 or less: off, no sweep runs, and links and watches follow no
+   * idle limit. Read at each update, so a change applies from the next one. Ours: Carbon has no inactivity sweep.
    *
    * JavaScript cannot see a resource's last reference go, so the inactivity sweep stands in for Carbon's `WeakRefNotify` (MotherLode.cpp:329-401), which needs no configuration.
    *
@@ -426,21 +425,19 @@ export class BlueResMan
 
   /**
    * Milliseconds an unlocked identity may go unused before the automatic sweep expires it (into MotherLode's cache
-   * when its class maps `ICacheable`, otherwise purged); 0 or less: off, no sweep runs and owner links and watches
-   * follow no limit. Undefined, set by a payload-only policy, keeps identities. Read at each sweep. Ours.
+   * when its class maps `ICacheable`, otherwise purged); 0 or less: off, as for the interval. Read at each sweep.
+   * Ours.
    *
-   * @type {number|undefined}
+   * @type {number}
    */
-  autoPurgeMaxIdleMilliseconds = DEFAULT_AUTO_PURGE_MAX_IDLE_MILLISECONDS;
+  autoPurgeMaxIdleMilliseconds = 30000;
 
-  /** Milliseconds an unlocked CPU payload may go unused before the sweep releases it; undefined releases none. */
-  _autoPurgePayloadMaxIdleMilliseconds = undefined;
-
-  /** The sweep's cadence clock, in milliseconds. */
-  _autoPurgeNow = () => this.motherLode.GetActivityTime();
-
-  /** False after `SetAutoPurgePolicy` turns sweeping off with `false` or `null`. */
-  _autoPurgeOn = true;
+  /**
+   * The sweep's other two inputs, set by `SetAutoPurgePolicy`: `payloadMaxIdleMilliseconds`, the idle milliseconds
+   * after which an unlocked CPU payload is released (undefined releases none), and `now`, the cadence clock (null is
+   * MotherLode's activity clock).
+   */
+  _autoPurgePolicy = { payloadMaxIdleMilliseconds: undefined, now: null };
 
   _activeResourceOperations = 0;
 
@@ -2317,11 +2314,13 @@ export class BlueResMan
 
   /**
    * Replace or disable the automatic inactivity policy, which is on by
-   * default. It sets the manager's interval and idle-limit members. Configuration
-   * resets cadence, so the first subsequent pump performs a sweep immediately.
-   * Frame-based limits are rejected because manager updates are not a reliable
-   * renderer-frame clock. The normalized policy is a fresh object and never
-   * reloads resources.
+   * default. It writes the manager's interval and idle-limit members, which
+   * are the whole state: `false` or `null` writes interval 0, and setting the
+   * interval above 0 turns sweeping on again. A field the policy omits leaves
+   * its member as it is. Configuration resets cadence, so the first subsequent
+   * pump performs a sweep immediately. Frame-based limits are rejected because
+   * manager updates are not a reliable renderer-frame clock. Never reloads
+   * resources.
    *
    * @param {CjsResManAutoPurgePolicy|false|null} [policy=null] Time-based policy, or `false`/`null` to disable automatic sweeping.
    * @returns {BlueResMan} This resource manager.
@@ -2329,14 +2328,16 @@ export class BlueResMan
    */
   SetAutoPurgePolicy(policy = null)
   {
-    const normalized = normalizeAutoPurgePolicy(policy, this);
-    this._autoPurgeOn = normalized !== null;
-    if (normalized !== null)
+    if (policy === null || policy === undefined || policy === false)
     {
-      this.autoPurgeIntervalMilliseconds = normalized.intervalMilliseconds;
-      this.autoPurgeMaxIdleMilliseconds = normalized.maxIdleMilliseconds;
-      this._autoPurgePayloadMaxIdleMilliseconds = normalized.payloadMaxIdleMilliseconds;
-      this._autoPurgeNow = normalized.now;
+      this.autoPurgeIntervalMilliseconds = 0;
+    }
+    else
+    {
+      validateAutoPurgePolicy(policy);
+      if (policy.intervalMilliseconds !== undefined) this.autoPurgeIntervalMilliseconds = policy.intervalMilliseconds;
+      if (policy.maxIdleMilliseconds !== undefined) this.autoPurgeMaxIdleMilliseconds = policy.maxIdleMilliseconds;
+      this._autoPurgePolicy = { payloadMaxIdleMilliseconds: policy.payloadMaxIdleMilliseconds, now: policy.now ?? null };
     }
     this._lastAutoPurgeTime = null;
     return this;
@@ -2344,8 +2345,7 @@ export class BlueResMan
 
   /**
    * Seconds an unrenewed owner link lives: `linkExpirySeconds`, else the
-   * automatic policy's idle limit, else the default policy's when sweeping is
-   * off and a host runs explicit sweeps.
+   * idle-limit member, or none when the sweep is off.
    *
    * JavaScript owner links expire because destructors are not guaranteed.
    *
@@ -2370,22 +2370,21 @@ export class BlueResMan
     return {
       intervalMilliseconds: this.autoPurgeIntervalMilliseconds,
       maxIdleMilliseconds: this.autoPurgeMaxIdleMilliseconds,
-      payloadMaxIdleMilliseconds: this._autoPurgePayloadMaxIdleMilliseconds,
-      now: this._autoPurgeNow
+      payloadMaxIdleMilliseconds: this._autoPurgePolicy.payloadMaxIdleMilliseconds,
+      now: () => this._GetAutoPurgeTime()
     };
   }
 
   /**
    * Report whether {@link BlueResMan#Update} may run automatic inactivity
-   * sweeps: not turned off by `SetAutoPurgePolicy`, and neither the interval nor a set idle limit is 0 or
-   * less. This is the one place that rule lives. A pure query: it does not advance cadence or activity.
+   * sweeps: neither the interval nor the idle limit is 0 or less. This is the one place that rule lives. A pure
+   * query: it does not advance cadence or activity.
    *
    * @returns {boolean} Whether the automatic sweep runs.
    */
   IsAutoPurgeEnabled()
   {
-    const idle = this.autoPurgeMaxIdleMilliseconds;
-    return this._autoPurgeOn && this.autoPurgeIntervalMilliseconds > 0 && (idle === undefined || idle > 0);
+    return this.autoPurgeIntervalMilliseconds > 0 && this.autoPurgeMaxIdleMilliseconds > 0;
   }
 
   /**
@@ -2405,7 +2404,7 @@ export class BlueResMan
     const pump = BlueResMan._normalizeAutoPurgePumpOptions(options);
     if (!this.IsAutoPurgeEnabled()) return null;
 
-    const time = pump.time === undefined ? this._autoPurgeNow() : pump.time;
+    const time = pump.time === undefined ? this._GetAutoPurgeTime() : pump.time;
     assertNonNegativeNumber(time, "BlueResMan automatic purge time");
 
     if (this._lastAutoPurgeTime !== null)
@@ -2425,7 +2424,7 @@ export class BlueResMan
     return this.PurgeInactive({
       time,
       maxIdleMilliseconds: this.autoPurgeMaxIdleMilliseconds,
-      payloadMaxIdleMilliseconds: this._autoPurgePayloadMaxIdleMilliseconds
+      payloadMaxIdleMilliseconds: this._autoPurgePolicy.payloadMaxIdleMilliseconds
     });
   }
 
@@ -2676,15 +2675,24 @@ export class BlueResMan
   }
 
   /**
-   * The idle limit that links and watches follow: the manager's idle-limit member, or the default when a payload-only
-   * policy left it undefined. 0 or less means no limit.
+   * The sweep's cadence time: the policy's clock, else MotherLode's activity clock.
    *
-   * @returns {number} Milliseconds; Infinity when there is no limit.
+   * @returns {number} Milliseconds.
+   */
+  _GetAutoPurgeTime()
+  {
+    const now = this._autoPurgePolicy.now;
+    return now === null ? this.motherLode.GetActivityTime() : now();
+  }
+
+  /**
+   * The idle limit that links and watches follow: the idle-limit member, or none when the sweep is off.
+   *
+   * @returns {number} Milliseconds; Infinity when the sweep is off.
    */
   _GetIdleLimitMilliseconds()
   {
-    const idle = this.autoPurgeMaxIdleMilliseconds ?? DEFAULT_AUTO_PURGE_MAX_IDLE_MILLISECONDS;
-    return idle > 0 ? idle : Infinity;
+    return this.IsAutoPurgeEnabled() ? this.autoPurgeMaxIdleMilliseconds : Infinity;
   }
 
   /**
@@ -4675,16 +4683,14 @@ export class BlueResMan
 }
 
 /**
- * Normalize an opt-in time-based automatic purge policy into a fresh object.
+ * Validate a caller's automatic purge policy. A field left out is not checked.
  *
- * @param {CjsResManAutoPurgePolicy|false|null} policy Caller policy or disable marker.
- * @param {BlueResMan} resMan The manager: its members give the values the policy omits, and its clock the default.
- * @returns {CjsResManAutoPurgePolicy|null} Normalized policy, or `null` when disabled.
- * @throws {TypeError} If fields, limits, cleanup controls, or the cadence clock are invalid.
+ * @param {CjsResManAutoPurgePolicy} policy Caller policy.
+ * @returns {void}
+ * @throws {TypeError} If it is not an object, or its fields, limits or clock are invalid.
  */
-function normalizeAutoPurgePolicy(policy, resMan)
+function validateAutoPurgePolicy(policy)
 {
-  if (policy === null || policy === undefined || policy === false) return null;
   if (!policy || typeof policy !== "object" || Array.isArray(policy))
   {
     throw new TypeError("BlueResMan autoPurgePolicy must be an object, false, or null.");
@@ -4702,30 +4708,17 @@ function normalizeAutoPurgePolicy(policy, resMan)
     throw new TypeError(`BlueResMan autoPurgePolicy does not support: ${unsupported.join(", ")}.`);
   }
 
-  const intervalMilliseconds = policy.intervalMilliseconds ?? resMan.autoPurgeIntervalMilliseconds;
-  assertNonNegativeNumber(intervalMilliseconds, "BlueResMan autoPurgePolicy.intervalMilliseconds");
-  for (const name of [ "maxIdleMilliseconds", "payloadMaxIdleMilliseconds" ])
+  for (const name of [ "intervalMilliseconds", "maxIdleMilliseconds", "payloadMaxIdleMilliseconds" ])
   {
     if (policy[name] !== undefined)
     {
       assertNonNegativeNumber(policy[name], `BlueResMan autoPurgePolicy.${name}`);
     }
   }
-  // A policy naming neither limit expires identities at the default limit, rather than sweeping nothing.
-  const maxIdleMilliseconds = policy.maxIdleMilliseconds === undefined && policy.payloadMaxIdleMilliseconds === undefined
-    ? resMan.autoPurgeMaxIdleMilliseconds ?? DEFAULT_AUTO_PURGE_MAX_IDLE_MILLISECONDS
-    : policy.maxIdleMilliseconds;
   if (policy.now !== undefined && typeof policy.now !== "function")
   {
     throw new TypeError("BlueResMan autoPurgePolicy.now must be a function.");
   }
-
-  return {
-    intervalMilliseconds,
-    maxIdleMilliseconds,
-    payloadMaxIdleMilliseconds: policy.payloadMaxIdleMilliseconds,
-    now: policy.now || (() => resMan.motherLode.GetActivityTime())
-  };
 }
 
 /**
@@ -4764,6 +4757,9 @@ for (const method of [ "ReserveBackgroundLoadMemory", "ReleaseBackgroundLoadMemo
 {
   meta.decorateMethod(BlueResMan, method, meta.noop);
 }
+// Our two sweep tunables are doubles, so Blue reads their value and accepts a number (YamlReader.js does the same).
+meta.decorateField(BlueResMan, "autoPurgeIntervalMilliseconds", type.float64);
+meta.decorateField(BlueResMan, "autoPurgeMaxIdleMilliseconds", type.float64);
 // Carbon's method rows: BlueResMan_Blue.cpp:236-356.
 be.define({
   name: "BlueResMan",

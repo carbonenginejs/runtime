@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueAsyncRes, BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
+import { blue, BlueAsyncRes, BlueResMan, BlueWrapper, MotherLode } from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 
 /** A concrete test resource whose owned value comes through the native load hook. */
@@ -239,6 +239,10 @@ test("automatic identity purge follows the configured cadence", async t =>
   assert.equal(manager.Lookup(resource.GetPath()), null);
   manager.SetAutoPurgePolicy(false);
   assert.equal(manager.PumpAutoPurge({time: 100}), null);
+  assert.equal(manager.IsAutoPurgeEnabled(), false);
+  assert.equal(manager.autoPurgeIntervalMilliseconds, 0, "false writes the interval row");
+  manager.autoPurgeIntervalMilliseconds = 1;
+  assert.equal(manager.IsAutoPurgeEnabled(), true, "the rows are the whole state");
 });
 
 test("the sweep reads the manager's interval and idle-limit members at each sweep; a set policy writes them", async t =>
@@ -283,7 +287,8 @@ test("an automatic purge policy naming no limit takes the default identity limit
   manager.SetAutoPurgePolicy({ intervalMilliseconds: 50 });
   assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 30000);
   manager.SetAutoPurgePolicy({ payloadMaxIdleMilliseconds: 500 });
-  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, undefined, "a payload-only policy keeps identities");
+  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 30000, "a payload-only policy keeps the current idle value");
+  assert.equal(manager.GetAutoPurgePolicy().payloadMaxIdleMilliseconds, 500);
   manager.SetAutoPurgePolicy(null);
   assert.equal(manager.IsAutoPurgeEnabled(), false);
 });
@@ -319,15 +324,32 @@ for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseco
   });
 }
 
-test("a policy that omits a field inherits the manager's value, and an inherited 0 is off", t =>
+test("a policy that omits a field keeps the member, and an inherited 0 or -1 is off and never throws", t =>
 {
   const manager = managerFor(t, () => new Uint8Array([1]));
-  manager.autoPurgeMaxIdleMilliseconds = 0;
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 5000, payloadMaxIdleMilliseconds: 1 });
-  assert.equal(manager.autoPurgeMaxIdleMilliseconds, undefined, "payload-only keeps identities");
-  assert.equal(manager.IsAutoPurgeEnabled(), true);
-  manager.autoPurgeMaxIdleMilliseconds = 0;
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 5000 });
-  assert.equal(manager.autoPurgeMaxIdleMilliseconds, 0);
-  assert.equal(manager.IsAutoPurgeEnabled(), false, "an inherited 0 is off, never purge-everything");
+  for (const value of [ 0, -1 ])
+  {
+    manager.autoPurgeMaxIdleMilliseconds = value;
+    manager.autoPurgeIntervalMilliseconds = 1000;
+    assert.doesNotThrow(() => manager.SetAutoPurgePolicy({ intervalMilliseconds: 5000 }));
+    assert.equal(manager.autoPurgeMaxIdleMilliseconds, value);
+    assert.equal(manager.IsAutoPurgeEnabled(), false, "an inherited limit of " + value + " is off, never purge-everything");
+
+    manager.autoPurgeMaxIdleMilliseconds = 30000;
+    manager.autoPurgeIntervalMilliseconds = value;
+    assert.doesNotThrow(() => manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 5000 }));
+    assert.equal(manager.autoPurgeIntervalMilliseconds, value);
+    assert.equal(manager.IsAutoPurgeEnabled(), false, "an inherited interval of " + value + " is off");
+  }
+  assert.throws(() => manager.SetAutoPurgePolicy({ intervalMilliseconds: -1 }), TypeError, "a named negative still throws");
+});
+
+test("the two rows read and write through the exposure as numbers", t =>
+{
+  const manager = managerFor(t, () => new Uint8Array([1]));
+  const wrapper = new BlueWrapper(manager);
+  assert.equal(wrapper.PyGetAttr("autoPurgeIntervalMilliseconds"), 1000);
+  assert.equal(wrapper.PyGetAttr("autoPurgeMaxIdleMilliseconds"), 30000);
+  wrapper.PySetAttr("autoPurgeIntervalMilliseconds", 5);
+  assert.equal(manager.autoPurgeIntervalMilliseconds, 5);
 });

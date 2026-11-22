@@ -775,8 +775,8 @@ export class TriDevice extends IRoot
 
   /**
    * Idle scene-content lifetime, in seconds of Blue frame time: a registered resource unused for longer is released
-   * at the next sweep. 0 or less: off, the sweep releases nothing. Read at every sweep (CollectResources), so a change applies at the next one. Ours: Carbon has
-   * no idle sweep.
+   * at the next sweep. 0 or less: off, the sweep releases nothing. Read at every sweep (CollectResources), so a
+   * change applies at the next one. Ours: Carbon has no idle sweep.
    * @type {number}
    */
   @meta.setting({
@@ -790,8 +790,8 @@ export class TriDevice extends IRoot
   static activeTime = 0;
 
   /**
-   * Seconds of Blue frame time between idle sweeps. 0 or less: off, the sweep does not run. Read at every tick (OnTick), so a change applies from the next
-   * tick. Ours: Carbon has no idle sweep.
+   * Seconds of Blue frame time between idle sweeps. 0 or less: off, the sweep does not run. Read at every tick
+   * (OnTick), so a change applies from the next tick. Ours: Carbon has no idle sweep.
    * @type {number}
    */
   @meta.setting({

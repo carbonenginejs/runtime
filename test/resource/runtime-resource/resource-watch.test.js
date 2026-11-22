@@ -66,7 +66,7 @@ function track(promise)
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 
-test("a watch renews its resources on the idle clock, and stops when the idle limit is 0 or less", t =>
+test("a watch renews on half the idle limit, and stops renewing when the limit is 0 or less", async t =>
 {
   HoldFrameLoop(t);
   const resMan = new BlueResMan();
@@ -74,18 +74,21 @@ test("a watch renews its resources on the idle clock, and stops when the idle li
   const { effect, texture } = watchedEffect();
   let renewals = 0;
   texture.KeepAlive = () => { renewals++; };
-  resMan.Watch(effect).catch(() => {});
+  const outcome = track(resMan.Watch(effect, null, { timeoutMilliseconds: 1e12, stallMilliseconds: 1e12 }));
 
+  // The default limit is 30000 ms, so a watch renews every 15000.
   resMan.UpdateWatched({ time: 0 });
   const first = renewals;
-  resMan.UpdateWatched({ time: 1e9 });
+  resMan.UpdateWatched({ time: 20000 });
   assert.ok(renewals > first, "a positive limit renews");
 
   resMan.autoPurgeMaxIdleMilliseconds = 0;
   const before = renewals;
-  resMan.UpdateWatched({ time: 2e9 });
-  resMan.UpdateWatched({ time: 3e9 });
+  resMan.UpdateWatched({ time: 40000 });
+  resMan.UpdateWatched({ time: 55000 });
+  await tick();
   assert.equal(renewals, before, "no idle limit: nothing to renew against");
+  assert.equal(outcome.settled, false, "the watch is still live");
 });
 
 
