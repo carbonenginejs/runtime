@@ -212,7 +212,7 @@ function memberFactDecorator(factsOf)
             // A getter, setter or accessor declares a live property; it is declared like a field.
             if (![ "field", "getter", "setter", "accessor" ].includes(context.kind)) throw new TypeError("CjsSchema decorators only support class fields and accessors.");
             const role = context.kind === "field" ? "member" : "property";
-            ClassInfo.setMetaData(context.metadata, { members: { [context.name]: { role, ...factsOf(context.name) } } });
+            ClassInfo.setMetaData(context.metadata, { members: { [context.name]: { role, ...joinFlags(context.metadata, context.name, factsOf(context.name)) } } });
             return undefined;
         }
 
@@ -224,8 +224,25 @@ function memberFactDecorator(factsOf)
 
         const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, contextOrFieldName);
         const role = descriptor && (descriptor.get || descriptor.set) ? "property" : "member";
-        ClassInfo.setMetaData(ClassInfo.metadataOf(Constructor), { members: { [contextOrFieldName]: { role, ...factsOf(contextOrFieldName) } } });
+        const metadata = ClassInfo.metadataOf(Constructor);
+        ClassInfo.setMetaData(metadata, { members: { [contextOrFieldName]: { role, ...joinFlags(metadata, contextOrFieldName, factsOf(contextOrFieldName)) } } });
     };
+}
+
+/**
+ * A member's facts with its `flags` joined to the bits its other decorators set: flags are bits, so each decorator adds
+ * its own (ENUM, FLAGS, NULLABLE, RUNTIMEONLY) and clears none, where every other fact replaces (set-values).
+ *
+ * @param {object} metadata The class's own decorator metadata object.
+ * @param {string|symbol} key The member's key.
+ * @param {object} facts The decorator's facts.
+ * @returns {object} The facts, `flags` joined.
+ */
+function joinFlags(metadata, key, facts)
+{
+    if (facts.flags === undefined) return facts;
+    const previous = ClassInfo.getMetaData(metadata)?.members[key]?.flags ?? 0;
+    return { ...facts, flags: facts.flags | previous };
 }
 
 /** Both ownership vocabularies describe the same storage kind; no lifecycle policy is inferred. */

@@ -115,28 +115,30 @@ export class ClassInfoCompile
   /**
    * The class's own rows as the graph reads them (`ownMembers`). A property row (MAP_PROPERTY*, with an accessor) is
    * carried only when it persists or is runtime-only: DictReader::FindEntry matches a property only on PERSIST
-   * (blue/src/DictReader.cpp:707), and a runtime-only row still claims its exposed name. A name is taken once, as
-   * FindEntry finds it (IRootReader.cpp:304-320): its first row with PERSIST, else its first row, in the first row's
-   * place; so two rows on one member, Carbon's READ row and our PERSIST row, persist through ours. The define's CJS rows
-   * (`ClassInfo._typedFields`) follow.
+   * (blue/src/DictReader.cpp:707), and a runtime-only row still claims its exposed name. Every row of a name is kept,
+   * as Carbon's table keeps every MAP_* line: the rows of a name stand together in its first row's place, the one
+   * FindEntry finds first (IRootReader.cpp:304-320), its first row with PERSIST, else its first. A table that takes a
+   * name once takes it after its own filter (CjsGraph._getMemberTable: origins, PERSIST), so two rows on one member,
+   * Carbon's READ row and our PERSIST row, persist through ours, and a table of Carbon's rows alone keeps Carbon's. The
+   * define's CJS rows (`ClassInfo._typedFields`) follow.
    *
    * @param {ClassInfo} info The record.
    * @returns {import("./VarEntry.js").VarEntry[]} The rows.
    */
   static _compileOwnMembers(info)
   {
-    const rows = [], at = new Map();
+    const names = new Map();
     for (const row of info.memberTable)
     {
       if (row.role === "property" && row.isProperty && (row.editFlags & EDITFLAGS.PERSIST) === 0 && (row.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
-      if (!at.has(row.name))
-      {
-        at.set(row.name, rows.length);
-        rows.push(row);
-      }
-      else if ((rows[at.get(row.name)].editFlags & EDITFLAGS.PERSIST) === 0 && (row.editFlags & EDITFLAGS.PERSIST) !== 0) rows[at.get(row.name)] = row;
+      const rows = names.get(row.name);
+      if (rows === undefined) names.set(row.name, [ row ]);
+      else if ((rows[0].editFlags & EDITFLAGS.PERSIST) === 0 && (row.editFlags & EDITFLAGS.PERSIST) !== 0) rows.unshift(row);
+      else rows.push(row);
     }
 
+    const rows = [];
+    for (const named of names.values()) for (const row of named) rows.push(row);
     for (const row of info._typedFields) rows.push(row);
     return rows;
   }

@@ -11,6 +11,7 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { name: "NONE", value: 0 }, { name: "ONE", value: 1 } ] });
@@ -27,7 +28,9 @@ async function load(source)
     return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 }
 
-// The class body. Fields sit in "our" layout order (public, then private), not Carbon's.
+// The class body. Fields sit in "our" layout order (public, then private), not Carbon's. `values` is typed (`@type.vec3`)
+// because a row on a key the class does not declare is refused: so ATTR_INDEX "first" reads as an element of a float
+// vector, a float32 (decltype( m[ i ] ), BlueExposureMacros.h:149-155), where it read as an unknown type.
 const BODY = `
     @type.uint32 count = 0;
     @type.float32 speed = 0;
@@ -637,7 +640,13 @@ test("our ATTR row on the member and name of a Carbon row is a second row on tha
     assert.deepEqual([ carbon.origin, carbon.editFlags, carbon.flags ], [ ClassInfo.Origin.BLUE, be.READ, be.READ ], "Carbon's row keeps Carbon's flags");
     assert.deepEqual([ ours.origin, ours.editFlags, ours.flags ], [ ClassInfo.Origin.BLUE_IMPOSTER, be.PERSIST, be.PERSIST ], "ours is its own row");
     assert.deepEqual([ carbon.key, carbon.type ], [ ours.key, ours.type ], "both read the member's facts");
-    // A name once, as FindEntry finds it (IRootReader.cpp:304-320): the row with PERSIST.
+    // Both rows compiled, together in Carbon's row's place, the one FindEntry finds first (IRootReader.cpp:304-320) first:
+    // the row with PERSIST. A table takes a name once after its own filter.
     const compiled = ClassInfo.exposeToBlue(OursOnBag).compiled.ownMembers.filter(row => row.name === "origin");
-    assert.deepEqual(compiled, [ ours ]);
+    assert.deepEqual(compiled, [ ours, carbon ]);
+    const value = new OursOnBag();
+    value.origin = 5;
+    assert.deepEqual(CjsGraph.get(value, { allowedOrigins: ClassInfo.valuesOrigins }), { origin: 5 }, "the values persist it through ours");
+    assert.deepEqual(CjsGraph.get(value, { allowedOrigins: ClassInfo.blueOrigins, persistOnly: false }), { origin: 5 }, "Carbon's rows alone keep Carbon's row");
+    assert.deepEqual(CjsGraph.get(value, { allowedOrigins: ClassInfo.blueOrigins }), {}, "which Carbon does not persist");
 });

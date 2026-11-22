@@ -4,7 +4,8 @@ import { exposure as be } from "#be";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
-import { VARTYPE } from "../../src/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
+import { GraphMemberFlags } from "../../src/global/blueexposure/graphTypes.js";
 import { getOwnClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { classRows } from "../support/classRows.js";
@@ -176,6 +177,31 @@ test("a class naming itself before its define gets its own name as edge type and
     meta.define(Lone, { name: "PendingSelfLone", members: [ [ meta.ATTR, "next", meta.READWRITE ] ] });
     const [ lone ] = ClassInfo.ready(ClassInfo.getData(Lone)).memberTable;
     assert.deepEqual([ lone.edgeType, lone.iid ], [ [ "PendingSelfLone" ], "PendingSelfLone" ]);
+});
+
+test("a define refuses a key it does not read, where it reads it: a bag key, a class fact, a member fact", () =>
+{
+    class Bag {}
+    assert.throws(() => meta.define(Bag, { name: "PendingUnknownBagKey", chainto: Object }), /PendingUnknownBagKey: "chainto" is not a define key/);
+    assert.equal(ClassInfo.getData(Bag), null);
+
+    class MemberFact {}
+    ClassInfo.setMetaData(ClassInfo.metadataOf(MemberFact), { members: { value: { role: "member", enum: "Pending.Unknown" } } });
+    assert.throws(() => meta.define(MemberFact, { name: "PendingUnknownMemberFact" }), /PendingUnknownMemberFact.value: "enum" is not a fact a define reads/);
+
+    class ClassFact {}
+    ClassInfo.setMetaData(ClassInfo.metadataOf(ClassFact), { sealed: true });
+    assert.throws(() => meta.define(ClassFact, { name: "PendingUnknownClassFact" }), /PendingUnknownClassFact: "sealed" is not a fact a define reads/);
+});
+
+test("flags are bits: each decorator adds its own and clears none, in either order", () =>
+{
+    for (const decorators of [ [ type.int32.nullable, type.enum("Pending.FlagBits") ], [ type.enum("Pending.FlagBits"), type.int32.nullable ] ])
+    {
+        const metadata = {};
+        for (const decorator of decorators) decorator(undefined, { kind: "field", name: "mode", metadata, addInitializer() {} });
+        assert.equal(ClassInfo.getMetaData(metadata).members.mode.flags, GraphMemberFlags.NULLABLE | EDITFLAGS.ENUM);
+    }
 });
 
 test("a define reads only the class's own interface table: a parent's, along extends, relates nothing", () =>

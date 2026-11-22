@@ -348,6 +348,9 @@ function defineClass(Constructor, definition, members, context)
     ClassInfoCompile.registerLifetime(Constructor, baseList, capabilitiesOf);
 }
 
+/** The keys of a define besides its lines and relations (inherit, interfaces, chainTo, members): `blue` and `interface` are set by be.define and the interface defines. */
+const DEFINITION_KEYS = [ "name", "abstract", "unused", "capabilities", "carbon", "iid", "blue", "interface" ];
+
 function normalizeClassDefinition(definition)
 {
     const result = { ...definition };
@@ -382,6 +385,10 @@ function normalizeClassDefinition(definition)
 
     // A class has one name, as a Blue class registers once (BlueClasses.cpp:266-280).
     if (result.aliases !== undefined || result.alias !== undefined) throw new TypeError(`${result.name}: a class has one name; aliases are not a definition key.`);
+    // A key the define does not have is refused where it is written, not ignored: a misspelt `chainto` would drop the
+    // chain without a word.
+    for (const key of Object.keys(result))
+        if (!DEFINITION_KEYS.includes(key)) throw new TypeError(`${result.name}: "${key}" is not a define key; a bag takes name, inherit, interfaces, chainTo, members, ${DEFINITION_KEYS.slice(1).join(", ")}.`);
     result.unused = normalizeUnused(result.unused);
     return result;
 }

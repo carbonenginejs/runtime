@@ -21,6 +21,12 @@ export const DECORATOR_METADATA_KEY = Symbol.metadata ?? Symbol.for("Symbol.meta
 /** The slot of a class's pending input on its own decorator metadata object (`ClassInfo.setMetaData`). */
 const PENDING_INPUT = Symbol("carbonenginejs.classInfo.pendingInput");
 
+/** The facts of a class's pending input besides its members': the class marker's `abstract` and `meta.struct.define`'s size. */
+const INPUT_FACTS = [ "members", "abstract", "structureSize" ];
+
+/** A member's facts besides its rows' type facts (VarEntry._memberFacts): its role, its own flag bits, `meta.ui` and `meta.struct`. */
+const MEMBER_FACTS = [ "role", "flags", "ui", "struct" ];
+
 /** The slot the define leaves on a class's own metadata once it has read the input: the class's registered name. */
 const DEFINED = Symbol("carbonenginejs.classInfo.defined");
 
@@ -779,6 +785,13 @@ export class ClassInfo
     // One row per MAP_* line, in the bag's order; two lines on one member are both kept, as both are in Carbon's. The
     // MAP_METHOD* lines fill the method table, a name once; the build appends the parent's (`_build`).
     const members = input === null ? {} : input.members;
+    // A fact the define does not read is refused where it reads the input, not ignored, as ClassInfoUI.setData refuses
+    // a key its record lacks: a class's input holds its members, its abstract marker and its structure size; a member's,
+    // the type facts its rows take (VarEntry._memberFacts), its role, its own flag bits, its ui and its structure layout.
+    if (input !== null) for (const fact in input) if (!INPUT_FACTS.includes(fact)) throw new TypeError(`${ci.classId}: "${fact}" is not a fact a define reads.`);
+    for (const key in members)
+      for (const fact in members[key])
+        if (!MEMBER_FACTS.includes(fact) && !VarEntry._memberFacts.includes(fact)) throw new TypeError(`${ci.classId}.${key}: "${fact}" is not a fact a define reads.`);
     ci.memberTable = [];
     ci.pyMethodTable = [];
     for (const line of bag.members)
