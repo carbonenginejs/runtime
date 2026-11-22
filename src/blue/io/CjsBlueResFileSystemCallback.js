@@ -107,5 +107,5 @@ meta.define(CjsBlueResFileSystemCallback, {
     ResolvePathW: [],
     GetStreamFromPath: []
   },
-  chainTo: IBlueResFileSystem
+  interfaces: [ IBlueResFileSystem ]
 });

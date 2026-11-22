@@ -14,8 +14,8 @@
 //   registered class it extends. When that ancestor is an interface, the bag's
 //   `interfaces` must list it instead: Carbon's actions MAP_INTERFACE(
 //   ITr2ControllerAction ) and chain to nothing (Tr2ActionPython_Blue.cpp:12-17),
-//   as `extends` carries nothing and the bag does. A chain to the interface is
-//   still accepted, as it was before this rule;
+//   as `extends` carries nothing and the bag does. A chain to the interface does
+//   not stand in for that;
 // - an unexposed Carbon class (meta.define with a @carbon tag) the same way: Carbon gives it no
 //   ClassInfo, so there is no Carbon chain to follow;
 // - Carbon's (be.define): a chain that differs from the EXPOSURE_CHAINTO, or
@@ -169,7 +169,7 @@ export async function check(carbon)
             continue;
         }
         const parentName = getRegisteredClassName(parent);
-        if (ClassInfo.getData(parent).interface && own !== parent)
+        if (ClassInfo.getData(parent).interface)
         {
             if (!hasOwnInterfaceTable(type) || !ownMappedInterfaces(type).has(parent))
                 findings.push(`${name}: extends the interface ${parentName} and its bag's interfaces do not list it.`);

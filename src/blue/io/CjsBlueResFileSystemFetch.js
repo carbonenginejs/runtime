@@ -496,5 +496,5 @@ meta.define(CjsBlueResFileSystemFetch, {
     ResolvePathW: [],
     GetStreamFromPath: []
   },
-  chainTo: IBlueResFileSystem
+  interfaces: [ IBlueResFileSystem ]
 });

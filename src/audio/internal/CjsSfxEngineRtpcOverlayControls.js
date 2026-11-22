@@ -137,5 +137,5 @@ export class CjsSfxEngineRtpcOverlayControls extends ICjsSfxControls
 
 meta.define({
   name: "CjsSfxEngineRtpcOverlayControls",
-  chainTo: ICjsSfxControls
+  interfaces: [ ICjsSfxControls ]
 })(CjsSfxEngineRtpcOverlayControls);

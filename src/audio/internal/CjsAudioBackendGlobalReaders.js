@@ -49,5 +49,5 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
 
 meta.define({
     name: "CjsAudioBackendGlobalReaders",
-    chainTo: ICjsAudioGlobalReaders
+    interfaces: [ ICjsAudioGlobalReaders ]
 })(CjsAudioBackendGlobalReaders);
