@@ -7,6 +7,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** A render step that ticks one updateable object with the frame times. */
 @be.define({
   name: "TriStepUpdate",
+  // TriStepUpdate.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR, "object", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]

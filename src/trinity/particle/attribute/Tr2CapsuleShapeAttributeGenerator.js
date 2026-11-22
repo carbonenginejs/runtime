@@ -12,6 +12,8 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 /** Generates particle position and velocity offsets sampled within a capsule volume interpolated between a start and end transform. */
 @be.define({
   name: "Tr2CapsuleShapeAttributeGenerator",
+  // Tr2CapsuleShapeAttributeGenerator.h:17-18: the C++ base list, in Carbon's order.
+  inherit: [ ITr2AttributeGenerator ],
   // Tr2CapsuleShapeAttributeGenerator_Blue.cpp:11-38, in Carbon's order.
   interfaces: [ ITr2AttributeGenerator ],
   members: [

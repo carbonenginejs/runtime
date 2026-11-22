@@ -173,6 +173,7 @@ meta.decorateField(Tr2TexturePipeline, "pipelineType", type.string);
 meta.decorateField(Tr2TexturePipeline, "steps", type.list("ITr2TexturePipelineStep"));
 be.define({
   name: "Tr2TexturePipeline",
+  // Tr2TexturePipeline.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "pipelineType", be.READWRITE | be.PERSIST ],

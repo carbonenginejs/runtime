@@ -14,6 +14,7 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
  */
 @be.define({
   name: "Tr2PostProcess",
+  // Tr2PostProcess.h:13: the C++ base list, in Carbon's order.
   inherit: [ IInitialize ],
   // Tr2PostProcess_Blue.cpp:10-14, in Carbon's order.
   members: [

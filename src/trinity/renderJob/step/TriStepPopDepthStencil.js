@@ -8,6 +8,8 @@ import { TriRenderJob } from "../TriRenderJob.js";
 /** Step that pops the render context's depth-stencil stack, undoing an earlier push. */
 @be.define({
   name: "TriStepPopDepthStencil",
+  // TriStepPopDepthStencil.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepPopDepthStencil_Blue.cpp:12-17, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [],

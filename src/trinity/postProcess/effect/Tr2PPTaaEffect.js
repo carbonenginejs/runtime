@@ -13,6 +13,8 @@ import { blue, EnumRegistrationType } from "#blue";
  */
 @be.define({
   name: "Tr2PPTaaEffect",
+  // Tr2PPTaaEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPTaaEffect_Blue.cpp:27-35, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

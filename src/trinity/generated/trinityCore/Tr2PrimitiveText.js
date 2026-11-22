@@ -9,6 +9,7 @@ import { TriDebugFont } from "../include/enums.js";
 /** Positions a displayable text label with its font and content inside a primitive scene. */
 @be.define({
   name: "Tr2PrimitiveText",
+  // Tr2PrimitiveText.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2PrimitiveText_Blue.cpp:19-25, in Carbon's order.
   members: [

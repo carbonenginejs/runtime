@@ -8,6 +8,8 @@ import { vec4 } from "#math/vec4";
 /** Carries the color, intensity, and noise texture used for post-process god rays. */
 @be.define({
   name: "Tr2PPGodRaysEffect",
+  // Tr2PPGodRaysEffect.h:14-15: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPGodRaysEffect_Blue.cpp:10-17, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

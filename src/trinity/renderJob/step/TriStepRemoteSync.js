@@ -11,6 +11,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "TriStepRemoteSync",
+  // TriStepRemoteSync.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]

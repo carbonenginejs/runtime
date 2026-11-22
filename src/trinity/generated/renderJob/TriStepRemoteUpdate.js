@@ -7,6 +7,8 @@ import { TriRenderStep } from "../../renderJob/step/TriRenderStep.js";
 /** Carries the view, projection, viewport, and shared-memory handles for a render step that publishes remote frame updates. */
 @be.define({
   name: "TriStepRemoteUpdate",
+  // TriStepRemoteUpdate.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]

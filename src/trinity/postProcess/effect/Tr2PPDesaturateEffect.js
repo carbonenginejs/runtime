@@ -7,6 +7,8 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
 /** Carries the intensity of a post-process desaturation effect. */
 @be.define({
   name: "Tr2PPDesaturateEffect",
+  // Tr2PPDesaturateEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPDesaturateEffect_Blue.cpp:10-16, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

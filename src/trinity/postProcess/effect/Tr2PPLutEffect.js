@@ -7,6 +7,8 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
 /** Carries a color lookup texture and influence for post-process grading. */
 @be.define({
   name: "Tr2PPLutEffect",
+  // Tr2PPLutEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPLutEffect_Blue.cpp:10-16, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

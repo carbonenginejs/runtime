@@ -65,8 +65,8 @@ const s_layerIndices = [0, 1, 3, 3, 1, 2];
  */
 @be.define({
   name: "Tr2Sprite2dScene",
-  // Tr2Sprite2dScene.h:29-32 after ITr2Scene (the extends), in Carbon's order.
-  inherit: [ INotify, IRenderCallback, Tr2DeviceResource ],
+  // Tr2Sprite2dScene.h:29-32: the C++ base list, in Carbon's order.
+  inherit: [ ITr2Scene, INotify, IRenderCallback, Tr2DeviceResource ],
   interfaces: [ ITr2Scene, ITr2Updateable, INotify ],
   // Tr2Sprite2dScene_Blue.cpp:30-252, in Carbon's order.
   members: [

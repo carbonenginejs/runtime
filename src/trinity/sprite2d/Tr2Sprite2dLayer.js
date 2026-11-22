@@ -39,7 +39,8 @@ function toUint32(value)
  */
 @be.define({
   name: "Tr2Sprite2dLayer",
-  inherit: [ Tr2DeviceResource, ITr2Sprite2dTextureNotifyTarget ],
+  // Tr2Sprite2dLayer.h:16-18: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Sprite2dContainer, Tr2DeviceResource, ITr2Sprite2dTextureNotifyTarget ],
   // Tr2Sprite2dLayer_Blue.cpp:10-57, in Carbon's order.
   members: [
     [ be.ATTR, "backgroundColor", be.READWRITE | be.PERSIST | be.NOTIFY ],

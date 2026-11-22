@@ -9,6 +9,8 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 /** A render step that invokes a host-supplied callback at its point in the job order. */
 @be.define({
   name: "TriStepPythonCB",
+  // TriStepPythonCB.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepPythonCB_Blue.cpp:11-28, in Carbon's order.
   members: [
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetCallback" ],

@@ -7,6 +7,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** A step that averages the frame rate over a quarter second and reports it as text with a threshold colour. */
 @be.define({
   name: "TriStepRenderFps",
+  // TriStepRenderFps.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepRenderFps_Blue.cpp:12-47, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [

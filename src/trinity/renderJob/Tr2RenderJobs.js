@@ -14,6 +14,7 @@ import { BlueList } from "#blue";
  */
 @be.define({
   name: "Tr2RenderJobs",
+  // Tr2RenderJobs.h:14-15: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "recurring", be.READ | be.PERSIST ],

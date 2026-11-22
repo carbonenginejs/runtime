@@ -17,6 +17,7 @@ import { blue, BlueList } from "#blue";
  */
 @be.define({
   name: "TriRenderJob",
+  // TriRenderJob.h:22-24: the C++ base list, in Carbon's order.
   inherit: [ IRoot, Tr2DeviceResource ],
   members: [
     [ be.ATTR_CHOOSER, "status", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriRenderJobStatus" ],

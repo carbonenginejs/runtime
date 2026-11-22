@@ -12,6 +12,8 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 /** Generates particle position and velocity offsets sampled within a rotated spherical cone and radius range. */
 @be.define({
   name: "Tr2SphereShapeAttributeGenerator",
+  // Tr2SphereShapeAttributeGenerator.h:17-18: the C++ base list, in Carbon's order.
+  inherit: [ ITr2AttributeGenerator ],
   // Tr2SphereShapeAttributeGenerator_Blue.cpp:11-42, in Carbon's order.
   interfaces: [ ITr2AttributeGenerator ],
   members: [

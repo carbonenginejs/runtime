@@ -7,6 +7,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** A render step that renders one scene at its point in the job order. */
 @be.define({
   name: "TriStepRenderScene",
+  // TriStepRenderScene.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "scene", be.READWRITE | be.PERSIST ],

@@ -34,6 +34,7 @@ const DEBUG_AABB = box3.create();
 /** Owns a particle system's element declaration, CPU-side attribute buffers, and per-frame simulation of aging, forces, movement, constraints and bounds. */
 @be.define({
   name: "Tr2ParticleSystem",
+  // Tr2ParticleSystem.h:33-40: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify, IListNotify, Tr2DeviceResource, ITr2InstanceData, ITr2GpuBuffer, ISimTimeRebaseNotify ],
   interfaces: [ IInitialize, INotify, ITr2InstanceData, ITr2GpuBuffer ],
   members: [

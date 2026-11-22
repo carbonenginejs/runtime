@@ -17,6 +17,8 @@ const spriteIndices = new Uint16Array([0, 1, 3, 3, 1, 2, 4, 5, 7, 7, 5, 6, 8, 9,
  */
 @be.define({
   name: "Tr2Sprite2d",
+  // Tr2Sprite2d.h:16: the C++ base list, in Carbon's order.
+  inherit: [ Tr2TexturedSpriteObject ],
   // Tr2Sprite2d_Blue.cpp:11-39, in Carbon's order.
   interfaces: [ INotify ],
   members: [

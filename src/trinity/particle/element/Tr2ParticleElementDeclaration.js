@@ -8,6 +8,7 @@ import { Tr2ParticleElementDeclarationName } from "./Tr2ParticleElementDeclarati
 /** Tr2ParticleElementDeclaration (particle) - generated from schema shapeHash 272e6639.... */
 @be.define({
   name: "Tr2ParticleElementDeclaration",
+  // Tr2ParticleElementDeclaration.h:203: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2ParticleElementDeclaration_Blue.cpp:36-49, in Carbon's order.
   members: [

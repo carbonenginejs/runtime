@@ -23,7 +23,8 @@ import { Tr2Sprite2dTextureSettings } from "../generated/sprite2d/enums.js";
  */
 @be.define({
   name: "Tr2Sprite2dTexture",
-  inherit: [ IInitialize, INotify, ITr2AtlasTextureNotifyTarget ],
+  // Tr2Sprite2dTexture.h:17-20: the C++ base list, in Carbon's order.
+  inherit: [ ITr2Sprite2dTexture, IInitialize, INotify, ITr2AtlasTextureNotifyTarget ],
   // Tr2Sprite2dTexture_Blue.cpp:12-112, in Carbon's order.
   interfaces: [ ITr2Sprite2dTexture, IInitialize, INotify ],
   members: [

@@ -17,6 +17,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Range",
+  // Range.h:7-8: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Range_Blue.cpp:10-18, in Carbon's order.
   members: [

@@ -12,6 +12,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "TriStepSetViewport",
+  // TriStepSetViewport.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepSetViewport_Blue.cpp:12-26, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [

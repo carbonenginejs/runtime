@@ -11,6 +11,8 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 /** Generates a per-particle attribute by sampling each component to a rounded integer within a minimum and maximum range. */
 @be.define({
   name: "Tr2RandomIntegerAttributeGenerator",
+  // Tr2RandomIntegerAttributeGenerator.h:16-17: the C++ base list, in Carbon's order.
+  inherit: [ ITr2AttributeGenerator ],
   // Tr2RandomIntegerAttributeGenerator_Blue.cpp:12-27, in Carbon's order.
   interfaces: [ ITr2AttributeGenerator ],
   members: [

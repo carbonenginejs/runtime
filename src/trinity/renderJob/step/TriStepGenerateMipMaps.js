@@ -9,6 +9,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** Step that requests regeneration of a render target's mip chain. */
 @be.define({
   name: "TriStepGenerateMipMaps",
+  // TriStepGenerateMipMaps.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "renderTarget", be.READWRITE | be.PERSIST ],

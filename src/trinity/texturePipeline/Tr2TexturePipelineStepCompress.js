@@ -103,6 +103,8 @@ meta.decorateField(Tr2TexturePipelineStepCompress, "g", type.float32);
 meta.decorateField(Tr2TexturePipelineStepCompress, "r", type.float32);
 be.define({
   name: "Tr2TexturePipelineStepCompress",
+  // Tr2TexturePipelineStepCompress.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TexturePipelineStep ],
   interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR_CHOOSER, "format", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat" ],

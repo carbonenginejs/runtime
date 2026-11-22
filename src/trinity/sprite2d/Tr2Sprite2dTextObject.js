@@ -11,7 +11,8 @@ import { Tr2SpriteObjectEffect, Tr2SpriteObjectPickState } from "../generated/sp
 /** Defines a 2D text sprite's measured extent, primary texture, picking radius, shadow-effect mode, and tooltip flag. */
 @be.define({
   name: "Tr2Sprite2dTextObject",
-  inherit: [ Tr2DeviceResource, ITr2FontMeasurerNotifyTarget ],
+  // Tr2Sprite2dTextObject.h:15-17: the C++ base list, in Carbon's order.
+  inherit: [ Tr2SpriteObject, Tr2DeviceResource, ITr2FontMeasurerNotifyTarget ],
   // Tr2Sprite2dTextObject_Blue.cpp:11-70, in Carbon's order.
   members: [
     [ be.PROP, "fontMeasurer" ],

@@ -9,6 +9,8 @@ import { TriRenderJob } from "../TriRenderJob.js";
 /** Step that runs a nested render job in place, letting job graphs compose. */
 @be.define({
   name: "TriStepRunJob",
+  // TriStepRunJob.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepRunJob_Blue.cpp:11-27, in Carbon's order.
   members: [
     [ be.ATTR, "job", be.READWRITE | be.PERSIST ],

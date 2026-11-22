@@ -12,6 +12,8 @@ import { TriRenderJob } from "../TriRenderJob.js";
  */
 @be.define({
   name: "TriStepPopRenderTarget",
+  // TriStepPopRenderTarget.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "slot", be.READWRITE ],

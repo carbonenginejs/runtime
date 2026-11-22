@@ -14,6 +14,8 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "TriStepRenderAtlas",
+  // TriStepRenderAtlas.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "focus", be.READWRITE ],

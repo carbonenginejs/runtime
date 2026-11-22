@@ -24,6 +24,8 @@ blueEnums.Create("trinity.TonemappingEffectMethodChooser", TonemappingEffectMeth
  */
 @be.define({
   name: "Tr2PPTonemappingEffect",
+  // Tr2PPTonemappingEffect.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPTonemappingEffect_Blue.cpp:17-53, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

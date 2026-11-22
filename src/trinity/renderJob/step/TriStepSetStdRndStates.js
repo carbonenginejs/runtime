@@ -15,6 +15,8 @@ import "#consts/graphics/trinityEnums";
  */
 @be.define({
   name: "TriStepSetStdRndStates",
+  // TriStepSetStandardRenderStates.h:15: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR_CHOOSER, "renderingMode", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2EffectStateManager.RenderingMode" ],

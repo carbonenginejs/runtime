@@ -9,6 +9,8 @@ import { vec4 } from "#math/vec4";
 /** Carries the shape, detail textures, scrolling, color, opacity, and oscillation settings for a post-process vignette. */
 @be.define({
   name: "Tr2PPVignetteEffect",
+  // Tr2PPVignetteEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPVignetteEffect_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

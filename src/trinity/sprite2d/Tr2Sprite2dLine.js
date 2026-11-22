@@ -38,6 +38,8 @@ const verts = Array.from({ length: 4 }, () => new Tr2Sprite2dVertexBase()); // a
  */
 @be.define({
   name: "Tr2Sprite2dLine",
+  // Tr2Sprite2dLine.h:13: the C++ base list, in Carbon's order.
+  inherit: [ Tr2TexturedSpriteObject ],
   // Tr2Sprite2dLine_Blue.cpp:11-68, in Carbon's order.
   members: [
     [ be.ATTR, "translationFrom", be.READWRITE | be.NOTIFY ],

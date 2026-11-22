@@ -51,6 +51,7 @@ function HalfToFloat(h)
 /** A one-shot particle emitter that spawns one particle per vertex of a geometry mesh on first update. */
 @be.define({
   name: "Tr2StaticEmitter",
+  // Tr2StaticEmitter.h:20-23: the C++ base list, in Carbon's order.
   inherit: [ ITr2GenericEmitter, INotify, IInitialize ],
   // Tr2StaticEmitter_Blue.cpp:10-39, in Carbon's order.
   interfaces: [ ITr2GenericEmitter, INotify, IInitialize ],

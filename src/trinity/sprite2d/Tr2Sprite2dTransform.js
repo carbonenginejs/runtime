@@ -15,6 +15,8 @@ import { Tr2SpriteObjectPickState } from "../generated/sprite2d/enums.js";
  */
 @be.define({
   name: "Tr2Sprite2dTransform",
+  // Tr2Sprite2dTransform.h:14: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Sprite2dContainerBase ],
   // Tr2Sprite2dTransform_Blue.cpp:13-52, in Carbon's order.
   members: [
     [ be.ATTR, "rotationCenter", be.READWRITE | be.NOTIFY ],

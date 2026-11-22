@@ -68,6 +68,8 @@ export class Tr2TexturePipelineStepLoad extends ITr2TexturePipelineStep
 meta.decorateField(Tr2TexturePipelineStepLoad, "path", type.wpath);
 be.define({
   name: "Tr2TexturePipelineStepLoad",
+  // Tr2TexturePipelineStepLoad.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TexturePipelineStep ],
   interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR, "path", be.READWRITE | be.PERSIST ]

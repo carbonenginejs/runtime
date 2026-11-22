@@ -7,6 +7,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** A test step that reports itself in progress until its flag is cleared, so a job's resume path can be exercised. */
 @be.define({
   name: "TriStepTestBlocking",
+  // TriStepTestBlocking.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepTestBlocking_Blue.cpp:11-20, in Carbon's order.
   members: [
     [ be.ATTR, "inProgress", be.READWRITE | be.PERSIST ]

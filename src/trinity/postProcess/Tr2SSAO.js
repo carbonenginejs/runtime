@@ -58,6 +58,7 @@ function DispatchSize(tileSize, totalSize)
  */
 @be.define({
   name: "Tr2SSAO",
+  // Tr2SSAO.h:21-22: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR_CHOOSER, "quality", be.READWRITE | be.NOTIFY | be.ENUM, "trinity.SSAOQuality" ],

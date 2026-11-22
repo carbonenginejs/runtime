@@ -8,6 +8,8 @@ import { mat4 } from "#math/mat4";
 /** Collects mesh-area, material, transforms, skinning buffers, bindless resources, and acceleration-structure state for ray-traced geometry. */
 @be.define({
   name: "Tr2RaytracingGeometry",
+  // Tr2RaytracingGeometry.h:113-114: the C++ base list, in Carbon's order.
+  inherit: [ ITr2GpuBuffer ],
   // Tr2RaytracingGeometry_Blue.cpp:11-13, in Carbon's order.
   interfaces: [ ITr2GpuBuffer ],
   members: []

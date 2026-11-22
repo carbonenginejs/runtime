@@ -12,6 +12,8 @@ import { TriRenderJob } from "../TriRenderJob.js";
  */
 @be.define({
   name: "TriStepPushDepthStencil",
+  // TriStepPushDepthStencil.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "pushCurrent", be.READWRITE ],

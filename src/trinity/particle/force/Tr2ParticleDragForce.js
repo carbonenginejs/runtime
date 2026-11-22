@@ -10,6 +10,8 @@ import { type } from "#schema";
 /** Linear particle drag: a force proportional to velocity and opposing it. */
 @be.define({
   name: "Tr2ParticleDragForce",
+  // Tr2ParticleDragForce.h:19: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ParticleForce ],
   // Tr2ParticleDragForce_Blue.cpp:10-14, in Carbon's order.
   interfaces: [ ITr2ParticleForce ],
   members: [

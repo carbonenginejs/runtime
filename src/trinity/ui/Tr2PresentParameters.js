@@ -14,7 +14,8 @@ import { Tr2PresentParametersAL } from "../../trinityal/Tr2PresentParametersAL.j
  */
 @be.define({
   name: "Tr2PresentParameters",
-  inherit: [ IRoot ],
+  // Tr2PresentParameters.h:7-9: the C++ base list, in Carbon's order.
+  inherit: [ IRoot, Tr2PresentParametersAL ],
   // Tr2PresentParameters_Blue.cpp:11-27, in Carbon's order.
   members: [
     [ be.ATTR, "backBufferWidth", be.READWRITE ],

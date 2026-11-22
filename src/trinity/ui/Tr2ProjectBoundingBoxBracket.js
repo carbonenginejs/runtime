@@ -213,6 +213,7 @@ function clampProjectedSize(size, minSize, maxSize)
 /** Projects an owned world-space bounding box into a Sprite2D bracket. */
 @be.define({
   name: "Tr2ProjectBoundingBoxBracket",
+  // Tr2ProjectBoundingBoxBracket.h:14: the C++ base list, in Carbon's order.
   inherit: [ ITriFunction ],
   // Tr2ProjectBoundingBoxBracket_Blue.cpp:12-139, in Carbon's order.
   interfaces: [ ITriFunction ],

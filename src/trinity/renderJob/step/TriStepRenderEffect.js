@@ -9,6 +9,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 /** A render step that draws a full-screen effect with an optional shader buffer. */
 @be.define({
   name: "TriStepRenderEffect",
+  // TriStepRenderEffect.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "shaderBuffer", be.READWRITE ],

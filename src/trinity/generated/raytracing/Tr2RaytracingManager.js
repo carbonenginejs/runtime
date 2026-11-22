@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Carries shadow-effect, denoiser, enablement, and sun-angle state for Carbon's ray-tracing manager. */
 @be.define({
   name: "Tr2RaytracingManager",
+  // Tr2RaytracingManager.h:13-14: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2RaytracingManager_Blue.cpp:10-16, in Carbon's order.
   members: [

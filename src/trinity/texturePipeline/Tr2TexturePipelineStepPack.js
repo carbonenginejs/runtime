@@ -283,6 +283,8 @@ meta.decorateField(Tr2TexturePipelineStepPack, "g", type.object.embed("Tr2Textur
 meta.decorateField(Tr2TexturePipelineStepPack, "r", type.object.embed("Tr2TexturePackChannel"));
 be.define({
   name: "Tr2TexturePipelineStepPack",
+  // Tr2TexturePipelineStepPack.h:28-29: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TexturePipelineStep ],
   interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR_CHOOSER, "format", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat" ],

@@ -41,7 +41,8 @@ const XM_EPSILON = 1.192092896e-7;
  */
 @be.define({
   name: "Tr2Sprite2dLineTrace",
-  inherit: [ IListNotify ],
+  // Tr2Sprite2dLineTrace.h:32-33: the C++ base list, in Carbon's order.
+  inherit: [ Tr2TexturedSpriteObject, IListNotify ],
   members: [
     [ be.ATTR, "cornerType", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "isLoop", be.READWRITE | be.NOTIFY ],

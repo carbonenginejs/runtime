@@ -8,6 +8,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** Step that turns wireframe rasterization on or off for the steps that follow. */
 @be.define({
   name: "TriStepEnableWireframeMode",
+  // TriStepEnableWireframeMode.h:20-21: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR, "enableWireframe", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]

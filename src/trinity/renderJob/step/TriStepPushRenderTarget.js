@@ -9,6 +9,8 @@ import { TriRenderJob } from "../TriRenderJob.js";
 /** Step that pushes a render target onto the render context's stack for a given slot. */
 @be.define({
   name: "TriStepPushRenderTarget",
+  // TriStepPushRenderTarget.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "slot", be.READWRITE ],

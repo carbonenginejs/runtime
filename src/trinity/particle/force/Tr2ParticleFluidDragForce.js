@@ -13,6 +13,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2ParticleFluidDragForce",
+  // Tr2ParticleFluidDragForce.h:20: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ParticleForce ],
   // Tr2ParticleFluidDragForce_Blue.cpp:10-14, in Carbon's order.
   interfaces: [ ITr2ParticleForce ],
   members: [

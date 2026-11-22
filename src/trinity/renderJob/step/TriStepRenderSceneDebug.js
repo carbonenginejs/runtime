@@ -7,6 +7,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** A render step that draws a scene through its debug representation rather than its normal path. */
 @be.define({
   name: "TriStepRenderSceneDebug",
+  // TriStepRenderSceneDebug.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "scene", be.READWRITE ],

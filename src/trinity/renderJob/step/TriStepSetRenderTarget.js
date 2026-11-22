@@ -12,6 +12,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "TriStepSetRenderTarget",
+  // TriStepSetRenderTarget.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "renderTarget", be.READWRITE | be.PERSIST ],

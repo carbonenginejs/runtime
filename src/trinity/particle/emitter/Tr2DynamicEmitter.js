@@ -10,7 +10,8 @@ import { ITr2AttributeGenerator } from "../attribute/ITr2AttributeGenerator.js";
 /** A continuous-rate particle emitter that binds attribute generators to a particle system and spawns particles over time from an accumulated emission rate. */
 @be.define({
   name: "Tr2DynamicEmitter",
-  inherit: [ INotify, IInitialize ],
+  // Tr2DynamicEmitter.h:20-23: the C++ base list, in Carbon's order.
+  inherit: [ ITr2GenericEmitter, INotify, IInitialize ],
   // Tr2DynamicEmitter_Blue.cpp:10-25, in Carbon's order.
   interfaces: [ ITr2GenericEmitter, INotify, IInitialize ],
   members: [

@@ -17,7 +17,8 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 /** A collision constraint that keeps particles outside or inside a sphere, reflecting velocity and triggering generators and emitters on contact. */
 @be.define({
   name: "Tr2SphereConstraint",
-  inherit: [ IInitialize, IListNotify ],
+  // Tr2SphereConstraint.h:23-26: the C++ base list, in Carbon's order.
+  inherit: [ ITr2GenericParticleConstraint, IInitialize, IListNotify ],
   // Tr2SphereConstraint_Blue.cpp:10-34, in Carbon's order.
   interfaces: [ ITr2GenericParticleConstraint ],
   members: [

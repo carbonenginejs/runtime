@@ -8,6 +8,8 @@ import { vec3 } from "#math/vec3";
 /** Carries white-balance, saturation, contrast, gamma, gain, and offset settings for post-process color correction. */
 @be.define({
   name: "Tr2PPColorCorrectionEffect",
+  // Tr2PPColorCorrectionEffect.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPColorCorrectionEffect_Blue.cpp:10-21, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

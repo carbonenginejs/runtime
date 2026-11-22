@@ -9,6 +9,8 @@ import { Tr2LineGraph } from "../../core/line/Tr2LineGraph.js";
 /** A render step that draws a set of line graphs with a shared scale and legend. */
 @be.define({
   name: "TriStepRenderLineGraph",
+  // TriStepRenderLineGraph.h:13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "lineGraphs", be.READ ],

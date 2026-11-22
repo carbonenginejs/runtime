@@ -27,6 +27,7 @@ import { blue } from "#blue";
  */
 @be.define({
   name: "Tr2PostProcessAttributes",
+  // Tr2PostProcessAttributes.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2PostProcessAttributes_Blue.cpp:36-115, in Carbon's order.
   members: [

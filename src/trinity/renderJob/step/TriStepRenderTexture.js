@@ -14,6 +14,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 /** A render step that draws a provided texture into the current target. */
 @be.define({
   name: "TriStepRenderTexture",
+  // TriStepRenderTexture.h:16-17: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     // Carbon's order (TriStepRenderTexture_Blue.cpp:68-76): one m_texture under three names.

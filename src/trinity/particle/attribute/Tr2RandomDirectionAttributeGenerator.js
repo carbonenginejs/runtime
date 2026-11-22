@@ -10,6 +10,8 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 /** Generates a per-particle attribute as a random unit vector spanning the bound element's dimension. */
 @be.define({
   name: "Tr2RandomDirectionAttributeGenerator",
+  // Tr2RandomDirectionAttributeGenerator.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ ITr2AttributeGenerator ],
   // Tr2RandomDirectionAttributeGenerator_Blue.cpp:12-25, in Carbon's order.
   interfaces: [ ITr2AttributeGenerator ],
   members: [

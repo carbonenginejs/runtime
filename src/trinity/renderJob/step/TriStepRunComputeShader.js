@@ -8,6 +8,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 /** A render step that dispatches a compute shader over its configured group dimensions. */
 @be.define({
   name: "TriStepRunComputeShader",
+  // TriStepRunComputeShader.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "groupDimX", be.READWRITE ],

@@ -7,6 +7,8 @@ import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
 /** Models Carbon's caller-owned texture pointer wrapper without claiming responsibility for the texture's lifetime. */
 @be.define({
   name: "Tr2TransientTextureReference",
+  // Tr2TextureReference.h:53-54: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TextureProvider ],
   // Tr2TextureReference_Blue.cpp:38-40, in Carbon's order.
   interfaces: [ ITr2TextureProvider ],
   members: []

@@ -10,6 +10,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "TriStepSetUpscalingContextID",
+  // TriStepSetUpscalingContextID.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "upscalingContextID", be.READ ],

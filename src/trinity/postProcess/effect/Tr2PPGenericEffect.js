@@ -11,6 +11,8 @@ import { Quality } from "../../generated/postProcess/enums.js";
  */
 @be.define({
   name: "Tr2PPGenericEffect",
+  // Tr2PPGenericEffect.h:16-17: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPGenericEffect_Blue.cpp:11-21, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

@@ -76,6 +76,8 @@ function setVertex(vertex, x, y, u, v)
  */
 @be.define({
   name: "Tr2Sprite2dStretchVertical",
+  // Tr2Sprite2dStretchVertical.h:21: the C++ base list, in Carbon's order.
+  inherit: [ Tr2TexturedSpriteObject ],
   // Tr2Sprite2dStretchVertical_Blue.cpp:10-49, in Carbon's order.
   members: [
     [ be.ATTR, "topEdgeSize", be.READWRITE | be.NOTIFY ],

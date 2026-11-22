@@ -128,6 +128,8 @@ meta.decorateField(Tr2TexturePipelineStepLimitSize, "maxHeight", type.uint32);
 meta.decorateField(Tr2TexturePipelineStepLimitSize, "maxWidth", type.uint32);
 be.define({
   name: "Tr2TexturePipelineStepLimitSize",
+  // Tr2TexturePipelineStepLimitSize.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TexturePipelineStep ],
   interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR, "maxHeight", be.READWRITE | be.PERSIST ],

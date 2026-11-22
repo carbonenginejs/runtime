@@ -10,6 +10,8 @@ import { vec4 } from "#math/vec4";
 /** A time-evolving four-dimensional Perlin turbulence force applied to particle motion. */
 @be.define({
   name: "Tr2ParticleTurbulenceForce",
+  // Tr2ParticleTurbulenceForce.h:19: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ParticleForce ],
   // Tr2ParticleTurbulenceForce_Blue.cpp:10-17, in Carbon's order.
   interfaces: [ ITr2ParticleForce ],
   members: [

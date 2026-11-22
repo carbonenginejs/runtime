@@ -84,6 +84,7 @@ function effectAt(path, options = null)
  */
 @be.define({
   name: "Tr2PostProcessRenderer",
+  // Tr2PostProcessRenderer.h:104-105: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2PostProcessRenderer_Blue.cpp:24-48, in Carbon's order.
   members: [

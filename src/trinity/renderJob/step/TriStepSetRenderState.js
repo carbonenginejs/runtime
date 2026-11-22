@@ -13,6 +13,8 @@ import { RenderState } from "#consts/render-context";
  */
 @be.define({
   name: "TriStepSetRenderState",
+  // TriStepSetRenderState.h:12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR_CHOOSER, "state", be.READWRITE | be.PERSIST | be.ENUM, "blue.TriD3DRenderState" ],

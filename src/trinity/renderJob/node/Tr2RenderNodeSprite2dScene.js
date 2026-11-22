@@ -8,6 +8,7 @@ import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
 /** A render-graph node that draws a sprite scene into a destination texture, over an optional background node. */
 @be.define({
   name: "Tr2RenderNodeSprite2dScene",
+  // Tr2RenderNodeSprite2dScene.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ ITr2RenderNode ],
   // Tr2RenderNodeSprite2dScene_Blue.cpp:12-21, in Carbon's order.
   interfaces: [ ITr2RenderNode ],

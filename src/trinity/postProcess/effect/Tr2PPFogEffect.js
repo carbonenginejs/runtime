@@ -10,6 +10,8 @@ import { vec4 } from "#math/vec4";
 /** Carries the distance bands, color, nebula, brightness, and blending settings for post-process fog. */
 @be.define({
   name: "Tr2PPFogEffect",
+  // Tr2PPFogEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPFogEffect_Blue.cpp:10-41, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

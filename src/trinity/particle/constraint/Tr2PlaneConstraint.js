@@ -30,7 +30,8 @@ const DEBUG_P1 = vec3.create();
 /** A collision constraint that keeps particles on one side of a plane, reflecting velocity with elasticity, friction and noise, and triggering generators and emitters on contact. */
 @be.define({
   name: "Tr2PlaneConstraint",
-  inherit: [ INotify, IInitialize, IListNotify ],
+  // Tr2PlaneConstraint.h:23-27: the C++ base list, in Carbon's order.
+  inherit: [ ITr2GenericParticleConstraint, INotify, IInitialize, IListNotify ],
   // Tr2PlaneConstraint_Blue.cpp:10-34, in Carbon's order.
   interfaces: [ ITr2GenericParticleConstraint, INotify, IInitialize ],
   members: [

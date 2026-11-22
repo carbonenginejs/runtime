@@ -12,6 +12,8 @@ import { Tr2SpriteObjectBase } from "./Tr2SpriteObjectBase.js";
 /** A Sprite2D leaf that executes an authored render job. */
 @be.define({
   name: "Tr2Sprite2dRenderJob",
+  // Tr2Sprite2dRenderJob.h:13: the C++ base list, in Carbon's order.
+  inherit: [ Tr2SpriteObjectBase ],
   // Tr2Sprite2dRenderJob_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ ITr2SpriteObject ],
   members: [

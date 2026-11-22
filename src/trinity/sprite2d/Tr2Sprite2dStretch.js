@@ -52,6 +52,8 @@ const srcVertexSegments = [0, 8, 16].map(start => srcVertices.slice(start, start
  */
 @be.define({
   name: "Tr2Sprite2dStretch",
+  // Tr2Sprite2dStretch.h:28: the C++ base list, in Carbon's order.
+  inherit: [ Tr2TexturedSpriteObject ],
   // Tr2Sprite2dStretch_Blue.cpp:27-80, in Carbon's order.
   members: [
     [ be.ATTR, "leftEdgeSize", be.READWRITE | be.NOTIFY ],

@@ -9,6 +9,8 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 /** A constraint that rescales and offsets a single bound particle element by a constant factor and value each frame. */
 @be.define({
   name: "Tr2ElementBlendConstraint",
+  // Tr2ElementBlendConstraint.h:18-19: the C++ base list, in Carbon's order.
+  inherit: [ ITr2GenericParticleConstraint ],
   // Tr2ElementBlendConstraint_Blue.cpp:12-39, in Carbon's order.
   interfaces: [ ITr2GenericParticleConstraint ],
   members: [

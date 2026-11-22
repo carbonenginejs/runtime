@@ -10,6 +10,8 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 /** Generates a per-particle attribute as a cycling, wrapped incrementing integer counter within a range. */
 @be.define({
   name: "Tr2ConsecutiveIntegerAttributeGenerator",
+  // Tr2ConsecutiveIntegerAttributeGenerator.h:16-17: the C++ base list, in Carbon's order.
+  inherit: [ ITr2AttributeGenerator ],
   // Tr2ConsecutiveIntegerAttributeGenerator_Blue.cpp:12-27, in Carbon's order.
   interfaces: [ ITr2AttributeGenerator ],
   members: [

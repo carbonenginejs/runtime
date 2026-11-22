@@ -13,6 +13,8 @@ import { TriRenderJob } from "../TriRenderJob.js";
  */
 @be.define({
   name: "TriStepPopViewport",
+  // TriStepPopViewport.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepPopViewport_Blue.cpp:11-16, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [],

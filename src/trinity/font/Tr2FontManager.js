@@ -83,6 +83,7 @@ const INT_MAX = 0x7fffffff;
 @be.define({
   name: "Tr2FontManager",
   abstract: true,
+  // Tr2FontManager.h:34-37: the C++ base list, in Carbon's order, less IWeakRef (h:36), which is not ported.
   inherit: [ IRoot, IBlueEvents, Tr2DeviceResource ],
   members: [
     [ be.ATTR, "glyphCacheBudget", be.READWRITE ],

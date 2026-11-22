@@ -17,6 +17,8 @@ import { Tr2SpriteObjectBlendMode, Tr2SpriteObjectEffect, Tr2SpriteTarget } from
 @be.define({
   name: "Tr2SpriteObject",
   abstract: true,
+  // Tr2SpriteObject.h:85: the C++ base list, in Carbon's order.
+  inherit: [ Tr2SpriteObjectBase ],
   // Tr2SpriteObject_Blue.cpp:144-234, in Carbon's order.
   members: [
     [ be.ATTR_CHOOSER, "blendMode", be.READWRITE | be.ENUM | be.NOTIFY, "trinity.Tr2SpriteObjectBlendMode" ],

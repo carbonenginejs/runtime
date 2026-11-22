@@ -19,6 +19,8 @@ const DEBUG_TO = vec3.create();
  */
 @be.define({
   name: "Tr2ParticleAttractorForce",
+  // Tr2ParticleAttractorForce.h:19: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ParticleForce ],
   // Tr2ParticleAttractorForce_Blue.cpp:10-15, in Carbon's order.
   interfaces: [ ITr2ParticleForce ],
   members: [

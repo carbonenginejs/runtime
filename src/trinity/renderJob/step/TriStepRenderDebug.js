@@ -16,7 +16,9 @@ import { vec3 } from "#math/vec3";
  */
 @be.define({
   name: "TriStepRenderDebug",
-  inherit: [ IRenderCallback ],
+  // TriStepRenderDebug.h:18-20: the C++ base list, in Carbon's order, less ITr2DebugRenderer (h:19), which is not
+  // ported.
+  inherit: [ TriRenderStep, IRenderCallback ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "autoClear", be.READWRITE ],
@@ -33,7 +35,6 @@ import { vec3 } from "#math/vec3";
   ],
   chainTo: TriRenderStep
 })
-// TriStepRenderDebug.h:18-20 after TriRenderStep (the extends); ITr2DebugRenderer is not ported yet, so it is left out.
 export class TriStepRenderDebug extends TriRenderStep
 {
 

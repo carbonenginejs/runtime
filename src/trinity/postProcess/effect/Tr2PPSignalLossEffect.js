@@ -7,6 +7,8 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
 /** Carries the strength of a display-gated post-process signal-loss effect. */
 @be.define({
   name: "Tr2PPSignalLossEffect",
+  // Tr2PPSignalLossEffect.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPSignalLossEffect_Blue.cpp:10-15, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

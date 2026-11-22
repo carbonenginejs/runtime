@@ -9,6 +9,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** Step that installs an authored projection for the steps that follow. */
 @be.define({
   name: "TriStepSetProjection",
+  // TriStepSetProjection.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepSetProjection_Blue.cpp:11-25, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [

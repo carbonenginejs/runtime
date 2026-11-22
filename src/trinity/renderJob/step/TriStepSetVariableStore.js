@@ -14,6 +14,8 @@ import { TriTextureRes } from "#trinity/resources/texture";
 /** A render step that writes one named value into the variable store shaders read. */
 @be.define({
   name: "TriStepSetVariableStore",
+  // TriStepSetVariableStore.h:23-24: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "variableName", be.READWRITE | be.PERSIST ],

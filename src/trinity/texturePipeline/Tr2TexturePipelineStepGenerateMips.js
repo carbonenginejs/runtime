@@ -49,5 +49,7 @@ export class Tr2TexturePipelineStepGenerateMips extends ITr2TexturePipelineStep
 
 be.define({
   name: "Tr2TexturePipelineStepGenerateMips",
+  // Tr2TexturePipelineStepGenerateMips.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TexturePipelineStep ],
   interfaces: [ ITr2TexturePipelineStep ]
 })(Tr2TexturePipelineStepGenerateMips);

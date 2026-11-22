@@ -14,6 +14,8 @@ import { mat4 } from "#math/mat4";
  */
 @be.define({
   name: "TriStepSetView",
+  // TriStepSetView.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepSetView_Blue.cpp:12-27, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [

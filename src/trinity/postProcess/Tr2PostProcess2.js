@@ -17,6 +17,7 @@ import { Tr2PPLutEffect } from "./effect/Tr2PPLutEffect.js";
  */
 @be.define({
   name: "Tr2PostProcess2",
+  // Tr2PostProcess2.h:42-43: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2PostProcess2_Blue.cpp:10-31, in Carbon's order.
   members: [

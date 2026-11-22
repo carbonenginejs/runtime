@@ -16,6 +16,8 @@ const DEBUG_P1 = vec3.create();
 /** Constant particle force vector, applied identically to every particle. */
 @be.define({
   name: "Tr2ParticleDirectForce",
+  // Tr2ParticleDirectForce.h:18: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ParticleForce ],
   // Tr2ParticleDirectForce_Blue.cpp:10-14, in Carbon's order.
   interfaces: [ ITr2ParticleForce ],
   members: [

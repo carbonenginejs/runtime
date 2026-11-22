@@ -7,6 +7,8 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
 /** Carries the density, size, contrast, color, brightness, and intensity settings for post-process film grain. */
 @be.define({
   name: "Tr2PPFilmGrainEffect",
+  // Tr2PPFilmGrainEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPFilmGrainEffect_Blue.cpp:10-22, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

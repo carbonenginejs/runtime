@@ -7,6 +7,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
 /** A render step that turns a scene cubemap display on or off. */
 @be.define({
   name: "TriStepToggleCubemap",
+  // TriStepToggleCubemap.h:21-22: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR, "m_showCubemap", be.READWRITE, "showCubemap" ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]

@@ -8,6 +8,8 @@ import { vec4 } from "#math/vec4";
 /** Carries the color and intensity of a display-gated post-process fade. */
 @be.define({
   name: "Tr2PPFadeEffect",
+  // Tr2PPFadeEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPFadeEffect_Blue.cpp:10-16, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

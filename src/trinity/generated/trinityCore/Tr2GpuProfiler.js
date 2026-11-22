@@ -7,6 +7,7 @@ import { type } from "#schema";
 /** Carries nested GPU timing zones, frame fences, messages, and capture state for one profiling owner. */
 @be.define({
   name: "Tr2GpuProfiler",
+  // Tr2GpuProfiler.h:8: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.METHOD, "IsReportReady", be.WRAP ],

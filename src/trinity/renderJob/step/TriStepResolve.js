@@ -13,6 +13,8 @@ import { Failed } from "#trinityal";
  */
 @be.define({
   name: "TriStepResolve",
+  // TriStepResolve.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "generateMipmap", be.READWRITE ],

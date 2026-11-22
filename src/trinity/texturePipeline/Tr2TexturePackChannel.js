@@ -45,6 +45,7 @@ meta.decorateField(Tr2TexturePackChannel, "fill", type.uint8);
 meta.decorateField(Tr2TexturePackChannel, "path", type.wpath);
 be.define({
   name: "Tr2TexturePackChannel",
+  // Tr2TexturePipelineStepPack.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR_CHOOSER, "channel", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ChannelChooser" ],

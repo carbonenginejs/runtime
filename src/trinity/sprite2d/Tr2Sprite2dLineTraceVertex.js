@@ -12,6 +12,7 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "Tr2Sprite2dLineTraceVertex",
+  // Tr2Sprite2dLineTrace.h:15-16: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2Sprite2dLineTrace_Blue.cpp:401-416, in Carbon's order.
   members: [

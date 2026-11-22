@@ -11,6 +11,7 @@ import "#consts/graphics/trinityEnums";
 /** A render-graph node that binds named sources onto an effect and produces its output. */
 @be.define({
   name: "Tr2RenderNodeEffect",
+  // Tr2RenderNodeEffect.h:11-12: the C++ base list, in Carbon's order.
   inherit: [ ITr2RenderNode ],
   // Tr2RenderNodeEffect_Blue.cpp:30-58, in Carbon's order.
   interfaces: [ ITr2RenderNode ],

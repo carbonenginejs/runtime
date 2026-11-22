@@ -15,7 +15,7 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "Tr2Sprite2dVertex",
-  // Tr2Sprite2dPolygon.h:21: the C++ base list, in Carbon's order.
+  // Tr2Sprite2dPolygon.h:21-23: the C++ base list, in Carbon's order.
   inherit: [ IRoot, Tr2Sprite2dVertexBase ],
   members: [
     [ be.ATTR, "position", be.READWRITE | be.PERSIST ],

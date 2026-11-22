@@ -7,6 +7,8 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
 /** Carries the luminance range, adaptation speeds, brightness limits, and influence used for dynamic exposure. */
 @be.define({
   name: "Tr2PPDynamicExposureEffect",
+  // Tr2PPDynamicExposureEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   // Tr2PPDynamicExposureEffect_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ Tr2PPEffect ],
   members: [

@@ -29,7 +29,8 @@ const INVALID_INDEX = 0xffff;
 /** Stores editable Sprite2D polygon vertices and triangles and validates wrapped append input. */
 @be.define({
   name: "Tr2Sprite2dPolygon",
-  inherit: [ IListNotify ],
+  // Tr2Sprite2dPolygon.h:51-52: the C++ base list, in Carbon's order.
+  inherit: [ Tr2TexturedSpriteObject, IListNotify ],
   members: [
     [ be.ATTR, "triangles", be.READ ],
     [ be.ATTR, "vertices", be.READ ],

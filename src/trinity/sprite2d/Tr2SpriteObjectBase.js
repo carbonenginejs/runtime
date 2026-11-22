@@ -21,7 +21,8 @@ import { blue, INotify } from "#blue";
 @be.define({
   name: "Tr2SpriteObjectBase",
   abstract: true,
-  inherit: [ INotify ],
+  // Tr2SpriteObject.h:23-24: the C++ base list, in Carbon's order.
+  inherit: [ ITr2SpriteObject, INotify ],
   interfaces: [ ITr2SpriteObject, INotify ],
   members: [
     [ be.METHOD, "SetDirty", be.WRAP ],

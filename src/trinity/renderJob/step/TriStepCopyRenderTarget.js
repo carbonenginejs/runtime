@@ -17,6 +17,8 @@ import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
  */
 @be.define({
   name: "TriStepCopyRenderTarget",
+  // TriStepCopyRenderTarget.h:20-21: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR, "Destination", be.READWRITE ],
     [ be.ATTR, "destinationTexture", be.READWRITE ],

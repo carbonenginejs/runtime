@@ -26,6 +26,8 @@ const DEBUG_P1 = vec3.create();
  */
 @be.define({
   name: "Tr2ParticleVortexForce",
+  // Tr2ParticleVortexForce.h:18: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ParticleForce ],
   // Tr2ParticleVortexForce_Blue.cpp:10-16, in Carbon's order.
   interfaces: [ ITr2ParticleForce ],
   members: [

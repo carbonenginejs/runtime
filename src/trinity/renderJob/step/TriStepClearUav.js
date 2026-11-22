@@ -8,6 +8,8 @@ import { vec4 } from "#math/vec4";
 /** A render step that clears an unordered-access buffer to a fixed value. */
 @be.define({
   name: "TriStepClearUav",
+  // TriStepClearUav.h:18-19: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "buffer", be.READWRITE | be.PERSIST ],

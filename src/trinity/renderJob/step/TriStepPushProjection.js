@@ -11,6 +11,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 /** Step that saves the current projection so a later pop can restore it. */
 @be.define({
   name: "TriStepPushProjection",
+  // TriStepPushProjection.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepPushProjection_Blue.cpp:11-16, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [],

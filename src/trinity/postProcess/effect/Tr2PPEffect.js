@@ -9,6 +9,7 @@ import { Quality } from "../../generated/postProcess/enums.js";
 /** Provides the shared display gate for a post-process effect. */
 @be.define({
   name: "Tr2PPEffect",
+  // Tr2PPEffect.h:22-23: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "display", be.READWRITE | be.NOTIFY ]

@@ -43,6 +43,7 @@ function blendOverAlpha(bytes, index, col, sourceAlpha)
  */
 @be.define({
   name: "Tr2SBitWrapper",
+  // Tr2SBit.h:19: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2Sbit_Blue.cpp:9-70, in Carbon's order.
   members: [

@@ -16,6 +16,7 @@ import { type } from "#schema";
 /** Accumulates cursor position, vertical metrics, spacing, limits, and decoration bounds while measuring laid-out text. */
 @be.define({
   name: "Tr2FontMeasurer",
+  // Tr2FontMeasurer.h:28: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     // Carbon's order (Tr2FontMeasurer_Blue.cpp:15-163). Carbon maps letterSpace twice (:27-31, :89-93), so it has two

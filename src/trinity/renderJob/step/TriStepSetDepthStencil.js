@@ -12,6 +12,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "TriStepSetDepthStencil",
+  // TriStepSetDepthStencil.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "depthStencil", be.READWRITE ],

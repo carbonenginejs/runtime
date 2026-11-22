@@ -8,6 +8,7 @@ import { vec4 } from "#math/vec4";
 /** Configures screen-space subsurface scattering width, front-scatter color, scene presence, and enablement. */
 @be.define({
   name: "Tr2SSSSS",
+  // Tr2SSSSS.h:17-18: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2SSSSS_Blue.cpp:10-24, in Carbon's order.
   members: [

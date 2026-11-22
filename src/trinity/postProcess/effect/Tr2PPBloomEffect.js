@@ -12,6 +12,8 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
  */
 @be.define({
   name: "Tr2PPBloomEffect",
+  // Tr2PPBloomEffect.h:47-48: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PPEffect ],
   interfaces: [ Tr2PPEffect ],
   members: [
     [ be.ATTR, "directionalWeight", be.READWRITE | be.PERSIST ],

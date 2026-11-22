@@ -22,6 +22,7 @@ const MAXIMUM_FRAME_TIME = Math.fround(1 / 15);
  */
 @be.define({
   name: "Tr2GpuSharedEmitter",
+  // Tr2GpuSharedEmitter.h:20-23: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify, ITr2GenericEmitter ],
   interfaces: [ IInitialize, INotify, ITr2GenericEmitter ],
   members: [

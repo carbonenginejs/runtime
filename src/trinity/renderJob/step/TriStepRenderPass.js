@@ -9,6 +9,8 @@ import { blue } from "#blue";
 /** A render step that renders one named pass of a multi-pass scene. */
 @be.define({
   name: "TriStepRenderPass",
+  // TriStepRenderPass.h:18-19: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR_CHOOSER, "passType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ITr2MultiPassScene.PassType" ],

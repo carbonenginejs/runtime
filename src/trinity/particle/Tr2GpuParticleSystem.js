@@ -98,6 +98,7 @@ function CheckEffect(effect)
 /** Describes the GPU particle pipeline's capacity, visible-count controls, and compute and render effect stages. */
 @be.define({
   name: "Tr2GpuParticleSystem",
+  // Tr2GpuParticleSystem.h:25-29: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify, IRenderCallback, Tr2DeviceResource ],
   // Tr2GpuParticleSystem_Blue.cpp:11-122, in Carbon's order.
   interfaces: [ IInitialize, INotify ],

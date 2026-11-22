@@ -9,6 +9,8 @@ import { Tr2Sprite2dContainerBase } from "./Tr2Sprite2dContainerBase.js";
 /** Defines a pickable 2D sprite container with clipping, depth range, coordinate mode, and optional content caching. */
 @be.define({
   name: "Tr2Sprite2dContainer",
+  // Tr2Sprite2dContainer.h:42: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Sprite2dContainerBase ],
   // Tr2Sprite2dContainer_Blue.cpp:40-90, in Carbon's order.
   members: [
     [ be.ATTR, "depthMin", be.READWRITE | be.NOTIFY ],

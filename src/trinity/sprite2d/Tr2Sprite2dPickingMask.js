@@ -26,6 +26,7 @@ blue.enums.Create("trinity.Tr2Sprite2dPickingMask.Channel_Chooser", Channel, {
 /** Defines channel, threshold, edge, and texture-mask constraints used when hit-testing a 2D sprite. */
 @be.define({
   name: "Tr2Sprite2dPickingMask",
+  // Tr2Sprite2dPickingMask.h:9: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2Sprite2dPickingMask_Blue.cpp:24-72, in Carbon's order.
   members: [

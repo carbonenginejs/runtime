@@ -144,6 +144,8 @@ function prepareEdgeQuad(arc, verts, current, angle, innerRadius)
  */
 @be.define({
   name: "Tr2Sprite2dArc",
+  // Tr2Sprite2dArc.h:13: the C++ base list, in Carbon's order.
+  inherit: [ Tr2SpriteObject ],
   // Tr2Sprite2dArc_Blue.cpp:10-60, in Carbon's order.
   members: [
     [ be.ATTR, "radius", be.READWRITE | be.NOTIFY ],

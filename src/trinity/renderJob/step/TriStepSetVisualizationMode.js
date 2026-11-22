@@ -11,6 +11,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "TriStepSetVisualizationMode",
+  // TriStepSetVisualizationMode.h:19-20: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR, "object", be.READWRITE ],
     [ be.ATTR, "mode", be.READWRITE ],

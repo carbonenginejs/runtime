@@ -10,6 +10,8 @@ import { BlueList } from "#blue";
 /** Aggregates child forces within a spherical region, scaling their combined contribution by a falloff toward the sphere's edge. */
 @be.define({
   name: "Tr2ForceSphereVolume",
+  // Tr2ForceSphereVolume.h:11: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ParticleForce ],
   // Tr2ForceSphereVolume_Blue.cpp:10-17, in Carbon's order.
   interfaces: [ ITr2ParticleForce ],
   members: [

@@ -14,6 +14,7 @@ import { meta, type } from "#schema";
 @be.define({
   name: "TriRenderStep",
   abstract: true,
+  // TriRenderStep.h:19-20: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "enabled", be.READWRITE ],

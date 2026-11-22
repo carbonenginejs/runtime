@@ -13,6 +13,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "Tr2StepExecuteRenderNode",
+  // Tr2StepExecuteRenderNode.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // Tr2StepExecuteRenderNode_Blue.cpp:16-35, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [

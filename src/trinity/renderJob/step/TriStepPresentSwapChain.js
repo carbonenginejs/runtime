@@ -12,6 +12,8 @@ import { TriRenderStep } from "./TriRenderStep.js";
  */
 @be.define({
   name: "TriStepPresentSwapChain",
+  // TriStepPresentSwapChain.h:12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "swapChain", be.READWRITE ],

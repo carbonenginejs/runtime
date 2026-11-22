@@ -12,6 +12,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2Sprite2dTriangle",
+  // Tr2Sprite2dPolygon.h:39-40: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "index0", be.READWRITE | be.PERSIST ],

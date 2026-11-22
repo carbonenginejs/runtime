@@ -23,6 +23,8 @@ const SCALED_PARAMS = Tr2GpuSharedEmitter._createParams();
  */
 @be.define({
   name: "Tr2GpuUniqueEmitter",
+  // Tr2GpuUniqueEmitter.h:17-18: the C++ base list, in Carbon's order.
+  inherit: [ Tr2GpuSharedEmitter ],
   // Tr2GpuUniqueEmitter_Blue.cpp:11-31, in Carbon's order.
   members: [
     [ be.ATTR, "scaledByParent", be.READWRITE | be.PERSIST ],

@@ -14,7 +14,8 @@ import { ITr2Sprite2dTextureNotifyTarget } from "./ITr2Sprite2dTextureNotifyTarg
 @be.define({
   name: "Tr2TexturedSpriteObject",
   abstract: true,
-  inherit: [ ITr2Sprite2dTextureNotifyTarget ],
+  // Tr2SpriteObject.h:120-121: the C++ base list, in Carbon's order.
+  inherit: [ Tr2SpriteObject, ITr2Sprite2dTextureNotifyTarget ],
   // Tr2SpriteObject_Blue.cpp:239-252, in Carbon's order.
   members: [
     [ be.PROP, "texturePrimary" ],

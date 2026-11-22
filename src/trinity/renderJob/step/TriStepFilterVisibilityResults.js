@@ -10,6 +10,8 @@ import "../../core/context/Tr2VisibilityResults/Tr2VisibilityEvent.js";
 /** A render step that filters one visibility-result set into another by event and object filter. */
 @be.define({
   name: "TriStepFilterVisibilityResults",
+  // TriStepFilterVisibilityResults.h:22-23: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR_CHOOSER, "eventFilter", be.READWRITE | be.PERSIST, "trinity.TRIVISIBILITY_EVENT_TYPE" ],
     [ be.ATTR_CHOOSER, "filterType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriStepFilterVisibilityResults.FilterType" ],

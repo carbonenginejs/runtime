@@ -14,6 +14,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
  */
 @be.define({
   name: "TriStepPopProjection",
+  // TriStepPopProjection.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep ],
   // TriStepPopProjection_Blue.cpp:11-16, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [],

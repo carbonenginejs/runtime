@@ -58,6 +58,8 @@ const srcVertexSegments = [0, 16, 32].map(start => srcVertices.slice(start, star
  */
 @be.define({
   name: "Tr2Sprite2dFrame",
+  // Tr2Sprite2dFrame.h:24: the C++ base list, in Carbon's order.
+  inherit: [ Tr2TexturedSpriteObject ],
   // Tr2Sprite2dFrame_Blue.cpp:11-38, in Carbon's order.
   members: [
     [ be.ATTR, "offset", be.READWRITE | be.NOTIFY ],
