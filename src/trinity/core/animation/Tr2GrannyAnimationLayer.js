@@ -595,6 +595,7 @@ export class Tr2GrannyAnimationLayer
    *   the listener is unused on the CMF branch. Carbon's Granny branch (cpp:752-798, GrannyMaskedAdditiveBlend and
    *   GrannyModulationCompositeLocalPose) is closed Granny SDK, so gr2 clips take this CMF body too.
    * @adapted an explicit additive base (baseAnimationName, ours, registered) replaces the frame-0 base once its clip is found (cpp:702-703).
+   * @adapted an additive layer at weight 0 skips its base sample and its blend, a no-op at that weight (cppctamber, for the idle viseme layers); its composite is still sampled, as later layers read it (quirk above).
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} compositePose The scratch pose a layer samples into (the owner's m_tmpPose).
    * @param {Array<object>} resultPose The pose blended into (the owner's m_pose).
@@ -625,21 +626,8 @@ export class Tr2GrannyAnimationLayer
 
       if (animation)
       {
-        restPose(this._cmfBasePose, skeleton);
-        if (this.baseAnimation === null && this.baseAnimationName !== "")
-        {
-          this.baseAnimation = grannyAnimation._findAnimation(this.baseAnimationName);
-        }
-        if (this.baseAnimation)
-        {
-          const duration = grannyAnimation._getAnimationDuration(this.baseAnimation);
-          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, this.baseAnimation, this.baseControlParam * duration);
-        }
-        else
-        {
-          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, animation.animation, 0);
-        }
-
+        // cpp:714-731. Ours: sampled before the base (cpp:702-713), as the two poses are independent, so that at
+        // weight 0, where the blend is a no-op, the base it alone reads is not sampled; later layers read the composite.
         if (this.controlParamEnabled)
         {
           restPose(compositePose, skeleton);
@@ -649,6 +637,22 @@ export class Tr2GrannyAnimationLayer
         else
         {
           this._sampleSequencer(grannyAnimation, compositePose);
+        }
+        if (this.baseAnimation === null && this.baseAnimationName !== "")
+        {
+          this.baseAnimation = grannyAnimation._findAnimation(this.baseAnimationName);
+        }
+        if (this.weight === 0) return;
+
+        restPose(this._cmfBasePose, skeleton);
+        if (this.baseAnimation)
+        {
+          const duration = grannyAnimation._getAnimationDuration(this.baseAnimation);
+          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, this.baseAnimation, this.baseControlParam * duration);
+        }
+        else
+        {
+          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, animation.animation, 0);
         }
         blendAdditivePose(resultPose, resultPose, this._cmfBasePose, compositePose, this.boneMask, this.weight);
       }
