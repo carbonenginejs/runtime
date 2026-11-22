@@ -46,7 +46,6 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
-import { registerClassInfo } from "../../global/blueexposure/compileRecord.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
 
@@ -589,7 +588,7 @@ export class BlueClasses extends IBlueClasses
    */
   _RegisterSingleClass(registration)
   {
-    registerClassInfo(registration);
+    ClassInfo.registerClassInfo(registration);
   }
 
   /**

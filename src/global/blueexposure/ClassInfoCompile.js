@@ -1,9 +1,11 @@
 // Ours: what a class's ClassInfo compiles to for JavaScript (stage 3 of the class's build, ClassInfo._build), and the
 // lifetime facts the teardown compiles from.
-import { EDITFLAGS } from "../consts/blue.js";
+import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
 import { GraphMemberFlags } from "./graphTypes.js";
+import { STRUCT_TYPES } from "./meta.js";
+import { getRegisteredConstructor } from "./registry.js";
 import { VarEntry } from "./VarEntry.js";
 
 /**
@@ -131,6 +133,42 @@ export class ClassInfoCompile
 
     for (const row of info._typedFields) rows.push(row);
     return rows;
+  }
+
+  /**
+   * A structure list's layout: the item class's BlueStructureDefinition array and record size from its record
+   * (`ClassInfo.structureDefinition`, `structureSize`), each field as an entry the handlers read as a member, with the
+   * field as BlueStructureDefinition holds it (IBlueStructureList.h:116-122): `m_name`, `m_dataType` as its
+   * Be::BlueStructureDataType code (`dataType`) and `m_offset`; `typeName` is the type name of the item's row of that
+   * name, which the YAML item write reads, and `boundaries` each field's end (offset plus the data type's width).
+   *
+   * @param {string|Function} itemClass The item class, or its registered name.
+   * @returns {{size: number, boundaries: number[], Item: Function, fields: object[]}} The layout.
+   * @throws {TypeError} When the item class is unregistered or declares no structure.
+   */
+  static structureLayout(itemClass)
+  {
+    const Item = typeof itemClass === "function" ? itemClass : getRegisteredConstructor(itemClass);
+    if (!Item) throw new TypeError(`Black struct item class ${itemClass} is not registered (import its package)`);
+    const info = ClassInfo.getData(Item);
+    if (info === null || info.structureDefinition === null) throw new TypeError(`Black struct ${getRegisteredClassName(Item)} has no structureDefinition`);
+    const rows = new Map();
+    for (const row of [ ...info.memberTable, ...info._typedFields ]) if (!rows.has(row.name)) rows.set(row.name, row);
+    const dataTypeNames = new Map(Object.keys(STRUCT_TYPES).map(name => [ BlueStructureDataType[name], name ]));
+    const boundaries = [];
+    const fields = info.structureDefinition.map(field =>
+    {
+      const row = rows.get(field.name);
+      const typeName = VarEntry.typeNameOf(row);
+      const type = VarEntry.declaredMemberType({ kind: typeName });
+      boundaries.push(field.offset + STRUCT_TYPES[dataTypeNames.get(field.dataType)][1]);
+      return {
+        name: field.name, key: row.key, index: row.index, type: type.type, notify: false, isProperty: false,
+        signed: type.signed, length: type.length, iids: [], iid: type.iid, collection: type.collection, keepsNulls: false,
+        structure: null, offset: field.offset, dataType: field.dataType, typeName
+      };
+    });
+    return { size: info.structureSize, boundaries, Item, fields };
   }
 
   /**

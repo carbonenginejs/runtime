@@ -5,6 +5,7 @@ import { EDITFLAGS, VARTYPE } from "../consts/blue.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
+import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { getRegisteredClassName } from "./className.js";
 import { GRAPH_TYPES, GraphMemberFlags } from "./graphTypes.js";
 import { getRegisteredConstructor } from "./registry.js";
@@ -464,13 +465,6 @@ export class VarEntry
   _structure = undefined;
 
   /**
-   * The compile's structure-list layout for an item class, or null before the schema loads.
-   *
-   * @type {((item: string|Function) => object)|null}
-   */
-  static structureResolver = null;
-
-  /**
    * Whether `mEditFlags` has NOTIFY.
    *
    * @returns {boolean} True when it has.
@@ -552,7 +546,7 @@ export class VarEntry
   get structure()
   {
     if (this._structure !== undefined) return this._structure;
-    this._structure = this.structClass ? VarEntry.structureResolver(this.structClass) : null;
+    this._structure = this.structClass ? ClassInfoCompile.structureLayout(this.structClass) : null;
     return this._structure;
   }
 

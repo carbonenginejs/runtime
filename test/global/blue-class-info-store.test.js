@@ -13,7 +13,6 @@ const { getClassRegistrations, unregisterClass } = await ImportDist("global/blue
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
 const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
 const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
-const { registerClassInfo } = await ImportDist("global/blueexposure/compileRecord.js");
 const { declaredMemberType, getEditFlags } = (await ImportDist("global/blueexposure/VarEntry.js")).VarEntry;
 
 const classes = new BlueClasses();
@@ -44,8 +43,8 @@ test("the record's factory follows the class's first live registration as names 
   ClassInfo.setData(FactoryProbe, { exposed: true });
   assert.equal(ci.createFn, null);
 
-  assert.equal(registerClassInfo({ name: "FactoryProbeFirst", type: FactoryProbe, createFn: refuse, flags: 1, classInfo: ci }), true);
-  assert.equal(registerClassInfo({ name: "FactoryProbeAlias", type: FactoryProbe, createFn: make, classInfo: ci }), true);
+  assert.equal(ClassInfo.registerClassInfo({ name: "FactoryProbeFirst", type: FactoryProbe, createFn: refuse, flags: 1, classInfo: ci }), true);
+  assert.equal(ClassInfo.registerClassInfo({ name: "FactoryProbeAlias", type: FactoryProbe, createFn: make, classInfo: ci }), true);
   assert.equal(ci.createFn, refuse);
   assert.equal(ci.flags, 1);
 

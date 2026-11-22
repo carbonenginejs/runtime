@@ -10,7 +10,7 @@ import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { structureLayout } from "../../npm/dist/global/blueexposure/compileRecord.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
@@ -78,8 +78,8 @@ test("a structure list's item class must be registered and declare a structure",
   class Item { value = 0; }
   meta.decorateField(Item, "value", type.uint32);
   CjsSchema.exposure.define({ name: "BlackMetaNoStructItem", members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Item);
-  assert.throws(() => structureLayout("BlackMetaNoStructItem"), /BlackMetaNoStructItem has no structureDefinition/);
-  assert.throws(() => structureLayout("BlackMetaNeverRegisteredItem"), /BlackMetaNeverRegisteredItem is not registered \(import its package\)/);
+  assert.throws(() => ClassInfoCompile.structureLayout("BlackMetaNoStructItem"), /BlackMetaNoStructItem has no structureDefinition/);
+  assert.throws(() => ClassInfoCompile.structureLayout("BlackMetaNeverRegisteredItem"), /BlackMetaNeverRegisteredItem is not registered \(import its package\)/);
 });
 
 test("structure-list offsets match Carbon's BlueStructureDefinitions", () =>

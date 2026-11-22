@@ -1,6 +1,7 @@
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { GraphMemberFlags } from "./graphTypes.js";
+import { registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { STRUCT_TYPES } from "./meta.js";
 import { VarEntry } from "./VarEntry.js";
@@ -865,6 +866,36 @@ export class ClassInfo
     }
     ci._entries = entries;
     ci._entriesWithOurs = entriesWithOurs;
+  }
+
+  /**
+   * Registers one class, Carbon's `ClassRegistration`, whose `mType` is the
+   * class's ClassInfo (BlueTypes.h:409-419). The schema's define, `setConstructor`
+   * and `BlueClasses._RegisterSingleClass` all register through here.
+   *
+   * @param {{name: string, type: Function, createFn?: Function, flags?: number, classInfo?: ClassInfo}} registration The entry.
+   *   Without `classInfo`, the class's own record is used, or made under the registration's name. The record holds the
+   *   factory and flags too, since ours has one record per class where Carbon has a registration beside its ClassInfo.
+   * @returns {boolean} True when registered; a duplicate logs and returns false.
+   */
+  static registerClassInfo(registration)
+  {
+    // registerClass rejects a non-constructor; compiling one first would fail on its missing prototype instead.
+    const isConstructor = typeof registration.type === "function";
+    let classInfo = registration.classInfo ?? (isConstructor ? ClassInfo.getData(registration.type) : null);
+    // A registration names its class: the first registration of a class with no record makes it under that name.
+    if (classInfo === null && isConstructor)
+      classInfo = new ClassInfo(registration.type, { name: registration.name });
+    // The registry's own default, made here so the record and the registration hold one function.
+    const createFn = registration.createFn ?? (isConstructor ? () => new registration.type() : undefined);
+    if (!registerClass({ ...registration, createFn, classInfo })) return false;
+    // The first registration's, as the registry keeps the first of a name; unregisterClass moves it on.
+    if (classInfo.createFn === null)
+    {
+      classInfo.createFn = createFn;
+      classInfo.flags = registration.flags ?? 0;
+    }
+    return true;
   }
 
   /** Stable class identity. */

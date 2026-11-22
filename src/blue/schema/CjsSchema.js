@@ -58,7 +58,6 @@ import {
     effectiveFields,
     installClassInfoCompile,
     isRegisteredClass,
-        registerClassInfo,
     sealDeclarations
 } from "../../global/blueexposure/compileRecord.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -206,7 +205,7 @@ export class CjsSchema
      */
     static setConstructor(name, Constructor)
     {
-        registerClassInfo({ name, type: Constructor });
+        ClassInfo.registerClassInfo({ name, type: Constructor });
         return this;
     }
 

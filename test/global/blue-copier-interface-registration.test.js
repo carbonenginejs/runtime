@@ -5,7 +5,7 @@ import { ICopierCustomAssignment } from "../../src/blue/exposure/ICopierCustomAs
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
-import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses, getClassRegistration, unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 const be = CjsSchema.exposure;
@@ -20,13 +20,13 @@ function withReplacement(name, Contract, exercise)
     {
         assert.equal(unregisterClass(name), true);
         exercise();
-        assert.equal(registerClassInfo({ name, type: Replacement }), true);
+        assert.equal(ClassInfo.registerClassInfo({ name, type: Replacement }), true);
         exercise();
     }
     finally
     {
         unregisterClass(name);
-        assert.equal(registerClassInfo(registration), true);
+        assert.equal(ClassInfo.registerClassInfo(registration), true);
     }
 }
 
@@ -155,13 +155,13 @@ test("Copier retains configured list storage while IList registration changes", 
     {
         check();
         class Replacement {}
-        assert.equal(registerClassInfo({ name: "IList", type: Replacement }), true);
+        assert.equal(ClassInfo.registerClassInfo({ name: "IList", type: Replacement }), true);
         check();
     }
     finally
     {
         unregisterClass("IList");
-        assert.equal(registerClassInfo(registration), true);
+        assert.equal(ClassInfo.registerClassInfo(registration), true);
     }
     check();
 });

@@ -13,8 +13,8 @@
 // by CjsSchema at load (installClassInfoCompile), until the define reads its bag alone (classinfo plan commit 5).
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { getRegisteredClassName } from "./className.js";
-import { ClassRegistrarNullFactory, getRegisteredConstructor, registerClass } from "./registry.js";
-import { getSettings, mergeMemberMetadata, STRUCT_TYPES } from "./meta.js";
+import { ClassRegistrarNullFactory, getRegisteredConstructor } from "./registry.js";
+import { getSettings, mergeMemberMetadata } from "./meta.js";
 import { isAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
@@ -463,7 +463,7 @@ export function defineClassInfo(Constructor, inputs, definition)
   const own = inputs[0].input;
   const abstract = Object.hasOwn(definition, "abstract") ? definition.abstract : own !== null && own.abstract === true;
   const refuses = abstract === true || definition.interface === true;
-  registerClassInfo({
+  ClassInfo.registerClassInfo({
     name: definition.name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
     flags: refuses ? 1 : 0, classInfo: classInfoOf(Constructor)
   });
@@ -593,42 +593,6 @@ function compileRecord(Constructor, inputs, definition)
 }
 
 /**
- * A structure list's layout: the item class's BlueStructureDefinition array and record size from its record
- * (`ClassInfo.structureDefinition`, `structureSize`), each field as an entry the handlers read as a member, with the
- * field as BlueStructureDefinition holds it (IBlueStructureList.h:116-122): `m_name`, `m_dataType` as its
- * Be::BlueStructureDataType code (`dataType`) and `m_offset`; `typeName` is the type name of the item's row of that
- * name, which the YAML item write reads, and `boundaries` each field's end (offset plus the data type's width).
- *
- * @param {string|Function} itemClass The item class, or its registered name.
- * @returns {{size: number, boundaries: number[], Item: Function, fields: object[]}} The layout.
- * @throws {TypeError} When the item class is unregistered or declares no structure.
- */
-export function structureLayout(itemClass)
-{
-  const Item = typeof itemClass === "function" ? itemClass : getRegisteredConstructor(itemClass);
-  if (!Item) throw new TypeError(`Black struct item class ${itemClass} is not registered (import its package)`);
-  const info = ClassInfo.getData(Item);
-  if (info === null || info.structureDefinition === null) throw new TypeError(`Black struct ${getRegisteredClassName(Item)} has no structureDefinition`);
-  const rows = new Map();
-  for (const row of [ ...info.memberTable, ...info._typedFields ]) if (!rows.has(row.name)) rows.set(row.name, row);
-  const dataTypeNames = new Map(Object.keys(STRUCT_TYPES).map(name => [ BlueStructureDataType[name], name ]));
-  const boundaries = [];
-  const fields = info.structureDefinition.map(field =>
-  {
-    const row = rows.get(field.name);
-    const typeName = VarEntry.typeNameOf(row);
-    const type = VarEntry.declaredMemberType({ kind: typeName });
-    boundaries.push(field.offset + STRUCT_TYPES[dataTypeNames.get(field.dataType)][1]);
-    return {
-      name: field.name, key: row.key, index: row.index, type: type.type, notify: false, isProperty: false,
-      signed: type.signed, length: type.length, iids: [], iid: type.iid, collection: type.collection, keepsNulls: false,
-      structure: null, offset: field.offset, dataType: field.dataType, typeName
-    };
-  });
-  return { size: info.structureSize, boundaries, Item, fields };
-}
-
-/**
  * A class's ClassInfo object, marked exposed. The define made it; the compile fills it.
  *
  * @param {Function} Constructor The class.
@@ -639,36 +603,6 @@ export function classInfoOf(Constructor)
   const ci = ClassInfo.getData(Constructor);
   ci.exposed = true;
   return ci;
-}
-
-/**
- * Registers one class, Carbon's `ClassRegistration`, whose `mType` is the
- * class's ClassInfo (BlueTypes.h:409-419). The schema's define, `setConstructor`
- * and `BlueClasses._RegisterSingleClass` all register through here.
- *
- * @param {{name: string, type: Function, createFn?: Function, flags?: number, classInfo?: ClassInfo}} registration The entry.
- *   Without `classInfo`, the class's own record is used, or made under the registration's name. The record holds the
- *   factory and flags too, since ours has one record per class where Carbon has a registration beside its ClassInfo.
- * @returns {boolean} True when registered; a duplicate logs and returns false.
- */
-export function registerClassInfo(registration)
-{
-  // registerClass rejects a non-constructor; compiling one first would fail on its missing prototype instead.
-  const isConstructor = typeof registration.type === "function";
-  let classInfo = registration.classInfo ?? (isConstructor ? ClassInfo.getData(registration.type) : null);
-  // A registration names its class: the first registration of a class with no record makes it under that name.
-  if (classInfo === null && isConstructor)
-    classInfo = new ClassInfo(registration.type, { name: registration.name });
-  // The registry's own default, made here so the record and the registration hold one function.
-  const createFn = registration.createFn ?? (isConstructor ? () => new registration.type() : undefined);
-  if (!registerClass({ ...registration, createFn, classInfo })) return false;
-  // The first registration's, as the registry keeps the first of a name; unregisterClass moves it on.
-  if (classInfo.createFn === null)
-  {
-    classInfo.createFn = createFn;
-    classInfo.flags = registration.flags ?? 0;
-  }
-  return true;
 }
 
 /**
@@ -688,5 +622,4 @@ export function registerClassInfo(registration)
 export function installClassInfoCompile(host)
 {
   ({ baseList, exposureChainTo, ownMappedInterfaces } = host.compose);
-  VarEntry.structureResolver = structureLayout;
 }

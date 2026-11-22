@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { meta } from "../../src/blue/schema/index.js";
-import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 
 test("a defined class registers its ordinary constructor as its factory", () =>
@@ -21,7 +20,7 @@ test("the graph uses the registered factory, independently of registration flags
   class Record { constructor() { constructed++; } }
   const made = Object.create(Record.prototype);
   meta.define({ name: "FactoryCustomRecord" })(Record);
-  registerClassInfo({ name: "FactoryCustomAlias", type: Record, flags: 1, createFn: () => { called++; return made; } });
+  ClassInfo.registerClassInfo({ name: "FactoryCustomAlias", type: Record, flags: 1, createFn: () => { called++; return made; } });
   try
   {
     assert.equal(CjsGraph.from(null, { _type: "FactoryCustomAlias" }), made);
@@ -55,7 +54,7 @@ test("a registered factory exception propagates without constructor fallback", (
   class Record { constructor() { constructed++; } }
   const failure = new Error("factory failed");
   meta.define({ name: "FactoryThrows" })(Record);
-  registerClassInfo({ name: "FactoryThrowsAlias", type: Record, createFn: () => { throw failure; } });
+  ClassInfo.registerClassInfo({ name: "FactoryThrowsAlias", type: Record, createFn: () => { throw failure; } });
   try
   {
     assert.throws(() => CjsGraph.from(null, { _type: "FactoryThrowsAlias" }), error => error === failure);
@@ -74,7 +73,7 @@ test("the graph reads late registration and the first remaining factory from the
   const info = CjsGraph.getClassInfo(Record);
   assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
   const second = new Record();
-  registerClassInfo({ name: "FactoryLateAlias", type: Record, createFn: () => second });
+  ClassInfo.registerClassInfo({ name: "FactoryLateAlias", type: Record, createFn: () => second });
   try
   {
     assert.notEqual(CjsGraph.from(Record, {}), second, "the define's registration is the first");
@@ -100,7 +99,7 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
   const failure = new Error("alias factory failed");
   let aliasFactory = () => special;
   meta.define({ name: primary })(Record);
-  assert.equal(registerClassInfo({ name: alias, type: Record, createFn: () => aliasFactory() }), true);
+  assert.equal(ClassInfo.registerClassInfo({ name: alias, type: Record, createFn: () => aliasFactory() }), true);
   try
   {
     assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);

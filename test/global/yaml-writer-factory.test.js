@@ -5,7 +5,7 @@ import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
-import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 test("writer defaults come from the factory registered for the instance's class ID", () =>
@@ -19,7 +19,7 @@ test("writer defaults come from the factory registered for the instance's class 
         Initialize() { initialized++; return true; }
     }
     let factory = () => Object.assign(new Source(), { value: 7 });
-    assert.equal(registerClassInfo({ name, type: Source, createFn()
+    assert.equal(ClassInfo.registerClassInfo({ name, type: Source, createFn()
     {
         factoryCalls++;
         return factory();

@@ -3,7 +3,7 @@ import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses, unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 test("Copier creates through the source constructor's canonical registration", () =>
@@ -22,7 +22,7 @@ test("Copier creates through the source constructor's canonical registration", (
 
     try
     {
-        assert.equal(registerClassInfo({ name: alias, type: Source, createFn()
+        assert.equal(ClassInfo.registerClassInfo({ name: alias, type: Source, createFn()
         {
             aliasCalls++;
             return new Source();
@@ -37,7 +37,7 @@ test("Copier creates through the source constructor's canonical registration", (
         const target = new Source();
         const failure = new Error("canonical factory failed");
         let factory = () => target;
-        assert.equal(registerClassInfo({ name, type: Source, createFn() { return factory(); } }), true);
+        assert.equal(ClassInfo.registerClassInfo({ name, type: Source, createFn() { return factory(); } }), true);
         assert.equal(copier.CopyTo(source), target);
         assert.equal(target.value, 9);
         factory = () => null;
@@ -52,7 +52,7 @@ test("Copier creates through the source constructor's canonical registration", (
         let replacementCalls = 0;
         class Replacement {}
         assert.equal(unregisterClass(name), true);
-        assert.equal(registerClassInfo({ name, type: Replacement, createFn()
+        assert.equal(ClassInfo.registerClassInfo({ name, type: Replacement, createFn()
         {
             replacementCalls++;
             return new Replacement();

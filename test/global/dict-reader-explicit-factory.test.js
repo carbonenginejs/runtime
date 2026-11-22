@@ -3,7 +3,7 @@ import test from "node:test";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 const be = CjsSchema.exposure;
@@ -28,7 +28,7 @@ test("default DictReader honors an explicit type's exact registered factory", ()
 
     try
     {
-        assert.equal(registerClassInfo({ name: alias, type: Host, createFn()
+        assert.equal(ClassInfo.registerClassInfo({ name: alias, type: Host, createFn()
         {
             aliasCalls++;
             return aliasFactory();
@@ -51,7 +51,7 @@ test("default DictReader honors an explicit type's exact registered factory", ()
 
         assert.equal(unregisterClass(name), true);
         assert.throws(() => read(name, 11), /not found in the Blue class registry/);
-        assert.equal(registerClassInfo({ name, type: Host, createFn()
+        assert.equal(ClassInfo.registerClassInfo({ name, type: Host, createFn()
         {
             replacementCalls++;
             return replacement;
@@ -100,7 +100,7 @@ test("default DictReader preserves class-owned from precedence and call context"
     const anchors = reader._anchors;
     try
     {
-        assert.equal(registerClassInfo({ name: alias, type: Host, createFn()
+        assert.equal(ClassInfo.registerClassInfo({ name: alias, type: Host, createFn()
         {
             assert.fail("the alias factory cannot replace a class-owned from method");
         } }), true);

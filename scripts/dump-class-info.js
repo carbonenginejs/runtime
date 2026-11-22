@@ -21,13 +21,13 @@ if (!out)
 const modules = await ImportAllDistModules();
 const { ClassInfo } = await ImportDist("global/blueexposure/ClassInfo.js");
 const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
-const { structureLayout } = await ImportDist("global/blueexposure/compileRecord.js");
+const { ClassInfoCompile } = await ImportDist("global/blueexposure/ClassInfoCompile.js");
 
 /** A structure item class's layout as a struct-list row reads it (VarEntry.structure), else null. */
 function layoutOf(info)
 {
   let layout;
-  try { layout = structureLayout(info.ctor); }
+  try { layout = ClassInfoCompile.structureLayout(info.ctor); }
   catch { return null; }
   const fields = layout.fields.map(({ name, key, offset, dataType, typeName, type, signed, length }) => ({ name, key, offset, dataType, typeName, type, signed, length }));
   return { size: layout.size, boundaries: layout.boundaries, fields };
