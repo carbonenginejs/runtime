@@ -238,7 +238,7 @@ class InitRecordingReader
   SetDoInitialize(value) { this._doInitialize = value; }
   CreateObject() { return { initialized: this._doInitialize }; }
 }
-CjsSchema.exposure.mapInterface(IRootReader)(InitRecordingReader); CjsSchema.meta.define({ name: "InitRecordingReader" })(InitRecordingReader);
+ CjsSchema.meta.define({ name: "InitRecordingReader", interfaces: [ IRootReader ] })(InitRecordingReader);
 
 test("LoadObject's init flag sets a reader builder's initialization per call, each caller its own", async () =>
 {

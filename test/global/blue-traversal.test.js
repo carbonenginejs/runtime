@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../src/blue/schema/index.js";
-import { type } from "../../src/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+
+const be = CjsSchema.exposure;
 import { blue } from "../../src/blue/index.js";
 import { GetResources } from "../../src/blue/getResources.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
@@ -23,19 +24,29 @@ class Graph
 
     constructor(name) { this.name = name; }
 }
+meta.decorateField(Graph, "child", type.rootRef(Graph));
+meta.decorateField(Graph, "list", type.list("BlueTraversalGraph"));
+meta.decorateField(Graph, "map", type.map(Graph));
+meta.decorateField(Graph, "set", type.set({ kind: "rootRef", className: Graph }));
+meta.decorateField(Graph, "embedded", type.object.embed(Graph));
+meta.decorateField(Graph, "weak", type.object.weak(Graph));
+meta.decorateField(Graph, "raw", type.rawStruct(Graph));
+meta.decorateField(Graph, "unknown", type.unknown);
+meta.decorateField(Graph, "untyped", type.object.embed());
+meta.decorateField(Graph, "numbers", type.list("uint32"));
 meta.define(Graph, {
     name: "BlueTraversalGraph",
     members: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "list", key: "list", type: { kind: "list", itemType: "BlueTraversalGraph" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "map", key: "map", type: { kind: "map", valueType: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "set", key: "set", type: { kind: "set", itemType: { kind: "rootRef", className: Graph } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "embedded", key: "embedded", type: { kind: "root", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "weak", key: "weak", type: { kind: "rootWeak", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "raw", key: "raw", type: { kind: "rawStruct", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "unknown", key: "unknown", type: { kind: "unknown" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "untyped", key: "untyped", type: { kind: "root" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "numbers", key: "numbers", type: { kind: "list", itemType: "uint32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        [ be.ATTR, "child", 3 ],
+        [ be.ATTR, "list", 3 ],
+        [ be.ATTR, "map", 3 ],
+        [ be.ATTR, "set", 3 ],
+        [ be.ATTR, "embedded", 3 ],
+        [ be.ATTR, "weak", 3 ],
+        [ be.ATTR, "raw", 3 ],
+        [ be.ATTR, "unknown", 3 ],
+        [ be.ATTR, "untyped", 3 ],
+        [ be.ATTR, "numbers", 3 ]
     ]
 });
 
@@ -105,18 +116,19 @@ test("the filtered overload reports attributes, list items and map values separa
 test("native default is derived declarations before inherited storage, even under a live property", () =>
 {
     class Base {}
+    meta.decorateField(Base, "_baseChild", type.rootRef(Graph));
     meta.define(Base, { name: "BlueTraversalBase", members: [
-        { name: "child", key: "_baseChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
+        [ be.ATTR, "child", 3, "_baseChild" ]
     ] });
     class Derived extends Base
     {
         get child() { throw new Error("live getter was invoked"); }
     }
-    meta.exposureChainTo(Base)(Derived);
-    meta.define(Derived, { name: "BlueTraversalDerived", members: [
-        { name: "own", key: "_ownChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-    ], properties: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Graph }, property: { persisted: false }, exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 } }
+    meta.decorateField(Derived, "_ownChild", type.rootRef(Graph));
+    meta.decorateField(Derived, "child", type.rootRef(Graph));
+    meta.define(Derived, { name: "BlueTraversalDerived", chainTo: Base, members: [
+        [ be.ATTR, "own", 3, "_ownChild" ],
+        [ be.PROP_RO, "child" ]
     ] });
     const root = new Derived();
     root.name = "root";
@@ -130,12 +142,14 @@ test("Blue walks Carbon's chained table: an exposure that does not chain to its 
     // EveChildExplosion extends EveChildContainer in both languages, but its exposure ends with EXPOSURE_END
     // (EveChildExplosion_Blue.cpp:148), so Carbon's Find never enters the container's rows (Find.h:72-94).
     class Base {}
+    meta.decorateField(Base, "baseChild", type.rootRef(Graph));
     meta.define(Base, { name: "BlueTraversalUnchainedBase", members: [
-        { name: "child", key: "baseChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
+        [ be.ATTR, "child", 3, "baseChild" ]
     ] });
     class Derived extends Base {}
+    meta.decorateField(Derived, "ownChild", type.rootRef(Graph));
     meta.define(Derived, { name: "BlueTraversalUnchainedDerived", members: [
-        { name: "own", key: "ownChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
+        [ be.ATTR, "own", 3, "ownChild" ]
     ] });
     const root = new Derived();
     root.name = "root";
@@ -155,12 +169,15 @@ test("stored aliases and indexed slots select backing data without accessor exec
         get visible() { throw new Error("property getter"); }
         get accessorStorage() { throw new Error("incorrect stored getter"); }
     }
+    // An indexed row takes its array's item type.
+    meta.decorateField(Slots, "slots", type.object.ref.array(Graph));
+    meta.decorateField(Slots, "accessorStorage", type.rootRef(Graph));
+    meta.decorateField(Slots, "visible", type.rootRef(Graph));
     meta.define(Slots, { name: "BlueTraversalSlots", members: [
-        { name: "visible", key: "slots", index: 0, type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "other", key: "slots", index: 1, type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "ignored", key: "accessorStorage", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-    ], properties: [
-        { name: "visible", key: "visible", type: { kind: "rootRef", className: Graph }, property: { persisted: false }, exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 } }
+        [ be.PROP_RO, "visible" ],
+        [ be.ATTR_INDEX, "visible", 3, 0, "slots" ],
+        [ be.ATTR_INDEX, "other", 3, 1, "slots" ],
+        [ be.ATTR, "ignored", 3, "accessorStorage" ]
     ] });
     const root = new Slots();
     root.name = "root";
@@ -188,8 +205,9 @@ test("declared Map/Set and Black record/array representations visit only data va
 test("opaque collection values do not expand", () =>
 {
     class Nested {}
+    meta.decorateField(Nested, "opaque", type.map({ kind: "rawStruct" }));
     meta.define(Nested, { name: "BlueTraversalNested", members: [
-        { name: "opaque", key: "opaque", type: { kind: "map", valueType: { kind: "rawStruct" } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        [ be.ATTR, "opaque", 3 ]
     ] });
     const root = new Nested();
     root.name = "root";
@@ -219,15 +237,16 @@ class Resource
 
     constructor(name) { this.name = name; }
 }
-meta.define(Resource, {
-    name: "BlueTraversalResource",
-    members: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "list", key: "list", type: { kind: "list", itemType: "BlueTraversalResource" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "map", key: "map", type: { kind: "map", valueType: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "set", key: "set", type: { kind: "set", itemType: { kind: "rootRef", className: Resource } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-    ]
-});
+meta.decorateField(Resource, "child", type.rootRef(Resource));
+meta.decorateField(Resource, "list", type.list("BlueTraversalResource"));
+meta.decorateField(Resource, "map", type.map(Resource));
+meta.decorateField(Resource, "set", type.set({ kind: "rootRef", className: Resource }));
+meta.define(Resource, { name: "BlueTraversalResource", members: [
+    [ be.ATTR, "child", 3 ],
+    [ be.ATTR, "list", 3 ],
+    [ be.ATTR, "map", 3 ],
+    [ be.ATTR, "set", 3 ]
+] });
 
 test("resource root and recursive resource dependencies are collected once", () =>
 {
@@ -276,10 +295,13 @@ test("runtime-only resource declarations are followed and collected once", () =>
 test("resource references accept constructors and names without collecting impostors", () =>
 {
     class Holder {}
+    meta.decorateField(Holder, "ctor", type.rootRef(Resource));
+    meta.decorateField(Holder, "named", type.rootRef("BlueTraversalResource"));
+    meta.decorateField(Holder, "impostor", type.rootRef(Resource));
     meta.define(Holder, { name: "BlueTraversalResourceHolder", members: [
-        { name: "ctor", key: "ctor", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "named", key: "named", type: { kind: "rootRef", className: "BlueTraversalResource" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "impostor", key: "impostor", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        [ be.ATTR, "ctor", 3 ],
+        [ be.ATTR, "named", 3 ],
+        [ be.ATTR, "impostor", 3 ]
     ] });
     const root = new Holder();
     root.ctor = new Resource("constructor");

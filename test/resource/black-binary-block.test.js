@@ -4,7 +4,7 @@
 // and the Copier never copies one (Copier.cpp:173-176 with a 0-size member).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Copier, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
@@ -95,23 +95,22 @@ test("DictReader refuses a binary block; the values bag and the Copier carry non
 
 test("define refuses type.binary without persistOnly or without ICustomPersist", () =>
 {
-  const persistOnly = { persist: true, persistOnly: true, hidden: true };
-  const field = edit => ({
-    name: "bytes", key: "bytes", type: { kind: "typedArray", arrayType: "Uint8Array", binary: true },
-    exposure: { macro: "MAP_ATTRIBUTE", flags: edit.hidden ? 0x18 : 0x10 }, edit
-  });
+  const be = CjsSchema.exposure;
+  const declare = Constructor => meta.decorateField(Constructor, "bytes", type.uint8Array, type.binary);
 
   class Persisting { bytes = new Uint8Array(0); AllocateReadBuffer() {} SetBufferAndSize() {} GetWriteBufferAndSize() {} ReleaseWriteBuffer() {} }
-  CjsSchema.exposure.mapInterface(ICustomPersist)(Persisting);
-  assert.throws(() => meta.define(Persisting, { name: "BinaryWithoutPersistOnly", fields: [ field({ persist: true }) ] }),
+  declare(Persisting);
+  assert.throws(() => meta.define(Persisting, { name: "BinaryWithoutPersistOnly", interfaces: [ ICustomPersist ], members: [ [ be.ATTR, "bytes", be.PERSIST ] ] }),
     /BinaryWithoutPersistOnly\.bytes: type\.binary requires be\.mapAttribute\(be\.PERSISTONLY\)/);
 
   class Plain { bytes = new Uint8Array(0); }
-  assert.throws(() => meta.define(Plain, { name: "BinaryWithoutCustomPersist", fields: [ field(persistOnly) ] }),
+  declare(Plain);
+  assert.throws(() => meta.define(Plain, { name: "BinaryWithoutCustomPersist", members: [ [ be.ATTR, "bytes", be.PERSISTONLY ] ] }),
     /BinaryWithoutCustomPersist: type\.binary requires the class to map ICustomPersist/);
 
   class Valid { bytes = new Uint8Array(0); AllocateReadBuffer() {} SetBufferAndSize() {} GetWriteBufferAndSize() {} ReleaseWriteBuffer() {} }
-  meta.define(Valid, { name: "BinaryValid", interfaces: [ ICustomPersist ], fields: [ field(persistOnly) ] });
+  declare(Valid);
+  meta.define(Valid, { name: "BinaryValid", interfaces: [ ICustomPersist ], members: [ [ be.ATTR, "bytes", be.PERSISTONLY ] ] });
   assert.equal((fieldRow(Valid, "bytes").flags & GraphMemberFlags.BINARY) !== 0, true);
 });
 

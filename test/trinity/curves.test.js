@@ -64,7 +64,7 @@ function assertVector(actual, expected, epsilon = 1e-6)
 test("TriVectorSequencer ports Carbon combination and derivative behavior", () =>
 {
   class TestFunction extends ITriVectorFunction { static className = "TestFunction";}
-  CjsSchema.exposure.mapInterface(ITriVectorFunction)(TestFunction); CjsSchema.meta.define({ name: "TestFunction" })(TestFunction);
+   CjsSchema.meta.define({ name: "TestFunction", interfaces: [ ITriVectorFunction ] })(TestFunction);
   const makeFunction = (value, dot, doubleDot) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec3.copy(out, value),
       GetValueDotAt: (_time, out) => vec3.copy(out, dot),
@@ -101,7 +101,7 @@ test("TriVectorSequencer ports Carbon combination and derivative behavior", () =
 test("TriColorSequencer preserves Carbon's double-time additive quirk", () =>
 {
   class TestFunction extends ITriColorFunction { static className = "TestFunction";}
-  CjsSchema.exposure.mapInterface(ITriColorFunction, ITriCurveLength)(TestFunction); CjsSchema.meta.define({ name: "TestFunction" })(TestFunction);
+   CjsSchema.meta.define({ name: "TestFunction", interfaces: [ ITriColorFunction, ITriCurveLength ] })(TestFunction);
   const makeFunction = (value, length) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec4.copy(out, value),
       Length: () => length
@@ -1430,8 +1430,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
       return 7;
     }
   }
-  CjsSchema.exposure.inherit(ITriDuration)(TestCurve, { kind: "class" });
-  CjsSchema.exposure.mapInterface(ITriFunction, ITriDuration)(TestCurve); CjsSchema.meta.define({ name: "TestCurve" })(TestCurve);
+   CjsSchema.meta.define({ name: "TestCurve", interfaces: [ ITriFunction, ITriDuration ], inherit: [ ITriDuration ] })(TestCurve);
   const curve = new TestCurve();
   curveSet.AddCurve(curve);
   class TestBinding extends ITr2ValueBinding
@@ -1441,7 +1440,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
       bindingCopies++;
     }
   }
-  CjsSchema.exposure.mapInterface(ITr2ValueBinding)(TestBinding); CjsSchema.meta.define({ name: "TestBinding" })(TestBinding);
+   CjsSchema.meta.define({ name: "TestBinding", interfaces: [ ITr2ValueBinding ] })(TestBinding);
   curveSet.AddBinding(new TestBinding());
   curveSet.PlayFrom(1);
   assertEquals(resets, 1);

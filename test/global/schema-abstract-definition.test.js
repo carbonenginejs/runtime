@@ -38,10 +38,8 @@ for (const [route, define] of routes)
     const name = `AbstractDefinition_${route}`;
     const revision = getClassRegistrationRevision();
     assert.equal(ClassInfo.hasData(Abstract), false);
-    define(Abstract, {
-      name: name,
-      abstract: true, fields: {value: type.float32},
-    });
+    meta.decorateField(Abstract, "value", type.float32);
+    define(Abstract, {name: name, abstract: true});
     try
     {
       assert.equal(getClassRegistrationRevision(), revision + 1, "one registration");

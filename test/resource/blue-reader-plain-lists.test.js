@@ -23,9 +23,10 @@ class Item
   initializeCount = 0;
   Initialize() { this.initializeCount++; }
 }
-meta.define(Item, { name: itemName, interfaces: [ IInitialize ], fields: {
-  value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-} });
+meta.decorateField(Item, "value", CjsSchema.type.int32);
+meta.define(Item, { name: itemName, interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 16 ]
+  ] });
 
 function Info(list)
 {
@@ -57,11 +58,12 @@ class Owner
     this.childInitializeCounts = Array.from(this.items, item => item.initializeCount);
   }
 }
-CjsSchema.exposure.inherit(IListNotify)(Owner);
-meta.define(Owner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], fields: {
-  name: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
-  items: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 17 }, edit: { read: true, persist: true } }
-} });
+meta.decorateField(Owner, "name", CjsSchema.type.string);
+meta.decorateField(Owner, "items", CjsSchema.type.list(itemName));
+meta.define(Owner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], inherit: [ IListNotify ], members: [
+    [ CjsSchema.exposure.ATTR, "name", 16 ],
+    [ CjsSchema.exposure.ATTR, "items", 17 ]
+  ] });
 
 const classes = { [itemName]: Item, [ownerName]: Owner };
 
@@ -77,9 +79,10 @@ function AssertOwned(owner)
 }
 
 class FilterBase { inheritedHidden = "retained"; }
-meta.define(FilterBase, { name: "BlueReaderFilterBase", fields: {
-  inheritedHidden: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-} });
+meta.decorateField(FilterBase, "inheritedHidden", CjsSchema.type.string);
+meta.define(FilterBase, { name: "BlueReaderFilterBase", members: [
+    [ CjsSchema.exposure.ATTR, "inheritedHidden", 16 ]
+  ] });
 class FilterOwner extends FilterBase
 {
   value = 0;
@@ -87,13 +90,16 @@ class FilterOwner extends FilterBase
   cache = { retained: true };
   hiddenPersisted = "old";
 }
-meta.exposureChainTo(FilterBase)(FilterOwner);
-meta.define(FilterOwner, { name: "BlueReaderFilterOwner", fields: {
-  value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
-  readonly: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
-  cache: { type: { kind: "rootRef", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
-  hiddenPersisted: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { hidden: true, persist: true, persistOnly: true } }
-} });
+meta.decorateField(FilterOwner, "value", CjsSchema.type.int32);
+meta.decorateField(FilterOwner, "readonly", CjsSchema.type.int32);
+meta.decorateField(FilterOwner, "cache", CjsSchema.type.resource());
+meta.decorateField(FilterOwner, "hiddenPersisted", CjsSchema.type.string);
+meta.define(FilterOwner, { name: "BlueReaderFilterOwner", chainTo: FilterBase, members: [
+    [ CjsSchema.exposure.ATTR, "value", 16 ],
+    [ CjsSchema.exposure.ATTR, "readonly", 1 ],
+    [ CjsSchema.exposure.ATTR, "cache", 16 ],
+    [ CjsSchema.exposure.ATTR, "hiddenPersisted", 24 ]
+  ] });
 
 class Notified
 {
@@ -101,22 +107,22 @@ class Notified
   notifications = [];
   OnModified(name) { this.notifications.push([name, this.value]); return true; }
 }
-meta.define(Notified, { name: "BlueReaderPlainNotified", interfaces: [ INotify ], fields: {
-  value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
-} });
+meta.decorateField(Notified, "value", CjsSchema.type.int32);
+meta.define(Notified, { name: "BlueReaderPlainNotified", interfaces: [ INotify ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 20 ]
+  ] });
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped. It maps value itself, as Carbon's table would have to.
-CjsSchema.exposure.mapInterface()(UnexposedNotify);
-meta.define(UnexposedNotify, { name: "BlueReaderPlainUnexposedNotify", fields: {
-  value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
-} });
+meta.decorateField(UnexposedNotify, "value", CjsSchema.type.int32);
+meta.define(UnexposedNotify, { name: "BlueReaderPlainUnexposedNotify", interfaces: [ UnexposedNotify ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 20 ]
+  ] });
 
 class LegacyOwner extends Owner
 {
   SetValues(values, options) { this.legacyCall = { values, options }; }
 }
-meta.exposureChainTo(Owner)(LegacyOwner);
-meta.define(LegacyOwner, { name: "BlueReaderPlainLegacyOwner" });
+meta.define(LegacyOwner, { name: "BlueReaderPlainLegacyOwner", chainTo: Owner });
 
 test("YamlReader preserves declared list ownership and initializes children before list completion", () =>
 {

@@ -8,9 +8,10 @@ const be = CjsSchema.exposure;
 test("schema-only values use canonical member names without Blue services", () =>
 {
     class Record { value = 1; }
-    meta.define(Record, { name: "SchemaOnlyKeyRecord", fields: {
-        value: [meta.mapAttribute(meta.NONE, "Value"), type.int32, be.mapAttribute(be.READWRITE)]
-    } });
+    meta.decorateField(Record, "value", type.int32);
+    meta.define(Record, { name: "SchemaOnlyKeyRecord", members: [
+        [ meta.ATTR, "Value", meta.READWRITE, "value" ]
+    ] });
     const item = new Record();
     CjsGraph.set(item, { Value: 4 });
     assert.equal(item.value, 4);

@@ -55,8 +55,7 @@ test("all ICustomPersist operations remain required, including release", () =>
 test("ICustomPersist composition installs missing obligations without inventing lifecycle methods", () =>
 {
   class MissingPersist {}
-  CjsSchema.exposure.inherit(ICustomPersist)(MissingPersist);
-  meta.define(MissingPersist, { name: "TestBlueCustomPersistMissing" });
+  meta.define(MissingPersist, { name: "TestBlueCustomPersistMissing", inherit: [ ICustomPersist ] });
   const instance = new MissingPersist();
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.equal(mappedInterfaces(MissingPersist).has(ICustomPersist), false);
@@ -100,9 +99,7 @@ test("ICustomPersist preserves concrete methods and keeps nominal composition se
     }
   }
   const originals = methods.map(method => Persist.prototype[method]);
-  CjsSchema.exposure.inherit(ICustomPersist)(Persist);
-  CjsSchema.exposure.mapInterface(ICustomPersist)(Persist);
-  meta.define(Persist, { name: "TestBlueCustomPersistProvider" });
+  meta.define(Persist, { name: "TestBlueCustomPersistProvider", interfaces: [ ICustomPersist ], inherit: [ ICustomPersist ] });
   const instance = new Persist();
   assert.deepEqual(methods.map(method => Persist.prototype[method]), originals);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);

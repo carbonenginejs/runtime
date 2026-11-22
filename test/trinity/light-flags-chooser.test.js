@@ -70,7 +70,7 @@ for (const Light of [ Tr2FactionLight, Tr2PointLight, Tr2SpotLight, Tr2TexturedP
   });
 }
 
-test("meta.chooser declares a chooser without the ENUM bit; a missing chooser throws on read", () =>
+test("a chooser row declares a chooser without the ENUM bit; a missing chooser throws on read", () =>
 {
   blue.enums.Create("test.ChooserProbeFlags", { ONE: 1, TWO: 2 }, {
     chooser: [ { name: "One", value: 1, description: "first" } ]
@@ -78,22 +78,24 @@ test("meta.chooser declares a chooser without the ENUM bit; a missing chooser th
   blue.enums.Create("test.ChooserProbeNoChooser", { ONE: 1 });
 
   class ChooserProbe {}
-  meta.define(ChooserProbe, {
-    name: "ChooserProbe",
-    fields: {
-      // A chooser reaches Blue through its row (MAP_ATTRIBUTE_WITH_CHOOSER), without the ENUM bit.
-      bits: [ type.uint16, CjsSchema.exposure.mapAttributeWithChooser(CjsSchema.exposure.READWRITE, "test.ChooserProbeFlags") ]
-    }
-  });
+  meta.decorateField(ChooserProbe, "bits", type.uint16);
+  meta.define(ChooserProbe, { name: "ChooserProbe", members: [
+    [ CjsSchema.exposure.ATTR_CHOOSER, "bits", CjsSchema.exposure.READWRITE, "test.ChooserProbeFlags" ]
+  ] });
   const [ , , members ] = blue.classes.GetTypeInfo(new ChooserProbe());
   assert.equal(members.bits.editflags, 0x003);
   assert.deepEqual(members.bits.choosers, [ [ "One", 1, "first" ] ]);
 
   class NoChooserProbe {}
-  meta.define(NoChooserProbe, {
-    name: "NoChooserProbe",
-    fields: { bits: [ type.uint16, meta.chooser("test.ChooserProbeNoChooser") ] }
-  });
+  meta.decorateField(NoChooserProbe, "bits", type.uint16);
+  meta.define(NoChooserProbe, { name: "NoChooserProbe", members: [
+    [ CjsSchema.exposure.ATTR_CHOOSER, "bits", CjsSchema.exposure.READWRITE, "test.ChooserProbeNoChooser" ]
+  ] });
   assert.throws(() => fieldRow(NoChooserProbe, "bits").chooserTable, /registers no chooser/);
   assert.throws(() => meta.chooser("Unqualified"), /qualified name/);
+  class UnqualifiedProbe {}
+  meta.decorateField(UnqualifiedProbe, "bits", type.uint16);
+  assert.throws(() => meta.define(UnqualifiedProbe, { name: "UnqualifiedChooserProbe", members: [
+    [ CjsSchema.exposure.ATTR_CHOOSER, "bits", CjsSchema.exposure.READWRITE, "Unqualified" ]
+  ] }), /qualified name/);
 });

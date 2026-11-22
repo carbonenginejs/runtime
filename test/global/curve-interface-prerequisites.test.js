@@ -106,8 +106,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     class Derived extends Contract {}
     meta.define(Derived, { name: `TestCurvePrerequisiteDerived${name}` });
     class Composed {}
-    CjsSchema.exposure.inherit(Contract)(Composed);
-    meta.define(Composed, { name: `TestCurvePrerequisiteMissing${name}` });
+    meta.define(Composed, { name: `TestCurvePrerequisiteMissing${name}`, inherit: [ Contract ] });
     const composed = new Composed();
     assert.equal(CjsGraph.cast(composed, Contract), composed);
     if (base) assert.equal(CjsGraph.cast(composed, base), composed);
@@ -176,9 +175,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     }
     class Consumer extends Operations {}
     const methods = hasReset ? [ ...required, "Reset" ] : required;
-    CjsSchema.exposure.inherit(Contract)(Consumer);
-    CjsSchema.exposure.mapInterface(Contract)(Consumer);
-    meta.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}` });
+    meta.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}`, interfaces: [ Contract ], inherit: [ Contract ] });
     const instance = new Consumer();
     for (const method of methods) assert.equal(instance[method], Operations.prototype[method]);
     assert.equal(CjsGraph.cast(instance, Contract), instance);

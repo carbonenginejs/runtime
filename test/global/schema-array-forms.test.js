@@ -21,9 +21,12 @@ test("a counted typed array is one flat array, its count on the row Blue and the
     shadowMatrix = new Float32Array(6 * 16);
     anyLength = new Float32Array(0);
   }
-  meta.decorateField(CountedArrayProbe, "shadowMatrix", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32Array(6 * 16));
-  meta.decorateField(CountedArrayProbe, "anyLength", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32Array);
-  be.define("CountedArrayProbe")(CountedArrayProbe);
+  meta.decorateField(CountedArrayProbe, "shadowMatrix", type.float32Array(6 * 16));
+  meta.decorateField(CountedArrayProbe, "anyLength", type.float32Array);
+  be.define({ name: "CountedArrayProbe", members: [
+    [ be.ATTR, "shadowMatrix", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "anyLength", be.READWRITE | be.PERSIST ]
+  ] })(CountedArrayProbe);
 
   const row = ClassInfo.exposeToBlue(CountedArrayProbe).entries.get("shadowMatrix");
   assert.equal(row.type, VARTYPE.FLOATARRAY);
@@ -59,8 +62,8 @@ test("the double vectors are Carbon's DOUBLEARRAY (BlueTypeTraits.h:66-71)", () 
   {
     position = new Float64Array(3);
   }
-  meta.decorateField(DoubleVectorProbe, "position", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
-  be.define("DoubleVectorProbe")(DoubleVectorProbe);
+  meta.decorateField(DoubleVectorProbe, "position", type.vec3d);
+  be.define({ name: "DoubleVectorProbe", members: [ [ be.ATTR, "position", be.READWRITE | be.PERSIST ] ] })(DoubleVectorProbe);
 
   const row = ClassInfo.exposeToBlue(DoubleVectorProbe).entries.get("position");
   assert.equal(row.type, VARTYPE.DOUBLEARRAY);
@@ -82,9 +85,12 @@ test("a nullable value member carries GraphMemberFlags.NULLABLE; a plain one doe
     color1 = null;
     color2 = new Float32Array(4);
   }
-  meta.decorateField(NullableValueProbe, "color1", be.mapAttribute(be.READWRITE | be.PERSIST), type.color.nullable);
-  meta.decorateField(NullableValueProbe, "color2", be.mapAttribute(be.READWRITE | be.PERSIST), type.color);
-  be.define("NullableValueProbe")(NullableValueProbe);
+  meta.decorateField(NullableValueProbe, "color1", type.color.nullable);
+  meta.decorateField(NullableValueProbe, "color2", type.color);
+  be.define({ name: "NullableValueProbe", members: [
+    [ be.ATTR, "color1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "color2", be.READWRITE | be.PERSIST ]
+  ] })(NullableValueProbe);
 
   const nullable = graphRow(NullableValueProbe, "color1");
   assert.notEqual(nullable.flags & GraphMemberFlags.NULLABLE, 0);
@@ -100,9 +106,12 @@ test("a double vector read from plain data is a Float64Array of the exact double
     position = new Float64Array(3);
     size = new Float64Array(2);
   }
-  meta.decorateField(DoubleVectorRead, "position", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
-  meta.decorateField(DoubleVectorRead, "size", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2d);
-  be.define("DoubleVectorRead")(DoubleVectorRead);
+  meta.decorateField(DoubleVectorRead, "position", type.vec3d);
+  meta.decorateField(DoubleVectorRead, "size", type.vec2d);
+  be.define({ name: "DoubleVectorRead", members: [
+    [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "size", be.READWRITE | be.PERSIST ]
+  ] })(DoubleVectorRead);
 
   const object = new DoubleVectorRead();
   new DictReader().ReadInto(object, { position: [ 0.1, 0.2, 0.3 ], size: [ 640, 480 ] }, null);

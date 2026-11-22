@@ -137,8 +137,13 @@ await test("missing declared targets and partially unresolved unions still rejec
   ])
   {
     class Host { effect = null; }
-    meta.decorateField(Host, "effect", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref(edge));
-    be.define(name)(Host);
+    meta.decorateField(Host, "effect", type.object.ref(edge));
+    be.define({
+      name,
+      members: [
+        [ be.ATTR, "effect", be.READWRITE | be.PERSIST ]
+      ]
+    })(Host);
     const f = new Fixture();
     const bytes = f.Finish(f.Object(1, name, [ [ "effect", f.Object(2, "Tr2Effect") ] ]));
     assert.throws(() => new BlackReader().ReadFromStream(bytes), /Graph edge type 'MaterialAbsentTarget' is not registered\./u);

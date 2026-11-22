@@ -5,6 +5,7 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
+import { carbonInterfaceDecorator } from "../../src/blue/compose/interface.js";
 
 const be = CjsSchema.exposure;
 
@@ -28,11 +29,10 @@ for (const declarations of [ false, true ])
             Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
             OnModified(member) { this.calls.push([ member, this.value ]); return true; }
         }
-        be.mapInterface(INotify)(Host);
-        be.mapInterface(IInitialize)(Host);
-        CjsSchema.exposure.define({ name, fields: {
-            value: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.int32 ]
-        } })(Host);
+        CjsSchema.meta.decorateField(Host, "value", type.int32);
+        CjsSchema.exposure.define({ name, interfaces: [ INotify, IInitialize ], members: [
+            [ be.ATTR, "value", be.READWRITE | be.PERSIST | be.NOTIFY ]
+        ] })(Host);
         const expect = (calls, options, doInitialize) =>
         {
             const host = read(name, 7, options, doInitialize);
@@ -75,19 +75,18 @@ for (const declarations of [ false, true ])
                 return true;
             }
         }
-        const define = (Ctor, variant) =>
+        const define = (Ctor, variant, mapped = []) =>
         {
             const name = `DictLifecycle${mode}${variant}`;
-            be.mapInterface(IInitialize)(Ctor);
-            CjsSchema.exposure.define({ name, fields: {
-                value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.int32 ]
-            } })(Ctor);
+            CjsSchema.meta.decorateField(Ctor, "value", type.int32);
+            CjsSchema.exposure.define({ name, interfaces: [ ...mapped, IInitialize ], members: [
+                [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+            ] })(Ctor);
             return name;
         };
         class Invalid extends Host {}
         class UnnamedTableless {}
-        be.mapInterface(UnnamedTableless)(Invalid);
-        const invalid = define(Invalid, "Invalid");
+        const invalid = define(Invalid, "Invalid", [ UnnamedTableless ]);
         assert.throws(() => read(invalid, 9), {
             name: "TypeError",
             message: "Reader interface mappings require a declared class identity."
@@ -100,9 +99,9 @@ for (const declarations of [ false, true ])
 
         class Valid extends Host {}
         class UnnamedTemplate {}
-        be.mapInterface()(UnnamedTemplate);
-        be.mapInterface(UnnamedTemplate)(Valid);
-        const valid = define(Valid, "Valid");
+        // Only compose gives a class its own table without a name: a define always names the class.
+        carbonInterfaceDecorator([])(UnnamedTemplate);
+        const valid = define(Valid, "Valid", [ UnnamedTemplate ]);
         assert.equal(read(valid, 7).value, 7);
         assert.throws(() => read(valid, 9), error => error === failure);
         assert.deepEqual(calls, [ 7, 9 ]);

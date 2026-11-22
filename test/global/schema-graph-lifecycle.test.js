@@ -134,19 +134,20 @@ function fixture()
         constructor(name = "leaf") { this.name = name; }
         Initialize() { calls.push(this.name); }
     }
-    CjsSchema.exposure.mapInterface(IInitialize)(Leaf);
-    meta.define(Leaf, { name: `${prefix}Leaf`, fields: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-    ] });
+    meta.decorateField(Leaf, "child", type.rootRef(Leaf));
+    meta.define(Leaf, { name: `${prefix}Leaf`, interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "child", 3 ]
+  ] });
     class Plain
     {
         name = "plain";
         child = new Leaf("behindPlain");
         Initialize() { assert.fail("plain objects must not enter legacy initialization"); }
     }
-    meta.define(Plain, { name: `${prefix}Plain`, fields: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-    ] });
+    meta.decorateField(Plain, "child", type.rootRef(Leaf));
+    meta.define(Plain, { name: `${prefix}Plain`, members: [
+    [ CjsSchema.exposure.ATTR, "child", 3 ]
+  ] });
     class Resource
     {
         static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
@@ -154,9 +155,10 @@ function fixture()
         dependency = null;
         Initialize() { assert.fail("resources must not enter legacy initialization"); }
     }
-    meta.define(Resource, { name: `${prefix}Resource`, fields: [
-        { name: "dependency", key: "dependency", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-    ] });
+    meta.decorateField(Resource, "dependency", type.rootRef(Resource));
+    meta.define(Resource, { name: `${prefix}Resource`, members: [
+    [ CjsSchema.exposure.ATTR, "dependency", 3 ]
+  ] });
     class Root
     {
         name = "root";
@@ -169,16 +171,22 @@ function fixture()
         borrowed = new Leaf("borrowed");
         Initialize() { calls.push(this.name); }
     }
-    CjsSchema.exposure.mapInterface(IInitialize)(Root);
-    meta.define(Root, { name: `${prefix}Root`, fields: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "plain", key: "plain", type: { kind: "rootRef", className: Plain }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "resource", key: "resource", type: { kind: "rootRef", className: `${prefix}Resource` }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "list", key: "list", type: { kind: "list", itemType: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "map", key: "map", type: { kind: "map", valueType: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "set", key: "set", type: { kind: "set", itemType: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-        { name: "borrowed", key: "borrowed", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-    ] });
+    meta.decorateField(Root, "child", type.rootRef(Leaf));
+    meta.decorateField(Root, "plain", type.rootRef(Plain));
+    meta.decorateField(Root, "resource", type.rootRef(`${prefix}Resource`));
+    meta.decorateField(Root, "list", type.list(Leaf));
+    meta.decorateField(Root, "map", type.map(Leaf));
+    meta.decorateField(Root, "set", type.set(Leaf));
+    meta.decorateField(Root, "borrowed", type.rootRef(Leaf));
+    meta.define(Root, { name: `${prefix}Root`, interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "child", 3 ],
+    [ CjsSchema.exposure.ATTR, "plain", 3 ],
+    [ CjsSchema.exposure.ATTR, "resource", 3 ],
+    [ CjsSchema.exposure.ATTR, "list", 3 ],
+    [ CjsSchema.exposure.ATTR, "map", 3 ],
+    [ CjsSchema.exposure.ATTR, "set", 3 ],
+    [ CjsSchema.exposure.ATTR, "borrowed", 3 ]
+  ] });
     return { prefix, Leaf, Plain, Resource, Root, calls };
 }
 
@@ -219,14 +227,15 @@ test("public inherited traversal order is independent of reader ownership", () =
         base = new Leaf("base");
         Initialize() { calls.push(this.name); }
     }
-    meta.define(Base, { name: `${prefix}Base`, interfaces: [ IInitialize ], fields: [
-        { name: "base", key: "base", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-    ] });
+    meta.decorateField(Base, "base", type.rootRef(Leaf));
+    meta.define(Base, { name: `${prefix}Base`, interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "base", 3 ]
+  ] });
     class Derived extends Base { derived = new Leaf("derived"); }
-    meta.exposureChainTo(Base)(Derived);
-    meta.define(Derived, { name: `${prefix}Derived`, fields: [
-        { name: "derived", key: "derived", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-    ] });
+    meta.decorateField(Derived, "derived", type.rootRef(Leaf));
+    meta.define(Derived, { name: `${prefix}Derived`, chainTo: Base, members: [
+    [ CjsSchema.exposure.ATTR, "derived", 3 ]
+  ] });
     // Carbon walks the parent's rows only through EXPOSURE_CHAINTO (Find.h:72-94).
     const root = CjsGraph.from(getRegisteredClassName(Derived), {});
     assert.deepEqual(calls, ["root"]);
@@ -308,8 +317,7 @@ test("an inherit row copies neither teardown function, so a base's _Destructor r
     class Second { OnDestruct() { calls.push("Second.OnDestruct"); return true; } _Destructor() { calls.push("~Second"); } Shared() {} }
     class Owner {}
     meta.define("LifetimeInheritSecond")(Second);
-    meta.inherit(Second)(Owner);
-    meta.define({ name: "LifetimeInheritOwner", capabilities: [ "destruct" ] })(Owner);
+    meta.define({ name: "LifetimeInheritOwner", capabilities: [ "destruct" ], inherit: [ Second ] })(Owner);
     assert.equal(Object.hasOwn(Owner.prototype, "Shared"), true);
     assert.equal(Object.hasOwn(Owner.prototype, "_Destructor"), false);
     assert.equal(Object.hasOwn(Owner.prototype, "OnDestruct"), false);
@@ -398,15 +406,14 @@ test("initialize: false builds without Initialize alike through the graph and Di
   const { INotify } = await import("../../src/blue/exposure/INotify.js");
   const calls = [];
   class InitLeaf { value = 0; Initialize() { calls.push(`leaf.Initialize ${this.value}`); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
-  CjsSchema.exposure.mapInterface(IInitialize)(InitLeaf);
-  CjsSchema.exposure.mapInterface(INotify)(InitLeaf);
-  meta.define(InitLeaf, { name: "LifecycleInitLeaf", members: [
-    { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
+  meta.decorateField(InitLeaf, "value", type.int32);
+  meta.define(InitLeaf, { name: "LifecycleInitLeaf", interfaces: [ IInitialize, INotify ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 23 ]
   ] });
   class InitRoot { child = null; Initialize() { calls.push("root.Initialize"); } }
-  CjsSchema.exposure.mapInterface(IInitialize)(InitRoot);
-  meta.define(InitRoot, { name: "LifecycleInitRoot", members: [
-    { name: "child", key: "child", type: { kind: "rootRef", className: "LifecycleInitLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
+  meta.decorateField(InitRoot, "child", type.rootRef("LifecycleInitLeaf"));
+  meta.define(InitRoot, { name: "LifecycleInitRoot", interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "child", 19 ]
   ] });
   const values = { _type: "LifecycleInitRoot", child: { _type: "LifecycleInitLeaf", value: 3 } };
   const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice().sort(), value: root.child.value }; };
@@ -429,15 +436,15 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
   const { INotify } = await import("../../src/blue/exposure/INotify.js");
   const calls = [];
   class HeldLeaf { value = 0; Initialize() { calls.push("leaf.Initialize"); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
-  CjsSchema.exposure.mapInterface(IInitialize)(HeldLeaf);
-  CjsSchema.exposure.mapInterface(INotify)(HeldLeaf);
-  meta.define(HeldLeaf, { name: "LifecycleHeldLeaf", members: [
-    { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
+  meta.decorateField(HeldLeaf, "value", type.int32);
+  meta.define(HeldLeaf, { name: "LifecycleHeldLeaf", interfaces: [ IInitialize, INotify ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 23 ]
   ] });
   // The constructor builds the child, so a load reads into it rather than creating one.
   class HeldRoot { child = new HeldLeaf(); }
+  meta.decorateField(HeldRoot, "child", type.object.embed("LifecycleHeldLeaf"));
   meta.define(HeldRoot, { name: "LifecycleHeldRoot", members: [
-    { name: "child", key: "child", type: { kind: "root", className: "LifecycleHeldLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
+    [ CjsSchema.exposure.ATTR, "child", 19 ]
   ] });
   const values = { _type: "LifecycleHeldRoot", child: { value: 4 } };
   const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice(), value: root.child.value }; };

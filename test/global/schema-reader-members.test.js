@@ -19,7 +19,7 @@ test("reader uses hidden backing data, not a live accessor or values service", (
     SetValues() { throw new Error("editor transport"); }
     OnModified(name) { this.calls.push(name); return false; }
   }
-  CjsSchema.exposure.mapInterface(INotify)(Target);
+  meta.define(Target, { name: "ReaderMembersHiddenTarget", interfaces: [ INotify ] });
   const target = new Target();
   const field = member("value", "int32", { key: "_value", exposure: { macro: "MAP_ATTRIBUTE", flags: 28 }, edit: { persist: true, hidden: true, notify: true } });
   assert.equal(getReaderMemberValue(target, field), 3);
@@ -37,7 +37,7 @@ test("mapped initialization suppresses notifications even when initialization is
     Initialize() { this.calls.push("initialize"); return false; }
     OnModified() { throw new Error("mapped initialization suppresses notify"); }
   }
-  CjsSchema.exposure.mapInterface(IInitialize, INotify)(Target);
+  meta.define(Target, { name: "ReaderMembersInitializeTarget", interfaces: [ IInitialize, INotify ] });
   const target = new Target();
   applyReaderMember(target, member("value", "int32", { exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }), 2);
   finalizeReaderObject(target, { initialize: false });
@@ -67,7 +67,7 @@ test("reader interface mappings use stable identities across constructor copies"
     calls = [];
     OnModified(name) { this.calls.push(name); }
   }
-  CjsSchema.exposure.mapInterface(OtherNotify)(Target);
+  meta.define(Target, { name: "ReaderMembersOtherNotifyTarget", interfaces: [ OtherNotify ] });
   const target = new Target();
   applyReaderMember(target, member("value", "int32", { exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }), 2);
   assert.deepEqual(target.calls, ["value"]);
@@ -161,7 +161,7 @@ test("indexed storage rejects out-of-bounds data before reading or notifying", (
     calls = 0;
     OnModified() { this.calls++; }
   }
-  CjsSchema.exposure.mapInterface(INotify)(Target);
+  meta.define(Target, { name: "ReaderMembersIndexedTarget", interfaces: [ INotify ] });
   const target = new Target();
   const field = member("outside", "float32", { key: "values", index: 1, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } });
   assert.throws(() => getReaderMemberValue(target, field), /storage length/);

@@ -14,13 +14,14 @@ let sequence = 0;
 const name = () => `DeclaredConstruction${++sequence}`;
 // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
 const reader = options => new DictReader({ declarations: true, strict: true, ...options });
-const define = (Constructor, fields = {}, interfaces = []) => {
-  if (interfaces.length) CjsSchema.exposure.mapInterface(...interfaces)(Constructor);
+// Each field takes its type decorators (one, or an array); `members` are the bag's rows.
+const define = (Constructor, fields = {}, interfaces = [], members = []) => {
+  for (const [ key, decorators ] of Object.entries(fields)) meta.decorateField(Constructor, key, ...[ decorators ].flat());
   const className = name();
-  meta.define(Constructor, { name: className, fields });
+  meta.define(Constructor, { name: className, interfaces, members });
   return className;
 };
-const ref = className => ({ type: { kind: "rootRef", className } });
+const ref = className => type.rootRef(className);
 
 test("declared mode calls the exact alias factory once and never static from", () => {
   class Child { value = 0; static from() { assert.fail("legacy from"); } }
@@ -34,7 +35,7 @@ test("declared mode calls the exact alias factory once and never static from", (
   assert.equal(calls, 1);
   assert.equal(built.value, 4);
   class Parent { child = null; list = []; raw = null; }
-  define(Parent, { child: ref(alias), list: { type: { kind: "list", itemType: alias } }, raw: type.rawStruct("Raw") });
+  define(Parent, { child: ref(alias), list: type.list(alias), raw: type.rawStruct("Raw") });
   const parent = reader().CreateObject({ child: { value: 5 }, list: [{ value: 6 }], raw: { deep: { _type: alias, value: 7 } } }, Parent);
   assert.equal(parent.child, supplied);
   assert.equal(parent.list[0], supplied);
@@ -62,9 +63,9 @@ test("explicit constructor uses only its matching canonical record and propagate
 
 test("declared embedded population preserves storage and bypasses SetValues", () => {
   class Child { buffer = new Float32Array([1, 2]); count = 0; Initialize() { this.count++; } SetValues() { assert.fail("SetValues"); } }
-  const childName = define(Child, { buffer: { type: { kind: "vec2" } } }, [IInitialize]);
+  const childName = define(Child, { buffer: type.vec2 }, [IInitialize]);
   class Parent { child = new Child(); count = 0; Initialize() { this.count++; } }
-  define(Parent, { child: { type: { kind: "root", className: childName } } }, [IInitialize]);
+  define(Parent, { child: type.object.embed(childName) }, [IInitialize]);
   const target = new Parent();
   const child = target.child, buffer = child.buffer;
   reader().ReadInto(target, { child: { _type: childName, _id: "embedded", buffer: [3, 4] } });
@@ -88,17 +89,17 @@ test("declared embedded population preserves storage and bypasses SetValues", ()
 // DictReader::FindEntry matches a property only when PERSIST (DictReader.cpp:706).
 test("declared lifecycle never reads an unrelated live property", () => {
   class Node { get unused() { assert.fail("unrelated getter"); } }
-  define(Node, { unused: [ meta.mapPropertyReadOnly(), type.rootRef("IRoot") ] });
+  define(Node, { unused: type.rootRef("IRoot") }, [], [ [ meta.PROP_RO, "unused" ] ]);
   assert.ok(reader().CreateObject({}, Node) instanceof Node);
   assert.ok(reader({ initialize: false }).CreateObject({}, Node) instanceof Node);
   class ReadOnly { get unused() { assert.fail("read-only getter"); } }
-  define(ReadOnly, { unused: [ meta.mapPropertyReadOnly(), type.rootRef("IRoot") ] });
+  define(ReadOnly, { unused: type.rootRef("IRoot") }, [], [ [ meta.PROP_RO, "unused" ] ]);
   assert.throws(() => reader().CreateObject({ unused: null }, ReadOnly), /Invalid attribute/);
 });
 
 test("declared resources are excluded before input access and create no anchors or notifications", () => {
   class Owner { value = 0; get cache() { assert.fail("resource storage read"); } OnModified() { assert.fail("resource notify"); } }
-  define(Owner, { value: type.int32, cache: [meta.mapPropertyReadOnly(), type.resource("Unused")] }, [INotify]);
+  define(Owner, { value: type.int32, cache: type.resource("Unused") }, [INotify], [ [ meta.PROP_RO, "cache" ] ]);
   const source = Object.defineProperty({ value: 2 }, "cache", { enumerable: true, get() { assert.fail("incoming resource read"); } });
   assert.equal(reader().CreateObject(source, Owner).value, 2);
 });
@@ -108,8 +109,8 @@ test("declared reference Map and Set entries share factories and forward anchors
   const childName = define(Child, { value: type.int32 }, [IInitialize]);
   class Parent { map = null; set = null; child = null; }
   define(Parent, {
-    map: { type: { kind: "map", valueType: { kind: "rootRef", className: childName } } },
-    set: { type: { kind: "set", itemType: { kind: "rootRef", className: childName } } }, child: ref(childName)
+    map: type.map({ kind: "rootRef", className: childName }),
+    set: type.set({ kind: "rootRef", className: childName }), child: ref(childName)
   });
   const borrowed = new Child(); borrowed.initialized = 1;
   const target = reader().CreateObject({
@@ -130,7 +131,7 @@ test("declared reference Map and Set entries share factories and forward anchors
 // A map whose values are lists of objects has no row form (a row holds one item type), so no class declares one.
 test("a declared map of values keeps ordinary value coercion", () => {
   class Primitive { values = null; }
-  define(Primitive, { values: { type: { kind: "map", valueType: "int32" } } });
+  define(Primitive, { values: type.map("int32") });
   const primitive = reader().CreateObject({ values: new Map([["key", "4"]]) }, Primitive);
   assert.equal(primitive.values.get("key"), "4", "ordinary value-map coercion remains unchanged");
 });
@@ -140,7 +141,7 @@ test("references resolve before dependency-first mapped initialization across bo
   class Node { label = ""; child = null; count = 0; Initialize() { if (this.child) assert.equal(this.child.count, 1); this.count++; order.push(this.label); } }
   const nodeName = define(Node, { label: type.string, child: ref(null) }, [IInitialize]);
   class Root { nodes = []; }
-  define(Root, { nodes: { type: { kind: "list", itemType: nodeName } } });
+  define(Root, { nodes: type.list(nodeName) });
   const result = reader().CreateObject({ nodes: [
     { _id: "a", label: "a", child: { _ref: "b" } }, { _id: "b", label: "b" }
   ] }, Root);
@@ -172,7 +173,7 @@ for (const kind of ["rootWeak", "int32"]) test(`a typed child in a ${kind} decla
   class Child { ready = false; Initialize() { this.ready = true; order.push("child"); } }
   const childName = define(Child, {}, [IInitialize]);
   class Parent { child = null; Initialize() { assert.equal(this.child.ready, true); order.push("parent"); } }
-  define(Parent, { child: { type: { kind, className: childName } } }, [IInitialize]);
+  define(Parent, { child: kind === "rootWeak" ? type.object.weak(childName) : type.int32 }, [IInitialize]);
   const value = reader().CreateObject({ child: { _type: childName } }, Parent);
   assert.ok(value.child instanceof Child);
   assert.deepEqual(order, ["child", "parent"]);
@@ -182,7 +183,7 @@ test("declared embedded storage rejects known and missing aliases without replac
   class Child { value = 0; }
   const childName = define(Child, { value: type.int32 });
   class Parent { reference = null; embedded = new Child(); }
-  define(Parent, { reference: ref(childName), embedded: { type: { kind: "root", className: childName } } });
+  define(Parent, { reference: ref(childName), embedded: type.object.embed(childName) });
   for (const id of ["known", "missing"]) {
     const target = new Parent();
     const embedded = target.embedded;
@@ -198,11 +199,11 @@ test("declared embedded storage rejects known and missing aliases without replac
 
 test("only mapped lifecycle runs, and IInitialize suppresses mapped notify", () => {
   class Notify { value = 0; notices = []; Initialize() { assert.fail("unmapped Initialize"); } OnModified(key) { this.notices.push(key); } }
-  define(Notify, { value: [type.int32, be.mapAttribute(be.NOTIFY)] }, [INotify]);
+  define(Notify, { value: type.int32 }, [INotify], [ [ be.ATTR, "value", be.NOTIFY ] ]);
   const value = reader().CreateObject({ value: 1 }, Notify);
   assert.deepEqual(value.notices, ["value"]);
   class Both { value = 0; calls = 0; Initialize() { this.calls++; } OnModified() { assert.fail("suppressed notify"); } }
-  define(Both, { value: [type.int32, be.mapAttribute(be.NOTIFY)] }, [IInitialize, INotify]);
+  define(Both, { value: type.int32 }, [IInitialize, INotify], [ [ be.ATTR, "value", be.NOTIFY ] ]);
   assert.equal(reader().CreateObject({ value: 1 }, Both).calls, 1);
   assert.equal(reader({ initialize: false }).CreateObject({ value: 1 }, Both).calls, 0);
 });
@@ -245,9 +246,9 @@ test("declared forward reference notification observes the assigned target exact
     OnModified(property) { this.notices.push([property, this.startState]); return false; }
   }
   define(Owner, {
-    startState: { ...ref(childName), exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
-    states: { type: { kind: "list", itemType: childName } }
-  }, [INotify]);
+    startState: ref(childName),
+    states: type.list(childName)
+  }, [INotify], [ [ be.ATTR, "startState", be.NOTIFY ] ]);
   const values = { startState: { _ref: "next" }, states: [{ _id: "next", value: 7 }] };
   for (const target of [reader().CreateObject(values, Owner), new Owner()]) {
     if (!target.states.length) reader().ReadInto(target, values);
@@ -267,8 +268,8 @@ test("resolved declared references notify immediately and unresolved failures ne
     OnModified(property) { this.notices.push([property, this.selected, this.tail]); }
   }
   define(Owner, {
-    target: ref(childName), selected: { ...ref(childName), exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }, tail: type.int32
-  }, [INotify]);
+    target: ref(childName), selected: ref(childName), tail: type.int32
+  }, [INotify], [ [ be.ATTR, "selected", be.NOTIFY ] ]);
   const target = new Owner();
   reader().ReadInto(target, { target: { _id: "known" }, selected: { _ref: "known" }, tail: 9 });
   assert.equal(target.notices.length, 1);
@@ -292,9 +293,10 @@ test("declared forward reference notifications retain mapped lifecycle suppressi
     OnModified() { assert.fail("IInitialize suppresses notifications"); }
     Initialize() { assert.equal(this.child, this.target); this.initialized++; }
   }
-  const fields = { child: { ...ref(childName), exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }, target: ref(childName) };
-  define(Unmapped, fields);
-  define(Both, fields, [INotify, IInitialize]);
+  const fields = { child: ref(childName), target: ref(childName) };
+  const rows = [ [ be.ATTR, "child", be.NOTIFY ] ];
+  define(Unmapped, fields, [], rows);
+  define(Both, fields, [INotify, IInitialize], rows);
   const values = { child: { _ref: "child" }, target: { _id: "child" } };
   const unmapped = reader().CreateObject(values, Unmapped);
   assert.equal(unmapped.child, unmapped.target);
@@ -310,8 +312,8 @@ test("legacy ReadInto retains non-plain input acceptance and immediate alias not
     OnModified(property) { this.notices.push([property, this.child]); }
   }
   define(Owner, {
-    child: { ...ref(childName), exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }, target: ref(childName), value: type.int32
-  }, [INotify]);
+    child: ref(childName), target: ref(childName), value: type.int32
+  }, [INotify], [ [ be.ATTR, "child", be.NOTIFY ] ]);
   class Input { value = 7; }
   const owner = new Owner();
   assert.deepEqual(new DictReader().ReadInto(owner, new Input(), owner), new Set(["value"]));

@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
-import { meta } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 
+const be = CjsSchema.exposure;
+const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+
 let sequence = 0;
 const identity = () => `DictionaryDeclarations${++sequence}`;
-const scalar = (name, key = name, extra = {}) => ({ name, key, type: { kind: "int32" }, ...extra });
+// Types each key int32: a key no row maps is an unexposed (CJS) row under its own name.
+const int32 = (Constructor, ...keys) => { for (const key of keys) meta.decorateField(Constructor, key, type.int32); };
 // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
 const read = (target, values, notify = null) => new DictReader({ strict: true }).ReadInto(target, values, notify);
 const write = (target, options = {}) => new DictWriter().WriteObject(target, {}, options);
@@ -16,8 +23,7 @@ const write = (target, options = {}) => new DictWriter().WriteObject(target, {},
 const notifier = calls =>
 {
   class Notifier { OnModified(name) { calls.push(name); return true; } }
-  CjsSchema.exposure.mapInterface(INotify)(Notifier);
-  meta.define(Notifier, { name: identity(), members: [] });
+  meta.define(Notifier, { name: identity(), interfaces: [ INotify ] });
   return new Notifier();
 };
 
@@ -28,8 +34,11 @@ test("same-owner stored members use exposed names without calling paired live ac
     set boosters(_) { assert.fail("paired setter"); }
     GetValues() { assert.fail("canonical declarations are not fieldless"); }
   }
-  meta.define(Pair, { name: identity(), members: [scalar("boosters", "_boosters", { exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } })],
-    properties: [scalar("boosters", "boosters", { property: { persisted: false } })] });
+  int32(Pair, "_boosters", "boosters");
+  meta.define(Pair, { name: identity(), members: [
+    [ be.ATTR, "boosters", be.PERSIST | be.NOTIFY, "_boosters" ],
+    [ meta.PROP, "boosters" ]
+  ] });
   const value = new Pair();
   const calls = [];
   assert.deepEqual([...read(value, { boosters: 3 }, notifier(calls))], ["boosters"]);
@@ -48,16 +57,22 @@ test("declaring owner precedes role across inheritance and filters never fall th
     get otherLive() { this.liveCalls++; return this.otherBacking; }
     set otherLive(value) { this.liveCalls++; this.otherBacking = value; }
   }
-  meta.define(Base, { name: identity(), members: [scalar("value", "base", { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } })],
-    properties: [scalar("other", "otherLive", { property: { persisted: true } })] });
+  int32(Base, "base", "otherLive");
+  meta.define(Base, { name: identity(), members: [
+    [ be.ATTR, "value", be.PERSIST, "base" ],
+    [ meta.PROP_PERSISTED, "other", "otherLive" ]
+  ] });
   class Derived extends Base {
     current = 30;
     own = 40;
     get live() { return this.current; }
     set live(value) { this.current = value; }
   }
-  meta.define(Derived, { name: identity(), members: [scalar("other", "own", { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } })],
-    properties: [scalar("value", "live", { property: { persisted: true } })] });
+  int32(Derived, "own", "live");
+  meta.define(Derived, { name: identity(), members: [
+    [ be.ATTR, "other", be.PERSIST, "own" ],
+    [ meta.PROP_PERSISTED, "value", "live" ]
+  ] });
   const target = new Derived();
   read(target, { value: 7, other: 8 });
   assert.equal(target.current, 7);
@@ -67,7 +82,10 @@ test("declaring owner precedes role across inheritance and filters never fall th
   assert.deepEqual(write(target, { persistOnly: true }), { other: 8, value: 7 });
   assert.equal(target.liveCalls, 0, "derived storage bypasses the inherited live property");
   class ReadOnly extends Base { readonly = 9; }
-  meta.define(ReadOnly, { name: identity(), members: [scalar("value", "readonly", { exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } })] });
+  int32(ReadOnly, "readonly");
+  meta.define(ReadOnly, { name: identity(), members: [
+    [ be.ATTR, "value", be.READ, "readonly" ]
+  ] });
   const locked = new ReadOnly();
   assert.equal(read(locked, { value: 99 }).size, 0);
   assert.equal(locked.base, 10);
@@ -82,15 +100,18 @@ test("persisted property-only and legacy accessor declarations call through thei
     get actual() { return this.stored; }
     set actual(value) { this.stored = value + 1; }
   }
-  meta.define(Live, { name: identity(), properties: [scalar("publicValue", "actual", { property: { persisted: true } })] });
+  int32(Live, "actual");
+  meta.define(Live, { name: identity(), members: [
+    [ meta.PROP_PERSISTED, "publicValue", "actual" ]
+  ] });
   const live = new Live();
   read(live, { publicValue: 4 });
   assert.equal(live.stored, 5);
   assert.deepEqual(write(live), { publicValue: 5 });
   assert.throws(() => read(live, { actual: 8 }), /Invalid attribute/);
   class Legacy extends Live {}
-  meta.exposureChainTo(Live)(Legacy);
-  meta.define(Legacy, { name: identity(), fields: [scalar("extra")] });
+  int32(Legacy, "extra");
+  meta.define(Legacy, { name: identity(), chainTo: Live });
   const legacy = new Legacy();
   read(legacy, { publicValue: 2, extra: 7 });
   assert.equal(legacy.extra, 7);
@@ -100,7 +121,10 @@ test("persisted property-only and legacy accessor declarations call through thei
     get exposed() { return this.value; }
     set exposed(value) { this.value = value; }
   }
-  meta.define(LegacyAccessor, { name: identity(), fields: [scalar("exposed", "exposed", { property: { persisted: true } })] });
+  int32(LegacyAccessor, "exposed");
+  meta.define(LegacyAccessor, { name: identity(), members: [
+    [ meta.PROP_PERSISTED, "exposed" ]
+  ] });
   const accessor = new LegacyAccessor();
   read(accessor, { exposed: 11 });
   assert.equal(accessor.value, 11);
@@ -108,21 +132,29 @@ test("persisted property-only and legacy accessor declarations call through thei
 });
 
 // A MAP_PROPERTY row has no storage (BlueExposureMacrosPython.h:182-230), so no index.
-test("a property has no storage index", () => {
+test("a property row has no storage index", () => {
   class IndexedLive {
     items = [1, 2];
     get live() { return this.items; }
     set live(_) { assert.fail("not reached"); }
   }
-  assert.throws(() => meta.define(IndexedLive, { name: identity(),
-    properties: [scalar("second", "live", { index: 1, property: { persisted: true } })] }), /no storage index/);
+  int32(IndexedLive, "live");
+  meta.define(IndexedLive, { name: identity(), members: [ [ meta.PROP_PERSISTED, "second", "live" ] ] });
+  assert.equal(propertyRows(IndexedLive)[0].index, -1);
 });
 
 test("derived exposed names shadow inherited ones, and an unchained parent's names are not read", () => {
   class Base { base = 1; hidden = 2; }
-  meta.define(Base, { name: identity(), members: [scalar("value", "base"), scalar("secret", "hidden")] });
+  int32(Base, "base", "hidden");
+  meta.define(Base, { name: identity(), members: [
+    [ meta.ATTR, "value", 0, "base" ],
+    [ meta.ATTR, "secret", 0, "hidden" ]
+  ] });
   class Derived extends Base { own = 3; exact = 4; }
-  meta.define(Derived, { name: identity(), members: [scalar("value", "own"), scalar("exact", "exact")] });
+  int32(Derived, "own", "exact");
+  meta.define(Derived, { name: identity(), members: [
+    [ meta.ATTR, "value", 0, "own" ]
+  ] });
   const target = new Derived();
   read(target, { exact: 6, value: 7 });
   assert.equal(target.exact, 6);
@@ -137,13 +169,19 @@ test("derived exposed names shadow inherited ones, and an unchained parent's nam
 test("indexed scalars, references, deferred references and lists keep their addressed storage", () => {
   const rootName = identity(), leafName = identity();
   class Leaf { value = 0; parent = null; }
-  meta.define(Leaf, { name: leafName, members: [scalar("value"), { name: "parent", key: "parent", type: { kind: "rootRef", className: rootName } }] });
+  int32(Leaf, "value");
+  meta.decorateField(Leaf, "parent", type.rootRef(rootName));
+  meta.define(Leaf, { name: leafName });
   class Root { slots = [null, null]; numbers = new Uint32Array([1, 2]); groups = [[]]; }
+  // An indexed row takes its array's item type.
+  meta.decorateField(Root, "slots", type.object.ref.array(leafName));
+  meta.decorateField(Root, "numbers", type.array({ kind: "int32" }));
+  meta.decorateField(Root, "groups", type.array({ kind: "list", itemType: leafName }));
   meta.define(Root, { name: rootName, members: [
-    { name: "first", key: "slots", index: 0, type: { kind: "rootRef", className: leafName } },
-    { name: "second", key: "slots", index: 1, type: { kind: "rootRef", className: leafName } },
-    scalar("number", "numbers", { index: 1 }),
-    { name: "children", key: "groups", index: 0, type: { kind: "list", itemType: leafName } }
+    [ meta.ATTR_INDEX, "first", 0, 0, "slots" ],
+    [ meta.ATTR_INDEX, "second", 0, 1, "slots" ],
+    [ meta.ATTR_INDEX, "number", 0, 1, "numbers" ],
+    [ meta.ATTR_INDEX, "children", 0, 0, "groups" ]
   ] });
   const target = new Root();
   const slots = target.slots, numbers = target.numbers, group = target.groups[0];
@@ -166,7 +204,12 @@ test("indexed scalars, references, deferred references and lists keep their addr
 
 test("stored accessors and invalid indexed destinations fail without side effects", () => {
   class Invalid { get trap() { assert.fail("stored accessor invoked"); } slots = [0]; }
-  meta.define(Invalid, { name: identity(), members: [scalar("value", "trap"), scalar("beyond", "slots", { index: 2 })] });
+  int32(Invalid, "trap");
+  meta.decorateField(Invalid, "slots", type.array({ kind: "int32" }));
+  meta.define(Invalid, { name: identity(), members: [
+    [ meta.ATTR, "value", meta.PERSIST, "trap" ],
+    [ meta.ATTR_INDEX, "beyond", 0, 2, "slots" ]
+  ] });
   const value = new Invalid();
   assert.throws(() => read(value, { value: 1 }), /accessor/);
   assert.throws(() => write(value), /accessor/);
@@ -177,7 +220,10 @@ test("declaration cache follows schema revisions and fieldless custom writers st
   class Later { value = 2; }
   const reader = new DictReader();
   assert.equal(reader.FindEntry("public", Later), null);
-  meta.define(Later, { name: identity(), members: [scalar("public", "value")] });
+  int32(Later, "value");
+  meta.define(Later, { name: identity(), members: [
+    [ meta.ATTR, "public", 0, "value" ]
+  ] });
   assert.equal(reader.FindEntry("public", Later).name, "public");
   const target = new Later();
   read(target, { public: 6 });

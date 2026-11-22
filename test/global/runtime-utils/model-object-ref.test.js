@@ -20,10 +20,10 @@ class Observed
     name = "";
 }
 
-CjsSchema.defineField(Observed, "name", "type", { kind: "string" });
-CjsSchema.defineField(Observed, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
-CjsSchema.defineField(Observed, "name", "edit", { persist: true });
-meta.define(Observed, { name: "ObjectRefTestObserved" });
+meta.decorateField(Observed, "name", CjsSchema.type.string);
+meta.define(Observed, { name: "ObjectRefTestObserved", members: [
+    [ CjsSchema.exposure.ATTR, "name", 16 ]
+  ] });
 
 class Observer
 {
@@ -32,17 +32,13 @@ class Observer
     observer = null;
 }
 
-CjsSchema.defineField(Observer, "name", "type", { kind: "string" });
-CjsSchema.defineField(Observer, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
-CjsSchema.defineField(Observer, "name", "edit", { persist: true });
+meta.decorateField(Observer, "name", CjsSchema.type.string);
 // The declared type names an interface on purpose: no registry resolves it.
-CjsSchema.defineField(Observer, "observer", "type", {
-    kind: "rootRef",
-    className: "IObjectRefTestInterface"
-});
-CjsSchema.defineField(Observer, "observer", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
-CjsSchema.defineField(Observer, "observer", "edit", { persist: true });
-meta.define(Observer, { name: "ObjectRefTestObserver" });
+meta.decorateField(Observer, "observer", CjsSchema.type.rootRef("IObjectRefTestInterface"));
+meta.define(Observer, { name: "ObjectRefTestObserver", members: [
+    [ CjsSchema.exposure.ATTR, "name", 16 ],
+    [ CjsSchema.exposure.ATTR, "observer", 16 ]
+  ] });
 
 test("SetValues aliases a live model in a rootRef field rather than copying it", () =>
 {
@@ -152,13 +148,12 @@ class ResourceHolder
     resources = [];
 }
 
-CjsSchema.defineField(ResourceHolder, "resource", "type", { kind: "rootRef", className: "IObjectRefTestResource" });
-CjsSchema.defineField(ResourceHolder, "resource", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
-CjsSchema.defineField(ResourceHolder, "resource", "edit", { persist: true });
-CjsSchema.defineField(ResourceHolder, "resources", "type", { kind: "list", itemType: "IObjectRefTestResource" });
-CjsSchema.defineField(ResourceHolder, "resources", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
-CjsSchema.defineField(ResourceHolder, "resources", "edit", { persist: true });
-meta.define(ResourceHolder, { name: "ObjectRefTestResourceHolder" });
+meta.decorateField(ResourceHolder, "resource", CjsSchema.type.rootRef("IObjectRefTestResource"));
+meta.decorateField(ResourceHolder, "resources", CjsSchema.type.list("IObjectRefTestResource"));
+meta.define(ResourceHolder, { name: "ObjectRefTestResourceHolder", members: [
+    [ CjsSchema.exposure.ATTR, "resource", 16 ],
+    [ CjsSchema.exposure.ATTR, "resources", 16 ]
+  ] });
 
 test("a live registered instance preserves identity when assigned to an object reference", () =>
 {

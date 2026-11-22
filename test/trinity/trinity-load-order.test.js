@@ -1,5 +1,5 @@
 // Every class imports `trinity`, and Tr2DeviceResource is applied while classes
-// are being defined (`@be.inherit`). If CjsTrinity's imports reached a class that
+// are being defined (a bag's `inherit`). If CjsTrinity's imports reached a class that
 // inherits it, loading Tr2DeviceResource.js first would ask for it before it
 // exists. Each module here is loaded FIRST, in a fresh process, so any such cycle
 // fails here rather than in a host that happens to import in that order.

@@ -13,10 +13,12 @@ class Node
   peer = null;
   Initialize() { events.push(this.name); }
 }
-meta.define(Node, { name: "SharedGraphNode", interfaces: [ IInitialize ], fields: {
-  name: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
-  peer: { type: { kind: "rootRef", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-} });
+meta.decorateField(Node, "name", CjsSchema.type.string);
+meta.decorateField(Node, "peer", CjsSchema.type.rootRef("SharedGraphNode"));
+meta.define(Node, { name: "SharedGraphNode", interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "name", 16 ],
+    [ CjsSchema.exposure.ATTR, "peer", 16 ]
+  ] });
 
 for (const schema of [false, true])
 {
@@ -91,12 +93,14 @@ test("cross-call embedded chains read staged source lists and retain fill-call i
   }
   class Bag { items = new List(); }
   class Owner { copy = new Bag(); }
-  meta.define(Bag, { name: "SharedGraphBag", fields: {
-    items: { type: { kind: "list", itemType: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-  } });
-  meta.define(Owner, { name: "SharedGraphBagOwner", fields: {
-    copy: { type: { kind: "root", className: "SharedGraphBag" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-  } });
+  meta.decorateField(Bag, "items", CjsSchema.type.list("SharedGraphNode"));
+  meta.define(Bag, { name: "SharedGraphBag", members: [
+    [ CjsSchema.exposure.ATTR, "items", 16 ]
+  ] });
+  meta.decorateField(Owner, "copy", CjsSchema.type.object.embed("SharedGraphBag"));
+  meta.define(Owner, { name: "SharedGraphBagOwner", members: [
+    [ CjsSchema.exposure.ATTR, "copy", 16 ]
+  ] });
   const importContext = CreateAnchorTable();
   events = [];
   const first = CjsGraph.from(Owner, { copy: { _id: "first", _ref: "middle" } }, { importContext });
@@ -123,12 +127,14 @@ test("values notifications wait for pending Graph lists and created dependencies
   }
   class Bag { items = new List(); }
   class Live { value = ""; OnModified() { events.push("modified"); return true; } }
-  meta.define(Bag, { name: "SharedGraphNotifyBag", fields: {
-    items: { type: { kind: "list", itemType: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-  } });
-  meta.define(Live, { name: "SharedGraphNotifyLive", interfaces: [ INotify ], fields: {
-    value: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
-  } });
+  meta.decorateField(Bag, "items", CjsSchema.type.list("SharedGraphNode"));
+  meta.define(Bag, { name: "SharedGraphNotifyBag", members: [
+    [ CjsSchema.exposure.ATTR, "items", 16 ]
+  ] });
+  meta.decorateField(Live, "value", CjsSchema.type.string);
+  meta.define(Live, { name: "SharedGraphNotifyLive", interfaces: [ INotify ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 20 ]
+  ] });
   const importContext = CreateAnchorTable();
   events = [];
   CjsGraph.from(Bag, { items: [{ name: "child" }] }, { importContext });
@@ -143,9 +149,10 @@ test("values notifications wait for pending Graph lists and created dependencies
 test("construction owns described references but borrows supplied instances; updates retain held references", () =>
 {
   class Owner { peer = new Node(); }
-  meta.define(Owner, { name: "SharedGraphDefaultOwner", fields: {
-    peer: { type: { kind: "rootRef", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-  } });
+  meta.decorateField(Owner, "peer", CjsSchema.type.rootRef("SharedGraphNode"));
+  meta.define(Owner, { name: "SharedGraphDefaultOwner", members: [
+    [ CjsSchema.exposure.ATTR, "peer", 16 ]
+  ] });
   const importContext = CreateAnchorTable(), allocations = [], defaults = [];
   const register = importContext.registerCreated;
   importContext.registerCreated = (object, complete) => {
@@ -169,13 +176,15 @@ test("construction owns described references but borrows supplied instances; upd
   assert.equal(held.name, "updated");
 });
 class Rows { rows = []; }
-meta.define(Rows, { name: "SharedGraphRows", fields: {
-  rows: { type: { kind: "structList", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-} });
+meta.decorateField(Rows, "rows", CjsSchema.type.structList("SharedGraphNode"));
+meta.define(Rows, { name: "SharedGraphRows", members: [
+    [ CjsSchema.exposure.ATTR, "rows", 16 ]
+  ] });
 class Embedded { child = new Node(); }
-meta.define(Embedded, { name: "SharedGraphEmbedded", fields: {
-  child: { type: { kind: "root", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-} });
+meta.decorateField(Embedded, "child", CjsSchema.type.object.embed("SharedGraphNode"));
+meta.define(Embedded, { name: "SharedGraphEmbedded", members: [
+    [ CjsSchema.exposure.ATTR, "child", 16 ]
+  ] });
 
 test("legacy structure rows copy Graph sources after forward references settle", () =>
 {

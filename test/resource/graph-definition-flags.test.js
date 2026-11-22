@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { carbonChainToDecorator } from "../../src/blue/compose/interface.js";
 import "../../src/blue/index.js";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
-import { meta } from "../../src/blue/schema/index.js";
+import { exposure as be } from "../../src/blue/exposure/be.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { CjsGraph, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -22,19 +21,18 @@ class Thing extends Parent
   live = null;
 }
 
-const int32 = { kind: "int32" };
 meta.define(Parent, { name: "GraphFlagsParent", members: [] });
 meta.define(Face, { name: "GraphFlagsFace", members: [] });
 meta.define(Chained, { name: "GraphFlagsChained", members: [] });
-CjsSchema.exposure.inherit(Face)(Thing, { kind: "class" });
-carbonChainToDecorator(Chained)(Thing, { kind: "class" });
-meta.define(Thing, { name: "GraphFlagsThing", members: [
-  { name: "readable", key: "readable", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
-  { name: "only", key: "only", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true } },
-  { name: "load", key: "load", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 32 }, edit: { rpersist: true } },
-  { name: "noted", key: "noted", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { read: true, write: true, persist: true, notify: true } },
-  { name: "mask", key: "mask", type: { kind: "int32", flags: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 259 }, edit: { read: true, write: true } },
-  { name: "live", key: "live", type: { kind: "rootRef", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
+for (const key of [ "readable", "only", "load", "noted", "mask" ]) meta.decorateField(Thing, key, type.int32);
+meta.decorateField(Thing, "live", type.resource());
+meta.define(Thing, { name: "GraphFlagsThing", inherit: [ Face ], chainTo: Chained, members: [
+  [ be.ATTR, "readable", be.READ ],
+  [ be.ATTR, "only", be.PERSISTONLY ],
+  [ be.ATTR, "load", be.RPERSIST ],
+  [ be.ATTR, "noted", be.READ | be.WRITE | be.PERSIST | be.NOTIFY ],
+  [ be.ATTR, "mask", be.READWRITE | be.FLAGS ],
+  [ be.ATTR, "live", be.PERSIST ]
 ] });
 
 // Nothing here defines a class to the graph: each define above did, the bases before the class that names them.

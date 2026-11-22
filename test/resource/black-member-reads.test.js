@@ -4,7 +4,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { carbonInterfaceDecorator } from "../../npm/dist/blue/compose/interface.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
@@ -17,7 +16,7 @@ import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
-const member = (name, kind, extra = {}) => ({ name, key: name, role: "member", type: { kind }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true }, ...extra });
+const be = CjsSchema.exposure;
 
 /** A read that must fail: BlackReader returns null and says why. */
 function readFails(bytes, pattern)
@@ -31,12 +30,16 @@ test("inherited members read from the narrow and wide tables, by index, into the
 {
   class Base {}
   class Record extends Base { get narrow() { throw new Error("live getter must not run"); } }
-  meta.define(Base, { name: "BlackReadsBase", members: [ member("narrow", "string", { key: "_narrow" }) ] });
-  meta.exposureChainTo(Base)(Record);
-  meta.define(Record, {
-    name: "BlackReadsRecord", members: [ member("wide", "wstring") ],
-    properties: [ { exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 }, name: "narrow", key: "narrow", type: { kind: "uint32" }, property: { persisted: false } } ]
-  });
+  meta.decorateField(Base, "_narrow", type.string);
+  meta.define(Base, { name: "BlackReadsBase", members: [
+    [ be.ATTR, "narrow", be.PERSIST, "_narrow" ]
+  ] });
+  meta.decorateField(Record, "narrow", type.uint32);
+  meta.decorateField(Record, "wide", type.wstring);
+  meta.define(Record, { name: "BlackReadsRecord", chainTo: Base, members: [
+    [ be.ATTR, "wide", be.PERSIST ],
+    [ be.PROP_RO, "narrow" ]
+  ] });
   const f = new Fixture();
   f.S("narrow table");
   f.W("wide table Ω");
@@ -49,10 +52,10 @@ test("inherited members read from the narrow and wide tables, by index, into the
 test("a member a class does not persist, or a class Blue lacks, fails the read with Carbon's message", () =>
 {
   class OnlyProperty { get value() { return 0; } set value(_) { assert.fail("setter"); } }
-  CjsSchema.exposure.define({
-    name: "BlackReadsPropertyOnly", members: [],
-    properties: [ { exposure: { macro: "MAP_PROPERTY", flags: 3 }, name: "value", key: "value", type: { kind: "float32" }, property: { persisted: false } } ]
-  })(OnlyProperty);
+  meta.decorateField(OnlyProperty, "value", type.float32);
+  CjsSchema.exposure.define({ name: "BlackReadsPropertyOnly", members: [
+    [ CjsSchema.exposure.PROP, "value" ]
+  ] })(OnlyProperty);
   const f = new Fixture();
   readFails(f.Finish(f.Object(1, "BlackReadsPropertyOnly", [ [ "value", u32(0) ] ])), /Invalid attribute: value/);
   const g = new Fixture();
@@ -72,15 +75,20 @@ test("stored keys bypass accessors, shared references stay shared, and children 
     SetValues() { throw new Error("values transport must not run"); }
     Initialize() { assert.equal(this.first.ready, true); events.push("root ready"); }
   }
-  carbonInterfaceDecorator([ IInitialize ])(First);
-  carbonInterfaceDecorator([ IInitialize ])(Root);
-  meta.define(First, { name: "BlackReadsFirst", members: [] });
+  meta.define(First, { name: "BlackReadsFirst", interfaces: [ IInitialize ] });
   meta.define(Later, { name: "BlackReadsLater", members: [] });
-  meta.define(Root, {
-    name: "BlackReadsRoot",
-    members: [ member("label", "string", { key: "_label" }), member("first", "rootRef"), member("later", "rootRef"), member("shared", "rootRef") ],
-    properties: [ { exposure: { macro: "MAP_PROPERTY", flags: 3 }, name: "label", key: "label", type: { kind: "string" }, property: { persisted: false } } ]
-  });
+  meta.decorateField(Root, "_label", type.string);
+  meta.decorateField(Root, "first", type.rootRef());
+  meta.decorateField(Root, "later", type.rootRef());
+  meta.decorateField(Root, "shared", type.rootRef());
+  meta.decorateField(Root, "label", type.string);
+  meta.define(Root, { name: "BlackReadsRoot", interfaces: [ IInitialize ], members: [
+    [ be.ATTR, "label", be.PERSIST, "_label" ],
+    [ be.ATTR, "first", be.PERSIST ],
+    [ be.ATTR, "later", be.PERSIST ],
+    [ be.ATTR, "shared", be.PERSIST ],
+    [ be.PROP, "label" ]
+  ] });
   // No reference back to the root: Carbon registers an object's reference only once it is read (BlackReader.cpp:405).
   const f = new Fixture();
   const builder = blackBuilder(f.Finish(f.Object(1, "BlackReadsRoot", [
@@ -98,8 +106,7 @@ test("stored keys bypass accessors, shared references stay shared, and children 
 test("a build whose Initialize throws rethrows and leaves no references behind, every time", () =>
 {
   class Failing { Initialize() { throw new Error("synthetic initialize failure"); } }
-  carbonInterfaceDecorator([ IInitialize ])(Failing);
-  meta.define(Failing, { name: "BlackReadsFailedLifetime", members: [] });
+  meta.define(Failing, { name: "BlackReadsFailedLifetime", interfaces: [ IInitialize ] });
   const f = new Fixture();
   const builder = blackBuilder(f.Finish(f.Object(1, "BlackReadsFailedLifetime")));
   for (let i = 0; i < 100; i++)
@@ -119,9 +126,11 @@ test("each stored write of a NOTIFY member is reported, and an unmapped Initiali
     Initialize() { throw new Error("unmapped Initialize must not run"); }
     OnModified(name) { notifications.push([ name, this._value, this.quiet ]); return false; }
   }
-  carbonInterfaceDecorator([ INotify ])(Notified);
-  meta.define(Notified, { name: "BlackReadsNotified", members: [
-    member("value", "uint32", { key: "_value", exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }), member("quiet", "uint32")
+  meta.decorateField(Notified, "_value", type.uint32);
+  meta.decorateField(Notified, "quiet", type.uint32);
+  meta.define(Notified, { name: "BlackReadsNotified", interfaces: [ INotify ], members: [
+    [ be.ATTR, "value", be.PERSIST | be.NOTIFY, "_value" ],
+    [ be.ATTR, "quiet", be.PERSIST ]
   ] });
   const f = new Fixture();
   const root = readBlack(f.Finish(f.Object(1, "BlackReadsNotified", [ [ "value", u32(7) ], [ "value", u32(7) ], [ "quiet", u32(9) ] ])));
@@ -136,10 +145,13 @@ test("a fixed-length member fills the instance's own typed array, and fails on a
   class Owner { color = (storage = new Float32Array(4)); }
   class NullOwner { color = null; }
   class ArrayOwner { color = [ 0, 0, 0, 0 ]; }
-  const members = [ member("color", "color") ];
-  meta.define(Owner, { name: "BlackReadsColorOwner", members });
-  meta.define(NullOwner, { name: "BlackReadsColorNullOwner", members });
-  meta.define(ArrayOwner, { name: "BlackReadsColorArrayOwner", members });
+  for (const [ Type, name ] of [ [ Owner, "BlackReadsColorOwner" ], [ NullOwner, "BlackReadsColorNullOwner" ], [ ArrayOwner, "BlackReadsColorArrayOwner" ] ])
+  {
+    meta.decorateField(Type, "color", type.color);
+    meta.define(Type, { name, members: [
+      [ be.ATTR, "color", be.PERSIST ]
+    ] });
+  }
   const file = kind => { const f = new Fixture(); return f.Finish(f.Object(1, kind, [ [ "color", floats([ .25, .5, .75, 1 ]) ] ])); };
   const owner = readBlack(file("BlackReadsColorOwner"));
   assert.equal(owner.color, storage, "the instance's own typed array is filled, not replaced");
@@ -154,9 +166,15 @@ test("a wrapped TriMatrix member fills the instance's own mat4 from the matrix's
   const identity = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ];
   class Owner { transform = (storage = new Float32Array(identity)); after = 0; }
   class NullOwner { transform = null; after = 0; }
-  const members = [ { ...member("transform", "mat4"), type: { kind: "mat4", wrapped: "TriMatrix" } }, member("after", "uint32") ];
-  meta.define(Owner, { name: "BlackReadsMatrixOwner", members });
-  meta.define(NullOwner, { name: "BlackReadsMatrixNullOwner", members });
+  for (const [ Type, name ] of [ [ Owner, "BlackReadsMatrixOwner" ], [ NullOwner, "BlackReadsMatrixNullOwner" ] ])
+  {
+    meta.decorateField(Type, "transform", type.mat4.wrapped("TriMatrix"));
+    meta.decorateField(Type, "after", type.uint32);
+    meta.define(Type, { name, members: [
+      [ be.ATTR, "transform", be.PERSIST ],
+      [ be.ATTR, "after", be.PERSIST ]
+    ] });
+  }
   const entry = ClassInfo.exposeToBlue(Owner).entries.get("transform");
   assert.equal(entry.type, VARTYPE.IROOT);
   assert.equal(entry.iid, "TriMatrix");
@@ -164,9 +182,9 @@ test("a wrapped TriMatrix member fills the instance's own mat4 from the matrix's
   // The wrapper's value type is checked where it is declared, before any class registers.
   assert.throws(() => type.vec3.wrapped("TriMatrix"), /TriMatrix does not hold vec3/);
   assert.throws(() => type.mat4.wrapped("TriNothing"), /TriNothing is not a Blue math wrapper/);
-  // The data form meets the same check.
+  // The same check meets a member declared on a class.
   class WrongOwner { transform = new Float32Array(3); }
-  assert.throws(() => meta.define(WrongOwner, { name: "BlackReadsMatrixWrongOwner", members: [ { ...member("transform", "vec3"), type: { kind: "vec3", wrapped: "TriMatrix" } } ] }), /TriMatrix does not hold vec3/);
+  assert.throws(() => meta.decorateField(WrongOwner, "transform", type.vec3.wrapped("TriMatrix")), /TriMatrix does not hold vec3/);
   const file = kind =>
   {
     const f = new Fixture();
@@ -186,9 +204,14 @@ test("an embedded member is read into the object its owner holds, before that ob
   let original;
   class Embedded { value = 0; Initialize() { assert.equal(this, original); assert.equal(this.value, 12); } }
   class Owner { embedded = (original = new Embedded()); }
-  carbonInterfaceDecorator([ IInitialize ])(Embedded);
-  meta.define(Embedded, { name: "BlackReadsEmbedded", members: [ member("value", "uint32") ] });
-  meta.define(Owner, { name: "BlackReadsEmbeddedOwner", members: [ member("embedded", "root") ] });
+  meta.decorateField(Embedded, "value", type.uint32);
+  meta.define(Embedded, { name: "BlackReadsEmbedded", interfaces: [ IInitialize ], members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] });
+  meta.decorateField(Owner, "embedded", type.object.embed());
+  meta.define(Owner, { name: "BlackReadsEmbeddedOwner", members: [
+    [ be.ATTR, "embedded", be.PERSIST ]
+  ] });
   // Carbon's ReadIRoot ignores the embedded object's class name; the existing instance owns its table.
   const f = new Fixture();
   const owner = readBlack(f.Finish(f.Object(1, "BlackReadsEmbeddedOwner", [ [ "embedded", f.Embedded("UnusedEmbeddedWireClass", [ [ "value", u32(12) ] ]) ] ])));
@@ -202,10 +225,13 @@ test("reference collections keep the owner's storage; a list drops nulls, a map 
   class Item {}
   class Collections { list = (list = []); map = (map = new Map()); set = (set = new Set()); }
   meta.define(Item, { name: "BlackReadsItem", members: [] });
+  meta.decorateField(Collections, "list", type.list("BlackReadsItem"));
+  meta.decorateField(Collections, "map", type.map("BlackReadsItem"));
+  meta.decorateField(Collections, "set", type.set("BlackReadsItem"));
   meta.define(Collections, { name: "BlackReadsCollections", members: [
-    member("list", "list", { type: { kind: "list", itemType: "BlackReadsItem" } }),
-    member("map", "map", { type: { kind: "map", valueType: "BlackReadsItem" } }),
-    member("set", "set", { type: { kind: "set", itemType: "BlackReadsItem" } })
+    [ be.ATTR, "list", be.PERSIST ],
+    [ be.ATTR, "map", be.PERSIST ],
+    [ be.ATTR, "set", be.PERSIST ]
   ] });
   const f = new Fixture();
   const root = readBlack(f.Finish(f.Object(1, "BlackReadsCollections", [
@@ -223,7 +249,10 @@ test("reference collections keep the owner's storage; a list drops nulls, a map 
 
 const itemName = "BlackReadsListItem", ownerName = "BlackReadsListOwner";
 class ListItem { value = 0; initializeCount = 0; Initialize() { this.initializeCount++; } }
-meta.define(ListItem, { name: itemName, interfaces: [ IInitialize ], fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
+meta.decorateField(ListItem, "value", type.int32);
+meta.define(ListItem, { name: itemName, interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 16 ]
+  ] });
 const Info = list => { const info = {}; list.GetInfo(info); return info; };
 class ListOwner
 {
@@ -235,8 +264,10 @@ class ListOwner
   OnListModified(event, key, key2, value, list) { this.events.push({ event, list, notify: Info(list).notify, childInitializeCounts: Array.from(list, item => item.initializeCount) }); }
   Initialize() { this.initializeCount++; this.childInitializeCounts = Array.from(this.items, item => item.initializeCount); }
 }
-CjsSchema.exposure.inherit(IListNotify)(ListOwner);
-meta.define(ListOwner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], fields: { items: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 17 }, edit: { read: true, persist: true } } } });
+meta.decorateField(ListOwner, "items", type.list(itemName));
+meta.define(ListOwner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], inherit: [ IListNotify ], members: [
+    [ CjsSchema.exposure.ATTR, "items", 17 ]
+  ] });
 
 test("a list member keeps the owner's IList, its observer, and duplicate children; children initialize as they are read", () =>
 {
@@ -265,15 +296,21 @@ test("a list member keeps the owner's IList, its observer, and duplicate childre
 });
 
 class FilterBase { inheritedHidden = "retained"; }
-meta.define(FilterBase, { name: "BlackReadsFilterBase", fields: { inheritedHidden: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
+meta.decorateField(FilterBase, "inheritedHidden", type.string);
+meta.define(FilterBase, { name: "BlackReadsFilterBase", members: [
+    [ CjsSchema.exposure.ATTR, "inheritedHidden", 16 ]
+  ] });
 class FilterOwner extends FilterBase { value = 0; readonly = 4; cache = { retained: true }; hiddenPersisted = "old"; }
-meta.exposureChainTo(FilterBase)(FilterOwner);
-meta.define(FilterOwner, { name: "BlackReadsFilterOwner", fields: {
-  value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
-  readonly: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
-  cache: { type: { kind: "rootRef", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
-  hiddenPersisted: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { hidden: true, persist: true, persistOnly: true } }
-} });
+meta.decorateField(FilterOwner, "value", type.int32);
+meta.decorateField(FilterOwner, "readonly", type.int32);
+meta.decorateField(FilterOwner, "cache", type.resource());
+meta.decorateField(FilterOwner, "hiddenPersisted", type.string);
+meta.define(FilterOwner, { name: "BlackReadsFilterOwner", chainTo: FilterBase, members: [
+    [ CjsSchema.exposure.ATTR, "value", 16 ],
+    [ CjsSchema.exposure.ATTR, "readonly", 1 ],
+    [ CjsSchema.exposure.ATTR, "cache", 16 ],
+    [ CjsSchema.exposure.ATTR, "hiddenPersisted", 24 ]
+  ] });
 
 test("only persisted members read: a READ member and an unknown name fail; a chained parent's member and HIDDEN with PERSIST read", () =>
 {
@@ -291,11 +328,16 @@ test("only persisted members read: a READ member and an unknown name fail; a cha
 });
 
 class Notified { value = 0; notifications = []; OnModified(name) { this.notifications.push([ name, this.value ]); return true; } }
-meta.define(Notified, { name: "BlackReadsPlainNotified", interfaces: [ INotify ], fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
+meta.decorateField(Notified, "value", type.int32);
+meta.define(Notified, { name: "BlackReadsPlainNotified", interfaces: [ INotify ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 20 ]
+  ] });
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped; it maps value itself, as Carbon's table would have to.
-CjsSchema.exposure.mapInterface()(UnexposedNotify);
-meta.define(UnexposedNotify, { name: "BlackReadsPlainUnexposedNotify", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
+meta.decorateField(UnexposedNotify, "value", type.int32);
+meta.define(UnexposedNotify, { name: "BlackReadsPlainUnexposedNotify", interfaces: [ UnexposedNotify ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 20 ]
+  ] });
 
 test("OnModified is called only on a class that maps INotify", () =>
 {

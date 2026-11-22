@@ -13,16 +13,15 @@ class DictMapRecordProbe
 {
   rotation = new Float64Array(3);
 }
-meta.decorateField(DictMapRecordProbe, "rotation", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
-meta.define("DictMapRecordProbe")(DictMapRecordProbe);
+meta.decorateField(DictMapRecordProbe, "rotation", type.vec3d);
+meta.define({ name: "DictMapRecordProbe", members: [ [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ] ] })(DictMapRecordProbe);
 
 class DictMapOwnerProbe
 {
   value = new Map();
 }
-meta.decorateField(DictMapOwnerProbe, "value", be.mapAttribute(be.READWRITE | be.PERSIST),
-  type.map({ kind: "rootRef", className: "DictMapRecordProbe" }));
-meta.define("DictMapOwnerProbe")(DictMapOwnerProbe);
+meta.decorateField(DictMapOwnerProbe, "value", type.map({ kind: "rootRef", className: "DictMapRecordProbe" }));
+meta.define({ name: "DictMapOwnerProbe", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })(DictMapOwnerProbe);
 
 test("a map of a record class builds each plain value as a record in the default mode", () =>
 {
@@ -76,9 +75,8 @@ test("a map of an interface keeps plain values, which no declared class can be b
   {
     parameters = new Map();
   }
-  meta.decorateField(DictMapInterfaceOwner, "parameters", be.mapAttribute(be.READWRITE | be.PERSIST),
-    type.map({ kind: "rootRef", className: "DictMapInterfaceProbe" }));
-  meta.define("DictMapInterfaceOwner")(DictMapInterfaceOwner);
+  meta.decorateField(DictMapInterfaceOwner, "parameters", type.map({ kind: "rootRef", className: "DictMapInterfaceProbe" }));
+  meta.define({ name: "DictMapInterfaceOwner", members: [ [ be.ATTR, "parameters", be.READWRITE | be.PERSIST ] ] })(DictMapInterfaceOwner);
 
   const owner = new DictMapInterfaceOwner();
   new DictReader().ReadInto(owner, { parameters: { Gloss: { name: "Gloss", value: 0.5 } } }, null);

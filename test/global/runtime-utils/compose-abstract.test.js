@@ -15,7 +15,7 @@ function probeInterface()
   }
   meta.decorateMethod(IProbe, "GetData", meta.abstract);
   meta.decorateMethod(IProbe, "Run", CjsSchema.exposure.abstract);
-  meta.define(IProbe, { name: "IProbe", fields: {} });
+  meta.define(IProbe, { name: "IProbe" });
   return IProbe;
 }
 
@@ -36,18 +36,17 @@ test("an implementer that misses one is named as the one that failed", () =>
   {
     GetData() { return 42; }
   }
-  meta.define(RealProbe, { name: "RealProbe", fields: {} });
+  meta.define(RealProbe, { name: "RealProbe" });
 
   assert.equal(new RealProbe().GetData(), 42);
   assert.throws(() => new RealProbe().Run(), /^Error: RealProbe does not implement IProbe\.Run\(count, out\)\.$/u);
 });
 
-test("a contract copied in by blue.inherit still names the contract", () =>
+test("a contract copied in by a bag's inherit still names the contract", () =>
 {
   const IProbe = probeInterface();
   class InheritingProbe {}
-  CjsSchema.exposure.inherit(IProbe)(InheritingProbe, { kind: "class" });
-  CjsSchema.exposure.define({ name: "InheritingProbe" })(InheritingProbe);
+  CjsSchema.exposure.define({ name: "InheritingProbe", inherit: [ IProbe ] })(InheritingProbe);
 
   assert.throws(() => new InheritingProbe().Run(), /^Error: InheritingProbe does not implement IProbe\.Run\(count, out\)\.$/u);
 });
@@ -62,13 +61,14 @@ test("the decorator installs and describes", () =>
   assert.equal(IProbe.prototype.Run.length, 1, "the thrower keeps the declared arity");
 });
 
-test("a define({ methods }) entry installs the body at registration", () =>
+test("an abstract method decorated before the define installs its body at registration", () =>
 {
   class IListed
   {
     Endl() { return "not abstract"; }
   }
-  CjsSchema.exposure.define({ name: "IListed", methods: { Endl: CjsSchema.exposure.abstract } })(IListed);
+  meta.decorateMethod(IListed, "Endl", CjsSchema.exposure.abstract);
+  CjsSchema.exposure.define({ name: "IListed" })(IListed);
   assert.throws(() => new IListed().Endl(), /^Error: IListed\.Endl\(\) must be implemented\.$/u);
 });
 

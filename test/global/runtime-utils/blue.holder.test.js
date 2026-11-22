@@ -48,9 +48,8 @@ class HolderManager extends IBlueResMan
   LoadObject() { throw new Error("installation must not load objects"); }
   Shutdown() { throw new Error("installation must not retire borrowed services"); }
 }
-CjsSchema.exposure.inherit(IBlueEvents)(HolderManager);
 // Its define reads its base list into its record, which the holder's casts answer from.
-meta.define({ name: "HolderManager" })(HolderManager);
+meta.define({ name: "HolderManager", inherit: [ IBlueEvents ] })(HolderManager);
 
 class HolderOS extends IBlueOS
 {
@@ -315,7 +314,7 @@ test("an implementation is installed into the holder, never captured from it", (
   // refusal below reports. An unregistered implementation currently answers
   // with its nearest registered ancestor - getRegisteredClassName walks the
   // prototype chain - so it would name the interface instead of itself.
-  meta.define(RecordingResMan, { name: "RecordingResMan", fields: {} });
+  meta.define(RecordingResMan, { name: "RecordingResMan" });
 
   const previous = blue.resMan;
   blue.resMan = new RecordingResMan();

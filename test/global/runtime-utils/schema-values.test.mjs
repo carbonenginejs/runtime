@@ -43,8 +43,9 @@ test("CjsGraph.from resolves the class, applies values, and calls a mapped class
       order.push(["Initialize", this.name]);
     }
   }
-  CjsSchema.exposure.define({ name: "ProbeFromTarget", interfaces: [ IInitialize ], fields: [
-    { name: "name", type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } }
+  meta.decorateField(ProbeFromTarget, "name", CjsSchema.type.string);
+  CjsSchema.exposure.define({ name: "ProbeFromTarget", interfaces: [ IInitialize ], members: [
+    [ CjsSchema.exposure.ATTR, "name", 19 ]
   ] })(ProbeFromTarget);
   const probe = CjsGraph.from("ProbeFromTarget", { name: "p" });
   assert.equal(probe.name, "p");
@@ -56,7 +57,7 @@ test("CjsGraph.from resolves the class, applies values, and calls a mapped class
 test("a plain decorated class without a setter goes through the graph", () =>
 {
   class Plain { n = 0; }
-  CjsSchema.defineField(Plain, "n", "type", { kind: "int32" });
+  meta.decorateField(Plain, "n", CjsSchema.type.int32);
   meta.define(Plain, { name: "PlainStateFreeProbe" });
 
   const plain = new Plain();

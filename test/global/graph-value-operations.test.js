@@ -69,11 +69,18 @@ test("value operations honor explicit row origins through nested objects and cac
     child = null;
   }
   const { exposure: be, meta, type } = CjsSchema;
-  schemaMeta.decorateField(OriginValue, "native", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
-  schemaMeta.decorateField(OriginValue, "extra", meta.mapAttribute(meta.PERSIST), type.int32);
+  schemaMeta.decorateField(OriginValue, "native", type.int32);
+  schemaMeta.decorateField(OriginValue, "extra", type.int32);
   schemaMeta.decorateField(OriginValue, "privateValue", type.int32);
-  schemaMeta.decorateField(OriginValue, "child", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("GraphOriginValue"));
-  be.define("GraphOriginValue")(OriginValue);
+  schemaMeta.decorateField(OriginValue, "child", type.object.ref("GraphOriginValue"));
+  be.define({
+    name: "GraphOriginValue",
+    members: [
+      [ be.ATTR, "native", be.READWRITE | be.PERSIST ],
+      [ be.ATTR, "child", be.READWRITE | be.PERSIST ],
+      [ meta.ATTR, "extra", meta.PERSIST ]
+    ]
+  })(OriginValue);
 
   const value = new OriginValue();
   Object.assign(value, { native: 1, extra: 2, privateValue: 3, child: new OriginValue() });
@@ -135,11 +142,21 @@ test("origin-filtered default comparison uses the selected row when an exposed n
   class OriginBase { native = 1; }
   class OriginDerived extends OriginBase { extra = 2; }
   const { exposure: be, meta, type } = CjsSchema;
-  schemaMeta.decorateField(OriginBase, "native", be.mapAttribute(be.PERSIST, "value"), type.int32);
-  be.define("GraphOriginBase")(OriginBase);
-  schemaMeta.decorateField(OriginDerived, "extra", meta.mapAttribute(meta.PERSIST, "value"), type.int32);
-  be.exposureChainTo(OriginBase)(OriginDerived);
-  be.define("GraphOriginDerived")(OriginDerived);
+  schemaMeta.decorateField(OriginBase, "native", type.int32);
+  be.define({
+    name: "GraphOriginBase",
+    members: [
+      [ be.ATTR, "value", be.PERSIST, "native" ]
+    ]
+  })(OriginBase);
+  schemaMeta.decorateField(OriginDerived, "extra", type.int32);
+  be.define({
+    name: "GraphOriginDerived",
+    chainTo: OriginBase,
+    members: [
+      [ meta.ATTR, "value", meta.PERSIST, "extra" ]
+    ]
+  })(OriginDerived);
 
   const value = new OriginDerived();
   const options = { allowedOrigins: ClassInfo.blueOrigins };

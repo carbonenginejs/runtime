@@ -17,9 +17,10 @@ test("default DictReader honors an explicit type's exact registered factory", ()
         value = 0;
         constructor() { ordinaryConstructions++; }
     }
-    CjsSchema.exposure.define({ name, fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.int32 ]
-    } })(Host);
+    CjsSchema.meta.decorateField(Host, "value", type.int32);
+    CjsSchema.exposure.define({ name, members: [
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+  ] })(Host);
     const aliased = new Host(), replacement = new Host();
     ordinaryConstructions = 0;
     aliasFactory = () => aliased;

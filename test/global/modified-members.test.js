@@ -1,7 +1,9 @@
 import { NotifyModified, IsMatch } from "#blue";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema, meta } from "#schema";
+import { CjsSchema, meta, type } from "#schema";
+
+const be = CjsSchema.exposure;
 
 let serial = 0;
 function fixture()
@@ -15,13 +17,12 @@ function fixture()
     seen = [];
     OnModified(name) { this.seen.push(name); return this.action?.(name) ?? true; }
   }
-  for (const name of ["a", "b", "quiet"])
-  {
-    CjsSchema.defineField(Probe, name, "type", { kind: "int32" });
-    CjsSchema.defineField(Probe, name, "exposure", { macro: "MAP_ATTRIBUTE", flags: name === "quiet" ? 16 : 20 });
-    CjsSchema.defineField(Probe, name, "edit", { persist: true, notify: name !== "quiet" });
-  }
-  meta.define(Probe, { name: `MemberNotificationProbe${serial++}` });
+  for (const name of ["a", "b", "quiet"]) meta.decorateField(Probe, name, type.int32);
+  meta.define(Probe, { name: `MemberNotificationProbe${serial++}`, members: [
+    [ be.ATTR, "a", be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "b", be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "quiet", be.PERSIST ]
+  ] });
   return new Probe();
 }
 

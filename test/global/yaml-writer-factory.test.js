@@ -24,10 +24,10 @@ test("writer defaults come from the factory registered for the instance's class 
         factoryCalls++;
         return factory();
     } }), true);
-    be.mapInterface(IInitialize)(Source);
-    CjsSchema.exposure.define({ name, fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.int32 ]
-    } })(Source);
+    CjsSchema.meta.decorateField(Source, "value", type.int32);
+    CjsSchema.exposure.define({ name, interfaces: [ IInitialize ], members: [
+        [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+    ] })(Source);
     const source = new Source(), writer = new YamlWriter();
     const write = value => writer.WriteObjectToString(value);
     const all = `type: ${name}\nvalue: 1\n`;

@@ -17,9 +17,10 @@ test("exposure rows record Blue flags without extra access permissions", () =>
   class Flags {}
   const bits = { read: be.READ, write: be.WRITE, readwrite: be.READWRITE, notify: be.NOTIFY, hidden: be.HIDDEN, persist: be.PERSIST,
     rpersist: be.RPERSIST, persistOnly: be.PERSISTONLY };
+  for (const name of Object.keys(bits)) meta.decorateField(Flags, name, type.int32);
   meta.define(Flags, {
     name: "BlueEditFlagsProbe",
-    fields: Object.fromEntries(Object.keys(bits).map(name => [name, [type.int32, be.mapAttribute(bits[name])]]))
+    members: Object.keys(bits).map(name => [ be.ATTR, name, bits[name] ])
   });
   // The row's access and serialization bits are the macro's, and nothing more.
   for (const name of Object.keys(bits))
@@ -32,9 +33,10 @@ test("an enum member's row keeps the macro's flags; a class with no chain to its
 {
   class Base {}
   class Derived extends Base {}
-  meta.define(Base, { name: "EditEnumBase", fields: {
-    choice: [type.int32, type.enum({ First: 1, Second: 2 }), be.mapAttribute(be.PERSIST)]
-  } });
+  meta.decorateField(Base, "choice", type.int32, type.enum({ First: 1, Second: 2 }));
+  meta.define(Base, { name: "EditEnumBase", members: [
+    [ be.ATTR, "choice", be.PERSIST ]
+  ] });
   meta.define(Derived, { name: "EditEnumDerived" });
   // The macro wrote PERSIST only: an enum type adds no edit bit to an exposed row.
   assert.equal(fieldRow(Base, "choice").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK | EDITFLAGS.EDMASK), EDITFLAGS.PERSIST);
@@ -54,14 +56,20 @@ test("access and persistence flags retain independent meanings", () =>
     computed = 7;
     writable = 0;
   }
-  meta.define(Record, { name: `EditPersistenceProbe${serial++}`, fields: {
-    stored: [type.int32, be.mapAttribute(be.PERSIST)],
-    legacy: [type.int32, be.mapAttribute(be.READ | be.RPERSIST)],
-    combined: [type.int32, be.mapAttribute(be.PERSIST | be.RPERSIST)],
-    hidden: [type.int32, be.mapAttribute(be.PERSISTONLY)],
-    computed: [type.int32, be.mapAttribute(be.READ)],
-    writable: [type.int32, be.mapAttribute(be.WRITE)]
-  } });
+  meta.decorateField(Record, "stored", type.int32);
+  meta.decorateField(Record, "legacy", type.int32);
+  meta.decorateField(Record, "combined", type.int32);
+  meta.decorateField(Record, "hidden", type.int32);
+  meta.decorateField(Record, "computed", type.int32);
+  meta.decorateField(Record, "writable", type.int32);
+  meta.define(Record, { name: `EditPersistenceProbe${serial++}`, members: [
+    [ be.ATTR, "stored", be.PERSIST ],
+    [ be.ATTR, "legacy", be.READ | be.RPERSIST ],
+    [ be.ATTR, "combined", be.PERSIST | be.RPERSIST ],
+    [ be.ATTR, "hidden", be.PERSISTONLY ],
+    [ be.ATTR, "computed", be.READ ],
+    [ be.ATTR, "writable", be.WRITE ]
+  ] });
   const object = new Record();
   CjsGraph.set(object, { stored: 1, legacy: 2, combined: 3, hidden: 4, computed: 99, writable: 5 });
   assert.equal(object.legacy, 2);

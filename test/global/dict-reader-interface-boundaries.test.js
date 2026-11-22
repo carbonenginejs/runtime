@@ -30,7 +30,11 @@ const setup = `
   let onItemInitialize = null;
   function field(Constructor, name, storage)
   {
-    meta.decorateField(Constructor, name, be.mapAttribute(be.READWRITE | be.PERSIST), storage);
+    meta.decorateField(Constructor, name, storage);
+  }
+  function row(name)
+  {
+    return [ be.ATTR, name, be.READWRITE | be.PERSIST ];
   }
   class Item
   {
@@ -40,8 +44,7 @@ const setup = `
   }
   field(Item, "value", type.int32);
   field(Item, "parent", type.object.ref("IRoot"));
-  be.mapInterface(IInitialize)(Item);
-  be.define("BoundaryItem")(Item);
+  be.define({ name: "BoundaryItem", members: [ row("value"), row("parent") ], interfaces: [ IInitialize ] })(Item);
   function list()
   {
     const value = new BlueList(Item, { className: "BoundaryItem" });
@@ -57,9 +60,8 @@ const setup = `
       constructor() { super(); if (this.items instanceof BlueList) this.items.SetNotify(this); }
       OnListModified(event) { this.events.push(event); }
     }
-    be.mapInterface(...interfaces)(Owner);
     field(Owner, "items", type.list("BoundaryItem"));
-    be.define(name)(Owner);
+    be.define({ name, members: [ row("items") ], interfaces })(Owner);
     return Owner;
   }
 `;
@@ -76,8 +78,7 @@ function probe(body)
 test("mapped-list live-owner rejection retains the list's native load observer", () => probe(`
   const Owner = ownerClass("BoundaryLiveOwner", list);
   class Chained extends Owner {}
-  be.exposureChainTo(Owner)(Chained);
-  be.define("BoundaryLiveChained")(Chained);
+  be.define({ name: "BoundaryLiveChained", chainTo: Owner })(Chained);
   const Omitted = ownerClass("BoundaryLiveOmitted", list, []);
   function check(Constructor, declarations, admitted)
   {
@@ -144,9 +145,8 @@ test("deferred list completion rechecks destination admission at completion time
   // A BlueList rejected as IList still has an observable push: preserve the existing
   // observer notification plus the ordinary-array branch's explicit owner callback.
   class OmittedList extends BlueList { static className = "BoundaryOmittedList"; }
-  be.mapInterface()(OmittedList);
   // Its own table, read by its define, is what the reader asks: not BlueList's.
-  CjsSchema.meta.define({ name: "BoundaryOmittedList" })(OmittedList);
+  CjsSchema.meta.define({ name: "BoundaryOmittedList" , interfaces: [ OmittedList ]})(OmittedList);
   const OmittedOwner = ownerClass("BoundaryDeferredOmittedOwner", () => {
     const value = new OmittedList(Item, {className: "BoundaryItem"});
     value.push(new Item());
@@ -226,18 +226,16 @@ for (const declarations of [true, false])
       fallback = new Item();
       Initialize() { lifecycle.push("storage"); return true; }
     }
-    function defineStorage(Constructor, name, interfaces)
+    function defineStorage(Constructor, name, links)
     {
-      be.mapInterface(...interfaces)(Constructor);
       field(Constructor, "fallback", type.object.ref("BoundaryItem"));
-      be.define(name)(Constructor);
+      be.define({ name, members: [ row("fallback") ], ...links })(Constructor);
     }
-    defineStorage(Storage, "BoundaryWalkStorage", [IList, IInitialize]);
+    defineStorage(Storage, "BoundaryWalkStorage", { interfaces: [IList, IInitialize] });
     class Chained extends Storage {}
-    be.exposureChainTo(Storage)(Chained);
-    defineStorage(Chained, "BoundaryWalkChained", []);
+    defineStorage(Chained, "BoundaryWalkChained", { chainTo: Storage });
     class Omitted extends Storage {}
-    defineStorage(Omitted, "BoundaryWalkOmitted", [IInitialize]);
+    defineStorage(Omitted, "BoundaryWalkOmitted", { interfaces: [IInitialize] });
     let StorageType = Storage;
     class Owner
     {
@@ -245,10 +243,9 @@ for (const declarations of [true, false])
       child = null;
       Initialize() { lifecycle.push("owner"); return true; }
     }
-    be.mapInterface(IInitialize)(Owner);
     field(Owner, "storage", type.object.ref("BoundaryWalkStorage"));
     field(Owner, "child", type.object.ref("BoundaryItem"));
-    be.define("BoundaryWalkOwner")(Owner);
+    be.define({ name: "BoundaryWalkOwner", members: [ row("storage"), row("child") ], interfaces: [ IInitialize ] })(Owner);
     function check(Constructor, admitted)
     {
       StorageType = Constructor;

@@ -235,7 +235,7 @@ test('lensflare controller initialization, insertion replay and destruction pres
     SetVariable(name,value) { log.push([name,value]); }
     Unlink(reason) { log.push(['unlink',reason]); this.owner = undefined; }
   }
-  CjsSchema.exposure.mapInterface(ITr2Controller)(Controller); CjsSchema.meta.define({ name: "Controller" })(Controller);
+   CjsSchema.meta.define({ name: "Controller", interfaces: [ ITr2Controller ] })(Controller);
   const loaded = new Controller();
   flare.controllers.push(loaded);
   flare.Initialize(); flare.Initialize();

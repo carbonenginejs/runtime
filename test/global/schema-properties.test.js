@@ -37,10 +37,10 @@ class PropertyLeaf
 {
   value = 0;
 }
-be.mapInterface()(PropertyLeaf);
-meta.define(PropertyLeaf, { name: "SchemaPropertyLeaf", members: [
-  { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", key: "value", type: { kind: "int32" }, edit: { read: true, write: true, persist: true } }
-] });
+meta.decorateField(PropertyLeaf, "value", type.int32);
+meta.define(PropertyLeaf, { name: "SchemaPropertyLeaf", interfaces: [ PropertyLeaf ], members: [
+    [ CjsSchema.exposure.ATTR, "value", 19 ]
+  ] });
 
 /** The shape the ruling gives: Carbon's Get/Set methods, and accessors that only call them. */
 class PropertyProbe
@@ -62,11 +62,14 @@ class PropertyProbe
   set scale(value) { this.SetScale(value); }
   get count() { return this.GetCount(); }
 }
-meta.define(PropertyProbe, { name: "SchemaPropertyProbe", fields: {
-  target: [ be.mapPropertyPersisted(), type.rootRef("SchemaPropertyLeaf") ],
-  scale: [ be.mapProperty(), type.float32 ],
-  count: [ meta.mapPropertyReadOnly("itemCount"), type.uint32 ]
-} });
+meta.decorateField(PropertyProbe, "target", type.rootRef("SchemaPropertyLeaf"));
+meta.decorateField(PropertyProbe, "scale", type.float32);
+meta.decorateField(PropertyProbe, "count", type.uint32);
+meta.define(PropertyProbe, { name: "SchemaPropertyProbe", members: [
+    [ be.PROP_PERSISTED, "target" ],
+    [ be.PROP, "scale" ],
+    [ meta.PROP_RO, "itemCount", "count" ]
+  ] });
 
 const property = name => propertyRows(PropertyProbe).find(entry => entry.name === name);
 
@@ -94,7 +97,7 @@ test("the schema records the getter and setter, and blue stamps the row as Carbo
   assert.equal(property("scale").setProperty, descriptor.set);
   assert.equal(property("itemCount").setProperty, null);
   assert.equal(property("scale").origin, ClassInfo.Origin.BLUE);
-  assert.equal(property("itemCount").origin, ClassInfo.Origin.BLUE_IMPOSTER, "meta.mapPropertyReadOnly is ours");
+  assert.equal(property("itemCount").origin, ClassInfo.Origin.BLUE_IMPOSTER, "meta.PROP_RO is ours");
   assert.match(blue.classes.GetPersistedClassesReport(), /SchemaPropertyProbe:\n- {3}target:/);
 });
 
@@ -159,8 +162,10 @@ test("graph round-trips only the persisted property, through its accessors", () 
 test("a property row needs a getter, and a persisted one a setter", () =>
 {
   class GetterOnly { get value() { return 1; } }
-  assert.throws(() => meta.define(GetterOnly, { name: "SchemaPropertyGetterOnly",
-    fields: { value: [ be.mapPropertyPersisted(), type.int32 ] } }), /setter/);
+  meta.decorateField(GetterOnly, "value", type.int32);
+  assert.throws(() => meta.define(GetterOnly, { name: "SchemaPropertyGetterOnly", members: [
+    [ be.PROP_PERSISTED, "value" ]
+  ] }), /setter/);
   class Field { value = 1; }
   assert.throws(() => meta.define(Field, { name: "SchemaPropertyField",
     fields: { value: [ be.mapProperty(), type.int32 ] } }), /getter/);
@@ -180,8 +185,8 @@ test("attribute flags on a property are refused", () =>
 test("an accessor with a type but no declaration is refused", () =>
 {
   class Undeclared { get value() { return 1; } }
-  assert.throws(() => meta.define(Undeclared, { name: "SchemaPropertyUndeclared",
-    fields: { value: type.int32 } }), /declare it with be\.mapProperty\* or meta\.mapProperty\*/);
+  meta.decorateField(Undeclared, "value", type.int32);
+  assert.throws(() => meta.define(Undeclared, { name: "SchemaPropertyUndeclared" }), /declare it with be\.mapProperty\* or meta\.mapProperty\*/);
 });
 
 // An attribute written as a path accessor: Tr2SkinnedObject_Blue.cpp:49-51 maps
@@ -197,9 +202,10 @@ class AttributeOwner
   set highDetailModel(value) { this.lod.highDetailProxy = value; }
   OnModified(name) { this.modified.push(name); return true; }
 }
-meta.define(AttributeOwner, { name: "SchemaAttributeAccessorOwner", interfaces: [ INotify ], fields: {
-  highDetailModel: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.rootRef("SchemaPropertyLeaf") ]
-} });
+meta.decorateField(AttributeOwner, "highDetailModel", type.rootRef("SchemaPropertyLeaf"));
+meta.define(AttributeOwner, { name: "SchemaAttributeAccessorOwner", interfaces: [ INotify ], members: [
+    [ be.ATTR, "highDetailModel", be.READWRITE | be.PERSIST | be.NOTIFY ]
+  ] });
 
 test("an attribute over an accessor path keeps its flags and is read and written through the accessor", () =>
 {

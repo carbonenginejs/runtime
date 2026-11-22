@@ -1,4 +1,4 @@
-import { meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -2761,10 +2761,8 @@ test("graph adoption owns AudioCurveSetDriver monitored watchers", () =>
   second.audioParameterName = "boost";
   second.Initialize();
   class WatcherGraph { drivers = [first, second]; }
-  meta.define(WatcherGraph, {
-    name: "AudioSystemWatcherGraph",
-    members: [{ name: "drivers", key: "drivers", type: { kind: "list", itemType: AudioCurveSetDriver } }],
-  });
+  meta.decorateField(WatcherGraph, "drivers", type.list(AudioCurveSetDriver));
+  meta.define(WatcherGraph, { name: "AudioSystemWatcherGraph" });
   const graph = new WatcherGraph();
 
   system.Attach();

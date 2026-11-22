@@ -10,7 +10,7 @@ import { classRows } from "../support/classRows.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { composedContracts, mappedInterfaces, ownMappedInterfaces } from "../../src/blue/compose/interface.js";
+import { carbonInterfaceDecorator, composedContracts, mappedInterfaces, ownMappedInterfaces } from "../../src/blue/compose/interface.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
@@ -21,16 +21,15 @@ const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 test("the own table holds IRoot, the class, then explicit interfaces in Carbon order", () =>
 {
   class Mapped {}
-  be.mapInterface(INotify, IInitialize)(Mapped);
+  be.define({ name: "InterfaceTableMapped", interfaces: [ INotify, IInitialize ] })(Mapped);
   assert.deepEqual([...mappedInterfaces(Mapped)], [ExposureRoot, Mapped, INotify, IInitialize]);
 
   class Bare {}
-  be.mapInterface()(Bare);
+  be.define({ name: "InterfaceTableBare" })(Bare);
   assert.deepEqual([...mappedInterfaces(Bare)], [ExposureRoot, Bare]);
 
   class Appended {}
-  be.mapInterface(IInitialize)(Appended);
-  be.mapInterface(INotify, IInitialize)(Appended);
+  be.define({ name: "InterfaceTableAppended", interfaces: [ IInitialize, INotify, IInitialize ] })(Appended);
   assert.deepEqual([...mappedInterfaces(Appended)], [ExposureRoot, Appended, IInitialize, INotify], "later lines append; repeats collapse");
 
   assert.deepEqual([...mappedInterfaces(null)], []);
@@ -66,15 +65,13 @@ test("without its own table a class answers with its JS parent's; its own table 
   {
     Ping() { return "composed"; }
   }
-  be.mapInterface(IInitialize)(Parent);
+  be.define({ name: "InterfaceTableOwnTableParent", interfaces: [ IInitialize ] })(Parent);
   class Inheriting extends Parent {}
   assert.deepEqual([...mappedInterfaces(Inheriting)], [ExposureRoot, Parent, IInitialize]);
 
   class Child extends Parent { static className = "OwnTableChild"; }
-  be.inherit(AdditionalBase)(Child);
-  be.mapInterface(Parent)(Child);
   // Its define reads its base list into its record, which cast answers from.
-  meta.define({ name: "OwnTableChild" })(Child);
+  meta.define({ name: "OwnTableChild", interfaces: [ Parent ], inherit: [ AdditionalBase ] })(Child);
   const child = new Child();
   assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, Parent]);
   assert.equal(mappedInterfaces(Child).has(IInitialize), false, "a listed class is one IID, not an exposure parent");
@@ -94,15 +91,12 @@ test("chainTo resolves its named parent after the own entries, not the JS parent
   class JavaScriptBase {}
   class ExposureParent {}
   class Child extends JavaScriptBase {}
-  be.mapInterface(JavaScriptInterface)(JavaScriptBase);
-  be.mapInterface(IInitialize)(ExposureParent);
-  be.mapInterface(OwnInterface, OwnInterface)(Child);
-  be.exposureChainTo(ExposureParent)(Child);
-  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, OwnInterface, ExposureParent, IInitialize]);
+  be.define({ name: "InterfaceTableJavaScriptBase", interfaces: [ JavaScriptInterface ] })(JavaScriptBase);
+  be.define({ name: "InterfaceTableExposureParent", interfaces: [ IInitialize, LaterInterface ] })(ExposureParent);
+  be.define({ name: "InterfaceTableChainedChild", interfaces: [ OwnInterface, OwnInterface ], chainTo: ExposureParent })(Child);
+  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, OwnInterface, ExposureParent, IInitialize, LaterInterface]);
   mappedInterfaces(Child).add(JavaScriptInterface);
   assert.equal(mappedInterfaces(Child).has(JavaScriptInterface), false, "the resolved set is a copy");
-  be.mapInterface(LaterInterface)(ExposureParent);
-  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, OwnInterface, ExposureParent, IInitialize, LaterInterface]);
   assert.deepEqual([...mappedInterfaces(ExposureParent)], [ExposureRoot, ExposureParent, IInitialize, LaterInterface]);
   assert.deepEqual([...mappedInterfaces(JavaScriptBase)], [ExposureRoot, JavaScriptBase, JavaScriptInterface]);
 });
@@ -112,10 +106,9 @@ test("Stage-3 and imperative declarations share the public Blue exposure facade"
   const source = `
     import { CjsSchema } from ${JSON.stringify(new URL("../../src/blue/schema/index.js", import.meta.url).href)}; const be = CjsSchema.exposure;
     import { INotify } from ${JSON.stringify(new URL("../../src/blue/exposure/INotify.js", import.meta.url).href)};
-    @be.mapInterface()
+    @be.define({ name: "InterfaceTableStageParent" })
     export class Parent {}
-    @be.mapInterface(INotify)
-    @be.exposureChainTo(Parent)
+    @be.define({ name: "InterfaceTableStageDecorated", interfaces: [ INotify ], chainTo: Parent })
     export class Decorated {}
   `;
   const { code } = transformSync(source, {
@@ -125,8 +118,7 @@ test("Stage-3 and imperative declarations share the public Blue exposure facade"
   });
   const { Decorated, Parent } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
   class Explicit {}
-  be.mapInterface(INotify)(Explicit);
-  be.exposureChainTo(Parent)(Explicit);
+  be.define({ name: "InterfaceTableStageExplicit", interfaces: [ INotify ], chainTo: Parent })(Explicit);
   assert.deepEqual([...mappedInterfaces(Decorated)], [ExposureRoot, Decorated, INotify, Parent]);
   assert.deepEqual([...mappedInterfaces(Explicit)], [ExposureRoot, Explicit, INotify, Parent]);
 });
@@ -185,13 +177,14 @@ test("Copier throws on an unnamed listed interface and skips an unnamed class ca
 {
   class UnnamedInterface {}
   class ListsUnnamed { value = 1; }
-  meta.define(ListsUnnamed, { name: "InterfaceTableListsUnnamed", interfaces: [ UnnamedInterface ], fields: {} });
+  meta.define(ListsUnnamed, { name: "InterfaceTableListsUnnamed", interfaces: [ UnnamedInterface ] });
   assert.throws(() => new Copier().CopyTo(new ListsUnnamed()), /declared class identity/);
 
   class UnnamedTemplate {}
-  be.mapInterface()(UnnamedTemplate);
+  // Only compose gives a class its own table without a name: a define always names the class.
+  carbonInterfaceDecorator([])(UnnamedTemplate);
   class ListsTemplate { value = 2; }
-  meta.define(ListsTemplate, { name: "InterfaceTableListsTemplate", interfaces: [ UnnamedTemplate ], fields: {} });
+  meta.define(ListsTemplate, { name: "InterfaceTableListsTemplate", interfaces: [ UnnamedTemplate ] });
   assert.ok(new Copier().CopyTo(new ListsTemplate()));
 });
 
@@ -202,17 +195,17 @@ class InterfaceLifecycleParent
   Initialize() { this.calls.push(["initialize", this.value]); return true; }
   OnModified(name) { this.calls.push(["notify", name, this.value]); return true; }
 }
-be.define({
-  name: "InterfaceTableLifecycleParent", interfaces: [ IInitialize, INotify ],
-  fields: { value: [ type.int32, be.mapAttribute(be.NOTIFY | be.PERSIST) ] }
-})(InterfaceLifecycleParent);
+meta.decorateField(InterfaceLifecycleParent, "value", type.int32);
+be.define({ name: "InterfaceTableLifecycleParent", interfaces: [ IInitialize, INotify ], members: [
+    [ be.ATTR, "value", be.NOTIFY | be.PERSIST ]
+  ] })(InterfaceLifecycleParent);
 
 // Its table ends, so nothing of the parent's is exposed: it maps value again itself, as Carbon's would have to.
 class InterfaceLifecycleEnded extends InterfaceLifecycleParent {}
-be.define({
-  name: "InterfaceTableLifecycleEnded", interfaces: [ INotify, InterfaceLifecycleParent ],
-  fields: { value: [ type.int32, be.mapAttribute(be.NOTIFY | be.PERSIST) ] }
-})(InterfaceLifecycleEnded);
+meta.decorateField(InterfaceLifecycleEnded, "value", type.int32);
+be.define({ name: "InterfaceTableLifecycleEnded", interfaces: [ INotify, InterfaceLifecycleParent ], members: [
+    [ be.ATTR, "value", be.NOTIFY | be.PERSIST ]
+  ] })(InterfaceLifecycleEnded);
 
 class InterfaceLifecycleChained extends InterfaceLifecycleParent {}
 meta.define(InterfaceLifecycleChained, { name: "InterfaceTableLifecycleChained", chainTo: InterfaceLifecycleParent });

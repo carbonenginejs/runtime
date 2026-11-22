@@ -21,8 +21,7 @@ class SizedResource extends CacheFixture
   IsMemoryUsageKnown() { return this.known; }
   GetMemoryUsage() { return this.size; }
 }
-CjsSchema.exposure.inherit(ICacheable)(SizedResource, {kind: "class"});
-CjsSchema.exposure.mapInterface(ICacheable)(SizedResource);
+CjsSchema.meta.define(SizedResource, { name: "MotherLodeLifetimeSizedResource", inherit: [ ICacheable ], interfaces: [ ICacheable ] });
 
 /** Build a cache-policy fixture without scheduling a source load. */
 function cacheResource(path, Resource = CacheFixture)

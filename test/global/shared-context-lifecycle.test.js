@@ -5,7 +5,7 @@ import { CreateAnchorTable, DictReader } from "../../src/blue/formats/graph/Dict
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 
 const nodeName = "SharedContextLifecycleNode";
-const ref = { type: { kind: "rootRef", className: nodeName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } };
+const ref = type.rootRef(nodeName);
 let completed = [];
 class Node
 {
@@ -13,7 +13,12 @@ class Node
   right = null;
   Initialize() { completed.push(this); }
 }
-meta.define(Node, { name: nodeName, interfaces: [ IInitialize ], fields: { left: ref, right: ref } });
+meta.decorateField(Node, "left", ref);
+meta.decorateField(Node, "right", ref);
+meta.define(Node, { name: nodeName, interfaces: [ IInitialize ], members: [
+  [ CjsSchema.exposure.ATTR, "left", 16 ],
+  [ CjsSchema.exposure.ATTR, "right", 16 ]
+] });
 
 test("shared reads resolve forward aliases before completing borrowed dependencies once", () =>
 {
@@ -50,10 +55,14 @@ test("shared completion traverses borrowed nodes in reverse field order and igno
     get untouched() { assert.fail("unread persisted property invoked"); }
     set untouched(value) { assert.fail("unread persisted property assigned"); }
   }
-  meta.define(Owner, { name: "SharedContextLifecycleOwner", fields: {
-    left: ref, right: ref,
-    untouched: [meta.mapPropertyPersisted(), type.rootRef(nodeName)]
-  } });
+  meta.decorateField(Owner, "left", ref);
+  meta.decorateField(Owner, "right", ref);
+  meta.decorateField(Owner, "untouched", type.rootRef(nodeName));
+  meta.define(Owner, { name: "SharedContextLifecycleOwner", members: [
+    [ CjsSchema.exposure.ATTR, "left", 16 ],
+    [ CjsSchema.exposure.ATTR, "right", 16 ],
+    [ meta.PROP_PERSISTED, "untouched" ]
+  ] });
   const context = CreateAnchorTable(), order = [];
   const first = new Node(), second = new Node(), borrowed = new Node(), owner = new Owner();
   borrowed.left = second;

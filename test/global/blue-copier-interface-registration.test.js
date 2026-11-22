@@ -40,10 +40,10 @@ test("raw Copier dispatches lifecycle callbacks only for their registered interf
         Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
         OnModified(member) { this.calls.push([ member, this.value ]); return true; }
     }
-    be.mapInterface(IInitialize, INotify)(Host);
-    CjsSchema.exposure.define({ name: "CopierOwnershipLifecycle", fields: {
-        value: [ be.mapAttribute(be.PERSIST), type.uint32 ]
-    } })(Host);
+    CjsSchema.meta.decorateField(Host, "value", type.uint32);
+    CjsSchema.exposure.define({ name: "CopierOwnershipLifecycle", interfaces: [ IInitialize, INotify ], members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] })(Host);
     const copy = () =>
     {
         const result = new Copier().CopyTo(Object.assign(new Host(), { value: 7 }));
@@ -71,10 +71,10 @@ test("raw Copier runs registered custom assignment before initialization", () =>
         AssignTo(destination) { destination.calls.push([ "assign", this.value, destination.value ]); return true; }
         Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
     }
-    be.mapInterface(ICopierCustomAssignment, IInitialize)(Host);
-    CjsSchema.exposure.define({ name: "CopierOwnershipAssignment", fields: {
-        value: [ be.mapAttribute(be.PERSIST), type.uint32 ]
-    } })(Host);
+    CjsSchema.meta.decorateField(Host, "value", type.uint32);
+    CjsSchema.exposure.define({ name: "CopierOwnershipAssignment", interfaces: [ ICopierCustomAssignment, IInitialize ], members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] })(Host);
 
     const copy = () => new Copier().CopyTo(Object.assign(new Host(), { value: 9 })).calls;
     const both = [ [ "assign", 9, 9 ], [ "initialize", 9 ] ];
@@ -99,14 +99,15 @@ test("Copier retains configured list storage while IList registration changes", 
     class OtherItem {}
     CjsSchema.exposure.define({ name: itemName })(Item);
     class Leaf { value = 0; }
-    be.mapInterface(Item)(Leaf);
-    CjsSchema.exposure.define({ name: "CopierOwnershipListLeaf", fields: {
-        value: [ be.mapAttribute(be.PERSIST), type.int32 ]
-    } })(Leaf);
+    CjsSchema.meta.decorateField(Leaf, "value", type.int32);
+    CjsSchema.exposure.define({ name: "CopierOwnershipListLeaf", interfaces: [ Item ], members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] })(Leaf);
     class Host { items = null; }
-    CjsSchema.exposure.define({ name: "CopierOwnershipListHost", fields: {
-        items: [ be.mapAttribute(be.PERSIST), type.list(itemName) ]
-    } })(Host);
+    CjsSchema.meta.decorateField(Host, "items", type.list(itemName));
+    CjsSchema.exposure.define({ name: "CopierOwnershipListHost", members: [
+    [ be.ATTR, "items", be.PERSIST ]
+  ] })(Host);
     class Observer extends IListNotify
     {
         calls = [];

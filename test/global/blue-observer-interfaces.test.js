@@ -93,9 +93,7 @@ test("multi-placement composition preserves the caller's ordered records without
     }
   }
   const implementation = MultiObserver.prototype.UpdatePlacements;
-  CjsSchema.exposure.inherit(IBlueMultiPlacementObserver)(MultiObserver, { kind: "class" });
-  CjsSchema.exposure.mapInterface(IBlueMultiPlacementObserver)(MultiObserver);
-  meta.define(MultiObserver, { name: "TestBlueMultiPlacementObserverProvider" });
+  meta.define(MultiObserver, { name: "TestBlueMultiPlacementObserverProvider", interfaces: [ IBlueMultiPlacementObserver ], inherit: [ IBlueMultiPlacementObserver ] });
   const observer = new MultiObserver();
   const first = new PositionDescription();
   first.front_z = 1;
@@ -133,9 +131,7 @@ test("Blue observer composition retains concrete calls and requires explicit que
   }
   const handleEvent = Observer.prototype.HandleEvent;
   const updatePlacement = Observer.prototype.UpdatePlacement;
-  CjsSchema.exposure.inherit(IBlueEventListener, IBluePlacementObserver)(Observer, { kind: "class" });
-  CjsSchema.exposure.mapInterface(IBlueEventListener, IBluePlacementObserver)(Observer);
-  meta.define(Observer, { name: "TestBlueObserverInterfaceProvider" });
+  meta.define(Observer, { name: "TestBlueObserverInterfaceProvider", interfaces: [ IBlueEventListener, IBluePlacementObserver ], inherit: [ IBlueEventListener, IBluePlacementObserver ] });
 
   const observer = new Observer();
   assert.equal(Observer.prototype.HandleEvent, handleEvent);

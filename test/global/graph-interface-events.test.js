@@ -8,18 +8,25 @@ import { INotify } from "../../src/blue/exposure/INotify.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { BLUELISTEVENT, EDITFLAGS } from "../../src/global/consts/blue.js";
 
+const be = CjsSchema.exposure;
 const NOTIFIED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY;
 const PERSISTED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
 
 /**
- * Defines a class whose events come from its own exposure table alone: the interfaces it maps, and its rows, each
- * `[ key, type, flags ]` (a notified float32 `value` when none are given).
+ * Defines a class whose events come from its own exposure table alone: the interfaces it maps, its rows, each
+ * `[ key, type, flags ]` (a notified float32 `value` when none are given), and its exposure parent when it has one.
+ * Carbon's define gives the class its own table even when it maps nothing (EXPOSURE_BEGIN_IMP,
+ * BlueExposureMacrosPython.h:31-42), so a JS parent's mappings never stand in for it.
  */
-function defineEvents(ctor, name, interfaces, members = [ [ "value", type.float32, NOTIFIED ] ])
+function defineEvents(ctor, name, interfaces, members = [ [ "value", type.float32, NOTIFIED ] ], chainTo = undefined)
 {
     for (const [ key, declared ] of members) meta.decorateField(ctor, key, declared);
-    CjsSchema.exposure.mapInterface(...interfaces)(ctor);
-    meta.define({ name, members: members.map(([ key, , flags ]) => [ meta.ATTR, key, flags ]) })(ctor);
+    be.define({
+        name,
+        interfaces: [ ...interfaces ],
+        members: members.map(([ key, , flags ]) => [ meta.ATTR, key, flags ]),
+        ...(chainTo === undefined ? {} : { chainTo })
+    })(ctor);
 }
 
 test("a schema-mapped initializer runs through direct graph creation without duplicated event flags", () =>
@@ -93,8 +100,7 @@ test("an explicit exposure chain supplies events while an own table suppresses i
     }
     defineEvents(Parent, "GraphInterfaceEventParent", [ IInitialize, INotify ]);
     class Chained extends Parent {}
-    CjsSchema.exposure.exposureChainTo(Parent)(Chained);
-    defineEvents(Chained, "GraphInterfaceEventChained", [], []);
+    defineEvents(Chained, "GraphInterfaceEventChained", [], [], Parent);
     const chained = CjsGraph.from(Chained, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(chained.events, [ "initialize" ]);
     chained.events.length = 0;
@@ -175,8 +181,10 @@ test("mapped list notifications preserve the array and event order on live edits
 test("Blue declarations supply events through the shared interface record", () =>
 {
     class Item { value = 0; }
-    meta.decorateField(Item, "value", CjsSchema.exposure.mapAttribute(EDITFLAGS.READWRITE | EDITFLAGS.PERSIST), type.float32);
-    meta.define(Item, { name: "GraphInterfaceBridgeItem" });
+    meta.decorateField(Item, "value", type.float32);
+    meta.define(Item, { name: "GraphInterfaceBridgeItem", members: [
+        [ be.ATTR, "value", EDITFLAGS.READWRITE | EDITFLAGS.PERSIST ]
+    ] });
     class Owner
     {
         value = 0;
@@ -186,10 +194,12 @@ test("Blue declarations supply events through the shared interface record", () =
         OnModified(name) { this.events.push(name); return true; }
         OnListModified(event) { this.events.push(event); }
     }
-    CjsSchema.exposure.mapInterface(IInitialize, INotify, IListNotify)(Owner);
-    meta.decorateField(Owner, "value", CjsSchema.exposure.mapAttribute(NOTIFIED), type.float32);
-    meta.decorateField(Owner, "items", CjsSchema.exposure.mapAttribute(EDITFLAGS.PERSIST), type.list("GraphInterfaceBridgeItem"));
-    meta.define(Owner, { name: "GraphInterfaceBridgeOwner" });
+    meta.decorateField(Owner, "value", type.float32);
+    meta.decorateField(Owner, "items", type.list("GraphInterfaceBridgeItem"));
+    meta.define(Owner, { name: "GraphInterfaceBridgeOwner", interfaces: [ IInitialize, INotify, IListNotify ], members: [
+        [ be.ATTR, "value", NOTIFIED ],
+        [ be.ATTR, "items", EDITFLAGS.PERSIST ]
+    ] });
     const made = CjsGraph.from(Owner, { value: 1 });
     assert.deepEqual(made.events, [ "initialize" ]);
     made.events.length = 0;

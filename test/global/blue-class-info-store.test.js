@@ -131,8 +131,13 @@ test("our own map rows are in the store and left out of the Blue view", () =>
   {
     speed = 0;
   }
-  meta.decorateField(OwnStoreProbe, "speed", meta.mapAttribute(meta.READWRITE | meta.PERSIST), storage.float32);
-  meta.define("OwnStoreProbe")(OwnStoreProbe);
+  meta.decorateField(OwnStoreProbe, "speed", storage.float32);
+  meta.define({
+    name: "OwnStoreProbe",
+    members: [
+      [ meta.ATTR, "speed", meta.READWRITE | meta.PERSIST ]
+    ]
+  })(OwnStoreProbe);
   const ci = ClassInfo.exposeToBlue(OwnStoreProbe);
   const value = classes.GetRtti(ci).FindAttribute("speed");
   assert.ok(value instanceof BlueRttiValue);

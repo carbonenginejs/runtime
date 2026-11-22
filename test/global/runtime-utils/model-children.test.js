@@ -16,13 +16,12 @@ class ChildModel
     deleteRequested = false;
 }
 
-CjsSchema.defineField(ChildModel, "name", "type", { kind: "string" });
-CjsSchema.defineField(ChildModel, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
-CjsSchema.defineField(ChildModel, "name", "edit", { persist: true });
-CjsSchema.defineField(ChildModel, "deleteRequested", "type", { kind: "boolean" });
-CjsSchema.defineField(ChildModel, "deleteRequested", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
-CjsSchema.defineField(ChildModel, "deleteRequested", "edit", { persist: true });
-meta.define(ChildModel, { name: "ChildMutationTestChild" });
+meta.decorateField(ChildModel, "name", CjsSchema.type.string);
+meta.decorateField(ChildModel, "deleteRequested", CjsSchema.type.boolean);
+meta.define(ChildModel, { name: "ChildMutationTestChild", members: [
+    [ CjsSchema.exposure.ATTR, "name", 16 ],
+    [ CjsSchema.exposure.ATTR, "deleteRequested", 16 ]
+  ] });
 
 class ParentModel
 {
@@ -68,13 +67,10 @@ class ParentModel
     }
 }
 
-CjsSchema.defineField(ParentModel, "children", "type", {
-    kind: "list",
-    itemType: "ChildMutationTestChild"
-});
-CjsSchema.defineField(ParentModel, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 20 });
-CjsSchema.defineField(ParentModel, "children", "edit", { persist: true, notify: true });
-meta.define(ParentModel, { name: "ChildMutationTestParent" });
+meta.decorateField(ParentModel, "children", CjsSchema.type.list("ChildMutationTestChild"));
+meta.define(ParentModel, { name: "ChildMutationTestParent", members: [
+    [ CjsSchema.exposure.ATTR, "children", 20 ]
+  ] });
 
 test("Schema remove detaches without deleting and delete uses explicit teardown", () => {
     const parent = new ParentModel();
@@ -166,8 +162,8 @@ test("Schema child helpers reject non-child collections and values", () => {
         }
     }
 
-    CjsSchema.defineField(InvalidParent, "bytes", "type", { kind: "typedArray", arrayType: "Uint8Array" });
-    CjsSchema.defineField(InvalidParent, "value", "type", { kind: "float32" });
+    meta.decorateField(InvalidParent, "bytes", CjsSchema.type.uint8Array);
+    meta.decorateField(InvalidParent, "value", CjsSchema.type.float32);
     meta.define(InvalidParent, { name: "InvalidChildMutationParent" });
 
     const parent = new InvalidParent();

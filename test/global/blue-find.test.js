@@ -8,14 +8,14 @@ class Node
 {
   constructor(name) { this.name = name; }
 }
-meta.define(Node, {
-  name: "BlueFindNode",
-  members: [
-    { name: "child", key: "child", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-    { name: "items", key: "items", type: { kind: "list", itemType: "BlueFindNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-    { name: "byName", key: "byName", type: { kind: "map", valueType: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-  ]
-});
+meta.decorateField(Node, "child", CjsSchema.type.rootRef(Node));
+meta.decorateField(Node, "items", CjsSchema.type.list("BlueFindNode"));
+meta.decorateField(Node, "byName", CjsSchema.type.map(Node));
+meta.define(Node, { name: "BlueFindNode", members: [
+    [ CjsSchema.exposure.ATTR, "child", 3 ],
+    [ CjsSchema.exposure.ATTR, "items", 3 ],
+    [ CjsSchema.exposure.ATTR, "byName", 3 ]
+  ] });
 
 function graph()
 {
@@ -116,13 +116,12 @@ test("FindInterface tests only the object's own interface table, as Carbon's IsM
 test("Find follows only rows with Carbon's own PERSIST bit, not a READ row our values path persists (Find.cpp:243)", () =>
 {
   class Owner { persisted = null; readOnly = null; }
-  meta.define(Owner, {
-    name: "BlueFindPersistOwner",
-    members: [
-      { name: "persisted", key: "persisted", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },
-      { name: "readOnly", key: "readOnly", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { persist: true, read: true } }
-    ]
-  });
+  meta.decorateField(Owner, "persisted", CjsSchema.type.rootRef(Node));
+  meta.decorateField(Owner, "readOnly", CjsSchema.type.rootRef(Node));
+  meta.define(Owner, { name: "BlueFindPersistOwner", members: [
+    [ CjsSchema.exposure.ATTR, "persisted", 19 ],
+    [ CjsSchema.exposure.ATTR, "readOnly", 1 ]
+  ] });
   const owner = Object.assign(new Owner(), { persisted: new Node("persisted"), readOnly: new Node("read") });
   assert.deepEqual(blue.classes.Find(owner, "x.BlueFindNode").map(value => value.name), [ "persisted" ]);
 });

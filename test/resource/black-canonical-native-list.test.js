@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { IList } from "../../npm/dist/blue/exposure/IList.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
@@ -30,19 +31,25 @@ class Owner {
     notifications = [];
     OnModified(name) { this.notifications.push(name); }
 }
-const field = (type, notify = false) => ({ type, exposure: { macro: "MAP_ATTRIBUTE", flags: notify ? 20 : 16 }, edit: { persist: true, notify } });
-meta.define(Item, { name: "BlackNativeListItem", interfaces: [ INotify ], fields: {
-    value: field({ kind: "uint32" }, true), parent: field({ kind: "rootRef", className: "BlackNativeListOwner" })
-} });
-CjsSchema.exposure.mapInterface()(WrongItem);
-meta.define(WrongItem, { name: "BlackNativeListWrongItem" });
-meta.define(Owner, { name: "BlackNativeListOwner", interfaces: [ INotify ], fields: {
-    items: field({ kind: "list", itemType: "BlackNativeListItem" }, true),
-    after: field({ kind: "uint32" }),
-    ordinary: field({ kind: "list", itemType: "BlackNativeListItem" }),
-    values: field({ kind: "array", itemType: "BlackNativeListItem" }),
-    unique: field({ kind: "set", itemType: "BlackNativeListItem" })
-} });
+meta.decorateField(Item, "value", type.uint32);
+meta.decorateField(Item, "parent", type.rootRef("BlackNativeListOwner"));
+meta.define(Item, { name: "BlackNativeListItem", interfaces: [ INotify ], members: [
+  [ be.ATTR, "value", 20 ],
+  [ be.ATTR, "parent", 16 ]
+] });
+meta.define(WrongItem, { name: "BlackNativeListWrongItem" , interfaces: [ WrongItem ]});
+meta.decorateField(Owner, "items", type.list("BlackNativeListItem"));
+meta.decorateField(Owner, "after", type.uint32);
+meta.decorateField(Owner, "ordinary", type.list("BlackNativeListItem"));
+meta.decorateField(Owner, "values", type.array("BlackNativeListItem"));
+meta.decorateField(Owner, "unique", type.set("BlackNativeListItem"));
+meta.define(Owner, { name: "BlackNativeListOwner", interfaces: [ INotify ], members: [
+  [ be.ATTR, "items", 20 ],
+  [ be.ATTR, "after", 16 ],
+  [ be.ATTR, "ordinary", 16 ],
+  [ be.ATTR, "values", 16 ],
+  [ be.ATTR, "unique", 16 ]
+] });
 
 class Observer extends IListNotify {
     events = [];
@@ -186,8 +193,7 @@ test("ordinary list, array and set retain their prior null and reference behavio
 });
 
 class UnmappedList extends BlueList {}
-CjsSchema.exposure.mapInterface()(UnmappedList);
-meta.define(UnmappedList, { name: "BlackNativeUnmappedList" });
+meta.define(UnmappedList, { name: "BlackNativeUnmappedList" , interfaces: [ UnmappedList ]});
 test("Array inheritance without an exact IList mapping keeps the ordinary population path", () => {
     const list = new UnmappedList(Item);
     const { observer } = begin(list);

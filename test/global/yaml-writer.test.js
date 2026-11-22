@@ -3,31 +3,41 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
-import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 
+const be = CjsSchema.exposure;
+
 let serial = 0;
+/**
+ * Defines a test class: each field typed with its decorator and mapped by a READWRITE | PERSIST Carbon row, with the
+ * rest of its bag.
+ *
+ * @param {Function} Constructor The class.
+ * @param {Object<string, Function>} fields Each field's type decorator.
+ * @param {object} [extra] More of the bag (interfaces, chainTo, or members that replace the fields' rows).
+ * @returns {Function} The class.
+ */
 function register(Constructor, fields, extra = {})
 {
-  meta.define(Constructor, {
-    name: "YamlWriterTest" + ++serial,
-    members: Object.entries(fields).map(([name, type]) => ({
-      name, key: name, type: typeof type === "string" ? { kind: type } : type,
-      exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true }
-    })),
-    ...extra
-  });
+  const members = [];
+  for (const [ key, declared ] of Object.entries(fields))
+  {
+    meta.decorateField(Constructor, key, declared);
+    members.push([ be.ATTR, key, be.READWRITE | be.PERSIST ]);
+  }
+  meta.define(Constructor, { name: "YamlWriterTest" + ++serial, members, ...extra });
   return Constructor;
 }
 const write = value => new YamlWriter().WriteObjectToString(value);
 
 test("type first, persisted members only, defaults omitted with native tolerances", () => {
   class Root { a = 0; b = 0; integer = 0; hidden = 7; }
-  register(Root, { a: "float32", b: "float64", integer: "int32" });
+  register(Root, { a: type.float32, b: type.float64, integer: type.int32 });
   const root = new Root();
   root.a = 0.0000005;
   root.b = 0.0000000000005;
@@ -41,8 +51,7 @@ test("type first, persisted members only, defaults omitted with native tolerance
 test("registered factory defaults preserve YAML values and are not initialized", () => {
   let factoryCalls = 0, initialized = 0;
   class Root { value = 1; Initialize() { initialized++; } }
-  CjsSchema.exposure.mapInterface(IInitialize)(Root);
-  register(Root, { value: "int32" });
+  register(Root, { value: type.int32 }, { interfaces: [ IInitialize ] });
   const name = getRegisteredClassName(Root), saved = blue.classes.GetClassRegistration(name);
   const root = new Root();
   try
@@ -71,7 +80,7 @@ test("registered factory defaults preserve YAML values and are not initialized",
 
 test("supplied defaults and disabled comparison do not call the registered factory", () => {
   class Root { value = 1; }
-  register(Root, { value: "int32" });
+  register(Root, { value: type.int32 });
   const name = getRegisteredClassName(Root), saved = blue.classes.GetClassRegistration(name);
   const root = new Root(), defaults = new Root();
   try
@@ -91,7 +100,8 @@ test("supplied defaults and disabled comparison do not call the registered facto
 test("a refusal factory does not construct comparison defaults or omit values", () => {
   let constructions = 0;
   class Root { value = 1; constructor() { constructions++; } }
-  register(Root, { value: "int32" }, { abstract: true });
+  meta.abstract(Root);
+  register(Root, { value: type.int32 });
   const root = new Root();
   constructions = 0;
   assert.equal(parse(write(root)).value, 1);
@@ -100,8 +110,8 @@ test("a refusal factory does not construct comparison defaults or omit values", 
 
 test("native float precision, ties, negative zero, decimal integers and bool", () => {
   class Root { f = 1; d = 1; n = 1; i = 0; u = 0; big = 0n; ubig = 0n; yes = false; flags = 0; }
-  register(Root, { f: "float32", d: "float64", n: "float32", i: "int32", u: "uint32",
-    big: "int64", ubig: "uint64", yes: "boolean", flags: "int32" });
+  register(Root, { f: type.float32, d: type.float64, n: type.float32, i: type.int32, u: type.uint32,
+    big: type.int64, ubig: type.uint64, yes: type.boolean, flags: type.int32 });
   const root = Object.assign(new Root(), {
     f: 0.00390625, d: 1.12345678901234, n: -0, i: -2147483648, u: 4294967295,
     big: -9223372036854775808n, ubig: 18446744073709551615n, yes: true, flags: 13
@@ -117,7 +127,7 @@ test("native float precision, ties, negative zero, decimal integers and bool", (
 
 test("strings are double quoted, escaped, null-terminated and wide null remains null", () => {
   class Root { narrow = ""; wide = "default"; nil = "default"; }
-  register(Root, { narrow: "string", wide: "wstring", nil: "wstring" });
+  register(Root, { narrow: type.string, wide: type.wstring, nil: type.wstring });
   const root = Object.assign(new Root(), { narrow: 'yes: "value"\nnext\0ignored', wide: "Takahē 🐦", nil: null });
   const text = write(root);
   assert.match(text, /narrow: "yes: \\"value\\"\\nnext"/);
@@ -130,8 +140,8 @@ test("strings are double quoted, escaped, null-terminated and wide null remains 
 test("second sight anchors preserve sharing and cycles; fresh writes restart IDs", () => {
   class Leaf { value = 0; parent = null; }
   class Root { left = null; right = null; items = []; }
-  register(Leaf, { value: "int32", parent: "rootRef" });
-  register(Root, { left: "rootRef", right: "rootRef", items: { kind: "array", itemType: "rootRef" } });
+  register(Leaf, { value: type.int32, parent: type.rootRef() });
+  register(Root, { left: type.rootRef(), right: type.rootRef(), items: type.array("rootRef") });
   const root = new Root(), leaf = new Leaf();
   leaf.value = 9; leaf.parent = root;
   root.left = leaf; root.right = leaf; root.items = [leaf, null];
@@ -173,8 +183,8 @@ test("metadata output uses only the allow-list, sorted and quoted; source table 
 
 test("float vectors and matrix storage are flat flow sequences without changing inputs", () => {
   class Root { vector = new Float32Array(3); matrix = new Float32Array(16); }
-  register(Root, { vector: { kind: "vector3", scalar: "float32", length: 3 },
-    matrix: { kind: "matrix4", scalar: "float32", length: 16 } });
+  register(Root, { vector: type.vec3,
+    matrix: type.mat4 });
   const root = new Root();
   root.vector.set([0.25, 0.5, 1]);
   root.matrix[0] = 1;
@@ -186,15 +196,12 @@ test("float vectors and matrix storage are flat flow sequences without changing 
 
 test("structure lists retain definition codes, offsets, order and typed rows", () => {
   class Row { time = 0; value = 0; }
-  meta.define(Row, {
-    name: "YamlWriterStructRow", struct: { size: 8 },
-    members: [
-      { name: "time", key: "time", struct: { dataType: "FLOAT32_1", offset: 0 } },
-      { name: "value", key: "value", struct: { dataType: "UINT32_1", offset: 4 } }
-    ]
-  });
+  meta.decorateField(Row, "time", meta.struct.FLOAT32_1(0));
+  meta.decorateField(Row, "value", meta.struct.UINT32_1(4));
+  meta.struct.define({ size: 8 })(Row);
+  meta.define(Row, { name: "YamlWriterStructRow" });
   class Root { rows = []; }
-  register(Root, { rows: { kind: "structList", className: "YamlWriterStructRow" } });
+  register(Root, { rows: type.structList("YamlWriterStructRow") });
   const root = new Root();
   root.rows.push(Object.assign(new Row(), { time: 0.25, value: 4294967295 }));
   const raw = parse(write(root));
@@ -210,11 +217,10 @@ test("mapped binary persistence writes and releases buffers without native ances
     GetWriteBufferAndSize(name) { assert.equal(name, "binary"); return this.binary; }
     ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.binary); this.releases++; }
   }
-  CjsSchema.exposure.mapInterface(ICustomPersist)(Root);
-  register(Root, {}, { members: [{
-    name: "binary", key: "binary", type: { kind: "typedArray", binary: true, scalar: "uint8" },
-    exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true }
-  }] });
+  meta.decorateField(Root, "binary", type.uint8Array, type.binary);
+  register(Root, {}, { interfaces: [ ICustomPersist ], members: [
+    [ be.ATTR, "binary", be.PERSISTONLY ]
+  ] });
   const root = new Root();
   assert.equal(CjsGraph.cast(root, ICustomPersist), null, "interface exposure does not imply a native base");
   assert.equal(parse(write(root)).binary, "AQID");
@@ -238,14 +244,12 @@ test("binary persistence follows an explicit exposure chain", () => {
     GetWriteBufferAndSize() { return this.binary; }
     ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.binary); this.releases++; }
   }
-  CjsSchema.exposure.mapInterface(ICustomPersist)(Parent);
-  register(Parent, {});
+  register(Parent, {}, { interfaces: [ ICustomPersist ] });
   class Child extends Parent {}
-  CjsSchema.exposure.exposureChainTo(Parent)(Child);
-  register(Child, {}, { members: [{
-    name: "binary", key: "binary", type: { kind: "typedArray", binary: true, scalar: "uint8" },
-    exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true }
-  }] });
+  meta.decorateField(Child, "binary", type.uint8Array, type.binary);
+  register(Child, {}, { chainTo: Parent, members: [
+    [ be.ATTR, "binary", be.PERSISTONLY ]
+  ] });
   const child = new Child();
   assert.equal(parse(write(child)).binary, "BAUG");
   assert.equal(child.releases, 1);
@@ -266,7 +270,7 @@ test("standalone binary writes initialize canonical QI without loading domain se
       globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
     }
     const { YamlWriter } = await import(process.argv[1]);
-    const { CjsSchema, meta } = await import(process.argv[2]);
+    const { CjsSchema, meta, type } = await import(process.argv[2]);
     const { ICustomPersist } = await import(process.argv[3]);
     for (const native of [false, true]) {
       class Root extends (native ? ICustomPersist : class {}) {
@@ -275,11 +279,10 @@ test("standalone binary writes initialize canonical QI without loading domain se
         GetWriteBufferAndSize() { return this.bytes; }
         ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.bytes); this.releases++; }
       }
-      CjsSchema.exposure.mapInterface(ICustomPersist)(Root);
-      meta.define(Root, {name: "StandaloneBinaryWriter" + native, members: [{
-        name: "bytes", key: "bytes", type: {kind: "typedArray", binary: true, scalar: "uint8"},
-        exposure: {macro: "MAP_ATTRIBUTE", flags: 24}, edit: {persist: true, persistOnly: true, hidden: true}
-      }]});
+      meta.decorateField(Root, "bytes", type.uint8Array, type.binary);
+      meta.define(Root, { name: "StandaloneBinaryWriter" + native, interfaces: [ ICustomPersist ], members: [
+        [ CjsSchema.exposure.ATTR, "bytes", CjsSchema.exposure.PERSISTONLY ]
+      ] });
       const value = new Root();
       assert.match(new YamlWriter().WriteObjectToString(value), /bytes: AQID/);
       assert.equal(value.releases, 1);
@@ -316,7 +319,7 @@ test("binary blocks release nonempty buffers, reproduce empty and one-byte quirk
 
 test("stream entry writes UTF-8 bytes through Carbon's Write contract", () => {
   class Root { name = ""; }
-  register(Root, { name: "string" });
+  register(Root, { name: type.string });
   const root = Object.assign(new Root(), { name: "stream" });
   let output;
   new YamlWriter().WriteObjectToStream(root, { Write(bytes, size) {
@@ -327,9 +330,9 @@ test("stream entry writes UTF-8 bytes through Carbon's Write contract", () => {
 
 test("embedded defaults use the parent's instance; DictWriter retains declared type tags", () => {
   class Child { value = 0; }
-  register(Child, { value: "int32" });
+  register(Child, { value: type.int32 });
   class Root { child = Object.assign(new Child(), { value: 3 }); }
-  register(Root, { child: { kind: "root", className: getRegisteredClassName(Child) } });
+  register(Root, { child: type.object.embed(getRegisteredClassName(Child)) });
   const root = new Root();
   assert.deepEqual(parse(write(root)).child, { type: getRegisteredClassName(Child) });
   assert.deepEqual(new DictWriter().WriteObject(root, {}, { typeTags: true }).child, { value: 3 });
@@ -337,7 +340,7 @@ test("embedded defaults use the parent's instance; DictWriter retains declared t
 
 test("declared float64 vector precision is retained in default comparison and output", () => {
   class Root { value = new Float64Array(2); }
-  register(Root, { value: { kind: "vector2", scalar: "float64", length: 2 } });
+  register(Root, { value: type.vec2d });
   const root = new Root();
   root.value[0] = 0.0000001;
   root.value[1] = 0.123456789012;
@@ -368,7 +371,7 @@ test("native matrix and percent-g helpers retain their distinct sequence shapes"
 
 test("native NaN-array default and short-stream-write quirks remain observable", () => {
   class Root { value = new Float32Array(2); }
-  register(Root, { value: { kind: "vec2", scalar: "float32", length: 2 } });
+  register(Root, { value: type.vec2 });
   const root = new Root();
   root.value[0] = NaN;
   assert.equal(parse(write(root)).value, undefined, "BlueVariable's >= test treats a NaN difference as equal");

@@ -70,9 +70,7 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   }
   const getDebugOptions = DebugRenderable.prototype.GetDebugOptions;
   const renderDebugInfo = DebugRenderable.prototype.RenderDebugInfo;
-  CjsSchema.exposure.inherit(ITr2DebugRenderable)(DebugRenderable, { kind: "class" });
-  CjsSchema.exposure.mapInterface(ITr2DebugRenderable)(DebugRenderable);
-  meta.define(DebugRenderable, { name: "TestSharedDebugRenderableProvider" });
+  meta.define(DebugRenderable, { name: "TestSharedDebugRenderableProvider", interfaces: [ ITr2DebugRenderable ], inherit: [ ITr2DebugRenderable ] });
 
   const renderable = new DebugRenderable();
   assert.equal(DebugRenderable.prototype.GetDebugOptions, getDebugOptions);
@@ -198,9 +196,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   }
   const implementations = ["HasOption", "IsSelected__Root", "GetColorForOption", "SetColorForOption"]
     .map(name => [name, Renderer.prototype[name]]);
-  CjsSchema.exposure.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
-  CjsSchema.exposure.mapInterface(ITr2DebugRenderer2)(Renderer);
-  meta.define(Renderer, { name: "TestSharedDebugRendererQueries" });
+  meta.define(Renderer, { name: "TestSharedDebugRendererQueries", interfaces: [ ITr2DebugRenderer2 ], inherit: [ ITr2DebugRenderer2 ] });
   const renderer = new Renderer();
   for (const [name, implementation] of implementations) assert.equal(Renderer.prototype[name], implementation);
   const owner = {};
@@ -248,8 +244,7 @@ test("each DrawSphere overload is its own method and keeps native argument order
       calls.push([name, ...args]);
     };
   }
-  CjsSchema.exposure.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
-  meta.define(Renderer, { name: "TestSharedDebugRendererOverloads" });
+  meta.define(Renderer, { name: "TestSharedDebugRendererOverloads", inherit: [ ITr2DebugRenderer2 ] });
   const renderer = new Renderer();
   const owner = Tr2DebugObjectReference.create__Object({});
   const transform = mat4.create();

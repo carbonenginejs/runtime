@@ -19,13 +19,15 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
         get saved() { return this._property; }
         set saved(value) { this._property = value; }
     }
-    CjsSchema.exposure.define({ name: "GraphPublishedRawHost", fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32, meta.ui({
-            label: "Value"
-        }) ],
-        saved: [ be.mapPropertyPersisted(), type.uint32 ],
-        privateValue: [ type.uint32 ]
-    } })(Host);
+    meta.decorateField(Host, "value", type.uint32, meta.ui({
+        label: "Value"
+    }));
+    meta.decorateField(Host, "saved", type.uint32);
+    meta.decorateField(Host, "privateValue", type.uint32);
+    CjsSchema.exposure.define({ name: "GraphPublishedRawHost", members: [
+        [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+        [ be.PROP_PERSISTED, "saved" ]
+    ] })(Host);
     assert.equal(CjsGraph.isDefined(Host), true);
     const info = ClassInfo.exposeToBlue(Host);
     assert.equal(CjsGraph.getClassInfo(Host), info);
@@ -52,9 +54,10 @@ test("a chain parent that is not defined yet refuses the define", () =>
 {
     class Parent { inherited = 0; }
     class Child extends Parent { value = 0; }
-    assert.throws(() => CjsSchema.exposure.define({ name: "GraphPublishedRawChild", chainTo: Parent, fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
-    } })(Child), /GraphPublishedRawChild: its exposure parent is not defined/);
+    meta.decorateField(Child, "value", type.uint32);
+    assert.throws(() => CjsSchema.exposure.define({ name: "GraphPublishedRawChild", chainTo: Parent, members: [
+        [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+    ] })(Child), /GraphPublishedRawChild: its exposure parent is not defined/);
 });
 
 test("a lifetime-only record is not defined", () =>

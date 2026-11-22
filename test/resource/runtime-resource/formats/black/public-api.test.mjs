@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
-import { meta } from "../../../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../../../npm/dist/blue/schema/index.js";
+import { exposure as be } from "../../../../../npm/dist/blue/exposure/be.js";
 import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index.js";
 import * as CjsBlackFormatModule from "../../../../../npm/dist/blue/formats/black/index.js";
 import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackReader.js";
@@ -11,14 +12,18 @@ import { Fixture, f32 } from "../../../../support/blackFixture.js";
 import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
 
 class Child { name = ""; weight = 0; }
+meta.decorateField(Child, "name", type.string);
+meta.decorateField(Child, "weight", type.float32);
 meta.define(Child, { name: "BlackFormatApiChild", members: [
-    { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "name", key: "name", type: { kind: "string" }, edit: { persist: true } },
-    { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "weight", key: "weight", type: { kind: "float32" }, edit: { persist: true } }
+    [ be.ATTR, "name", be.PERSIST ],
+    [ be.ATTR, "weight", be.PERSIST ]
 ] });
 class Parent { first = null; second = null; }
+meta.decorateField(Parent, "first", type.rootRef());
+meta.decorateField(Parent, "second", type.rootRef());
 meta.define(Parent, { name: "BlackFormatApiParent", members: [
-    { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "first", key: "first", type: { kind: "rootRef" }, edit: { persist: true } },
-    { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "second", key: "second", type: { kind: "rootRef" }, edit: { persist: true } }
+    [ be.ATTR, "first", be.PERSIST ],
+    [ be.ATTR, "second", be.PERSIST ]
 ] });
 
 /** A parent whose two members share one child. */

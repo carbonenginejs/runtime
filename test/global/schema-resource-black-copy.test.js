@@ -9,17 +9,14 @@ import { exposure as be } from "../../src/blue/exposure/be.js";
 
 
 
-const member = (name, kind, extra = {}) => ({
-    name, key: name, type: { kind }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true }, ...extra
-});
-
 class ResourceLeaf
 {
     value = 1;
 }
-CjsSchema.exposure.define({ name: "ResourceBlackCopyLeaf", fields: {
-    value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} })(ResourceLeaf);
+meta.decorateField(ResourceLeaf, "value", type.int32);
+CjsSchema.exposure.define({ name: "ResourceBlackCopyLeaf", members: [
+    [ be.ATTR, "value", be.PERSIST ]
+] })(ResourceLeaf);
 
 class ResourceHolder
 {
@@ -27,39 +24,41 @@ class ResourceHolder
     _cache = new ResourceLeaf();
     ordinary = null;
 }
-CjsSchema.exposure.define({ name: "ResourceBlackCopyHolder", fields: {
-    count: [ type.uint32, be.mapAttribute(be.PERSIST) ],
+meta.decorateField(ResourceHolder, "count", type.uint32);
+meta.decorateField(ResourceHolder, "_cache", type.resource(ResourceLeaf));
+meta.decorateField(ResourceHolder, "ordinary", type.rootRef(ResourceLeaf));
+CjsSchema.exposure.define({ name: "ResourceBlackCopyHolder", members: [
+    [ be.ATTR, "count", be.PERSIST ],
     // Contradictory persistence flags must never override the runtime-only fact.
-    _cache: [ type.resource(ResourceLeaf), be.mapAttribute(be.PERSIST) ],
-    ordinary: [ type.rootRef(ResourceLeaf), be.mapAttribute(be.PERSIST) ]
-} })(ResourceHolder);
+    [ be.ATTR, "_cache", be.PERSIST ],
+    [ be.ATTR, "ordinary", be.PERSIST ]
+] })(ResourceHolder);
 
 class ResourceBase
 {
     _baseCache = new ResourceLeaf();
 }
+meta.decorateField(ResourceBase, "_baseCache", type.rootRef("ResourceBlackCopyLeaf"));
 meta.define(ResourceBase, { name: "ResourceBlackCopyBase", members: [
-    member("cache", "rootRef", { key: "_baseCache", type: { kind: "rootRef", className: "ResourceBlackCopyLeaf" } })
+    [ be.ATTR, "cache", be.PERSIST, "_baseCache" ]
 ] });
 
 class ResourceDerived extends ResourceBase
 {
     _cache = new ResourceLeaf();
 }
-meta.exposureChainTo(ResourceBase)(ResourceDerived);
-meta.define(ResourceDerived, { name: "ResourceBlackCopyDerived", members: [
-    member("cache", "rootRef", {
-        key: "_cache", type: { kind: "rootRef", className: "ResourceBlackCopyLeaf", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 0 }, edit: {}
-    })
+meta.decorateField(ResourceDerived, "_cache", type.resource("ResourceBlackCopyLeaf"));
+meta.define(ResourceDerived, { name: "ResourceBlackCopyDerived", chainTo: ResourceBase, members: [
+    [ be.ATTR, "cache", be.NONE, "_cache" ]
 ] });
 
 class ResourceProperty extends ResourceBase
 {
     get cache() { throw new Error("resource property getter must not run"); }
 }
-meta.exposureChainTo(ResourceBase)(ResourceProperty);
-CjsSchema.exposure.define({ name: "ResourceBlackCopyProperty", properties: [
-    { exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 }, name: "cache", key: "cache", type: { kind: "rootRef", runtimeOnly: true }, property: { persisted: false } }
+meta.decorateField(ResourceProperty, "cache", type.resource());
+CjsSchema.exposure.define({ name: "ResourceBlackCopyProperty", chainTo: ResourceBase, members: [
+    [ be.PROP_RO, "cache" ]
 ] })(ResourceProperty);
 
 test("Copier preserves a destination resource and clone keeps its constructor resource", () =>

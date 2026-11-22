@@ -40,10 +40,8 @@ test("QI discovers inherited tables without changing an active traversal and obs
   class Root {}
   meta.define(First, { name: "QIDiscoveryFirst" });
   meta.define(Later, { name: "QIDiscoveryLater" });
-  CjsSchema.exposure.mapInterface(Later)(Parent);
-  meta.define(Parent, { name: "QIDiscoveryParent", interfaces: [ First ] });
-  CjsSchema.exposure.mapInterface()(Explicit);
-  meta.define(Explicit, { name: "QIDiscoveryExplicit" });
+  meta.define(Parent, { name: "QIDiscoveryParent", interfaces: [ Later, First ] });
+  meta.define(Explicit, { name: "QIDiscoveryExplicit", interfaces: [ Explicit ] });
   meta.define({ name: "QIDiscoveryTraversalRoot" })(Root);
   const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
   const revision = CjsGraph._revision;
@@ -283,8 +281,7 @@ test("QueryThisInterface walks the exposure table and chain, logging a miss unle
   class Parent {}
   meta.define(Parent, { name: "QtiParent", interfaces: [ IThing ] });
   class Child extends Parent {}
-  CjsSchema.exposure.mapInterface()(Child);
-  meta.define(Child, { name: "QtiChild", chainTo: Parent });
+  meta.define(Child, { name: "QtiChild", interfaces: [ Child ], chainTo: Parent });
   class Unrelated {}
   meta.define(Unrelated, { name: "QtiUnrelated" });
 

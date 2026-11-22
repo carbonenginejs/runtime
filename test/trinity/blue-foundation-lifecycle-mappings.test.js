@@ -78,10 +78,10 @@ test("having lifecycle methods without native mappings does not opt into Black o
     Initialize() { throw new Error("an unmapped Initialize must not run"); }
     OnModified() { throw new Error("an unmapped OnModified must not run"); }
   }
-  meta.define(UnmappedLifecycle, {
-    name: "BlueFoundationUnmappedLifecycle",
-    fields: { value: [ type.float32, be.mapAttribute(be.PERSIST | be.NOTIFY) ] }
-  });
+  meta.decorateField(UnmappedLifecycle, "value", type.float32);
+  meta.define(UnmappedLifecycle, { name: "BlueFoundationUnmappedLifecycle", members: [
+    [ be.ATTR, "value", be.PERSIST | be.NOTIFY ]
+  ] });
   const reader = blackBuilder(authoredUnmappedBytes());
   const source = reader.CreateObject();
   assert.equal(source.constructor, UnmappedLifecycle);

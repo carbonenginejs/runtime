@@ -10,6 +10,7 @@ import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
 import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
 import { exposure as be } from "#be";
+import { fieldDecorator } from "../../src/global/blueexposure/type.js";
 const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("math values compare at the declared storage precision before reporting a change", () =>
@@ -38,26 +39,28 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   const definitions = {};
   definitions.flags = type.flags({ A: 1, B: 2 });
   definitions.words = type.uint32Array;
-  const packedRow = be.mapAttribute(be.READWRITE);
-  definitions.packed = [type.vec4, packedRow, meta.ui({
+  definitions.packed = [type.vec4, meta.ui({
     components: ["speed", "size", "opacity", "age"],
     description: "Particle channels"
   })];
   class Manual {}
-  meta.define(Manual, { name: "MeaningManual", fields: definitions });
+  const members = [ [ be.ATTR, "packed", be.READWRITE ] ];
+  for (const [name, decorators] of Object.entries(definitions))
+    meta.decorateField(Manual, name, ...(Array.isArray(decorators) ? decorators : [decorators]));
+  meta.define(Manual, { name: "MeaningManual", members });
   // In decorator syntax the row is a line of the bag; the member's decorators declare its type and UI.
   class Decorated {}
   const metadata = {};
   for (const [name, decorators] of Object.entries(definitions))
   {
     for (const decorator of Array.isArray(decorators) ? decorators : [decorators])
-      if (decorator !== packedRow) decorator(undefined, { kind: "field", name, metadata, addInitializer() {} });
+      decorator(undefined, { kind: "field", name, metadata, addInitializer() {} });
   }
-  meta.define({ name: "MeaningStage3", members: [ [ be.ATTR, "packed", be.READWRITE ] ] })(Decorated, { kind: "class", metadata });
+  meta.define({ name: "MeaningStage3", members })(Decorated, { kind: "class", metadata });
   class Applied {}
   for (const [name, decorators] of Object.entries(definitions))
     for (const decorator of Array.isArray(decorators) ? decorators : [decorators]) decorator(Applied.prototype, name);
-  meta.define(Applied, { name: "MeaningApplied" });
+  meta.define(Applied, { name: "MeaningApplied", members });
   // Each row's facts without its owner (the three classes differ).
   const records = Type => memberRows(Type).map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role,
     type: carbonTypeOfEntry(row), flags: row.flags, editFlags: row.editFlags, origin: row.origin, enumType: row.enumType }));
@@ -80,9 +83,9 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
 {
   for (const retired of [ "model", "objectRef", "weakRef" ]) assert.equal(type[retired], undefined);
   class Pointers {}
-  meta.define(Pointers, { name: "RetiredKindsPointers", fields: {
-    strong: type.rootRef("RetiredKindsPointers"), weak: type.object.weak("RetiredKindsPointers")
-  } });
+  meta.decorateField(Pointers, "strong", type.rootRef("RetiredKindsPointers"));
+  meta.decorateField(Pointers, "weak", type.object.weak("RetiredKindsPointers"));
+  meta.define(Pointers, { name: "RetiredKindsPointers" });
   assert.equal(fieldType(Pointers, "strong").kind, "rootRef");
   assert.equal(fieldType(Pointers, "weak").kind, "rootWeak");
   assert.equal(VarEntry.declaredMemberType(fieldType(Pointers, "weak")).type, VARTYPE.IROOTWEAKREF);
@@ -94,7 +97,8 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
   ])
   {
     class Stale {}
-    assert.throws(() => meta.define(Stale, { name: "RetiredKindsStale", fields: [ { name: "value", type } ] }), message);
+    meta.decorateField(Stale, "value", fieldDecorator("type", type));
+    assert.throws(() => meta.define(Stale, { name: "RetiredKindsStale" }), message);
   }
 });
 

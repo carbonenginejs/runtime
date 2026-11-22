@@ -25,16 +25,12 @@ function declareBaseless(persist = false)
   };
 
   Object.defineProperty(Fixture, "name", { value: className });
-  CjsSchema.defineField(Fixture, "position", "type", { kind: "vec3" });
-  if (persist)
-  {
-    CjsSchema.defineField(Fixture, "position", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.defineField(Fixture, "position", "edit", { persist: true, read: true, write: true });
-  }
-  CjsSchema.defineField(Fixture, "derived", "type", { kind: "string" });
-  CjsSchema.defineField(Fixture, "derived", "exposure", { macro: "MAP_ATTRIBUTE", flags: 1 });
-  CjsSchema.defineField(Fixture, "derived", "edit", { read: true });
-  meta.define(Fixture, { name: className });
+  meta.decorateField(Fixture, "position", CjsSchema.type.vec3);
+  meta.decorateField(Fixture, "derived", CjsSchema.type.string);
+  // Persisted: a READWRITE | PERSIST row on position; otherwise position is a typed field no row maps.
+  const members = persist ? [ [ CjsSchema.exposure.ATTR, "position", CjsSchema.exposure.READWRITE | CjsSchema.exposure.PERSIST ] ] : [];
+  members.push([ CjsSchema.exposure.ATTR, "derived", 1 ]);
+  meta.define(Fixture, { name: className, members });
   return Fixture;
 }
 

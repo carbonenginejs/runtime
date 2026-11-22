@@ -18,8 +18,13 @@ test("the registration carries the class's ClassInfo, compiled at define", () =>
   {
     speed = 0;
   }
-  meta.decorateField(CompiledProbe, "speed", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-  be.define("CompiledProbe")(CompiledProbe);
+  meta.decorateField(CompiledProbe, "speed", type.float32);
+  be.define({
+    name: "CompiledProbe",
+    members: [
+      [ be.ATTR, "speed", be.READWRITE | be.PERSIST ]
+    ]
+  })(CompiledProbe);
 
   const registration = getClassRegistration("CompiledProbe");
   assert.equal(registration.classInfo, ClassInfo.exposeToBlue(CompiledProbe));
@@ -34,15 +39,25 @@ test("a chain or interface declared after the class's define is refused: the def
   {
     size = 0;
   }
-  meta.decorateField(LateChainBase, "size", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-  be.define("LateChainBase")(LateChainBase);
+  meta.decorateField(LateChainBase, "size", type.float32);
+  be.define({
+    name: "LateChainBase",
+    members: [
+      [ be.ATTR, "size", be.READWRITE | be.PERSIST ]
+    ]
+  })(LateChainBase);
 
   class LateChainChild
   {
     name = "";
   }
-  meta.decorateField(LateChainChild, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-  be.define("LateChainChild")(LateChainChild);
+  meta.decorateField(LateChainChild, "name", type.string);
+  be.define({
+    name: "LateChainChild",
+    members: [
+      [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+    ]
+  })(LateChainChild);
 
   const held = ClassInfo.exposeToBlue(LateChainChild);
   const notify = blue.classes.GetClassRegistration("INotify").type;
@@ -59,8 +74,13 @@ test("an enum that registers after its class resolves on first read", () =>
   {
     mode = 0;
   }
-  meta.decorateField(LateEnumHost, "mode", be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "step6.LateChooser"), type.int32);
-  be.define("LateEnumHost")(LateEnumHost);
+  meta.decorateField(LateEnumHost, "mode", type.int32);
+  be.define({
+    name: "LateEnumHost",
+    members: [
+      [ be.ATTR_CHOOSER, "mode", be.READWRITE | be.PERSIST | be.ENUM, "step6.LateChooser" ]
+    ]
+  })(LateEnumHost);
   const row = ClassInfo.exposeToBlue(LateEnumHost).memberTable[0];
 
   blue.enums.RegisterEnum("step6.LateChooser", { OFF: 0, ON: 1 }, { chooser: [ { name: "Off", value: 0 }, { name: "On", value: 1 } ] });

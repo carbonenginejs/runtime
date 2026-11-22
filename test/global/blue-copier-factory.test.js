@@ -11,9 +11,10 @@ test("Copier creates through the source constructor's canonical registration", (
     const be = CjsSchema.exposure;
     const name = "CopierFactoryCanonical", alias = "CopierFactoryAlias";
     class Source { value = 0; }
-    CjsSchema.exposure.define({ name, fields: {
-        value: [ be.mapAttribute(be.PERSIST), type.uint32 ]
-    } })(Source);
+    CjsSchema.meta.decorateField(Source, "value", type.uint32);
+    CjsSchema.exposure.define({ name, members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] })(Source);
     const source = Object.assign(new Source(), { value: 9 });
     const copier = new Copier();
     let aliasCalls = 0;

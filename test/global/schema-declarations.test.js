@@ -63,10 +63,9 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     assert.equal(typeof meta.mapAttribute, "function");
     assert.equal(Object.hasOwn(meta, "member"), false, "removed: meta.member");
     class Types {}
-    meta.define(Types, {
-        name: "DeclarationTypes",
-        fields: { text: type.wstring, peer: type.object.weak("DeclarationTypes") }
-    });
+    meta.decorateField(Types, "text", type.wstring);
+    meta.decorateField(Types, "peer", type.object.weak("DeclarationTypes"));
+    meta.define(Types, { name: "DeclarationTypes" });
     assert.deepEqual(memberRows(Types).map(entry => carbonTypeOfEntry(entry)),
         [ { kind: "wstring" }, { kind: "rootWeak", className: "DeclarationTypes" } ]);
 });
@@ -91,12 +90,14 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
         get boosters() { throw new Error("registration evaluated a getter"); }
         set boosters(value) {}
     }
+    meta.decorateField(Explicit, "_boosters", type.rootRef("Booster"));
+    meta.decorateField(Explicit, "boosters", type.rootRef("Booster"), meta.noop);
     meta.define(Explicit, {
         name: "DeclarationExplicit",
-        members: [ { name: "boosters", key: "_boosters", type: { kind: "rootRef", className: "Booster" }, edit: { persist: true, persistOnly: true, hidden: true }, carbon: { member: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 } } ],
-        properties: {
-            boosters: [ type.rootRef("Booster"), be.mapProperty(), meta.noop ]
-        }
+        members: [
+            [ be.ATTR, "boosters", be.PERSISTONLY, "_boosters" ],
+            [ be.PROP, "boosters" ]
+        ]
     });
     assert.equal(constructions, 0);
     assert.deepEqual(withoutOwners(memberRows(Decorated)), withoutOwners(memberRows(Explicit)));
@@ -111,17 +112,19 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
     assert.equal(memberRows(Decorated)[0].owner.ctor, Decorated);
 });
 
-test("meta.mapAttribute names a member as ours and be.mapAttribute__Index carries the element index", () =>
+test("an ATTR row names a member as ours, and an ATTR_INDEX row and be.mapAttribute__Index take only a valid element index", () =>
 {
     class Ours {}
+    meta.decorateField(Ours, "_ratio", type.float32);
     meta.define(Ours, {
         name: "DeclarationAttributeOurs",
-        fields: { _ratio: [ meta.mapAttribute(meta.NONE, "ratio"), type.float32 ] }
+        members: [ [ meta.ATTR, "ratio", meta.NONE, "_ratio" ] ]
     });
     class Carbon {}
+    meta.decorateField(Carbon, "dampingRatio", type.float32);
     meta.define(Carbon, {
         name: "DeclarationAttributeCarbon",
-        fields: { dampingRatio: [ be.mapAttribute(be.NONE, "m_dampingRatio"), type.float32 ] }
+        members: [ [ be.ATTR, "m_dampingRatio", be.NONE, "dampingRatio" ] ]
     });
     const [ ours ] = memberRows(Ours);
     const [ carbon ] = memberRows(Carbon);
@@ -142,7 +145,7 @@ test("imperative metadata and explicit fields infer accessors without evaluating
     }
     const before = Object.getOwnPropertyDescriptor(Accessors.prototype, "value");
     meta.decorateField(Accessors, "value", meta.noop, type.float32);
-    meta.define(Accessors, { name: "DeclarationAccessors", fields: { value: be.mapProperty() } });
+    meta.define(Accessors, { name: "DeclarationAccessors", members: [ [ be.PROP, "value" ] ] });
     assert.equal(reads, 0);
     assert.deepEqual(Object.getOwnPropertyDescriptor(Accessors.prototype, "value"), before);
     assert.equal(memberRows(Accessors).length, 0);
@@ -157,26 +160,29 @@ test("imperative metadata and explicit fields infer accessors without evaluating
 test("indexed declarations retain every route including index zero and reject exact duplicates", () =>
 {
     class Indexed {}
+    meta.decorateField(Indexed, "values", type.vec2);
     meta.define(Indexed, {
         name: "DeclarationIndexed",
         members: [
-            { name: "x", key: "values", index: 0, type: { kind: "float32" } },
-            { name: "y", key: "values", index: 1, type: { kind: "float32" } }
+            [ be.ATTR_INDEX, "x", be.NONE, 0, "values" ],
+            [ be.ATTR_INDEX, "y", be.NONE, 1, "values" ]
         ]
     });
     assert.deepEqual(memberRows(Indexed).map(({ name, key, index }) => ({ name, key, index })),
         [ { name: "x", key: "values", index: 0 }, { name: "y", key: "values", index: 1 } ]);
     assert.equal(rowsOf(Indexed).some(row => row.key === "values" && row.index === -1), false, "canonical inputs do not fabricate a lossy compatibility field");
     class Duplicate {}
+    meta.decorateField(Duplicate, "values", type.vec2);
     assert.throws(() => meta.define(Duplicate, {
         name: "DeclarationDuplicate",
-        members: [ { name: "x", key: "values", index: 0 }, { name: "x", key: "values", index: 0 } ]
+        members: [ [ be.ATTR_INDEX, "x", be.NONE, 0, "values" ], [ be.ATTR_INDEX, "x", be.NONE, 0, "values" ] ]
     }), /duplicate member/u);
     assert.throws(() => be.mapAttribute__Index(be.NONE, "x", 0.5), /element index/u);
     class IndexedDecorator {}
+    meta.decorateField(IndexedDecorator, "values", type.vec2);
     meta.define(IndexedDecorator, {
         name: "DeclarationIndexedDecorator",
-        fields: { values: [ be.mapAttribute__Index(be.NONE, "x", 0), type.float32 ] }
+        members: [ [ be.ATTR_INDEX, "x", be.NONE, 0, "values" ] ]
     });
     assert.equal(memberRows(IndexedDecorator)[0].index, 0);
 });
@@ -185,9 +191,11 @@ test("explicit field declarations do not inherit a shadowed getter's live-proper
 {
     let reads = 0;
     class Base { get value() { reads++; throw new Error("getter read"); } }
-    meta.define(Base, { name: "DeclarationShadowBase", fields: { value: [ be.mapPropertyReadOnly(), type.int32 ] } });
+    meta.decorateField(Base, "value", type.int32);
+    meta.define(Base, { name: "DeclarationShadowBase", members: [ [ be.PROP_RO, "value" ] ] });
     class Explicit extends Base { value = 2; }
-    meta.define(Explicit, { name: "DeclarationShadowExplicit", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
+    meta.decorateField(Explicit, "value", type.int32);
+    meta.define(Explicit, { name: "DeclarationShadowExplicit", members: [ [ be.ATTR, "value", be.PERSIST ] ] });
     class Decorated extends Base { value = 2; }
     const metadata = {};
     applyStage3(metadata, "value", "field", [ type.int32 ]);
@@ -220,7 +228,8 @@ test("registration fixes canonical occurrences without admitting later field cha
     class OpenBase {}
     meta.decorateField(OpenBase, "first", type.uint32);
     class Registered extends OpenBase {}
-    meta.define(Registered, { name: "DeclarationRegistered", fields: { own: type.uint32 } });
+    meta.decorateField(Registered, "own", type.uint32);
+    meta.define(Registered, { name: "DeclarationRegistered" });
     // Each export is built from the sealed tables (graph plan step 5d C12b deleted the export memo).
     assert.throws(() => meta.decorateField(Registered, "late", type.uint32), /after it registered/u);
     meta.decorateField(OpenBase, "later", type.uint32);
@@ -241,14 +250,10 @@ for (const kind of [ "list", "array" ])
     {
         const itemType = { kind: "rootRef", className: "SyntheticChild" };
         class Legacy {}
-        meta.define(Legacy, {
-            name: "DeclarationStructuredLegacy" + kind,
-            fields: {
-                singleArgument: type[kind](itemType),
-                emptyOptions: type[kind](itemType, {}),
-                nonLayoutOptions: type[kind](itemType, { kind: "map", itemType: "Replacement", unsupported: true })
-            }
-        });
+        meta.decorateField(Legacy, "singleArgument", type[kind](itemType));
+        meta.decorateField(Legacy, "emptyOptions", type[kind](itemType, {}));
+        meta.decorateField(Legacy, "nonLayoutOptions", type[kind](itemType, { kind: "map", itemType: "Replacement", unsupported: true }));
+        meta.define(Legacy, { name: "DeclarationStructuredLegacy" + kind });
         for (const member of memberRows(Legacy))
         {
             // A list row names its item class; an array row describes its item.

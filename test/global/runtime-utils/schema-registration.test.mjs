@@ -15,12 +15,12 @@ const be = CjsSchema.exposure;
 test("lookups on a registered class return the one table registration built", () =>
 {
   class Base {}
-  meta.decorateField(Base, "count", be.mapAttribute(be.PERSIST), type.uint32);
-  meta.define(Base, { name: "RegistrationBase" });
+  meta.decorateField(Base, "count", type.uint32);
+  meta.define(Base, { name: "RegistrationBase", members: [ [ be.ATTR, "count", be.PERSIST ] ] });
 
   class Derived extends Base {}
-  meta.decorateField(Derived, "label", be.mapAttribute(be.PERSIST), type.string);
-  meta.define({ name: "RegistrationDerived", chainTo: Base })(Derived);
+  meta.decorateField(Derived, "label", type.string);
+  meta.define({ name: "RegistrationDerived", chainTo: Base, members: [ [ be.ATTR, "label", be.PERSIST ] ] })(Derived);
 
   const first = fieldRow(Derived, "count");
   assert.equal(fieldRow(Derived, "count"), first, "no merge per call: the same record comes back");
@@ -30,10 +30,10 @@ test("lookups on a registered class return the one table registration built", ()
 test("adding a field to a registered class is an error, not an invalidation", () =>
 {
   class Sealed { Late() {} }
-  meta.decorateField(Sealed, "value", be.mapAttribute(be.PERSIST), type.float32);
-  meta.define(Sealed, { name: "RegistrationSealed" });
+  meta.decorateField(Sealed, "value", type.float32);
+  meta.define(Sealed, { name: "RegistrationSealed", members: [ [ be.ATTR, "value", be.PERSIST ] ] });
 
-  assert.throws(() => meta.decorateField(Sealed, "late", be.mapAttribute(be.PERSIST), type.float32), /after it registered/u);
+  assert.throws(() => meta.decorateField(Sealed, "late", type.float32), /after it registered/u);
   assert.throws(() => CjsSchema.defineField(Sealed, "value", "edit", { readonly: true }), /after it registered/u);
   assert.throws(() => meta.define(Sealed, { name: "RegistrationSealed" }), /already registered/u);
   assert.equal(fieldRow(Sealed, "late"), null);
@@ -42,15 +42,15 @@ test("adding a field to a registered class is an error, not an invalidation", ()
 test("a class registering below an unregistered base: the base's exposure is not the class's rows", () =>
 {
   class Root {}
-  meta.decorateField(Root, "root", be.mapAttribute(be.PERSIST), type.uint32);
-  meta.define(Root, { name: "RegistrationRoot" });
+  meta.decorateField(Root, "root", type.uint32);
+  meta.define(Root, { name: "RegistrationRoot", members: [ [ be.ATTR, "root", be.PERSIST ] ] });
 
   class Middle extends Root {}
-  meta.decorateField(Middle, "middle", be.mapAttribute(be.PERSIST), type.uint32);
+  meta.decorateField(Middle, "middle", type.uint32);
 
   class Leaf extends Middle {}
-  meta.decorateField(Leaf, "leaf", be.mapAttribute(be.PERSIST), type.uint32);
-  meta.define({ name: "RegistrationLeaf", chainTo: Root })(Leaf);
+  meta.decorateField(Leaf, "leaf", type.uint32);
+  meta.define({ name: "RegistrationLeaf", chainTo: Root, members: [ [ be.ATTR, "leaf", be.PERSIST ] ] })(Leaf);
 
   // An exposure block's rows are its own class's (EXPOSURE_BEGIN/END per class); Middle has none, so its mapped
   // member is not Leaf's row. Leaf's chain reaches Root.

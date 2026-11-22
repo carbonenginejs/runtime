@@ -222,7 +222,7 @@ test("FollowASpline registry: list events wire the callback; the registry flatte
 });
 
 class SequencerFunction extends ITriVectorFunction { static className = "SequencerFunction";}
-CjsSchema.exposure.mapInterface(ITriVectorFunction)(SequencerFunction); CjsSchema.meta.define({ name: "SequencerFunction" })(SequencerFunction);
+ CjsSchema.meta.define({ name: "SequencerFunction", interfaces: [ ITriVectorFunction ] })(SequencerFunction);
 
 function constantCurve(x, y, z)
 {

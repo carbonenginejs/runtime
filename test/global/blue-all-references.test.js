@@ -1,7 +1,7 @@
 // AllReferences (blue/src/AllReferences.cpp): the time-sliced index of everything reachable from one root.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 import { AllReferences, BlueOS } from "../../src/blue/index.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -13,21 +13,18 @@ class Node
 {
   constructor(name) { this.name = name; }
 }
-be.mapInterface(Marked)(Node);
-meta.define(Node, {
-  name: "AllReferencesTestNode",
-  members: [
-    { name: "child", key: "child", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-    { name: "items", key: "items", type: { kind: "list", itemType: "AllReferencesTestNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-    { name: "byName", key: "byName", type: { kind: "map", valueType: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
-  ]
-});
+meta.decorateField(Node, "child", type.rootRef(Node));
+meta.decorateField(Node, "items", type.list("AllReferencesTestNode"));
+meta.decorateField(Node, "byName", type.map(Node));
+meta.define(Node, { name: "AllReferencesTestNode", interfaces: [ Marked ], members: [
+    [ be.ATTR, "child", 3 ],
+    [ be.ATTR, "items", 3 ],
+    [ be.ATTR, "byName", 3 ]
+  ] });
 
 /** A class whose exposure chains to Node's, so its chain is two classes long. */
 class Leaf extends Node {}
-be.mapInterface()(Leaf);
-be.exposureChainTo(Node)(Leaf);
-meta.define(Leaf, { name: "AllReferencesTestLeaf" });
+meta.define(Leaf, { name: "AllReferencesTestLeaf", chainTo: Node });
 
 const MARKED = "AllReferencesTestMarked";
 

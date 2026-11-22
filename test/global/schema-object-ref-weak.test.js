@@ -21,25 +21,28 @@ class RefWeakLeaf
 {
   value = 0;
 }
-CjsSchema.exposure.define({ name: "RefWeakLeaf", fields: {
-  value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} })(RefWeakLeaf);
+meta.decorateField(RefWeakLeaf, "value", type.int32);
+CjsSchema.exposure.define({ name: "RefWeakLeaf", members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] })(RefWeakLeaf);
 
 class OwnedHolder
 {
   target = null;
 }
-CjsSchema.exposure.define({ name: "RefWeakOwnedHolder", fields: {
-  target: [ type.object.ref("RefWeakLeaf"), be.mapAttribute(be.PERSIST) ]
-} })(OwnedHolder);
+meta.decorateField(OwnedHolder, "target", type.object.ref("RefWeakLeaf"));
+CjsSchema.exposure.define({ name: "RefWeakOwnedHolder", members: [
+    [ be.ATTR, "target", be.PERSIST ]
+  ] })(OwnedHolder);
 
 class UnownedHolder
 {
   target = null;
 }
-CjsSchema.exposure.define({ name: "RefWeakUnownedHolder", fields: {
-  target: [ type.object.ref.weak("RefWeakLeaf"), be.mapAttribute(be.PERSIST) ]
-} })(UnownedHolder);
+meta.decorateField(UnownedHolder, "target", type.object.ref.weak("RefWeakLeaf"));
+CjsSchema.exposure.define({ name: "RefWeakUnownedHolder", members: [
+    [ be.ATTR, "target", be.PERSIST ]
+  ] })(UnownedHolder);
 
 /** The same graph under each holder class. */
 function holders(value = 7)
@@ -66,7 +69,8 @@ test("ref.weak is the rootRef kind, with one more fact", () =>
 test("object.weak stays Carbon's weak reference", () =>
 {
   class Weak { target = null; }
-  meta.define(Weak, { name: "RefWeakRealWeak", fields: { target: type.object.weak("RefWeakLeaf") } });
+  meta.decorateField(Weak, "target", type.object.weak("RefWeakLeaf"));
+  meta.define(Weak, { name: "RefWeakRealWeak" });
 
   assert.deepEqual(carbonTypeOfEntry(field(Weak)), { kind: "rootWeak", className: "RefWeakLeaf" });
 });
@@ -74,9 +78,10 @@ test("object.weak stays Carbon's weak reference", () =>
 test("a subclass that redeclares the member replaces the ownership fact", () =>
 {
   class Redeclared extends UnownedHolder {}
-  CjsSchema.exposure.define({ name: "RefWeakRedeclared", fields: {
-    target: [ type.object.ref("RefWeakLeaf"), be.mapAttribute(be.PERSIST) ]
-  } })(Redeclared);
+  meta.decorateField(Redeclared, "target", type.object.ref("RefWeakLeaf"));
+  CjsSchema.exposure.define({ name: "RefWeakRedeclared", members: [
+    [ be.ATTR, "target", be.PERSIST ]
+  ] })(Redeclared);
 
   const merged = rowsOf(Redeclared).find(member => member.name === "target");
   assert.equal(Object.hasOwn(carbonTypeOfEntry(merged), "owned"), false);

@@ -15,20 +15,22 @@ class ValuesInputChild
 {
   value = 0;
 }
-CjsSchema.defineField(ValuesInputChild, "value", "type", { kind: "float32" });
-CjsSchema.defineField(ValuesInputChild, "value", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-meta.define(ValuesInputChild, { name: "ValuesInputChild" });
+meta.decorateField(ValuesInputChild, "value", type.float32);
+meta.define(ValuesInputChild, { name: "ValuesInputChild", members: [
+    [ CjsSchema.exposure.ATTR, "value", 19 ]
+  ] });
 
 class ValuesInputParent
 {
   label = "";
   child = null;
 }
-CjsSchema.defineField(ValuesInputParent, "label", "type", { kind: "string" });
+meta.decorateField(ValuesInputParent, "label", type.string);
 meta.decorateField(ValuesInputParent, "child", type.rootRef("ValuesInputChild"));
-CjsSchema.defineField(ValuesInputParent, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-CjsSchema.defineField(ValuesInputParent, "child", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-meta.define(ValuesInputParent, { name: "ValuesInputParent" });
+meta.define(ValuesInputParent, { name: "ValuesInputParent", members: [
+    [ CjsSchema.exposure.ATTR, "label", 19 ],
+    [ CjsSchema.exposure.ATTR, "child", 19 ]
+  ] });
 
 const NOT_VALUES = [
   [ "a live instance", () => CjsGraph.from(getRegisteredClassName(ValuesInputParent), { label: "x" }) ],

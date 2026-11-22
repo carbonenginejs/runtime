@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, meta } from "../../src/blue/schema/index.js";
+import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { exposure as be } from "../../src/blue/exposure/be.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { CreateAnchorTable } from "../../src/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -30,13 +31,18 @@ class Owner
   items = new List();
   OnModified(name) { events.push("modified:" + name); }
 }
-const field = kind => ({ type: kind, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } });
-meta.define(Child, { name: "SharedEditChild", interfaces: [ IInitialize ], fields: { name: field({ kind: "string" }) } });
-meta.define(Owner, { name: "SharedEditOwner", interfaces: [ INotify ], fields: {
-  name: field({ kind: "string" }),
-  peer: field({ kind: "rootRef", className: "SharedEditChild" }),
-  items: field({ kind: "list", itemType: "SharedEditChild" })
-} });
+meta.decorateField(Child, "name", type.string);
+meta.define(Child, { name: "SharedEditChild", interfaces: [ IInitialize ], members: [
+  [ be.ATTR, "name", 20 ]
+] });
+meta.decorateField(Owner, "name", type.string);
+meta.decorateField(Owner, "peer", type.rootRef("SharedEditChild"));
+meta.decorateField(Owner, "items", type.list("SharedEditChild"));
+meta.define(Owner, { name: "SharedEditOwner", interfaces: [ INotify ], members: [
+  [ be.ATTR, "name", 20 ],
+  [ be.ATTR, "peer", 20 ],
+  [ be.ATTR, "items", 20 ]
+] });
 
 test("shared edits publish live lists after initialization and before notifications", () =>
 {
@@ -149,12 +155,16 @@ test("shared set returns caller-map references after completion", () =>
 
 class Inner { copy = new Child(); }
 class Outer { name = ""; inner = new Inner(); OnModified(name) { events.push(name); } }
-meta.define(Inner, { name: "SharedEditInner", fields: {
-  copy: field({ kind: "root", className: "SharedEditChild" })
-} });
-meta.define(Outer, { name: "SharedEditOuter", interfaces: [ INotify ], fields: {
-  name: field({ kind: "string" }), inner: field({ kind: "root", className: "SharedEditInner" })
-} });
+meta.decorateField(Inner, "copy", type.object.embed("SharedEditChild"));
+meta.define(Inner, { name: "SharedEditInner", members: [
+  [ be.ATTR, "copy", 20 ]
+] });
+meta.decorateField(Outer, "name", type.string);
+meta.decorateField(Outer, "inner", type.object.embed("SharedEditInner"));
+meta.define(Outer, { name: "SharedEditOuter", interfaces: [ INotify ], members: [
+  [ be.ATTR, "name", 20 ],
+  [ be.ATTR, "inner", 20 ]
+] });
 for (const shared of [false, true]) test(`a settled nested no-op preserves sibling notifications (${shared ? "shared" : "standalone"})`, () =>
 {
   events = [];
@@ -170,9 +180,10 @@ for (const shared of [false, true]) test(`a settled nested no-op preserves sibli
 test("later shared structure-list values replace pending copies", () =>
 {
   class Rows { rows = []; }
-  meta.define(Rows, { name: "SharedEditRows", fields: {
-    rows: field({ kind: "structList", className: "SharedEditChild" })
-  } });
+  meta.decorateField(Rows, "rows", type.structList("SharedEditChild"));
+  meta.define(Rows, { name: "SharedEditRows", members: [
+  [ be.ATTR, "rows", 20 ]
+] });
   const importContext = CreateAnchorTable(), owner = new Rows(), source = new Child();
   source.name = "stale";
   CjsGraph.set(owner, { rows: [{ _ref: "later" }] }, { importContext });

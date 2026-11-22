@@ -16,21 +16,17 @@ import {
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 
-// Test fixture standing in for `@carbon.inherit(X)` as a base-class
+// Test fixture standing in for a define bag's `inherit` as a base-class
 // expression, because these files are plain scripts and carry no decorators.
 // Identical semantics: the interface's members install if-absent onto an
 // intermediate class, so a subclass's own always win.
+let composedSerial = 0;
 function WithInterfaces(Base, ...Interfaces)
 {
   const Composed = class extends Base {};
-  CjsSchema.exposure.inherit(...Interfaces)(Composed);
+  CjsSchema.meta.define(Composed, { name: "EveSpaceSceneTestComposed" + ++composedSerial, inherit: Interfaces });
   return Composed;
 }
-
-// Test fixture standing in for `@carbon.inherit(X)` as a base-class
-// expression, because these files are plain scripts and carry no decorators.
-// Identical semantics: the interface's members install if-absent onto an
-
 
 const EPSILON = 1e-4;
 

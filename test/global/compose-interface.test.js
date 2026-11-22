@@ -13,11 +13,8 @@ test("live cast follows secondary bases transitively while interface mappings st
   class Middle { static className = "LiveCastMiddle"; }
   class MappedOnly {}
   class Concrete { static className = "LiveCastConcrete"; }
-  installInterface(Middle, Leaf);
-  installInterface(Concrete, Middle);
-  CjsSchema.exposure.mapInterface(MappedOnly)(Concrete);
-  meta.define({ name: "LiveCastMiddle" })(Middle);
-  meta.define({ name: "LiveCastConcrete" })(Concrete);
+  meta.define({ name: "LiveCastMiddle", inherit: [ Leaf ] })(Middle);
+  meta.define({ name: "LiveCastConcrete", inherit: [ Middle ], interfaces: [ MappedOnly ] })(Concrete);
   const value = new Concrete();
   assert.equal(CjsGraph.cast(value, Leaf), value);
   assert.equal(cast(value, Leaf), value);
@@ -199,7 +196,7 @@ test("the decorator refuses a non-class", () =>
 test("through the namespace, installed members carry impl.abstract", () =>
 {
   class Thing extends Base {}
-  CjsSchema.exposure.inherit(Contract)(Thing, { kind: "class" });
+  CjsSchema.exposure.define({ name: "ComposeNamespaceThing", inherit: [ Contract ] })(Thing);
 
   assert.equal(new Thing().Ping(), "contract-ping");
 
@@ -308,8 +305,7 @@ test("a declared base records its own bases, as dynamic_cast walks them", () =>
   class ILeaf extends IMid { Gamma() {} }
   class Impl { static className = "DeclaredBaseImpl"; }
 
-  CjsSchema.exposure.inherit(ILeaf)(Impl, { kind: "class" });
-  meta.define({ name: "DeclaredBaseImpl" })(Impl);
+  meta.define({ name: "DeclaredBaseImpl", inherit: [ ILeaf ] })(Impl);
 
   const impl = new Impl();
 
@@ -343,8 +339,7 @@ test("a CONCRETE ancestor is recorded too, because Carbon really derives that wa
   class IFace extends ConcreteBase { Verb() {} }
   class Impl { static className = "ConcreteAncestorImpl"; }
 
-  CjsSchema.exposure.inherit(IFace)(Impl, { kind: "class" });
-  meta.define({ name: "ConcreteAncestorImpl" })(Impl);
+  meta.define({ name: "ConcreteAncestorImpl", inherit: [ IFace ] })(Impl);
 
   const impl = new Impl();
   assert.equal(typeof impl.Heavy, "function", "the concrete base's members arrive");
@@ -372,7 +367,7 @@ test("an installed member keeps what the interface declared about it", () =>
   meta.decorateMethod(IThing, "Pure", meta.abstract);
 
   class Impl {}
-  CjsSchema.exposure.inherit(IThing)(Impl, { kind: "class" });
+  CjsSchema.exposure.define({ name: "ComposeKeepsStatusImpl", inherit: [ IThing ] })(Impl);
 
   assert.equal(isAbstractMethod(Impl.prototype["Pure"]), true);
   assert.equal(isAbstractMethod(Impl.prototype["Noopy"]), false);
@@ -406,18 +401,14 @@ test("a secondary-base cycle fails when the record compiles", () =>
   assert.throws(() => CjsGraph.cast(new Second(), First), /cycl/i);
 });
 
-test("legacy and bag inheritance give the same transitive base facts", () =>
+test("a bag's inherit gives the transitive base facts", () =>
 {
   class Leaf {}
   class Middle { static className = "ComposeClosureMiddle"; }
-  class Legacy {}
   class Bag {}
-  installInterface(Middle, Leaf);
-  meta.define({ name: "ComposeClosureMiddle" })(Middle);
-  CjsSchema.exposure.inherit(Middle)(Legacy);
-  CjsSchema.exposure.define("ComposeClosureLegacy")(Legacy);
+  meta.define({ name: "ComposeClosureMiddle", inherit: [ Leaf ] })(Middle);
   CjsSchema.exposure.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);
-  const legacy = ClassInfo.ready(ClassInfo.getData(Legacy)), bag = ClassInfo.ready(ClassInfo.getData(Bag));
-  assert.deepEqual(legacy.compiled.bases, bag.compiled.bases);
+  const bag = ClassInfo.ready(ClassInfo.getData(Bag));
+  assert.deepEqual(bag.compiled.bases, [ Middle, Leaf ]);
   assert.ok(bag.compiled.bases.includes(Leaf));
 });

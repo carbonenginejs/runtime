@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
@@ -14,6 +14,7 @@ import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { clientResources } from "../support/clientResources.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.
 const sofData = await clientResources();
@@ -51,10 +52,9 @@ test("a failed dictionary operation cannot leak anchors or completion into reade
 {
   const calls = [];
   class Record { name = ""; child = null; Initialize() { calls.push(this.name); } }
-  meta.define(Record, { name: "SharedLoaderReuseRecord", interfaces: [ IInitialize ], fields: [
-    { name: "name", key: "name", type: { kind: "string" } },
-    { name: "child", key: "child", type: { kind: "rootRef", className: Record } }
-  ] });
+  meta.decorateField(Record, "name", type.string);
+  meta.decorateField(Record, "child", type.rootRef(Record));
+  meta.define(Record, { name: "SharedLoaderReuseRecord", interfaces: [ IInitialize ] });
   const reader = new DictReader();
   assert.throws(() => reader.CreateObject({ _type: "SharedLoaderReuseRecord", _id: "root", name: "failed", child: { _ref: "missing" } }), /Unresolved _ref/);
   assert.deepEqual(calls, []);
@@ -107,9 +107,11 @@ test("mapped initialization suppresses construction notifications while later ed
     OnModified(member) { this.calls.push([member, this.second]); return true; }
     Initialize() { this.calls.push(["initialize", this.second]); }
   }
-  meta.define(Record, { name: "SharedLoaderConstructionRecord", interfaces: [ IInitialize, INotify ], fields: [
-    { name: "first", key: "first", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
-    { name: "second", key: "second", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
+  meta.decorateField(Record, "first", type.int32);
+  meta.decorateField(Record, "second", type.int32);
+  meta.define(Record, { name: "SharedLoaderConstructionRecord", interfaces: [ IInitialize, INotify ], members: [
+    [ be.ATTR, "first", 4 ],
+    [ be.ATTR, "second", 4 ]
   ] });
   const values = { first: 1, second: 2 };
   const built = CjsGraph.from("SharedLoaderConstructionRecord", values);
@@ -194,10 +196,13 @@ test("indexed members sharing one key stay distinct in notifications", () =>
     calls = [];
     OnModified(names) { this.calls.push(names); return true; }
   }
-  meta.define(Record, { name: "SharedLoaderNotificationIndexed", interfaces: [ INotify ], fields: [
-    { name: "value", key: "stored", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
-    { name: "first", key: "slots", index: 0, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
-    { name: "second", key: "slots", index: 1, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
+  meta.decorateField(Record, "stored", type.int32);
+  meta.decorateField(Record, "slots", type.int32);
+  meta.decorateField(Record, "slots", type.int32);
+  meta.define(Record, { name: "SharedLoaderNotificationIndexed", interfaces: [ INotify ], members: [
+    [ be.ATTR, "value", 4, "stored" ],
+    [ be.ATTR_INDEX, "first", 4, 0, "slots" ],
+    [ be.ATTR_INDEX, "second", 4, 1, "slots" ]
   ] });
   const record = new Record();
   const changed = CjsGraph.set(record, { value: 2, first: 3, second: 4 });

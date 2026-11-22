@@ -108,9 +108,10 @@ test("Blue and schema share registration and resolve qualified fields after regi
         assert.ok(MarkerTag("CjsBlueEnumRegistry", name));
     }
     class Host { mode = 1; }
-    meta.define(Host, { name: "RegistryEnumHost", fields: {
-        mode: [type.int32, type.enum("test.LateEnum"), be.mapAttribute(be.PERSIST)]
-    } });
+    meta.decorateField(Host, "mode", type.int32, type.enum("test.LateEnum"));
+    meta.define(Host, { name: "RegistryEnumHost", members: [
+    [ be.ATTR, "mode", be.PERSIST ]
+  ] });
     const values = blue.enums.RegisterEnum("test.LateEnum", { FIRST: 1, SECOND: 2 });
     assert.equal(CjsSchema.getEnum(values), blue.enums.GetEnumInfo("test.LateEnum"));
     assert.equal(CjsSchema.getEnumName(values), "test.LateEnum");
@@ -126,7 +127,8 @@ test("Blue and schema share registration and resolve qualified fields after regi
     class Derived extends Host {}
     assert.equal(blue.enums.GetEnum(rowsOf(Derived)[0].enumType), values);
     class Legacy { static Choice = values; }
-    meta.define(Legacy, { name: "LegacyEnumHost", fields: { mode: [type.int32, type.enum("Choice")] } });
+    meta.decorateField(Legacy, "mode", type.int32, type.enum("Choice"));
+    meta.define(Legacy, { name: "LegacyEnumHost" });
     class LegacyChild extends Legacy {}
     assert.equal(LegacyChild[rowsOf(LegacyChild)[0].enumType], values);
     const facadeValues = { VALUE: 3 };

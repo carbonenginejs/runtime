@@ -10,13 +10,10 @@ test("FindInterface uses the nearest declared table and the registered construct
   class Interface {}
   meta.define({ name: iid })(Interface);
   class Mapped {}
-  be.mapInterface(Interface)(Mapped);
-  meta.define({ name: "BlueFindRecordMapped" })(Mapped);
+  meta.define({ name: "BlueFindRecordMapped", interfaces: [ Interface ] })(Mapped);
   class Inherited extends Mapped {}
   class Chained extends Mapped {}
-  be.mapInterface()(Chained);
-  CjsSchema.exposure.exposureChainTo(Mapped)(Chained);
-  meta.define({ name: "BlueFindRecordChained" })(Chained);
+  meta.define({ name: "BlueFindRecordChained", chainTo: Mapped })(Chained);
 
   const mapped = new Mapped();
   const inherited = new Inherited();

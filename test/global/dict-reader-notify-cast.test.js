@@ -27,9 +27,10 @@ function Probe(name, interfaces)
     OnModified(member) { this.calls.push(member); return true; }
     Initialize() { return true; }
   };
-  schemaMeta.decorateField(Probed, "speed", meta.mapAttribute(meta.READWRITE | meta.NOTIFY), storage.float32);
-  for (const Interface of interfaces) CjsSchema.exposure.mapInterface(Interface)(Probed);
-  meta.define(name)(Probed);
+  schemaMeta.decorateField(Probed, "speed", storage.float32);
+  meta.define({ name, interfaces, members: [
+    [ meta.ATTR, "speed", meta.READWRITE | meta.NOTIFY ]
+  ] })(Probed);
   return Probed;
 }
 

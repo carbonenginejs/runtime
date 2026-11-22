@@ -46,8 +46,7 @@ test("ICurveSetDriver composes without replacing the driver's numeric operation 
     }
   }
   const implementation = Driver.prototype.GetCurveSetTime;
-  CjsSchema.exposure.inherit(ICurveSetDriver)(Driver, { kind: "class" });
-  meta.define(Driver, { name: "TestBlueCurveSetDriver" });
+  meta.define(Driver, { name: "TestBlueCurveSetDriver", inherit: [ ICurveSetDriver ] });
 
   const driver = new Driver();
   assert.equal(Driver.prototype.GetCurveSetTime, implementation);

@@ -3452,7 +3452,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
     }
   }
   // Exposure follows the chain, so the tracking subclass chains to what it extends.
-  meta.exposureChainTo(trinity.EveHazeSet)(TrackingEveHazeSet);
+  meta.define(TrackingEveHazeSet, { name: "TrackingEveHazeSet", chainTo: trinity.EveHazeSet });
   // The registry is first-wins: the tracking class replaces EveHazeSet for
   // this hydration only.
   unregisterClass("EveHazeSet");

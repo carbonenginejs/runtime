@@ -91,9 +91,14 @@ test("a member keeps the class it declares, though that class is defined after i
   {
     held = null;
   }
-  meta.decorateField(GraphPolicyHolder, "held", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("GraphPolicyLate"));
+  meta.decorateField(GraphPolicyHolder, "held", type.object.ref("GraphPolicyLate"));
   // The define declares the class to the graph: nothing else does.
-  be.define("GraphPolicyHolder")(GraphPolicyHolder);
+  be.define({
+    name: "GraphPolicyHolder",
+    members: [
+      [ be.ATTR, "held", be.READWRITE | be.PERSIST ]
+    ]
+  })(GraphPolicyHolder);
 
   assert.deepEqual(CjsGraph._FindEntry(CjsGraph.getClassInfo(GraphPolicyHolder), "held").edgeType, [ "GraphPolicyLate" ]);
 
@@ -106,8 +111,13 @@ test("a member keeps the class it declares, though that class is defined after i
   {
     name = "";
   }
-  meta.decorateField(GraphPolicyLate, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-  be.define("GraphPolicyLate")(GraphPolicyLate);
+  meta.decorateField(GraphPolicyLate, "name", type.string);
+  be.define({
+    name: "GraphPolicyLate",
+    members: [
+      [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+    ]
+  })(GraphPolicyLate);
 
   assert.throws(() => CjsGraph.get(holder, { full: true }), /not assignable to GraphPolicyLate/);
   holder.held = new GraphPolicyLate();
@@ -124,9 +134,15 @@ test("a Map and a member of two classes keep what they declare, and set and diff
     byName = new Map();
     either = null;
   }
-  meta.decorateField(GraphPolicyBag, "byName", be.mapAttribute(be.READWRITE | be.PERSIST), type.map("GraphPolicyMapped"));
-  meta.decorateField(GraphPolicyBag, "either", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref([ "Tr2MeshArea", "GraphPolicyMapped" ]));
-  be.define("GraphPolicyBag")(GraphPolicyBag);
+  meta.decorateField(GraphPolicyBag, "byName", type.map("GraphPolicyMapped"));
+  meta.decorateField(GraphPolicyBag, "either", type.object.ref([ "Tr2MeshArea", "GraphPolicyMapped" ]));
+  be.define({
+    name: "GraphPolicyBag",
+    members: [
+      [ be.ATTR, "byName", be.READWRITE | be.PERSIST ],
+      [ be.ATTR, "either", be.READWRITE | be.PERSIST ]
+    ]
+  })(GraphPolicyBag);
 
   const info = CjsGraph.getClassInfo(GraphPolicyBag);
   assert.deepEqual(CjsGraph._FindEntry(info, "byName").edgeType, [ "GraphPolicyMapped" ]);
@@ -149,8 +165,13 @@ test("a Map and a member of two classes keep what they declare, and set and diff
   {
     name = "";
   }
-  meta.decorateField(GraphPolicyMapped, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-  be.define("GraphPolicyMapped")(GraphPolicyMapped);
+  meta.decorateField(GraphPolicyMapped, "name", type.string);
+  be.define({
+    name: "GraphPolicyMapped",
+    members: [
+      [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+    ]
+  })(GraphPolicyMapped);
 
   CjsGraph.set(bag, mapped, { skipEvents: true });
   assert.equal(bag.byName.get("a").constructor, GraphPolicyMapped);
@@ -205,8 +226,7 @@ test("a member that declares a Carbon interface holds a class that maps it", () 
   {
     UpdateTransform() {}
   }
-  be.mapInterface(blue.classes.Get("ITr2WorldTransformUpdater"))(GraphPolicyUpdater, { kind: "class" });
-  be.define("GraphPolicyUpdater")(GraphPolicyUpdater);
+  be.define({ name: "GraphPolicyUpdater", interfaces: [ blue.classes.Get("ITr2WorldTransformUpdater") ] })(GraphPolicyUpdater);
   const skinned = create("Tr2SkinnedObject");
   skinned.worldTransformUpdater = new GraphPolicyUpdater();
   const walked = [];

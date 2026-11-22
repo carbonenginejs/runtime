@@ -6,7 +6,8 @@ import {
   getResourceExtension,
   normalizeResourcePath
 } from "#utils/path";
-import { meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../npm/dist/blue/schema/index.js";
+import { exposure as be } from "../../../npm/dist/blue/exposure/be.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";
@@ -162,9 +163,10 @@ test("BlueResMan ordered extension formats probe once and use only a final fallb
 test("BlueResMan uses Black-first content routing for both red and black suffixes", async () =>
 {
   class RedRouteRoot { name = ""; }
-  meta.define(RedRouteRoot, { name: "RedRouteRoot", fields: {
-    name: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
-  } });
+  meta.decorateField(RedRouteRoot, "name", type.string);
+  meta.define(RedRouteRoot, { name: "RedRouteRoot", members: [
+    [ be.ATTR, "name", be.PERSIST ]
+  ] });
   const encoded = new TextEncoder().encode("type: RedRouteRoot\nname: yaml-content\n");
   const source = { Read() { return encoded; } };
   const resMan = new BlueResMan({ source });

@@ -12,12 +12,10 @@ class Effect
 {
   name = "";
 }
-CjsSchema.exposure.define({
-  name: "BlueClassesManagerEffect",
-  fields: {
-    name: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.string ]
-  }
-})(Effect);
+meta.decorateField(Effect, "name", type.string);
+CjsSchema.exposure.define({ name: "BlueClassesManagerEffect", members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+  ] })(Effect);
 
 class SpecialEffect extends Effect {}
 meta.define(SpecialEffect, { name: "BlueClassesManagerSpecialEffect", chainTo: Effect });
@@ -29,15 +27,16 @@ class Holder
   transient = null;
   items = [];
 }
-CjsSchema.exposure.define({
-  name: "BlueClassesManagerHolder",
-  fields: {
-    name: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.string ],
-    persisted: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.rootRef("IRoot") ],
-    transient: [ be.mapAttribute(be.READWRITE), type.rootRef("IRoot") ],
-    items: [ be.mapAttribute(be.READ | be.PERSIST), type.list("IRoot") ]
-  }
-})(Holder);
+meta.decorateField(Holder, "name", type.string);
+meta.decorateField(Holder, "persisted", type.rootRef("IRoot"));
+meta.decorateField(Holder, "transient", type.rootRef("IRoot"));
+meta.decorateField(Holder, "items", type.list("IRoot"));
+CjsSchema.exposure.define({ name: "BlueClassesManagerHolder", members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "persisted", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "transient", be.READWRITE ],
+    [ be.ATTR, "items", be.READ | be.PERSIST ]
+  ] })(Holder);
 
 function make(name, Type = Effect)
 {

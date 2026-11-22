@@ -17,14 +17,15 @@ test("GetRtti projects visible members before methods in the declared exposure c
         hidden = 4;
         baseMethod() {}
     }
-    meta.decorateMethod(Base, "baseMethod", be.mapMethod());
-    CjsSchema.exposure.define({ name: "BlueRttiSourceBase", fields: {
-        baseValue: [ be.mapAttribute(be.READ, "shared"), type.uint32 ],
-        inheritedOnly: [ be.mapAttribute(be.READ), type.uint32 ],
-        suppressed: [ be.mapAttribute(be.READ), type.uint32 ],
-        fallbackValue: [ be.mapAttribute(be.READ, "fallback"), type.uint32 ],
-        hidden: [ be.mapAttribute(be.PERSISTONLY), type.uint32 ]
-    } })(Base);
+    for (const key of [ "baseValue", "inheritedOnly", "suppressed", "fallbackValue", "hidden" ]) meta.decorateField(Base, key, type.uint32);
+    CjsSchema.exposure.define({ name: "BlueRttiSourceBase", members: [
+        [ be.ATTR, "shared", be.READ, "baseValue" ],
+        [ be.ATTR, "inheritedOnly", be.READ ],
+        [ be.ATTR, "suppressed", be.READ ],
+        [ be.ATTR, "fallback", be.READ, "fallbackValue" ],
+        [ be.ATTR, "hidden", be.PERSISTONLY ],
+        [ be.METHOD, "baseMethod" ]
+    ] })(Base);
 
     class Derived extends Base
     {
@@ -37,16 +38,17 @@ test("GetRtti projects visible members before methods in the declared exposure c
         inheritedCollision() {}
         ownMethod() {}
     }
-    meta.decorateMethod(Derived, "collidedMethod", be.mapMethod("visible"));
-    meta.decorateMethod(Derived, "hiddenMethod", be.mapMethod("hidden"));
-    meta.decorateMethod(Derived, "ownMethod", be.mapMethod());
-    meta.decorateMethod(Derived, "inheritedCollision", be.mapMethod("inheritedOnly"));
-    CjsSchema.exposure.define({ name: "BlueRttiSourceDerived", chainTo: Base, fields: {
-        ownValue: [ be.mapAttribute(be.READ, "shared"), type.uint32 ],
-        ours: [ meta.mapAttribute(meta.READ), type.uint32 ],
-        hiddenFallback: [ be.mapAttribute(be.PERSISTONLY, "fallback"), type.uint32 ],
-        visible: [ be.mapPropertyReadOnly(), type.uint32 ]
-    } })(Derived);
+    for (const key of [ "ownValue", "ours", "hiddenFallback", "visible" ]) meta.decorateField(Derived, key, type.uint32);
+    CjsSchema.exposure.define({ name: "BlueRttiSourceDerived", chainTo: Base, members: [
+        [ be.ATTR, "shared", be.READ, "ownValue" ],
+        [ be.ATTR, "fallback", be.PERSISTONLY, "hiddenFallback" ],
+        [ be.PROP_RO, "visible" ],
+        [ be.METHOD, "visible", undefined, "collidedMethod" ],
+        [ be.METHOD, "hidden", undefined, "hiddenMethod" ],
+        [ be.METHOD, "ownMethod" ],
+        [ be.METHOD, "inheritedOnly", undefined, "inheritedCollision" ],
+        [ meta.ATTR, "ours", meta.READ ]
+    ] })(Derived);
 
     class Unchained extends Base {}
     CjsSchema.exposure.define({ name: "BlueRttiSourceUnchained" })(Unchained);

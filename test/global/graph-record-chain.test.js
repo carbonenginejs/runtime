@@ -14,8 +14,7 @@ for (const late of [ false ])
     class Root { items = []; }
     const baseName = `RecordChainBase${late}`, childName = `RecordChainChild${late}`;
     meta.define(baseName)(Base);
-    meta.exposureChainTo(Base)(Child);
-    meta.define(childName)(Child);
+    meta.define({ name: childName, chainTo: Base })(Child);
     meta.decorateField(Root, "items", type.object.embed.array(Base));
     meta.define({
       name: `RecordChainRoot${late}`,

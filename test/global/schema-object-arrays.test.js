@@ -22,9 +22,10 @@ class ObjectArrayItem
 {
   value = 0;
 }
-CjsSchema.exposure.define({ name: "ObjectArrayItem", fields: {
-  value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} })(ObjectArrayItem);
+meta.decorateField(ObjectArrayItem, "value", type.int32);
+CjsSchema.exposure.define({ name: "ObjectArrayItem", members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] })(ObjectArrayItem);
 
 class ObjectArrayOwner
 {
@@ -34,13 +35,18 @@ class ObjectArrayOwner
   raw = [];
   fixed = [];
 }
-meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", fields: {
-  embedded: [ type.object.embed.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
-  counted: [ type.object.ref.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
-  uncounted: [ type.object.ref.weak.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
-  raw: [ type.object.weak.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
-  fixed: [ type.object.embed.array("ObjectArrayItem", 3), meta.mapAttribute(be.PERSIST) ]
-} });
+meta.decorateField(ObjectArrayOwner, "embedded", type.object.embed.array("ObjectArrayItem"));
+meta.decorateField(ObjectArrayOwner, "counted", type.object.ref.array("ObjectArrayItem"));
+meta.decorateField(ObjectArrayOwner, "uncounted", type.object.ref.weak.array("ObjectArrayItem"));
+meta.decorateField(ObjectArrayOwner, "raw", type.object.weak.array("ObjectArrayItem"));
+meta.decorateField(ObjectArrayOwner, "fixed", type.object.embed.array("ObjectArrayItem", 3));
+meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", members: [
+    [ meta.ATTR, "embedded", be.PERSIST ],
+    [ meta.ATTR, "counted", be.PERSIST ],
+    [ meta.ATTR, "uncounted", be.PERSIST ],
+    [ meta.ATTR, "raw", be.PERSIST ],
+    [ meta.ATTR, "fixed", be.PERSIST ]
+  ] });
 
 const declared = name => carbonTypeOfEntry(memberRows(ObjectArrayOwner).find(member => member.name === name));
 const graphRow = name => CjsGraph.getClassInfo(ObjectArrayOwner).compiled.members.find(member => member.name === name);
@@ -105,9 +111,10 @@ test("each array's row is a STD_VECTOR with no Blue interface", () =>
 test("the graph writes a set's storage as the schema's compile does, so the readers' set branch is reached", () =>
 {
   class ObjectSetOwner { items = []; }
-  meta.define(ObjectSetOwner, { name: "ObjectSetOwner", fields: {
-    items: [ type.set("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ]
-  } });
+  meta.decorateField(ObjectSetOwner, "items", type.set("ObjectArrayItem"));
+  meta.define(ObjectSetOwner, { name: "ObjectSetOwner", members: [
+    [ meta.ATTR, "items", be.PERSIST ]
+  ] });
   const row = ClassInfo.exposeToBlue(ObjectSetOwner).entriesWithOurs.get("items");
   assert.equal(row, CjsGraph.getClassInfo(ObjectSetOwner).compiled.members.find(member => member.name === "items"));
   assert.deepEqual({ vartype: row.type, collection: row.collection, edgeKind: row.edgeKind }, { vartype: VARTYPE.IROOT, collection: "set", edgeKind: "ref" });
@@ -116,9 +123,10 @@ test("the graph writes a set's storage as the schema's compile does, so the read
 test("an array whose item names its object type holds any object that way, in both compiles", () =>
 {
   class AnyRefOwner { items = []; }
-  meta.define(AnyRefOwner, { name: "ObjectArrayAnyRefOwner", fields: {
-    items: [ type.array("rootRef"), meta.mapAttribute(be.PERSIST) ]
-  } });
+  meta.decorateField(AnyRefOwner, "items", type.array("rootRef"));
+  meta.define(AnyRefOwner, { name: "ObjectArrayAnyRefOwner", members: [
+    [ meta.ATTR, "items", be.PERSIST ]
+  ] });
   const row = ClassInfo.exposeToBlue(AnyRefOwner).entriesWithOurs.get("items");
   assert.deepEqual({ vartype: row.type, collection: row.collection, edgeKind: row.edgeKind, edgeType: row.edgeType },
     { vartype: VARTYPE.STD_VECTOR, collection: "array", edgeKind: "ref", edgeType: [] });
@@ -146,17 +154,19 @@ test("values build an embedded item that names no class as the declared item cla
 class ObjectArrayOtherItem extends ObjectArrayItem
 {
 }
-CjsSchema.exposure.define({ name: "ObjectArrayOtherItem", interfaces: [ ObjectArrayItem ], fields: {
-  value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} })(ObjectArrayOtherItem);
+meta.decorateField(ObjectArrayOtherItem, "value", type.int32);
+CjsSchema.exposure.define({ name: "ObjectArrayOtherItem", interfaces: [ ObjectArrayItem ], members: [
+    [ be.ATTR, "value", be.PERSIST ]
+  ] })(ObjectArrayOtherItem);
 
 class ObjectArrayValuesOwner
 {
   colors = [];
 }
-meta.define(ObjectArrayValuesOwner, { name: "ObjectArrayValuesOwner", fields: {
-  colors: [ type.vec4.array(), meta.mapAttribute(be.PERSIST) ]
-} });
+meta.decorateField(ObjectArrayValuesOwner, "colors", type.vec4.array());
+meta.define(ObjectArrayValuesOwner, { name: "ObjectArrayValuesOwner", members: [
+    [ meta.ATTR, "colors", be.PERSIST ]
+  ] });
 
 test("a std::vector is the graph's array, and its item row says what it holds", () =>
 {
@@ -217,11 +227,14 @@ test("a vector of values writes each element into the storage it holds", () =>
 test("a vector element waiting on a _ref fills its own slot of the change record", () =>
 {
   class ForwardRefOwner { refs = []; embeds = []; other = null; }
-  meta.define(ForwardRefOwner, { name: "ObjectArrayForwardRefOwner", fields: {
-    refs: [ type.object.ref.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
-    embeds: [ type.object.embed.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
-    other: [ type.object.ref("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ]
-  } });
+  meta.decorateField(ForwardRefOwner, "refs", type.object.ref.array("ObjectArrayItem"));
+  meta.decorateField(ForwardRefOwner, "embeds", type.object.embed.array("ObjectArrayItem"));
+  meta.decorateField(ForwardRefOwner, "other", type.object.ref("ObjectArrayItem"));
+  meta.define(ForwardRefOwner, { name: "ObjectArrayForwardRefOwner", members: [
+    [ meta.ATTR, "refs", be.PERSIST ],
+    [ meta.ATTR, "embeds", be.PERSIST ],
+    [ meta.ATTR, "other", be.PERSIST ]
+  ] });
   const owner = new ForwardRefOwner();
   const changes = CjsGraph.set(owner, { refs: [ { value: 2 }, { _ref: 9 } ], embeds: [ { value: 4 }, { _ref: 9 } ], other: { _id: 9, value: 3 } });
 
@@ -256,10 +269,12 @@ test("DictReader and the Copier write a vector of values into the element storag
 test("a vector of values that starts empty gets typed elements, which later reads and copies fill", () =>
 {
   class StartsEmpty { colors = []; tints = []; }
-  meta.define(StartsEmpty, { name: "ObjectArrayStartsEmpty", fields: {
-    colors: [ type.vec4.array(), meta.mapAttribute(be.PERSIST) ],
-    tints: [ type.list("color"), meta.mapAttribute(be.PERSIST) ]
-  } });
+  meta.decorateField(StartsEmpty, "colors", type.vec4.array());
+  meta.decorateField(StartsEmpty, "tints", type.list("color"));
+  meta.define(StartsEmpty, { name: "ObjectArrayStartsEmpty", members: [
+    [ meta.ATTR, "colors", be.PERSIST ],
+    [ meta.ATTR, "tints", be.PERSIST ]
+  ] });
   const owner = new StartsEmpty();
   new DictReader().ReadInto(owner, { colors: [ [ 1, 2, 3, 4 ] ], tints: [ [ 1, 1, 1, 1 ] ] }, null);
   assert.ok(owner.colors[0] instanceof Float32Array && owner.tints[0] instanceof Float32Array, "the first read stores typed storage");
@@ -291,9 +306,10 @@ test("a vector of values given its own elements in another order keeps every val
 test("a class's defaults keep their own element storage, so an in-place write does not change them", () =>
 {
   class DefaultColorsOwner { colors = [ new Float32Array([ 1, 1, 1, 1 ]) ]; }
-  meta.define(DefaultColorsOwner, { name: "ObjectArrayDefaultColorsOwner", fields: {
-    colors: [ type.vec4.array(), meta.mapAttribute(be.PERSIST) ]
-  } });
+  meta.decorateField(DefaultColorsOwner, "colors", type.vec4.array());
+  meta.define(DefaultColorsOwner, { name: "ObjectArrayDefaultColorsOwner", members: [
+    [ meta.ATTR, "colors", be.PERSIST ]
+  ] });
   const first = CjsGraph.from(DefaultColorsOwner, { colors: [ [ 9, 9, 9, 9 ] ] });
   assert.deepEqual(Array.from(first.colors[0]), [ 9, 9, 9, 9 ]);
   assert.deepEqual(CjsGraph.get(first).colors.map(color => Array.from(color)), [ [ 9, 9, 9, 9 ] ], "differs from the default");

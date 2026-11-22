@@ -10,20 +10,25 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
  * Declares one record shape under a fresh class, so two definitions can be
  * compared on everything but their define.
  *
- * @returns {Function} The undeclared class.
+ * @returns {Function} The undeclared class, its fields typed and its method marked.
  */
 function Shape()
 {
-  return class
+  const Shaped = class
   {
     position = 0;
     count = 0;
     Apply() { return this.count; }
   };
+  meta.decorateField(Shaped, "position", type.float32);
+  meta.decorateField(Shaped, "count", type.uint32);
+  meta.decorateMethod(Shaped, "Apply", meta.noop);
+  return Shaped;
 }
 
-const FIELDS = { position: [ type.float32, meta.mapAttribute(meta.PERSIST) ], count: [ type.uint32 ] };
-const METHODS = { Apply: [ meta.noop ] };
+const MEMBERS = [
+  [ meta.ATTR, "position", meta.PERSIST ]
+];
 
 /**
  * A class's row facts, comparable across two classes: each row's name, key, index, VARTYPE, flags and origin, and the
@@ -44,9 +49,9 @@ function RowFacts(Constructor)
 test("meta.define with carbon records provenance and nothing else", () =>
 {
   const Plain = Shape();
-  meta.define(Plain, { name: "DefineCarbonPlain", fields: FIELDS, methods: METHODS });
+  meta.define(Plain, { name: "DefineCarbonPlain", members: MEMBERS });
   const Ported = Shape();
-  meta.define(Ported, { name: "DefineCarbonPorted", carbon: "DefineCarbonOwner::Nested", fields: FIELDS, methods: METHODS });
+  meta.define(Ported, { name: "DefineCarbonPorted", carbon: "DefineCarbonOwner::Nested", members: MEMBERS });
 
   assert.equal(ClassInfo.exposeToBlue(Ported).blue, false, "no Blue stamp");
 

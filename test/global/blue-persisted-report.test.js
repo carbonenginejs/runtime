@@ -14,10 +14,12 @@ test("GetPersistedClassesReport walks the chained Blue rows with the write persi
     baseValue = 0;
     hidden = 0;
   }
-  CjsSchema.exposure.define({ name: "BlueClassesManagerReportBase", fields: {
-    baseValue: [ be.mapAttribute(be.PERSIST, "shared"), type.uint32 ],
-    hidden: [ be.mapAttribute(be.PERSIST), type.uint32 ]
-  } })(ReportBase);
+  meta.decorateField(ReportBase, "baseValue", type.uint32);
+  meta.decorateField(ReportBase, "hidden", type.uint32);
+  CjsSchema.exposure.define({ name: "BlueClassesManagerReportBase", members: [
+    [ be.ATTR, "shared", be.PERSIST, "baseValue" ],
+    [ be.ATTR, "hidden", be.PERSIST ]
+  ] })(ReportBase);
 
   class ReportChild extends ReportBase
   {
@@ -29,12 +31,16 @@ test("GetPersistedClassesReport walks the chained Blue rows with the write persi
     get saved() { return this._saved; }
     set saved(value) { this._saved = value; }
   }
-  CjsSchema.exposure.define({ name: "BlueClassesManagerReportChild", chainTo: ReportBase, fields: {
-    childValue: [ be.mapAttribute(be.PERSISTONLY, "shared"), type.vec3 ],
-    readPersist: [ be.mapAttribute(be.READ | be.RPERSIST), type.uint32 ],
-    ours: [ meta.mapAttribute(meta.PERSIST), type.uint32 ],
-    saved: [ be.mapPropertyPersisted(), type.uint32 ]
-  } })(ReportChild);
+  meta.decorateField(ReportChild, "childValue", type.vec3);
+  meta.decorateField(ReportChild, "readPersist", type.uint32);
+  meta.decorateField(ReportChild, "ours", type.uint32);
+  meta.decorateField(ReportChild, "saved", type.uint32);
+  CjsSchema.exposure.define({ name: "BlueClassesManagerReportChild", chainTo: ReportBase, members: [
+    [ be.ATTR, "shared", be.PERSISTONLY, "childValue" ],
+    [ be.ATTR, "readPersist", be.READ | be.RPERSIST ],
+    [ be.PROP_PERSISTED, "saved" ],
+    [ meta.ATTR, "ours", meta.PERSIST ]
+  ] })(ReportChild);
 
   const report = blue.classes.GetPersistedClassesReport();
   const section = title => report.match(new RegExp(`^${title}:\\n((?:-   [^\\n]+\\n(?:    -   [^\\n]+\\n)+)+)`, "m"))?.[1];

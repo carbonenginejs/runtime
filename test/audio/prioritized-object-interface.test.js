@@ -43,7 +43,7 @@ test("IPrioritizedObject composes inheritance without fabricating a Blue exposur
     Cull() { this.culled = true; }
   }
   const getID = PrioritizedObject.prototype.GetID;
-  CjsSchema.exposure.inherit(IPrioritizedObject)(PrioritizedObject, { kind: "class" }); CjsSchema.meta.define({ name: "PrioritizedObject" })(PrioritizedObject);
+   CjsSchema.meta.define({ name: "PrioritizedObject", inherit: [ IPrioritizedObject ] })(PrioritizedObject);
   const object = new PrioritizedObject();
   assert.equal(PrioritizedObject.prototype.GetID, getID);
   assert.equal(CjsGraph.cast(object, IPrioritizedObject), object);

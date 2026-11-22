@@ -19,27 +19,29 @@ const { FALLBACK, FAILURE, SUCCESS } = ICopier.OverrideResult;
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 
 class ItemContract {}
-meta.define(ItemContract, { name: "BlueListCopierItem", fields: {} });
+meta.define(ItemContract, { name: "BlueListCopierItem" });
 
 class Leaf
 {
   value = 0;
   owner = null;
 }
-CjsSchema.exposure.inherit(ItemContract)(Leaf);
-CjsSchema.exposure.define({ name: "BlueListCopierLeaf", interfaces: [ ItemContract ], fields: {
-  value: [ type.int32, be.mapAttribute(be.PERSIST) ],
-  owner: [ type.rootRef("BlueListCopierHost"), be.mapAttribute(be.PERSIST) ]
-} })(Leaf);
+meta.decorateField(Leaf, "value", type.int32);
+meta.decorateField(Leaf, "owner", type.rootRef("BlueListCopierHost"));
+CjsSchema.exposure.define({ name: "BlueListCopierLeaf", interfaces: [ ItemContract ], inherit: [ ItemContract ], members: [
+    [ be.ATTR, "value", be.PERSIST ],
+    [ be.ATTR, "owner", be.PERSIST ]
+  ] })(Leaf);
 
 // Its own exposure table maps ItemContract: EXPOSURE_BEGIN gives every exposed class its own table, which a JS parent does not fill.
 class DerivedLeaf extends Leaf
 {
   extra = 0;
 }
-CjsSchema.exposure.define({ name: "BlueListCopierDerivedLeaf", interfaces: [ ItemContract ], fields: {
-  extra: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} })(DerivedLeaf);
+meta.decorateField(DerivedLeaf, "extra", type.int32);
+CjsSchema.exposure.define({ name: "BlueListCopierDerivedLeaf", interfaces: [ ItemContract ], members: [
+    [ be.ATTR, "extra", be.PERSIST ]
+  ] })(DerivedLeaf);
 
 class Host
 {
@@ -53,10 +55,12 @@ class Host
     return true;
   }
 }
-CjsSchema.exposure.define({ name: "BlueListCopierHost", interfaces: [ IInitialize ], fields: {
-  items: [ type.list("BlueListCopierItem"), be.mapAttribute(be.PERSIST) ],
-  sibling: [ type.rootRef("BlueListCopierItem"), be.mapAttribute(be.PERSIST) ]
-} })(Host);
+meta.decorateField(Host, "items", type.list("BlueListCopierItem"));
+meta.decorateField(Host, "sibling", type.rootRef("BlueListCopierItem"));
+CjsSchema.exposure.define({ name: "BlueListCopierHost", interfaces: [ IInitialize ], members: [
+    [ be.ATTR, "items", be.PERSIST ],
+    [ be.ATTR, "sibling", be.PERSIST ]
+  ] })(Host);
 
 class Observer extends IListNotify
 {
@@ -129,9 +133,10 @@ test("empty explicitly configured lists dispatch before the object-content heuri
 {
   class UnregisteredItem {}
   class EmptyHost { items = new BlueList(UnregisteredItem); }
-  CjsSchema.exposure.define({ name: "BlueListCopierEmptyHost", fields: {
-    items: [ type.list("BlueListCopierUnregisteredItem"), be.mapAttribute(be.PERSIST) ]
-  } })(EmptyHost);
+  meta.decorateField(EmptyHost, "items", type.list("BlueListCopierUnregisteredItem"));
+  CjsSchema.exposure.define({ name: "BlueListCopierEmptyHost", members: [
+    [ be.ATTR, "items", be.PERSIST ]
+  ] })(EmptyHost);
   const source = new EmptyHost(), destination = new EmptyHost();
   const old = MakeLeaf(1), originalList = destination.items;
   Array.prototype.push.call(destination.items, old); // Raw storage deliberately bypasses item admission.
@@ -161,9 +166,10 @@ test("array declarations preserve explicit storage and notify the owner after li
       return true;
     }
   }
-  CjsSchema.exposure.define({ name: "BlueListCopierArrayHost", interfaces: [ INotify ], fields: {
-    items: [ type.array({ kind: "rootRef", className: "BlueListCopierItem" }), be.mapAttribute(be.PERSIST) ]
-  } })(ArrayHost);
+  meta.decorateField(ArrayHost, "items", type.array({ kind: "rootRef", className: "BlueListCopierItem" }));
+  CjsSchema.exposure.define({ name: "BlueListCopierArrayHost", interfaces: [ INotify ], members: [
+    [ be.ATTR, "items", be.PERSIST ]
+  ] })(ArrayHost);
   const source = new ArrayHost(), destination = new ArrayHost(), original = destination.items;
   source.items.push(MakeLeaf(12));
   const observer = Observe(original);
@@ -204,7 +210,7 @@ test("explicit/plain and mismatched empty configurations cannot bypass validatio
 test("nominal source custom assignment is required despite an inherited AssignTo method", () =>
 {
   class ListWithoutAssignment extends BlueList {}
-  CjsSchema.exposure.mapInterface(IList)(ListWithoutAssignment);
+  CjsSchema.exposure.define({ name: "BlueListCopierListWithoutAssignment", interfaces: [ IList ] })(ListWithoutAssignment);
   const source = new ListWithoutAssignment(ItemContract), destination = new ListWithoutAssignment(ItemContract);
   source.AssignTo = () => assert.fail("unmapped assignment must not be called");
   assert.equal(new Copier().CopyTo(source, destination), null);
@@ -224,9 +230,10 @@ test("generic root and embedded struct copies need no fabricated registered list
   assert.equal(destination[0].value, 8);
   assert.notEqual(destination[0], source[0]);
   class EmbeddedHost { items = new BlueList(ItemContract); }
-  CjsSchema.exposure.define({ name: "BlueListCopierEmbeddedHost", fields: {
-    items: [ type.object.embed("IList"), be.mapAttribute(be.PERSIST) ]
-  } })(EmbeddedHost);
+  meta.decorateField(EmbeddedHost, "items", type.object.embed("IList"));
+  CjsSchema.exposure.define({ name: "BlueListCopierEmbeddedHost", members: [
+    [ be.ATTR, "items", be.PERSIST ]
+  ] })(EmbeddedHost);
   const from = new EmbeddedHost(), to = new EmbeddedHost(), original = to.items;
   from.items.push(MakeLeaf(3));
   assert.equal(new Copier().CopyTo(from, to), to);
@@ -320,10 +327,12 @@ for (const failure of [ "false", "throw" ])
 test("plain list and map fallback keeps its established shared-child copy behavior", () =>
 {
   class PlainHost { items = []; byName = new Map(); }
-  CjsSchema.exposure.define({ name: "BlueListCopierPlainHost", fields: {
-    items: [ type.list("BlueListCopierItem"), be.mapAttribute(be.PERSIST) ],
-    byName: [ type.map("BlueListCopierItem"), be.mapAttribute(be.PERSIST) ]
-  } })(PlainHost);
+  meta.decorateField(PlainHost, "items", type.list("BlueListCopierItem"));
+  meta.decorateField(PlainHost, "byName", type.map("BlueListCopierItem"));
+  CjsSchema.exposure.define({ name: "BlueListCopierPlainHost", members: [
+    [ be.ATTR, "items", be.PERSIST ],
+    [ be.ATTR, "byName", be.PERSIST ]
+  ] })(PlainHost);
   const source = new PlainHost(), shared = MakeLeaf(6);
   source.items.push(shared);
   source.byName.set("same", shared);

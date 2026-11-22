@@ -71,12 +71,14 @@ test("a restated key overrides only that key, and merging reaches through severa
 test("explicit member declarations are complete and do not merge inherited metadata", () =>
 {
     class Parent { value = 0; }
-    meta.define(Parent, { name: "InheritedExplicitParent", fields: {
-        value: [type.int32, be.mapAttribute(be.READWRITE | be.PERSIST)]
-    } });
+    meta.decorateField(Parent, "value", type.int32);
+    meta.define(Parent, { name: "InheritedExplicitParent", members: [
+        [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+    ] });
     class Child extends Parent {}
+    meta.decorateField(Child, "value", type.int32);
     meta.define(Child, { name: "InheritedExplicitChild", members: [
-        { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } }
+        [ be.ATTR, "value", be.READ ]
     ] });
     const member = memberRows(Child).find(entry => entry.owner.ctor === Child);
     assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);

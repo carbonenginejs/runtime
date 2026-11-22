@@ -60,9 +60,11 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
 test("persisted members keep their declared key and table order", () =>
 {
   class Owner { _boosters = null; baseName = ""; }
+  meta.decorateField(Owner, "_boosters", type.rootRef());
+  meta.decorateField(Owner, "baseName", type.wstring);
   meta.define(Owner, { name: "BlackMetaFirstPersisted", members: [
-    { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "boosters", key: "_boosters", type: { kind: "rootRef" }, edit: { persist: true } },
-    { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "baseName", key: "baseName", type: { kind: "wstring" }, edit: { persist: true } }
+    [ CjsSchema.exposure.ATTR, "boosters", 16, "_boosters" ],
+    [ CjsSchema.exposure.ATTR, "baseName", 16 ]
   ] });
   const { entries } = ClassInfo.exposeToBlue(Owner);
   assert.deepEqual([ ...entries.keys() ], [ "boosters", "baseName" ]);
@@ -74,7 +76,8 @@ test("persisted members keep their declared key and table order", () =>
 test("a structure list's item class must be registered and declare a structure", () =>
 {
   class Item { value = 0; }
-  CjsSchema.exposure.define({ name: "BlackMetaNoStructItem", fields: { value: [ type.uint32, be.mapAttribute(be.PERSIST) ] } })(Item);
+  meta.decorateField(Item, "value", type.uint32);
+  CjsSchema.exposure.define({ name: "BlackMetaNoStructItem", members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Item);
   assert.throws(() => structureLayout("BlackMetaNoStructItem"), /BlackMetaNoStructItem has no structureDefinition/);
   assert.throws(() => structureLayout("BlackMetaNeverRegisteredItem"), /BlackMetaNeverRegisteredItem is not registered \(import its package\)/);
 });

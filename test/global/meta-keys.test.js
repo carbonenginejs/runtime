@@ -9,7 +9,7 @@ const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 const be = CjsSchema.exposure;
 
 
-test("member maps external names without changing storage and keyIndex is not a storage index", () =>
+test("an attribute row maps an external name without changing storage, and has no storage index", () =>
 {
     class Record
     {
@@ -17,18 +17,21 @@ test("member maps external names without changing storage and keyIndex is not a 
         Primary = 7;
         ordinary = 3;
     }
+    meta.decorateField(Record, "ssao", type.boolean);
+    meta.decorateField(Record, "Primary", type.int32);
+    meta.decorateField(Record, "ordinary", type.int32);
     meta.define(Record, {
         name: "KeyMetadataRecord",
-        fields: {
-            ssao: [meta.mapAttribute(meta.NONE, "SSAO"), type.boolean, be.mapAttribute(be.READWRITE | be.PERSIST)],
-            Primary: [meta.keyIndex(0), type.int32, be.mapAttribute(be.READWRITE | be.PERSIST)],
-            ordinary: [type.int32, be.mapAttribute(be.READWRITE | be.PERSIST)]
-        }
+        members: [
+            [ be.ATTR, "Primary", be.READWRITE | be.PERSIST ],
+            [ be.ATTR, "ordinary", be.READWRITE | be.PERSIST ],
+            [ meta.ATTR, "SSAO", meta.READWRITE | meta.PERSIST, "ssao" ]
+        ]
     });
         const renamed = memberRows(Record).find(field => field.name === "SSAO");
     assert.equal(renamed.key, "ssao");
     const primary = memberRows(Record).find(field => field.name === "Primary");
-    // keyIndex names a key position, not a storage index: the row stores the whole member.
+    // An attribute row stores the whole member: it has no storage index.
     assert.equal(primary.index, -1);
     for (const field of memberRows(Record).filter(field => field !== renamed))
     {

@@ -1,25 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 // Blue's file formats read and write Carbon's own rows only, as Carbon's member table holds them: a member our
-// class adds (`meta.mapAttribute`, an exposure with no macro) is left out unless the caller turns that off.
+// class adds (a `meta.ATTR` row, an exposure with no macro) is left out unless the caller turns that off.
 
 class BlueRowsOwner { carbon = 0; ours = 0; }
-meta.define(BlueRowsOwner, {
-  name: "BlueRowsOnlyOwner",
-  members: [
-    { name: "carbon", key: "carbon", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },
-    { name: "ours", key: "ours", type: { kind: "int32" }, exposure: { flags: 19 }, edit: { persist: true, read: true, write: true } }
-  ]
-});
+meta.decorateField(BlueRowsOwner, "carbon", type.int32);
+meta.decorateField(BlueRowsOwner, "ours", type.int32);
+meta.define(BlueRowsOwner, { name: "BlueRowsOnlyOwner", members: [
+    [ be.ATTR, "carbon", 19 ],
+    [ meta.ATTR, "ours", 19 ]
+  ] });
 
 const owner = () => Object.assign(new BlueRowsOwner(), { carbon: 3, ours: 4 });
 
@@ -56,15 +56,16 @@ test("the YAML reader finds Carbon's rows only, and ours when told to", () =>
   assert.deepEqual([ all.carbon, all.ours ], [ 5, 6 ]);
 });
 
-// A Carbon READ row (no PERSIST in its exposure) that our values path persists: Carbon neither finds nor writes it.
+// A Carbon READ row (no PERSIST in its exposure) that our values path persists: our PERSIST row under the same name
+// adds its flag to Carbon's row. Carbon neither finds nor writes it.
 class BlueReadRowOwner { carbon = 0; readOnly = 0; }
-meta.define(BlueReadRowOwner, {
-  name: "BlueRowsOnlyReadOwner",
-  members: [
-    { name: "carbon", key: "carbon", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },
-    { name: "readOnly", key: "readOnly", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { persist: true, read: true } }
-  ]
-});
+meta.decorateField(BlueReadRowOwner, "carbon", type.int32);
+meta.decorateField(BlueReadRowOwner, "readOnly", type.int32);
+meta.define(BlueReadRowOwner, { name: "BlueRowsOnlyReadOwner", members: [
+    [ be.ATTR, "carbon", 19 ],
+    [ be.ATTR, "readOnly", 1 ],
+    [ meta.ATTR, "readOnly", meta.PERSIST ]
+  ] });
 
 test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values path persists it", () =>
 {
@@ -85,20 +86,17 @@ test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values 
 // A ported std::vector is ours (VARTYPE.STD_VECTOR): a reader told to read our rows reads one of objects, and a
 // vector of values still has no Blue form.
 class BlueVectorItem { value = 0; }
-meta.define(BlueVectorItem, {
-  name: "BlueRowsOnlyVectorItem",
-  members: [
-    { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
-  ]
-});
+meta.decorateField(BlueVectorItem, "value", type.int32);
+meta.define(BlueVectorItem, { name: "BlueRowsOnlyVectorItem", members: [
+    [ be.ATTR, "value", 19 ]
+  ] });
 class BlueVectorOwner { items = []; numbers = []; }
-meta.define(BlueVectorOwner, {
-  name: "BlueRowsOnlyVectorOwner",
-  members: [
-    { name: "items", key: "items", type: { kind: "array", itemType: "BlueRowsOnlyVectorItem" }, exposure: { flags: 19 }, edit: { persist: true, read: true, write: true } },
-    { name: "numbers", key: "numbers", type: { kind: "array", itemType: "uint32" }, exposure: { flags: 19 }, edit: { persist: true, read: true, write: true } }
-  ]
-});
+meta.decorateField(BlueVectorOwner, "items", type.array("BlueRowsOnlyVectorItem"));
+meta.decorateField(BlueVectorOwner, "numbers", type.array("uint32"));
+meta.define(BlueVectorOwner, { name: "BlueRowsOnlyVectorOwner", members: [
+    [ meta.ATTR, "items", 19 ],
+    [ meta.ATTR, "numbers", 19 ]
+  ] });
 
 test("a reader told to read our rows reads a std::vector of objects, and refuses one of values", () =>
 {
@@ -120,13 +118,12 @@ class BlueRowsChild { static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
 meta.define(BlueRowsChild, { name: "BlueRowsOnlyChild" });
 
 class BlueRowsParent { carbon = null; ours = null; }
-meta.define(BlueRowsParent, {
-  name: "BlueRowsOnlyParent",
-  members: [
-    { name: "carbon", key: "carbon", type: { kind: "rootRef", className: "BlueRowsOnlyChild" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
-    { name: "ours", key: "ours", type: { kind: "rootRef", className: "BlueRowsOnlyChild" }, exposure: { flags: 3 } }
-  ]
-});
+meta.decorateField(BlueRowsParent, "carbon", type.rootRef("BlueRowsOnlyChild"));
+meta.decorateField(BlueRowsParent, "ours", type.rootRef("BlueRowsOnlyChild"));
+meta.define(BlueRowsParent, { name: "BlueRowsOnlyParent", members: [
+    [ be.ATTR, "carbon", 3 ],
+    [ meta.ATTR, "ours", 3 ]
+  ] });
 
 test("Blue's walk enters Carbon's rows only, ours when told to; GetResources, ours, walks both", () =>
 {

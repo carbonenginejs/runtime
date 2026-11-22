@@ -17,17 +17,15 @@ class Item
   value = 0;
   peer = null;
 }
-CjsSchema.exposure.define({
-  name: "TestBlueListItem",
-  fields: {
-    value: [ type.float64, be.mapAttribute(be.PERSIST) ],
-    peer: [ type.rootRef("TestBlueListItem"), be.mapAttribute(be.PERSIST) ]
-  }
-})(Item);
+meta.decorateField(Item, "value", type.float64);
+meta.decorateField(Item, "peer", type.rootRef("TestBlueListItem"));
+CjsSchema.exposure.define({ name: "TestBlueListItem", members: [
+    [ be.ATTR, "value", be.PERSIST ],
+    [ be.ATTR, "peer", be.PERSIST ]
+  ] })(Item);
 
 class UnexposedItem extends Item {}
-CjsSchema.exposure.mapInterface()(UnexposedItem);
-meta.define(UnexposedItem, { name: "TestBlueListUnexposedItem" });
+meta.define(UnexposedItem, { name: "TestBlueListUnexposedItem" , interfaces: [ UnexposedItem ]});
 
 // This test class fixes the generic constructor arguments. Production generic
 // dispatch and stored-list preservation need their explicit Copier integration;
