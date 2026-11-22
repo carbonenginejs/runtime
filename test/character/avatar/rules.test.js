@@ -96,7 +96,7 @@ test("the rules compute the effective outfit and never change the definition", (
             metadata.set(root + item, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + item + "/metadata.yaml",
                 occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] }, generic.utilityShapeFolder));
         }
-        return { generic, partTypes, options, metadata, carriers: [], recipeShapes: [] };
+        return { generic, partTypes, options, metadata, carriers: [], recipeShapes: [], copies: [] };
     };
     const option = item => item.slice(item.lastIndexOf("/") + 1);
 

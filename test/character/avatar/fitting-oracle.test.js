@@ -7,7 +7,8 @@
 // Each character's names compared are our fitting's, the client's utility shapes (the names both sexes'
 // `utilityshapes/modifiernames.yaml` list) and the character's pinned names. A pinned name in `differing` is known to
 // differ for a reason outside the combining rule: our weight must still be the pinned one and the client's must differ,
-// so a fix takes it off the list.
+// so a fix takes it off the list. The models load too (`LoadModels`), so a nude carrier a worn part copies is not worn
+// (`CjsAvatarRules.carrierCopied`): the female legs under trousers, which the client's recipes do not list.
 //
 // Game files are never committed (org rule). The test reads through tools-core's service and skips when it is not
 // running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
@@ -16,6 +17,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
+import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 
@@ -28,12 +30,6 @@ const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://12
  * @type {Array<{ characters: string[], ours: Object<string, number|undefined>, reason: string }>}
  */
 const differing = [
-    {
-        characters: [ "achura", "brutor", "civire", "deteis", "gallente", "intaki", "jinmei", "sebiestor", "vherokior" ].map(name => name + "femaleclothing"),
-        ours: { beltinshape: 1, tightdrapeshape: 0.95, pinchtuckshape: -1.5 },
-        reason: "ours shows the female legs under these trousers and adds their shapes; the recipe lists no "
-            + "bottominner/legs_nude and the client applies none of them. The reader keeps a recipe's carrier entries unapplied"
-    },
     {
         characters: [ "achura", "amarr", "brutor", "civire", "deteis", "gallente", "intaki", "jinmei", "khanid", "nikunni", "sebiestor", "vherokior" ].map(name => name + "femaleclothing"),
         ours: { loosechestshape: 0.3 },
@@ -78,7 +74,8 @@ test("the fitting weights of the 25 character-select characters are the client's
     cache.AddFileIndex(index.join("\n"));
     const paths = new BluePaths();
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
-    const resMan = new BlueResMan({ source: { Read: path => Bytes(path.replace(/\.black$/u, ".red")) } });
+    const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
+    await configureResourceManager(resMan);
     const previous = installBlueServices({ paths, resMan }, false);
     t.after(() =>
     {
@@ -115,6 +112,7 @@ test("the fitting weights of the 25 character-select characters are the client's
         const recipe = "res:/graphics/character/dnafiles/characterselect/" + character + ".prs";
         const definition = Array.from(blue.paths.Filter(recipe)).length ? await factory.ReadRecipe(recipe) : factory.ReadDefault("male");
         await factory.LoadRecords(definition);
+        await factory.LoadModels(definition);
         const ours = factory.ApplyRules(definition).fitting.weights;
 
         const client = {};
@@ -140,5 +138,5 @@ test("the fitting weights of the 25 character-select characters are the client's
     }
     t.diagnostic(exact + " of 25 characters match exactly; " + compared + " names compared, " + pinned + " pinned");
     assert.equal(pinned, known.size);
-    assert.equal(pinned, 46);
+    assert.equal(pinned, 19);
 });

@@ -1572,9 +1572,9 @@ export class CjsAvatarFactory
     /**
      * Reads what the paper doll rules apply to a definition from the catalogue, its records loaded (`LoadRecords`):
      * the generic, every part type's rules in the catalogue's order, where each option is, the decoded metadata of
-     * every folder the rules read that the catalogue holds, the sex's body carriers, and the definition's kept recipe
-     * entries that are utility shapes (`GetRecipeShapeData`). The records are the catalogue's own, which the rules read
-     * and never change.
+     * every folder the rules read that the catalogue holds, the sex's body carriers, the definition's kept recipe
+     * entries that are utility shapes (`GetRecipeShapeData`), and how much each part's model copies each nude carrier's
+     * (`_GetMeshCopies`). The records are the catalogue's own, which the rules read and never change.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {CjsAvatarRulesData}
      * @throws {Error} For a body carrier's metadata entry no rule reads (`GetBodyCarrierData`).
@@ -1594,11 +1594,45 @@ export class CjsAvatarFactory
         {
             if (this._dataMgr.HasPartData(name)) metadata.set(name, this._dataMgr.GetPartMetadataData(name));
         }
+        const carriers = this._dataMgr.GetBodyCarrierData(definition.sex);
         return {
-            generic, partTypes, options, metadata,
-            carriers: this._dataMgr.GetBodyCarrierData(definition.sex),
-            recipeShapes: this._dataMgr.GetRecipeShapeData(definition.modifiers)
+            generic, partTypes, options, metadata, carriers,
+            recipeShapes: this._dataMgr.GetRecipeShapeData(definition.modifiers),
+            copies: this._GetMeshCopies(options, carriers, root).filter(copy => copy.share !== null)
         };
+    }
+
+    /**
+     * Each pair of a part's model and a nude body carrier's model a build can draw together, with how much the part's
+     * copies the carrier's (`CjsAvatarDataMgr.GetMeshCopyData`; null until `LoadModels` measured it): every part whose
+     * step draws its model (`partModels`) and has one, against every carrier that is not a garment's own body piece.
+     * @param {Map<string, ?CjsAvatarOptionFolder>} options Where each part's option is (`_GetOptionFolders`).
+     * @param {CjsAvatarBodyCarrier[]} carriers The sex's body carriers.
+     * @param {string} root The sex's paper doll root.
+     * @returns {Array<{ owner: string, carrier: string, model: string, carrierModel: string, share: ?number }>} The
+     *   part type, the carrier's path, both models' `res:` paths and the share.
+     */
+    _GetMeshCopies(options, carriers, root)
+    {
+        const copies = [], nude = carriers.filter(carrier => !carrier.garment);
+        for (const step of this._dataMgr.GetGenericData().buildOrder)
+        {
+            if (!step.partModels) continue;
+            for (const owner of step.partTypes)
+            {
+                const where = options.get(owner);
+                if (where === undefined || where === null) continue;
+                const model = this._dataMgr.GetPartModelData(where.base, where.variation);
+                if (model === "" || !this._dataMgr.HasModelData(model)) continue;
+                for (const carrier of nude)
+                {
+                    const carrierModel = this._dataMgr.GetPartModelData(root + carrier.path, "");
+                    if (!this._dataMgr.HasModelData(carrierModel)) continue;
+                    copies.push({ owner, carrier: carrier.path, model, carrierModel, share: this._dataMgr.GetMeshCopyData(model, carrierModel) });
+                }
+            }
+        }
+        return copies;
     }
     /**
      * Runs the paper doll rules over a definition whose records are loaded: reads what they apply from the catalogue
@@ -1705,7 +1739,9 @@ export class CjsAvatarFactory
     /**
      * Has the catalogue load every model a build of a definition draws (`_GetModelPaths`), its records loaded
      * (`LoadRecords`), so the build is synchronous. A part whose model fails is left out of the rules' outfit, which can
-     * show what it occluded, so the models are read again for the outfit without it, until no worn part fails.
+     * show what it occluded, so the models are read again for the outfit without it, until no worn part fails. Then the
+     * catalogue measures how much each part's model copies each nude carrier's (`CjsAvatarDataMgr.LoadMeshCopyData`),
+     * which the rules read as they read the failures (`_GetMeshCopies`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every model loaded; one that did not is logged by resMan.
@@ -1723,6 +1759,12 @@ export class CjsAvatarFactory
             if (failed.length === 0) break;
             for (const failure of failed) excluded.push(failure.name);
         }
+
+        // How much each part's model copies each nude carrier's, which the rules read (`CjsAvatarRules.carrierCopied`).
+        // Every carrier's model is loaded, shown or not, so what the copies hide needs no further model.
+        const generic = this._dataMgr.GetGenericData(), root = generic.sexes.find(value => value.name === definition.sex).root;
+        const copies = this._GetMeshCopies(this._GetOptionFolders(definition), this._dataMgr.GetBodyCarrierData(definition.sex), root);
+        await this._dataMgr.LoadMeshCopyData(copies.filter(copy => copy.share === null).map(copy => ({ model: copy.model, carrier: copy.carrierModel })));
         return loaded;
     }
 

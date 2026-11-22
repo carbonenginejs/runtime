@@ -426,6 +426,14 @@ export class CjsAvatarDataMgr
     _modelData = new Map();
 
     /**
+     * How much of each loaded garment model is a copy of each body carrier's model, by the garment's and the carrier's
+     * `res:` paths joined by a line break (`LoadMeshCopyData`): the largest share of a garment mesh's bind-pose vertices
+     * that sit on the carrier's mesh of the same name; 0 where no mesh name is shared.
+     * @type {Map<string, number>}
+     */
+    _meshCopyData = new Map();
+
+    /**
      * The colour areas each zone map the catalogue read selects, by its `res:` path, ascending (`LoadColorAreaData`).
      * @type {Map<string, number[]>}
      */
@@ -2547,6 +2555,98 @@ export class CjsAvatarDataMgr
     GetModelData(path)
     {
         return this.HasModelData(path) ? CjsGraph.from(null, this._modelData.get(path), { initialize: false }) : null;
+    }
+
+    /** The resMan route the mesh copy reads a Granny file's bind-pose positions on, as the morph bake reads its sources. */
+    static meshCopyRoute = "raw";
+
+    /**
+     * Measures, for each pair of a garment model and a body carrier model, both loaded (`LoadModelData`), how much of
+     * the garment is a copy of the carrier (`GetMeshCopyData`): for each garment mesh named as one of the carrier's,
+     * the share of its distinct bind-pose vertex positions that sit on that carrier mesh's (`meshCopyShare`, keyed at
+     * the generic's `meshCopyPositionScale`), and of those the largest. Only a pair sharing a mesh name reads geometry:
+     * both Granny files, raw through resMan. A pair already measured is not measured again; a file that cannot be read
+     * is logged by resMan and counts as no copy.
+     *
+     * Ours: the client's paper doll is Python. A garment that carries its own copy of a carrier mesh (a bottom's reshaped
+     * `LegsShape`) replaces that carrier (`CjsAvatarRules.carrierCopied`): the client's 24 clothed character-select
+     * bakes draw no `legs_nude` under any trousers.
+     * @adapted resMan answers a promise in the browser, so this does too.
+     * @param {Array<{ model: string, carrier: string }>} pairs Each garment's and carrier's model `res:` path.
+     * @returns {Promise<void>}
+     */
+    async LoadMeshCopyData(pairs)
+    {
+        const scale = this._genericData.meshCopyPositionScale;
+        for (const { model, carrier } of pairs)
+        {
+            const key = model + "\n" + carrier;
+            if (this._meshCopyData.has(key)) continue;
+
+            // The garment meshes named as a carrier mesh, each with that carrier mesh.
+            const carrierMeshes = this.GetModelData(carrier).meshes, named = [];
+            for (const mesh of this.GetModelData(model).meshes)
+            {
+                const original = carrierMeshes.find(value => value.name === mesh.name);
+                if (original !== undefined) named.push({ mesh, original });
+            }
+
+            let share = 0;
+            for (const { mesh, original } of named)
+            {
+                const [ copy, source ] = await Promise.all([ mesh.geometryResPath, original.geometryResPath ].map(path => CjsAvatarDataMgr.readGranny(path)));
+                if (copy === null || source === null) continue;
+                const measured = CjsAvatarDataMgr.meshCopyShare(copy.GetGrannyMesh(mesh.meshIndex).vertex.position, source.GetGrannyMesh(original.meshIndex).vertex.position, scale);
+                share = Math.max(share, measured);
+            }
+            this._meshCopyData.set(key, share);
+        }
+    }
+
+    /**
+     * How much of a garment model is a copy of a body carrier's model, as `LoadMeshCopyData` measured it: from 0 (no mesh
+     * name shared, or no vertex on the carrier's) to 1; null where the pair was not measured.
+     * @param {string} model The garment's model `res:` path.
+     * @param {string} carrier The carrier's model `res:` path.
+     * @returns {?number}
+     */
+    GetMeshCopyData(model, carrier)
+    {
+        const key = model + "\n" + carrier;
+        return this._meshCopyData.has(key) ? this._meshCopyData.get(key) : null;
+    }
+
+    /**
+     * A Granny file read raw through resMan (`meshCopyRoute`), once it is good; null when it cannot be read (resMan logs
+     * it).
+     * @param {string} path The file's `res:` path.
+     * @returns {Promise<?object>} The `TriGrannyRes`.
+     */
+    static async readGranny(path)
+    {
+        const resource = blue.resMan.GetResource(path, { ex: CjsAvatarDataMgr.meshCopyRoute });
+        await blue.resMan.Ready(resource);
+        return resource.IsGood() ? resource : null;
+    }
+
+    /**
+     * The share of a mesh's distinct bind-pose positions that are also a carrier mesh's, each rounded to 1/`scale`
+     * metres (10000: 0.1 mm).
+     * @param {ArrayLike<number>} copy The garment mesh's positions, xyz.
+     * @param {ArrayLike<number>} source The carrier mesh's positions, xyz.
+     * @param {number} scale The generic's `meshCopyPositionScale`.
+     * @returns {number} From 0 to 1; 0 for a mesh with no vertices.
+     */
+    static meshCopyShare(copy, source, scale)
+    {
+        const key = (positions, i) => Math.round(positions[i] * scale) + "," + Math.round(positions[i + 1] * scale) + "," + Math.round(positions[i + 2] * scale);
+        const keys = new Set(), own = new Set();
+        for (let i = 0; i < source.length; i += 3) keys.add(key(source, i));
+        for (let i = 0; i < copy.length; i += 3) own.add(key(copy, i));
+
+        let on = 0;
+        for (const value of own) if (keys.has(value)) on++;
+        return own.size === 0 ? 0 : on / own.size;
     }
 
     /**

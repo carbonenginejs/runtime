@@ -770,9 +770,10 @@ export const genericDefaults = {
     // resource whose influence parameter is above the threshold. At 0 (legs_nude) the shader's alpha is the composed
     // bake's, which clipping would cut away; a garment's own body piece is never clipped. meshCopy: when a shown
     // garment model carries its own copy of a nude carrier's mesh (the same mesh name, and at least share of its
-    // bind-pose vertices on the carrier mesh's, positions compared at 1/positionScale metres), the carrier's mesh is
-    // hidden and the garment's draws in its place. Chosen from the measured female corpus: robeaf01's cloth TorsoShape
-    // 0.000; the reshaped LegsShape of nine bottom families 0.209 (pantsprtf01) to 0.809 (pantsmf01); 0.1 sits between
+    // bind-pose vertices on the carrier mesh's, positions compared at 1/positionScale metres), the carrier is not worn:
+    // not drawn and not counted in the fitting, as the client's bakes. Chosen from the measured female corpus: robeaf01's
+    // cloth TorsoShape and the blank bottom's stub LegsShape 0.000; the reshaped LegsShape of the bottom families 0.209
+    // (pantsprtf01) to 0.809 (pantsmf01); 0.1 sits between
     // them. shells: whether a nude carrier's cut-mask shells draw (a mesh whose every area is transparent with the
     // cutMaskClip influence above its threshold: torso_nude's Torso5Shape, BridgeShape and Torso4Shape). Not drawn
     // (nothing seen so far needs them): the neck shell's top sits 1.8 mm under the head, a visible seam; the nape patch
