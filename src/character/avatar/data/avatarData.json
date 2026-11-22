@@ -608,9 +608,9 @@
     ],
     "movementSequences": [
       { "sex": "female", "name": "exit", "startsAtHome": false, "offset": [0, 0], "offsetYaw": 0, "steps": [ { "time": 0, "state": "FORWARD", "turn": 170 }, { "time": 5.4, "state": "IDLE", "turn": 0 } ] },
-      { "sex": "female", "name": "enter", "startsAtHome": true, "offset": [0, -6.313], "offsetYaw": 0, "steps": [ { "time": 0, "state": "FORWARD", "turn": 0 }, { "time": 3, "state": "IDLE", "turn": 0 }, { "time": 7, "state": "EMOTE", "turn": 0 } ] },
+      { "sex": "female", "name": "enter", "startsAtHome": true, "offset": [0, -6.313], "offsetYaw": 0, "steps": [ { "time": 0, "state": "FORWARD", "turn": 0 }, { "time": 3, "state": "IDLE", "turn": 0 } ] },
       { "sex": "male", "name": "exit", "startsAtHome": false, "offset": [0, 0], "offsetYaw": 0, "steps": [ { "time": 0, "state": "FORWARD", "turn": 170 }, { "time": 3, "state": "IDLE", "turn": 0 } ] },
-      { "sex": "male", "name": "enter", "startsAtHome": true, "offset": [0, -6.231], "offsetYaw": 0, "steps": [ { "time": 0, "state": "FORWARD", "turn": 0 }, { "time": 3, "state": "IDLE", "turn": 0 }, { "time": 7, "state": "EMOTE", "turn": 0 } ] }
+      { "sex": "male", "name": "enter", "startsAtHome": true, "offset": [0, -6.231], "offsetYaw": 0, "steps": [ { "time": 0, "state": "FORWARD", "turn": 0 }, { "time": 3, "state": "IDLE", "turn": 0 } ] }
     ],
     "movementEmotes": [
       { "sex": "female", "name": "EMOTE", "fromState": "IDLE", "returnState": "IDLE", "graph": "res:/animation_gstate/gstate/female_master_gstate.gsf", "source": "Default/Idle", "emote": "Default/Emote" },

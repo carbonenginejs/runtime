@@ -478,7 +478,7 @@ test("a turning start plays once on Carbon's play action, keeps the last request
     assert.deepEqual(errors.filter(line => /^Avatar (animation|catalogue|movement)/u.test(line)), [], "no animation errors");
 });
 
-test("the exit and enter sequences on Carbon's timeline, both sexes: exit turns about and walks off, enter walks in from its start offset to the home where the character first stood",
+test("the exit and enter sequences on Carbon's timeline, both sexes: exit turns about and walks off, enter walks in from its start offset to the home where the character first stood and ends at the idle; the emote asked for there plays once and hands back",
     { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
@@ -506,13 +506,28 @@ test("the exit and enter sequences on Carbon's timeline, both sexes: exit turns 
         assert.equal(controller.PlayMovementSequence("enter"), true);
         const placed = Place(avatar), enter = data.sequences.find(row => row.name === "enter");
         assert.ok(Math.abs(Math.hypot(placed[0] - home[0], placed[1] - home[1]) - Math.hypot(enter.offset[0], enter.offset[1])) < 1e-4, sex + ": placed off by its offset");
-        // Enter's last step asks for the emote once the character has stopped: it plays once, then the idle again.
+        // Enter's last step stops the character at its home: it ends at the idle, with no emote, and stays there.
         const enterFrame = drive.frame, final = enter.steps[enter.steps.length - 1], end = final.time;
-        const emoteRow = data.states.find(state => state.name === final.state), emoteClip = data.clips.find(row => row.state === final.state);
-        assert.equal(emoteRow.returnState, "IDLE", sex + ": enter ends with an emote");
-        jump = drive.Run(() => (drive.frame - enterFrame) / 30 > end && machine.currentState.name !== "IDLE");
-        const emoting = machine.currentState, layer = avatar.animationUpdater.GetAnimationLayer(null), played = layer.queue[0];
-        assert.ok(emoting.name.startsWith("IDLE>" + final.state), sex + ": the emote's state: " + emoting.name);
+        assert.equal(final.state, "IDLE", sex + ": enter ends at the idle");
+        jump = drive.Run(() => (drive.frame - enterFrame) / 30 > end && machine.currentState.name === "IDLE");
+        const walked = drive.largest, layer = avatar.animationUpdater.GetAnimationLayer(null), stoodFrame = drive.frame;
+        drive.Run(() => drive.frame >= stoodFrame + 60);
+        assert.deepEqual(drive.switches, [], sex + ": the idle stays");
+        assert.equal(layer.queue[0].loopCount, 0, sex + ": the idle loops");
+        const back = Place(avatar), from = Math.hypot(back[0] - home[0], back[1] - home[1]);
+        t.diagnostic(sex + " enter: ends " + from.toFixed(3) + " m from where it stood, " + (back[0] - home[0]).toFixed(3) + ", " + (back[1] - home[1]).toFixed(3) + "; hips step at a switch " + jump.toFixed(3) + " m, largest " + walked.toFixed(3) + " m");
+        assert.ok(from < 0.1, sex + ": enter ends where the character stood: " + from.toFixed(3));
+        assert.ok(AngleBetween(back[2], home[2]) < 1e-3, sex + ": facing as it faced");
+        assert.ok(jump < STEP, sex + ": no jump: " + jump.toFixed(3));
+
+        // The emote, asked for there: it plays once, hands back to the idle as its clip ends, and leaves the character
+        // where it stood.
+        const emoteRow = data.states.find(state => state.returnState !== null), emoteClip = data.clips.find(row => row.state === emoteRow.name);
+        assert.equal(emoteRow.returnState, "IDLE", sex + ": the emote hands back to the idle");
+        assert.equal(controller.SetMovementState(emoteRow.name), true);
+        jump = drive.Run(() => machine.currentState.name !== "IDLE");
+        const emoting = machine.currentState, played = layer.queue[0];
+        assert.ok(emoting.name.startsWith("IDLE>" + emoteRow.name), sex + ": the emote's state: " + emoting.name);
         assert.equal(played.loopCount, 1, sex + ": the emote plays once");
         const settled = Place(avatar), emoteFrame = drive.frame - 1, length = layer.GetAnimationRemainingTime() + 1 / 30;
         jump = Math.max(jump, drive.Run(() => machine.currentState.name === "IDLE"));
@@ -523,11 +538,10 @@ test("the exit and enter sequences on Carbon's timeline, both sexes: exit turns 
         assert.equal(machine.currentState.name, "IDLE", sex + ": back in the idle, and it stays");
         assert.equal(layer.queue[0].loopCount, 0, sex + ": the idle loops");
 
-        const back = Place(avatar), from = Math.hypot(back[0] - home[0], back[1] - home[1]), drift = Math.hypot(back[0] - settled[0], back[1] - settled[1]);
-        t.diagnostic(sex + " enter: emote " + emoteClip.clip.name + " held " + emoted.toFixed(3) + " s for " + length.toFixed(3) + " s; ends " + from.toFixed(3) + " m from where it stood, " + (back[0] - home[0]).toFixed(3) + ", " + (back[1] - home[1]).toFixed(3) + ", the emote moved it " + drift.toFixed(3) + " m; hips step at a switch " + jump.toFixed(3) + " m, largest " + drive.largest.toFixed(3) + " m");
+        const after = Place(avatar), drift = Math.hypot(after[0] - settled[0], after[1] - settled[1]);
+        t.diagnostic(sex + " emote: " + emoteClip.clip.name + " held " + emoted.toFixed(3) + " s for " + length.toFixed(3) + " s; it moved the character " + drift.toFixed(3) + " m; hips step at a switch " + jump.toFixed(3) + " m");
         assert.ok(drift < STEP, sex + ": the emote leaves the character where it stood: " + drift.toFixed(3));
-        assert.ok(from < 0.1, sex + ": enter ends where the character stood: " + from.toFixed(3));
-        assert.ok(AngleBetween(back[2], home[2]) < 1e-3, sex + ": facing as it faced");
+        assert.ok(AngleBetween(after[2], home[2]) < 1e-3, sex + ": facing as it faced");
         assert.ok(jump < STEP, sex + ": no jump: " + jump.toFixed(3));
         scene.RemoveDynamic(avatar);
     }
@@ -545,16 +559,18 @@ test("every hand-over onto a base-layer pose fades from the pose drawn: the stop
         const drive = Driver(device, clock, scene, avatar), { machine } = Movement(avatar), data = mgr.GetMovementData(sex);
         drive.Run(() => drive.frame > 10);
 
-        // The stop clip and the emote each hand over into the idle loop as their clip ends.
-        assert.equal(controller.PlayMovementSequence("enter"), true);
-        const enterFrame = drive.frame, end = data.sequences.find(row => row.name === "enter").steps.at(-1).time;
-        const intoIdle = () => drive.switches.filter(row => row.name === "IDLE"), fadeFrames = Math.ceil(data.states.find(row => row.returnState !== null).transitions[0].handOverBlendTime * 30) + 14;
-        drive.Run(() => (drive.frame - enterFrame) / 30 > end && intoIdle().length === 2 && drive.poseSteps.length > intoIdle()[1].index + fadeFrames, 1200);
-        assert.equal(intoIdle().length, 2, sex + ": the stop's end and the emote's end");
+        // The stop clip and the emote each hand over into the idle loop as their clip ends: the stop at enter's end, the
+        // emote asked for once the character stands. Each run counts its own switches.
         const handOvers = [ data.states.find(row => row.name === "IDLE").transitions[0].handOverBlendTime, data.states.find(row => row.returnState !== null).transitions[0].handOverBlendTime ];
+        const intoIdle = () => drive.switches.filter(row => row.name === "IDLE"), fadeFrames = Math.ceil(handOvers[1] * 30) + 14;
+        const enterFrame = drive.frame, end = data.sequences.find(row => row.name === "enter").steps.at(-1).time;
         for (let i = 0; i < 2; i++)
         {
-            const row = intoIdle()[i], { step, next } = HandOverStep(drive.poseSteps.slice(row.index));
+            if (i === 0) assert.equal(controller.PlayMovementSequence("enter"), true);
+            else assert.equal(controller.SetMovementState("EMOTE"), true);
+            drive.Run(() => (drive.frame - enterFrame) / 30 > end && intoIdle().length === 1 && drive.poseSteps.length > intoIdle()[0].index + fadeFrames, 1200);
+            assert.equal(intoIdle().length, 1, sex + ": " + (i === 0 ? "the stop's end" : "the emote's end"));
+            const row = intoIdle()[0], { step, next } = HandOverStep(drive.poseSteps.slice(row.index));
             const { bound, largest } = FadeSpeed(drive.poses, drive.poseSteps, row.index, Math.round(handOvers[i] * 30));
             t.diagnostic(sex + " into the idle at frame " + row.index + ": pose step " + step.toFixed(4) + " m, the frames after it at most " + next.toFixed(4) + " m; the fade's frames at most " + largest.toFixed(4) + " m against " + bound.toFixed(4));
             assert.ok(step <= next, sex + ": no pose jump into the idle: " + step.toFixed(4) + " against " + next.toFixed(4));
