@@ -567,6 +567,8 @@
     ],
     "stageReflectionMapFolder": "res:/dx9/scene/universe/",
     "stageReflectionMapPattern": "^(.+)_cube_refl\\.dds$",
+    "stagePlaces": [ [0, 0, 0], [0.9, 0, 0], [-0.9, 0, 0], [1.8, 0, 0], [-1.8, 0, 0], [0.45, -1, 0], [-0.45, -1, 0], [1.35, -1, 0] ],
+    "stageCharacterNames": [ "Aria", "Bram", "Cato", "Dara", "Esk", "Fenn", "Ilse", "Juno", "Kael", "Lio", "Mira", "Nox", "Orin", "Pell", "Rhea", "Tamsin" ],
     "backdropNumberPattern": "^\\d+$",
     "backdropNumberedLabel": "Background {name}",
     "backdropLabelSeparator": "_",

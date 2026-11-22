@@ -19,6 +19,7 @@ import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarSculptGroupData} CjsAvatarSculptGroupData
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarBackdropPlacementData} CjsAvatarBackdropPlacementData
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarDefaultLightData} CjsAvatarDefaultLightData
+ * @typedef {import("./CjsAvatarFactory.js").CjsAvatarStageCharacterData} CjsAvatarStageCharacterData
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarListEntry} CjsAvatarListEntry
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationListEntry} CjsAvatarAnimationListEntry
  * @typedef {import("./CjsAvatarBackdrop.js").CjsAvatarBackdrop} CjsAvatarBackdrop
@@ -1858,6 +1859,17 @@ export class CjsAvatarController
     GetDefaultLightData()
     {
         return this._factory.GetDefaultLightData();
+    }
+
+    /**
+     * Where the characters on a stage stand, in the order a host fills them, and the names a host gives them, asked of
+     * the avatar factory (`CjsAvatarFactory.GetStageCharacterData`). A host puts each character's avatar at its place, and
+     * a movement keeps that place as the avatar's home (`SetMovementState`). Needs no avatar.
+     * @returns {CjsAvatarStageCharacterData} A new object.
+     */
+    GetStageCharacterData()
+    {
+        return this._factory.GetStageCharacterData();
     }
 
     /**

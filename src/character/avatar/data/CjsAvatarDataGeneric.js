@@ -224,6 +224,8 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "stageReflectionMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageReflectionMapFolder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "stageReflectionMapPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stagePlaces", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "stageCharacterNames", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropNumberedLabel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropNumberPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropLabelSeparator", meta.READWRITE | meta.PERSIST ],
@@ -1167,6 +1169,19 @@ export class CjsAvatarDataGeneric
      */
     @type.string
     stageReflectionMapPattern = "";
+
+    /**
+     * Where each character on the stage stands, in the order a host fills them: x and z in metres and the heading about
+     * +Y in degrees, as a movement home holds a place (`CjsAvatar.movementHome`, `CjsAvatarActionCarry.readPlace`). The
+     * first is where a stage of one character stands; their count is the most characters a stage holds
+     * (`CjsAvatarFactory.GetStageCharacterData`). Ours (extensions register: panel and stage doors).
+     */
+    @type.vec3.array()
+    stagePlaces = [];
+
+    /** The display names a host gives the characters on its stage, one each (`CjsAvatarFactory.GetStageCharacterData`). */
+    @type.string.array()
+    stageCharacterNames = [];
 
     /**
      * The pattern a backdrop's name matches when it is a number: such names list first, in number order, and take

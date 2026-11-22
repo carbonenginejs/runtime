@@ -133,6 +133,12 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  */
 
 /**
+ * Where a stage's characters stand and what a host names them (`CjsAvatarFactory.GetStageCharacterData`): each place
+ * `[x, z, heading]`, metres and degrees about +Y, and the display names.
+ * @typedef {{ places: number[][], names: string[] }} CjsAvatarStageCharacterData
+ */
+
+/**
  * A part left out of a build because its model or effect did not load (`path`), because it has no model where its
  * step requires one (`path` ""), or because its content cannot be read (`read`, `path` its option's folder).
  * @typedef {{ name: string, path: string, read: boolean }} CjsAvatarBuildFailure
@@ -1085,6 +1091,21 @@ export class CjsAvatarFactory
             sunSpecularColor: Array.from(generic.stageSunSpecularColor),
             clearColor: Array.from(generic.stageClearColor),
             reflectionMap: generic.stageReflectionMap
+        };
+    }
+
+    /**
+     * Where the characters on a stage stand and the names a host gives them (the generic's `stagePlaces` and
+     * `stageCharacterNames`): each place its x and z in metres and its heading about +Y in degrees, in the order a host
+     * fills them, their count the most characters the stage holds. A new object, its arrays new.
+     * @returns {CjsAvatarStageCharacterData}
+     */
+    GetStageCharacterData()
+    {
+        const generic = this._dataMgr.GetGenericData();
+        return {
+            places: generic.stagePlaces.map(place => Array.from(place)),
+            names: generic.stageCharacterNames.slice()
         };
     }
 
