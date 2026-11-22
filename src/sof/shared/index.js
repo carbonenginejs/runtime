@@ -1,4 +1,3 @@
-export { CjsExternalRef } from "./CjsExternalRef.js";
 export { EveSOFDataArea } from "./EveSOFDataArea.js";
 export { EveSOFDataAreaMaterial } from "./EveSOFDataAreaMaterial.js";
 export { EveSOFDataBooster } from "./EveSOFDataBooster.js";

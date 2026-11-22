@@ -399,15 +399,15 @@ export class EveSOF extends IRoot
   _paths = null;
 
   /**
-   * Custom synchronous loader of child values or compatibility descriptors; null leaves children
-   * represented by deferred EveChildRef nodes.
+   * Custom synchronous loader of child values or compatibility descriptors; null loads each child
+   * through resMan (`_ResolveResources`).
    * @type {Function|null}
    */
   _childResourceResolver = null;
 
   /**
-   * Custom synchronous loader of controller and model-curve values;
-   * null emits deferred controller or external-reference descriptors.
+   * Custom synchronous loader of controller and model-curve values; null loads each
+   * through resMan (`_ResolveResources`).
    * @type {Function|null}
    */
   _objectResourceResolver = null;
@@ -422,10 +422,10 @@ export class EveSOF extends IRoot
 
   /**
    * Custom promise-capable existence probe the asynchronous builds ask for texture inserts, and the lazy
-   * builder for absent materials. Catalogue files and the documents a build inlines load through resMan.
-   * @type {{exists: (Function|null)}}
+   * builder for absent materials, or null. Catalogue files and the documents a build inlines load through resMan.
+   * @type {Function|null}
    */
-  _asyncResources = { exists: null };
+  _asyncExists = null;
 
   /**
    * Marks the custom asynchronous build dependency-collection pass, where child resolver null
@@ -453,6 +453,9 @@ export class EveSOF extends IRoot
 
   /** Configured data-path revision rejects a superseded catalogue's publication. */
   _dataLoadRevision = 0;
+
+  /** The last catalogue load, settled or not; the next waits for it. */
+  _dataLoadTail = Promise.resolve();
 
   /**
    * Optional custom incremental catalog loader sharing this factory's data manager and ensuring
@@ -520,6 +523,7 @@ export class EveSOF extends IRoot
         this._dataLoadOperations.clear();
       }
       this._dataPath = path;
+      this.dataMgr.SetSofLibraryBuilder(path ? null : this._sofLibraryBuilder);
     }
     if (Object.prototype.hasOwnProperty.call(options, "resources"))
     {
@@ -538,9 +542,9 @@ export class EveSOF extends IRoot
       }
       const exists = Object.hasOwn(resources, "exists")
         ? resources.exists ?? null
-        : this._asyncResources.exists;
-      if (exists !== this._asyncResources.exists) this._existingFilesCache.clear();
-      this._asyncResources = { exists };
+        : this._asyncExists;
+      if (exists !== this._asyncExists) this._existingFilesCache.clear();
+      this._asyncExists = exists;
     }
     if (Object.prototype.hasOwnProperty.call(options, "lazyData"))
     {
@@ -562,7 +566,8 @@ export class EveSOF extends IRoot
         const builderOptions = lazyData === true ? {} : lazyData;
         await this.SetSofLibraryBuilder(new CjsSofLibraryBuilder({
           ...builderOptions,
-          exists: Object.hasOwn(builderOptions, "exists") ? builderOptions.exists : this._asyncResources.exists,
+          exists: Object.hasOwn(builderOptions, "exists") ? builderOptions.exists : this._asyncExists,
+          paths: Object.hasOwn(builderOptions, "paths") ? builderOptions.paths : this._paths,
           dataMgr: this.dataMgr
         }));
       }
@@ -687,7 +692,8 @@ export class EveSOF extends IRoot
 
   /**
    * Installs the nominal partial-catalog builder used by asynchronous DNA builds, and gives it to the data
-   * manager, whose List*DataNames then also name the builder's record files.
+   * manager, whose List*DataNames then also name the builder's record files. With a monolithic data path the
+   * catalogue is whole, so the manager is given none.
    */
   async SetSofLibraryBuilder(builder)
   {
@@ -700,7 +706,7 @@ export class EveSOF extends IRoot
       throw new TypeError("EveSOF library builder must update this factory's data manager.");
     }
     this._sofLibraryBuilder = builder;
-    this.dataMgr.SetSofLibraryBuilder(builder);
+    this.dataMgr.SetSofLibraryBuilder(this._dataPath ? null : builder);
     return this;
   }
 
@@ -755,10 +761,10 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Reloads SOF data through resMan, as Carbon's EveSOFDataMgr::LoadData reads the
-   * EveSOFData BeResMan->LoadObject built (EveSOFDataMgr.cpp:592-605). Custom: unlike
-   * Carbon's synchronous LoadData, concurrent reads join one operation and
-   * successful installation supplies readiness for later asynchronous builds.
+   * Reloads SOF data through the data manager's LoadData, as Carbon's EveSOF::LoadData
+   * forwards to it (EveSOF.cpp:170-172), which reads the EveSOFData resMan builds.
+   * Custom: unlike Carbon's synchronous LoadData, concurrent reads join one operation
+   * and successful installation supplies readiness for later asynchronous builds.
    */
   async LoadDataAsync(filePath = this._dataPath)
   {
@@ -768,23 +774,22 @@ export class EveSOF extends IRoot
     const existing = this._dataLoadOperations.get(path);
     if (existing) return existing;
     this._loadedDataPath = "";
-    const operation = ResolveSofDependency(
-      () => blue.resMan.LoadObject(path),
+    // Loads run one after another, so a superseded load publishes before its replacement, never after it.
+    const operation = this._dataLoadTail.then(() => ResolveSofDependency(
+      () => this.dataMgr.LoadData(path),
       path,
       "sofData",
       new Map()
-    ).then(data =>
+    )).then(loaded =>
       {
         if (revision !== this._dataLoadRevision)
         {
           throw new Error(`SOF catalog configuration changed while loading: ${path}`);
         }
-        const loaded = this._sofLibraryBuilder
-          ? (this._sofLibraryBuilder.SetData(data), true)
-          : this.dataMgr.SetData(data);
         if (loaded) this._loadedDataPath = path;
         return loaded;
       });
+    this._dataLoadTail = operation.then(() => {}, () => {});
     this._dataLoadOperations.set(path, operation);
     const clear = () =>
     {
@@ -1213,7 +1218,7 @@ export class EveSOF extends IRoot
   {
     const loadChildren = this._childResourceResolver === null;
     const loadObjects = this._objectResourceResolver === null;
-    const exists = this._asyncResources.exists;
+    const exists = this._asyncExists;
     if (!loadChildren && !loadObjects && !exists) return build();
 
     const documentRequests = new Map();
@@ -1316,8 +1321,8 @@ export class EveSOF extends IRoot
 
   /**
    * One document a build inlines, as model values: the object resMan builds from the file, as Carbon's EveSOF
-   * loads it with BeResMan->LoadObject (EveSOF.cpp:2006, 2169), written with its class tags, aliases and every
-   * persisted member. Null for a file resMan cannot load.
+   * loads it with BeResMan->LoadObject (EveSOF.cpp:2006, 2169), written with its class tags and the members
+   * it holds, as the file authored them. Null for a file resMan cannot load.
    *
    * @adapted the build assembles model values, so the object is built uninitialized and written as values; Carbon's initializes and attaches it.
    * @param {string} path The document's res path.
@@ -1326,7 +1331,7 @@ export class EveSOF extends IRoot
   async _LoadDocument(path)
   {
     const object = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
-    return object === null ? null : CjsGraph.get(object, { refs: true, forceTypeTags: true, persistOnly: true, full: true });
+    return object === null ? null : CjsGraph.get(object, { refs: true, forceTypeTags: true, persistOnly: true });
   }
 
   /**
@@ -2122,9 +2127,7 @@ export class EveSOF extends IRoot
    * Emits legacy path-resolved children and Carbon's authored animation graph.
    *
    * @adapted Imports child graphs through the synchronous resource adapter instead
-   *   of blocking BeResMan loads. Without a resolver, emits deferred EveChildRef nodes;
-   *   emitter-rate bindings into unloaded children are diagnosed rather than constructed.
-   *   Curves and bindings are data for later initialization.
+   *   of blocking BeResMan loads. Curves and bindings are data for later initialization.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
@@ -2143,18 +2146,6 @@ export class EveSOF extends IRoot
       // 2069); an unresolvable resource only skips the one child (2008).
       if (descriptor === WRONG_TYPE_CHILD) return;
       if (!descriptor) continue;
-      // Emitter rate bindings reach INTO the loaded child's graph; a deferred
-      // EveChildRef has no graph to bind yet, so the binding is recorded as a
-      // diagnostic instead of silently dropped. Embedding resolvers keep the
-      // full Carbon binding behavior.
-      if (descriptor.reference && Number(child.id ?? -1) !== -1)
-      {
-        this._buildDiagnostics.push({
-          code: "deferred-child-animation-binding",
-          path: String(child.redFilePath ?? ""),
-          id: Number(child.id)
-        });
-      }
       for (const offset of offsets)
       {
         const animationId = Number(child.id ?? -1);
@@ -2227,9 +2218,9 @@ export class EveSOF extends IRoot
   /**
    * Emits SOF6 child sets after visibility and build-filter selection.
    *
-   * @adapted Imports resolved child graphs or emits deferred references instead of
-   *   loading live objects. Placement is stored in node fields; visibility/build filtering
-   *   and wrong-type early termination follow Carbon.
+   * @adapted Imports resolved child graphs as model values instead of attaching live
+   *   objects. Placement is stored in node fields; visibility/build filtering and
+   *   wrong-type early termination follow Carbon.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
@@ -2256,33 +2247,14 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Normalizes a synchronous child-resource result into an import descriptor.
-   * Without a resolver, returns an EveChildRef descriptor. Unresolved resources
-   * return null; roots outside the required child interfaces return the
-   * WRONG_TYPE_CHILD sentinel. Malformed descriptors and Promises throw.
+   * Normalizes a synchronous child-resource result into an import descriptor:
+   * the document resMan loaded (`_ResolveResources`) or a configured resolver's.
+   * Unresolved resources return null; roots outside the required child
+   * interfaces return the WRONG_TYPE_CHILD sentinel. Malformed descriptors and
+   * Promises throw.
    */
   _resolveChildResource(redFilePath, child, sof6)
   {
-    // Without a resolver the build stays complete AS DATA through Carbon's
-    // own deferred-loading node: EveChildRef persists resPath, placement, and
-    // loadChildAutomatically, and the runtime loads and attaches the child
-    // when it pleases (EveChildRef_Blue.cpp:22-34). The type-based
-    // children/effectChildren routing then happens at load time, where the
-    // real root type is known. A configured resolver instead embeds the
-    // child inline (the resolver supplies the type Carbon's cast would see).
-    if (!this._childResourceResolver)
-    {
-      return {
-        kind: "EveChildRef",
-        target: "effectChildren",
-        reference: true,
-        fields: {
-          resPath: String(redFilePath ?? ""),
-          loadChildAutomatically: true
-        },
-        raw: {}
-      };
-    }
     let descriptor = this._childResourceResolver(String(redFilePath ?? ""), { child, sof6 });
     if (descriptor && typeof descriptor.then === "function")
     {
@@ -2458,9 +2430,8 @@ export class EveSOF extends IRoot
   /**
    * Loads filtered controller graph resources through the CPU document seam.
    *
-   * @adapted Uses the synchronous resolver for typed controller data. Without a
-   *   resolver, emits Tr2ControllerReference. Unresolved or incompatible resolved roots
-   *   are diagnosed and skipped.
+   * @adapted Uses the synchronous resolver for typed controller data, which answers the
+   *   document resMan loaded. Unresolved or incompatible resolved roots are diagnosed and skipped.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
@@ -2485,9 +2456,8 @@ export class EveSOF extends IRoot
   /**
    * Loads authored model curve resources after legacy animation bindings.
    *
-   * @adapted Imports typed curve graphs through the resolver. Without a resolver,
-   *   emits CjsExternalRef nodes carrying the required interface instead of loading typed
-   *   resources immediately.
+   * @adapted Imports typed curve graphs through the resolver, which answers the document
+   *   resMan loaded, as model values.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
@@ -3256,43 +3226,13 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Normalizes a synchronous controller or model-curve resource result.
-   * Without a resolver, controllers use Tr2ControllerReference and curves use
-   * the CarbonEngineJS CjsExternalRef descriptor. Unresolved or incompatible
-   * roots return null with diagnostics; malformed descriptors and Promises throw.
+   * Normalizes a synchronous controller or model-curve resource result: the
+   * document resMan loaded (`_ResolveResources`) or a configured resolver's.
+   * Unresolved or incompatible roots return null with diagnostics; malformed
+   * descriptors and Promises throw.
    */
   _resolveObjectResource(path, role)
   {
-    if (!this._objectResourceResolver)
-    {
-      // Controllers have Carbon's own deferred node: Tr2ControllerReference
-      // persists the path and loads the controller at runtime
-      // (Tr2ControllerReference_Blue.cpp:16-23).
-      if (role === "controller")
-      {
-        return {
-          kind: "Tr2ControllerReference",
-          reference: true,
-          fields: { path: String(path ?? "") },
-          raw: {}
-        };
-      }
-      // Model curves have no Carbon reference node - Carbon inline-loads
-      // them only because its blocking BeResMan made that free; nothing
-      // about the loaded curve feeds back into composition. They defer
-      // through the CarbonEngineJS-original CjsExternalRef, carrying the
-      // interface gate for the loader to enforce at splice time.
-      const gate = OBJECT_RESOURCE_ROLE_GATES[role];
-      return {
-        kind: "CjsExternalRef",
-        reference: true,
-        fields: {
-          resPath: String(path ?? ""),
-          expects: gate ? gate.interfaceName : ""
-        },
-        raw: {}
-      };
-    }
     let descriptor = this._objectResourceResolver(String(path ?? ""), { role });
     if (descriptor && typeof descriptor.then === "function")
     {
@@ -4629,6 +4569,68 @@ export class EveSOF extends IRoot
     names = names.map(name => String(name).trim().toLowerCase());
     await this._FetchLayouts(names, options);
     return this.dataMgr.GetLayoutData__Vector(names);
+  }
+
+  /**
+   * Acquires one faction, as GetFactionData does, before returning EveSOFDataMgr.GetFactionDataJson's answer,
+   * so a partial catalogue answers as a whole one does.
+   *
+   * @param {string} name The faction's name.
+   * @param {object} [options={}] Catalogue readiness options.
+   * @returns {Promise<object|null>} The faction as JSON, or null for an unknown one.
+   */
+  async GetFactionDataJson(name, options = {})
+  {
+    await this.GetFactionData(name, options);
+    return this.dataMgr.GetFactionDataJson(name);
+  }
+
+  /**
+   * Acquires one material, as GetMaterialData does, before returning EveSOFDataMgr.GetMaterialDataJson's answer.
+   *
+   * @param {string} name The material's name.
+   * @param {object} [options={}] Catalogue readiness options.
+   * @returns {Promise<object|null>} The material as JSON, or null for an unknown one.
+   */
+  async GetMaterialDataJson(name, options = {})
+  {
+    await this.GetMaterialData(name, options);
+    return this.dataMgr.GetMaterialDataJson(name);
+  }
+
+  /**
+   * Acquires one pattern, as GetPatternData does, before returning EveSOFDataMgr.GetPatternHullDataJson's
+   * answer: the pattern's application to one hull.
+   *
+   * @param {string} patternName The pattern's name.
+   * @param {string} hullName The hull's name.
+   * @param {object} [options={}] Catalogue readiness options.
+   * @returns {Promise<object|null>} The application as JSON, or null.
+   */
+  async GetPatternHullDataJson(patternName, hullName, options = {})
+  {
+    await this.GetPatternData(patternName, options);
+    return this.dataMgr.GetPatternHullDataJson(patternName, hullName);
+  }
+
+  /**
+   * Acquires one hull and, with a partial catalogue, every pattern its folder lists before returning
+   * EveSOFDataMgr.ListPatternDataNamesForHull's answer, which reads every pattern record; so a partial
+   * catalogue answers as a whole one does.
+   *
+   * @param {string} hullName The hull's name.
+   * @param {object} [options={}] Catalogue readiness options.
+   * @returns {Promise<string[]|null>} The pattern names, or null for an unknown hull.
+   */
+  async ListPatternDataNamesForHull(hullName, options = {})
+  {
+    await this.GetHullData(hullName, options);
+    if (this._sofLibraryBuilder && !this._dataPath)
+    {
+      const builder = this._sofLibraryBuilder;
+      await Promise.all(builder.ListRecordNames("pattern").map(name => builder.FetchPattern(name, options.catalog ?? {})));
+    }
+    return this.dataMgr.ListPatternDataNamesForHull(String(hullName).trim().toLowerCase());
   }
 
   /** Initializes and, with a library builder, fetches the named layouts. */
