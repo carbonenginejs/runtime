@@ -478,3 +478,109 @@ test("SampleCmpLevelZero keeps a constant texel offset", async () =>
     assert.deepEqual(await wgslErrors(source), []);
     assert.match(source, /textureSampleCompareLevel\(.*vec2<i32>\(1, \(-1\)\)\)/u);
 });
+
+// WGSL has no overloading: each overload prints as Name__ plus its parameter types, and each call as the
+// overload the parser resolved it to. The readbacks prove every call reached its own overload.
+test("overloads differing by parameter type print as Name__Types and each call prints its own", async () =>
+{
+    const result = compile(`float F(float a) { return a * 2.0; } float F(int a) { return float(a) + 10.0; }
+        void S(out float x) { x = 3.0; } void S(out float2 x) { x = float2(4.0, 5.0); }
+        float4 ps():SV_Target { float s; float2 s2; S(s); S(s2); return float4(F(1.5), F(int(2)), s, s2.y); }`);
+    const source = pixel(result);
+    assert.match(source, /^fn F__float\(a : f32\)/mu);
+    assert.match(source, /^fn F__int\(a : i32\)/mu);
+    // `out` is not part of the type.
+    assert.match(source, /^fn S__float\(x : ptr<function, f32>\)/mu);
+    assert.match(source, /^fn S__float2\(x : ptr<function, vec2<f32>>\)/mu);
+    assert.match(source, /F__float\(1\.5\), F__int\(2\)/u);
+    assert.match(source, /S__float\(&s\);\s+S__float2\(&s2\);/u);
+    assert.deepEqual(await draw(source), [3, 12, 3, 5]);
+});
+
+test("overloads differing by parameter count print as Name__Types and each call prints its own", async () =>
+{
+    const result = compile(`float G() { return 1.0; } float G(float a) { return a + 2.0; } float G(float a, float b) { return a * b; }
+        float4 ps():SV_Target { return float4(G(), G(1.0), G(2.0, 3.0), 0); }`);
+    const source = pixel(result);
+    assert.match(source, /^fn G__\(\)/mu);
+    assert.match(source, /^fn G__float\(a : f32\)/mu);
+    assert.match(source, /^fn G__float_float\(a : f32, b : f32\)/mu);
+    assert.match(source, /G__\(\), G__float\(1\.0\), G__float_float\(2\.0, 3\.0\)/u);
+    assert.deepEqual(await draw(source), [1, 3, 6, 0]);
+});
+
+test("a function declared once keeps its HLSL name, a forward declaration included", async () =>
+{
+    const result = compile(`float H(float a);
+        float4 ps():SV_Target { return float4(H(1.0), 0, 0, 1); }
+        float H(float a) { return a + 1.0; }`);
+    const source = pixel(result);
+    assert.match(source, /^fn H\(a : f32\)/mu);
+    assert.doesNotMatch(source, /H__/u);
+    assert.deepEqual(await draw(source), [2, 0, 0, 1]);
+});
+
+test("overloads are named only where the stage uses more than one of them", async () =>
+{
+    // Type::ToString spells an array `float[2]`; an unused array overload is not printed, so nothing is renamed.
+    const unused = compile(`float A(float a[2]) { return a[0]; } float A(float a, float b) { return a; }
+        float4 ps():SV_Target { return float4(A(3.0, 1.0), 0, 0, 1); }`);
+    const source = pixel(unused);
+    assert.match(source, /^fn A\(a : f32, b : f32\)/mu);
+    assert.doesNotMatch(source, /A__/u);
+    assert.deepEqual(await draw(source), [3, 0, 0, 1]);
+});
+
+test("a used overload whose types cannot form a WGSL name is refused", () =>
+{
+    assert.throws(() => compile(`float A(float a[2]) { return a[0]; } float A(float a, float b) { return a; }
+        float4 ps():SV_Target { float v[2] = { 1.0, 2.0 }; return float4(A(v), A(1.0, 2.0), 0, 1); }`),
+    /overloaded function A has a parameter of type float\[2\], which cannot form a WGSL name/u);
+});
+
+test("an entry point named as PatchShader names its wrapper prints as it did", async () =>
+{
+    // PatchShader's wrapper is named mainPS (GetEntryPointName) and prints as main; it is not an overload.
+    const bare = pixel(compile("float4 mainPS():SV_Target { return float4(1, 0, 0, 1); }", "PixelShader = compile ps_5_0 mainPS();"));
+    assert.match(bare, /^fn mainPS\(\) -> vec4<f32>/mu);
+    assert.doesNotMatch(bare, /mainPS__/u);
+    assert.deepEqual(await draw(bare), [1, 0, 0, 1]);
+    const withParameter = pixel(compile("float4 mainPS(float4 p:SV_Position):SV_Target { return float4(0, 1, 0, 1); }",
+        "PixelShader = compile ps_5_0 mainPS();"));
+    assert.match(withParameter, /^fn mainPS\(p : vec4<f32>\) -> vec4<f32>/mu);
+    assert.doesNotMatch(withParameter, /mainPS__/u);
+    assert.deepEqual(await draw(withParameter), [0, 1, 0, 1]);
+});
+
+test("overloads that would share a WGSL name compile while one is used and are refused when both are", async () =>
+{
+    // Type::ToString spells every sampler type `sampler`.
+    const declarations = `SamplerState S; SamplerComparisonState C;
+        float4 F(SamplerState s, float2 uv) { return float4(uv, 0, 1); } float4 F(SamplerComparisonState s, float2 uv) { return float4(uv, 1, 1); }`;
+    const one = pixel(compile(`${declarations} float4 ps():SV_Target { return F(S, float2(0.5, 0.25)); }`));
+    assert.match(one, /^fn F\(/mu);
+    assert.deepEqual(await wgslErrors(one), []);
+    assert.throws(() => compile(`${declarations} float4 ps():SV_Target { return F(S, float2(0.5, 0.25)) + F(C, float2(0.5, 0.25)); }`),
+        /two overloads of F have the same WGSL name F__sampler_float2/u);
+});
+
+test("overloads called through prototypes before their definitions print as their own overloads", async () =>
+{
+    const result = compile(`float F(float a); float F(int a);
+        float4 ps():SV_Target { return float4(F(1.5), F(int(2)), 0, 1); }
+        float F(float a) { return a * 2.0; } float F(int a) { return float(a) + 10.0; }`);
+    const source = pixel(result);
+    assert.match(source, /^fn F__float\(a : f32\)/mu);
+    assert.match(source, /^fn F__int\(a : i32\)/mu);
+    assert.deepEqual(await draw(source), [3, 12, 0, 1]);
+});
+
+test("an overload calling another overload prints the callee's own name", async () =>
+{
+    const result = compile(`float K(float a) { return a + 1.0; } float K(float a, float b) { return K(a) * b; }
+        float4 ps():SV_Target { return float4(K(1.0), K(2.0, 3.0), 0, 1); }`);
+    const source = pixel(result);
+    assert.match(source, /^fn K__float_float\(a : f32, b : f32\)/mu);
+    assert.match(source, /K__float\(a\)/u);
+    assert.deepEqual(await draw(source), [2, 9, 0, 1]);
+});

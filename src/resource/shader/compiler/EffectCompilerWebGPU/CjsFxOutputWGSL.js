@@ -118,6 +118,9 @@ export class CjsFxOutputWGSL
     /** The return type of the function being printed, or null outside one. @type {Type|null} */
     _returnType = null;
 
+    /** The WGSL names of the stage's used overloads, by function symbol; set by Write. @type {Map<object, string>} */
+    _overloadNames = new Map();
+
     /**
      * @param {object} options The stage.
      * @param {import("../ParserState/ParserState.js").ParserState} options.state The parse, after the WebGPU passes; used symbols are marked for this stage.
@@ -153,6 +156,7 @@ export class CjsFxOutputWGSL
      */
     Write()
     {
+        this._overloadNames = OverloadedFunctionNames(this._state.GetTree(), this._entry);
         const bindings = this._writeBindings();
         const body = [];
         const root = this._state.GetTree();
@@ -1664,6 +1668,11 @@ export class CjsFxOutputWGSL
         {
             return "FragmentOutput";
         }
+        const overload = this._overloadNames.get(symbol);
+        if (overload !== undefined)
+        {
+            return overload;
+        }
         return CjsFxWgslTypes.wgslName(symbol.name.ToString());
     }
 }
@@ -1671,6 +1680,90 @@ export class CjsFxOutputWGSL
 // -------------------------------------------------------------------------
 // Helpers
 // -------------------------------------------------------------------------
+
+/**
+ * The WGSL names of the functions HLSL overloads. WGSL has no function
+ * overloading (a module-scope name is declared once), so where a stage uses
+ * more than one overload of a name, each is `Name__` plus its parameter types
+ * joined with `_` in declaration order: the overload naming convention
+ * `CarbonName__Discriminator` (carbonenginejs rule 11). Every other function
+ * keeps its HLSL name. Only the functions the stage uses are grouped, as only
+ * they are printed (`_writeFunction`); PatchShader's wrapper is left out, as
+ * it prints as `main` (its name, from GetEntryPointName, is never printed).
+ *
+ * Each type is spelt by `Type.ToString` (Carbon's `Type::ToString`,
+ * Type.cpp:452); `out` and `inout` are not part of the type, and a struct
+ * array spells as its struct. The parameters that count are those whose
+ * symbol's definition is the parameter node: every one the parser declared,
+ * and the texture TextureFunctionConversionDX11's PatchFunctionHeaders pairs
+ * with a `sampler2D` parameter; the resources EffectCompilerMetal's passes
+ * add have none. A call needs no resolving here: the parser gave it the
+ * overload's own symbol (Carbon's `LookupFunction`, SymbolTable.cpp:206, set
+ * on the call at HLSLParser.y:198-213), so the call prints that overload's
+ * name.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} root The program.
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} entry PatchShader's wrapper.
+ * @returns {Map<object, string>} The name of each used overload's symbol.
+ * @throws {Error} When a used overload's types cannot form a WGSL name (an array spells `float[2]`), or two used overloads take the same name.
+ */
+function OverloadedFunctionNames(root, entry)
+{
+    /** @type {Map<string, Map<object, import("../ASTNode/ASTNode.js").ASTNode>>} */
+    const byName = new Map();
+    for (const node of root.GetChildren())
+    {
+        if (node === null || node === entry)
+        {
+            continue;
+        }
+        const header = node.GetNodeType() === N.NT_FUNCTION_DEFINITION ? node.GetChild(0) : node;
+        if (header.GetNodeType() !== N.NT_FUNCTION_HEADER || !header.GetSymbol().used)
+        {
+            continue;
+        }
+        const name = header.GetSymbol().name.ToString();
+        if (!byName.has(name))
+        {
+            byName.set(name, new Map());
+        }
+        byName.get(name).set(header.GetSymbol(), header);
+    }
+    const names = new Map();
+    for (const [name, overloads] of byName)
+    {
+        if (overloads.size < 2)
+        {
+            continue;
+        }
+        const taken = new Set();
+        for (const [symbol, header] of overloads)
+        {
+            const types = [];
+            for (const param of header.GetChildren())
+            {
+                if (param.GetSymbol().definition !== param)
+                {
+                    continue;
+                }
+                const spelling = param.GetType().ToString();
+                if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(spelling))
+                {
+                    throw new Error(`CjsFxOutputWGSL: overloaded function ${name} has a parameter of type ${spelling}, which cannot form a WGSL name`);
+                }
+                types.push(spelling);
+            }
+            const wgsl = CjsFxWgslTypes.wgslName(`${name}__${types.join("_")}`);
+            if (taken.has(wgsl))
+            {
+                throw new Error(`CjsFxOutputWGSL: two overloads of ${name} have the same WGSL name ${wgsl}`);
+            }
+            taken.add(wgsl);
+            names.set(symbol, wgsl);
+        }
+    }
+    return names;
+}
 
 /**
  * The symbols a statement tree assigns: assignment targets, increments and
