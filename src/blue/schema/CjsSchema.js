@@ -9,7 +9,6 @@ import {
     carbonChainToDecorator,
     cast,
     exposureChainTo,
-    mappedInterfaces,
     ownMappedInterfaces,
     setInterfaceClassResolver
 } from "../compose/interface.js";
@@ -916,8 +915,7 @@ function defineClassMetadata(Constructor, definition, ownInput = null)
 
 /**
  * Seals a registered class's declarations once (compileRecord.js sealDeclarations), after refusing two rows under
- * one exposed name; the sealed tables are then checked for binary members Carbon could not have. Any later change to
- * the class's members is an error (`RejectAfterRegistration`).
+ * one exposed name. Any later change to the class's members is an error (`RejectAfterRegistration`).
  *
  * @param {Function} Constructor The class being registered.
  * @param {object} schema Its declarations.
@@ -926,7 +924,7 @@ function defineClassMetadata(Constructor, definition, ownInput = null)
 function sealClassSchema(Constructor, schema)
 {
     RejectDuplicateExposedNames(Constructor, schema);
-    sealDeclarations(Constructor, sealed => RejectInvalidBinaryMembers(Constructor, sealed));
+    sealDeclarations(Constructor);
 }
 
 /**
@@ -951,34 +949,6 @@ function RejectDuplicateExposedNames(Constructor, schema)
             throw new TypeError(`CjsSchema has two rows named "${entry.name}" on ${schema.className}; each exposed name is registered once per class.`);
         }
         seen.add(identity);
-    }
-}
-
-/**
- * Refuses a `type.binary` member Carbon could not have. Carbon's only
- * binary-block macro always gives PERSISTONLY (BlueExposureMacros.h:157-161),
- * and its readers and writers reach the bytes only through the instance's
- * ICustomPersist (IRootReader.cpp:78-89, IRootWriter.cpp:56-67).
- *
- * @param {Function} Constructor The class being registered.
- * @param {object} schema Its schema, with effective members and fields built.
- * @throws {TypeError} When a binary member is not persistOnly, or the class does not map ICustomPersist.
- */
-function RejectInvalidBinaryMembers(Constructor, schema)
-{
-    const binary = [ ...schema.effectiveMembers, ...schema.effectiveFields ].filter(member => member.type?.binary === true);
-    if (!binary.length) return;
-    for (const member of binary)
-    {
-        if (member.edit?.persistOnly !== true)
-        {
-            throw new TypeError(`${schema.className}.${member.name}: type.binary requires be.mapAttribute(be.PERSISTONLY).`);
-        }
-    }
-    const mapsCustomPersist = [ ...mappedInterfaces(Constructor) ].some(Interface => getRegisteredClassName(Interface) === "ICustomPersist");
-    if (!mapsCustomPersist)
-    {
-        throw new TypeError(`${schema.className}: type.binary requires the class to map ICustomPersist.`);
     }
 }
 

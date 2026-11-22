@@ -339,10 +339,9 @@ function computeEffectiveMethods(Constructor)
  * record. Any later change to the class's members is an error; a later method reaches only its own table.
  *
  * @param {Function} Constructor The class being defined.
- * @param {(own: ClassDeclarations) => void} reject Checks the sealed tables; it throws to refuse the class.
  * @returns {ClassDeclarations} The declarations.
  */
-export function sealDeclarations(Constructor, reject)
+export function sealDeclarations(Constructor)
 {
   const own = declarationsFor(Constructor);
   const fields = computeEffectiveFields(Constructor);
@@ -351,7 +350,6 @@ export function sealDeclarations(Constructor, reject)
   own.effectiveFields = fields;
   own.effectiveFieldsByName = new Map(fields.map(field => [ field.name, field ]));
   own.effectiveMethodsByName = computeEffectiveMethods(Constructor);
-  reject(own);
   own.registered = true;
   const ci = ClassInfo.getData(Constructor);
   if (ci !== null)

@@ -1,6 +1,6 @@
-import { EDITFLAGS } from "../consts/blue.js";
+import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
-import { BlueStructureDataType } from "../consts/blue.js";
+import { GraphMemberFlags } from "./graphTypes.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { STRUCT_TYPES } from "./meta.js";
 import { VarEntry } from "./VarEntry.js";
@@ -591,12 +591,40 @@ export class ClassInfo
       }
     }
 
-    // Built only once the compile succeeds: one that throws leaves the record unbuilt, for the next lookup to report.
-    info.compiled = ClassInfoCompile.compile(info);
+    // Built only once the compile and its checks succeed: one that throws leaves the record unbuilt, for the next lookup
+    // to report.
+    const compiled = ClassInfoCompile.compile(info);
+    ClassInfo._rejectInvalidBinaryRows(info, compiled);
+    info.compiled = compiled;
     info._entries = null;
     info._entriesWithOurs = null;
     this.unbuilt.delete(info);
     building.delete(info);
+  }
+
+  /**
+   * Ours: refuses a binary-block row Carbon could not have. Carbon's only binary-block macro gives PERSISTONLY
+   * (MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK, BlueExposureMacros.h:157-161), and its readers and writers reach the bytes only
+   * through the instance's ICustomPersist (IRootReader.cpp:78-89, IRootWriter.cpp:56-67). Run at the build, where the
+   * interface table along the chain is known.
+   *
+   * @param {ClassInfo} info The record.
+   * @param {import("./ClassInfoCompile.js").ClassInfoCompile} compiled What it compiled to.
+   * @returns {void}
+   * @throws {TypeError} When a binary row is not PERSISTONLY, or the class does not map ICustomPersist.
+   */
+  static _rejectInvalidBinaryRows(info, compiled)
+  {
+    let binary = false;
+    for (const row of [ ...info.memberTable, ...info._typedFields ])
+    {
+      if ((row.flags & GraphMemberFlags.BINARY) === 0) continue;
+      binary = true;
+      if ((row.editFlags & EDITFLAGS.PERSISTONLY) !== EDITFLAGS.PERSISTONLY)
+        throw new TypeError(`${info.classId}.${row.name}: type.binary requires be.mapAttribute(be.PERSISTONLY).`);
+    }
+    if (binary && !compiled.interfaces.has("ICustomPersist"))
+      throw new TypeError(`${info.classId}: type.binary requires the class to map ICustomPersist.`);
   }
 
   /**
