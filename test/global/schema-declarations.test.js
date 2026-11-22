@@ -81,9 +81,10 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
         get boosters() { throw new Error("registration evaluated a getter"); }
         set boosters(value) {}
     }
-    applyStage3(metadata, "_boosters", "field", [ be.mapAttribute(be.PERSISTONLY, "boosters"), type.rootRef("Booster") ]);
-    applyStage3(metadata, "boosters", "getter", [ type.rootRef("Booster"), be.mapProperty(), meta.noop ]);
-    meta.define({ name: "DeclarationDecorated" })(Decorated, { kind: "class", metadata });
+    // The rows are lines of the bag; the members' decorators declare their types.
+    applyStage3(metadata, "_boosters", "field", [ type.rootRef("Booster") ]);
+    applyStage3(metadata, "boosters", "getter", [ type.rootRef("Booster"), meta.noop ]);
+    meta.define({ name: "DeclarationDecorated", members: [ [ be.ATTR, "boosters", be.PERSISTONLY, "_boosters" ], [ be.PROP, "boosters" ] ] })(Decorated, { kind: "class", metadata });
 
     class Explicit
     {
@@ -189,8 +190,8 @@ test("explicit field declarations do not inherit a shadowed getter's live-proper
     meta.define(Explicit, { name: "DeclarationShadowExplicit", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
     class Decorated extends Base { value = 2; }
     const metadata = {};
-    applyStage3(metadata, "value", "field", [ type.int32, be.mapAttribute(be.PERSIST) ]);
-    meta.define({ name: "DeclarationShadowDecorated" })(Decorated, { kind: "class", metadata });
+    applyStage3(metadata, "value", "field", [ type.int32 ]);
+    meta.define({ name: "DeclarationShadowDecorated", members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Decorated, { kind: "class", metadata });
     assert.deepEqual(withoutOwners(memberRows(Explicit)), withoutOwners(memberRows(Decorated)));
     assert.equal(memberRows(Explicit)[0].role, "member");
     // The live property is Base's row; Explicit's value is its own member and has no chain to Base.

@@ -38,20 +38,22 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   const definitions = {};
   definitions.flags = type.flags({ A: 1, B: 2 });
   definitions.words = type.uint32Array;
-  definitions.packed = [type.vec4, be.mapAttribute(be.READWRITE), meta.ui({
+  const packedRow = be.mapAttribute(be.READWRITE);
+  definitions.packed = [type.vec4, packedRow, meta.ui({
     components: ["speed", "size", "opacity", "age"],
     description: "Particle channels"
   })];
   class Manual {}
   meta.define(Manual, { name: "MeaningManual", fields: definitions });
+  // In decorator syntax the row is a line of the bag; the member's decorators declare its type and UI.
   class Decorated {}
   const metadata = {};
   for (const [name, decorators] of Object.entries(definitions))
   {
     for (const decorator of Array.isArray(decorators) ? decorators : [decorators])
-      decorator(undefined, { kind: "field", name, metadata, addInitializer() {} });
+      if (decorator !== packedRow) decorator(undefined, { kind: "field", name, metadata, addInitializer() {} });
   }
-  meta.define({ name: "MeaningStage3" })(Decorated, { kind: "class", metadata });
+  meta.define({ name: "MeaningStage3", members: [ [ be.ATTR, "packed", be.READWRITE ] ] })(Decorated, { kind: "class", metadata });
   class Applied {}
   for (const [name, decorators] of Object.entries(definitions))
     for (const decorator of Array.isArray(decorators) ? decorators : [decorators]) decorator(Applied.prototype, name);

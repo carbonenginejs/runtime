@@ -8,32 +8,27 @@ import { requireRegisteredClassName } from "./className.js";
 import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMetadata, isPlainObject } from "./type.js";
 
 // The meta vocabulary (graph plan step 5d C12a): our general decorators, `define` and the exposure bag's row
-// constants. A field decorator records into the transient decorator metadata (`context.metadata`), as `type` does;
-// a method decorator does the same in decorator syntax.
+// constants. A field decorator passes its fact to ClassInfo as the member's pending input (`ClassInfo.setMetaData`),
+// as `type` does; a method decorator records into the decorator metadata (`context.metadata`) in decorator syntax.
 //
 // A bridge, until graph plan step 10 moves _record and cast onto ClassInfo: the define's body needs
 // compose/interface.js and the graph, which this layer may not import, so it stays in blue/schema/CjsSchema.js and is
-// reached through installMetaBridge. What a decorator applies outside decorator syntax (a method, a class marker) goes
-// the same way, into the declarations the define compiles (compileRecord.js). The bag's application and the rest of
-// today's `meta` (the map rows, chooser, interface, inherit, keyIndex) are still the schema's; it adds them to this
-// object.
+// reached through installMetaBridge. A method decorator applied outside decorator syntax goes the same way, into the
+// declarations the define compiles (compileRecord.js). A class marker passes its fact to ClassInfo
+// (`ClassInfo.setMetaData`), as a field decorator does. The bag's application and the rest of today's `meta` (the map
+// rows, chooser, interface, inherit, keyIndex) are still the schema's; it adds them to this object.
 
 /**
  * The schema's writers, as the schema installs them.
  *
  * @typedef {object} MetaBridge
  * @property {Function} method Records a method declaration outside decorator syntax.
- * @property {Function} classState Records a class marker outside decorator syntax.
- * @property {Function} abstractClass Records the abstract class marker.
- * @property {Function} structureSize Records a struct layout's size.
- * @property {Function} pendingFields Lands a class's pending field decorator metadata in its declarations
- *   (`decorateField`).
  * @property {Function} define The define's body.
  */
 
 /**
- * The schema's side of the meta vocabulary, installed when it loads: `method`, `classState`, `abstractClass`,
- * `structureSize`, `pendingFields` and `define`. The bridge, until graph plan step 10.
+ * The schema's side of the meta vocabulary, installed when it loads: `method` and `define`. The bridge, until graph
+ * plan step 10.
  *
  * @type {MetaBridge|null}
  */
@@ -349,7 +344,7 @@ export function memberDecorator(namespace, value)
         {
             if (contextOrMemberName.kind === "class")
             {
-                bridge.classState(targetOrValue, namespace, value);
+                ClassInfo.setMetaData(contextOrMemberName.metadata, { [namespace]: value });
                 return;
             }
             return [ "field", "getter", "setter", "accessor" ].includes(contextOrMemberName.kind)
@@ -358,7 +353,7 @@ export function memberDecorator(namespace, value)
         }
         if (typeof targetOrValue === "function" && contextOrMemberName === undefined)
         {
-            bridge.classState(targetOrValue, namespace, value);
+            ClassInfo.setMetaData(targetOrValue, { [namespace]: value });
             return;
         }
         // Outside decorator syntax a method target resolves to a function on the prototype; anything else is a field.
@@ -395,10 +390,16 @@ export function abstractDecorator(parts)
     const describers = parts.map(({ namespace, value }) => methodDecorator(namespace, value));
     const decorator = function schemaAbstractDecorator(targetOrValue, contextOrMethodName)
     {
-        if ((contextOrMethodName && typeof contextOrMethodName === "object" && contextOrMethodName.kind === "class")
-            || (contextOrMethodName === undefined && typeof targetOrValue === "function"))
+        // Above a class, the class's fact; in decorator syntax the context's metadata keys it, as Babel puts the class's
+        // own metadata on it only after its class decorators.
+        if (contextOrMethodName && typeof contextOrMethodName === "object" && contextOrMethodName.kind === "class")
         {
-            bridge.abstractClass(targetOrValue);
+            ClassInfo.setMetaData(contextOrMethodName.metadata, { abstract: true });
+            return;
+        }
+        if (contextOrMethodName === undefined && typeof targetOrValue === "function")
+        {
+            ClassInfo.setMetaData(targetOrValue, { abstract: true });
             return;
         }
         if (contextOrMethodName && typeof contextOrMethodName === "object")
@@ -669,7 +670,12 @@ export function carbonSettingDecorator(bag)
  */
 function createStructNamespace()
 {
-    const result = { define: ({ size } = {}) => function defineStruct(Constructor) { bridge.structureSize(Constructor, size); } };
+    const result = {
+        define: ({ size } = {}) => function defineStruct(Constructor, context)
+        {
+            ClassInfo.setMetaData(context === undefined ? Constructor : context.metadata, { structureSize: size });
+        }
+    };
     for (const dataType of Object.keys(STRUCT_TYPES)) result[dataType] = offset => fieldDecorator("struct", { dataType, offset });
     return result;
 }
@@ -722,9 +728,9 @@ export const meta = {
 };
 
 /**
- * Applies field decorators to a class written without decorator syntax, in the order given. Each decorator records
- * into the transient decorator metadata, and that lands in the class's declarations straight after it, as a field
- * decorator's does at its class's define.
+ * Applies field decorators to a class written without decorator syntax, in the order given. Each passes its fact to
+ * ClassInfo for the class (`ClassInfo.setMetaData`), the same store a field decorator in decorator syntax writes, which
+ * the class's define reads.
  *
  * @param {Function} Constructor The class owning the field.
  * @param {string} fieldName The field's JS key.
@@ -733,11 +739,7 @@ export const meta = {
  */
 function decorateField(Constructor, fieldName, ...decorators)
 {
-    for (const decorator of decorators)
-    {
-        decorator(Constructor.prototype, fieldName);
-        bridge.pendingFields(Constructor.prototype.constructor);
-    }
+    for (const decorator of decorators) decorator(Constructor.prototype, fieldName);
     return Constructor;
 }
 

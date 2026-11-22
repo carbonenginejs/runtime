@@ -19,14 +19,11 @@ import { EDITFLAGS } from "../../global/consts/blue.js";
 import { requireWrapperHolds } from "../../global/blueexposure/blueMathWrappers.js";
 import {
     DECORATOR_METADATA,
-    STAGE3_FIELD_METADATA,
     describeDecorator,
     getDecoratorMetadata,
     getEnumName,
     isPlainObject,
     normalizeEnumDefinition,
-    recordStage3FieldMetadata,
-    takePendingFieldMetadata,
     type as typeVocabulary
 } from "../../global/blueexposure/type.js";
 import {
@@ -57,7 +54,6 @@ import {
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
 import { getRegisteredConstructor } from "../exposure/classes/registry.js";
 import {
-        declarationLineage,
     declarationsFor,
     declarationsOf,
         defineClassInfo,
@@ -78,7 +74,7 @@ setInterfaceClassResolver(getRegisteredConstructor);
 // 2023-11 decorators fall back to `Symbol.for("Symbol.metadata")` for.
 const DECORATOR_METADATA_KEY = Symbol.metadata ?? Symbol.for("Symbol.metadata");
 
-// Decorator metadata objects already replayed into a class schema.
+// Decorator metadata objects whose method declarations were already replayed into a class schema.
 const CONSUMED_DECORATOR_METADATA = new WeakSet();
 
 
@@ -354,24 +350,11 @@ function fieldDecorator(namespace, value)
 {
     return describeDecorator(function schemaFieldDecorator(targetOrValue, contextOrFieldName)
     {
+        // A row is one line of the class's bag (decorator-upgrade.md § 000a; commit5-scope ruling 5): in decorator syntax a
+        // field decorator has no class to write it into, and these record no pending input.
         if (contextOrFieldName && typeof contextOrFieldName === "object")
         {
-            const context = contextOrFieldName;
-
-            // A getter, setter or accessor declares a live property. Its metadata is
-            // recorded at definition like a field's, and it has no initial value
-            // to capture.
-            if (context.kind === "getter" || context.kind === "setter" || context.kind === "accessor")
-            {
-                if (namespace === "edit" && hasStage3Namespace(context, "property")) RejectPropertyFlags(context.name);
-                recordStage3FieldMetadata(context, namespace, value);
-                return undefined;
-            }
-            if (context.kind !== "field") throw new TypeError("CjsSchema decorators only support class fields and accessors.");
-            // Recorded once, here; registration (`define`) replays it. A
-            // decorator costs nothing per instance: no initializer is returned.
-            recordStage3FieldMetadata(context, namespace, value);
-            return undefined;
+            throw new TypeError(`"${String(contextOrFieldName.name)}": an exposure row (${namespace}) is a line of the class's bag, not a decorator on the member.`);
         }
 
         const Constructor = targetOrValue?.constructor;
@@ -380,8 +363,6 @@ function fieldDecorator(namespace, value)
             throw new TypeError("CjsSchema field decorators require a class field target.");
         }
 
-        // A type decorator applied before this one, outside decorateField, lands first.
-        applyPendingFieldMetadata(Constructor);
         defineFieldMetadata(Constructor, contextOrFieldName, namespace, value);
     }, namespace, value);
 }
@@ -560,7 +541,6 @@ function propertyDecorator(name, options = {}, carbon)
         {
             throw new TypeError("property decorates a getter; a writable property also has a setter.");
         }
-        if (context && typeof context === "object" && hasStage3Namespace(context, "edit")) RejectPropertyFlags(context.name);
         return combined(target, context);
     };
     Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(combined) });
@@ -583,14 +563,6 @@ function RejectPropertyFlags(key)
         `"${String(key)}" is a property: its flags are derived. Declare it with be.mapProperty* or ` +
         "meta.mapProperty* alone (mapProperty is READWRITE, ReadOnly READ, Persisted adds PERSIST)."
     );
-}
-
-/** Whether this class's decorators already recorded `namespace` for the decorated key. */
-function hasStage3Namespace(context, namespace)
-{
-    const metadata = context?.metadata;
-    if (!metadata || !Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA)) return false;
-    return metadata[STAGE3_FIELD_METADATA].some(field => field.name === context.name && field.namespace === namespace);
 }
 
 /**
@@ -667,8 +639,10 @@ function validateDeclaration(entry)
     return entry;
 }
 
-function inferredDeclarationRole(Constructor, key, kind)
+function inferredDeclarationRole(Constructor, key, kind, role)
 {
+    // A pending input's member carries the role its decorator read (ClassInfo.setMetaData).
+    if (role) return role;
     if (kind) return [ "getter", "setter", "accessor" ].includes(kind) ? "property" : "member";
     // A class field may shadow an inherited accessor. Only an accessor owned
     // by this class establishes its role without an explicit declaration.
@@ -806,7 +780,7 @@ function defineFieldMetadata(Constructor, fieldName, namespace, value, options =
     const entry = before ? { ...before } : {
         name: fieldName,
         key: fieldName,
-        role: inferredDeclarationRole(Constructor, fieldName, options.kind),
+        role: inferredDeclarationRole(Constructor, fieldName, options.kind, options.role),
         declaringClass: Constructor
     };
     applyDeclarationNamespace(entry, namespace, value);
@@ -1053,18 +1027,6 @@ function defineMemberMetadata(Constructor, listKey, mapKey, name, namespace, val
 
 
 /**
- * Replays the field declarations type decorators recorded for a class outside decorator syntax
- * (global/blueexposure/type.js), into its schema, as if each had been applied there.
- *
- * @param {Function} Constructor The decorated class.
- */
-function applyPendingFieldMetadata(Constructor)
-{
-    const metadata = takePendingFieldMetadata(Constructor);
-    if (metadata) registerStage3FieldMetadata(Constructor, metadata);
-}
-
-/**
  * Refuses a change to a registered class's members. Registration built the
  * class's table and every subclass's table copied it, so a late change would
  * leave them disagreeing; it must be declared before `define`.
@@ -1108,27 +1070,49 @@ function consumeLineageDecoratorMetadata(Constructor)
     return pending;
 }
 
+/**
+ * Reads what a class's decorators declared on one metadata object into its declarations: its method declarations, and
+ * its pending input (`ClassInfo.getMetaData`), which is then deleted. A class fact (`abstract`, `structureSize`, a class
+ * marker's namespace) first, then each member's facts by JS key; a member's `binary` lands on its `type` after the type.
+ *
+ * @param {Function} Constructor The class whose declarations take them.
+ * @param {object|null} metadata Its decorator metadata, or null when it has none.
+ * @returns {void}
+ */
 function registerStage3FieldMetadata(Constructor, metadata)
 {
-    // Type decorators applied outside decorator syntax were applied first.
-    applyPendingFieldMetadata(Constructor);
     if (!metadata || typeof metadata !== "object") return;
-    if (CONSUMED_DECORATOR_METADATA.has(metadata)) return;
-    CONSUMED_DECORATOR_METADATA.add(metadata);
 
-    if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
+    if (!CONSUMED_DECORATOR_METADATA.has(metadata))
     {
-        for (const method of metadata[STAGE3_METHOD_METADATA])
+        CONSUMED_DECORATOR_METADATA.add(metadata);
+        if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
         {
-            defineMethodMetadata(Constructor, method.name, method.namespace, method.value);
+            for (const method of metadata[STAGE3_METHOD_METADATA])
+            {
+                defineMethodMetadata(Constructor, method.name, method.namespace, method.value);
+            }
         }
     }
 
-    if (!Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA)) return;
+    const pending = ClassInfo.getMetaData(metadata);
+    if (pending === null) return;
+    ClassInfo.setMetaData(metadata, null);
 
-    for (const field of metadata[STAGE3_FIELD_METADATA])
+    const schema = declarationsFor(Constructor);
+    for (const [ fact, value ] of Object.entries(pending))
     {
-        defineFieldMetadata(Constructor, field.name, field.namespace, field.value, { kind: field.kind });
+        if (fact === "members") continue;
+        if (fact === "abstract") schema.abstract = value;
+        else if (fact === "structureSize") schema.structureSize = value;
+        else classStateMetadata(Constructor, fact, value);
+    }
+
+    for (const key of Reflect.ownKeys(pending.members))
+    {
+        const { role, binary, ...facts } = pending.members[key];
+        for (const namespace of Object.keys(facts)) defineFieldMetadata(Constructor, key, namespace, facts[namespace], { role });
+        if (binary !== undefined) defineFieldMetadata(Constructor, key, "type", { binary }, { role });
     }
 }
 
@@ -1418,18 +1402,6 @@ installClassInfoCompile({
 // so the body can move down. Before the first define below.
 installMetaBridge({
     method: defineMethodMetadata,
-    classState: classStateMetadata,
-    abstractClass: Constructor =>
-    {
-        RejectAfterRegistration(Constructor, "abstract class marker");
-        declarationsFor(Constructor).abstract = true;
-    },
-    structureSize: (Constructor, size) =>
-    {
-        RejectAfterRegistration(Constructor, "structure size");
-        declarationsFor(Constructor).structureSize = size;
-    },
-    pendingFields: applyPendingFieldMetadata,
     define: defineEntry
 });
 
@@ -1483,17 +1455,24 @@ function applyExposureRow(Constructor, row, context)
         return descriptor && (descriptor.get || descriptor.set) ? "getter" : "field";
     };
     // A row on a member the class inherits lands in the class's own table, as the class-level be.map* row does (inheritedAware): marked
-    // inherited, so the declaration resolves the base's type and metadata. Own members: declared in this class body (its stage-3 field
-    // metadata, or already in its schema when decorated functionally), or an own accessor or method.
-    // Decorator metadata inherits the parent's through its prototype, so only the class's own list counts. A key counts as inherited
-    // only when a base declares it, since an undecorated field of the class body is not visible before construction.
-    const metadata = context?.metadata;
-    const stage3 = metadata && Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA) ? metadata[STAGE3_FIELD_METADATA] : null;
+    // inherited, so the declaration resolves the base's type and metadata. Own members: declared by this class's decorators (its pending
+    // input, which its define has not read yet: in decorator syntax the context's metadata, else the class's own), already in its schema,
+    // or an own accessor or method. A key counts as inherited only when a base declares it, in its schema or its own pending input, since
+    // an undecorated field of the class body is not visible before construction.
+    const pending = ClassInfo.getMetaData(context === undefined ? Constructor : context.metadata);
     const ownSchema = declarationsOf(Constructor);
-    const declaredByBase = key => declarationLineage(Object.getPrototypeOf(Constructor)).some(Base =>
-        declarationsOf(Base).declarations.some(record => record.entry.key === key));
+    const declaredByBase = key =>
+    {
+        for (let Base = Object.getPrototypeOf(Constructor); typeof Base === "function" && Base !== Function.prototype; Base = Object.getPrototypeOf(Base))
+        {
+            if (declarationsOf(Base)?.declarations.some(record => record.entry.key === key)) return true;
+            const basePending = ClassInfo.getMetaData(Base);
+            if (basePending !== null && Object.hasOwn(basePending.members, key)) return true;
+        }
+        return false;
+    };
     const isOwn = key => Object.getOwnPropertyDescriptor(Constructor.prototype, key) !== undefined
-        || (Array.isArray(stage3) && stage3.some(field => field.name === key))
+        || (pending !== null && Object.hasOwn(pending.members, key))
         || Boolean(ownSchema?.legacyDeclarationsByKey.has(key))
         || Boolean(ownSchema?.declarations.some(record => record.entry.key === key))
         || !declaredByBase(key);
@@ -1896,7 +1875,6 @@ function exposurePropertyDecorator(macro, name, asField, blue)
         }
         if (context && typeof context === "object" && context.kind !== "getter")
             throw new TypeError("Property maps decorate a getter; a plain field takes the __Field form.");
-        if (context && typeof context === "object" && hasStage3Namespace(context, "edit")) RejectPropertyFlags(context.name);
         return combined(target, context);
     };
     Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(asField ? fieldCombined : combined) });

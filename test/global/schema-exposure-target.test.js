@@ -50,10 +50,10 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
     class Parent { value = 0; }
     class Child extends Parent {}
     CjsSchema.defineEnum({ ZERO: 0 }, { name: "Target.Flags", chooser: [{name:"ZERO",value:0}] });
-    meta.decorateField(Parent, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
-    CjsSchema.exposure.define("TargetParent")(Parent);
-    meta.decorateField(Child, "value", exposure.mapAttributeWithChooser(exposure.READ, "Target.Flags"), type.enum("Target.Flags"));
-    exposure.define("TargetChild")(Child);
+    meta.decorateField(Parent, "value", type.int32);
+    CjsSchema.exposure.define({ name: "TargetParent", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })(Parent);
+    meta.decorateField(Child, "value", type.int32, type.enum("Target.Flags"));
+    exposure.define({ name: "TargetChild", members: [ [ exposure.ATTR_CHOOSER, "value", exposure.READ, "Target.Flags" ] ] })(Child);
     const own = memberRows(Child).find(m => m.owner.ctor === Child);
     assert.equal(own.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     assert.equal(((memberRows(Parent)[0].flags & EDITFLAGS.PERSIST) !== 0), true);
@@ -64,30 +64,29 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
 test("property variants enforce their native contract and readonly ignores an extra JS setter", () =>
 {
     class ReadOnly { get value() { return 1; } set value(v) { void v; } }
-    meta.decorateField(ReadOnly, "value", exposure.mapPropertyReadOnly("alias"), type.int32);
-    exposure.define("TargetReadOnly")(ReadOnly);
+    meta.decorateField(ReadOnly, "value", type.int32);
+    exposure.define({ name: "TargetReadOnly", members: [ [ exposure.PROP_RO, "alias", "value" ] ] })(ReadOnly);
     const p = propertyRows(ReadOnly)[0];
     assert.equal(p.name, "alias"); assert.equal(p.setProperty, null);
     assert.equal(p.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     class Bad { get value() { return 1; } }
-    meta.decorateField(Bad, "value", exposure.mapProperty(), type.int32);
-    assert.throws(() => exposure.define("TargetBad")(Bad), /requires a setter/);
+    meta.decorateField(Bad, "value", type.int32);
+    assert.throws(() => exposure.define({ name: "TargetBad", members: [ [ exposure.PROP, "value" ] ] })(Bad), /requires a setter/);
     class Persisted { get value() { return 1; } set value(v) { void v; } }
-    meta.decorateField(Persisted, "value", exposure.mapPropertyPersisted(), type.int32);
-    exposure.define("TargetPersisted")(Persisted);
+    meta.decorateField(Persisted, "value", type.int32);
+    exposure.define({ name: "TargetPersisted", members: [ [ exposure.PROP_PERSISTED, "value" ] ] })(Persisted);
     assert.equal(propertyRows(Persisted)[0].editFlags, 19);
 });
 
 test("method macro variants preserve their alias; notUsed throws", () =>
 {
     class Sample { Call() {} Skip() {} Own() {} }
-    const kinds = { mapMethod:"MAP_METHOD", mapMethodAndWrap:"MAP_METHOD_AND_WRAP", mapMethodAndWrapOptionalArgs:"MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", mapMethodAsMethod:"MAP_METHOD_AS_METHOD" };
-    for (const [key,macro] of Object.entries(kinds))
+    const modes = { MAP_METHOD:[ undefined ], MAP_METHOD_AND_WRAP:[ exposure.WRAP ], MAP_METHOD_AND_WRAP_OPTIONAL_ARGS:[ exposure.WRAP_OPTIONAL_ARGS, 2 ], MAP_METHOD_AS_METHOD:[ exposure.AS_METHOD ] };
+    for (const [macro,mode] of Object.entries(modes))
     {
         class Variant { Call() {} }
-        const optional = key === "mapMethodAndWrapOptionalArgs";
-        meta.decorateMethod(Variant, "Call", optional ? exposure[key](2, "alias") : exposure[key]("alias"));
-        exposure.define(`Target${key}`)(Variant);
+        const optional = macro === "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS";
+        exposure.define({ name: `Target${macro}`, members: [ [ exposure.METHOD, "alias", ...mode, "Call" ] ] })(Variant);
         const row = methodRow(Variant,"Call");
         assert.deepEqual({ macro: row.macro, name: row.name, numOptional: row.numOptional }, { macro, name: "alias", numOptional: optional ? 2 : 0 });
         assert.deepEqual(Object.keys(new BlueClasses().GetTypeInfo(new Variant())[3]), ["alias"]);
@@ -103,12 +102,14 @@ test("Babel Stage-3 declarations record before instances exist, including class 
     const targetUrl = new URL("../../src/blue/exposure/be.js",import.meta.url).href;
     const source = `import {meta,type,CjsSchema} from ${JSON.stringify(schemaUrl)};
         import {exposure as target} from ${JSON.stringify(targetUrl)};
-        @target.define("TargetStage3")
+        @target.define({ name: "TargetStage3", members: [
+          [ target.ATTR_CHOOSER, "value", target.READWRITE | target.PERSIST, null ],
+          [ target.METHOD, "call", target.WRAP, "Call" ]
+        ] })
         export class Sample {
-          @target.mapAttributeWithChooser(target.READWRITE | target.PERSIST, null)
           @type.float32
           value = 0;
-          @target.mapMethodAndWrap("call") Call() {}
+          Call() {}
           @meta.notUsed Skip() {}
           @target.abstract Abstract(value) {}
         }`;
@@ -127,10 +128,8 @@ test("both target inheritance namespaces retain composition and native method me
     meta.define("TargetNativeBase")(Base);
     class Exposed {}
     class Native {}
-    exposure.inherit(Base)(Exposed);
-    meta.inherit(Base)(Native);
-    exposure.define("TargetInheritedExposed")(Exposed);
-    meta.define("TargetInheritedNative")(Native);
+    exposure.define({ name: "TargetInheritedExposed", inherit: [ Base ] })(Exposed);
+    meta.define({ name: "TargetInheritedNative", inherit: [ Base ] })(Native);
     for (const Constructor of [Exposed, Native])
     {
         assert.equal(new Constructor().Call(), 7);
@@ -153,10 +152,10 @@ test("own complete attributes keep explicit flags and aliases without Carbon ori
     class Parent { value = 0; }
     class Child extends Parent {}
     CjsSchema.defineEnum({ ZERO: 0 }, { name: "Goal3.OwnEnum", chooser: [{name:"ZERO",value:0}] });
-    meta.decorateField(Parent, "value", meta.mapAttribute(meta.READWRITE | meta.PERSIST), type.int32);
-    meta.define("Goal3OwnParent")(Parent);
-    meta.decorateField(Child, "value", meta.mapAttribute(meta.READ, "alias"), type.enum("Goal3.OwnEnum"));
-    meta.define("Goal3OwnChild")(Child);
+    meta.decorateField(Parent, "value", type.int32);
+    meta.define({ name: "Goal3OwnParent", members: [ [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ] ] })(Parent);
+    meta.decorateField(Child, "value", type.int32, type.enum("Goal3.OwnEnum"));
+    meta.define({ name: "Goal3OwnChild", members: [ [ meta.ATTR, "alias", meta.READ, "value" ] ] })(Child);
     const member = memberRows(Child).find(m => m.name === "alias");
     assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     assert.equal(member.editFlags, meta.READ);
@@ -164,17 +163,23 @@ test("own complete attributes keep explicit flags and aliases without Carbon ori
     assert.equal(member.origin, ClassInfo.Origin.BLUE_IMPOSTER);
     assert.equal(new BlueClasses().GetTypeInfo(new Child())[2].alias, undefined);
     assert.equal(memberRows(Parent)[0].editFlags, 19);
-    for (const invalid of [-1, 1.5, NaN, Infinity, 0x100000000]) assert.throws(() => meta.mapAttribute(invalid), /flags/);
-    assert.throws(() => meta.mapAttribute(meta.READ, ""), /non-empty/);
+    let serial = 0;
+    const defineRow = row => { class Invalid { value = 0; } meta.define({ name: `Goal3OwnInvalid${serial++}`, members: [ row ] })(Invalid); };
+    for (const invalid of [-1, 1.5, NaN, Infinity, 0x100000000]) assert.throws(() => defineRow([ meta.ATTR, "value", invalid ]), /flags/);
+    assert.throws(() => defineRow([ meta.ATTR, "", meta.READ, "value" ]), /non-empty/);
     assert.equal(meta.EDIT_FORCELONG, exposure.EDIT_FORCELONG);
 });
 
 test("legacy named/indexed own attributes coexist with zero-mask target declarations", () =>
 {
     class Sample { value = 0; other = 0; }
-    meta.decorateField(Sample, "value", meta.mapAttribute(meta.NONE, "legacy"), meta.mapAttribute(meta.READWRITE), type.float32);
-    meta.decorateField(Sample, "other", meta.mapAttribute(meta.NONE), type.int32);
-    meta.define("Goal3LegacyAttribute")(Sample);
+    meta.decorateField(Sample, "value", type.float32);
+    meta.decorateField(Sample, "other", type.int32);
+    meta.define({ name: "Goal3LegacyAttribute", members: [
+        [ meta.ATTR, "legacy", meta.NONE, "value" ],
+        [ meta.ATTR, "value", meta.READWRITE ],
+        [ meta.ATTR, "other", meta.NONE ]
+    ] })(Sample);
     const members=memberRows(Sample);
     assert.equal(members.find(m=>m.name==="legacy").key,"value");
     assert.equal(members.find(m=>m.name==="legacy").origin,ClassInfo.Origin.BLUE_IMPOSTER);
@@ -190,11 +195,12 @@ test("object ownership aliases preserve complete legacy class information and Bl
     {
         class Old { value = null; }
         class New { value = null; }
-        meta.decorateField(Old,"value",type[oldName](argument),meta.mapAttribute(meta.READWRITE));
-        meta.decorateField(New,"value",type.object[newName](argument),meta.mapAttribute(meta.READWRITE));
+        meta.decorateField(Old,"value",type[oldName](argument));
+        meta.decorateField(New,"value",type.object[newName](argument));
         const suffix=typeof argument==="string"?"Name":"Class";
-        meta.define(`Goal3Old${oldName}${suffix}`)(Old);
-        meta.define(`Goal3New${oldName}${suffix}`)(New);
+        const members=[ [ meta.ATTR, "value", meta.READWRITE ] ];
+        meta.define({ name: `Goal3Old${oldName}${suffix}`, members })(Old);
+        meta.define({ name: `Goal3New${oldName}${suffix}`, members })(New);
         assert.deepEqual(memberRows(New).map(comparable),memberRows(Old).map(comparable));
         assert.deepEqual(new BlueClasses().GetTypeInfo(new New())[2],new BlueClasses().GetTypeInfo(new Old())[2]);
         assert.equal(memberRows(New)[0].lifecycle,undefined);
@@ -205,8 +211,8 @@ test("Stage-3 own attributes and all object aliases register before construction
 {
     const schemaUrl=new URL("../../src/blue/schema/index.js",import.meta.url).href;
     const source=`import {meta,type} from ${JSON.stringify(schemaUrl)};
-      @meta.define("Goal3StageOwn") export class Sample {
-        @meta.mapAttribute(meta.READ | meta.PERSIST, "alias") @type.float32 value=2;
+      @meta.define({ name: "Goal3StageOwn", members: [ [ meta.ATTR, "alias", meta.READ | meta.PERSIST, "value" ] ] }) export class Sample {
+        @type.float32 value=2;
         @type.object.embed("Goal3ObjectItem") embedded=null;
         @type.object.ref("Goal3ObjectItem") counted=null;
         @type.object.weak("Goal3ObjectItem") weak=null;
@@ -219,14 +225,12 @@ test("Stage-3 own attributes and all object aliases register before construction
     assert.equal(new Sample().value,2);
 });
 
-test("separate Stage-3 interface maps preserve native row order while imperative maps append", async () =>
+test("Stage-3 and functional interface lists keep their order after IRoot and the class", async () =>
 {
     const exposureUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
     const source = `import { exposure } from ${JSON.stringify(exposureUrl)};
       export class First {} export class Second {}
-      @exposure.define("Goal4bOrderedStage")
-      @exposure.mapInterface(First)
-      @exposure.mapInterface(Second)
+      @exposure.define({ name: "Goal4bOrderedStage", interfaces: [ First, Second ] })
       export class Sample {}`;
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, {version: "2023-11"}]] }).code;
@@ -234,14 +238,11 @@ test("separate Stage-3 interface maps preserve native row order while imperative
     assert.deepEqual([...mappedInterfaces(Sample)], [IRoot, Sample, First, Second]);
 
     class Imperative {}
-    exposure.mapInterface(First)(Imperative);
-    exposure.mapInterface(Second)(Imperative);
-    exposure.define("Goal4bOrderedImperative")(Imperative);
+    exposure.define({ name: "Goal4bOrderedImperative", interfaces: [ First, Second ] })(Imperative);
     assert.deepEqual([...mappedInterfaces(Imperative)], [IRoot, Imperative, First, Second]);
 
     class Legacy {}
-    CjsSchema.exposure.mapInterface(First, Second)(Legacy);
-    meta.define("Goal4bOrderedLegacy")(Legacy);
+    meta.define({ name: "Goal4bOrderedLegacy", interfaces: [ First, Second ] })(Legacy);
     assert.deepEqual([...mappedInterfaces(Legacy)], [IRoot, Legacy, First, Second]);
     for (const Constructor of [Sample, Imperative, Legacy]) unregisterClass(getRegisteredClassName(Constructor));
 });
@@ -250,8 +251,7 @@ test("class donor comments leave registration, rows and factory policy unchanged
 {
     /** Carbon: NativeDonor (native/Donor.h:1) */
     class Sample { Run() {} }
-    meta.decorateMethod(Sample, "Run", exposure.mapMethod());
-    exposure.define("CommentDonorExplicit")(Sample);
+    exposure.define({ name: "CommentDonorExplicit", members: [ [ exposure.METHOD, "Run" ] ] })(Sample);
     const record = ClassInfo.exposeToBlue(Sample);
     assert.equal(getRegisteredConstructor("CommentDonorExplicit"), Sample);
     assert.equal(getRegisteredConstructor("NativeDonor"), null);
@@ -270,10 +270,13 @@ test("Stage-3 donor comments coexist with exposure without registering donor ide
          * Carbon: CommentNativeDonor (native/Donor.h:1-3)
          * Modelled on: ShapeDonor (native/Shape.h:2)
          */
-        @exposure.define("CommentDonorStage3")
+        @exposure.define({ name: "CommentDonorStage3", members: [
+            [ exposure.ATTR, "value", exposure.READWRITE ],
+            [ exposure.METHOD, "Run" ]
+        ] })
         export class Sample {
-            @exposure.mapAttribute(exposure.READWRITE) @type.float32 value = 2;
-            @exposure.mapMethod() Run() { return this.value; }
+            @type.float32 value = 2;
+            Run() { return this.value; }
         }`;
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, { version: "2023-11" }]] }).code;
@@ -295,10 +298,15 @@ test("a function exposed under two names keeps the second MAP_METHOD line as an 
     const targetUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
     const source = `import { meta } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
-        @exposure.define("TwoNamesStage3")
+        @exposure.define({ name: "TwoNamesStage3", members: [
+            [ exposure.METHOD, "Right", exposure.WRAP ],
+            [ exposure.METHOD, "Wrong", exposure.WRAP, "Right" ],
+            [ exposure.METHOD, "Once" ],
+            [ exposure.METHOD, "Once" ]
+        ] })
         export class Sample {
-            @exposure.mapMethodAndWrap("Wrong") @exposure.mapMethodAndWrap() Right() {}
-            @exposure.mapMethod() @exposure.mapMethod() Once() {}
+            Right() {}
+            Once() {}
         }`;
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, { version: "2023-11" }]] }).code;
@@ -309,17 +317,21 @@ test("a function exposed under two names keeps the second MAP_METHOD line as an 
     unregisterClass("TwoNamesStage3");
 });
 
-test("mapProperty__Field* on a plain field carries the macro's flags and no accessor pair; the bare forms refuse a field", async () =>
+test("a PROP row on a plain field carries the macro's flags and no accessor pair", async () =>
 {
     const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
     const targetUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
     const source = `import { type } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
-        @exposure.define("PropertyOnFieldStage3")
+        @exposure.define({ name: "PropertyOnFieldStage3", members: [
+            [ exposure.PROP_RO, "width" ],
+            [ exposure.PROP, "depth", "depthValue" ],
+            [ exposure.PROP_PERSISTED, "title" ]
+        ] })
         export class Sample {
-            @exposure.mapPropertyReadOnly__Field() @type.uint32 width = 3;
-            @exposure.mapProperty__Field("depth") @type.float32 depthValue = 1;
-            @exposure.mapPropertyPersisted__Field() @type.string title = "";
+            @type.uint32 width = 3;
+            @type.float32 depthValue = 1;
+            @type.string title = "";
         }`;
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, { version: "2023-11" }]] }).code;
@@ -333,10 +345,6 @@ test("mapProperty__Field* on a plain field carries the macro's flags and no acce
     assert.equal(propertyRows(Sample).length, 0);
     assert.equal(new Sample().width, 3);
     unregisterClass("PropertyOnFieldStage3");
-    const bare = transformSync(`import { exposure } from ${JSON.stringify(targetUrl)};
-        export class Refused { @exposure.mapProperty() value = 1; }`, { configFile: false, babelrc: false,
-        plugins: [[decoratorsPlugin, { version: "2023-11" }]] }).code;
-    await assert.rejects(import(`data:text/javascript;base64,${Buffer.from(bare).toString("base64")}`), /decorate a getter/);
 });
 
 test("standalone Stage-3 native identity still registers before its module is consumed", async () =>

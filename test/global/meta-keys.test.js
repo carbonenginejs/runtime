@@ -49,20 +49,15 @@ test("meta has no key or alias decorators and keyIndex rejects invalid indexes",
         assert.throws(() => meta.keyIndex(value), TypeError);
 });
 
-test("Stage-3 external keys preserve the JS key in either decorator order", () =>
+test("Stage-3 external keys preserve the JS key", () =>
 {
-    for (const reverse of [false, true])
-    {
-        const metadata = {};
-        const decorators = [type.boolean, meta.mapAttribute(meta.NONE, "SSAO"), be.mapAttribute(be.PERSIST)];
-        if (reverse) decorators.reverse();
-        for (const decorator of decorators)
-            decorator(undefined, { metadata, name: "ssao", kind: "field", addInitializer() {} });
-        class Record { ssao = true; }
-        meta.define({ name: `Stage3Key${reverse}` })(Record, { metadata, kind: "class" });
-        const field = memberRows(Record)[0];
-        assert.equal(field.name, "SSAO");
-        assert.equal(field.key, "ssao");
-        assert.deepEqual(CjsGraph.get(new Record(), { full: true, persistOnly: false }), { SSAO: true });
-    }
+    // The row is a line of the bag; the member's decorator declares its type.
+    const metadata = {};
+    type.boolean(undefined, { metadata, name: "ssao", kind: "field", addInitializer() {} });
+    class Record { ssao = true; }
+    meta.define({ name: "Stage3Key", members: [ [ be.ATTR, "SSAO", be.PERSIST, "ssao" ] ] })(Record, { metadata, kind: "class" });
+    const field = memberRows(Record)[0];
+    assert.equal(field.name, "SSAO");
+    assert.equal(field.key, "ssao");
+    assert.deepEqual(CjsGraph.get(new Record(), { full: true, persistOnly: false }), { SSAO: true });
 });

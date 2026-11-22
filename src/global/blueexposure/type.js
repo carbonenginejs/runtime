@@ -1,24 +1,16 @@
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { requireWrapperHolds } from "./blueMathWrappers.js";
+import { ClassInfo } from "./ClassInfo.js";
 
-// The type vocabulary (graph plan step 5d): how a member is stored. Each decorator only records what it declares
-// into the transient decorator metadata (`context.metadata`), in the stage-3 field list the schema reads when the
-// class is defined. It writes no record of its own.
+// The type vocabulary (graph plan step 5d): how a member is stored. Each decorator only passes what it declares to
+// ClassInfo, as one fact of the member's pending input (`ClassInfo.setMetaData`), which the class's define reads. It
+// writes no record of its own.
 
 /**
  * Where a decorator keeps the namespace and value it installs (describeDecorator), so the same decorator can be
  * read as data in a definition table.
  */
 export const DECORATOR_METADATA = Symbol("carbonenginejs.schema.decoratorMetadata");
-
-/** The list of field declarations a class's decorators recorded into its decorator metadata. */
-export const STAGE3_FIELD_METADATA = Symbol("carbonenginejs.schema.stage3Fields");
-
-/**
- * Field declarations recorded by a decorator applied outside decorator syntax (`decorator(Class.prototype, key)`,
- * as `meta.decorateField` does), per class, until the schema takes them (takePendingFieldMetadata).
- */
-const PENDING_FIELD_METADATA = new WeakMap();
 
 /**
  * Field type descriptors. The object-shaped kinds differ in how a
@@ -72,9 +64,9 @@ export const type = {
      * ICustomPersist methods. It implies nothing else: the member also
      * declares the value it holds (`uint32Array`, ...) and
      * `be.mapAttribute(be.PERSISTONLY)`, and `define` refuses it without either, or
-     * on a class that does not map ICustomPersist.
+     * on a class that does not map ICustomPersist. Its fact is `binary`, beside the member's `type`.
      */
-    binary: fieldDecorator("type", { binary: true }),
+    binary: memberFactDecorator("type", { binary: true }, { binary: true }),
     expression: fieldDecorator("type", { kind: "expression", js: "string" }),
     float32: valueTypeDecorator("float32"),
     float64: valueTypeDecorator("float64"),
@@ -169,76 +161,8 @@ export const type = {
 };
 
 /**
- * Records one field declaration into the transient decorator metadata: the stage-3 field list the schema replays
- * when the class is defined.
- *
- * @param {{name: (string|symbol), kind: string, metadata: object}} context The decorator context.
- * @param {string} namespace The namespace the declaration installs into.
- * @param {*} value The value it installs.
- */
-export function recordStage3FieldMetadata(context, namespace, value)
-{
-    const metadata = context?.metadata;
-    if (!metadata || typeof metadata !== "object") return;
-
-    let fields;
-    if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA))
-    {
-        fields = metadata[STAGE3_FIELD_METADATA];
-    }
-    else
-    {
-        fields = [];
-        Object.defineProperty(metadata, STAGE3_FIELD_METADATA, {
-            configurable: false,
-            enumerable: false,
-            value: fields,
-            writable: false
-        });
-    }
-
-    fields.push({
-        name: context.name,
-        kind: context.kind,
-        namespace,
-        value
-    });
-}
-
-/**
- * Takes the field declarations type decorators recorded for a class outside decorator syntax, and forgets them: the
- * schema replays them straight away, so each lands where the decorator was applied.
- *
- * @param {Function} Constructor The decorated class.
- * @returns {object|null} The transient decorator metadata, or null when nothing is pending.
- */
-export function takePendingFieldMetadata(Constructor)
-{
-    const metadata = PENDING_FIELD_METADATA.get(Constructor) ?? null;
-    if (metadata) PENDING_FIELD_METADATA.delete(Constructor);
-    return metadata;
-}
-
-/**
- * The decorator context for a type decorator applied outside decorator syntax, to `Constructor.prototype` and a
- * key: its transient metadata is the class's pending list. An accessor the class owns at the key declares a
- * property, as the schema decides for a key decorated this way.
- *
- * @param {Function} Constructor The decorated class.
- * @param {string|symbol} key The decorated key.
- * @returns {{name: (string|symbol), kind: string, metadata: object}} The context.
- */
-function pendingFieldContext(Constructor, key)
-{
-    let metadata = PENDING_FIELD_METADATA.get(Constructor);
-    if (!metadata) PENDING_FIELD_METADATA.set(Constructor, metadata = {});
-    const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, key);
-    const kind = descriptor && (descriptor.get || descriptor.set) ? (descriptor.get ? "getter" : "setter") : "field";
-    return { name: key, kind, metadata };
-}
-
-/**
- * A field decorator that records `namespace` and `value` for the decorated field or accessor.
+ * A field decorator that declares `namespace` with `value` for the decorated field or accessor: one fact of the member's
+ * pending input, under the namespace's own name.
  *
  * @param {string} namespace The namespace it installs into.
  * @param {*} value The value it installs.
@@ -246,14 +170,31 @@ function pendingFieldContext(Constructor, key)
  */
 export function fieldDecorator(namespace, value)
 {
+    return memberFactDecorator(namespace, value, { [namespace]: value });
+}
+
+/**
+ * A field decorator that passes `facts` to ClassInfo as the decorated member's (`ClassInfo.setMetaData`), with the
+ * member's role, and reads as `namespace` and `value` in a definition table (describeDecorator). In decorator syntax
+ * the context's `metadata` keys the pending input; applied to `Constructor.prototype` and a key, the class does, and
+ * an accessor the class owns at the key is a property.
+ *
+ * @param {string} namespace The namespace a definition table reads it as.
+ * @param {*} value The value a definition table reads.
+ * @param {object} facts The member's facts it declares.
+ * @returns {Function} The decorator.
+ */
+function memberFactDecorator(namespace, value, facts)
+{
     return describeDecorator(function schemaFieldDecorator(targetOrValue, contextOrFieldName)
     {
         if (contextOrFieldName && typeof contextOrFieldName === "object")
         {
             const context = contextOrFieldName;
-            // A getter, setter or accessor declares a live property; it is recorded like a field.
+            // A getter, setter or accessor declares a live property; it is declared like a field.
             if (![ "field", "getter", "setter", "accessor" ].includes(context.kind)) throw new TypeError("CjsSchema decorators only support class fields and accessors.");
-            recordStage3FieldMetadata(context, namespace, value);
+            const role = context.kind === "field" ? "member" : "property";
+            ClassInfo.setMetaData(context.metadata, { members: { [context.name]: { role, ...facts } } });
             return undefined;
         }
 
@@ -263,7 +204,9 @@ export function fieldDecorator(namespace, value)
             throw new TypeError("CjsSchema field decorators require a class field target.");
         }
 
-        recordStage3FieldMetadata(pendingFieldContext(Constructor, contextOrFieldName), namespace, value);
+        const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, contextOrFieldName);
+        const role = descriptor && (descriptor.get || descriptor.set) ? "property" : "member";
+        ClassInfo.setMetaData(Constructor, { members: { [contextOrFieldName]: { role, ...facts } } });
     }, namespace, value);
 }
 

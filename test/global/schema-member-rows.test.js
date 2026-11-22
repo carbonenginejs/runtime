@@ -12,8 +12,8 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { isWritableField } from "../../src/blue/compose/fieldFlags.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
-// decorator-upgrade.md § 00 "One member under two Carbon names": each be.map* row on a member registers its own exposed name over the
-// same key with its own flags. The row nearest the member is the member's own; rows above it add names. Two rows with one name throw.
+// decorator-upgrade.md § 00 "One member under two Carbon names": each row of the bag on a member registers its own exposed name over
+// the same key with its own flags, in the bag's order.
 
 const beUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
 const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
@@ -25,11 +25,12 @@ async function load(source)
 }
 
 const TWO_NAMES = `
-  @be.define("RowsTwoNames")
+  @be.define({ name: "RowsTwoNames", members: [
+    [ be.ATTR, "currentValue", be.READ, "value" ],
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+  ] })
   export class RowsTwoNames
   {
-    @be.mapAttribute(be.READ, "currentValue")
-    @be.mapAttribute(be.READWRITE | be.PERSIST)
     @type.float32
     value = 1;
   }`;
@@ -38,7 +39,7 @@ test("a second attribute row adds its own exposed name with its own flags", asyn
 {
     const { RowsTwoNames } = await load(TWO_NAMES);
     const members = Object.fromEntries(memberRows(RowsTwoNames).map(member => [ member.name, member ]));
-    assert.deepEqual(Object.keys(members), [ "currentValue", "value" ], "source order, the order of Carbon's rows");
+    assert.deepEqual(Object.keys(members), [ "currentValue", "value" ], "the bag's order, the order of Carbon's rows");
     assert.equal(members.value.key, "value");
     assert.equal(members.currentValue.key, "value");
     assert.equal(members.value.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
@@ -70,11 +71,12 @@ test("type information lists both names, each with its own flags", async () =>
 test("property rows also keep a second name", async () =>
 {
     const { RowsProp } = await load(`
-      @be.define("RowsProp")
+      @be.define({ name: "RowsProp", members: [
+        [ be.PROP_RO, "level", "amount" ],
+        [ be.PROP, "amount" ]
+      ] })
       export class RowsProp
       {
-        @be.mapPropertyReadOnly("level")
-        @be.mapProperty("amount")
         get amount() { return 1; }
         set amount(value) {}
       }`);
@@ -85,51 +87,27 @@ test("property rows also keep a second name", async () =>
     assert.deepEqual([ props.level.setProperty !== null, props.level.editFlags ], [ false, 1 ]);
 });
 
-test("two rows with one exposed name throw, identical or not", async () =>
-{
-    await assert.rejects(load(`
-      @be.define("RowsDupSame")
-      export class RowsDupSame
-      {
-        @be.mapAttribute(be.READWRITE)
-        @be.mapAttribute(be.READWRITE)
-        value = 1;
-      }`), /named "value"|duplicate/);
-    await assert.rejects(load(`
-      @be.define("RowsDupFlags")
-      export class RowsDupFlags
-      {
-        @be.mapAttribute(be.READ)
-        @be.mapAttribute(be.READWRITE)
-        value = 1;
-      }`), /named "value"|duplicate/);
-    await assert.rejects(load(`
-      @be.define("RowsDupAlias")
-      export class RowsDupAlias
-      {
-        @be.mapAttribute(be.READ, "same")
-        @be.mapAttribute(be.READWRITE, "same")
-        value = 1;
-      }`), /named "same"|duplicate/);
-});
-
-test("the imperative call form registers the same rows", () =>
+test("the functional define registers the same rows", () =>
 {
     class RowsCalled { value = 1; }
-    meta.decorateField(RowsCalled, "value", type.float32, be.mapAttribute(be.READWRITE | be.PERSIST), be.mapAttribute(be.READ, "currentValue"));
-    be.define("RowsCalled")(RowsCalled);
+    meta.decorateField(RowsCalled, "value", type.float32);
+    be.define({ name: "RowsCalled", members: [
+        [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+        [ be.ATTR, "currentValue", be.READ, "value" ]
+    ] })(RowsCalled);
     const names = memberRows(RowsCalled).map(member => member.name).sort();
     assert.deepEqual(names, [ "currentValue", "value" ]);
 });
 
-test("mapAttribute__Index names one element of an array member and leaves the array without a declaration of its own", async () =>
+test("an ATTR_INDEX row names one element of an array member and leaves the array without a declaration of its own", async () =>
 {
     const { RowsIndexed } = await load(`
-      @be.define("RowsIndexed")
+      @be.define({ name: "RowsIndexed", members: [
+        [ be.ATTR_INDEX, "First", be.READWRITE | be.PERSIST, 0, "slots" ],
+        [ be.ATTR_INDEX, "Second", be.READ, 1, "slots" ]
+      ] })
       export class RowsIndexed
       {
-        @be.mapAttribute__Index(be.READWRITE | be.PERSIST, "First", 0)
-        @be.mapAttribute__Index(be.READ, "Second", 1)
         @type.array({ kind: "color" })
         slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ];
       }`);
@@ -139,20 +117,18 @@ test("mapAttribute__Index names one element of an array member and leaves the ar
     assert.equal(rowsOf(RowsIndexed).some(field => field.name === "slots"), false, "the array hosts rows and declares nothing itself");
 });
 
-test("an indexed row needs its flags, a name and an index, and a repeated name throws", async () =>
+test("an indexed row needs its flags, a name and an index", () =>
 {
-    assert.throws(() => be.mapAttribute__Index("First", 0), /flags first/);
-    assert.throws(() => be.mapAttribute__Index(be.READ, undefined, 0), /exposed name/);
-    assert.throws(() => be.mapAttribute__Index(be.READ, "First"), /element index/);
-    await assert.rejects(load(`
-      @be.define("RowsIndexedDup")
-      export class RowsIndexedDup
-      {
-        @be.mapAttribute__Index(be.READ, "Same", 0)
-        @be.mapAttribute__Index(be.READ, "Same", 1)
-        @type.array({ kind: "color" })
-        slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ];
-      }`), /named "Same"/);
+    let serial = 0;
+    const define = row =>
+    {
+        class RowsIndexedBad { slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ]; }
+        meta.decorateField(RowsIndexedBad, "slots", type.array({ kind: "color" }));
+        be.define({ name: `RowsIndexedBad${serial++}`, members: [ row ] })(RowsIndexedBad);
+    };
+    assert.throws(() => define([ be.ATTR_INDEX, "First", undefined, 0, "slots" ]), /flags/);
+    assert.throws(() => define([ be.ATTR_INDEX, undefined, be.READ, 0, "slots" ]), /non-empty/);
+    assert.throws(() => define([ be.ATTR_INDEX, "First", be.READ, undefined, "slots" ]), /element index/);
 });
 
 test("isWritableField matches the model path's rule exactly", () =>

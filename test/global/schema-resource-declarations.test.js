@@ -83,9 +83,9 @@ test("defaults never snapshot mapped Stage-3 resource storage", () => {
   const metadata = Object.create(null);
   const context = { kind: "field", name: "_cache", metadata, addInitializer() {} };
   type.resource("Resource")(undefined, context);
-  meta.mapAttribute(meta.NONE, "cache")(undefined, context);
   class Owner { constructor() { this._cache = incoming("loaded"); } }
-  meta.define({ name: name() })(Owner, { kind: "class", metadata });
+  // The row is a line of the bag; the member's decorator declares its type.
+  meta.define({ name: name(), members: [ [ meta.ATTR, "cache", meta.NONE, "_cache" ] ] })(Owner, { kind: "class", metadata });
   assert.deepEqual(defaults(Owner), { _type: getRegisteredClassName(Owner) });
 });
 
