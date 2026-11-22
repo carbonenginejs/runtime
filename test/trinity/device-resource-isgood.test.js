@@ -115,3 +115,27 @@ test("the idle rule and sweep interval are settings that the next tick reads", t
   at(3); device.OnTick(); assert.equal(r.releases, 0, "the sweep waits for the new interval");
   at(5); device.OnTick(); assert.equal(r.releases, 1, "the new idle rule releases it"); assert.deepEqual(device.GetResourcesRegistered(), []);
 });
+test("an idle rule of 0 or less turns the idle sweep off; a positive one still sweeps", t => {
+  const { device, at } = setup(t), r = resource();
+  t.after(() => { TriDevice.resourceIdleRule = 30; });
+  r.KeepAlive(); device._PreparePendingResources(); at(1000);
+  for (const value of [ 0, -1 ]) {
+    TriDevice.resourceIdleRule = value;
+    assert.doesNotThrow(() => device.CollectResources());
+    assert.equal(r.releases, 0, `idle rule ${value}`); assert.deepEqual(device.GetResourcesRegistered(), [r]);
+  }
+  TriDevice.resourceIdleRule = 30;
+  device.CollectResources(); assert.equal(device.GetResourcesRegistered().length, 0, "a positive rule releases");
+});
+test("a sweep interval of 0 or less turns the tick's sweep off; a positive one still sweeps", t => {
+  const { device, at } = setup(t), r = resource();
+  t.after(() => { TriDevice.resourceSweepInterval = 60; });
+  t.mock.method(device, "Update", () => {}); t.mock.method(device, "HandleRenderTick", () => {});
+  r.KeepAlive(); device.OnTick(); at(1000);
+  for (const value of [ 0, -1 ]) {
+    TriDevice.resourceSweepInterval = value;
+    assert.doesNotThrow(() => device.OnTick()); assert.equal(r.releases, 0, `sweep interval ${value}`);
+  }
+  TriDevice.resourceSweepInterval = 60;
+  device.OnTick(); assert.equal(r.releases, 1, "a positive interval sweeps");
+});

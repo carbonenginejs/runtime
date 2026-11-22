@@ -238,8 +238,8 @@ export class BlueResMan
 
   /**
    * Milliseconds between automatic inactivity sweeps, for every resource
-   * manager on the default policy (one given no `SetAutoPurgePolicy`); `0`
-   * permits every update. Read at each update, so a change applies from the
+   * manager on the default policy (one given no `SetAutoPurgePolicy`); 0 or
+   * less: off, that manager never sweeps. Read at each update, so a change applies from the
    * next one. A set policy that names no interval takes this value when it is
    * set. A setting, `autoPurgeIntervalMilliseconds`. Ours.
    *
@@ -253,8 +253,8 @@ export class BlueResMan
    * Milliseconds an unlocked identity may go unused before the automatic
    * sweep expires it (into MotherLode's cache when its class maps
    * `ICacheable`, otherwise purged), for every resource manager on the
-   * default policy. Read at each sweep, so a change applies at the next one.
-   * A set policy that names neither limit takes this value when it is set;
+   * default policy; 0 or less: off, that manager never sweeps. Read at each
+   * sweep, so a change applies at the next one. A set policy that names neither limit takes this value when it is set;
    * owner links and watches follow it where no policy limit applies. CPU
    * payloads are not released by default. A setting,
    * `autoPurgeMaxIdleMilliseconds`. Ours.
@@ -442,7 +442,7 @@ export class BlueResMan
    * sweeping is off. The default reads the two static settings at each use;
    * `SetAutoPurgePolicy` replaces it with a fixed policy.
    */
-  _autoPurgePolicy = {
+  _defaultAutoPurgePolicy = {
     get intervalMilliseconds()
     {
       return BlueResMan.autoPurgeIntervalMilliseconds;
@@ -454,6 +454,7 @@ export class BlueResMan
     payloadMaxIdleMilliseconds: undefined,
     now: () => this.motherLode.GetActivityTime()
   };
+  _autoPurgePolicy = this._defaultAutoPurgePolicy;
   _activeResourceOperations = 0;
 
   _lastAutoPurgeTime = null;
@@ -2403,6 +2404,7 @@ export class BlueResMan
     const pump = BlueResMan._normalizeAutoPurgePumpOptions(options);
     const policy = this._autoPurgePolicy;
     if (!policy) return null;
+    if (policy === this._defaultAutoPurgePolicy && (BlueResMan.autoPurgeIntervalMilliseconds <= 0 || BlueResMan.autoPurgeMaxIdleMilliseconds <= 0)) return null;
 
     const time = pump.time === undefined ? policy.now() : pump.time;
     assertNonNegativeNumber(time, "BlueResMan automatic purge time");

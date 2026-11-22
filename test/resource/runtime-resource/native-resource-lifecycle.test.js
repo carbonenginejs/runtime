@@ -298,3 +298,33 @@ test("an automatic purge policy naming no limit takes the default identity limit
   manager.SetAutoPurgePolicy(null);
   assert.equal(manager.IsAutoPurgeEnabled(), false);
 });
+
+for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseconds" ])
+{
+  test(`${name} of 0 or less turns the default policy's sweep off; a positive value still sweeps`, async t =>
+  {
+    t.after(() => { BlueResMan.autoPurgeIntervalMilliseconds = 1000; BlueResMan.autoPurgeMaxIdleMilliseconds = 30000; });
+    let time = 0;
+    const manager = managerFor(t, () => new Uint8Array([1]), {
+      motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
+    });
+    manager.RegisterObjectLoader("plain", () => 1);
+    manager.RegisterExtension("plain", ValueResource);
+    const resource = manager.GetResource("res:/live.plain");
+    await manager.Ready(resource);
+
+    for (const value of [ 0, -1 ])
+    {
+      BlueResMan[name] = value;
+      time += 1e6;
+      assert.equal(manager.PumpAutoPurge({ time }), null, `${name} ${value}`);
+      assert.equal(manager.GetResourceStatus(resource).purged, false, `${name} ${value} expires nothing`);
+    }
+
+    BlueResMan.autoPurgeIntervalMilliseconds = 10;
+    BlueResMan.autoPurgeMaxIdleMilliseconds = 20;
+    time += 1e6;
+    assert.notEqual(manager.PumpAutoPurge({ time }), null, "a positive value sweeps");
+    assert.equal(manager.GetResourceStatus(resource).purged, true);
+  });
+}

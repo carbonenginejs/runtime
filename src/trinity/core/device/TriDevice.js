@@ -526,7 +526,7 @@ export class TriDevice extends IRoot
 
     this.frameCounter++;
     const now = TriDevice.activeTime;
-    if (now - this._lastResourceSweep >= TriDevice.resourceSweepInterval * TICKS_PER_SECOND)
+    if (TriDevice.resourceSweepInterval > 0 && now - this._lastResourceSweep >= TriDevice.resourceSweepInterval * TICKS_PER_SECOND)
     {
       this._lastResourceSweep = now;
       this.CollectResources();
@@ -775,7 +775,7 @@ export class TriDevice extends IRoot
 
   /**
    * Idle scene-content lifetime, in seconds of Blue frame time: a registered resource unused for longer is released
-   * at the next sweep. Read at every sweep (CollectResources), so a change applies at the next one. Ours: Carbon has
+   * at the next sweep. 0 or less: off, the sweep releases nothing. Read at every sweep (CollectResources), so a change applies at the next one. Ours: Carbon has
    * no idle sweep.
    * @type {number}
    */
@@ -790,7 +790,7 @@ export class TriDevice extends IRoot
   static activeTime = 0;
 
   /**
-   * Seconds of Blue frame time between idle sweeps. Read at every tick (OnTick), so a change applies from the next
+   * Seconds of Blue frame time between idle sweeps. 0 or less: off, the sweep does not run. Read at every tick (OnTick), so a change applies from the next
    * tick. Ours: Carbon has no idle sweep.
    * @type {number}
    */
@@ -865,6 +865,7 @@ export class TriDevice extends IRoot
    */
   static CollectResources()
   {
+    if (TriDevice.resourceIdleRule <= 0) return;
     const expiry = TriDevice.activeTime - TriDevice.resourceIdleRule * TICKS_PER_SECOND;
     const storage = TriDevice.resourceSweepStorage;
     for (const resource of TriDevice.GetResourcesRegistered())
