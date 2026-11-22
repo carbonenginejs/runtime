@@ -18,7 +18,7 @@ import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "variableName", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.PROP_RO, "variableType" ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
@@ -31,11 +31,7 @@ export class TriVariableParameter extends ITriEffectParameter
   @type.string
   name = "";
 
-  /** m_isUsedByEffect (bool) [READ] */
-  @type.boolean
-  usedByCurrentTechnique = false;
-
-  /** m_isUsedByEffect (bool) [READ] */
+  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriVariableParameter_Blue.cpp:34-35). */
   @type.boolean
   usedByCurrentEffect = false;
 
@@ -137,7 +133,6 @@ export class TriVariableParameter extends ITriEffectParameter
   {
     this.cachedEffect = effectRes;
     this.usedByCurrentEffect = false;
-    this.usedByCurrentTechnique = false;
     if (!this.name || !effectRes || !this.variable)
     {
       return;
@@ -148,7 +143,6 @@ export class TriVariableParameter extends ITriEffectParameter
       || type === "texture" || type === "textureRes" || type === "gpuBuffer";
     const used = isResource ? !!effectRes.GetResource(this.name) : !!effectRes.GetConstant(this.name);
     this.usedByCurrentEffect = used;
-    this.usedByCurrentTechnique = used;
   }
 
   /**

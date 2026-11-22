@@ -182,7 +182,6 @@ test("shader TriFloatArrayParameter copies vector4 rows as graph data", () =>
     constants: [{ name: "LightProbe" }]
   }));
   assert(parameter.usedByCurrentEffect);
-  assert(parameter.usedByCurrentTechnique);
   parameter.name = "Missing";
   parameter.OnModified();
   assert(!parameter.usedByCurrentEffect);
@@ -746,7 +745,6 @@ test("vector and matrix shader parameters mirror rerouted destinations", () =>
   matrix.name = "World";
   matrix.RebuildEffectHandles(worldShader);
   assert(matrix.usedByCurrentEffect);
-  assert(matrix.usedByCurrentTechnique);
 });
 test("Tr2Vector4Parameter handles Carbon sRGB reroute rules", () =>
 {
@@ -807,7 +805,6 @@ test("TriTextureParameter stays graph-owned and backend-free", () =>
     resources: [{ name: "DiffuseMap" }]
   }));
   assert(parameter.usedByCurrentEffect);
-  assert(parameter.usedByCurrentTechnique);
 });
 test("promoted shader graph files do not import backend APIs", async () =>
 {

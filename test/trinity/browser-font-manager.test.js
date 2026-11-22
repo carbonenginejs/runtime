@@ -181,7 +181,6 @@ test('text measurer preserves segment cancellation, limits and committed index r
   assert.equal(text.GetIndexAtPos(3), 0); assert.equal(text.GetIndexAtPos(14), 1);
   assert.equal(text.GetWidthAtIndex(1), 8); assert.equal(text.GetWidthAtIndex(2), 16);
   assert.equal(text.GetVertexCount(), 8);
-  text.asc = 7; assert.equal(text.ascender, 7);
   let notifications = 0;
   text.RegisterForChangeNotification({ FontMeasurerChanged() { notifications++; } });
   text.Reset(); assert.equal(notifications, 1); assert.equal(text.cursorX, 0);

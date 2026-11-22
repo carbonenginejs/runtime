@@ -26,7 +26,8 @@ test("render texture dispatch follows Carbon casts even for renamed subclasses",
     {
         const step = new TriStepRenderTexture();
         step.__init__(source);
-        assert.equal(step[field], source);
+        // All three rows target m_texture (TriStepRenderTexture_Blue.cpp:68-70).
+        assert.equal(step.texture, source);
         assert.equal(getRegisteredClassName(source.constructor), field === "renderTarget" ? "Tr2RenderTarget" : "Tr2DepthStencil");
     }
 });

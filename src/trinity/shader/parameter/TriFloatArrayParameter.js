@@ -21,7 +21,7 @@ import { TriVector4 } from "./TriVector4.js";
   members: [
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "value", be.READ | be.NOTIFY | be.PERSIST ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
@@ -31,9 +31,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   @type.list("TriVector4")
   value = new BlueList(TriVector4, { className: "TriVector4" });
 
-  @type.boolean
-  usedByCurrentTechnique = false;
-
+  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriFloatArrayParameter_Blue.cpp:30-31). */
   @type.boolean
   usedByCurrentEffect = false;
 
@@ -112,7 +110,6 @@ export class TriFloatArrayParameter extends ITriEffectParameter
     // TriFloatArrayParameter.cpp:82
     const used = !!this.name && !!effectRes && !!effectRes.GetConstant(this.name);
     this.usedByCurrentEffect = used;
-    this.usedByCurrentTechnique = used;
   }
 
   /**

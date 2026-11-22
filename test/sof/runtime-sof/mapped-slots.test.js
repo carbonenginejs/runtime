@@ -47,5 +47,4 @@ test("a READ-only second name is not written from a bag; the persisted name is",
     assert.deepEqual(Array.from(curve.value), [ 0, 0, 0, 0 ], "currentValue is READ");
     new DictReader().ReadInto(curve, { value: [ 4, 3, 2, 1 ] });
     assert.deepEqual(Array.from(curve.value), [ 4, 3, 2, 1 ]);
-    assert.equal(curve.currentValue, curve.value, "one storage");
 });

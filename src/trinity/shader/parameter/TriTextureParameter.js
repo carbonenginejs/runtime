@@ -33,7 +33,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
     [ be.ATTR, "uavMipLevel", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "positionScale", be.READ ],
     [ be.ATTR, "resource", be.READ ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ],
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "uvDensityScale0", be.READ ],
@@ -60,9 +60,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.object.ref.weak("ITr2TextureProvider")
   resource = null;
 
-  @type.boolean
-  usedByCurrentTechnique = false;
-
+  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriTextureParameter_Blue.cpp:54-55). */
   @type.boolean
   usedByCurrentEffect = false;
 
@@ -525,7 +523,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   {
     this._cachedEffect = effectRes;
     this.usedByCurrentEffect = false;
-    this.usedByCurrentTechnique = false;
     if (!this.name || !effectRes) return;
 
     const resource = effectRes.GetResource(this.name);
@@ -556,7 +553,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
         }
       }
     }
-    this.usedByCurrentTechnique = this.usedByCurrentEffect;
   }
 
   /**

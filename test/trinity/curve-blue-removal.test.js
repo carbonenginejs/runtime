@@ -115,7 +115,6 @@ test("quaternion and constant copying retains authored buffers without aliasing 
     const constant=new Tr2CurveConstant();
     new DictReader().ReadInto(constant,{name:"fixed",value:[2,3,4,5]});
     const constantCopy=blue.classes.CloneTo(constant, null);
-    assert.equal(constantCopy.currentValue,constantCopy.value);
     assert.notEqual(constantCopy.value,constant.value);
     assert.equal(constantCopy.Update(8),2);
 });
@@ -145,11 +144,8 @@ test("constant declarations expose the same native storage in native order", () 
     ]);
     assert.equal(fields[1].flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     const curve=new Tr2CurveConstant();
-    curve.value=new Float32Array([7,8,9,10]);
-    assert.equal(curve.currentValue,curve.value);
     new DictReader().ReadInto(curve,{value:[4,3,2,1]});
-    assert.equal(curve.currentValue,curve.value);
-    assert.deepEqual(Array.from(curve.currentValue),[4,3,2,1]);
+    assert.deepEqual(Array.from(curve.value),[4,3,2,1]);
 });
 
 test("key updates retain list and row identities with stable equal-time ordering", () =>

@@ -20,7 +20,7 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
   interfaces: [ ITriEffectParameter, ITriReroutable, IInitialize ],
   members: [
     [ be.ATTR, "value", be.PERSISTONLY ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ],
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.PROP, "x" ],
@@ -38,9 +38,7 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   @type.vec3
   value = vec3.fromValues(1, 1, 1);
 
-  @type.boolean
-  usedByCurrentTechnique = false;
-
+  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (Tr2Vector3Parameter_Blue.cpp:72-73). */
   @type.boolean
   usedByCurrentEffect = false;
 
@@ -365,7 +363,6 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
     const constant = this.name && effectRes ? effectRes.GetConstant(this.name) : null;
     const used = !!constant;
     this.usedByCurrentEffect = used;
-    this.usedByCurrentTechnique = used;
     this.isSrgb = constant ? constant.isSRGB : false;
     if (this.isSrgb)
     {

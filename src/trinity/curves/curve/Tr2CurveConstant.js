@@ -36,21 +36,12 @@ export class Tr2CurveConstant extends ITriScalarFunction
   name = "";
 
   /**
-   * Authored constant Vector4 storage; scalar sampling reads x and currentValue aliases the same buffer.
+   * Authored constant Vector4 storage; scalar sampling reads x, and the "currentValue" row targets it too.
    * Carbon maps m_value twice: "value" READWRITE | PERSIST and "currentValue" READ (Tr2CurveConstant_Blue.cpp:27, 33).
    * @type {Float32Array|number[]}
    */
   @type.vec4
   value = vec4.create();
-
-  /**
-   * Carbon exposes m_value twice; the JavaScript alias follows replacement too.
-   * @returns {Float32Array|number[]} The authored value storage.
-   */
-  get currentValue()
-  {
-    return this.value;
-  }
 
   /**
    * Carbon no-op retained for function interface compatibility.

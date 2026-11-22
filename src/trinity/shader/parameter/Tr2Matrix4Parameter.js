@@ -18,7 +18,7 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
   interfaces: [ ITriEffectParameter, ITriReroutable ],
   members: [
     [ be.ATTR, "value", be.PERSISTONLY ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ],
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ]
   ]
@@ -29,9 +29,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
   @type.mat4
   value = mat4.create();
 
-  @type.boolean
-  usedByCurrentTechnique = false;
-
+  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (Tr2Matrix4Parameter_Blue.cpp:26-27). */
   @type.boolean
   usedByCurrentEffect = false;
 
@@ -224,7 +222,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
     // Tr2Matrix4Parameter.cpp:136-150
     const used = !!this.name && !!effectRes && !!effectRes.GetConstant(this.name);
     this.usedByCurrentEffect = used;
-    this.usedByCurrentTechnique = used;
   }
 
   /**

@@ -20,8 +20,8 @@ export class Tr2VideoAdapter extends IRoot
     /** Video adapter index. */
     index = 0;
 
-    /** Adapter revision, or null. */
-    revision = null;
+    /** m_info.revision (Tr2AdapterStructures.h:47), or null: no row maps it; the "revision" row reads subSystemID. */
+    _revision = null;
 
     /** Adapter device name, or null. */
     deviceName = null;
@@ -108,7 +108,7 @@ export class Tr2VideoAdapter extends IRoot
 
         const result = new Tr2VideoAdapter();
         result.index = Number.isSafeInteger(overrides.index) ? overrides.index : 0;
-        result.revision = overrides.revision ?? null;
+        result._revision = overrides.revision ?? null;
         result.deviceName = optionalString(overrides.deviceName ?? device ?? architecture);
         result.description = optionalString(overrides.description ?? info.description);
         result.deviceID = optionalString(overrides.deviceID ?? device);
@@ -137,7 +137,6 @@ meta.decorateField(Tr2VideoAdapter, "driverVersion", type.int64);
 meta.decorateField(Tr2VideoAdapter, "vendorID", type.uint32);
 meta.decorateField(Tr2VideoAdapter, "deviceID", type.uint32);
 meta.decorateField(Tr2VideoAdapter, "subSystemID", type.uint32);
-meta.decorateField(Tr2VideoAdapter, "revision", type.uint32);
 meta.decorateField(Tr2VideoAdapter, "deviceIdentifier", type.string);
 be.define({
   name: "Tr2VideoAdapter",
@@ -151,7 +150,8 @@ be.define({
     [ be.ATTR, "vendorID", be.READ ],
     [ be.ATTR, "deviceID", be.READ ],
     [ be.ATTR, "subSystemID", be.READ ],
-    [ be.ATTR, "revision", be.READ ],
+    // bug: Carbon maps "revision" onto m_info.subSystemID, not m_info.revision (Tr2VideoAdapters_Blue.cpp:25-26). Reproduced.
+    [ be.ATTR, "revision", be.READ, "subSystemID" ],
     [ be.PROP_RO, "deviceIdentifier" ],
     [ be.METHOD, "GetDriverInfo", be.WRAP ]
   ]

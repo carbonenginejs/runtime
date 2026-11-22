@@ -1,8 +1,5 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/RenderJob/TriStepRenderTexture.h
 import { exposure as be } from "#be";
-import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
-import { Tr2DepthStencil } from "../../core/device/Tr2DepthStencil.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
@@ -14,13 +11,14 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
   name: "TriStepRenderTexture",
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "brTexCoord", be.READWRITE ],
-    [ be.ATTR, "failClearColor", be.READWRITE ],
-    [ be.ATTR, "textureSize", be.READ ],
-    [ be.ATTR, "tlTexCoord", be.READWRITE ],
-    [ be.ATTR, "depthStencil", be.READWRITE ],
-    [ be.ATTR, "renderTarget", be.READWRITE ],
+    // Carbon's order (TriStepRenderTexture_Blue.cpp:68-76): one m_texture under three names.
     [ be.ATTR, "texture", be.READWRITE ],
+    [ be.ATTR, "renderTarget", be.READWRITE, "texture" ],
+    [ be.ATTR, "depthStencil", be.READWRITE, "texture" ],
+    [ be.ATTR, "tlTexCoord", be.READWRITE ],
+    [ be.ATTR, "brTexCoord", be.READWRITE ],
+    [ be.ATTR, "textureSize", be.READ ],
+    [ be.ATTR, "failClearColor", be.READWRITE ],
     [ be.METHOD, "__init__" ]
   ],
   chainTo: TriRenderStep
@@ -44,31 +42,19 @@ export class TriStepRenderTexture extends TriRenderStep
   @type.vec2
   tlTexCoord = vec2.create();
 
-  /** m_texture (ITr2TextureProviderPtr) [READWRITE] */
-  @type.object.ref.weak("ITr2TextureProvider")
-  depthStencil = null;
-
-  /** m_texture (ITr2TextureProviderPtr) [READWRITE] */
-  @type.object.ref.weak("ITr2TextureProvider")
-  renderTarget = null;
-
-  /** m_texture (ITr2TextureProviderPtr) [READWRITE] */
+  /** m_texture (ITr2TextureProviderPtr) [READWRITE]; also the "renderTarget" and "depthStencil" rows (TriStepRenderTexture_Blue.cpp:68-70). */
   @type.object.ref.weak("ITr2TextureProvider")
   texture = null;
 
   /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD).
+   * Carbon method __init__ -> py__init__ (MAP_METHOD): a render target, a depth stencil or any texture provider each
+   * becomes m_texture through SetTexture (TriStepRenderTexture_Blue.cpp:12-54, TriStepRenderTexture.cpp:31-35).
    *
-   * @adapted
+   * @adapted the Tr2AtlasTexture branch is not ported (no atlas type), so any value is taken as the provider.
    */
   __init__(source = null)
   {
-    this.texture = null;
-    this.renderTarget = null;
-    this.depthStencil = null;
-    if (CjsGraph.cast(source, Tr2RenderTarget)) this.renderTarget = source;
-    else if (CjsGraph.cast(source, Tr2DepthStencil)) this.depthStencil = source;
-    else this.texture = source;
+    this.texture = source;
   }
 
   /**
@@ -112,7 +98,7 @@ export class TriStepRenderTexture extends TriRenderStep
 
   Execute(_realTime, _simTime, renderContext)
   {
-    const source = this.renderTarget ?? this.depthStencil ?? this.texture;
+    const source = this.texture;
 
     if (!source || !source.GetTexture()) return TriRenderStep.Result.RS_OK;
 

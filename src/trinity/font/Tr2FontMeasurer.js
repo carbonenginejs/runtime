@@ -18,29 +18,20 @@ import { type } from "#schema";
   name: "Tr2FontMeasurer",
   inherit: [ IRoot ],
   members: [
-    [ be.ATTR, "ascender", be.READWRITE ],
+    // Carbon's order (Tr2FontMeasurer_Blue.cpp:15-163); its second "letterSpace" row (:89-93) waits for commit 4, where
+    // the define stops refusing two rows under one name.
     [ be.ATTR, "cursorX", be.READWRITE ],
     [ be.ATTR, "cursorY", be.READWRITE ],
-    [ be.ATTR, "descender", be.READWRITE ],
     [ be.ATTR, "letterSpace", be.READWRITE ],
+    [ be.ATTR, "ascender", be.READWRITE ],
+    [ be.ATTR, "asc", be.READWRITE, "ascender" ],
+    [ be.ATTR, "descender", be.READWRITE ],
+    [ be.ATTR, "des", be.READWRITE, "descender" ],
     [ be.ATTR, "limit", be.READWRITE ],
-    [ be.ATTR, "asc", be.READWRITE ],
-    [ be.ATTR, "des", be.READWRITE ],
+    [ be.PROP, "color" ],
     [ be.ATTR, "underline", be.READWRITE ],
     [ be.PROP, "font" ],
     [ be.PROP, "fontSize" ],
-    [ be.PROP, "color" ],
-    [ be.METHOD, "AddText", be.WRAP ],
-    [ be.METHOD, "CommitText", be.WRAP ],
-    [ be.METHOD, "CancelLastText", be.WRAP ],
-    [ be.METHOD, "HasCommittedText", be.WRAP ],
-    [ be.METHOD, "HasUncommittedText", be.WRAP ],
-    [ be.METHOD, "Reset", be.WRAP ],
-    [ be.METHOD, "GetIndexAtPos", be.WRAP ],
-    [ be.METHOD, "GetWidthAtIndex", be.WRAP ],
-    [ be.METHOD, "DrawToHostBitmap", be.WRAP ],
-    [ be.METHOD, "DrawToTexture", be.WRAP ],
-    [ be.METHOD, "DrawToAtlasTexture", be.WRAP ],
     [ be.PROP, "fadeLeftStart" ],
     [ be.PROP, "fadeLeftEnd" ],
     [ be.PROP, "fadeRightStart" ],
@@ -48,7 +39,18 @@ import { type } from "#schema";
     [ be.PROP, "fadeTopStart" ],
     [ be.PROP, "fadeTopEnd" ],
     [ be.PROP, "fadeBottomStart" ],
-    [ be.PROP, "fadeBottomEnd" ]
+    [ be.PROP, "fadeBottomEnd" ],
+    [ be.METHOD, "AddText", be.WRAP ],
+    [ be.METHOD, "CommitText", be.WRAP ],
+    [ be.METHOD, "CancelLastText", be.WRAP ],
+    [ be.METHOD, "HasCommittedText", be.WRAP ],
+    [ be.METHOD, "HasUncommittedText", be.WRAP ],
+    [ be.METHOD, "Reset", be.WRAP ],
+    [ be.METHOD, "DrawToAtlasTexture", be.WRAP ],
+    [ be.METHOD, "DrawToTexture", be.WRAP ],
+    [ be.METHOD, "DrawToHostBitmap", be.WRAP ],
+    [ be.METHOD, "GetIndexAtPos", be.WRAP ],
+    [ be.METHOD, "GetWidthAtIndex", be.WRAP ]
   ]
 })
 export class Tr2FontMeasurer extends IRoot
@@ -89,38 +91,6 @@ export class Tr2FontMeasurer extends IRoot
   /** m_limit (int) [READWRITE] */
   @type.int32
   limit = 0;
-
-  /**
-   * m_ascender (int) [READWRITE]: Carbon's second MAP_ATTRIBUTE name for it
-   * (Tr2FontMeasurer_Blue.cpp:40). One JS key cannot carry two exposed
-   * names, so the alias is an attribute over this accessor onto ascender.
-   */
-  @type.int32
-  get asc()
-  {
-    return this.ascender;
-  }
-  /** Sets the measured ascender. */
-  set asc(value)
-  {
-    this.ascender = value;
-  }
-
-  /**
-   * m_descender (int) [READWRITE]: Carbon's second MAP_ATTRIBUTE name for it
-   * (Tr2FontMeasurer_Blue.cpp:52). One JS key cannot carry two exposed
-   * names, so the alias is an attribute over this accessor onto descender.
-   */
-  @type.int32
-  get des()
-  {
-    return this.descender;
-  }
-  /** Sets the measured descender. */
-  set des(value)
-  {
-    this.descender = value;
-  }
 
   /** m_underline (bool) [READWRITE] */
   @type.boolean
