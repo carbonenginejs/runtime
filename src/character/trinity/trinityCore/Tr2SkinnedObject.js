@@ -10,6 +10,7 @@ import { type } from "#schema";
 import { CcpTime, IsMatch, IListNotify, INotify } from "#blue";
 import { IWorldPosition } from "../../../trinity/core/IWorldPosition.js";
 import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { CjsCharacterRigBinding } from "../../controls/CjsCharacterRigBinding.js";
@@ -64,8 +65,8 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 @be.abstract
 export class Tr2SkinnedObject extends IRoot
 {
-  /** Scratch for RenderDebugInfo. */
-  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), color_0: color.create() };
+  /** Scratch for RenderDebugInfo, and for GetScaling's decomposition. */
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), quat_0: quat.create(), color_0: color.create() };
 
   /**
    * Native base list observer intentionally does nothing (Tr2SkinnedObject.cpp:743).
@@ -351,6 +352,22 @@ export class Tr2SkinnedObject extends IRoot
   GetTransform(out)
   {
     return mat4.copy(out, this.transform);
+  }
+
+  /**
+   * Carbon: Tr2SkinnedObject::GetScaling (Tr2SkinnedObject.cpp:454-463): the world transform's scale, from its
+   * decomposition (`Decompose`, ported as `mat4.decomposeCarbon`).
+   *
+   * @adapted Carbon returns the Vector3 by value; the port writes it into out, so a per-frame reader allocates nothing
+   * @param {vec3} out Receives the scale.
+   * @returns {vec3} out
+   * @carbon
+   */
+  GetScaling(out)
+  {
+    const { vec3_3, quat_0 } = Tr2SkinnedObject.scratch;
+    mat4.decomposeCarbon(this.transform, quat_0, vec3_3, out);
+    return out;
   }
 
   /** m_visualModel (Tr2SkinnedModelPtr) [READWRITE, PERSIST, NOTIFY] */
