@@ -234,7 +234,7 @@ export class CjsBlueResManNotify
   {
     const time = now ?? this._Now();
     const seconds = this._resMan.GetLinkExpirySeconds();
-    assertNonNegativeNumber(seconds, "BlueResMan linkExpirySeconds");
+    if (seconds !== Infinity) assertNonNegativeNumber(seconds, "BlueResMan linkExpirySeconds");
 
     const expiry = time - seconds * 1000;
     const entries = this._targets;

@@ -12,6 +12,25 @@ import "../../support/frameLoop.js";
  * @param {Map[]} [maps] Maps whose slots the owner holds.
  * @returns {object}
  */
+test("links do not expire while the default idle limit is 0 or less", t =>
+{
+  t.after(() => { BlueResMan.autoPurgeMaxIdleMilliseconds = 30000; });
+  const { manager, resource, owner, advance } = fixture();
+  manager.linkExpirySeconds = null;
+  manager.notify.Add(owner, resource);
+  for (const value of [ 0, -1 ])
+  {
+    BlueResMan.autoPurgeMaxIdleMilliseconds = value;
+    advance(1e12);
+    assert.doesNotThrow(() => manager.notify.Update(), `idle limit ${value}`);
+    assert.equal(owner.resource, resource, `idle limit ${value} expires no link`);
+    assert.equal(manager._GetWatchRenewalMilliseconds(), Infinity);
+  }
+  BlueResMan.autoPurgeMaxIdleMilliseconds = 1000;
+  manager.notify.Update();
+  assert.equal(owner.resource, null, "a positive limit expires it");
+});
+
 function holder(calls, fields = {}, maps = [])
 {
   const owner = {

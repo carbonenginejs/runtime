@@ -2361,9 +2361,7 @@ export class BlueResMan
   {
     if (this.linkExpirySeconds !== null) return this.linkExpirySeconds;
 
-    const idle = this._autoPurgePolicy?.maxIdleMilliseconds ?? BlueResMan.autoPurgeMaxIdleMilliseconds;
-
-    return idle / 1000;
+    return this._GetIdleLimitMilliseconds() / 1000;
   }
 
   /**
@@ -2674,11 +2672,21 @@ export class BlueResMan
    */
   _GetWatchRenewalMilliseconds()
   {
+    return this._GetIdleLimitMilliseconds() / 2;
+  }
+
+  /**
+   * The idle limit that links and watches follow: an explicit policy's own limit, else the default's setting,
+   * where 0 or less means no limit.
+   *
+   * @returns {number} Milliseconds; Infinity when there is no limit.
+   */
+  _GetIdleLimitMilliseconds()
+  {
     const policy = this._autoPurgePolicy;
-    const idle = policy !== null && policy.maxIdleMilliseconds !== undefined
-      ? policy.maxIdleMilliseconds
-      : BlueResMan.autoPurgeMaxIdleMilliseconds;
-    return idle / 2;
+    if (policy !== null && policy !== this._defaultAutoPurgePolicy && policy.maxIdleMilliseconds !== undefined) return policy.maxIdleMilliseconds;
+    const idle = BlueResMan.autoPurgeMaxIdleMilliseconds;
+    return idle > 0 ? idle : Infinity;
   }
 
   /**
