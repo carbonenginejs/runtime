@@ -146,6 +146,10 @@ THE SOFTWARE.
 under `src/resource/shader/compiler` are transcribed from its `HLSLParser.y` and
 `Preprocessor.y`. Each ported file names its Carbon source in its header.
 
+`src/resource/shader/compiler/library/include/Carbon` is an unmodified copy of
+Carbon's shared HLSL headers, `trinity/shaders/include/Carbon`, with the Trinity
+repository's `LICENSE.md` beside them.
+
 - Project: <https://github.com/carbonengine>
 - License: MIT
 
