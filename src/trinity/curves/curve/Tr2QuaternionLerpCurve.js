@@ -15,7 +15,8 @@ import { CcpTime } from "#blue";
  */
 @be.define({
   name: "Tr2QuaternionLerpCurve",
-  inherit: [ ITriCurveLength ],
+  // Tr2QuaternionLerpCurve.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ ITriQuaternionFunction, ITriCurveLength ],
   // Tr2QuaternionLerpCurve_Blue.cpp:10-35, in Carbon's order.
   interfaces: [ ITriFunction, ITriQuaternionFunction, ITriCurveLength ],
   members: [

@@ -1484,7 +1484,8 @@ be.define({
     [ be.METHOD, "CreateGeometryRes", be.WRAP ],
     [ be.METHOD, "BakeBlendshape", be.WRAP, "BakeBlendshapeFromScript" ]
   ],
-  inherit: [ ICacheable ]
+  // TriGrannyRes.h:60-62: the C++ base list, in Carbon's order.
+  inherit: [ BlueAsyncRes, ICacheable ],
 })(TriGrannyRes);
 // TriGrannyRes_Blue.cpp:32-33, in Carbon's order.
 // Carbon: TriGrannyRes::ExposeToBlue (trinity/trinity/Resources/TriGrannyRes_Blue.cpp:173).

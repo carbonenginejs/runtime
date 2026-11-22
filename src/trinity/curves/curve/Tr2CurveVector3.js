@@ -15,7 +15,8 @@ import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
  */
 @be.define({
   name: "Tr2CurveVector3",
-  inherit: [ ITriCurveLength ],
+  // Tr2CurveVector3.h:11-13: the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriVectorFunction ],
   // Tr2CurveVector3_Blue.cpp:10-60, in Carbon's order.
   interfaces: [ ITriFunction, ITriVectorFunction, ITriCurveLength ],
   members: [

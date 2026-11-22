@@ -31,6 +31,7 @@ meta.decorateField(Tr2MaterialArea, "material", type.object.ref("Tr2MaterialPara
 meta.decorateField(Tr2MaterialArea, "metatype", type.string);
 be.define({
   name: "Tr2MaterialArea",
+  // Tr2MaterialRes.h:19: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "material", be.READWRITE | be.PERSIST ],

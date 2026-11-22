@@ -25,7 +25,8 @@ import { Type } from "../enums.js";
  */
 @be.define({
   name: "Tr2ControllerFloatVariable",
-  inherit: [ INotify ],
+  // Tr2ControllerFloatVariable.h:6-7: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify ],
   // Tr2ControllerFloatVariable_Blue.cpp:22-31, in Carbon's order.
   interfaces: [ IInitialize, INotify ],
   members: [

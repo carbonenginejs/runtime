@@ -25,6 +25,8 @@ import { IListNotify } from "#exposure/IListNotify";
  */
 @be.define({
   name: "Tr2ControllerEventHandler",
+  // Tr2ControllerEventHandler.h:11-12: the C++ base list, in Carbon's order.
+  inherit: [ IListNotify ],
   interfaces: [ IListNotify ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

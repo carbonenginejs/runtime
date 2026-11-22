@@ -14,7 +14,8 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
  */
 @be.define({
   name: "Tr2Matrix4Parameter",
-  inherit: [ ITriReroutable ],
+  // Tr2Matrix4Parameter.h:20-22: the C++ base list, in Carbon's order.
+  inherit: [ ITriEffectParameter, ITriReroutable ],
   interfaces: [ ITriEffectParameter, ITriReroutable ],
   members: [
     [ be.ATTR, "value", be.PERSISTONLY ],

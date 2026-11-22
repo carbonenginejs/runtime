@@ -16,6 +16,8 @@ import { CcpTime } from "#blue";
  */
 @be.define({
   name: "Tr2TranslationAdapter",
+  // Tr2TranslationAdapter.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITriVectorFunction ],
   interfaces: [ ITriVectorFunction ],
   members: [
     [ be.ATTR, "value", be.READWRITE | be.PERSIST ],

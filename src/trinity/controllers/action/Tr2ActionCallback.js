@@ -12,6 +12,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2ActionCallback",
+  // Tr2ActionCallback.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   interfaces: [ ITr2ControllerAction ],
   members: [
     [ be.ATTR, "callbackName", be.READWRITE | be.PERSIST ]

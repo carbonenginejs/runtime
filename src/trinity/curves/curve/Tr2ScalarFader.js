@@ -15,6 +15,8 @@ const TRI_PI = Math.PI;
  */
 @be.define({
   name: "Tr2ScalarFader",
+  // Tr2ScalarFader.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   // Tr2ScalarFader_Blue.cpp:10-15, in Carbon's order.
   members: [
     [ be.ATTR, "value", be.READWRITE ],

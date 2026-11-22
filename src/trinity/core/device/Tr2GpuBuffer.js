@@ -31,6 +31,7 @@ blueEnums.Create("trinity.Tr2GpuBufferFlags", CreationFlags, {
 /** Carbon: Tr2GpuBuffer (trinity/trinity/Tr2GpuBuffer.h:17-21) */
 @be.define({
   name: "Tr2GpuBuffer",
+  // Tr2GpuBuffer.h:17-21: the C++ base list, in Carbon's order.
   inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
   interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
   members: [

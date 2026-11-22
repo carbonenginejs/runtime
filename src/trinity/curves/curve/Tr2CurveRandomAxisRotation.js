@@ -17,7 +17,8 @@ import { CcpTime } from "#blue";
  */
 @be.define({
   name: "Tr2CurveRandomAxisRotation",
-  inherit: [ IInitialize ],
+  // Tr2CurveRandomAxisRotation.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITriQuaternionFunction, IInitialize ],
   // Tr2CurveRandomAxisRotation_Blue.cpp:10-45, in Carbon's order.
   interfaces: [ ITriFunction, ITriQuaternionFunction ],
   members: [

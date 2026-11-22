@@ -25,7 +25,8 @@ import { ContinueOnMainThread } from "../../core/continueOnMainThread.js";
  */
 @be.define({
   name: "Tr2ActionPython",
-  inherit: [ ITr2Updateable, INotify, IInitialize, ICustomPersist ],
+  // Tr2ActionPython.h:9-14: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction, ITr2Updateable, INotify, IInitialize, ICustomPersist ],
   interfaces: [ ITr2ControllerAction, ITr2Updateable, INotify, IInitialize, ICustomPersist ],
   members: [
     [ be.ATTR, "module", be.READWRITE | be.PERSIST | be.NOTIFY ],

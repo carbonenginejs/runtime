@@ -6,6 +6,7 @@ import { type } from "#schema";
 import { IsMatch, blue, BlueList, IInitialize, INotify } from "#blue";
 import { Tr2MeshBase } from "./Tr2MeshBase.js";
 import { Tr2SerializedMorphAnimation } from "./Tr2SerializedMorphAnimation.js";
+import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 
 /**
@@ -16,7 +17,8 @@ import { Tr2SerializedMorphAnimation } from "./Tr2SerializedMorphAnimation.js";
  */
 @be.define({
   name: "Tr2Mesh",
-  inherit: [ IInitialize, INotify ],
+  // Tr2Mesh.h:31-35: the C++ base list, in Carbon's order.
+  inherit: [ Tr2MeshBase, IInitialize, INotify, IBlueAsyncResNotifyTarget ],
   interfaces: [ IInitialize, INotify ],
   members: [
     [ be.METHOD, "GetAreas" ],

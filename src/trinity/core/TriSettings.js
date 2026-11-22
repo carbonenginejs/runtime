@@ -17,6 +17,8 @@ import { exposure as be } from "#be";
  */
 @be.define({
   name: "TriSettings",
+  // TriSettings.h:9: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   members: [
     [ be.METHOD, "GetValue" ],
     [ be.METHOD, "SetValue" ],

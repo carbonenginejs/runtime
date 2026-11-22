@@ -13,6 +13,8 @@ import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
  */
 @be.define({
   name: "Tr2ActionSetAudioEmitterPrefix",
+  // Tr2ActionSetAudioEmitterPrefix.h:8-9: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   // Tr2ActionSetAudioEmitterPrefix_Blue.cpp:13-18, in Carbon's order.
   interfaces: [ ITr2ControllerAction ],
   members: [

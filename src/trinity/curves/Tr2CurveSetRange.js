@@ -12,6 +12,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2CurveSetRange",
+  // TriCurveSet.h:20-21: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // TriCurveSet_Blue.cpp:13-19, in Carbon's order.
   members: [

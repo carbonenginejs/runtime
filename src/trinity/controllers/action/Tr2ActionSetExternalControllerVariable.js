@@ -14,7 +14,8 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
  */
 @be.define({
   name: "Tr2ActionSetExternalControllerVariable",
-  inherit: [ INotify ],
+  // Tr2ActionSetExternalControllerVariable.h:14-16: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction, INotify ],
   // Tr2ActionSetExternalControllerVariable_Blue.cpp:12-24, in Carbon's order.
   interfaces: [ ITr2ControllerAction, INotify ],
   members: [

@@ -12,6 +12,8 @@ import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
  */
 @be.define({
   name: "Tr2GrannyVectorTrack",
+  // Tr2GrannyVectorTrack.h:14-15: the C++ base list, in Carbon's order.
+  inherit: [ Tr2GrannyTrack ],
   // Tr2GrannyVectorTrack_Blue.cpp:10-13, in Carbon's order.
   members: [
     [ be.ATTR, "value", be.READ ]

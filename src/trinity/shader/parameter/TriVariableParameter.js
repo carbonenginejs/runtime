@@ -11,7 +11,8 @@ import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 /** Forwards a named variable-store entry into a named effect constant or resource. */
 @be.define({
   name: "TriVariableParameter",
-  inherit: [ INotify, IInitialize ],
+  // TriVariableParameter.h:15-17: the C++ base list, in Carbon's order.
+  inherit: [ ITriEffectParameter, INotify, IInitialize ],
   // TriVariableParameter_Blue.cpp:10-35, in Carbon's order.
   interfaces: [ ITriEffectParameter, INotify, IInitialize ],
   members: [

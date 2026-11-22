@@ -21,6 +21,7 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
  */
 @be.define({
   name: "Tr2DirectInstanceData",
+  // Tr2DirectInstanceData.h:19-21: the C++ base list, in Carbon's order.
   inherit: [ ITr2InstanceData, Tr2DeviceResource ],
   // Tr2DirectInstanceData_Blue.cpp:11-27, in Carbon's order.
   interfaces: [ ITr2InstanceData ],

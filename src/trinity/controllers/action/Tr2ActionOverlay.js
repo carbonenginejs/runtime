@@ -29,6 +29,8 @@ function CastTo(value, className)
  */
 @be.define({
   name: "Tr2ActionOverlay",
+  // Tr2ActionOverlay.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   interfaces: [ ITr2ControllerAction ],
   members: [
     [ be.ATTR, "path", be.READWRITE | be.PERSIST ],

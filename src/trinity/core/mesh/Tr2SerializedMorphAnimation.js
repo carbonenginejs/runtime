@@ -7,6 +7,8 @@ import { type } from "#schema";
 /** Persistent-only native morph target name and weight record owned by a mesh. */
 @be.define({
   name: "Tr2SerializedMorphAnimation",
+  // Tr2Mesh.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   // Tr2Mesh_Blue.cpp:14-17, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.PERSISTONLY ],

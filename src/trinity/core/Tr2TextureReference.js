@@ -17,6 +17,8 @@ import { Tr2TextureAL } from "../../trinityal/Tr2TextureAL/index.js";
  */
 @be.define({
   name: "Tr2TextureReference",
+  // Tr2TextureReference.h:17-18: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TextureProvider ],
   // Tr2TextureReference_Blue.cpp:10-23, in Carbon's order.
   interfaces: [ ITr2TextureProvider ],
   members: [

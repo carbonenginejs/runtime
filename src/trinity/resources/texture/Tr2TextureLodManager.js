@@ -485,6 +485,7 @@ meta.decorateField(Tr2TextureLodManager, "lowDetailVtaFiles", type.boolean);
 be.define({
   name: "Tr2TextureLodManager",
   abstract: true,
+  // Tr2TextureLodManager.h:17-19: the C++ base list, in Carbon's order.
   inherit: [ IRoot, IBlueEvents ],
   members: [
     [ be.METHOD, "GetManagedTextures", be.WRAP ],

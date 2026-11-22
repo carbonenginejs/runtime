@@ -60,7 +60,8 @@ function parseIntTuple(tuple, count)
  */
 @be.define({
   name: "Tr2HostBitmap",
-  // Tr2HostBitmap.h:20-21: the C++ base list, in Carbon's order; Tr2AsyncSave is not ported yet.
+  // Tr2HostBitmap.h:21-22: the C++ base list, in Carbon's order, less Tr2AsyncSave (h:22). Tr2AsyncSave is dropped
+  // (resource/dropped), not ported.
   inherit: [ IRoot, HostBitmap ],
   capabilities: [ "destruct" ],
   // Tr2HostBitmap_Blue.cpp:438-660, in Carbon's order; MAP_INTERFACE( IRoot ) and ( Tr2HostBitmap ) are the implicit entries.

@@ -14,6 +14,8 @@ import { Tr2CurveVector3LerpKeyInterpolation } from "../enums.js";
  */
 @be.define({
   name: "Tr2CurveVector3Lerp",
+  // Tr2CurveVector3Lerp.h:21-22: the C++ base list, in Carbon's order.
+  inherit: [ ITriVectorFunction ],
   interfaces: [ ITriFunction, ITriVectorFunction ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

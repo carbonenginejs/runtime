@@ -17,6 +17,8 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
  */
 @be.define({
   name: "Tr2ActionResetClipSphereCenter",
+  // Tr2ActionResetClipSphereCenter.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   interfaces: [ ITr2ControllerAction ],
   members: [
     [ be.ATTR, "locatorSetName", be.READWRITE | be.PERSIST ],

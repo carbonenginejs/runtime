@@ -109,6 +109,7 @@ function sphericalToCartesian(value, center)
 /** A line set that draws curved and sphere-projected lines by tessellating them into straight segments. */
 @be.define({
   name: "Tr2CurveLineSet",
+  // Tr2CurveLineSet.h:19-22: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable, Tr2DeviceResource, ITr2Pickable, INotify ],
   // Tr2CurveLineSet_Blue.cpp:10-181, in Carbon's order.
   interfaces: [ ITr2Renderable, INotify, ITr2Pickable ],

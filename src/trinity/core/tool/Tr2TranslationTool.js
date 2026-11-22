@@ -21,6 +21,8 @@ const AXIS_COLORS = Object.freeze({
 /** Extends the manipulation tool with the current three-axis translation result. */
 @be.define({
   name: "Tr2TranslationTool",
+  // Tr2TranslationTool.h:8-9: the C++ base list, in Carbon's order.
+  inherit: [ Tr2ManipulationTool ],
   // Tr2TranslationTool_Blue.cpp:11-15, in Carbon's order.
   interfaces: [ Tr2ManipulationTool ],
   members: [

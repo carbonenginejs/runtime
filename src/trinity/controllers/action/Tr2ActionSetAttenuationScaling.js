@@ -13,6 +13,8 @@ import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
  */
 @be.define({
   name: "Tr2ActionSetAttenuationScaling",
+  // Tr2ActionSetAttenuationScaling.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   // Tr2ActionSetAttenuationScaling_Blue.cpp:12-39, in Carbon's order.
   interfaces: [ ITr2ControllerAction ],
   members: [

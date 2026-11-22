@@ -466,5 +466,6 @@ meta.decorateField(Tr2Shader, "effect", type.rawStruct("Tr2EffectDescription"));
 meta.decorateField(Tr2Shader, "hasVertexBufferAccessInRtShadow", type.boolean);
 be.define({
   name: "Tr2Shader",
-  inherit: [ IRoot ]
+  // Tr2Shader.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
 })(Tr2Shader);

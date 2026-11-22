@@ -52,6 +52,7 @@ const FOG_LIGHT_BITS = new Uint32Array(FOG_LIGHTS.buffer); // alloc: uint32 view
  */
 @be.define({
   name: "Tr2VolumetricsRenderer",
+  // Tr2VolumetricsRenderer.h:62-63: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2VolumetricsRenderer_Blue.cpp:28-170, in Carbon's order.
   members: [

@@ -32,6 +32,7 @@ meta.decorateField(Tr2MaterialRes, "meshes", type.map("Tr2MaterialMesh"));
 meta.decorateField(Tr2MaterialRes, "name", type.string);
 be.define({
   name: "Tr2MaterialRes",
+  // Tr2MaterialRes.h:61: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "meshes", be.READ | be.PERSIST ],

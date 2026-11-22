@@ -17,6 +17,8 @@ import { perlin1DCarbon } from "#math/noise";
  */
 @be.define({
   name: "TriPerlinCurve",
+  // TriSequencer.h:170-171: the C++ base list, in Carbon's order.
+  inherit: [ ITriScalarFunction ],
   interfaces: [ ITriFunction, ITriScalarFunction ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

@@ -20,11 +20,13 @@ import { Tr2RenderBatch } from "../batch/TriRenderBatch/index.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { GetMeshVertexPosition, GetVertexPositionOffsetAndType, GrannyGetTotalTypeSize } from "../../utilities/geometryUtils.js";
 import { TriGeometryRes } from "#trinity/resources/geometry";
+import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 /** Granny/CMF debug geometry rendered as colored triangle edges, solids, or picking triangles. */
 @be.define({
   name: "Tr2GrannyPrimitiveSet",
-  inherit: [ IInitialize, Tr2DeviceResource ],
+  // Tr2GrannyPrimitiveSet.h:19-23: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, Tr2PrimitiveSet, Tr2DeviceResource, IBlueAsyncResNotifyTarget ],
   // Tr2GrannyPrimitiveSet_Blue.cpp:11-18, in Carbon's order.
   interfaces: [ IInitialize ],
   members: [

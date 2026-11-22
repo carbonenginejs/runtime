@@ -485,7 +485,8 @@ be.define({
     [ be.ICACHEABLE_METHODS ],
     [ be.METHOD, "GetThumbnail", be.WRAP ]
   ],
-  inherit: [ ICacheable ]
+  // Tr2LightProfileRes.h:10-12: the C++ base list, in Carbon's order.
+  inherit: [ BlueAsyncRes, ICacheable ],
 })(Tr2LightProfileRes);
 // Tr2LightProfileRes_Blue.cpp:33-34, in Carbon's order.
 // Carbon: Tr2LightProfileRes::ExposeToBlue (trinity/trinity/Resources/Tr2LightProfileRes_Blue.cpp:44).

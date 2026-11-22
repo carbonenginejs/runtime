@@ -16,7 +16,8 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
  */
 @be.define({
   name: "Tr2Vector2Parameter",
-  inherit: [ ITriReroutable, IInitialize ],
+  // Tr2Vector2Parameter.h:15-17: the C++ base list, in Carbon's order.
+  inherit: [ ITriEffectParameter, ITriReroutable, IInitialize ],
   interfaces: [ ITriEffectParameter, ITriReroutable, IInitialize ],
   members: [
     [ be.ATTR, "value", be.PERSISTONLY ],

@@ -13,6 +13,7 @@ const EMPTY_DATA = new Uint8Array(0); // alloc: shared empty byte payload, never
 /** Owns a detached byte payload and binds it at the selected stage's per-object register. */
 @be.define({
   name: "Tr2ShaderBuffer",
+  // Tr2ShaderBuffer.h:11-12: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "size", be.READ ],

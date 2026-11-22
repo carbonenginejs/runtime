@@ -22,6 +22,8 @@ import { TriTorque } from "./TriTorque.js";
  */
 @be.define({
   name: "TriRigidOrientation",
+  // TriRigidOrientation.h:29: the C++ base list, in Carbon's order.
+  inherit: [ ITriQuaternionFunction ],
   // TriRigidOrientation_Blue.cpp:23-77, in Carbon's order.
   interfaces: [ ITriFunction, ITriQuaternionFunction ],
   members: [

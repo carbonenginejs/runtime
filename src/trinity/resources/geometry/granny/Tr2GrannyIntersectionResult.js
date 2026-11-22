@@ -54,6 +54,7 @@ meta.decorateField(Tr2GrannyIntersectionResult, "meshIndex", type.int32);
 meta.decorateField(Tr2GrannyIntersectionResult, "areaIndex", type.int32);
 be.define({
   name: "Tr2GrannyIntersectionResult",
+  // TriGrannyRes.h:25-26: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "position", be.READWRITE ],

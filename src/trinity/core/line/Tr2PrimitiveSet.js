@@ -24,6 +24,7 @@ import { ITr2Pickable } from "../ITr2Pickable.js";
 @be.define({
   name: "Tr2PrimitiveSet",
   abstract: true,
+  // Tr2PrimitiveSet.h:19-22: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable, ITr2Pickable, INotify ],
   // Tr2PrimitiveSet_Blue.cpp:10-30, in Carbon's order.
   interfaces: [ ITr2Renderable, ITr2Pickable, INotify ],

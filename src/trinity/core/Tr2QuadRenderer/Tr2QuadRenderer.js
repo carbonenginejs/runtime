@@ -40,8 +40,8 @@ function Lcm(a, b)
  */
 @be.define({
   name: "Tr2QuadRenderer",
-  // Tr2QuadRenderer.h:22-23 after IRoot (the extends).
-  inherit: [ Tr2DeviceResource ],
+  // Tr2QuadRenderer.h:22-23: the C++ base list, in Carbon's order.
+  inherit: [ IRoot, Tr2DeviceResource ],
   // Tr2QuadRenderer_Blue.cpp:11-19, in Carbon's order.
   members: [
     [ be.PROP_RO, "instanceBufferSize" ],

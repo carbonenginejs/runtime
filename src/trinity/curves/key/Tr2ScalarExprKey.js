@@ -19,7 +19,9 @@ import "../../generated/include/enums.js";
  */
 @be.define({
   name: "Tr2ScalarExprKey",
-  inherit: [ INotify ],
+  // Tr2ScalarExprKeyCurve.h:17-20: the C++ base list, in Carbon's order, less Tr2Key<float> (h:20). Tr2Key<float> is
+  // dropped (trinity/dropped), not ported.
+  inherit: [ IInitialize, INotify ],
   // Tr2ScalarExprKeyCurve_Blue.cpp:24-52, in Carbon's order.
   interfaces: [ IInitialize, INotify ],
   members: [

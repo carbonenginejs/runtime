@@ -9,6 +9,8 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 /** A rolling sample history with named markers and running statistics, drawn as a line graph. */
 @be.define({
   name: "Tr2LineGraph",
+  // Tr2LineGraph.h:13-14: the C++ base list, in Carbon's order, less ICcpStatisticsAccumulator (h:13), which is not
+  // ported.
   inherit: [ Tr2DeviceResource ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

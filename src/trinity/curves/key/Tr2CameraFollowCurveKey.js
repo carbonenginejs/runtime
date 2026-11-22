@@ -24,7 +24,8 @@ import { Tr2FollowCurveKeyInterpolation } from "../enums.js";
  */
 @be.define({
   name: "Tr2CameraFollowCurveKey",
-  inherit: [ INotify, IInitialize ],
+  // Tr2FollowCurveKey.h:92-95: the C++ base list, in Carbon's order.
+  inherit: [ ITr2FollowCurveKey, INotify, IInitialize ],
   // Tr2FollowCurveKey_Blue.cpp:65-83, in Carbon's order.
   interfaces: [ ITr2FollowCurveKey, INotify, IInitialize ],
   members: [

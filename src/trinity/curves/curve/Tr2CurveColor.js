@@ -19,7 +19,8 @@ const CLAMP_MIN = vec4.create();
  */
 @be.define({
   name: "Tr2CurveColor",
-  inherit: [ ITriCurveLength ],
+  // Tr2CurveColor.h:10-12: the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriColorFunction ],
   // Tr2CurveColor_Blue.cpp:10-79, in Carbon's order.
   interfaces: [ ITriColorFunction, ITriFunction, ITriCurveLength ],
   members: [

@@ -22,6 +22,7 @@ import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#int
  */
 @be.define({
   name: "Tr2MeshBase",
+  // Tr2MeshBase.h:24-25: the C++ base list, in Carbon's order.
   inherit: [ IListNotify ],
   // Tr2MeshBase_Blue.cpp:11-37, in Carbon's order.
   members: [

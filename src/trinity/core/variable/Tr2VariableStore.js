@@ -23,6 +23,7 @@ import { trinity } from "../../CjsTrinity.js";
  */
 @be.define({
   name: "Tr2VariableStore",
+  // Tr2VariableStore.h:21-22: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
     [ be.PROP, "parentStore" ],

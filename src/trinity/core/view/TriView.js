@@ -10,6 +10,7 @@ import { type } from "#schema";
 /** The camera view matrix, together with the look-at helper that builds it. */
 @be.define({
   name: "TriView",
+  // TriView.h:14-15: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // TriView_Blue.cpp:10-16, in Carbon's order.
   members: [

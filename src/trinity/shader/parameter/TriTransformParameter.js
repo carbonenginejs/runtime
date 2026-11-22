@@ -13,6 +13,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 /** Composes authored translation, rotation, scale, and transform-base state into the matrix uploaded to a shader constant. */
 @be.define({
   name: "TriTransformParameter",
+  // TriTransformParameter.h:15: the C++ base list, in Carbon's order.
+  inherit: [ ITriEffectParameter ],
   // TriTransformParameter_Blue.cpp:11-24, in Carbon's order.
   interfaces: [ ITriEffectParameter ],
   members: [

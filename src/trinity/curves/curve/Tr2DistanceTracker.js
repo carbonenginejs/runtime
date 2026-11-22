@@ -14,7 +14,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2DistanceTracker",
-  inherit: [ INotify ],
+  // Tr2DistanceTracker.h:16-17: the C++ base list, in Carbon's order.
+  inherit: [ ITriFunction, INotify ],
   // Tr2DistanceTracker_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ ITriFunction, INotify ],
   members: [

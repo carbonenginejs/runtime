@@ -12,6 +12,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "TriFloat",
+  // TriFloat.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // TriFloat_Blue.cpp:10-13, in Carbon's order.
   members: [

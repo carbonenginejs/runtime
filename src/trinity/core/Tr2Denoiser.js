@@ -70,6 +70,7 @@ function effectAt(path)
 /** Carries depth, normal, and plane weights together with radius, step size, and bypass state for spatial denoising. */
 @be.define({
   name: "Tr2Denoiser",
+  // Tr2Denoiser.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // Tr2Denoiser_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ INotify ],

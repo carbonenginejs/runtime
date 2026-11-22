@@ -260,7 +260,8 @@ function CopyToTexture(bitmap, texture, x, y, margin, renderContext)
  */
 @be.define({
   name: "Tr2TextureAtlas",
-  inherit: [ Tr2DeviceResource ],
+  // Tr2TextureAtlas.h:34-36: the C++ base list, in Carbon's order.
+  inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   // Tr2TextureAtlas_Blue.cpp:12-127, in Carbon's order.
   interfaces: [ ITr2TextureProvider ],
   members: [

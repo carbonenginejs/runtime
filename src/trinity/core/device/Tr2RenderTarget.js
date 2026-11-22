@@ -62,6 +62,7 @@ function GetUsage(msaaType, flags)
  */
 @be.define({
   name: "Tr2RenderTarget",
+  // Tr2RenderTarget.h:18-20: the C++ base list, in Carbon's order.
   inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   interfaces: [ ITr2TextureProvider ],
   members: [

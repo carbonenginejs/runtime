@@ -16,7 +16,8 @@ import { ITr2Updateable } from "../../core/ITr2Updateable.js";
  */
 @be.define({
   name: "Tr2ActionBindRTPC",
-  inherit: [ ITr2Updateable, INotify ],
+  // Tr2ActionBindRTPC.h:16-19: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction, ITr2Updateable, INotify ],
   // Tr2ActionBindRTPC_Blue.cpp:13-46, in Carbon's order.
   interfaces: [ ITr2ControllerAction, ITr2Updateable, INotify ],
   members: [

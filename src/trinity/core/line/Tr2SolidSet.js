@@ -21,7 +21,8 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 /** A set of coloured triangles with a running centre of mass, submitted as one buffer. */
 @be.define({
   name: "Tr2SolidSet",
-  inherit: [ IInitialize, Tr2DeviceResource ],
+  // Tr2SolidSet.h:29-32: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, Tr2PrimitiveSet, Tr2DeviceResource ],
   // Tr2SolidSet_Blue.cpp:10-25, in Carbon's order.
   interfaces: [ IInitialize, Tr2PrimitiveSet ],
   members: [

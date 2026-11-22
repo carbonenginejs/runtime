@@ -17,7 +17,8 @@ import "../../generated/include/enums.js";
  */
 @be.define({
   name: "Tr2ScalarExprKeyCurve",
-  inherit: [ IInitialize, ITriCurveLength ],
+  // Tr2ScalarExprKeyCurve.h:96-99: the C++ base list, in Carbon's order.
+  inherit: [ ITriFunction, IInitialize, ITriCurveLength ],
   // Tr2ScalarExprKeyCurve_Blue.cpp:58-151, in Carbon's order.
   interfaces: [ ITriFunction, IInitialize, ITriCurveLength ],
   members: [

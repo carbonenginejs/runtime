@@ -21,7 +21,8 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
  */
 @be.define({
   name: "Tr2CurveScalarExpression",
-  inherit: [ IInitialize ],
+  // Tr2CurveScalarExpression.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ ITriScalarFunction, IInitialize ],
   // Tr2CurveScalarExpression_Blue.cpp:11-81, in Carbon's order.
   interfaces: [ ITriFunction, ITriScalarFunction, IInitialize ],
   members: [

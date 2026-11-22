@@ -28,7 +28,8 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "Tr2AtlasTexture",
-  inherit: [ ICacheable, Tr2DeviceResource ],
+  // Tr2AtlasTexture.h:29-32: the C++ base list, in Carbon's order.
+  inherit: [ BlueAsyncRes, ICacheable, Tr2DeviceResource ],
   interfaces: [ IBlueResource, ICacheable ],
   members: [
     [ be.ICACHEABLE_METHODS ],

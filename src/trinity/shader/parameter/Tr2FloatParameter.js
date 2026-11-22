@@ -14,7 +14,8 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
  */
 @be.define({
   name: "Tr2FloatParameter",
-  inherit: [ ITriReroutable, IInitialize ],
+  // Tr2FloatParameter.h:12-15: the C++ base list, in Carbon's order.
+  inherit: [ ITriEffectParameter, ITriReroutable, IInitialize ],
   // Tr2FloatParameter_Blue.cpp:10-22, in Carbon's order.
   interfaces: [ ITriEffectParameter, ITriReroutable, IInitialize ],
   members: [

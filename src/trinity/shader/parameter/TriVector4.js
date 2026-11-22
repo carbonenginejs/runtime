@@ -9,6 +9,7 @@ import { type } from "#schema";
 /** One vec4 row of a TriFloatArrayParameter's value list. */
 @be.define({
   name: "TriVector4",
+  // TriFloatArrayParameter.h:13-14: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // TriFloatArrayParameter_Blue.cpp:9-12, in Carbon's order.
   members: [

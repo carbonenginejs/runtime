@@ -15,7 +15,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2CurveColorMixer",
-  inherit: [ ITriCurveLength ],
+  // Tr2CurveColorMixer.h:11-13: the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriColorFunction ],
   // Tr2CurveColorMixer_Blue.cpp:9-70, in Carbon's order.
   interfaces: [ ITriColorFunction, ITriFunction, ITriCurveLength ],
   members: [

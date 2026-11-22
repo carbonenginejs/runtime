@@ -17,6 +17,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
 /** Advances a multi-channel texture flipbook, tracking frame and restart state per channel. */
 @be.define({
   name: "Tr2TextureAnimation",
+  // Tr2TextureAnimation.h:7-9: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify ],
   // Tr2TextureAnimation_Blue.cpp:11-32, in Carbon's order.
   interfaces: [ IInitialize, INotify ],

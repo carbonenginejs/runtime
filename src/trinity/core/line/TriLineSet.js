@@ -22,8 +22,8 @@ const MAX_VERTICES = 100000;
 /** A debug line set that builds boxes, spheres, cylinders and cones out of coloured line segments. */
 @be.define({
   name: "TriLineSet",
-  // TriLineSet.h:9-11 after IRoot (the extends).
-  inherit: [ IRenderCallback ],
+  // TriLineSet.h:9-11: the C++ base list, in Carbon's order.
+  inherit: [ IRoot, IRenderCallback ],
   // TriLineSet_Blue.cpp:11-49, in Carbon's order.
   members: [
     [ be.METHOD, "Add", be.WRAP ],

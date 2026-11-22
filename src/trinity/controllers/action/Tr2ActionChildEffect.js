@@ -32,6 +32,8 @@ function CastTo(value, className)
  */
 @be.define({
   name: "Tr2ActionChildEffect",
+  // Tr2ActionChildEffect.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   interfaces: [ ITr2ControllerAction ],
   members: [
     [ be.ATTR, "path", be.READWRITE | be.PERSIST ],

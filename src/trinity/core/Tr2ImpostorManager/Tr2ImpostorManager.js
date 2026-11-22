@@ -41,6 +41,7 @@ function copyHash(out, value)
 /** Carries an impostor atlas, tile dimensions, capture effect, and per-frame update budget. */
 @be.define({
   name: "Tr2ImpostorManager",
+  // Tr2ImpostorManager.h:60-61: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify, Tr2DeviceResource ],
   // Tr2ImpostorManager_Blue.cpp:11-26, in Carbon's order.
   interfaces: [ IInitialize, INotify ],

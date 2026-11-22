@@ -109,6 +109,7 @@ function writeOrthoOffCenter(out, left, right, bottom, top, near, far)
 /** Cascaded-shadow split producer. Its GPU operations are not ported yet. */
 @be.define({
   name: "Tr2ShadowMap",
+  // Tr2ShadowMap.h:57-58: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   interfaces: [ INotify ],
   members: [

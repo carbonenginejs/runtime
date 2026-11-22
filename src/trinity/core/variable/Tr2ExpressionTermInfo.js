@@ -20,6 +20,7 @@ const TermType = {
  */
 @be.define({
   name: "Tr2ExpressionTermInfo",
+  // Tr2ExpressionTermInfo.h:6-7: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2ExpressionTermInfo_Blue.cpp:12-18, in Carbon's order.
   members: [

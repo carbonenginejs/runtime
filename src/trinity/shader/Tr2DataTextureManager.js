@@ -32,6 +32,7 @@ const VEC4_BYTES = 16;
 /** Packs shader-readable data blocks into the shared impact data texture. */
 @be.define({
   name: "Tr2DataTextureManager",
+  // Tr2DataTextureManager.h:10-12: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, Tr2DeviceResource ],
   // Tr2DataTextureManager_Blue.cpp:10-18, in Carbon's order.
   members: [

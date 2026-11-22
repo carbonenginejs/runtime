@@ -14,6 +14,8 @@ import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
  */
 @be.define({
   name: "Tr2ActionSetAudioSwitch",
+  // Tr2ActionSetAudioSwitch.h:9-10: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   interfaces: [ ITr2ControllerAction ],
   members: [
     [ be.ATTR, "emitter", be.READWRITE | be.PERSIST ],

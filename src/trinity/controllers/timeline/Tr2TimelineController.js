@@ -22,7 +22,8 @@ import { Tr2ControllerFloatVariable } from "../expression/Tr2ControllerFloatVari
  */
 @be.define({
   name: "Tr2TimelineController",
-  inherit: [ ITr2ActionController, ISimTimeRebaseNotify ],
+  // Tr2TimelineController.h:27-30: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ActionController, ISimTimeRebaseNotify, EveThrottleable ],
   // Tr2TimelineController_Blue.cpp:12-168, in Carbon's order.
   interfaces: [ ITr2Controller, ITr2ActionController ],
   members: [

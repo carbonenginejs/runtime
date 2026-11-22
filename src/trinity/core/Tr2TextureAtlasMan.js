@@ -13,6 +13,8 @@ import { BlueList } from "#blue";
 /** Holds texture atlases and finds one for a given pixel format. */
 @be.define({
   name: "Tr2TextureAtlasMan",
+  // Tr2TextureAtlasMan.h:19: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   members: [
     [ be.ATTR, "atlases", be.READ ],
     [ be.METHOD, "AddAtlas", be.WRAP ],

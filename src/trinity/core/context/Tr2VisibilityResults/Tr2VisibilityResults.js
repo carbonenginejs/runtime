@@ -11,6 +11,8 @@ import { exposure as be } from "#be";
  */
 @be.define({
   name: "Tr2VisibilityResults",
+  // Tr2VisibilityResults.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   // Tr2VisibilityResults_Blue.cpp:10-16, in Carbon's order.
   members: [
     [ be.METHOD, "Clear", be.WRAP ],

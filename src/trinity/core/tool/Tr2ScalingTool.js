@@ -23,6 +23,8 @@ const AXIS_COLORS = Object.freeze({
 /** An interactive scaling manipulator that turns pointer drags along a selected axis into a scale. */
 @be.define({
   name: "Tr2ScalingTool",
+  // Tr2ScalingTool.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ Tr2ManipulationTool ],
   interfaces: [ Tr2ManipulationTool ],
   members: [
     [ be.ATTR, "scale", be.READ ],

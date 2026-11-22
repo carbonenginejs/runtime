@@ -28,7 +28,8 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
 /** Native primitive scene and tool handles. Text rendering is a separate port. */
 @be.define({
   name: "Tr2PrimitiveScene",
-  inherit: [ ITr2Scene, Tr2DeviceResource ],
+  // Tr2PrimitiveScene.h:29-32: the C++ base list, in Carbon's order.
+  inherit: [ ITr2Scene, ITr2PickableScene, Tr2DeviceResource ],
   interfaces: [ ITr2Scene ],
   members: [
     [ be.ATTR, "primitives", be.READ | be.PERSIST ],

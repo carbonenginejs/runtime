@@ -27,7 +27,8 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
  */
 @be.define({
   name: "Tr2InstancedMesh",
-  inherit: [ Tr2DeviceResource ],
+  // Tr2InstancedMesh.h:22-24: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Mesh, Tr2DeviceResource ],
   // Tr2InstancedMesh_Blue.cpp:25-44, in Carbon's order.
   members: [
     [ be.ATTR, "instanceGeometryResource", be.PERSISTONLY, "_instanceGeometryResource" ],

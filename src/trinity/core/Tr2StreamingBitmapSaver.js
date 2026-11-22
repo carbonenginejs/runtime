@@ -26,6 +26,8 @@ const IMAGE_TYPE_RAW_GREYSCALE = 3;
 /** Models Carbon's incremental bitmap saver through its dimensions, pixel format, current offset, and batch-copy entry points. */
 @be.define({
   name: "Tr2StreamingBitmapSaver",
+  // Tr2StreamingBitmapSaver.h:16-17: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   // Tr2StreamingBitmapSaver_Blue.cpp:12-43, in Carbon's order.
   members: [
     [ be.METHOD, "StartBatch", be.WRAP ],

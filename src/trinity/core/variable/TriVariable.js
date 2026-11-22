@@ -20,6 +20,8 @@ import { float32FromBits } from "#utils/bytes";
  */
 @be.define({
   name: "TriVariable",
+  // TriVariable.h:73-74: the C++ base list, in Carbon's order.
+  inherit: [ ITr2EffectValue ],
   members: [
     [ meta.ATTR, "name", meta.READ ],
     [ meta.ATTR, "contentType", meta.READ ]

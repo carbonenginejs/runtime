@@ -14,7 +14,8 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
  */
 @be.define({
   name: "Tr2CurveEulerRotationExpression",
-  inherit: [ IInitialize ],
+  // Tr2CurveEulerRotationExpression.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ ITriQuaternionFunction, IInitialize ],
   interfaces: [ ITriQuaternionFunction, ITriFunction, IInitialize ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

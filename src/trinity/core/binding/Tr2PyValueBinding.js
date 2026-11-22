@@ -14,7 +14,8 @@ import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
  */
 @be.define({
   name: "Tr2PyValueBinding",
-  inherit: [ ITr2ValueBinding ],
+  // Tr2PyValueBinding.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ INotify, ITr2ValueBinding ],
   // Tr2PyValueBinding_Blue.cpp:13-45, in Carbon's order.
   interfaces: [ ITr2ValueBinding, INotify ],
   members: [

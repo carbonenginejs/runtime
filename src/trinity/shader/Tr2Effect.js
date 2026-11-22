@@ -45,6 +45,7 @@ import { float32FromBits } from "#utils/bytes";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 /** Tr2Effect_Blue.cpp:93: a one-entry chooser whose description is the effect file-dialog filter. */
 const EffectFileChooser = Object.freeze({
@@ -111,7 +112,8 @@ function findByName(values, name)
  */
 @be.define({
   name: "Tr2Effect",
-  inherit: [ IInitialize, INotify, IListNotify, Tr2DeviceResource ],
+  // Tr2Effect.h:53-59: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Material, IInitialize, INotify, IListNotify, IBlueAsyncResNotifyTarget, Tr2DeviceResource ],
   interfaces: [ Tr2Material, INotify, IInitialize, IListNotify ],
   members: [
     [ be.ATTR_CHOOSER, "effectFilePath", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.EffectFileChooser" ],

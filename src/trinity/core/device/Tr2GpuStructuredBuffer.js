@@ -14,6 +14,7 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
 /** Carbon: Tr2GpuStructuredBuffer (trinity/trinity/Tr2GpuStructuredBuffer.h:18-22) */
 @be.define({
   name: "Tr2GpuStructuredBuffer",
+  // Tr2GpuStructuredBuffer.h:18-22: the C++ base list, in Carbon's order.
   inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
   interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
   members: [

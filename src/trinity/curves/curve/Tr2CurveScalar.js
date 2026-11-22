@@ -15,7 +15,8 @@ import { Tr2CurveScalarKey } from "../key/Tr2CurveScalarKey.js";
  */
 @be.define({
   name: "Tr2CurveScalar",
-  inherit: [ ITriCurveLength ],
+  // Tr2CurveScalar.h:92-93: the C++ base list, in Carbon's order.
+  inherit: [ ITriScalarFunction, ITriCurveLength ],
   // Tr2CurveScalar_Blue.cpp:62-159, in Carbon's order.
   interfaces: [ ITriScalarFunction, ITriFunction, ITriCurveLength ],
   members: [

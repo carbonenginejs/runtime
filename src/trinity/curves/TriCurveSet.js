@@ -21,7 +21,8 @@ import { mappedInterfaces } from "../../blue/compose/interface.js";
  */
 @be.define({
   name: "TriCurveSet",
-  inherit: [ ITr2Updateable, ISimTimeRebaseNotify ],
+  // TriCurveSet.h:40-43: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, ITr2Updateable, ISimTimeRebaseNotify ],
   // TriCurveSet_Blue.cpp:28-159, in Carbon's order.
   interfaces: [ IInitialize, ITr2Updateable ],
   members: [

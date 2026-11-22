@@ -17,7 +17,8 @@ import { Tr2FollowCurveKeyInterpolation } from "../enums.js";
  */
 @be.define({
   name: "Tr2FollowCurve",
-  inherit: [ IListNotify ],
+  // Tr2FollowCurve.h:11-13: the C++ base list, in Carbon's order.
+  inherit: [ ITriVectorFunction, IListNotify ],
   // Tr2FollowCurve_Blue.cpp:10-16, in Carbon's order.
   interfaces: [ ITriVectorFunction, ITriFunction ],
   members: [

@@ -25,7 +25,8 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 /** A set of coloured lines with an accompanying picking-triangle list, submitted as one buffer. */
 @be.define({
   name: "Tr2LineSet",
-  inherit: [ IInitialize, Tr2DeviceResource ],
+  // Tr2LineSet.h:26-29: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, Tr2PrimitiveSet, Tr2DeviceResource ],
   // Tr2LineSet_Blue.cpp:10-32, in Carbon's order.
   interfaces: [ IInitialize, ITr2Renderable, Tr2PrimitiveSet, ITr2Pickable ],
   members: [

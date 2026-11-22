@@ -9,6 +9,8 @@ import { vec3 } from "#math/vec3";
 /** A line set that draws an axis-aligned bounding box and its picking volume. */
 @be.define({
   name: "Tr2BoundingLineSet",
+  // Tr2BoundingLineSet.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2LineSet ],
   // Tr2BoundingLineSet_Blue.cpp:10-18, in Carbon's order.
   members: [
     [ be.ATTR, "minBounds", be.READWRITE | be.NOTIFY | be.PERSIST ],

@@ -15,6 +15,8 @@ import { CcpTime } from "#blue";
  */
 @be.define({
   name: "Tr2RotationAdapter",
+  // Tr2RotationAdapter.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITriQuaternionFunction ],
   interfaces: [ ITriQuaternionFunction ],
   members: [
     [ be.ATTR, "value", be.READWRITE | be.PERSIST ],

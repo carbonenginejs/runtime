@@ -17,6 +17,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2MatrixKey",
+  // Tr2BoneMatrixCurve.h:17-19: the C++ base list, in Carbon's order, less Tr2Key<Matrix> (h:19). Tr2Key<Matrix> is
+  // dropped (trinity/dropped), not ported.
   inherit: [ IRoot ],
   // Tr2BoneMatrixCurve_Blue.cpp:11-16, in Carbon's order.
   members: [

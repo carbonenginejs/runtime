@@ -9,6 +9,7 @@ import { vec3 } from "#math/vec3";
 /** Native IRoot torque key; TriRigidOrientation_Blue.cpp maps no query interfaces. */
 @be.define({
   name: "TriTorque",
+  // TriRigidOrientation.h:11: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // TriRigidOrientation_Blue.cpp:11-16, in Carbon's order.
   members: [

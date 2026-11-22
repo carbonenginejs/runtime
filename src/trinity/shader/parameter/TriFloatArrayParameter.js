@@ -15,7 +15,8 @@ import { TriVector4 } from "./TriVector4.js";
  */
 @be.define({
   name: "TriFloatArrayParameter",
-  inherit: [ INotify, IInitialize ],
+  // TriFloatArrayParameter.h:34-37: the C++ base list, in Carbon's order.
+  inherit: [ ITriEffectParameter, INotify, IInitialize ],
   // TriFloatArrayParameter_Blue.cpp:22-31, in Carbon's order.
   interfaces: [ ITriEffectParameter, INotify, IInitialize ],
   members: [

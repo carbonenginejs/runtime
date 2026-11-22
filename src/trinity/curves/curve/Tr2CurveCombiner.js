@@ -12,7 +12,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2CurveCombiner",
-  inherit: [ ITriCurveLength ],
+  // Tr2CurveCombiner.h:13-15: the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriVectorFunction ],
   // Tr2CurveCombiner_Blue.cpp:10-34, in Carbon's order.
   interfaces: [ ITriFunction, ITriVectorFunction, ITriCurveLength ],
   members: [

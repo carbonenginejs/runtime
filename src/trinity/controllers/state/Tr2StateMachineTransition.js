@@ -15,6 +15,7 @@ import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpre
  */
 @be.define({
   name: "Tr2StateMachineTransition",
+  // Tr2StateMachineTransition.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
   // Tr2StateMachineTransition_Blue.cpp:14-33, in Carbon's order.
   interfaces: [ INotify ],

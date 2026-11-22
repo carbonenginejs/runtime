@@ -15,7 +15,8 @@ import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
  */
 @be.define({
   name: "Tr2CurveEulerRotation",
-  inherit: [ ITriCurveLength ],
+  // Tr2CurveEulerRotation.h:11-13: the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriQuaternionFunction ],
   // Tr2CurveEulerRotation_Blue.cpp:10-60, in Carbon's order.
   interfaces: [ ITriQuaternionFunction, ITriFunction, ITriCurveLength ],
   members: [

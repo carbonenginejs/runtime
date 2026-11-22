@@ -15,6 +15,7 @@ import { ITr2StateMachineStateFinalizer } from "./state/ITr2StateMachineStateFin
  */
 @be.define({
   name: "Tr2SyncToAnimation",
+  // Tr2SyncToAnimation.h:8-9: the C++ base list, in Carbon's order.
   inherit: [ ITr2StateMachineStateFinalizer ],
   // Tr2SyncToAnimation_Blue.cpp:12-16, in Carbon's order.
   interfaces: [ ITr2StateMachineStateFinalizer ],

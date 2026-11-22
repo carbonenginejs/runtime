@@ -14,6 +14,8 @@ const DIRECTION_SCRATCH = vec4.create();
 /** Wraps a position source, offsetting and scaling what it reports, optionally in view space. */
 @be.define({
   name: "Tr2VectorFunctionModifier",
+  // Tr2VectorFunctionModifier.h:9: the C++ base list, in Carbon's order.
+  inherit: [ ITriVectorFunction ],
   // Tr2VectorFunctionModifier_Blue.cpp:9-37, in Carbon's order.
   interfaces: [ ITriVectorFunction ],
   members: [

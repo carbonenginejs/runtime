@@ -32,7 +32,8 @@ import { Tr2ControllerEventHandler } from "./Tr2ControllerEventHandler.js";
  */
 @be.define({
   name: "Tr2Controller",
-  inherit: [ ITr2ActionController, IListNotify ],
+  // Tr2Controller.h:17-20: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ActionController, IListNotify, EveThrottleable ],
   // Tr2Controller_Blue.cpp:15-65, in Carbon's order.
   interfaces: [ ITr2Controller, ITr2ActionController, IListNotify ],
   members: [

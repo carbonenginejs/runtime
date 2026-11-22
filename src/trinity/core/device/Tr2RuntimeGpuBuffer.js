@@ -12,6 +12,7 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
  */
 @be.define({
   name: "Tr2RuntimeGpuBuffer",
+  // Tr2RuntimeGpuBuffer.h:8-9: the C++ base list, in Carbon's order.
   inherit: [ ITr2GpuBuffer ],
   // Tr2RuntimeGpuBuffer_Blue.cpp:11-13, in Carbon's order.
   interfaces: [ ITr2GpuBuffer ],

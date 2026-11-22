@@ -13,6 +13,8 @@ import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
 /** The interactive manipulator base: axis selection, drag handling and the callback a move reports through. */
 @be.define({
   name: "Tr2ManipulationTool",
+  // Tr2ManipulationTool.h:24-25: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   members: [
     [ be.ATTR, "captured", be.READWRITE ],
     [ be.ATTR, "primitives", be.READ ],

@@ -45,6 +45,7 @@ function SamplerDescriptionFromOverride(override)
 /** Owns a resolved shader's per-technique pass and library bindings, resource invalidation, texture LOD forwarding, and draw-sort state. */
 @be.define({
   name: "Tr2Material",
+  // Tr2Material.h:198-199: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2Material_Blue.cpp:11-12, in Carbon's order.
   members: []

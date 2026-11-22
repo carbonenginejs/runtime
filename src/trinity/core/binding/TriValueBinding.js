@@ -19,7 +19,8 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "TriValueBinding",
-  inherit: [ ITr2ValueBinding ],
+  // TriValueBinding.h:13-15: the C++ base list, in Carbon's order.
+  inherit: [ INotify, ITr2ValueBinding ],
   // TriValueBinding_Blue.cpp:12-83, in Carbon's order.
   interfaces: [ ITr2ValueBinding, INotify ],
   members: [

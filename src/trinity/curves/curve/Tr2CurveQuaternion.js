@@ -15,7 +15,8 @@ import { Tr2CurveQuaternionKey } from "../key/Tr2CurveQuaternionKey.js";
  */
 @be.define({
   name: "Tr2CurveQuaternion",
-  inherit: [ ITriCurveLength ],
+  // Tr2CurveQuaternion.h:24-25: the C++ base list, in Carbon's order.
+  inherit: [ ITriQuaternionFunction, ITriCurveLength ],
   // Tr2CurveQuaternion_Blue.cpp:14-69, in Carbon's order.
   interfaces: [ ITriQuaternionFunction, ITriFunction, ITriCurveLength ],
   members: [

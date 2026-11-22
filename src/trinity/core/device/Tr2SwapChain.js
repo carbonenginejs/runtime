@@ -19,6 +19,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
  */
 @be.define({
   name: "Tr2SwapChain",
+  // Tr2SwapChain.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRoot, Tr2DeviceResource ],
   // Tr2SwapChain_Blue.cpp:12-21, in Carbon's order.
   members: [

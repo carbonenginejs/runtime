@@ -60,6 +60,8 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
  */
 @be.define({
   name: "TriDevice",
+  // TriDevice.h:33-36: the C++ base list, in Carbon's order, less ITriDevice (h:34). ITriDevice is dropped
+  // (trinity/dropped), not ported.
   inherit: [ IBlueEvents, ISimTimeRebaseNotify ],
   members: [
     [ be.ATTR_CHOOSER, "presentationInterval", be.READWRITE | be.NOTIFY | be.PERSIST | be.ENUM, "trinity.Tr2RenderContextEnum.PresentInterval" ],
@@ -109,15 +111,6 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
     [ be.METHOD, "UpdateAvailableUpscalingTechniques", be.WRAP ]
   ]
 })
-// CARBON'S BASE LIST, AND IT HAS THREE ENTRIES (`TriDevice.h:33-36`):
-//
-//     BLUE_CLASS( TriDevice ) : public ITriDevice, public IBlueEvents,
-//                               public ISimTimeRebaseNotify
-//
-// IBlueEvents and ISimTimeRebaseNotify are declared as additional bases below.
-// They provide the tick and sim-clock rebase contracts independently of the
-// JavaScript prototype parent. CjsGraph.cast recognizes these declarations.
-//
 // Native inheritance differs from Blue exposure: TriDevice_Blue.cpp maps only
 // ITriDevice. Its declaration remains quarantined in trinity/dropped; this
 // class currently composes the other two native contracts.

@@ -20,7 +20,8 @@ const VIEWPORT_ADJUSTMENT = mat4.create();
  */
 @be.define({
   name: "TriProjection",
-  inherit: [IRoot],
+  // TriProjection.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   interfaces: [IRoot],
   members: [
     [be.METHOD, "PerspectiveFov", be.WRAP],

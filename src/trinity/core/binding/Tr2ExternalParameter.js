@@ -17,7 +17,8 @@ import { TriValueBinding } from "./TriValueBinding.js";
  */
 @be.define({
   name: "Tr2ExternalParameter",
-  inherit: [ INotify ],
+  // Tr2ExternalParameter.h:20-22: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify ],
   // Tr2ExternalParameter_Blue.cpp:10-25, in Carbon's order.
   interfaces: [ IInitialize, INotify ],
   members: [

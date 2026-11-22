@@ -13,6 +13,8 @@ import { ITr2GenericEmitterUpdateArguments } from "../../particle/ITr2GenericEmi
  */
 @be.define({
   name: "Tr2ActionSpawnParticles",
+  // Tr2ActionSpawnParticles.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   interfaces: [ ITr2ControllerAction ],
   members: [
     [ be.ATTR, "emitter", be.READWRITE | be.PERSIST ],

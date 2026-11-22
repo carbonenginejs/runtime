@@ -26,6 +26,7 @@ import "#consts/renderContext/resources";
  */
 @be.define({
   name: "Tr2TextureArray",
+  // Tr2TextureArray.h:36-38: the C++ base list, in Carbon's order.
   inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   interfaces: [ ITr2TextureProvider ]
 })

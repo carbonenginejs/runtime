@@ -21,7 +21,8 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
  */
 @be.define({
   name: "Tr2CurveVector3Expression",
-  inherit: [ ITriVectorFunction, IInitialize ],
+  // Tr2CurveVector3Expression.h:14-15: the C++ base list, in Carbon's order.
+  inherit: [ ITriColorFunction, ITriVectorFunction, IInitialize ],
   interfaces: [ ITriColorFunction, ITriVectorFunction, ITriFunction, IInitialize ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

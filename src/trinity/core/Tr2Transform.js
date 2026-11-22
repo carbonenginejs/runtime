@@ -78,6 +78,7 @@ function setViewBasis(out, inverseView, scale)
 /** Common transform, curve, mesh, sorting, and camera-modifier behavior. */
 @be.define({
   name: "Tr2Transform",
+  // Tr2Transform.h:40: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable ],
   interfaces: [ ITr2Renderable ],
   members: [

@@ -19,6 +19,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
  */
 @be.define({
   name: "Tr2RuntimeTextureParameter",
+  // Tr2RuntimeTextureParameter.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ ITriEffectResourceParameter, INotify ],
   // Tr2RuntimeTextureParameter_Blue.cpp:11-21, in Carbon's order.
   interfaces: [ ITriEffectResourceParameter, INotify ],

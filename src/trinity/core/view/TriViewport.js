@@ -14,7 +14,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "TriViewport",
-  inherit: [IRoot],
+  // TriViewport.h:18: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   members: [
     [be.ATTR, "x", be.READWRITE | be.PERSIST],
     [be.ATTR, "y", be.READWRITE | be.PERSIST],

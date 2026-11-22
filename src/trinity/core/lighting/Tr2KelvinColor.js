@@ -17,6 +17,8 @@ import { blue } from "#blue";
  */
 @be.define({
   name: "Tr2KelvinColor",
+  // Tr2KelvinColor.h:36-37: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize ],
   // Tr2KelvinColor_Blue.cpp:202-208, in Carbon's order.
   interfaces: [ IInitialize ],
   members: [

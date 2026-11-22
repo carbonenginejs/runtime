@@ -11,6 +11,7 @@ import { ResourceFlags } from "./ITr2EffectValue.js";
 /** Exposes one named channel of a texture animation as a shader resource and invalidates attached materials as it changes. */
 @be.define({
   name: "Tr2TextureAnimationParameter",
+  // Tr2TextureAnimationParameter.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ ITriEffectResourceParameter, INotify ],
   // Tr2TextureAnimationParameter_Blue.cpp:11-19, in Carbon's order.
   interfaces: [ ITriEffectResourceParameter, INotify ],

@@ -234,7 +234,8 @@ be.define({
     [ be.METHOD, "IsPixelOpaque", be.WRAP ],
     [ be.ICACHEABLE_METHODS ]
   ],
-  inherit: [ ICacheable ]
+  // Tr2ImageRes.h:16-18: the C++ base list, in Carbon's order.
+  inherit: [ BlueAsyncRes, ICacheable ],
 })(Tr2ImageRes);
 // Tr2ImageRes_Blue.cpp:25-26, in Carbon's order.
 // Carbon: Tr2ImageRes::ExposeToBlue (trinity/trinity/Resources/Tr2ImageRes_Blue.cpp:52).

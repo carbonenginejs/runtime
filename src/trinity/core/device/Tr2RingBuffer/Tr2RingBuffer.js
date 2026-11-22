@@ -68,6 +68,7 @@ const INVALID_OFFSET = 0xffffffff;
  */
 @be.define({
   name: "Tr2RingBuffer",
+  // Tr2RingBuffer.h:28-30: the C++ base list, in Carbon's order.
   inherit: [ ITr2GpuBuffer, Tr2DeviceResource ],
   // Tr2RingBuffer_Blue.cpp:11-12, in Carbon's order.
   members: [

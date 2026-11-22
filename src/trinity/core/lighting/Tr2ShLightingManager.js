@@ -89,6 +89,7 @@ function readFloat(value)
  */
 @be.define({
   name: "Tr2ShLightingManager",
+  // Tr2ShLightingManager.h:21-22: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // Tr2ShLightingManager_Blue.cpp:20-39, in Carbon's order.
   members: [

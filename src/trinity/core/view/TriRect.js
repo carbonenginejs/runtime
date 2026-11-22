@@ -17,6 +17,11 @@ import { type } from "#schema";
  */
 @be.define({
   name: "TriRect",
+  // TriRect.h:10-12: the C++ base list, in Carbon's order, less IPythonMethods (h:11) and Tr2Rect (h:12).
+  // IPythonMethods is ported (blue/exposure), but this class does not implement its Destroy, GetAttr, SetAttr and Repr:
+  // listing it would install the interface's abstract throwers and make a cast to it succeed. Tr2Rect is dropped
+  // (trinity/dropped), not ported.
+  inherit: [],
   members: [
     [be.ATTR, "left", be.READWRITE | be.PERSIST],
     [be.ATTR, "top", be.READWRITE | be.PERSIST],

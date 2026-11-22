@@ -9,7 +9,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 /** Local shader parameter overrides with an optional resource-loaded parent store. */
 @be.define({
   name: "Tr2MaterialParameterStore",
-  inherit: [ INotify ],
+  // Tr2MaterialParameterStore.h:18-19: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify ],
   // Tr2MaterialParameterStore_Blue.cpp:10-19, in Carbon's order.
   interfaces: [ INotify, IInitialize ],
   members: [

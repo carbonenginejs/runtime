@@ -225,6 +225,7 @@ export function GetDebugRenderOptions(object)
 /** Resolves which debug visualisations an object draws and draws them. */
 @be.define({
   name: "Tr2DebugRenderer",
+  // Tr2DebugRenderer.h:19-20: the C++ base list, in Carbon's order.
   inherit: [ ITr2DebugRenderer2 ],
   members: [
     [ be.METHOD, "SetSelectedObjects", be.WRAP ],

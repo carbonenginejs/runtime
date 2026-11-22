@@ -14,6 +14,8 @@ import { meta, type } from "#schema";
  */
 @be.define({
   name: "Tr2MeshArea",
+  // Tr2MeshArea.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "display", be.READWRITE ],

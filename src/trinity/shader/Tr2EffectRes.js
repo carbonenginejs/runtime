@@ -756,7 +756,8 @@ be.define({
     [ be.METHOD, "GetPermutationDescription", be.WRAP ],
     [ be.ICACHEABLE_METHODS ]
   ],
-  inherit: [ ICacheable, Tr2DeviceResource ]
+  // Tr2EffectRes.h:27-30: the C++ base list, in Carbon's order.
+  inherit: [ BlueAsyncRes, ICacheable, Tr2DeviceResource ],
 })(Tr2EffectRes);
 // Tr2EffectRes_Blue.cpp:75-76, in Carbon's order.
 // Carbon: Tr2EffectRes::ExposeToBlue (trinity/trinity/Resources/Tr2EffectRes_Blue.cpp:87).

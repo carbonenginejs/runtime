@@ -19,7 +19,8 @@ import { Tr2BindingPoint } from "../expression/Tr2BindingPoint.js";
  */
 @be.define({
   name: "Tr2ActionSetValue",
-  inherit: [ INotify ],
+  // Tr2ActionSetValue.h:13-15: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction, INotify ],
   // Tr2ActionSetValue_Blue.cpp:12-44, in Carbon's order.
   interfaces: [ ITr2ControllerAction, INotify ],
   members: [

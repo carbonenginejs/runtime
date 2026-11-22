@@ -10,6 +10,7 @@ import { meta, type } from "#schema";
 import { INotify, ITriFunction, ITriCurveLength } from "#blue";
 import { CjsGrannyCurves } from "./CjsGrannyCurves.js";
 import { TriGrannyRes } from "../../resources/geometry/granny/TriGrannyRes.js";
+import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 
 /**
@@ -22,7 +23,8 @@ import { TriGrannyRes } from "../../resources/geometry/granny/TriGrannyRes.js";
 @be.define({
   name: "Tr2GrannyTrack",
   abstract: true,
-  inherit: [ ITriFunction, IInitialize, ITriCurveLength, INotify ],
+  // Tr2GrannyTrack.h:55-60: the C++ base list, in Carbon's order.
+  inherit: [ ITriFunction, IInitialize, ITriCurveLength, INotify, IBlueAsyncResNotifyTarget ],
   // Tr2GrannyTrack_Blue.cpp:11-21, in Carbon's order.
   interfaces: [ ITriFunction, IInitialize, INotify ],
   members: [

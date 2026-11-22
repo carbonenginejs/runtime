@@ -57,6 +57,7 @@ const COPY_MIP_EFFECT = "res:/graphics/effect/managed/space/System/Reflection/Co
  */
 @be.define({
   name: "Tr2ReflectionProbe",
+  // Tr2ReflectionProbe.h:13-15: the C++ base list, in Carbon's order.
   inherit: [ INotify, Tr2DeviceResource ],
   // Tr2ReflectionProbe_Blue.cpp:18-36, in Carbon's order.
   interfaces: [ INotify ],

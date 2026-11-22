@@ -17,7 +17,8 @@ import { Tr2BindingPoint } from "../expression/Tr2BindingPoint.js";
  */
 @be.define({
   name: "Tr2ActionPlayMeshAnimation",
-  inherit: [ INotify ],
+  // Tr2ActionPlayMeshAnimation.h:9-11: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction, INotify ],
   // Tr2ActionPlayMeshAnimation_Blue.cpp:32-79, in Carbon's order.
   interfaces: [ ITr2ControllerAction, INotify ],
   members: [

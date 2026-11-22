@@ -12,6 +12,8 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
  */
 @be.define({
   name: "Tr2ActionSetShaderOption",
+  // Tr2ActionSetShaderOption.h:7-8: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction ],
   interfaces: [ ITr2ControllerAction ],
   members: [
     [ be.ATTR, "key", be.READWRITE | be.PERSIST ],

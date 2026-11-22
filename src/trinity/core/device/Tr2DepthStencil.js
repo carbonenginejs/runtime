@@ -42,6 +42,7 @@ import "#consts/renderContext/formats";
  */
 @be.define({
   name: "Tr2DepthStencil",
+  // Tr2DepthStencil.h:19-21: the C++ base list, in Carbon's order.
   inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   interfaces: [ ITr2TextureProvider ],
   members: [

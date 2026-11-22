@@ -15,7 +15,8 @@ import { ITr2Controller } from "./ITr2Controller/index.js";
  */
 @be.define({
   name: "Tr2ControllerReference",
-  inherit: [ INotify, IInitialize ],
+  // Tr2ControllerReference.h:7-10: the C++ base list, in Carbon's order.
+  inherit: [ ITr2Controller, INotify, IInitialize ],
   // Tr2ControllerReference_Blue.cpp:10-42, in Carbon's order.
   interfaces: [ IInitialize, INotify, ITr2Controller ],
   members: [

@@ -25,6 +25,7 @@ import { GrannyBoneOffset } from "./GrannyBoneOffset.js";
 import { Tr2GrannyAnimationLayer } from "./Tr2GrannyAnimationLayer.js";
 import { restPose } from "../../../resource/formats/cmf/core/animation.js";
 import { Tr2Renderer } from "../Tr2Renderer.js";
+import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
 
 /** Carbon's Tr2GrannyAnimationLayer( defaultBoneWeight, layerWeight ) constructor (Tr2GrannyAnimationLayer.cpp:54-75). */
@@ -122,7 +123,8 @@ function isSlotPrepared(value)
 /** Tr2GrannyAnimation (trinityCore) - promoted from generated; shapeHash 056bad2a. */
 @be.define({
   name: "Tr2GrannyAnimation",
-  inherit: [ IInitialize, ITr2AnimationUpdater ],
+  // Tr2GrannyAnimation.h:38-41: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, ITr2AnimationUpdater, IBlueAsyncResNotifyTarget ],
   // Tr2GrannyAnimation_Blue.cpp:16-223, in Carbon's order.
   interfaces: [ IInitialize, ITr2AnimationUpdater ],
   members: [

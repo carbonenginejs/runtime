@@ -13,6 +13,7 @@ import { type } from "#schema";
  */
 @be.define({
   name: "TriEventKey",
+  // TriEventKey.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // TriEventKey_Blue.cpp:10-33, in Carbon's order.
   members: [

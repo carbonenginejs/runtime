@@ -88,6 +88,8 @@ meta.decorateField(Tr2RaycastGeometryRes, "lodIndices", type.int32.array());
 meta.decorateField(Tr2RaycastGeometryRes, "bvh", type.rawStruct("BVH::BoundingVolumeHierarchy"));
 be.define({
   name: "Tr2RaycastGeometryRes",
+  // TriGeometryRes.h:25-26: the C++ base list, in Carbon's order.
+  inherit: [ BlueAsyncRes ],
   chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource ]
 })(Tr2RaycastGeometryRes);

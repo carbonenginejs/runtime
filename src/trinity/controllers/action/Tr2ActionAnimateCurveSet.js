@@ -15,7 +15,8 @@ import { ITr2Updateable } from "../../core/ITr2Updateable.js";
  */
 @be.define({
   name: "Tr2ActionAnimateCurveSet",
-  inherit: [ ITr2Updateable, INotify ],
+  // Tr2ActionAnimateCurveSet.h:12-15: the C++ base list, in Carbon's order.
+  inherit: [ ITr2ControllerAction, ITr2Updateable, INotify ],
   // Tr2ActionAnimateCurveSet_Blue.cpp:12-31, in Carbon's order.
   interfaces: [ ITr2ControllerAction, ITr2Updateable, INotify ],
   members: [

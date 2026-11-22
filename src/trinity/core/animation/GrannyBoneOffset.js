@@ -14,6 +14,8 @@ import { IInitialize } from "#exposure/IInitialize";
  */
 @be.define({
   name: "GrannyBoneOffset",
+  // GrannyBoneOffset.h:15-16: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize ],
   // GrannyBoneOffset_Blue.cpp:12-35, in Carbon's order.
   interfaces: [ IInitialize ],
   members: [

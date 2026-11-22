@@ -18,6 +18,7 @@ import { Tr2StateMachineTransition } from "./Tr2StateMachineTransition.js";
  */
 @be.define({
   name: "Tr2StateMachineState",
+  // Tr2StateMachineState.h:14-16: the C++ base list, in Carbon's order.
   inherit: [ IListNotify, INotify ],
   // Tr2StateMachineState_Blue.cpp:13-22, in Carbon's order.
   interfaces: [ IListNotify, INotify ],

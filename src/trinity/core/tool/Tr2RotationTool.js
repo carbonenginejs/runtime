@@ -22,6 +22,8 @@ const AXIS_COLORS = Object.freeze({
 /** Extends the manipulation tool with quaternion rotation state and angular precision. */
 @be.define({
   name: "Tr2RotationTool",
+  // Tr2RotationTool.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ Tr2ManipulationTool ],
   // Tr2RotationTool_Blue.cpp:11-16, in Carbon's order.
   interfaces: [ Tr2ManipulationTool ],
   members: [

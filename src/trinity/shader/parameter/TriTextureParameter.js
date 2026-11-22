@@ -26,6 +26,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
  */
 @be.define({
   name: "TriTextureParameter",
+  // TriTextureParameter.h:17-21: the C++ base list, in Carbon's order.
   inherit: [ ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
   interfaces: [ ITriEffectParameter, ITriEffectResourceParameter, ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
   members: [

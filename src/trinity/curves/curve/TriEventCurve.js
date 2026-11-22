@@ -16,7 +16,8 @@ import "#consts/graphics/trinityEnums";
  */
 @be.define({
   name: "TriEventCurve",
-  inherit: [ IInitialize, ITriCurveLength ],
+  // TriEventCurve.h:17-19: the C++ base list, in Carbon's order.
+  inherit: [ ITriFunction, IInitialize, ITriCurveLength ],
   // TriEventCurve_Blue.cpp:11-112, in Carbon's order.
   interfaces: [ ITriFunction, IInitialize, ITriCurveLength ],
   members: [

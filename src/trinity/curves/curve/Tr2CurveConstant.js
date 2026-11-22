@@ -17,7 +17,8 @@ import { type } from "#schema";
  */
 @be.define({
   name: "Tr2CurveConstant",
-  inherit: [ ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction ],
+  // Tr2CurveConstant.h:7-11: the C++ base list, in Carbon's order.
+  inherit: [ ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction ],
   interfaces: [ ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction, ITriFunction ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

@@ -21,7 +21,8 @@ import { TriValueBinding } from "./TriValueBinding.js";
  */
 @be.define({
   name: "Tr2DynamicBinding",
-  inherit: [ ISimTimeRebaseNotify ],
+  // Tr2DynamicBinding.h:13-15: the C++ base list, in Carbon's order.
+  inherit: [ INotify, ISimTimeRebaseNotify ],
   // Tr2DynamicBinding_Blue.cpp:10-27, in Carbon's order.
   interfaces: [ INotify ],
   members: [

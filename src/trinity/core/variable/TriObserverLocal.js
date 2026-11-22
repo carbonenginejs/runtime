@@ -17,6 +17,10 @@ import { ITr2DebugRenderable } from "#interfaces";
  */
 @be.define({
   name: "TriObserverLocal",
+  // TriObserverLocal.h:16-18: the C++ base list, in Carbon's order, less IInitialize (h:18). IInitialize is ported
+  // (blue/exposure), but this class does not implement its Initialize: listing it would install the interface's
+  // abstract thrower and make a cast to it succeed.
+  inherit: [ ITriObserverLocal ],
   // TriObserverLocal_Blue.cpp:11-18, in Carbon's order.
   interfaces: [ ITriObserverLocal ],
   members: [

@@ -18,7 +18,8 @@ import "#consts/graphics/trinityEnums";
  */
 @be.define({
   name: "TriColorSequencer",
-  inherit: [ ITriCurveLength ],
+  // TriSequencer.h:108-110: the C++ base list, in Carbon's order.
+  inherit: [ ITriColorFunction, ITriCurveLength ],
   // TriSequencer_Blue.cpp:61-99, in Carbon's order.
   interfaces: [ ITriFunction, ITriColorFunction, ITriCurveLength ],
   members: [
