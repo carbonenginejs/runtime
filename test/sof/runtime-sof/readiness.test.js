@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { installSofResMan } from "../../support/sofResMan.js";
+import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 
 const DNA = "test:neutral:neutral";
 const DATA_PATH = "res:/sof/data.black";
@@ -10,13 +10,13 @@ const BASE_PATH = "res:/dx9/model/spaceobjectfactory";
 
 function catalog()
 {
-  return {
+  return sofCatalogue({
     generic: {},
     hull: [{ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }],
     faction: [{ name: "neutral" }],
     race: [{ name: "neutral" }],
     material: [], pattern: [], layout: []
-  };
+  });
 }
 
 function deferred()
@@ -86,9 +86,10 @@ test("changing the monolithic data path invalidates readiness and rejects supers
   const rejected = assert.rejects(pending, /configuration changed while loading/);
   await nextTurn();
   (await sof.Register({ dataPath: REPLACEMENT_PATH }));
-  assert.ok(await sof.Fetch(DNA));
+  const replacing = sof.Fetch(DNA);
   gate.resolve(catalog());
   await rejected;
+  assert.ok(await replacing);
   assert.deepEqual(sof.dataMgr.GetHullData("test").boundingSphere, [1, 2, 3, 4]);
   assert.ok(await sof.Fetch(DNA));
   assert.equal(replacements, 1);
@@ -171,7 +172,7 @@ test("failed explicit reload invalidates earlier readiness and permits a clean r
   let reads = 0;
   installSofResMan(async () => {
     reads++;
-    return reads === 2 ? { ...catalog(), generic: null } : catalog();
+    return reads === 2 ? sofCatalogue({ ...catalog(), generic: null }) : catalog();
   });
   const sof = (await new EveSOF().Register({ dataPath: DATA_PATH }));
   assert.ok(await sof.Fetch(DNA));
@@ -231,7 +232,7 @@ test("public LoadData is asynchronous and shares reload readiness", async () => 
   let reads = 0;
   installSofResMan(async () => {
     reads++;
-    return reads === 2 ? { ...catalog(), generic: null } : catalog();
+    return reads === 2 ? sofCatalogue({ ...catalog(), generic: null }) : catalog();
   });
   const sof = (await new EveSOF().Register({ dataPath: DATA_PATH }));
   const initial = sof.LoadData();

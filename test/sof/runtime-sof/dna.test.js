@@ -4,11 +4,11 @@ import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { unregisterClass } from "../../../npm/dist/global/blueexposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { documentObject, installSofResMan } from "../../support/sofResMan.js";
+import { documentObject, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 
 // How EveSOF writes a document resMan loaded, for comparing with a synchronous resolver's.
-const DOCUMENT_VALUES = { refs: true, forceTypeTags: true, persistOnly: true, full: true };
+const DOCUMENT_VALUES = { refs: true, forceTypeTags: true, persistOnly: true };
 
 // blue.resMan has no source until something configures it, so a test that
 // builds an object with a res path composes one. It answers null, which is
@@ -155,7 +155,8 @@ test("EveSOFDataMgr indexes every top-level SOF catalog", () => {
   const manager = createManager();
   assert.equal(manager.HasGenericData(), true);
   assert.equal(manager.HasHullData("rifter"), true);
-  assert.equal(manager.HasHullData("Rifter"), false);
+  // Names match case-insensitively, as the lists name them and EveSOF lowercases DNA; Carbon's key is exact.
+  assert.equal(manager.HasHullData("Rifter"), true);
   assert.equal(manager.GetFactionData("minmatar").name, "minmatar");
   assert.equal(manager.GetRaceData("missing"), null);
   assert.equal(manager.HasMaterialData("rust"), true);
@@ -300,6 +301,46 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   assert.equal(await builder.FetchHull("rifter", { force: true }), replacement);
   assert.deepEqual(sof.dataMgr.GetHullData("rifter").boundingSphere, [9, 8, 7, 6]);
   assert.equal(counts.get("res:/dx9/model/spaceobjectfactory/generic.black"), 1);
+});
+
+test("lazy SOF answers null for a file holding another record, lists that record once read, and answers as a whole catalogue does", async () => {
+  const data = createData();
+  const base = "res:/dx9/model/spaceobjectfactory";
+  const records = new Map([
+    [`${base}/generic.black`, data.generic],
+    [`${base}/materials/wreckcoat.black`, data.material[3]],
+    // The file's name is not the record's: it holds "rifter", as hulls/shoe01_t1.black holds shoe_t1.
+    [`${base}/hulls/rifter01.black`, data.hull[0]],
+    [`${base}/patterns/stripes.black`, data.pattern[0]],
+  ]);
+  installSofResMan(path => records.get(path) ?? null);
+  const folders = new Map([
+    [`${base}/hulls`, new Set(["rifter01.red"])],
+    [`${base}/patterns`, new Set(["stripes.red"])],
+  ]);
+  const paths = { GetDirectoryContents: folder => new Set(folders.get(folder) ?? []) };
+  const sof = new EveSOF();
+  (await sof.Register({ lazyData: { paths } }));
+  await sof.InitializeAsync();
+  const builder = await sof.GetSofLibraryBuilder();
+
+  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["rifter01"]);
+  assert.equal(await builder.FetchHull("rifter01"), null, "the file's name has no record");
+  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["rifter"], "the read file is listed by its record's name");
+  assert.equal(await builder.FetchHull("rifter"), data.hull[0]);
+  assert.equal(await builder.FetchHull("rifter01"), null, "and is not read again");
+  assert.equal(await sof.GetFactionData("missing"), null, "a file resMan cannot read is an unknown name");
+
+  const whole = new EveSOFDataMgr();
+  assert.equal(whole.SetData(createData()), true);
+  assert.deepEqual(await sof.ListPatternDataNamesForHull("rifter"), whole.ListPatternDataNamesForHull("rifter"));
+  assert.deepEqual(await sof.GetPatternHullDataJson("stripes", "rifter"), whole.GetPatternHullDataJson("stripes", "rifter"));
+
+  // With a whole catalogue the builder's folders are not listed.
+  records.set("res:/sof/data.black", sofCatalogue(createData()));
+  (await sof.Register({ dataPath: "res:/sof/data.black" }));
+  await sof.InitializeAsync();
+  assert.deepEqual(sof.dataMgr.ListHullDataNames(), whole.ListHullDataNames());
 });
 
 test("lazy SOF DNA requirements include multi-hull and command catalogs", () => {
@@ -591,7 +632,7 @@ test("EveSOF async data loading consumes one deduplicated object result", async 
   {
     loads += 1;
     assert.equal(path, "res:/sof/data.black");
-    return data;
+    return sofCatalogue(data);
   });
   const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black" }));
 
@@ -618,14 +659,18 @@ test("EveSOFDataMgr.LoadData loads the catalogue through resMan and reports a mi
     attempts += 1;
     if (attempts === 1) return null;
     if (attempts === 2) throw new Error("temporary load failure");
-    return createData();
+    return attempts === 3 ? createData() : sofCatalogue(createData());
   }).requests;
 
   assert.equal(await manager.LoadData("res:/sof/data.black"), false);
   await assert.rejects(manager.LoadData("res:/sof/data.black"), /temporary load failure/);
+  // An object of another class is refused, as Carbon's LoadObject<EveSOFData> refuses it.
+  assert.equal(await manager.LoadData("res:/sof/data.black"), false);
+  assert.equal(manager.HasHullData("rifter"), false);
   assert.equal(await manager.LoadData("res:/sof/data.black"), true);
   assert.equal(manager.HasHullData("rifter"), true);
-  assert.deepEqual(requests, ["res:/sof/data.black", "res:/sof/data.black", "res:/sof/data.black"]);
+  assert.equal(manager.HasHullData("RIFTER"), true, "names match case-insensitively, as the lists name them");
+  assert.deepEqual(requests, ["res:/sof/data.black", "res:/sof/data.black", "res:/sof/data.black", "res:/sof/data.black"]);
 });
 
 test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers", () => {
@@ -2210,7 +2255,7 @@ test("SOF async dependency failures are stable and null remains optional", async
     assert.equal(error.cause, cause);
     return true;
   });
-  installSofResMan(() => createData());
+  installSofResMan(() => sofCatalogue(createData()));
   assert.equal(await dataLoad.LoadDataAsync(), true);
 
   const existsData = configureTestTextureInsert(createData());

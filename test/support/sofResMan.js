@@ -1,6 +1,7 @@
 import { afterEach } from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { EveSOFData } from "../../npm/dist/sof/index.js";
 
 // TEST HELPER, not a runtime API.
 //
@@ -49,4 +50,16 @@ export function installSofResMan(load)
 export function documentObject(values)
 {
   return values === null || values === undefined ? null : CjsGraph.from(values._type, values);
+}
+
+/**
+ * The EveSOFData resMan would build from a catalogue file, holding `values`' sections: EveSOFDataMgr.LoadData
+ * refuses an object of another class, as Carbon's LoadObject<EveSOFData> does.
+ *
+ * @param {object} values The catalogue's sections (generic, hull, faction, ...).
+ * @returns {EveSOFData} The catalogue object.
+ */
+export function sofCatalogue(values)
+{
+  return Object.assign(new EveSOFData(), values);
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { installSofResMan } from "../../support/sofResMan.js";
+import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 
 const DNA = "test:neutral:neutral";
@@ -61,7 +61,7 @@ for (const mode of ["monolithic", "lazy"])
       {
         for (const record of catalog[kind]) records.set(`${BASE}/${kind}s/${record.name}.black`, record);
       }
-      if (mode === "monolithic") installSofResMan(async () => { await ready.promise; return catalog; });
+      if (mode === "monolithic") installSofResMan(async () => { await ready.promise; return sofCatalogue(catalog); });
       const sof = (await new EveSOF().Register(mode === "monolithic"
         ? { dataPath: "res:/sof/data.black" }
         : { lazyData: { source: async path => { await ready.promise; assert.ok(records.has(path), path); return records.get(path); } } }));
