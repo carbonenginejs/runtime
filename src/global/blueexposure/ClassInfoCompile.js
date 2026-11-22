@@ -18,7 +18,7 @@ export class ClassInfoCompile
 {
   /**
    * The class's own rows as the graph reads them: its member table's rows that values carry (a property row only when
-   * it persists), a name once, then a CJS row for each typed field no row maps (`ClassInfo._typedFields`), made here.
+   * it persists), a name once, then the define's CJS rows (`ClassInfo._typedFields`).
    *
    * Carbon has a row only for what a macro exposes, and reads a property through its accessors.
    *
@@ -111,8 +111,9 @@ export class ClassInfoCompile
 
   /**
    * The class's own rows as the graph reads them (`ownMembers`). A property row (MAP_PROPERTY*, with an accessor) is
-   * carried only when it persists or is runtime-only, as values carry a property declaration (fieldFlags.js
-   * isTransportedDeclaration); a name is taken once. A CJS row is made for each typed field no row maps.
+   * carried only when it persists or is runtime-only: DictReader::FindEntry matches a property only on PERSIST
+   * (blue/src/DictReader.cpp:707), and a runtime-only row still claims its exposed name. A name is taken once. The
+   * define's CJS rows (`ClassInfo._typedFields`) follow.
    *
    * @param {ClassInfo} info The record.
    * @returns {import("./VarEntry.js").VarEntry[]} The rows.
@@ -128,12 +129,7 @@ export class ClassInfoCompile
       rows.push(row);
     }
 
-    for (const field of info._typedFields)
-    {
-      const row = VarEntry.create__Member(info.ctor, field);
-      row.owner = info;
-      rows.push(row);
-    }
+    for (const row of info._typedFields) rows.push(row);
     return rows;
   }
 

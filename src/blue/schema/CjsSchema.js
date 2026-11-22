@@ -13,7 +13,6 @@ import {
     ownMappedInterfaces,
     setInterfaceClassResolver
 } from "../compose/interface.js";
-import {  isTransportedDeclaration } from "../compose/fieldFlags.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { requireWrapperHolds } from "../../global/blueexposure/blueMathWrappers.js";
@@ -416,8 +415,8 @@ function classDefinitionDecorator(definition, open)
             if (context.kind !== "class") throw new TypeError("CjsSchema type.define only supports classes.");
             const normalized = normalizeClassDefinition(value, definition);
             if (open) openClassInfo(value, normalized);
-            consumePendingInput(value, context.metadata, normalized.name);
-            defineClassMetadata(value, normalized);
+            const input = consumePendingInput(value, context.metadata, normalized.name);
+            defineClassMetadata(value, normalized, input);
             return;
         }
 
@@ -854,7 +853,7 @@ function defineCanonicalDeclaration(Constructor, definition, role)
  * @returns {void}
  * @throws {TypeError} When the class is already registered, or a declaration is refused.
  */
-function defineClassMetadata(Constructor, definition)
+function defineClassMetadata(Constructor, definition, ownInput = null)
 {
     if (isRegisteredClass(Constructor))
     {
@@ -864,7 +863,7 @@ function defineClassMetadata(Constructor, definition)
     // The decorators recorded this class's members, and those of any ancestor
     // that never registers itself, on the classes' decorator metadata.
     // Consumed here, so the table built below is complete.
-    const lineage = consumeLineageDecoratorMetadata(Constructor, definition.name);
+    const { lineage, inputs } = consumeLineageDecoratorMetadata(Constructor, definition.name, ownInput);
 
     const schema = declarationsFor(Constructor);
     if (definition.name)
@@ -911,8 +910,8 @@ function defineClassMetadata(Constructor, definition)
 
     buildStructureDefinition(schema);
     sealClassSchema(Constructor, schema);
-    // The class's registration and its record, from its bag and its declarations.
-    defineClassInfo(Constructor);
+    // The class's registration and its record, from its bag, its declarations and its pending input.
+    defineClassInfo(Constructor, inputs);
 }
 
 /**
@@ -1058,9 +1057,11 @@ function RejectAfterRegistration(Constructor, what)
  *
  * @param {Function} Constructor The class being defined.
  * @param {string} classId Its registered name.
- * @returns {Array<Function>} The class and its consumed ancestors, base first.
+ * @param {object|null} ownInput The class's own pending input, when decorator syntax's define already took it.
+ * @returns {{lineage: Function[], inputs: object[]}} The class and its consumed ancestors, base first, and their
+ *   pending inputs, the class first (ClassInfo.define reads them).
  */
-function consumeLineageDecoratorMetadata(Constructor, classId)
+function consumeLineageDecoratorMetadata(Constructor, classId, ownInput)
 {
     const pending = [];
     let current = Constructor;
@@ -1072,30 +1073,36 @@ function consumeLineageDecoratorMetadata(Constructor, classId)
         current = Object.getPrototypeOf(current);
     }
 
+    const inputs = [];
     for (const Class of pending.reverse())
     {
-        if (Class === Constructor) consumePendingInput(Class, ClassInfo.metadataOf(Class), classId);
-        else consumePendingInput(Class, Object.hasOwn(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null, null);
+        const input = Class === Constructor
+            ? consumePendingInput(Class, ClassInfo.metadataOf(Class), classId) ?? ownInput
+            : consumePendingInput(Class, Object.hasOwn(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null, null);
+        if (input !== null) inputs.unshift(input);
     }
-    return pending;
+    return { lineage: pending, inputs };
 }
 
 /**
  * Reads what a class's decorators declared on one metadata object into its declarations: its method declarations, and
  * its pending input (`ClassInfo.takeMetaData`). A class fact (`abstract`, `structureSize`, a class marker's namespace)
  * first, then each member's facts by JS key; a member's `binary` lands on its `type` after the type. The class being
- * defined closes its metadata (`classId`); a helper ancestor's is only emptied.
+ * defined takes its input and closes its metadata (`classId`). A JS-only helper ancestor's input is read and left in
+ * place, its facts replayed once: an inherited read through the JS chain, kept until the define reads only the class's
+ * own input (it dies in the switch; the build's leftover report then flags such a helper).
  *
  * @param {Function} Constructor The class whose declarations take them.
  * @param {object|null} metadata Its decorator metadata, or null when it has none.
  * @param {string|null} classId The registered name, when Constructor is the class being defined.
- * @returns {void}
+ * @returns {object|null} The pending input, or null.
  */
 function consumePendingInput(Constructor, metadata, classId)
 {
-    if (!metadata || typeof metadata !== "object") return;
+    if (!metadata || typeof metadata !== "object") return null;
 
-    if (!CONSUMED_DECORATOR_METADATA.has(metadata))
+    const replayed = CONSUMED_DECORATOR_METADATA.has(metadata);
+    if (!replayed)
     {
         CONSUMED_DECORATOR_METADATA.add(metadata);
         if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
@@ -1107,9 +1114,9 @@ function consumePendingInput(Constructor, metadata, classId)
         }
     }
 
-    const pending = ClassInfo.takeMetaData(metadata);
+    const pending = classId === null ? ClassInfo.getMetaData(metadata) : ClassInfo.takeMetaData(metadata);
     if (classId !== null) ClassInfo.closeMetaData(metadata, classId);
-    if (pending === null) return;
+    if (pending === null || replayed) return pending;
 
     const schema = declarationsFor(Constructor);
     for (const [ fact, value ] of Object.entries(pending))
@@ -1126,6 +1133,7 @@ function consumePendingInput(Constructor, metadata, classId)
         for (const namespace of Object.keys(facts)) defineFieldMetadata(Constructor, key, namespace, facts[namespace], { role });
         if (binary !== undefined) defineFieldMetadata(Constructor, key, "type", { binary }, { role });
     }
+    return pending;
 }
 
 function normalizeClassDefinition(Constructor, definition)
@@ -1405,8 +1413,7 @@ function chooserDecorator(values)
 // The compile's host (global/blueexposure/compileRecord.js): what it needs from above its layer, until the define
 // reads its bag alone. Before the first define below.
 installClassInfoCompile({
-    compose: { baseList, exposureChainTo, ownMappedInterfaces },
-    isTransportedDeclaration
+    compose: { baseList, exposureChainTo, ownMappedInterfaces }
 });
 
 // The meta vocabulary's writers (global/blueexposure/meta.js): what a meta decorator applies outside decorator syntax,

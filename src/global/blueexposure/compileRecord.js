@@ -29,8 +29,6 @@ let baseList = null;
 let exposureChainTo = null;
 /** Compose's own interface table (blue/compose/interface.js). @type {(Constructor: Function) => Function[]} */
 let ownMappedInterfaces = null;
-/** Whether values carry a declaration (blue/compose/fieldFlags.js). @type {(field: object) => boolean} */
-let isTransportedDeclaration = null;
 
 
 /**
@@ -466,9 +464,10 @@ export function declaredCapabilities(Constructor)
  * first, by the define (`new ClassInfo(Class, bag)`), and the declarations were sealed.
  *
  * @param {Function} Constructor The class, defined.
+ * @param {object[]} inputs The pending inputs of the class and its JS-only helper bases, the class first.
  * @returns {ClassInfo} Its record.
  */
-export function defineClassInfo(Constructor)
+export function defineClassInfo(Constructor, inputs)
 {
   const own = declarationsOf(Constructor);
   // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1); an interface
@@ -479,7 +478,7 @@ export function defineClassInfo(Constructor)
     flags: refuses ? 1 : 0, classInfo: classInfoOf(Constructor)
   });
 
-  const ci = compileRecord(Constructor);
+  const ci = compileRecord(Constructor, inputs);
 
   ClassInfoUI.setData(Constructor, { members: declaredMemberUI(Constructor, ci) });
   return ci;
@@ -529,10 +528,11 @@ function declaredMemberUI(Constructor, ci)
  * follows `EXPOSURE_CHAINTO`, never `extends`, as Carbon's does.
  *
  * @param {Function} Constructor The class.
+ * @param {object[]} inputs The pending inputs of the class and its JS-only helper bases, the class first.
  * @returns {ClassInfo} Its information, stored for `ClassInfo.exposeToBlue`.
  * @throws {TypeError} For a structure field whose data type is not a Be::BlueStructureDataType.
  */
-function compileRecord(Constructor)
+function compileRecord(Constructor, inputs)
 {
   ClassInfoCompile.registerLifetime(Constructor, baseList, declaredCapabilities);
   const schema = declaredSchema(Constructor);
@@ -578,7 +578,7 @@ function compileRecord(Constructor)
     chainTo: exposureChainTo(Constructor),
     inherit: baseList(Constructor),
     members: orderByRows(Constructor, declared.filter(member => member.exposure)).filter(member => own.has(member.declaringClass)),
-    typed: typedFields(Constructor, schema, own),
+    inputs,
     methods: schema.methods
   });
 
@@ -588,31 +588,6 @@ function compileRecord(Constructor)
     if (!Object.hasOwn(BlueStructureDataType, field.dataType)) throw new TypeError(`${schema.className}.${field.name}: ${field.dataType} is not a Be::BlueStructureDataType`);
   }
   return ci;
-}
-
-/**
- * A class's own typed fields that no row maps, for `ClassInfo.define`: of its own declarations (the class's and its
- * unregistered helpers'), those values carry (`isTransportedDeclaration`), a name once, in member order
- * (`orderByRows`), without exposure.
- *
- * @param {Function} Constructor The class.
- * @param {object} schema Its declarations (`declaredSchema`).
- * @param {Set<Function>} own The classes whose declarations are its own.
- * @returns {object[]} The declarations.
- */
-function typedFields(Constructor, schema, own)
-{
-  const fields = [], names = new Set();
-  for (const declarations of [ schema.members, schema.properties ])
-  {
-    for (const field of declarations)
-    {
-      if (!own.has(field.declaringClass) || names.has(field.name) || !isTransportedDeclaration(field)) continue;
-      names.add(field.name);
-      fields.push(field);
-    }
-  }
-  return orderByRows(Constructor, fields).filter(field => !field.exposure);
 }
 
 /**
@@ -697,7 +672,6 @@ export function registerClassInfo(registration)
  *
  * @typedef {object} CompileHost
  * @property {object} compose blue/compose/interface.js: baseList, exposureChainTo and ownMappedInterfaces.
- * @property {(field: object) => boolean} isTransportedDeclaration blue/compose/fieldFlags.js's transport rule.
  */
 
 /**
@@ -710,6 +684,5 @@ export function registerClassInfo(registration)
 export function installClassInfoCompile(host)
 {
   ({ baseList, exposureChainTo, ownMappedInterfaces } = host.compose);
-  isTransportedDeclaration = host.isTransportedDeclaration;
   VarEntry.structureResolver = structureLayout;
 }

@@ -1,5 +1,6 @@
 import { EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
+import { STRUCT_TYPES } from "./meta.js";
 import { VarEntry } from "./VarEntry.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
 // Source: blueexposure/include/BlueExposureMacrosPython.h:20-67 (ExposeToBlue, EXPOSURE_BEGIN_IMP, EXPOSURE_END_IMPL)
@@ -243,13 +244,12 @@ export class ClassInfo
   baseList = [];
 
   /**
-   * Ours: the class's own typed fields that no row maps, as their `@type` declarations (name, key, index, role, type
-   * and enum), in the class's member order, from which the compile builds the CJS rows (`ClassInfoCompile.ownMembers`).
-   * Filled by the define.
+   * Ours: the CJS rows, one for each typed member of the class's pending input that no row maps, made by the define;
+   * the compile appends them to the class's own rows (`ClassInfoCompile.ownMembers`).
    *
    * Carbon has a row only for what a macro exposes.
    *
-   * @type {object[]}
+   * @type {import("./VarEntry.js").VarEntry[]}
    */
   _typedFields = [];
 
@@ -662,14 +662,14 @@ export class ClassInfo
    * @adapted the exposure is the class's declarations, read into the record its define made, with the base list and
    *   typed fields C++ keeps in its type.
    * @param {Function} Constructor The class.
-   * @param {{interfaces: string[], chainTo: (Function|null), inherit: Function[], members: object[], typed: object[], methods: object[]}} definition
+   * @param {{interfaces: string[], chainTo: (Function|null), inherit: Function[], members: object[], inputs: object[], methods: object[]}} definition
    *   The class's own MAP_INTERFACE names (IRoot and the class first, IRoot put first when missing; empty for a class
    *   with no table), its EXPOSURE_CHAINTO class or null, its C++ bases beside its JavaScript parent, its exposed
-   *   member and property declarations in table order, its typed field declarations no row maps, in member order, and
-   *   its own method declarations.
+   *   member and property declarations in table order, its pending inputs (the class's first, then its JS-only helper
+   *   bases', until the define reads only its own), and its own method declarations.
    * @returns {ClassInfo} The record.
    */
-  static define(Constructor, { interfaces, chainTo, inherit, members, typed, methods })
+  static define(Constructor, { interfaces, chainTo, inherit, members, inputs, methods })
   {
     const ci = ClassInfo.getData(Constructor);
     ci.exposed = true;
@@ -681,7 +681,6 @@ export class ClassInfo
     // EXPOSURE_CHAINTO names a class that is already exposed (BlueExposureMacros.h:136-138).
     if (chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
     ci.baseList = inherit.slice();
-    ci._typedFields = typed.slice();
 
     // One row per MAP_* line, in the table's order. Two rows under one name are both kept, as both are in Carbon's.
     ci.memberTable = [];
@@ -692,6 +691,30 @@ export class ClassInfo
       row.owner = ci;
       ci.memberTable.push(row);
       ci._declarations.set(row, member);
+    }
+
+    // The CJS rows: each typed member of an input that no row maps (by key or by exposed name), a key once, the class's
+    // input first, in each its members before its properties, in the order declared.
+    const mapped = new Set();
+    for (const row of ci.memberTable) mapped.add(row.key).add(row.name);
+    ci._typedFields = [];
+    for (const input of inputs)
+    {
+      for (const role of [ "member", "property" ])
+      {
+        for (const key in input.members)
+        {
+          const member = input.members[key];
+          if (member.role !== role || mapped.has(key)) continue;
+          mapped.add(key);
+          // A member typed only by its struct layout takes its data type's value type: BlueStructureDefinition's
+          // m_dataType is its type (IBlueStructureList.h:116-122).
+          const type = member.type ?? (member.struct === undefined ? undefined : { kind: STRUCT_TYPES[member.struct.dataType][0] });
+          const row = VarEntry.create__Member(Constructor, { name: key, key, role, type, enum: member.enum });
+          row.owner = ci;
+          ci._typedFields.push(row);
+        }
+      }
     }
 
     // The MAP_METHOD* rows, each name with its macro and MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in
