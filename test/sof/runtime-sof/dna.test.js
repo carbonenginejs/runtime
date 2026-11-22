@@ -149,14 +149,25 @@ test("EveSOFDNA inserts animation prefixes at the shader filename", () => {
   assert.equal(dna.GetCompleteShaderPath("quad/quadv5.fx"), `${dna.genericData.areaShaderLocation}/quad/quadv5.fx`);
 });
 
+test("EveSOFDataMgr lists each name as its record is keyed, so a listed name looks up as given", () => {
+  // The shipped hull js4_controlT is keyed in mixed case (Carbon keys by m_name, EveSOFDataMgr.cpp:664).
+  const data = createData();
+  data.hull.push({ ...data.hull[0], name: "js4_controlT" });
+  const manager = new EveSOFDataMgr();
+  assert.equal(manager.SetData(data), true);
+  assert.ok(manager.ListHullDataNames().includes("js4_controlT"));
+  for (const name of manager.ListHullDataNames()) assert.notEqual(manager.GetHullData(name), null, name);
+  assert.equal(manager.GetHullData("js4_controlt"), null, "and only as given");
+});
+
 test("EveSOFDataMgr indexes every top-level SOF catalog", () => {
   const emptyManager = new EveSOFDataMgr();
   assert.equal(emptyManager.HasGenericData(), false);
   const manager = createManager();
   assert.equal(manager.HasGenericData(), true);
   assert.equal(manager.HasHullData("rifter"), true);
-  // Names match case-insensitively, as the lists name them and EveSOF lowercases DNA; Carbon's key is exact.
-  assert.equal(manager.HasHullData("Rifter"), true);
+  // Carbon's lookups are exact map finds (EveSOFDataMgr.cpp:191-210).
+  assert.equal(manager.HasHullData("Rifter"), false);
   assert.equal(manager.GetFactionData("minmatar").name, "minmatar");
   assert.equal(manager.GetRaceData("missing"), null);
   assert.equal(manager.HasMaterialData("rust"), true);
@@ -311,11 +322,13 @@ test("lazy SOF answers null for a file holding another record, lists that record
     [`${base}/materials/wreckcoat.black`, data.material[3]],
     // The file's name is not the record's: it holds "rifter", as hulls/shoe01_t1.black holds shoe_t1.
     [`${base}/hulls/rifter01.black`, data.hull[0]],
+    // Nor its case: js4_controlt.black holds js4_controlT.
+    [`${base}/hulls/js4_controlt.black`, { ...data.hull[0], name: "js4_controlT" }],
     [`${base}/patterns/stripes.black`, data.pattern[0]],
   ]);
   installSofResMan(path => records.get(path) ?? null);
   const folders = new Map([
-    [`${base}/hulls`, new Set(["rifter01.red"])],
+    [`${base}/hulls`, new Set(["js4_controlt.red", "rifter01.red"])],
     [`${base}/patterns`, new Set(["stripes.red"])],
   ]);
   const paths = { GetDirectoryContents: folder => new Set(folders.get(folder) ?? []) };
@@ -324,9 +337,11 @@ test("lazy SOF answers null for a file holding another record, lists that record
   await sof.InitializeAsync();
   const builder = await sof.GetSofLibraryBuilder();
 
-  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["rifter01"]);
+  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["js4_controlt", "rifter01"]);
   assert.equal(await builder.FetchHull("rifter01"), null, "the file's name has no record");
-  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["rifter"], "the read file is listed by its record's name");
+  assert.equal(await builder.FetchHull("js4_controlt"), null, "nor its lowercase");
+  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["js4_controlT", "rifter"], "a read file is listed by its record's name");
+  assert.equal((await builder.FetchHull("js4_controlT")).name, "js4_controlT", "which looks up as given");
   assert.equal(await builder.FetchHull("rifter"), data.hull[0]);
   assert.equal(await builder.FetchHull("rifter01"), null, "and is not read again");
   assert.equal(await sof.GetFactionData("missing"), null, "a file resMan cannot read is an unknown name");
@@ -669,7 +684,6 @@ test("EveSOFDataMgr.LoadData loads the catalogue through resMan and reports a mi
   assert.equal(manager.HasHullData("rifter"), false);
   assert.equal(await manager.LoadData("res:/sof/data.black"), true);
   assert.equal(manager.HasHullData("rifter"), true);
-  assert.equal(manager.HasHullData("RIFTER"), true, "names match case-insensitively, as the lists name them");
   assert.deepEqual(requests, ["res:/sof/data.black", "res:/sof/data.black", "res:/sof/data.black", "res:/sof/data.black"]);
 });
 

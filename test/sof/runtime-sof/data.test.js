@@ -1014,21 +1014,25 @@ test("SOF manager exposes deterministic detached JSON catalogs", async () => {
   const manager = new EveSOFDataMgr();
 
   assert.equal(manager.SetData(data), true);
-  assert.deepEqual(manager.ListHullDataNames(), ["ab1_t1", "zeta"]);
-  assert.deepEqual(manager.ListFactionDataNames(), ["amarr"]);
-  assert.deepEqual(manager.ListRaceDataNames(), ["amarr"]);
-  assert.deepEqual(manager.ListMaterialDataNames(), ["gold"]);
-  assert.deepEqual(manager.ListPatternDataNames(), ["alpha", "nomatch", "stripes"]);
+  // The lists name each record as it is keyed (Carbon keys by m_name, EveSOFDataMgr.cpp:664), so a listed
+  // name looks up as given, exactly (:191-210).
+  assert.deepEqual(manager.ListHullDataNames(), ["Ab1_T1", "Zeta"]);
+  assert.deepEqual(manager.ListFactionDataNames(), ["amarr", "Amarr"]);
+  assert.deepEqual(manager.ListRaceDataNames(), ["Amarr"]);
+  assert.deepEqual(manager.ListMaterialDataNames(), ["Gold"]);
+  assert.deepEqual(manager.ListPatternDataNames(), ["Alpha", "NoMatch", "Stripes"]);
+  for (const name of manager.ListHullDataNames()) assert.notEqual(manager.GetHullData(name), null, name);
   assert.deepEqual(
-    manager.ListPatternDataNamesForHull("AB1_t1"),
-    ["alpha", "stripes"],
+    manager.ListPatternDataNamesForHull("Ab1_T1"),
+    ["Alpha", "Stripes"],
   );
   assert.deepEqual(
-    manager.ListPatternDataNamesForHull("zeta"),
-    ["nomatch", "stripes"],
+    manager.ListPatternDataNamesForHull("Zeta"),
+    ["NoMatch", "Stripes"],
   );
+  assert.equal(manager.ListPatternDataNamesForHull("AB1_t1"), null, "a hull name looks up exactly");
   assert.equal(manager.ListPatternDataNamesForHull("missing"), null);
-  assert.deepEqual(manager.ListLayoutDataNames(), ["antennae"]);
+  assert.deepEqual(manager.ListLayoutDataNames(), ["ANTENNAE"]);
 
   const hull = manager.GetHullDataJson("AB1_t1");
   assert.equal(hull.name, "Ab1_T1");

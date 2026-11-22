@@ -1592,6 +1592,9 @@ export class EveSOFDNA extends IRoot
     // given. Authored EVE skins do not respect that: designs in the live feed
     // carry `MATERIAL?...`, and porting the exact comparison faithfully
     // rejected them with "Invalid SOF DNA content". Deliberate deviation.
+    // It costs a record keyed in mixed case, which Carbon finds as given
+    // (EveSOFDataMgr.cpp:191-210, no folding in EveSOFDNA::Setup, :216): the
+    // shipped hull js4_controlT cannot be built from DNA here.
     const dna = dnaString.toLowerCase();
 
     this._reset(dna, dataMgr);

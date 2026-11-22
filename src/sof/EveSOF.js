@@ -4494,7 +4494,7 @@ export class EveSOF extends IRoot
   /** Acquires the hull catalog before returning its normalized projection. */
   async GetHullData(name, options = {})
   {
-    name = String(name).trim().toLowerCase();
+    name = String(name);
     await this.InitializeAsync(options);
     if (this._sofLibraryBuilder)
     {
@@ -4506,7 +4506,7 @@ export class EveSOF extends IRoot
   /** Acquires the faction catalog before returning its normalized projection. */
   async GetFactionData(name, options = {})
   {
-    name = String(name).trim().toLowerCase();
+    name = String(name);
     await this.InitializeAsync(options);
     if (this._sofLibraryBuilder)
     {
@@ -4519,7 +4519,7 @@ export class EveSOF extends IRoot
   /** Acquires the race catalog before returning its normalized projection. */
   async GetRaceData(name, options = {})
   {
-    name = String(name).trim().toLowerCase();
+    name = String(name);
     await this.InitializeAsync(options);
     if (this._sofLibraryBuilder)
     {
@@ -4531,7 +4531,7 @@ export class EveSOF extends IRoot
   /** Acquires the material catalog before returning its normalized projection. */
   async GetMaterialData(name, options = {})
   {
-    name = String(name).trim().toLowerCase();
+    name = String(name);
     await this.InitializeAsync(options);
     if (this._sofLibraryBuilder)
     {
@@ -4543,7 +4543,7 @@ export class EveSOF extends IRoot
   /** Acquires the pattern catalog before returning its normalized projection. */
   async GetPatternData(name, options = {})
   {
-    name = String(name).trim().toLowerCase();
+    name = String(name);
     await this.InitializeAsync(options);
     if (this._sofLibraryBuilder)
     {
@@ -4556,7 +4556,7 @@ export class EveSOF extends IRoot
    * form of EveSOFDataMgr.GetLayoutData. */
   async GetLayoutData(name, options = {})
   {
-    name = String(name).trim().toLowerCase();
+    name = String(name);
     await this._FetchLayouts([ name ], options);
     return this.dataMgr.GetLayoutData(name);
   }
@@ -4566,7 +4566,7 @@ export class EveSOF extends IRoot
    * EveSOFDataMgr.GetLayoutData__Vector. */
   async GetLayoutData__Vector(names, options = {})
   {
-    names = names.map(name => String(name).trim().toLowerCase());
+    names = names.map(name => String(name));
     await this._FetchLayouts(names, options);
     return this.dataMgr.GetLayoutData__Vector(names);
   }
@@ -4630,7 +4630,7 @@ export class EveSOF extends IRoot
       const builder = this._sofLibraryBuilder;
       await Promise.all(builder.ListRecordNames("pattern").map(name => builder.FetchPattern(name, options.catalog ?? {})));
     }
-    return this.dataMgr.ListPatternDataNamesForHull(String(hullName).trim().toLowerCase());
+    return this.dataMgr.ListPatternDataNamesForHull(String(hullName));
   }
 
   /** Initializes and, with a library builder, fetches the named layouts. */

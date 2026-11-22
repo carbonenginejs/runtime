@@ -444,7 +444,8 @@ export class CjsSofLibraryBuilder
         ?? this._dataMgr[config.get](request.name);
     }
     // A file already read holds a record of another name, published under that name.
-    if (!force && !request.isPath && this._recordNames.has(`${kind}:${request.name}`)) return null;
+    const learned = request.isPath ? undefined : this._recordNames.get(`${kind}:${request.name}`);
+    if (!force && learned !== undefined && learned !== request.name) return null;
 
     const revision = this._dataRevision;
     const key = `${kind}:${request.name}`;
@@ -509,7 +510,9 @@ export class CjsSofLibraryBuilder
     {
       throw new TypeError(`SOF ${kind} catalog did not contain an object: ${request.path}`);
     }
-    const name = normalizeCatalogName(value.name, `${kind} object name`);
+    // Carbon keys a record by its own name, exactly (EveSOFDataMgr.cpp:377, :664).
+    normalizeCatalogName(value.name, `${kind} object name`);
+    const name = String(value.name);
 
     const config = CATALOGS[kind];
     if (!this._dataMgr[config.update](name, value))
@@ -517,10 +520,11 @@ export class CjsSofLibraryBuilder
       throw new TypeError(`SOF manager rejected ${kind} catalog data: ${request.path}`);
     }
     replaceNamedRecord(this.data[kind], name, value);
-    if (request.isPath || name === request.name) return value;
 
-    this._recordNames.set(`${kind}:${request.name}`, name);
-    return null;
+    // The folder lists the file by its record's name from now on.
+    const file = request.path.slice(request.path.lastIndexOf("/") + 1).replace(/\.black$/iu, "");
+    if (name !== file) this._recordNames.set(`${kind}:${file}`, name);
+    return request.isPath || name === request.name ? value : null;
   }
 
   /** Loads every material and default pattern referenced by one faction. */
@@ -665,12 +669,15 @@ function normalizeNamedRequest(kind, nameOrPath, basePath)
   const leaf = isPath
     ? normalizedPath.slice(normalizedPath.lastIndexOf("/") + 1).replace(/\.black$/iu, "")
     : text;
-  const name = normalizeCatalogName(leaf, kind);
+  // The record is asked for by name exactly, as Carbon's map is keyed (EveSOFDataMgr.cpp:377, :664); the
+  // index names its files lowercase.
+  normalizeCatalogName(leaf, kind);
+  const name = leaf;
   return {
     name,
     path: isPath
       ? normalizedPath
-      : `${basePath}/${CATALOGS[kind].directory}/${name}.black`,
+      : `${basePath}/${CATALOGS[kind].directory}/${name.toLowerCase()}.black`,
     isPath
   };
 }
@@ -700,12 +707,12 @@ function freezeNames(values)
 
 function findNamedRecord(values, name)
 {
-  return values.find(value => optionalCatalogName(value?.name) === name) ?? null;
+  return values.find(value => value && String(value.name) === name) ?? null;
 }
 
 function replaceNamedRecord(values, name, value)
 {
-  const index = values.findIndex(item => optionalCatalogName(item?.name) === name);
+  const index = values.findIndex(item => item && String(item.name) === name);
   if (index === -1) values.push(value);
   else values[index] = value;
 }

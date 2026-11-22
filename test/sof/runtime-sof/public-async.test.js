@@ -171,9 +171,13 @@ test("supplied faction projections acquire their own material overrides", async 
   assert.ok(paths.includes(BASE + "/materials/override.black"));
 });
 
-test("public data lookups normalize names consistently with lazy acquisition", async () => {
+test("public data lookups take names exactly, as Carbon's map finds them", async () => {
+  // EveSOFDataMgr.cpp:191-210: an exact find, so a listed name looks up as given and no other spelling does.
   const sof = new EveSOF();
   sof.dataMgr.SetData(data());
   for (const [kind, name] of [["Hull", "test"], ["Faction", "neutral"], ["Race", "neutral"], ["Material", "paint"], ["Pattern", "pattern"], ["Layout", "layout"]])
-    assert.ok(await sof["Get" + kind + "Data"](" " + name.toUpperCase() + " "), kind);
+  {
+    assert.ok(await sof["Get" + kind + "Data"](name), kind);
+    assert.equal(await sof["Get" + kind + "Data"](" " + name.toUpperCase() + " "), null, kind);
+  }
 });

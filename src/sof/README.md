@@ -26,7 +26,7 @@ All public `EveSOF` methods return promises, including `Register`, `Create`,
 configuration setters, builds, DNA inspection, data lookups and turret material
 updates. Await configuration before calling the configured factory. The `Async`
 suffixed build names remain aliases; callers no longer select a separate
-synchronous public build path. Data lookups normalize catalog names and await
+synchronous public build path. Data lookups take catalog names exactly, as Carbon keys them, and await
 acquisition before returning the manager's projection. Direct turret updates
 load materials from the exact supplied faction projection, including edits.
 

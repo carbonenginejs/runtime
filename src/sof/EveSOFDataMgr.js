@@ -166,13 +166,13 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Tests whether the manager holds a hull of this name.
+   * Tests the exact hull key in the manager's normalized projection table.
    *
-   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
+   * @implemented
    */
   HasHullData(name)
   {
-    return findEntry(this._hullData, name) !== undefined;
+    return this._hullData.has(String(name));
   }
 
   /**
@@ -180,24 +180,23 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
-   *   lowercases DNA before parsing; Carbon's key is exact.
+   *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
 
   GetHullData(name)
   {
-    return getProjection(findEntry(this._hullData, name));
+    return getProjection(this._hullData.get(String(name)));
   }
 
   /**
-   * Tests whether the manager holds a faction of this name.
+   * Tests the exact faction key in the manager's normalized projection table.
    *
-   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
+   * @implemented
    */
   HasFactionData(name)
   {
-    return findEntry(this._factionData, name) !== undefined;
+    return this._factionData.has(String(name));
   }
 
   /**
@@ -205,24 +204,23 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
-   *   lowercases DNA before parsing; Carbon's key is exact.
+   *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
 
   GetFactionData(name)
   {
-    return getProjection(findEntry(this._factionData, name));
+    return getProjection(this._factionData.get(String(name)));
   }
 
   /**
-   * Tests whether the manager holds a race of this name.
+   * Tests the exact race key in the manager's normalized projection table.
    *
-   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
+   * @implemented
    */
   HasRaceData(name)
   {
-    return findEntry(this._raceData, name) !== undefined;
+    return this._raceData.has(String(name));
   }
 
   /**
@@ -230,24 +228,23 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
-   *   lowercases DNA before parsing; Carbon's key is exact.
+   *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
 
   GetRaceData(name)
   {
-    return getProjection(findEntry(this._raceData, name));
+    return getProjection(this._raceData.get(String(name)));
   }
 
   /**
-   * Tests whether the manager holds a material of this name.
+   * Tests the exact material key in the manager's normalized projection table.
    *
-   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
+   * @implemented
    */
   HasMaterialData(name)
   {
-    return findEntry(this._materialData, name) !== undefined;
+    return this._materialData.has(String(name));
   }
 
   /**
@@ -255,24 +252,23 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
-   *   lowercases DNA before parsing; Carbon's key is exact.
+   *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
 
   GetMaterialData(name)
   {
-    return getProjection(findEntry(this._materialData, name));
+    return getProjection(this._materialData.get(String(name)));
   }
 
   /**
-   * Tests whether the manager holds a pattern of this name.
+   * Tests the exact pattern key in the manager's normalized projection table.
    *
-   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
+   * @implemented
    */
   HasPatternData(name)
   {
-    return findEntry(this._patternData, name) !== undefined;
+    return this._patternData.has(String(name));
   }
 
   /**
@@ -280,40 +276,38 @@ export class EveSOFDataMgr extends IRoot
    * absent.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
-   *   lowercases DNA before parsing; Carbon's key is exact.
+   *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
 
   GetPatternData(name)
   {
-    return getProjection(findEntry(this._patternData, name));
+    return getProjection(this._patternData.get(String(name)));
   }
 
   /**
-   * Tests whether the manager holds a layout of this name.
+   * Tests the exact layout key in the manager's normalized projection table.
    *
-   * @adapted the name matches case-insensitively, as EveSOF lowercases DNA before parsing; Carbon's key is exact.
+   * @implemented
    * @carbon
    */
 
   HasLayoutData(name)
   {
-    return findEntry(this._layoutData, name) !== undefined;
+    return this._layoutData.has(String(name));
   }
 
   /**
    * Carbon's GetLayoutData( name ) (EveSOFDataMgr.cpp:321): one layout, or null.
    *
    * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load. The name matches case-insensitively, as EveSOF
-   *   lowercases DNA before parsing; Carbon's key is exact.
+   *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
 
   GetLayoutData(name)
   {
-    return getProjection(findEntry(this._layoutData, name));
+    return getProjection(this._layoutData.get(String(name)));
   }
 
   /**
@@ -357,8 +351,9 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Lists canonical hull names for read-only catalog consumers: every installed record and, with a
-   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   * Lists hull names for read-only catalog consumers, as the records are keyed, so a listed name looks up
+   * as given: every installed record and, with a partial catalogue, every record file its builder's folder
+   * holds (CjsSofLibraryBuilder.ListRecordNames).
    */
   ListHullDataNames()
   {
@@ -366,8 +361,9 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Lists canonical faction names for read-only catalog consumers: every installed record and, with a
-   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   * Lists faction names for read-only catalog consumers, as the records are keyed, so a listed name looks up
+   * as given: every installed record and, with a partial catalogue, every record file its builder's folder
+   * holds (CjsSofLibraryBuilder.ListRecordNames).
    */
   ListFactionDataNames()
   {
@@ -375,8 +371,9 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Lists canonical race names for read-only catalog consumers: every installed record and, with a
-   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   * Lists race names for read-only catalog consumers, as the records are keyed, so a listed name looks up
+   * as given: every installed record and, with a partial catalogue, every record file its builder's folder
+   * holds (CjsSofLibraryBuilder.ListRecordNames).
    */
   ListRaceDataNames()
   {
@@ -384,8 +381,9 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Lists canonical material names for read-only catalog consumers: every installed record and, with a
-   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   * Lists material names for read-only catalog consumers, as the records are keyed, so a listed name looks up
+   * as given: every installed record and, with a partial catalogue, every record file its builder's folder
+   * holds (CjsSofLibraryBuilder.ListRecordNames).
    */
   ListMaterialDataNames()
   {
@@ -393,33 +391,34 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Lists canonical pattern names for read-only catalog consumers: every installed record and, with a
-   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   * Lists pattern names for read-only catalog consumers, as the records are keyed, so a listed name looks up
+   * as given: every installed record and, with a partial catalogue, every record file its builder's folder
+   * holds (CjsSofLibraryBuilder.ListRecordNames).
    */
   ListPatternDataNames()
   {
     return this._ListDataNames(this._patternData, "pattern");
   }
 
-  /** Lists canonical pattern names with an application for one known hull. */
+  /** Lists the pattern names, as the records are keyed, with an application for one known hull, named exactly. */
   ListPatternDataNamesForHull(hullName)
   {
-    if (!getCatalogValue(this._hullData, hullName)) return null;
+    if (!this._hullData.has(String(hullName))) return null;
     const result = [];
     for (const [name, entry] of this._patternData)
     {
-      if (getMapValue(getPatternApplications(getProjection(entry)), hullName))
+      if (name && getMapValue(getPatternApplications(getProjection(entry)), hullName))
       {
-        result.push(normalizeCatalogName(name));
+        result.push(name);
       }
     }
-    return [...new Set(result.filter(Boolean))]
-      .sort((left, right) => left.localeCompare(right));
+    return result.sort((left, right) => left.localeCompare(right));
   }
 
   /**
-   * Lists canonical layout names for read-only catalog consumers: every installed record and, with a
-   * partial catalogue, every record file its builder's folder holds (CjsSofLibraryBuilder.ListRecordNames).
+   * Lists layout names for read-only catalog consumers, as the records are keyed, so a listed name looks up
+   * as given: every installed record and, with a partial catalogue, every record file its builder's folder
+   * holds (CjsSofLibraryBuilder.ListRecordNames).
    */
   ListLayoutDataNames()
   {
@@ -427,7 +426,7 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * One collection's names, lowercase and sorted: the installed records, merged with the builder's record
+   * One collection's names, as keyed and sorted: the installed records, merged with the builder's record
    * files when the catalogue is partial. No record is read or prepared to answer.
    *
    * @param {Map<string, object>} values The installed records.
@@ -655,33 +654,16 @@ function getProjection(entry)
   return entry.projection;
 }
 
-function listCatalogNames(values)
-{
-  return [...new Set(
-    [...values.keys()]
-      .map(normalizeCatalogName)
-      .filter(Boolean)
-  )].sort((left, right) => left.localeCompare(right));
-}
-
 /**
- * One stored record entry by name: the exact key, else the key equal to it ignoring case, as the listers
- * lowercase names and EveSOF lowercases DNA.
+ * A collection's names as the records are keyed (each record's own name, EveSOFDataMgr.cpp:377, :664), so a
+ * listed name looks up as given, sorted.
  *
  * @param {Map<string, object>} values The records.
- * @param {string} name The name asked for.
- * @returns {object|undefined} The entry, or undefined.
+ * @returns {string[]} The names.
  */
-function findEntry(values, name)
+function listCatalogNames(values)
 {
-  const exact = values.get(String(name));
-  if (exact !== undefined) return exact;
-  const requested = normalizeCatalogName(name);
-  for (const [key, entry] of values)
-  {
-    if (normalizeCatalogName(key) === requested) return entry;
-  }
-  return undefined;
+  return [...values.keys()].filter(Boolean).sort((left, right) => left.localeCompare(right));
 }
 
 function getCatalogValue(values, name)
