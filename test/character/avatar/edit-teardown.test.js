@@ -175,6 +175,7 @@ function StandIn(definition, answers)
         GetSculptRangeData: () => 2,
         HasPartTypeData: () => true,
         HasOptionData: () => true,
+        GetOptionPaletteData: () => ({ optionPalette: "", secondaryPalettes: false, secondaryPaletteFallback: "" }),
         LoadRecords: async () => { calls.push([ "LoadRecords" ]); return true; },
         LoadModels: async () => { calls.push([ "LoadModels" ]); return true; },
         UpdateSlots: (...args) => { calls.push([ "UpdateSlots", args[1], args[2] ]); answers.UpdateSlots(); },
