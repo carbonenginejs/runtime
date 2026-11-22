@@ -59,10 +59,17 @@ and turret updates; the `Async` build names remain aliases. Internal prepared
 assembly stays synchronous. Data lookups such as `await sof.GetHullData(name)`
 acquire their required records before returning a normalized projection.
 
-Name lists answer the same in both modes: `sof.dataMgr.ListHullDataNames()` and its
-siblings list the installed records and, with a partial catalog, every record
-file in the section's folder, listed through `blue.paths` without reading one.
-A listed name is a candidate: a file may hold a record of another name.
+With a whole catalog (`dataPath`), `sof.dataMgr.ListHullDataNames()` and its
+siblings list its records. With a partial catalog (`lazyData`) they list the
+installed records and every record file in the section's folder, listed through
+the factory's paths service (`blue.paths` by default) without reading one. Each
+file is named by its file name until it is read, then by the record it holds: a
+few files hold a record of another name (`hulls/shoe01_t1.black` holds
+`shoe_t1`), so before that file is read the lazy list names `shoe01_t1` and
+not `shoe_t1`, and asking for `shoe01_t1` answers null. A paths service that
+cannot list folders lists only the installed records.
+`ListPatternDataNamesForHull` reads pattern records, so on a partial catalog
+`await sof.ListPatternDataNamesForHull(hull)` fetches every listed pattern first.
 
 Individual records can also be requested or replaced explicitly through
 `(await sof.GetSofLibraryBuilder()).FetchHull()`, `FetchFaction()`, `FetchRace()`,
