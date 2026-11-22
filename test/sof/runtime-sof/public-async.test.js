@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
+import { installSofResMan } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 
 const DNA = "test:neutral:neutral";
@@ -60,8 +61,9 @@ for (const mode of ["monolithic", "lazy"])
       {
         for (const record of catalog[kind]) records.set(`${BASE}/${kind}s/${record.name}.black`, record);
       }
+      if (mode === "monolithic") installSofResMan(async () => { await ready.promise; return catalog; });
       const sof = (await new EveSOF().Register(mode === "monolithic"
-        ? { dataPath: "res:/sof/data.black", resources: { getObject: async () => { await ready.promise; return catalog; } } }
+        ? { dataPath: "res:/sof/data.black" }
         : { lazyData: { source: async path => { await ready.promise; assert.ok(records.has(path), path); return records.get(path); } } }));
       let settled = false;
       const result = invoke(sof);
@@ -108,7 +110,8 @@ for (const method of ["SetupTurretMaterialFromFaction", "SetupChildTurretMateria
 test("a child dependency that fails to load is logged, adds no child, and the build goes on", async () => {
   const catalog = data();
   catalog.hull[0].children = [{ redFilePath: "res:/unavailable.red" }];
-  const sof = (await new EveSOF().Register({ resources: { getObject: async () => { throw new Error("child unavailable"); } } }));
+  installSofResMan(async () => { throw new Error("child unavailable"); });
+  const sof = new EveSOF();
   sof.dataMgr.SetData(catalog);
   const messages = [];
   const echo = (channel, type, userData, message) => messages.push(message);

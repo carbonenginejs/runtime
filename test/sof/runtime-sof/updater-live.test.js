@@ -6,6 +6,7 @@ import { EveSOF, CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
 import { TriTextureParameter, Tr2Effect } from "../../../npm/dist/trinity/index.js";
 import { AudEmitter } from "../../../npm/dist/audio/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
+import { documentObject, installSofResMan } from "../../support/sofResMan.js";
 
 // Opt in with an exact-build tools HTTP base. No game data is saved in the repo,
 // and the resource manager is a CPU stub: this never starts a renderer.
@@ -114,9 +115,11 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     if (!records.has(path)) records.set(path, Read(`/resources/${path.slice(5)}?format=json`).then(value => value.object));
     return records.get(path);
   };
+  // The documents a build inlines load through resMan, which builds them from the files.
+  installSofResMan(async path => documentObject(await Source(path)));
   const sof = await new EveSOF().Register({
     lazyData: { source: Source, exists: path => indexed.has(path.toLowerCase()) },
-    resources: { getObject: Source }, resFileIndex: paths, editorMode: true
+    resFileIndex: paths, editorMode: true
   });
   await sof.InitializeAsync();
 

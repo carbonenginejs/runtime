@@ -68,7 +68,8 @@ test("default library SOF loads lazily and creates independent live graphs witho
     [`${base}/races/neutral.black`, { name: "neutral" }]
   ]);
   const reads = [];
-  t.mock.method(blue.resMan, "FetchObject", async path =>
+  // The SOF reads each record file through resMan, as Carbon's reads data.black (EveSOFDataMgr.cpp:592-605).
+  t.mock.method(blue.resMan, "LoadObject", async path =>
   {
     reads.push(path);
     assert.ok(records.has(path), `unexpected SOF record ${path}`);

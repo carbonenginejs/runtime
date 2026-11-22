@@ -8,11 +8,11 @@ import { Tr2DirectInstanceData, Tr2InstancedMesh, Tr2EffectStateManager, Tr2Vert
   Tr2RenderContext_GetMainThreadRenderContext, TriDevice, trinity, EveShip2, ITr2InstanceData } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import "../../npm/dist/audio/index.js";
 import { clientResources } from "../support/clientResources.js";
 import { readBlack } from "../support/blackReader.js";
+import { installSofResMan } from "../support/sofResMan.js";
 
 // Real client files through BePaths (test/support/clientResources.js).
 const client = await clientResources();
@@ -179,14 +179,10 @@ test("real gc3_t1 SOF ship prepares direct instance providers without an abstrac
     // The client ships authored .red sources as their .black builds.
     return client.Read(path.replace(/\.red$/u, ".black"));
   };
+  // SOF loads its catalogue and the documents a build inlines through resMan: the objects it builds from the files.
+  installSofResMan(async path => readBlack(await bytes(path)));
   const sof = (await new EveSOF().Register({
-    // SOF takes its catalog as the objects resMan builds from the files, never as bytes.
-    lazyData: { source: async path => readBlack(await bytes(path)) },
-    resources: { getObject: async path =>
-    {
-      const read = CjsBlackFormat.read(await bytes(path), { emit: "json" });
-      return (read.root ?? read).object ?? null;
-    } },
+    lazyData: true,
     volumetricTrailPath: "res:/dx9/model/ship/booster/volumetrictrail.gr2"
   }));
   await sof.InitializeAsync();

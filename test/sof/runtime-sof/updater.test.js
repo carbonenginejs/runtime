@@ -6,6 +6,7 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeObjectMetadata } from "../../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
+import { installSofResMan } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
 const resources = composeStubResMan();
@@ -575,9 +576,9 @@ test("targeted respaths query only existence, using current authored paths", asy
   sof.dataMgr.GetHullData("hull").opaqueAreas[0].textures.get("DiffuseMap").resFilePath = "res:/updated_d.dds";
   const asked = [];
   await sof.Register({ resources: {
-    exists: async path => { asked.push(path); return path.includes("updated_insert"); },
-    getObject: () => assert.fail("respath edit acquired an unrelated object")
+    exists: async path => { asked.push(path); return path.includes("updated_insert"); }
   } });
+  installSofResMan(() => assert.fail("respath edit acquired an unrelated object"));
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   t.mock.method(sof, "CreateMesh", () => assert.fail("mesh build"));
   t.mock.method(EveSOFDNA.prototype, "GetMeshAreaParameter", () => assert.fail("respath edit calculated materials"));

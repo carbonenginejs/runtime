@@ -4,6 +4,11 @@ import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { unregisterClass } from "../../../npm/dist/global/blueexposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
+import { documentObject, installSofResMan } from "../../support/sofResMan.js";
+import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
+
+// How EveSOF writes a document resMan loaded, for comparing with a synchronous resolver's.
+const DOCUMENT_VALUES = { refs: true, forceTypeTags: true, persistOnly: true, full: true };
 
 // blue.resMan has no source until something configures it, so a test that
 // builds an object with a res path composes one. It answers null, which is
@@ -237,28 +242,38 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
     ["res:/dx9/model/spaceobjectfactory/layouts/antennae.black", data.layout[0]],
     ["res:/dx9/model/spaceobjectfactory/layouts/cargo.black", data.layout[1]],
   ]);
-  const calls = [];
+  const calls = installSofResMan(path =>
+  {
+    if (!records.has(path)) throw new Error(`missing lazy SOF fixture ${path}`);
+    return records.get(path);
+  }).requests;
+  // The folders, as the paths service lists them: a stored .black file is listed as .red (Carbon's remote file
+  // system), and a file of another type is not a record.
+  const folders = new Map();
+  for (const path of [ ...records.keys(), "res:/dx9/model/spaceobjectfactory/hulls/unread.black", "res:/dx9/model/spaceobjectfactory/hulls/notes.txt" ])
+  {
+    const folder = path.slice(0, path.lastIndexOf("/"));
+    if (!folders.has(folder)) folders.set(folder, new Set());
+    folders.get(folder).add(path.slice(folder.length + 1).replace(/\.black$/u, ".red"));
+  }
+  const paths = { GetDirectoryContents: folder => new Set(folders.get(folder) ?? []) };
   const sof = new EveSOF();
-  (await sof.Register({
-    resources: {
-      async getObject(path, context)
-      {
-        calls.push({ path, context });
-        if (!records.has(path)) throw new Error(`missing lazy SOF fixture ${path}`);
-        return records.get(path);
-      },
-    },
-    lazyData: true,
-  }));
+  (await sof.Register({ lazyData: { paths } }));
 
   assert.ok((await sof.GetSofLibraryBuilder()) instanceof CjsSofLibraryBuilder);
   await sof.InitializeAsync();
-  assert.deepEqual(calls.map(call => call.path), [
+  assert.deepEqual(calls, [
     "res:/dx9/model/spaceobjectfactory/generic.black",
     "res:/dx9/model/spaceobjectfactory/materials/wreckcoat.black",
   ]);
   assert.equal(sof.dataMgr.HasGenericData(), true);
-  assert.deepEqual(sof.dataMgr.ListHullDataNames(), []);
+  // Lazy names answer as a whole catalogue does, from the folders, before a record is read.
+  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["rifter", "rifter2", "unread"]);
+  assert.deepEqual(sof.dataMgr.ListFactionDataNames(), ["minmatar"]);
+  assert.deepEqual(sof.dataMgr.ListMaterialDataNames(), ["factioncoat", "paint", "rust", "wreckcoat"]);
+  assert.deepEqual(sof.dataMgr.ListLayoutDataNames(), ["antennae", "cargo"]);
+  assert.equal(sof.dataMgr.HasHullData("rifter"), false, "listing reads no record");
+  assert.equal(calls.length, 2);
 
   const dna = "rifter:minmatar:minmatar:layout?antennae";
   const [first, second] = await Promise.all([
@@ -267,7 +282,7 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   ]);
   assert.equal(first._type, "EveShip2");
   assert.deepEqual(second, first);
-  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["rifter", "rifter2"]);
+  assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["rifter", "rifter2", "unread"]);
   assert.deepEqual(sof.dataMgr.ListFactionDataNames(), ["minmatar"]);
   assert.deepEqual(sof.dataMgr.ListRaceDataNames(), ["minmatar"]);
   assert.deepEqual(sof.dataMgr.ListMaterialDataNames(), ["factioncoat", "paint", "rust", "wreckcoat"]);
@@ -275,12 +290,7 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   assert.deepEqual(sof.dataMgr.ListLayoutDataNames(), ["antennae", "cargo"]);
 
   const counts = new Map();
-  for (const { path, context } of calls)
-  {
-    counts.set(path, (counts.get(path) ?? 0) + 1);
-    assert.equal(context.role, "sofCatalog");
-    assert.equal(context.output, "runtime");
-  }
+  for (const path of calls) counts.set(path, (counts.get(path) ?? 0) + 1);
   for (const path of records.keys()) assert.equal(counts.get(path), 1, path);
 
   const builder = (await sof.GetSofLibraryBuilder());
@@ -577,19 +587,13 @@ test("EveSOFDataMgr rejects duplicates and supports deterministic reload", () =>
 test("EveSOF async data loading consumes one deduplicated object result", async () => {
   const data = createData();
   let loads = 0;
-  const sof = (await new EveSOF().Register({
-    dataPath: "res:/sof/data.black",
-    resources: {
-      async getObject(path, request)
-      {
-        loads += 1;
-        assert.equal(path, "res:/sof/data.black");
-        assert.equal(request.role, "sofData");
-        assert.equal(request.output, "runtime");
-        return data;
-      },
-    },
-  }));
+  installSofResMan(path =>
+  {
+    loads += 1;
+    assert.equal(path, "res:/sof/data.black");
+    return data;
+  });
+  const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black" }));
 
   const first = sof.LoadDataAsync();
   const second = sof.LoadDataAsync();
@@ -602,46 +606,26 @@ test("EveSOF async data loading consumes one deduplicated object result", async 
   assert.equal(await sof.LoadDataAsync("RES:\\SOF\\DATA.BLACK"), true);
   assert.equal(loads, 2);
   (await assert.rejects(async () => (await sof.Register({ resources: "" })), /must be an object or null/));
-
-  (await sof.Register({ resources: { getObject: null } }));
-  assert.equal(await sof.LoadDataAsync(), false);
+  (await assert.rejects(async () => (await sof.Register({ resources: { getObject: null } })), /getObject was removed/));
   assert.equal(loads, 2);
 });
 
-test("EveSOFDataMgr async loading deduplicates only in-flight work and permits retry", async () => {
+test("EveSOFDataMgr.LoadData loads the catalogue through resMan and reports a missing one", async () => {
+  // Carbon: BeResMan->LoadObject<EveSOFData>( filePath ), then SetData (EveSOFDataMgr.cpp:592-610).
   const manager = new EveSOFDataMgr();
   let attempts = 0;
-  manager.SetResourceLoader(async path => {
+  const requests = installSofResMan(async () => {
     attempts += 1;
-    assert.equal(path, "res:/sof/data.black");
     if (attempts === 1) return null;
     if (attempts === 2) throw new Error("temporary load failure");
     return createData();
-  });
+  }).requests;
 
-  assert.equal(await manager.LoadDataAsync(" RES:\\SOF\\DATA.BLACK "), false);
-  await assert.rejects(manager.LoadDataAsync("res:/sof/data.black"), /temporary load failure/);
-  const first = manager.LoadDataAsync("res:/sof/data.black");
-  const second = manager.LoadDataAsync("RES:/SOF/DATA.BLACK");
-  assert.equal(await first, true);
-  assert.equal(await second, true);
-  assert.equal(attempts, 3);
-
-  const captured = new EveSOFDataMgr();
-  let originalCalls = 0;
-  let replacementCalls = 0;
-  captured.SetResourceLoader(async () => {
-    originalCalls += 1;
-    return createData();
-  });
-  const pending = captured.LoadDataAsync("res:/sof/data.black");
-  captured.SetResourceLoader(async () => {
-    replacementCalls += 1;
-    return null;
-  });
-  assert.equal(await pending, true);
-  assert.equal(originalCalls, 1);
-  assert.equal(replacementCalls, 0);
+  assert.equal(await manager.LoadData("res:/sof/data.black"), false);
+  await assert.rejects(manager.LoadData("res:/sof/data.black"), /temporary load failure/);
+  assert.equal(await manager.LoadData("res:/sof/data.black"), true);
+  assert.equal(manager.HasHullData("rifter"), true);
+  assert.deepEqual(requests, ["res:/sof/data.black", "res:/sof/data.black", "res:/sof/data.black"]);
 });
 
 test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers", () => {
@@ -1888,17 +1872,15 @@ test("SOF async builds collect and deduplicate selected child resources", async 
     { redFilePath: "res:/child.red" },
   ];
   let loads = 0;
-  const sof = (await new EveSOF().Register({
-    resources: {
-      async getObject(path, request)
-      {
-        loads += 1;
-        assert.equal(path, "res:/child.red");
-        assert.equal(request.role, "child");
-        return { kind: "EveTransform", target: "children", fields: { name: "async-child" } };
-      },
-    },
-  }));
+  installSofResMan((path, init) =>
+  {
+    loads += 1;
+    assert.equal(path, "res:/child.red");
+    // A document is built uninitialized: the build writes it as values (Carbon's loads it at EveSOF.cpp:2006).
+    assert.equal(init, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
+    return documentObject(modelValues("EveTransform", { name: "async-child" }));
+  });
+  const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
 
   const document = await sof.BuildAsync("rifter", "minmatar", "minmatar");
@@ -1955,13 +1937,10 @@ test("SOF async builds resolve selected direct documents and existence probes de
     ["res:/rotation.red", modelValues("Tr2RotationAdapter", {})],
     ["res:/translation.red", modelValues("Tr2TranslationAdapter", {})],
   ]);
+  const loaded = installSofResMan(path => documentObject(documents.get(path) ?? null)).requests;
   const requests = [];
   const sof = (await new EveSOF().Register({
     resources: {
-      async getObject(path, request) {
-        requests.push([path, request.role, request.output]);
-        return documents.get(path) ?? null;
-      },
       async exists(path, request) {
         requests.push([path, request.role, request.output]);
         return path === "res:/x/insert/ship_insert_d.dds";
@@ -1971,19 +1950,21 @@ test("SOF async builds resolve selected direct documents and existence probes de
   assert.equal(sof.dataMgr.SetData(data), true);
 
   const asyncDocument = await sof.BuildFromDNAAsync("rifter:minmatar:minmatar");
-  assert.deepEqual(requests.sort(), [
-    ["res:/child.red", "child", "values"],
-    ["res:/controller.red", "controller", "values"],
-    ["res:/rotation.red", "modelRotationCurve", "values"],
-    ["res:/translation.red", "modelTranslationCurve", "values"],
-    ["res:/x/insert/ship_insert_d.dds", "child", "values"],
-    ["res:/x/insert/ship_insert_d.dds", "exists", "boolean"],
-  ].sort());
+  assert.deepEqual(loaded.sort(), [
+    "res:/child.red",
+    "res:/controller.red",
+    "res:/rotation.red",
+    "res:/translation.red",
+    "res:/x/insert/ship_insert_d.dds",
+  ]);
+  assert.deepEqual(requests, [["res:/x/insert/ship_insert_d.dds", "exists", "boolean"]]);
 
+  // The same documents through the synchronous resolvers, as the values resMan's objects are written to.
+  const written = new Map([ ...documents ].map(([ path, values ]) => [ path, CjsGraph.get(documentObject(values), DOCUMENT_VALUES) ]));
   const sync = new EveSOF();
   assert.equal(sync.dataMgr.SetData(data), true);
-  (await sync.SetChildResourceResolver(path => documents.get(normalizeTestResourcePath(path)) ?? null));
-  (await sync.SetObjectResourceResolver(path => documents.get(normalizeTestResourcePath(path)) ?? null));
+  (await sync.SetChildResourceResolver(path => written.get(normalizeTestResourcePath(path)) ?? null));
+  (await sync.SetObjectResourceResolver(path => written.get(normalizeTestResourcePath(path)) ?? null));
   (await sync.SetResourceExistsResolver(path => normalizeTestResourcePath(path) === "res:/x/insert/ship_insert_d.dds"));
   assert.deepEqual(asyncDocument, (await sync.BuildFromDNA("rifter:minmatar:minmatar")));
 
@@ -2012,16 +1993,12 @@ test("SOF async document requests deduplicate one normalized path across consume
   data.hull[0].children = [{ redFilePath: "RES:\\SHARED.RED" }];
   data.hull[0].controllers = [{ path: "res:/shared.red" }];
   let loads = 0;
-  const sof = (await new EveSOF().Register({
-    resources: {
-      async getObject(path, request) {
-        loads += 1;
-        assert.equal(path, "res:/shared.red");
-        assert.equal(request.output, "values");
-        return modelValues("EveTransform", { name: "shared", children: [] });
-      },
-    },
-  }));
+  installSofResMan(path => {
+    loads += 1;
+    assert.equal(path, "res:/shared.red");
+    return documentObject(modelValues("EveTransform", { name: "shared", children: [] }));
+  });
+  const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = await sof.BuildFromDNAAsync("rifter:minmatar:minmatar");
   const root = rootNode(document);
@@ -2030,7 +2007,7 @@ test("SOF async document requests deduplicate one normalized path across consume
   assert.equal(referencedNode(document, root.children[0]).name, "shared");
   // The fetch deduplicates across roles, but the controller role then applies
   // Carbon's typed-load gate: an EveTransform root is not an ITr2Controller,
-  // so the controller is skipped with a diagnostic (EveSOF.cpp:2024-2031).
+  // so the controller is skipped with a diagnostic (EveSOF.cpp:2257).
   assert.equal(root.controllers.length, 0);
   assert.deepEqual((await sof.GetBuildDiagnostics()), [{
     code: "object-resource-wrong-type",
@@ -2142,14 +2119,14 @@ test("SOF async builds isolate concurrent descriptor and existence results", asy
   let existenceCall = 0;
   const documentResolvers = [];
   const existenceResolvers = [];
+  installSofResMan(() => {
+    const call = ++documentCall;
+    return new Promise(resolve => documentResolvers.push(() => resolve(
+      documentObject(modelValues("EveTransform", { name: `call-${call}`, children: [] })),
+    )));
+  });
   const sof = (await new EveSOF().Register({
     resources: {
-      getObject() {
-        const call = ++documentCall;
-        return new Promise(resolve => documentResolvers.push(() => resolve(
-          modelValues("EveTransform", { name: `call-${call}`, children: [] }),
-        )));
-      },
       exists() {
         const call = ++existenceCall;
         return new Promise(resolve => existenceResolvers.push(() => resolve(call === 1)));
@@ -2188,7 +2165,7 @@ test("SOF async builds isolate concurrent descriptor and existence results", asy
   assert.equal(documentCall, 2);
   assert.equal(existenceCall, 2);
   assert.equal(sof.allowFileCaching, false);
-  (await sof.Register({ resources: { getObject: null, exists: null } }));
+  (await sof.Register({ resources: { exists: null } }));
   const postBuild = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
   assert.equal(findTextureResourcePath(postBuild, "DiffuseMap"), "res:/x/ship_d.dds");
   assert.equal(referencedNode(postBuild, rootNode(postBuild).children[0]).name, "latest-sync");
@@ -2199,14 +2176,11 @@ test("SOF async dependency failures are stable and null remains optional", async
   data.hull[0].children = [{ redFilePath: "res:/optional.red" }];
   data.hull[0].controllers = [{ path: "RES:\\BROKEN.RED" }];
   const cause = new Error("adapter failed");
-  const sof = (await new EveSOF().Register({
-    resources: {
-      async getObject(path) {
-        if (path === "res:/optional.red") return null;
-        throw cause;
-      },
-    },
-  }));
+  installSofResMan(path => {
+    if (path === "res:/optional.red") return null;
+    throw cause;
+  });
+  const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   // A document the build inlines that fails to load is Carbon's null LoadObject: logged, and the build goes on
   // without it (BlueResMan.cpp:754-759, 788-793; EveSOF.cpp:2257-2264).
@@ -2222,14 +2196,13 @@ test("SOF async dependency failures are stable and null remains optional", async
   finally { UnregisterLogEcho(echo); }
 
   data.hull[0].controllers = [];
-  const optional = (await new EveSOF().Register({ resources: { getObject: async () => null } }));
+  installSofResMan(() => null);
+  const optional = new EveSOF();
   assert.equal(optional.dataMgr.SetData(data), true);
   assert.deepEqual(rootNode(await optional.BuildFromDNAAsync("rifter:minmatar:minmatar")).children, []);
 
-  const dataLoad = (await new EveSOF().Register({
-    dataPath: "RES:\\SOF\\BROKEN.BLACK",
-    resources: { getObject: async () => { throw cause; } },
-  }));
+  installSofResMan(() => { throw cause; });
+  const dataLoad = (await new EveSOF().Register({ dataPath: "RES:\\SOF\\BROKEN.BLACK" }));
   await assert.rejects(dataLoad.LoadDataAsync(), error => {
     assert.equal(error.code, "EVE_SOF_RESOURCE_RESOLUTION_FAILED");
     assert.equal(error.path, "res:/sof/broken.black");
@@ -2237,7 +2210,7 @@ test("SOF async dependency failures are stable and null remains optional", async
     assert.equal(error.cause, cause);
     return true;
   });
-  (await dataLoad.Register({ resources: { getObject: async () => createData() } }));
+  installSofResMan(() => createData());
   assert.equal(await dataLoad.LoadDataAsync(), true);
 
   const existsData = configureTestTextureInsert(createData());
@@ -2274,18 +2247,11 @@ test("SOF async collection skips hidden, build-filtered, and unplaced-layout dep
     placements: [{ name: "unplaced", locatorSetName: "empty", descriptor: { hull: "rifter2" } }],
   }];
 
-  const requests = [];
-  const sof = (await new EveSOF().Register({
-    resources: {
-      async getObject(path, request) {
-        requests.push([path, request.role]);
-        return modelValues("EveTransform", { children: [] });
-      },
-    },
-  }));
+  const requests = installSofResMan(() => documentObject(modelValues("EveTransform", { children: [] }))).requests;
+  const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   await sof.BuildFromDNAAsync("rifter:minmatar:minmatar:layout?skip");
-  assert.deepEqual(requests, [["res:/selected.red", "child"]]);
+  assert.deepEqual(requests, ["res:/selected.red"]);
 });
 
 test("synchronous existence resolution rejects promise results", async () => {
@@ -2314,9 +2280,6 @@ test("synchronous existence resolution rejects promise results", async () => {
   (await sof.SetResourceExistsResolver(() => Promise.resolve(true)));
   (await assert.rejects(async () => (await sof.BuildFromDNA("rifter:minmatar:minmatar")), /must be synchronous/));
 
-  const manager = new EveSOFDataMgr();
-  manager.SetResourceLoader(async () => createData());
-  assert.throws(() => manager.LoadData("res:/sof/data.black"), /requires a synchronous loader/);
 });
 
 test("runtime-SOF async boundary introduces no engine or format-layer imports", () => {
@@ -2467,55 +2430,30 @@ test("SOF rejects malformed self-describing model-values fragments", async () =>
   await assert.rejects((await build(Object.create({ _type: "EveTransform" }))), /self-describing root with _type/);
 });
 
-test("SOF async values builds accept values dependencies without changing the legacy request token", async () => {
+test("SOF async values builds inline the documents resMan loads, as model values", async () => {
   const data = createData();
   data.hull[0].children = [{ redFilePath: "res:/child-values.red" }];
   data.hull[0].controllers = [{ path: "res:/controller-values.red" }];
   data.hull[0].modelRotationCurvePath = "res:/rotation-values.red";
   data.hull[0].modelTranslationCurvePath = "res:/translation-values.red";
-  const requests = [];
-  const sof = (await new EveSOF().Register({
-    resources: {
-      async getObject(path, request)
-      {
-        requests.push([path, request.role, request.output]);
-        if (request.role === "child")
-        {
-          return { _type: "EveTransform", name: "values-child", children: [] };
-        }
-        if (request.role === "controller")
-        {
-          return {
-            values: { _type: "Tr2Controller", name: "values-controller" },
-            raw: { compatibilityOverlay: "controller" },
-          };
-        }
-        if (request.role === "modelRotationCurve")
-        {
-          return { _type: "Tr2RotationAdapter", name: "values-rotation" };
-        }
-        return {
-          values: { _type: "CustomVectorCurve", name: "values-translation" },
-          implements: ["ITriVectorFunction"],
-        };
-      },
-    },
-  }));
+  const documents = new Map([
+    ["res:/child-values.red", modelValues("EveTransform", { name: "values-child", children: [] })],
+    ["res:/controller-values.red", modelValues("Tr2Controller", { name: "values-controller" })],
+    ["res:/rotation-values.red", modelValues("Tr2RotationAdapter", {})],
+    ["res:/translation-values.red", modelValues("Tr2TranslationAdapter", {})],
+  ]);
+  const requests = installSofResMan(path => documentObject(documents.get(path))).requests;
+  const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
 
   const values = await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
-  assert.deepEqual(requests.map(([, role, output]) => [role, output]).sort(), [
-    ["child", "values"],
-    ["controller", "values"],
-    ["modelRotationCurve", "values"],
-    ["modelTranslationCurve", "values"],
-  ].sort());
+  assert.deepEqual(requests.sort(), [ ...documents.keys() ].sort());
   assert.equal(values.children[0]._type, "EveTransform");
   assert.equal(values.children[0].name, "values-child");
   assert.equal(values.controllers[0]._type, "Tr2Controller");
-  assert.equal(values.controllers[0].compatibilityOverlay, "controller");
+  assert.equal(values.controllers[0].name, "values-controller");
   assert.equal(values.modelRotationCurve._type, "Tr2RotationAdapter");
-  assert.equal(values.modelTranslationCurve._type, "CustomVectorCurve");
+  assert.equal(values.modelTranslationCurve._type, "Tr2TranslationAdapter");
 });
 
 test("legacy child animations bind through self-describing model-values fragments", async () => {
@@ -2667,16 +2605,15 @@ test("SOF object resource resolution is explicit and synchronous", async () => {
     startRotationValue: [0, 0, 0, 1],
     endRotationValue: [0, 0, 1, 0],
   }];
+  const requests = installSofResMan(() => null).requests;
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const unresolvedDocument = (await sof.Build("rifter", "minmatar", "minmatar"));
   const unresolved = rootNode(unresolvedDocument);
-  // Without a resolver the controller defers through Carbon's own
-  // Tr2ControllerReference node instead of dropping silently.
-  assert.equal(unresolved.controllers.length, 1);
-  const controllerRef = referencedNode(unresolvedDocument, unresolved.controllers[0]);
-  assert.equal(controllerRef._type, "Tr2ControllerReference");
-  assert.equal(controllerRef.path, "res:/controller.red");
+  // Without a configured resolver the documents load through resMan; one it cannot load is skipped, as
+  // Carbon's null LoadObject is (EveSOF.cpp:2257), and the authored animation still builds the curve.
+  assert.deepEqual(requests.sort(), ["res:/controller.red", "res:/missing-rotation.red"]);
+  assert.equal(unresolved.controllers.length, 0);
   assert.equal(typeof referencedNode(unresolvedDocument, unresolved.modelRotationCurve)._type, "string");
   assert.equal((await sof.CreateDna("rifter:minmatar:minmatar")).GetModelTranslationCurvePath(), null);
   (await assert.rejects(async () => (await sof.SetObjectResourceResolver(false)), /function or null/));
@@ -6040,36 +5977,21 @@ test("values projection carries the audio emitter as a declared node", {
   assert.equal(fromValues.observers[0].observer.eventPrefix, "ship_");
 });
 
-test("SOF sync builds defer references and diagnose failed resolution", async () => {
-  // Without resolvers the build stays complete AS DATA: children and
-  // controllers defer through Carbon's own reference nodes (EveChildRef,
-  // Tr2ControllerReference) and model curves through the CarbonEngineJS
-  // CjsExternalRef, each carrying the authored res path; only bindings that
-  // would reach into unloaded graphs are diagnosed.
+test("SOF builds load documents through resMan and diagnose failed resolution", async () => {
+  // Without a configured resolver the build loads each document through resMan, as Carbon's EveSOF loads it
+  // with BeResMan->LoadObject (EveSOF.cpp:2006, 2169); one resMan cannot load is skipped, as Carbon's null is.
   const data = createData();
   data.hull[0].children = [{ redFilePath: "res:/child.red", id: 3, translation: [1, 2, 3] }];
   data.hull[0].controllers = [{ path: "res:/controller.red" }];
   data.hull[0].modelTranslationCurvePath = "res:/translation.red";
+  const requests = installSofResMan(() => null).requests;
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
-  const root = rootNode(document);
+  const root = rootNode((await sof.Build("rifter", "minmatar", "minmatar")));
+  assert.deepEqual(requests.sort(), ["res:/child.red", "res:/controller.red", "res:/translation.red"]);
   assert.equal(root.children.length, 0);
-  assert.equal(root.effectChildren.length, 1);
-  const childRef = referencedNode(document, root.effectChildren[0]);
-  assert.equal(childRef._type, "EveChildRef");
-  assert.equal(childRef.resPath, "res:/child.red");
-  assert.equal(childRef.loadChildAutomatically, true);
-  assert.deepEqual(childRef.translation, [1, 2, 3]);
-  assert.equal(root.controllers.length, 1);
-  assert.equal(referencedNode(document, root.controllers[0])._type, "Tr2ControllerReference");
-  const curveRef = referencedNode(document, root.modelTranslationCurve);
-  assert.equal(curveRef._type, "CjsExternalRef");
-  assert.equal(curveRef.resPath, "res:/translation.red");
-  assert.equal(curveRef.expects, "ITriVectorFunction");
-  assert.deepEqual((await sof.GetBuildDiagnostics()), [
-    { code: "deferred-child-animation-binding", path: "res:/child.red", id: 3 },
-  ]);
+  assert.equal(root.effectChildren.length, 0);
+  assert.equal(root.controllers.length, 0);
 
   // A configured resolver that cannot resolve matches Carbon's logged
   // invalid-resource skip (EveSOF.cpp:1779-1783,2028-2031).

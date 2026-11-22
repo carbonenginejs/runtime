@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
+import { installSofResMan } from "../support/sofResMan.js";
 import { EveStation2, EveChildPartData, EveChildMesh, EveModularObjectModifier, CreateModularObject } from "../../npm/dist/trinity/eve/index.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
@@ -35,7 +36,8 @@ function parts(object)
 test("concurrent modular sessions retain both parts and allocate distinct IDs after cold SOF acquisition", { timeout: 5000 }, async () => {
   const ready = deferred();
   let reads = 0;
-  const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black", resources: { getObject: async () => { reads++; await ready.promise; return data(); } } }));
+  installSofResMan(async () => { reads++; await ready.promise; return data(); });
+  const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black" }));
   const owner = new EveStation2();
   owner.Initialize();
   const first = new EveModularObjectModifier().Create(owner, sof);
@@ -53,10 +55,11 @@ test("concurrent modular sessions retain both parts and allocate distinct IDs af
 test("a rejected modular edit does not publish a part or poison the next queued edit", { timeout: 5000 }, async () => {
   const ready = deferred();
   let reads = 0;
-  const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black", resources: { getObject: async () => {
+  installSofResMan(async () => {
     if (++reads === 1) { await ready.promise; throw new Error("unavailable"); }
     return data();
-  } } }));
+  });
+  const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black" }));
   const owner = new EveStation2();
   owner.Initialize();
   const modifier = new EveModularObjectModifier().Create(owner, sof);
@@ -88,7 +91,8 @@ test("promise child acquisition shares the modular owner order", { timeout: 5000
 
 test("CreateModularObject waits for the injected SOF catalog", async () => {
   const ready = deferred();
-  const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black", resources: { getObject: async () => { await ready.promise; return data(); } } }));
+  installSofResMan(async () => { await ready.promise; return data(); });
+  const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black" }));
   let settled = false;
   const pending = CreateModularObject(sof, "neutral", "neutral").then(value => { settled = true; return value; });
   await nextTurn();
