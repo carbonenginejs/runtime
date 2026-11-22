@@ -11,7 +11,7 @@ const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
 test("define({ unused }) installs throwers raising CjsUnusedMethodError", () =>
 {
   class UnusedHost { Used() { return 1; } }
-  meta.define(UnusedHost, { name: "DefineUnusedHost", unused: [ "Dropped", " Other " ], methods: { Used: [] } });
+  meta.define(UnusedHost, { name: "DefineUnusedHost", unused: [ "Dropped", " Other " ] });
   const host = new UnusedHost();
   assert.equal(host.Used(), 1);
   for (const name of [ "Dropped", "Other" ])
@@ -24,10 +24,9 @@ test("define({ unused }) installs throwers raising CjsUnusedMethodError", () =>
   assert.deepEqual(ClassInfo.exposeToBlue(UnusedHost).unused, [ "Dropped", "Other" ]);
 });
 
-test("a name cannot be both unused and declared or defined", () =>
+// A method is declared only by the class body now (the define tables are retired, classinfo 5e P3).
+test("a name cannot be both unused and defined", () =>
 {
-  class Declared {}
-  assert.throws(() => meta.define(Declared, { name: "DefineUnusedDeclared", unused: [ "Run" ], methods: { Run: [] } }), /also declares/);
   class Defined { Run() {} }
   assert.throws(() => meta.define(Defined, { name: "DefineUnusedDefined", unused: [ "Run" ] }), /also declares/);
   for (const unused of [ "Run", [ "" ], [ 3 ], [ "Run", "Run" ] ])

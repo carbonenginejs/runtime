@@ -76,7 +76,8 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
  */
 @be.define({
   name: "EveChildBoosterSet",
-  inherit: [ IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner, EveEntity, ITr2Renderable, ITr2ControllerOwner, ITr2DebugRenderable ],
+  // EveChildBoosterSet.h:78: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner, EveEntity, ITr2Renderable, ITr2ControllerOwner, ITr2DebugRenderable ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, INotify, IInitialize, ITr2LightOwner, EveEntity, ITr2Renderable, ITr2ControllerOwner ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

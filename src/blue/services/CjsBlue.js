@@ -189,16 +189,5 @@ export class CjsBlue
 }
 
 meta.define(CjsBlue, {
-  name: "CjsBlue",
-  fields: {},
-  methods: {
-    Fetch: [],
-    EnumerateChildren: [],
-    EnumerateChildren__Filter: [],
-    FindRoute: [],
-    FindFirstRoute: [],
-    FindAllReferences: [],
-    FindInterface: [],
-    FindReference: []
-  }
+  name: "CjsBlue"
 });

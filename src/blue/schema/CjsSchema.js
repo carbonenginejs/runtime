@@ -1,6 +1,7 @@
-import { ClassInfo, DECORATOR_METADATA_KEY } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../global/blueexposure/ClassInfoCompile.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
-import { claimAbstractMethods, installAbstractMethod } from "../../global/blueexposure/abstract.js";
+import { claimAbstractMethods } from "../../global/blueexposure/abstract.js";
 import { CJS_CLASS_NAME, getRegisteredClassName } from "../compose/className.js";
 import {
     baseList,
@@ -13,61 +14,23 @@ import {
     setInterfaceClassResolver
 } from "../compose/interface.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../../global/enums/CjsBlueEnumRegistry.js";
-import { EDITFLAGS } from "../../global/consts/blue.js";
-import { requireWrapperHolds } from "../../global/blueexposure/blueMathWrappers.js";
+import { getEnumName, type as typeVocabulary } from "../../global/blueexposure/type.js";
 import {
-    DECORATOR_METADATA,
-    describeDecorator,
-    getDecoratorMetadata,
-    getEnumName,
-    isPlainObject,
-    normalizeEnumDefinition,
-    type as typeVocabulary
-} from "../../global/blueexposure/type.js";
-import {
-    METHOD_MACROS,
     OURS_ROW_PREFIX,
-    PROPERTY_MACROS,
-    ROW,
     abstractDecorator,
-    abstractParts,
     exposureConstants,
-    exposureEditFlags,
     exposureName,
-    exposureRecord,
     exposureRowConstants,
     getSettings,
-    installMetaBridge,
     isExposureBag,
-    isRowExposure,
-        mergeMemberMetadata,
-    mergeNamespace,
-    meta as metaVocabulary,
-    requireOptionalArgCount,
-    STRUCT_TYPES,
-    unusedMethodDecorator
+    meta as metaVocabulary
 } from "../../global/blueexposure/meta.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
-import { getRegisteredConstructor } from "../exposure/classes/registry.js";
-import {
-    declarationsFor,
-    declarationsOf,
-        defineClassInfo,
-    effectiveFields,
-    installClassInfoCompile,
-    isRegisteredClass,
-    sealDeclarations
-} from "../../global/blueexposure/compileRecord.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { ClassRegistrarNullFactory, getRegisteredConstructor } from "../exposure/classes/registry.js";
 
 
 // Compose stays below Blue; supply the existing registration lookup for lazy IRoot entries.
 setInterfaceClassResolver(getRegisteredConstructor);
-
-
-// Decorator metadata objects whose pending input was already replayed into a class schema (a helper base's, read by each
-// subclass's define).
-const CONSUMED_DECORATOR_METADATA = new WeakSet();
 
 
 /**
@@ -91,8 +54,8 @@ export { CJS_CLASS_NAME };
  * Reusable schema/decorator metadata surface.
  *
  * Decorators are namespace-scoped so consumers can export only the parts they
- * understand. The functions support stage-3 field decorators and direct tool
- * registration through decorateField().
+ * understand. A class's exposure is one bag (`be.define`, `meta.define`), whose
+ * define reads the class's own decorators' facts (its pending input).
  *
  * It has no readers: a class's facts are read from its record and rows
  * (ClassInfo, VarEntry), its name and class from className.js and the
@@ -101,19 +64,18 @@ export { CJS_CLASS_NAME };
 export class CjsSchema
 {
     /**
-     * Registers complete reviewed schema metadata for a constructor.
-     * An own `abstract: true` declaration registers this definition's names with
-     * Carbon's refusal factory and DISABLE_PYTHON_CONSTRUCTION flag. It leaves
-     * the constructor callable and does not make subclasses abstract. Existing
-     * registrations keep their original factory under the first-wins rule.
-     * This option is shared by meta.define/type.define; it does not govern
-     * readers or other callers that construct directly from the type identity.
+     * Defines a class written without decorator syntax from its bag, as `meta.define(Constructor, bag)` does. An own
+     * `abstract: true` registers the class with Carbon's refusal factory and DISABLE_PYTHON_CONSTRUCTION flag. It
+     * leaves the constructor callable and does not make subclasses abstract. Existing registrations keep their
+     * original factory under the first-wins rule.
+     *
+     * @param {Function} Constructor The class.
+     * @param {string|object} bag Its bag, or its name.
+     * @returns {typeof CjsSchema} CjsSchema.
      */
-    static define(Constructor, definition = {})
+    static define(Constructor, bag)
     {
-        const normalized = normalizeClassDefinition(Constructor, definition);
-        openClassInfo(Constructor, normalized);
-        defineClassMetadata(Constructor, normalized);
+        exposureBagDecorator(asBag(bag), false)(Constructor);
         return this;
     }
 
@@ -179,13 +141,6 @@ export class CjsSchema
         return metaVocabulary.decorateMethod(Constructor, methodName, ...decorators);
     }
 
-    /** Registers one field definition on a constructor's schema. */
-    static defineField(Constructor, fieldName, namespace, value)
-    {
-        defineFieldMetadata(Constructor, fieldName, namespace, value);
-        return this;
-    }
-
 
     /** Returns the shared schema settings object without copying it (global/blueexposure/meta.js holds it). */
     static getSettings()
@@ -225,20 +180,15 @@ export class CjsSchema
 
     /**
      * The meta vocabulary, global/blueexposure/meta.js (graph plan step 5d C12a), with what the schema still owns
-     * added to it: our exposure rows (the `map*` family, the same decorators as `be`'s without the Blue
-     * flag, `createMapNamespace`), `chooser`, `interface`, `inherit` and `keyIndex`. Edit flags and properties are declared only through the rows (`meta.mapAttribute`, `meta.mapProperty*`).
-     * Explicit `members`/`properties` arrays use { name, key, index?, ...metadata } and retain multiple indexed routes
-     * on one key. Legacy `fields` inputs and decorator arrays remain JS-keyed and also populate the compatibility view.
+     * added to it: `define`, `interface`, `inherit`, `mapInterface` and `exposureChainTo`, whose bodies need compose (blue/compose/interface.js), which
+     * global/blueexposure may not import.
      */
     static meta = Object.assign(metaVocabulary, {
-        interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, false, true) : exposureClassDecorator(nameOrBag, true, false),
+        define: (bagOrConstructor, bag) => defineEntry(bagOrConstructor, bag),
+        interface: nameOrBag => exposureBagDecorator(asBag(nameOrBag), false, true),
         inherit: (...Bases) => carbonInherit(...Bases),
-        keyIndex: index => {
-            if (!Number.isSafeInteger(index) || index < 0) throw new TypeError("meta.keyIndex requires a nonnegative safe integer.");
-            return fieldDecorator("keyIndex", index);
-        },
-        ...createMapNamespace(false),
-        chooser: values => chooserDecorator(values)
+        mapInterface: (...Interfaces) => carbonInterfaceDecorator(Interfaces.flat(), true),
+        exposureChainTo: Parent => carbonChainToDecorator(Parent)
     });
 
     /**
@@ -255,177 +205,36 @@ export class CjsSchema
 
 
 /**
- * Builds the one canonical native layout during class registration.
- * Carbon binds static BlueStructureDefinition arrays to list instances
- * (blueexposure/include/IBlueStructureList.h:116). JavaScript instead stores
- * this description on CjsClassInfo so the resource reader needs no domain import.
- * @impl custom Class-owned layout metadata is a JavaScript extension.
+ * `meta.define`: the class decorator of a bag or a class name, or - given a constructor - the define of a class written
+ * without decorator syntax. Carbon's exposure is `be.define(bag)`.
+ *
+ * @param {Function|string|object} bagOrConstructor The bag or name, or the constructor.
+ * @param {string|object} [bag] The bag or name, with a constructor.
+ * @returns {Function|typeof CjsSchema} A class decorator, or CjsSchema after the define.
  */
-function buildStructureDefinition(schema)
+function defineEntry(bagOrConstructor, bag)
 {
-    const members = [];
-    const className = schema.className;
-    for (const { entry } of schema.declarations)
-    {
-        if (entry.type?.structure !== undefined)
-        {
-            throw new TypeError(className + "." + entry.name + ": inline structure layouts are removed");
-        }
-        if (!entry.struct) continue;
-        const { dataType, offset } = entry.struct;
-        const storage = STRUCT_TYPES[dataType];
-        const fail = reason => { throw new TypeError(className + "." + entry.name + ": " + reason); };
-        if (!storage) fail("unsupported structure data type " + dataType);
-        const [kind, width, alignment] = storage;
-        if (!Number.isSafeInteger(offset) || offset < 0) fail("struct offset must be a non-negative integer");
-        if (!Number.isSafeInteger(schema.structureSize) || schema.structureSize <= 0) fail("struct requires a positive integer size");
-        if (offset % alignment) fail("misaligned struct offset for " + dataType);
-        if (offset + width > schema.structureSize) fail("struct member ends outside size");
-        if (entry.role !== "member") fail("struct storage must be a member");
-        if (entry.type && !(dataType === "FLOAT32_4" && ["color", "quat"].includes(entry.type.kind)))
-        {
-            fail("incompatible or repeated schema type " + entry.type.kind + " for " + dataType);
-        }
-        if (entry.enum && !["uint32", "int32", "uint16", "int16", "uint8", "int8"].includes(kind))
-        {
-            fail("enum requires integer struct storage");
-        }
-        entry.type ||= { kind };
-        members.push({ name: entry.name, offset, dataType, type: entry.type.kind, width });
-    }
-    if (!members.length)
-    {
-        if (Object.hasOwn(schema, "structureSize")) throw new TypeError(className + ".<struct>: struct requires members");
-        return;
-    }
-    members.sort((left, right) => left.offset - right.offset);
-    let end = 0;
-    for (const member of members)
-    {
-        if (member.offset < end) throw new TypeError(className + "." + member.name + ": overlapping struct members");
-        end = member.offset + member.width;
-    }
-    schema.structureDefinition = {
-        name: className, size: schema.structureSize,
-        members: members.map(({ width, ...member }) => member),
-        boundaries: members.map(member => member.offset + member.width)
-    };
-}
-
-
-/** Retains all namespaces in both Stage-3 and imperative field declarations. */
-function combinedFieldDecorator(definition)
-{
-    const parts = Object.entries(definition).map(([namespace, value]) => ({ namespace, value }));
-    // An attribute or property row applies as one unit, exposure first, behind a marker that says how many parts it holds: a second
-    // row on the same member then registers its own exposed name instead of replacing the first (decorator-upgrade.md § 00).
-    // An indexed row of ours names one element of its member's array, so it is a row of its own too (applyRowPart).
-    const indexed = definition.exposure?.origin === "ours" && definition.declaration?.index !== undefined;
-    const applied = isRowExposure(definition.exposure) || indexed
-        ? [ { namespace: "row", value: { count: parts.length, index: definition.declaration?.index !== undefined } }, ...parts.filter(part => part.namespace === "exposure"), ...parts.filter(part => part.namespace !== "exposure") ]
-        : parts;
-    const decorators = applied.map(({namespace, value}) => fieldDecorator(namespace, value));
-    const combined = (target, context) =>
-    {
-        const initializers = decorators.map(decorator => decorator(target, context)).filter(value => typeof value === "function");
-        if (initializers.length) return function (value)
-        {
-            for (const initialize of initializers) value = initialize.call(this, value);
-            return value;
-        };
-    };
-    Object.defineProperty(combined, DECORATOR_METADATA, { value: { parts } });
-    return combined;
-}
-
-function fieldDecorator(namespace, value)
-{
-    return describeDecorator(function schemaFieldDecorator(targetOrValue, contextOrFieldName)
-    {
-        // A row is one line of the class's bag (decorator-upgrade.md § 000a): in decorator syntax a field decorator has no
-        // class to write it into, and these record no pending input.
-        if (contextOrFieldName && typeof contextOrFieldName === "object")
-        {
-            throw new TypeError(`"${String(contextOrFieldName.name)}": a per-member exposure row is a line of the class's bag, not a decorator on the member.`);
-        }
-
-        const Constructor = targetOrValue?.constructor;
-        if (!Constructor || !contextOrFieldName)
-        {
-            throw new TypeError("CjsSchema field decorators require a class field target.");
-        }
-
-        defineFieldMetadata(Constructor, contextOrFieldName, namespace, value);
-    }, namespace, value);
+    if (typeof bagOrConstructor !== "function") return exposureBagDecorator(asBag(bagOrConstructor), false);
+    exposureBagDecorator(asBag(bag), false)(bagOrConstructor);
+    return CjsSchema;
 }
 
 /**
- * meta.define: a decorator for a class name or definition, or - given a
- * constructor - the explicit registration for a class without decorators.
- * Carbon's exposure is `be.define(bag)`, the curried form for a class without
- * decorators; extra and modelled-on donors live in class JSDoc.
+ * A define's argument as a bag: a class name is the bag `{ name }`. The definition tables (`fields`, `properties`,
+ * `methods`, `members` as declaration objects) are retired: a class's exposure is its bag's lines, and its members'
+ * types are their own decorators.
  *
- * @param {Function|string|object} definitionOrConstructor Constructor, class name or definition.
- * @param {string|object} [definition] The definition, with a constructor.
- * @returns {Function|typeof CjsSchema} A class decorator, or CjsSchema after an explicit registration.
+ * @param {string|object} bag The bag or name.
+ * @returns {object} The bag.
+ * @throws {TypeError} For anything but a bag.
  */
-function defineEntry(definitionOrConstructor, definition)
+function asBag(bag)
 {
-    // An exposure bag (decorator-upgrade.md § 000a): `meta.define(bag)` is ours, the Carbon form is `be.define(bag)`.
-    if (isExposureBag(definitionOrConstructor)) return exposureBagDecorator(definitionOrConstructor, false);
-    if (typeof definitionOrConstructor === "function")
-    {
-        const Constructor = definitionOrConstructor;
-        // The class first, for a class written without decorator syntax: its bag applies as the decorator would.
-        if (isExposureBag(definition) && (definition.members?.length || definition.interfaces || definition.inherit || definition.chainTo))
-        {
-            exposureBagDecorator(definition, false)(Constructor);
-            return CjsSchema;
-        }
-        const normalized = normalizeClassDefinition(Constructor, asDefinition(definition));
-        openClassInfo(Constructor, normalized);
-        defineClassMetadata(Constructor, normalized);
-        return CjsSchema;
-    }
-    return classDefinitionDecorator(asDefinition(definitionOrConstructor), true);
-}
-
-/** A definition given as a class name, as the definition object it stands for. */
-function asDefinition(definition)
-{
-    return typeof definition === "string" ? { name: definition } : { ...(definition || {}) };
-}
-
-/**
- * The class decorator a definition gives: it reads the class's decorator metadata, then defines it.
- *
- * @param {object} definition The definition.
- * @param {boolean} open Whether it makes the class's record; a bag's decorator made it before its rows.
- * @returns {Function} The class decorator.
- */
-function classDefinitionDecorator(definition, open)
-{
-    return function schemaClassDefinitionDecorator(value, context)
-    {
-        if (context && typeof context === "object")
-        {
-            if (context.kind !== "class") throw new TypeError("CjsSchema type.define only supports classes.");
-            const normalized = normalizeClassDefinition(value, definition);
-            if (open) openClassInfo(value, normalized);
-            const input = consumePendingInput(value, context.metadata, normalized.name);
-            defineClassMetadata(value, normalized, input);
-            return;
-        }
-
-        if (typeof value !== "function")
-        {
-            throw new TypeError("CjsSchema type.define requires a class constructor.");
-        }
-
-        const normalized = normalizeClassDefinition(value, definition);
-        if (open) openClassInfo(value, normalized);
-        defineClassMetadata(value, normalized);
-    };
+    if (typeof bag === "string") return { name: bag };
+    if (!isExposureBag(bag)) throw new TypeError("A define takes a bag, { name, members: [ [ kind, name, ... ], ... ], ... }, or a class name.");
+    for (const key of [ "fields", "properties", "methods" ])
+        if (Object.hasOwn(bag, key)) throw new TypeError(`${String(bag.name)}: the define table "${key}" is retired; a member is a line of the bag's members, and its type its own decorator.`);
+    return bag;
 }
 
 /**
@@ -434,13 +243,13 @@ function classDefinitionDecorator(definition, open)
  * definition then write into it. A record made before the define (graph plan step 5d, R14) throws here.
  *
  * @param {Function} Constructor The class being defined.
- * @param {{name: string}} bag Its definition or bag.
+ * @param {{name: string}} bag Its normalized bag.
  * @returns {ClassInfo} The record.
- * @throws {TypeError} When the class is already registered, or already has a record.
+ * @throws {TypeError} When the class is already defined, or already has a record.
  */
 function openClassInfo(Constructor, bag)
 {
-    if (isRegisteredClass(Constructor)) throw new TypeError(`CjsSchema.define: ${declarationsOf(Constructor).className} is already registered.`);
+    if (ClassInfo.getData(Constructor)?.exposed === true) throw new TypeError(`CjsSchema.define: ${ClassInfo.getData(Constructor).classId} is already registered.`);
     return new ClassInfo(Constructor, bag);
 }
 
@@ -467,530 +276,60 @@ function assertContextFirstMethod(fn, methodName)
 
 }
 
-/** Finds an accessor without evaluating it. */
-function findPropertyDescriptor(target, key)
-{
-    for (let current = target; current; current = Object.getPrototypeOf(current))
-    {
-        const descriptor = Object.getOwnPropertyDescriptor(current, key);
-        if (descriptor) return descriptor;
-    }
-    return null;
-}
-
-function declarationDecorator(role, name, options = {})
-{
-    const declaration = { role };
-    if (name !== undefined) declaration.name = name;
-    if (Object.hasOwn(options, "index")) declaration.index = options.index;
-    validateDeclaration({ name: name === undefined ? "<field>" : name, key: "<field>", ...declaration });
-    return fieldDecorator("declaration", declaration);
-}
-
 /**
- * The record behind `be.mapProperty*` / `meta.mapProperty*`: Carbon's `MAP_PROPERTY`,
- * `MAP_PROPERTY_READONLY` and `MAP_PROPERTY_PERSISTED`
- * (blueexposure/include/BlueExposureMacrosPython.h:182-230). Each builds a
- * `VarEntry` with no storage (offset and size 0), the getter and setter
- * pointers, and flags the macro fixes (BlueTypes.h:321-337).
- *
- * It decorates the getter of a get/set pair whose bodies call the class's
- * Get/Set methods. The exposed name defaults to the accessor key; the type is
- * declared with `type.*` (C++ infers it from the getter's return type, JS
- * cannot). The flags are never written: a pair is READWRITE, a getter alone
- * READ, and `persisted` adds PERSIST. VarEntry.create__Member derives
- * them when the class registers, and the flag decorators refuse a property.
- *
- * @param {string} [name] Exposed name, when it differs from the accessor key.
- * @param {{persisted?: boolean}} [options] `persisted`: `MAP_PROPERTY_PERSISTED`.
- * @param {boolean} carbon Whether the row is Carbon's (`be.mapProperty*`).
- * @returns {Function} The getter decorator.
- */
-function propertyDecorator(name, options = {}, carbon)
-{
-    if (!options || typeof options !== "object") throw new TypeError("property options must be an object.");
-    for (const option of Object.keys(options))
-    {
-        if (option !== "persisted") throw new TypeError(`property takes only { persisted }, not "${option}".`);
-    }
-    if (Object.hasOwn(options, "persisted") && typeof options.persisted !== "boolean")
-    {
-        throw new TypeError("property persisted must be a boolean.");
-    }
-
-    const definition = {
-        declaration: getDecoratorMetadata(declarationDecorator("property", name)).value,
-        property: { persisted: options.persisted === true }
-    };
-    if (carbon) definition.carbon = { member: true };
-    const combined = combinedFieldDecorator(definition);
-
-    // Stage-3 decorators see the getter; `decorateField` and `define({ fields })`
-    // name an accessor key, and the row (VarEntry.create__Member) checks it has a getter.
-    const decorator = function schemaPropertyDecorator(target, context)
-    {
-        if (context && typeof context === "object" && context.kind !== "getter")
-        {
-            throw new TypeError("property decorates a getter; a writable property also has a setter.");
-        }
-        return combined(target, context);
-    };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(combined) });
-    return decorator;
-}
-
-function validateDeclaration(entry)
-{
-    for (const key of [ "name", "key" ])
-    {
-        if (typeof entry[key] !== "string" || !entry[key].trim())
-        {
-            throw new TypeError(`CjsSchema declaration ${key} must be a non-empty string.`);
-        }
-    }
-    if (entry.role !== "member" && entry.role !== "property")
-    {
-        throw new TypeError('CjsSchema declaration role must be "member" or "property".');
-    }
-    if (Object.hasOwn(entry, "index") && (!Number.isSafeInteger(entry.index) || entry.index < 0))
-    {
-        throw new TypeError("CjsSchema declaration index must be a nonnegative safe integer.");
-    }
-    return entry;
-}
-
-/**
- * A declaration's role: the role a pending input's member carries (its decorator read it, ClassInfo.setMetaData), else
- * the decorator context's kind, else whether the class owns an accessor at the key.
+ * The define's body, after the bag's compose installs: the class's own pending input (its decorators' facts, on its
+ * own metadata only: `context.metadata` in decorator syntax, the class's own outside it) taken and closed, so a later
+ * declaration throws; its name stamped; its unused methods and abstract throwers; its registration and lifetime; then
+ * its record (`ClassInfo.define`).
  *
  * @param {Function} Constructor The class.
- * @param {string|symbol} key The member's key.
- * @param {string|undefined} kind A decorator context's kind, for a replayed method or row.
- * @param {"member"|"property"|undefined} role A pending input member's role.
- * @returns {"member"|"property"} The role.
- */
-function inferredDeclarationRole(Constructor, key, kind, role)
-{
-    if (role) return role;
-    if (kind) return [ "getter", "setter", "accessor" ].includes(kind) ? "property" : "member";
-    // A class field may shadow an inherited accessor. Only an accessor owned
-    // by this class establishes its role without an explicit declaration.
-    const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, key);
-    return descriptor && (descriptor.get || descriptor.set) ? "property" : "member";
-}
-
-function declarationIdentity(entry)
-{
-    return JSON.stringify([ entry.key, entry.name, Object.hasOwn(entry, "index") ? entry.index : null ]);
-}
-
-function declarationMap(schema, role)
-{
-    return role === "member" ? schema.membersByIdentity : schema.propertiesByIdentity;
-}
-
-function applyDeclarationNamespace(entry, namespace, value)
-{
-    if (namespace === "type") RejectRetiredTypeKinds(value);
-    if (namespace === "declaration")
-    {
-        for (const key of [ "name", "role", "index" ])
-        {
-            if (Object.hasOwn(value, key)) entry[key] = value[key];
-        }
-    }
-    else if (namespace === "exposure" && value?.origin === "ours" && typeof entry.exposure?.macro === "string")
-    {
-        // Our flags merge into Carbon's row without replacing Carbon's own, whichever was applied first.
-        entry.exposure = { ...mergeNamespace(entry.exposure, value), flags: entry.exposure.flags };
-    }
-    else
-    {
-        entry[namespace] = mergeNamespace(entry[namespace], value);
-    }
-
-    // A row with Carbon's macro stays Carbon's when our flags merge into it, in either order.
-    if (namespace === "exposure" && typeof entry.exposure?.macro === "string" && Object.hasOwn(entry.exposure, "origin"))
-    {
-        const { origin, ...carbon } = entry.exposure;
-        entry.exposure = carbon;
-    }
-    return validateDeclaration(entry);
-}
-
-/** Kinds renamed to Carbon's var types: IROOTPTR is rootRef, IROOTWEAKREF is rootWeak. */
-const RETIRED_TYPE_KINDS = new Map([ [ "model", "rootRef" ], [ "objectRef", "rootRef" ], [ "weakRef", "rootWeak" ] ]);
-
-/**
- * Refuses a retired kind anywhere in a type descriptor, so a stale spelling
- * fails where its class is declared rather than reading as an unknown kind.
- *
- * @param {*} type A type descriptor, or a collection's item or value type.
- * @throws {TypeError} When a retired kind is used.
- */
-function RejectRetiredTypeKinds(type)
-{
-    const kind = typeof type === "string" ? type : type?.kind;
-    const replacement = RETIRED_TYPE_KINDS.get(kind);
-    if (replacement) throw new TypeError(`type kind "${kind}" is retired; Carbon's name is "${replacement}".`);
-    if (!type || typeof type !== "object") return;
-    RejectRetiredTypeKinds(type.itemType);
-    RejectRetiredTypeKinds(type.valueType);
-}
-
-/**
- * A second row on a member that already has one registers its own declaration: the same key under its own exposed name, with its own
- * flags and exposure. Type, enum and ui come from the member's first row when the class is sealed. The parts of the row follow its marker.
- *
- * @param {object} schema The class schema.
- * @param {string} fieldName The member's JS key.
- * @param {string} namespace The part's namespace.
- * @param {*} value The part's value.
- * @returns {boolean} True when the part belonged to a second row and was applied to it.
- */
-function applyRowPart(schema, Constructor, fieldName, namespace, value)
-{
-    const row = schema.rowState;
-    if (!row || row.remaining <= 0 || row.key !== fieldName) return false;
-    row.remaining -= 1;
-    if (namespace === "exposure" && row.alias === null)
-    {
-        const base = schema.legacyDeclarationsByKey.get(fieldName);
-        // An indexed row is always its own declaration: it names one element of the member's array.
-        if (row.index || (base && isRowExposure(base.entry.exposure)))
-        {
-            row.alias = { entry: { name: fieldName, key: fieldName, role: base?.entry.role ?? "member", declaringClass: Constructor }, aliasOf: base ?? null };
-        }
-    }
-    if (!row.alias) return false;
-    applyDeclarationNamespace(row.alias.entry, namespace, value);
-    if (row.remaining === 0)
-    {
-        const { entry, aliasOf } = row.alias;
-        const identity = declarationIdentity(entry);
-        const map = declarationMap(schema, entry.role);
-        if (map.has(identity)) throw new TypeError(`CjsSchema has duplicate ${entry.role} declaration "${entry.name}" for ${entry.key}.`);
-        const record = { entry, legacy: false, aliasOf, isAlias: true };
-        // Stacked decorators run nearest-first, so a row written above the member lands before it, and before the rows between. A bag
-        // applies its rows in its own order, so a later row lands after the member's earlier ones. Both are source order, which is the
-        // order of Carbon's rows.
-        const sameKey = candidate => candidate === aliasOf || (candidate.isAlias && candidate.entry.key === entry.key);
-        if (schema.rowsInSourceOrder)
-        {
-            const last = schema.declarations.findLastIndex(sameKey);
-            if (last < 0) schema.declarations.push(record);
-            else schema.declarations.splice(last + 1, 0, record);
-        }
-        else
-        {
-            const first = schema.declarations.find(candidate => candidate.isAlias && candidate.entry.key === entry.key) ?? aliasOf;
-            const at = first ? schema.declarations.indexOf(first) : -1;
-            if (at < 0) schema.declarations.push(record);
-            else schema.declarations.splice(at, 0, record);
-        }
-        map.set(identity, record);
-        schema.rowState = null;
-    }
-    return true;
-}
-
-function defineFieldMetadata(Constructor, fieldName, namespace, value, options = {})
-{
-    RejectAfterRegistration(Constructor, `field "${String(fieldName)}"`);
-    const schema = declarationsFor(Constructor);
-    if (namespace === "row")
-    {
-        schema.rowState = { key: fieldName, remaining: value.count, alias: null, index: Boolean(value.index) };
-        return;
-    }
-    if (applyRowPart(schema, Constructor, fieldName, namespace, value)) return;
-    let record = schema.legacyDeclarationsByKey.get(fieldName);
-    const before = record?.entry;
-    const entry = before ? { ...before } : {
-        name: fieldName,
-        key: fieldName,
-        role: inferredDeclarationRole(Constructor, fieldName, options.kind, options.role),
-        declaringClass: Constructor
-    };
-    applyDeclarationNamespace(entry, namespace, value);
-    const identity = declarationIdentity(entry);
-    const targetMap = declarationMap(schema, entry.role);
-    const collision = targetMap.get(identity);
-    if (collision && collision !== record)
-    {
-        throw new TypeError(`CjsSchema has duplicate ${entry.role} declaration "${entry.name}" for ${entry.key}.`);
-    }
-    if (record)
-    {
-        declarationMap(schema, before.role).delete(declarationIdentity(before));
-        record.entry = entry;
-    }
-    else
-    {
-        record = { entry, legacy: true };
-        schema.declarations.push(record);
-        schema.legacyDeclarationsByKey.set(fieldName, record);
-    }
-    targetMap.set(identity, record);
-}
-
-/** Complete native declarations do not invent a lossy JS-keyed legacy field. */
-function defineCanonicalDeclaration(Constructor, definition, role)
-{
-    RejectAfterRegistration(Constructor, `${role} "${definition.name}"`);
-    const schema = declarationsFor(Constructor);
-    const entry = {
-        name: definition.name,
-        key: definition.key,
-        role,
-        declaringClass: Constructor,
-        ...(Object.hasOwn(definition, "index") ? { index: definition.index } : {})
-    };
-    for (const [ namespace, value ] of Object.entries(definition.metadata))
-    {
-        if ([ "name", "key", "role", "index", "declaringClass" ].includes(namespace))
-        {
-            throw new TypeError(`CjsSchema ${namespace} is reserved declaration identity, not a metadata namespace.`);
-        }
-        applyDeclarationNamespace(entry, namespace, value);
-    }
-    validateDeclaration(entry);
-    if (entry.role !== role) throw new TypeError(`CjsSchema ${role} input cannot declare a ${entry.role}.`);
-    const map = declarationMap(schema, role);
-    const identity = declarationIdentity(entry);
-    if (map.has(identity))
-    {
-        throw new TypeError(`CjsSchema has duplicate ${role} declaration "${entry.name}" for ${entry.key}.`);
-    }
-    const record = { entry, legacy: false };
-    schema.declarations.push(record);
-    map.set(identity, record);
-}
-
-/**
- * The define's body: the class's declarations completed, checked and sealed, then its record built from its bag and
- * its declarations (compileRecord.js defineClassInfo). The record exists already: the define made it first
- * (openClassInfo). meta.define reaches this through the installed bridge (meta.js installMetaBridge), until graph plan
- * step 10 moves _record and cast onto ClassInfo.
- *
- * @param {Function} Constructor The class.
- * @param {object} definition Its normalized definition.
+ * @param {object} definition Its normalized bag.
+ * @param {Array[]} members The bag's lines.
+ * @param {object|undefined} context The class decorator's context, in decorator syntax.
  * @returns {void}
- * @throws {TypeError} When the class is already registered, or a declaration is refused.
+ * @throws {TypeError} When a line or a declaration is refused.
  */
-function defineClassMetadata(Constructor, definition, ownInput = null)
+function defineClass(Constructor, definition, members, context)
 {
-    if (isRegisteredClass(Constructor))
-    {
-        throw new TypeError(`CjsSchema.define: ${declarationsOf(Constructor).className} is already registered.`);
-    }
+    const metadata = context === undefined ? ClassInfo.metadataOf(Constructor) : context.metadata;
+    const input = ClassInfo.takeMetaData(metadata);
+    ClassInfo.closeMetaData(metadata, definition.name);
 
-    // The decorators recorded this class's members, and those of any ancestor
-    // that never registers itself, on the classes' decorator metadata.
-    // Consumed here, so the table built below is complete.
-    const { lineage, inputs } = consumeLineageDecoratorMetadata(Constructor, definition.name, ownInput);
-
-    const schema = declarationsFor(Constructor);
-    if (definition.name)
-    {
-        schema.className = definition.name;
-        // Non-enumerable and own-property, so it neither pollutes exported
-        // values nor is mistaken for an inherited name further down the chain.
-        Object.defineProperty(Constructor, CJS_CLASS_NAME, {
-            value: definition.name,
-            configurable: true
-        });
-    }
-    if (definition.struct) schema.structureSize = definition.struct.size;
-    if (definition.carbon) schema.carbon = definition.carbon;
-    if (definition.blue) schema.blue = true;
-    if (definition.interface) schema.interface = true;
-    if (Object.hasOwn(definition, "abstract")) schema.abstract = definition.abstract;
-    // Ours, not Blue's: what instances can do (ClassInfoCompile.Capability), which ClassInfoCompile.registerLifetime checks.
-    if (definition.capabilities !== undefined) schema.capabilities = definition.capabilities;
-    if (definition.unused) installUnusedMethods(Constructor, definition, schema);
-
-    for (const field of definition.fields || [])
-    {
-        defineManualMemberMetadata(Constructor, "fields", field);
-    }
-
-    for (const member of definition.members || []) defineCanonicalDeclaration(Constructor, member, "member");
-    for (const property of definition.properties || []) defineCanonicalDeclaration(Constructor, property, "property");
-
-    for (const method of definition.methods || [])
-    {
-        if (method.impl?.status === "abstract") installAbstractMethod(Constructor.prototype, method.name);
-        if (method.impl?.status === "notUsed") unusedMethodDecorator()(Constructor.prototype, method.name);
-    }
-
-
-    // Before any consumer can copy them (`blue.inherit`), this class's own
-    // abstract throwers learn that it declares them.
+    // Non-enumerable and own-property, so it neither pollutes exported values nor is mistaken for an inherited name
+    // further down the chain.
+    Object.defineProperty(Constructor, CJS_CLASS_NAME, { value: definition.name, configurable: true });
+    if (definition.unused) installUnusedMethods(Constructor, definition);
+    // Before any consumer can copy them (`blue.inherit`), this class's own abstract throwers learn that it declares them.
     claimAbstractMethods(Constructor);
 
-    buildStructureDefinition(schema);
-    sealClassSchema(Constructor, schema);
-    // The class's registration and its record, from its bag, its declarations and its pending input.
-    defineClassInfo(Constructor, inputs, definition);
+    // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1); an interface
+    // identity has no factory either. The bag's `abstract` is the class's, before the class marker's (its input's).
+    const abstract = Object.hasOwn(definition, "abstract") ? definition.abstract : input !== null && input.abstract === true;
+    const refuses = abstract === true || definition.interface === true;
+    ClassInfo.registerClassInfo({
+        name: definition.name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
+        flags: refuses ? 1 : 0, classInfo: ClassInfo.getData(Constructor)
+    });
+
+    // A class's capabilities are its bag's; a base's are on its record's lifetime, made by its own define.
+    const capabilitiesOf = type => type === Constructor ? definition.capabilities ?? [] : ClassInfo.getData(type)?.lifetime?.capabilities ?? [];
+    ClassInfoCompile.registerLifetime(Constructor, baseList, capabilitiesOf);
+
+    // The own MAP_INTERFACE table as compose holds it; the define puts IRoot first when compose, defined before IRoot
+    // registers, has not. A spelling alone is no IID: a mapped class is entered only as the class registered under its
+    // name, as MAP_INTERFACE takes the interface's own IID (BlueExposureMacros.h:171-175).
+    const interfaces = [];
+    for (const Interface of ownMappedInterfaces(Constructor))
+    {
+        const name = getRegisteredClassName(Interface);
+        if (Interface === Constructor || getRegisteredConstructor(name) === Interface) interfaces.push(name);
+    }
+    ClassInfo.define(Constructor, { ...definition, interfaces, chainTo: exposureChainTo(Constructor), inherit: baseList(Constructor), members }, input);
 }
 
-/**
- * Seals a registered class's declarations once (compileRecord.js sealDeclarations), after refusing two rows under
- * one exposed name. Any later change to the class's members is an error (`RejectAfterRegistration`).
- *
- * @param {Function} Constructor The class being registered.
- * @param {object} schema Its declarations.
- * @returns {void}
- */
-function sealClassSchema(Constructor, schema)
+function normalizeClassDefinition(definition)
 {
-    RejectDuplicateExposedNames(Constructor, schema);
-    sealDeclarations(Constructor);
-}
-
-/**
- * Two attribute rows, or two property rows, under one exposed name on a class are an error, identical or not. An attribute and a property may
- * share a name: Carbon maps both (Tr2FloatParameter `value`, BlueObjectProxy `object`), and that pair is not decided yet.
- *
- * @param {Function} Constructor The class being registered.
- * @param {object} schema Its schema.
- * @throws {TypeError} When two of the class's own declarations share an exposed name.
- */
-function RejectDuplicateExposedNames(Constructor, schema)
-{
-    const seen = new Set();
-    // Rows only: a decorated member or property, or a second name on one. Declarations given whole by a define table are not rows.
-    for (const { entry, legacy, isAlias } of schema.declarations)
-    {
-        if (!legacy && !isAlias) continue;
-        const macro = entry.exposure?.macro ?? "";
-        const identity = `${/^MAP_PROPERTY/.test(macro) ? "property" : /^MAP_ATTRIBUTE/.test(macro) ? "attribute" : entry.role}:${entry.name}`;
-        if (seen.has(identity))
-        {
-            throw new TypeError(`CjsSchema has two rows named "${entry.name}" on ${schema.className}; each exposed name is registered once per class.`);
-        }
-        seen.add(identity);
-    }
-}
-
-function defineManualMemberMetadata(Constructor, memberType, definition)
-{
-    for (const [namespace, value] of Object.entries(definition))
-    {
-        if (namespace === "name") continue;
-        defineFieldMetadata(Constructor, definition.name, namespace, value);
-    }
-}
-
-
-
-/**
- * Refuses a change to a registered class's members. Registration built the
- * class's table and every subclass's table copied it, so a late change would
- * leave them disagreeing; it must be declared before `define`.
- */
-function RejectAfterRegistration(Constructor, what)
-{
-    const schema = declarationsOf(Constructor);
-    if (!schema?.registered) return;
-
-    throw new TypeError(
-        `CjsSchema: ${what} added to ${schema.className} after it registered. ` +
-        "Declare members before CjsSchema.define / @type.define runs."
-    );
-}
-
-/**
- * Consumes the decorator metadata of a class and of every ancestor that has
- * not registered, base first, so a class registering below an unregistered
- * base still carries the base's members.
- *
- * The ancestors' inputs are read and deleted here, an inherited read through the JS chain kept only so the output stays
- * identical; it goes with CjsSchema's declarations (classinfo commit 4), before the define reports an input left at
- * build. The class's own metadata is closed (`ClassInfo.closeMetaData`), so a later declaration throws.
- *
- * @param {Function} Constructor The class being defined.
- * @param {string} classId Its registered name.
- * @param {object|null} ownInput The class's own pending input, when decorator syntax's define already took it.
- * @returns {{lineage: Function[], inputs: Array<{Class: Function, input: (object|null)}>}} The class and its consumed
- *   ancestors, base first, and their pending inputs: the class's own first (null when it has none), then its helper
- *   bases'.
- */
-function consumeLineageDecoratorMetadata(Constructor, classId, ownInput)
-{
-    const pending = [];
-    let current = Constructor;
-
-    while (typeof current === "function" && current !== Function.prototype)
-    {
-        if (current !== Constructor && isRegisteredClass(current)) break;
-        pending.push(current);
-        current = Object.getPrototypeOf(current);
-    }
-
-    const inputs = [];
-    for (const Class of pending.reverse())
-    {
-        if (Class === Constructor) inputs.unshift({ Class, input: consumePendingInput(Class, ClassInfo.metadataOf(Class), classId) ?? ownInput });
-        else
-        {
-            const input = consumePendingInput(Class, Object.hasOwn(Class, DECORATOR_METADATA_KEY) ? Class[DECORATOR_METADATA_KEY] : null, null);
-            if (input !== null) inputs.unshift({ Class, input });
-        }
-    }
-    return { lineage: pending, inputs };
-}
-
-/**
- * Reads what a class's decorators declared on one metadata object into its declarations: its method declarations, and
- * its pending input (`ClassInfo.takeMetaData`). A class fact (`abstract`, `structureSize`, a class marker's namespace)
- * first, then each member's facts by JS key. The class being
- * defined takes its input and closes its metadata (`classId`). A JS-only helper ancestor's input is read and left in
- * place, its facts replayed once: an inherited read through the JS chain, kept until the define reads only the class's
- * own input (it dies in the switch; the build's leftover report then flags such a helper).
- *
- * @param {Function} Constructor The class whose declarations take them.
- * @param {object|null} metadata Its decorator metadata, or null when it has none.
- * @param {string|null} classId The registered name, when Constructor is the class being defined.
- * @returns {object|null} The pending input, or null.
- */
-function consumePendingInput(Constructor, metadata, classId)
-{
-    if (!metadata || typeof metadata !== "object") return null;
-
-    const replayed = CONSUMED_DECORATOR_METADATA.has(metadata);
-    CONSUMED_DECORATOR_METADATA.add(metadata);
-
-    const pending = classId === null ? ClassInfo.getMetaData(metadata) : ClassInfo.takeMetaData(metadata);
-    if (classId !== null) ClassInfo.closeMetaData(metadata, classId);
-    if (pending === null || replayed) return pending;
-
-    const schema = declarationsFor(Constructor);
-    for (const [ fact, value ] of Object.entries(pending))
-    {
-        if (fact === "members") continue;
-        if (fact === "abstract") schema.abstract = value;
-        else if (fact === "structureSize") schema.structureSize = value;
-        else classStateMetadata(Constructor, fact, value);
-    }
-
-    for (const key of Reflect.ownKeys(pending.members))
-    {
-        const { role, ...facts } = pending.members[key];
-        for (const namespace of Object.keys(facts)) defineFieldMetadata(Constructor, key, namespace, facts[namespace], { role });
-    }
-    return pending;
-}
-
-function normalizeClassDefinition(Constructor, definition)
-{
-    if (typeof definition === "string")
-    {
-        definition = { name: definition };
-    }
-
-    const result = { ...(definition || {}) };
+    const result = { ...definition };
     // A definition names its class with `name`, as an exposure bag does (graph plan step 22).
     if (Object.hasOwn(result, "className")) throw new TypeError("CjsSchema.define takes name, not className.");
     if (typeof result.name !== "string" || !result.name.trim())
@@ -1023,10 +362,6 @@ function normalizeClassDefinition(Constructor, definition)
     // A class has one name, as a Blue class registers once (BlueClasses.cpp:266-280).
     if (result.aliases !== undefined || result.alias !== undefined) throw new TypeError(`${result.name}: a class has one name; aliases are not a definition key.`);
     result.unused = normalizeUnused(result.unused);
-    result.fields = normalizeManualMembers(result.fields, "fields");
-    result.members = normalizeCanonicalDeclarations(result.members, "member");
-    result.properties = normalizeCanonicalDeclarations(result.properties, "property");
-    result.methods = normalizeManualMembers(result.methods, "methods");
     return result;
 }
 
@@ -1052,24 +387,18 @@ function normalizeUnused(unused)
 }
 
 /**
- * Installs a thrower for each `unused` name. An unused method is not exposed
- * and has no method metadata, so a name the class also declares or defines is
- * a contradiction and is refused.
+ * Installs a thrower for each `unused` name. An unused method is not exposed, so a name the class also defines is a
+ * contradiction and is refused.
  *
  * @param {Function} Constructor The class being defined.
  * @param {object} definition The normalized definition.
- * @param {object} schema The class schema.
  */
-function installUnusedMethods(Constructor, definition, schema)
+function installUnusedMethods(Constructor, definition)
 {
-    const declared = new Set([
-        ...(definition.methods || []).map(method => method.name),
-        ...(definition.fields || []).map(field => field.name)
-    ]);
-    const className = definition.name || schema.className || "<undeclared>";
+    const className = definition.name;
     for (const name of definition.unused)
     {
-        if (declared.has(name) || Object.hasOwn(Constructor.prototype, name))
+        if (Object.hasOwn(Constructor.prototype, name))
             throw new TypeError(`CjsSchema.define lists ${className}.${name} as unused, but the class also declares it.`);
         Object.defineProperty(Constructor.prototype, name, {
             value: function unusedCarbonMethod() { throw new CjsUnusedMethodError(className, name); },
@@ -1077,130 +406,6 @@ function installUnusedMethods(Constructor, definition, schema)
             configurable: true
         });
     }
-    schema.unused = [ ...definition.unused ];
-}
-
-/**
- * Normalize a definition's `fields`/`methods` into internal member records.
- *
- * Two spellings are accepted. A name-keyed object is the one to write:
- * declaration order is key order, which is what drives GetValues() export
- * order, and the name appears once rather than as a property of its own record.
- * The array of `{name, ...}` records predates it and still parses, because it
- * is what the internal schema stores.
- *
- * @param {object|Array<object>|null} members Declared members.
- * @param {string} memberType Either "fields" or "methods", for messages.
- * @returns {Array<object>} Internal member records.
- */
-function normalizeManualMembers(members, memberType)
-{
-    if (members === undefined || members === null) return [];
-
-    if (Array.isArray(members))
-    {
-        return members.map((member, index) =>
-        {
-            if (!isPlainObject(member) || typeof member.name !== "string" || !member.name.trim())
-            {
-                throw new TypeError(`CjsSchema.define ${memberType}[${index}] requires a non-empty name.`);
-            }
-            const { name, ...namespaces } = member;
-            return normalizeManualMember(name.trim(), namespaces, memberType);
-        });
-    }
-
-    if (!isPlainObject(members))
-    {
-        throw new TypeError(
-            `CjsSchema.define ${memberType} must be a name-keyed object or an array of named records.`
-        );
-    }
-
-    return Object.entries(members).map(([ name, definition ]) =>
-    {
-        if (!name.trim())
-        {
-            throw new TypeError(`CjsSchema.define ${memberType} requires a non-empty name.`);
-        }
-        return normalizeManualMember(name.trim(), definition, memberType);
-    });
-}
-
-/** Canonical arrays retain exposed names independently of JS keys and indexes. */
-function normalizeCanonicalDeclarations(definitions, role)
-{
-    if (definitions === undefined || definitions === null) return [];
-    const entries = Array.isArray(definitions)
-        ? definitions.map(definition => {
-            if (!isPlainObject(definition)) throw new TypeError(`CjsSchema ${role} declarations must be objects.`);
-            const { name, key = name, index, role: declaredRole, ...metadata } = definition;
-            if (declaredRole !== undefined && declaredRole !== role)
-                throw new TypeError(`CjsSchema ${role} input cannot declare a ${declaredRole}.`);
-            return { name, key, ...(Object.hasOwn(definition, "index") ? { index } : {}), metadata };
-        })
-        : isPlainObject(definitions)
-            ? Object.entries(definitions).map(([ key, metadata ]) => ({ name: key, key, metadata }))
-            : null;
-    if (!entries) throw new TypeError(`CjsSchema ${role} declarations require an array or a JS-keyed object.`);
-    return entries.map(entry => {
-        validateDeclaration({ ...entry, role });
-        const metadata = normalizeManualMember(entry.key, entry.metadata, "fields");
-        delete metadata.name;
-        return { ...entry, metadata };
-    });
-}
-
-/**
- * Collapse one member's declaration into a namespace map.
- *
- * A declaration is a decorator, a namespace object, or an array mixing both.
- * Decorators are accepted as data so the object form reuses the vocabulary the
- * decorators already define rather than restating it: `impl.adapted` written
- * twice in two spellings is two things that can disagree.
- *
- * @param {string} name Member name.
- * @param {*} definition Declared metadata.
- * @param {string} memberType Either "fields" or "methods", for messages.
- * @returns {object} Internal member record.
- * @throws {TypeError} For a declaration that is not one of these, or a wrapper that cannot hold the member's value type.
- */
-function normalizeManualMember(name, definition, memberType)
-{
-    const member = { name };
-
-    for (const entry of Array.isArray(definition) ? definition : [ definition ])
-    {
-        if (entry === undefined || entry === null) continue;
-
-        const decorator = getDecoratorMetadata(entry);
-        if (decorator)
-        {
-            for (const part of decorator.parts ?? [decorator])
-            {
-                member[part.namespace] = mergeNamespace(member[part.namespace], part.value);
-            }
-            continue;
-        }
-
-        if (!isPlainObject(entry))
-        {
-            throw new TypeError(
-                `CjsSchema.define ${memberType} "${name}" accepts schema decorators, ` +
-                "namespace objects, or an array of them."
-            );
-        }
-
-        for (const [ namespace, value ] of Object.entries(entry))
-        {
-            member[namespace] = mergeNamespace(member[namespace], value);
-        }
-    }
-    // A data-form wrapped member meets the check `.wrapped(className)` makes.
-    // The same test the Blue compile makes for a wrapped member.
-    if (isPlainObject(member.type) && member.type.wrapped) requireWrapperHolds(member.type.wrapped, member.type.kind);
-
-    return member;
 }
 
 function defineEnumMetadata(values, schema)
@@ -1228,59 +433,10 @@ function normalizeEnumSchema(values, definition)
     return result;
 }
 
-/**
- * `meta.chooser` / `blue.chooser`: the member's chooser table, Carbon's
- * `VarEntry::mChooserTable` (blueexposure/include/BlueTypes.h:333), which
- * `MAP_ATTRIBUTE_WITH_CHOOSER` fills from its `_chooser` argument
- * (BlueExposureMacros.h:163-169) and `MAP_ATTRIBUTE` leaves NULL (:149-155).
- *
- * The macro sets no edit flag: ENUM (0x200) and FLAGS (0x100) are whatever
- * the row passes in `_flags`. So a chooser is declared apart from the type.
- * `type.enum` already carries its registered enum's chooser and the ENUM bit;
- * this is for a row that names a chooser without ENUM, such as the lights'
- * `flags` (Tr2PointLight_Blue.cpp:18). Carbon's choosers are
- * `BLUE_REGISTER_ENUM_EX` tables, so the argument is a registered enum - its
- * qualified name or object - whose registration carries the chooser; it
- * resolves when schema metadata is read, as `type.enum` names do.
- *
- * @param {string|object} values Registered enum name or object.
- * @returns {Function} The field decorator.
- */
-function chooserDecorator(values)
-{
-    const definition = normalizeEnumDefinition(values);
-    if (typeof definition.enumType !== "string" || !definition.enumType.includes("."))
-    {
-        throw new TypeError("chooser requires a registered enum's qualified name or object.");
-    }
-    return fieldDecorator("chooser", { enumType: definition.enumType });
-}
-
-
-// The compile's host (global/blueexposure/compileRecord.js): what it needs from above its layer, until the define
-// reads its bag alone. Before the first define below.
-installClassInfoCompile({
-    compose: { baseList, exposureChainTo, ownMappedInterfaces }
-});
-
-// The meta vocabulary's writers (global/blueexposure/meta.js): what a meta decorator applies outside decorator syntax,
-// and the define, whose body is this file's. A bridge until graph plan step 10 moves _record and cast onto ClassInfo,
-// so the body can move down. Before the first define below.
-installMetaBridge({
-    define: defineEntry
-});
 
 // Install provenance here, after the schema exists. The registry core cannot
 // import schema: both Blue and schema need its storage during module loading.
-metaVocabulary.define(CjsBlueEnumRegistry, {
-    name: "CjsBlueEnumRegistry",
-    fields: {},
-    methods: Object.fromEntries([
-        "Create", "Register", "Get", "Set", "GetValueName", "GetValueNameAsBitMask", "_Register",
-        "RegisterEnum", "HasEnum", "GetEnum", "GetEnumInfo", "GetEnumName",
-        "GetNameFromValue", "GetNameFromBitmask"
-    ].map(name => [name, []]))
-});
+metaVocabulary.define(CjsBlueEnumRegistry, { name: "CjsBlueEnumRegistry" });
 
 metaVocabulary.define("CcpLogChannel_t")(CcpLogChannel_t);
 
@@ -1288,135 +444,10 @@ metaVocabulary.define("CjsSchema")(CjsSchema);
 
 
 /**
- * One exposure row of a bag, applied to the class by its JS key with the same metadata the per-member `map*` decorator
- * records, so the registered class info is identical either way.
- *
- * @param {Function} Constructor The class.
- * @param {Array} row The row.
- * @param {boolean} blue Whether the rows are Carbon's exposure (`be`) or ours (`meta`).
- * @returns {object|object[]}
- *   The row as the class records it (`exposureRows` on the class info): its kind, JS key, exposed name, Carbon macro, and the
- *   flags, chooser or index it was written with; for `ICACHEABLE_METHODS`, its two method rows.
- */
-function applyExposureRow(Constructor, row, context)
-{
-    if (!Array.isArray(row) || typeof row[0] !== "string") throw new TypeError("An exposure row is [ kind, name, ... ].");
-    // The row's own kind says whose it is (exposureRowConstants), whichever bag holds it.
-    const prefix = OURS_ROW_PREFIX;
-    const blue = !row[0].startsWith(prefix);
-    const kind = blue ? row[0] : row[0].slice(prefix.length);
-    const rawName = row[1];
-    if (kind === ROW.ICACHEABLE_METHODS)
-    {
-        // MAP_ICACHEABLE_METHODS() (ICacheable.h:21-25): both ICacheable methods, MAP_METHOD_AND_WRAP.
-        for (const key of [ "IsMemoryUsageKnown", "GetMemoryUsage" ])
-            if (!(key in Constructor.prototype)) throw new TypeError(`${blue ? "be" : "meta"}.ICACHEABLE_METHODS on a class without the ICacheable method "${key}".`);
-        return [ "IsMemoryUsageKnown", "GetMemoryUsage" ].map(key => ({ kind: ROW.METHOD, role: "method", key, name: key, macro: "MAP_METHOD_AND_WRAP", blue }));
-    }
-    const name = exposureName(rawName);
-    const optionalName = key => key === name ? undefined : name;
-    // An accessor on the class or a base (a row may map an inherited accessor).
-    const fieldKind = key =>
-    {
-        const descriptor = findPropertyDescriptor(Constructor.prototype, key);
-        return descriptor && (descriptor.get || descriptor.set) ? "getter" : "field";
-    };
-    // A row on a member the class inherits lands in the class's own table, as the class-level be.map* row does (inheritedAware): marked
-    // inherited, so the declaration resolves the base's type and metadata. Own members: declared by this class's decorators (its pending
-    // input, which its define has not read yet: in decorator syntax the context's metadata, else the class's own), already in its schema,
-    // or an own accessor or method. A key counts as inherited only when a base declares it, in its schema or its own pending input, since
-    // an undecorated field of the class body is not visible before construction. The bases' inputs are an inherited read through the JS
-    // chain, kept only so the output stays identical; it goes with CjsSchema's declarations (classinfo commit 4).
-    const ownMetadata = context === undefined ? (Object.hasOwn(Constructor, DECORATOR_METADATA_KEY) ? Constructor[DECORATOR_METADATA_KEY] : null) : context.metadata;
-    const pending = ownMetadata === null ? null : ClassInfo.getMetaData(ownMetadata);
-    const ownSchema = declarationsOf(Constructor);
-    const declaredByBase = key =>
-    {
-        for (let Base = Object.getPrototypeOf(Constructor); typeof Base === "function" && Base !== Function.prototype; Base = Object.getPrototypeOf(Base))
-        {
-            if (declarationsOf(Base)?.declarations.some(record => record.entry.key === key)) return true;
-            const basePending = Object.hasOwn(Base, DECORATOR_METADATA_KEY) ? ClassInfo.getMetaData(Base[DECORATOR_METADATA_KEY]) : null;
-            if (basePending !== null && Object.hasOwn(basePending.members, key)) return true;
-        }
-        return false;
-    };
-    const isOwn = key => Object.getOwnPropertyDescriptor(Constructor.prototype, key) !== undefined
-        || (pending !== null && Object.hasOwn(pending.members, key))
-        || Boolean(ownSchema?.legacyDeclarationsByKey.has(key))
-        || Boolean(ownSchema?.declarations.some(record => record.entry.key === key))
-        || !declaredByBase(key);
-    // Own: the functional form a decorator takes outside decorator syntax (CjsSchema.decorateField), applied as one unit.
-    const defineField = (key, decorator) =>
-    {
-        if (isOwn(key)) return decorator(Constructor.prototype, key);
-        const kind = fieldKind(key);
-        for (const part of [ { namespace: "mapsInherited", value: { inherited: true } }, ...getDecoratorMetadata(decorator).parts ])
-            defineFieldMetadata(Constructor, key, part.namespace, part.value, { kind });
-    };
-    switch (kind)
-    {
-        case ROW.ATTR:
-        {
-            const [ , , flags, field ] = row;
-            const key = field ?? name;
-            defineField(key, exposureAttributeDecorator("MAP_ATTRIBUTE", flags, undefined, optionalName(key), blue));
-            return { kind, role: "member", key, name, macro: "MAP_ATTRIBUTE", flags };
-        }
-        case ROW.ATTR_CHOOSER:
-        {
-            const [ , , flags, chooser, field ] = row;
-            const key = field ?? name;
-            defineField(key, exposureAttributeDecorator("MAP_ATTRIBUTE_WITH_CHOOSER", flags, chooser, optionalName(key), blue));
-            return { kind, role: "member", key, name, macro: "MAP_ATTRIBUTE_WITH_CHOOSER", flags, chooser };
-        }
-        case ROW.ATTR_BINARY:
-        {
-            // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK (BlueExposureMacros.h:157-161): BINARYBLOCK, PERSISTONLY; the field keeps the
-            // bytes in its typed array.
-            const key = row[2] ?? name;
-            defineField(key, exposureBinaryBlockDecorator(optionalName(key), blue));
-            return { kind, role: "member", key, name, macro: "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK", flags: EDITFLAGS.PERSISTONLY };
-        }
-        case ROW.ATTR_INDEX:
-        {
-            const [ , , flags, index, field ] = row;
-            if (typeof field !== "string" || !field) throw new TypeError(`Exposure row ${name}: ATTR_INDEX needs the array field.`);
-            defineField(field, exposureIndexDecorator(flags, name, index, blue));
-            return { kind, role: "member", key: field, name, macro: "MAP_ATTRIBUTE", flags, index };
-        }
-        case ROW.PROP:
-        case ROW.PROP_RO:
-        case ROW.PROP_PERSISTED:
-        {
-            const key = row[2] ?? name;
-            const accessor = fieldKind(key) === "getter";
-            defineField(key, exposurePropertyDecorator(PROPERTY_MACROS[kind], optionalName(key), !accessor, blue));
-            return { kind, role: accessor ? "property" : "member", key, name, macro: PROPERTY_MACROS[kind] };
-        }
-        case ROW.METHOD:
-        {
-            const [ , , mode ] = row;
-            const macro = mode === undefined ? "MAP_METHOD" : METHOD_MACROS[mode];
-            if (!macro) throw new TypeError(`Exposure row ${name}: unknown method mode ${String(mode)}.`);
-
-            // WRAP_OPTIONAL_ARGS carries Carbon's optional-argument count before the JS method.
-            const optional = mode === ROW.WRAP_OPTIONAL_ARGS;
-            const numOptional = optional ? requireOptionalArgCount(row[3], `Exposure row ${name}`) : undefined;
-            const method = optional ? row[4] : row[3];
-            const key = method ?? name;
-            if (!(key in Constructor.prototype)) throw new TypeError(`Exposure row ${name}: the class has no method "${key}".`);
-            return { kind, role: "method", key, name, macro, ...(optional ? { numOptional } : {}), blue };
-        }
-        default:
-            throw new TypeError(`Exposure row ${name}: unknown row kind ${String(kind)}.`);
-    }
-}
-
-/**
  * `be.define(bag)` and `meta.define(bag)`: a class's whole exposure block in one place, in Carbon's order
  * (decorator-upgrade.md § 000a). `be.define(bag)` is `meta.define({ blue: true, ...bag })`. The bag declares its own level only;
- * parents are reached through `inherit` and `chainTo`. Its rows are applied with the per-member decorators' metadata, in the
- * order a stacked declaration applies them, and the row order is kept on the class (`exposureRows`) for the walkers.
+ * parents are reached through `inherit` and `chainTo`. Its lines go to the class's define as they are
+ * (`ClassInfo.define`), which makes one row of each.
  *
  * @param {{name: string, inherit?: Function[], interfaces?: Function[], members?: Array[], chainTo?: Function}} bag The bag.
  * @param {boolean} blue Whether the class is Carbon's exposure.
@@ -1440,40 +471,20 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
         if (late !== -1) throw new TypeError(`${className}: Carbon's row "${members[late][1]}" follows our row "${members[firstOurs][1]}"; ours come after Carbon's.`);
     }
     const definition = { name: className, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}), ...rest };
-    const define = classDefinitionDecorator(definition, false);
     return function exposureBagClassDecorator(Constructor, context)
     {
         if (context && context.kind !== "class") throw new TypeError("An exposure bag decorates a class.");
+        if (typeof Constructor !== "function") throw new TypeError("CjsSchema type.define requires a class constructor.");
         // The record first, so the chain, the interfaces and the bases below write into it (R14), once the definition is
-        // known to be valid: a refused definition leaves no record. A registered class is refused below, where its rows land.
-        if (!isRegisteredClass(Constructor)) openClassInfo(Constructor, normalizeClassDefinition(Constructor, definition));
+        // known to be valid: a refused definition leaves no record.
+        const normalized = normalizeClassDefinition(definition);
+        openClassInfo(Constructor, normalized);
         // As a stacked declaration applies them: the chain, the interfaces, the C++ bases, then the identity.
         if (chainTo !== undefined) carbonChainToDecorator(chainTo)(Constructor, context);
         if (interfaces?.length) carbonInterfaceDecorator(interfaces, true)(Constructor, context);
         if (inherit?.length) carbonInherit(...inherit)(Constructor, context);
-        const rows = [];
-        const schema = declarationsFor(Constructor);
-        schema.rowsInSourceOrder = true;
-        try
-        {
-            for (const row of members)
-            {
-                const recorded = applyExposureRow(Constructor, row, context);
-                if (Array.isArray(recorded)) rows.push(recorded[0], recorded[1]);
-                else rows.push(recorded);
-            }
-        }
-        finally { delete schema.rowsInSourceOrder; }
-        RejectAfterRegistration(Constructor, "exposure rows");
-        // A bag with no rows records none, so it compiles as the same class declared without a bag would.
-        if (rows.length)
-        {
-            declarationsFor(Constructor).exposureRows = rows;
-        }
         if (blue && !identityOnly) carbonInterfaceDecorator([])(Constructor, context);
-        // The define reads the method table from the bag's rows (ClassInfo.define).
-        definition.rows = rows;
-        define(Constructor, context);
+        defineClass(Constructor, normalized, members, context);
     };
 }
 
@@ -1490,8 +501,8 @@ function carbonInherit(...Bases)
 }
 
 /**
- * Carbon's exposure vocabulary (`be`, from #be): the define bag, interface identities, C++ bases, Carbon's pure
- * virtuals, contextual methods and the `map*` rows, each stamped as Carbon's.
+ * Carbon's exposure vocabulary (`be`, from #be): the define bag, interface identities, C++ bases, the class's own
+ * interface table and chain, Carbon's pure virtuals and contextual methods, each stamped as Carbon's.
  *
  * @returns {object} The decorators and the row constants.
  */
@@ -1500,13 +511,15 @@ function createExposureNamespace()
     return {
         ...exposureConstants(),
         ...exposureRowConstants(),
-        define: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true) : exposureClassDecorator(nameOrBag, false, true),
-        interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true, true) : exposureClassDecorator(nameOrBag, true, true),
+        define: nameOrBag => exposureBagDecorator(asBag(nameOrBag), true),
+        interface: nameOrBag => exposureBagDecorator(asBag(nameOrBag), true, true),
         inherit: (...Bases) => carbonInherit(...Bases),
+        // One MAP_INTERFACE line, or several as one ordered array (`mapInterface([A, B])`), registered in that order.
+        mapInterface: (...Interfaces) => carbonInterfaceDecorator(Interfaces.flat(), true),
+        exposureChainTo: Parent => carbonChainToDecorator(Parent),
         // A Carbon pure virtual: `meta.abstract` stamped as Carbon's method.
-        abstract: abstractDecorator(abstractParts(true)),
-        contextual: tiers => contextualDecorator(tiers),
-        ...createMapNamespace(true)
+        abstract: abstractDecorator(),
+        contextual: tiers => contextualDecorator(tiers)
     };
 }
 
@@ -1548,187 +561,4 @@ function contextualDecorator(tiers)
             assertContextFirstMethod(targetOrValue[contextOrMethodName], contextOrMethodName);
         }
     };
-}
-
-/**
- * The `map*` family, once for `meta` and once for `be`: `be` is `meta` plus Blue (decorator-upgrade.md § 6.8). With `blue` set,
- * each row is Carbon's exposure: it carries the macro and Carbon's member or method stamp. Without it, the row is ours: the same
- * arguments, flags and exposed name, with `origin: "ours"` in place of the macro and no Carbon stamp. Our attribute row then merges into
- * a Carbon row on the same member (`isRowExposure`), and Blue's class info leaves it out.
- *
- * @param {boolean} blue Whether the rows are Carbon's exposure (`be`) or ours (`meta`).
- * @returns {object} The decorators.
- */
-function createMapNamespace(blue)
-{
-    const ns = blue ? "be" : "meta";
-    return {
-        // One MAP_INTERFACE line, or several as one ordered array (`mapInterface([A, B])`), registered in that order. The interface
-        // table and the chain record no Blue flag in either namespace: whether the class is Carbon's exposure is its identity's fact.
-        mapInterface: (...Interfaces) => carbonInterfaceDecorator(Interfaces.flat(), true),
-        exposureChainTo: Parent => carbonChainToDecorator(Parent),
-        mapAttribute: (flags, name) => inheritedAware(ns, "mapAttribute", "member", name, key => exposureAttributeDecorator("MAP_ATTRIBUTE", flags, undefined, key, blue)),
-        // Carbon's `MAP_ATTRIBUTE( name, member[index], ... )` for one element of an array member: the row sits on the array field.
-        mapAttribute__Index: (flags, name, index) => exposureIndexDecorator(flags, name, index, blue),
-        mapAttributeWithChooser: (flags, chooser, name) => inheritedAware(ns, "mapAttributeWithChooser", "member", name, key => exposureAttributeDecorator("MAP_ATTRIBUTE_WITH_CHOOSER", flags, chooser, key, blue)),
-        mapProperty: name => inheritedAware(ns, "mapProperty", "property", name, key => exposurePropertyDecorator("MAP_PROPERTY", key, false, blue)),
-        mapPropertyReadOnly: name => inheritedAware(ns, "mapPropertyReadOnly", "property", name, key => exposurePropertyDecorator("MAP_PROPERTY_READONLY", key, false, blue)),
-        mapPropertyPersisted: name => inheritedAware(ns, "mapPropertyPersisted", "property", name, key => exposurePropertyDecorator("MAP_PROPERTY_PERSISTED", key, false, blue)),
-        // The same Carbon lines realised as a plain field under the exposed name (the lint checks Carbon's accessors only read and write it).
-        mapProperty__Field: name => inheritedAware(ns, "mapProperty__Field", "member", name, key => exposurePropertyDecorator("MAP_PROPERTY", key, true, blue)),
-        mapPropertyReadOnly__Field: name => inheritedAware(ns, "mapPropertyReadOnly__Field", "member", name, key => exposurePropertyDecorator("MAP_PROPERTY_READONLY", key, true, blue)),
-        mapPropertyPersisted__Field: name => inheritedAware(ns, "mapPropertyPersisted__Field", "member", name, key => exposurePropertyDecorator("MAP_PROPERTY_PERSISTED", key, true, blue)),
-    };
-}
-
-/**
- * A `be.map*` decorator that also works above a class, naming a member the class inherits: Carbon's subclass `EXPOSURE_BEGIN` block maps
- * a base's member with its own line (`RebuildLocalTransform` is declared on EveChildTransform and mapped in eight subclasses). The row lands in
- * the subclass's own table; the base is untouched. Above a class the name is the inherited member's key and is required, and methods also take
- * an array of names. Below a member the name stays the optional exposed name and an array is refused.
- *
- * Attribute and property rows must be placed below the class's identity decorator so they run before it registers; method rows may sit anywhere.
- *
- * @param {"be"|"meta"} ns The decorator's namespace, for error messages.
- * @param {string} macroName Decorator name, for error messages.
- * @param {"member"|"property"|"method"} role Which table the row lands in.
- * @param {string|string[]|undefined} name Exposed name on a member, the inherited member's key above a class.
- * @param {Function} build Builds the member-level decorator for one name.
- * @returns {Function} The decorator.
- */
-function inheritedAware(ns, macroName, role, name, build)
-{
-    // An array of names is only meaningful above a class, so no member-level decorator is built for it.
-    const own = Array.isArray(name) ? null : build(name);
-    const decorator = (target, context) =>
-    {
-        const aboveClass = (context && typeof context === "object" && context.kind === "class") || (context === undefined && typeof target === "function");
-        if (!aboveClass)
-        {
-            if (!own) throw new TypeError(`${ns}.${macroName} takes an array of names only above a class.`);
-            return own(target, context);
-        }
-        const names = Array.isArray(name) ? name : [ name ];
-        if (role !== "method" && Array.isArray(name)) throw new TypeError(`${ns}.${macroName} above a class takes one inherited member name; only methods take an array.`);
-        if (!names.length || names.some(entry => typeof entry !== "string" || !entry.trim()))
-            throw new TypeError(`${ns}.${macroName} above a class requires the name of the inherited member it maps${typeof target === "function" ? ` (${target.name || "anonymous class"})` : ""}.`);
-        for (const entry of names)
-        {
-            const key = entry.trim();
-            if (role !== "member" && !(key in target.prototype))
-                throw new TypeError(`${ns}.${macroName} above ${target.name || "a class"} names "${key}", which the class does not have or inherit.`);
-            const parts = [ { namespace: "mapsInherited", value: { inherited: true } }, ...getDecoratorMetadata(build(key)).parts ];
-            for (const part of parts)
-            {
-                defineFieldMetadata(target, key, part.namespace, part.value, { kind: role === "property" ? "getter" : "field" });
-            }
-        }
-    };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: own ? getDecoratorMetadata(own) : { parts: [] } });
-    return decorator;
-}
-
-/**
- * A class identity by literal name: `meta.interface`, and with `blue` set `be.define` and `be.interface`. Carbon's `EXPOSURE_BEGIN`
- * creates the class's own interface table, including itself and the lazy IRoot entry; an interface identity does not.
- *
- * @param {string} name The registered name.
- * @param {boolean} identityOnly Whether this is an interface identity, which has no table of its own.
- * @param {boolean} blue Whether the class is Carbon's exposure.
- * @returns {Function} The class decorator.
- */
-function exposureClassDecorator(name, identityOnly, blue)
-{
-    name = exposureName(name);
-    const definition = { name, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}) };
-    if (!blue) return classDefinitionDecorator(definition, true);
-    const define = classDefinitionDecorator(definition, false);
-    return function (Constructor, context)
-    {
-        if (context && context.kind !== "class") throw new TypeError("Exposure identity decorates a class.");
-        // The record first, so the class's own interface table writes into it (R14).
-        if (!isRegisteredClass(Constructor)) openClassInfo(Constructor, normalizeClassDefinition(Constructor, definition));
-        if (!identityOnly) carbonInterfaceDecorator([])(Constructor, context);
-        define(Constructor, context);
-    };
-}
-
-/** One element of an array member under its own exposed name: the `{ key, index }` reroute the readers follow. */
-function exposureIndexDecorator(flags, name, index, blue)
-{
-    if (typeof flags !== "number") throw new TypeError("mapAttribute__Index requires the Carbon flags first.");
-    if (typeof name !== "string" || !name.trim()) throw new TypeError("mapAttribute__Index requires the exposed name.");
-    if (!Number.isSafeInteger(index) || index < 0) throw new TypeError("mapAttribute__Index requires the element index.");
-    return combinedFieldDecorator({
-        edit: exposureEditFlags(flags),
-        ...(blue ? { carbon: { member: true } } : {}),
-        exposure: exposureRecord("MAP_ATTRIBUTE", { flags }, blue),
-        declaration: { name: exposureName(name), index }
-    });
-}
-
-/** A binary-block row (MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK): PERSISTONLY, its storage Carbon's BINARYBLOCK. */
-function exposureBinaryBlockDecorator(name, blue)
-{
-    const definition = {
-        edit: exposureEditFlags(EDITFLAGS.PERSISTONLY), ...(blue ? { carbon: { member: true } } : {}),
-        exposure: exposureRecord("MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK", { flags: EDITFLAGS.PERSISTONLY }, blue),
-        type: { binary: true }
-    };
-    if (name !== undefined) definition.declaration = { name: exposureName(name) };
-    return combinedFieldDecorator(definition);
-}
-
-/** One complete attribute row; chooser identity and literal flags are independent. */
-function exposureAttributeDecorator(macro, flags, chooser, name, blue)
-{
-    const definition = { edit: exposureEditFlags(flags), ...(blue ? { carbon: { member: true } } : {}), exposure: exposureRecord(macro, { flags }, blue) };
-    if (name !== undefined) definition.declaration = { name: exposureName(name) };
-    if (macro === "MAP_ATTRIBUTE_WITH_CHOOSER")
-    {
-        if (chooser === undefined) throw new TypeError("mapAttributeWithChooser requires a chooser or null.");
-        definition.exposure.chooser = chooser === null ? null : normalizeEnumDefinition(chooser).enumType;
-        if (chooser !== null) definition.chooser = getDecoratorMetadata(chooserDecorator(chooser)).value;
-    }
-    return combinedFieldDecorator(definition);
-}
-
-/** The explicit property macro fixes read/write/persist bits, independently of other JS accessors. */
-function exposurePropertyDecorator(macro, name, asField, blue)
-{
-    const legacy = propertyDecorator(name, { persisted: macro === "MAP_PROPERTY_PERSISTED" }, blue);
-    const definition = Object.fromEntries(getDecoratorMetadata(legacy).parts.map(part => [ part.namespace, part.value ]));
-    definition.exposure = exposureRecord(macro, { flags: macro === "MAP_PROPERTY_READONLY" ? 1 : macro === "MAP_PROPERTY_PERSISTED" ? 19 : 3 }, blue);
-    const combined = combinedFieldDecorator(definition);
-    // Where our class stores the value in a plain field under the exposed name, the line sits on the field: the member then carries the
-    // macro's own flags and no accessor pair (the lint checks Carbon's getter and setter only read and write that one member).
-    const fieldDefinition = { edit: exposureEditFlags(definition.exposure.flags), ...(blue ? { carbon: { member: true } } : {}), exposure: definition.exposure };
-    if (name !== undefined) fieldDefinition.declaration = { name: exposureName(name) };
-    const fieldCombined = combinedFieldDecorator(fieldDefinition);
-    const decorator = (target, context) =>
-    {
-        if (asField)
-        {
-            if (context && typeof context === "object" && context.kind !== "field")
-                throw new TypeError("mapProperty__Field decorates a plain field; use the bare form on an accessor.");
-            // decorateField(Class, "key", ...): the prototype shows whether the key is an accessor.
-            const descriptor = typeof context !== "object" && target && Object.getOwnPropertyDescriptor(target, context);
-            if (descriptor && (descriptor.get || descriptor.set))
-                throw new TypeError(`mapProperty__Field decorates a plain field, but "${String(context)}" is an accessor.`);
-            return fieldCombined(target, context);
-        }
-        if (context && typeof context === "object" && context.kind !== "getter")
-            throw new TypeError("Property maps decorate a getter; a plain field takes the __Field form.");
-        return combined(target, context);
-    };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(asField ? fieldCombined : combined) });
-    return decorator;
-}
-
-
-/** Records a class-level state; placed above its identity decorator it is refused, the define having read the input. */
-function classStateMetadata(Constructor, namespace, value)
-{
-    const schema = declarationsFor(Constructor);
-    schema[namespace] = mergeNamespace(schema[namespace], value);
 }

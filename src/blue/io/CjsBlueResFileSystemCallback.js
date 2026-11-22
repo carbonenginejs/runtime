@@ -99,13 +99,5 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
 
 meta.define(CjsBlueResFileSystemCallback, {
   name: "CjsBlueResFileSystemCallback",
-  fields: {},
-  methods: {
-    FileExists: [],
-    IsDirectory: [],
-    GetDirectoryContents: [],
-    ResolvePathW: [],
-    GetStreamFromPath: []
-  },
   interfaces: [ IBlueResFileSystem ]
 });

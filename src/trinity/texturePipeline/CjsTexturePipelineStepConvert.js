@@ -109,9 +109,5 @@ meta.define(CjsTexturePipelineStepConvert, {
   members: [
     [ meta.ATTR, "format", meta.PERSIST ],
     [ meta.ATTR, "paths", meta.PERSIST ]
-  ],
-  methods: {
-    GetResourceDependencies: [],
-    Execute: []
-  }
+  ]
 });

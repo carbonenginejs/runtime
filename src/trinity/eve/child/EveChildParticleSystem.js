@@ -30,7 +30,8 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
 /** A child that hosts particle systems and emitters, driving their transforms, LOD-based particle budgets, and per-frame visibility and render submission. */
 @be.define({
   name: "EveChildParticleSystem",
-  inherit: [ ITr2Renderable, IInitialize, ITr2DebugRenderable, INotify ],
+  // EveChildParticleSystem.h:27: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2Renderable, IInitialize, ITr2DebugRenderable, INotify, EveEntity ],
   // EveChildParticleSystem_Blue.cpp:10-76, in Carbon's order.
   interfaces: [ EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, IInitialize, INotify ],
   members: [

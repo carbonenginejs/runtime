@@ -13,6 +13,8 @@ import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.j
  */
 @be.define({
   name: "EveSocketParameterColor",
+  // EveSocketParameter.h:49-51 (SOCKET_PARAM_DECLARE): the C++ base list, in Carbon's order.
+  inherit: [ EveSocketParameterBindingBase ],
   // EveSocketParameter_Blue.cpp:39-39, in Carbon's order.
   interfaces: [ IEveSocketParameter ],
   members: [

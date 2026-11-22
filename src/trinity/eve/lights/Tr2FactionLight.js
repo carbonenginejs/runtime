@@ -35,7 +35,8 @@ const TRI_2PI = Math.fround(6.283185307);
 /** A light whose colour is derived from a faction palette entry blended by a saturation factor, in addition to its own authored light attributes. */
 @be.define({
   name: "Tr2FactionLight",
-  inherit: [ IEveInheritPropertiesOwner ],
+  // Tr2FactionLight.h:10: the C++ base list, in Carbon's order.
+  inherit: [ Tr2Light, IEveInheritPropertiesOwner ],
   interfaces: [ IEveInheritPropertiesOwner, Tr2Light, IInitialize, INotify ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

@@ -96,9 +96,8 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
     [ { kind: "list", itemType: { kind: "objectRef", className: "X" } }, /"objectRef" is retired/ ]
   ])
   {
-    class Stale {}
-    meta.decorateField(Stale, "value", fieldDecorator("type", type));
-    assert.throws(() => meta.define(Stale, { name: "RetiredKindsStale" }), message);
+    // Refused where the type is written, before any class takes it.
+    assert.throws(() => fieldDecorator("type", type), message);
   }
 });
 

@@ -151,8 +151,5 @@ export class CjsWebgpuVideoColorSampler
 
 meta.define(CjsWebgpuVideoColorSampler, {
   name: "CjsWebgpuVideoColorSampler",
-  capabilities: [ "destruct" ],
-  methods: {
-  Request: [], Destruct: [], _Read: []
-}
+  capabilities: [ "destruct" ]
 });

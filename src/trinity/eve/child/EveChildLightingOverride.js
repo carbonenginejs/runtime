@@ -29,7 +29,8 @@ const DEBUG_TRANSFORM = mat4.create();
  */
 @be.define({
   name: "EveChildLightingOverride",
-  inherit: [ IEveLightingOverride, IInitialize, ITr2DebugRenderable ],
+  // EveChildLightingOverride.h:39: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, IEveLightingOverride, IInitialize, ITr2DebugRenderable, EveChildTransform, EveEntity ],
   // EveChildLightingOverride_Blue.cpp:14-62, in Carbon's order.
   interfaces: [ EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild, IEveLightingOverride, IInitialize, ITr2DebugRenderable ],
   members: [

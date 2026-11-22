@@ -632,7 +632,5 @@ ClassInfo.define(BlueList, {
   interfaces: [ "IRoot", "BlueList", "IList", "ICopierCustomAssignment" ],
   chainTo: null,
   inherit: [ IList, ICopierCustomAssignment ],
-  members: [],
-  inputs: [ null ],
-  methodRows: []
-});
+  members: []
+}, null);

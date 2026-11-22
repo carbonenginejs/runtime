@@ -36,7 +36,8 @@ const DEBUG_TRANSFORM = mat4.create();
 /** A child that renders a set of curved and sphere-projected line paths, as object geometry, as dedicated line rendering, or both. */
 @be.define({
   name: "EveChildLineSet",
-  inherit: [ IInitialize, Tr2DeviceResource, ITr2Renderable, INotify, ITr2DebugRenderable ],
+  // EveChildLineSet.h:19: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, IInitialize, Tr2DeviceResource, ITr2Renderable, EveChildTransform, INotify, ITr2DebugRenderable ],
   // EveChildLineSet_Blue.cpp:19-54, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, IInitialize, INotify, ITr2Renderable ],
   members: [

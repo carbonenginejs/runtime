@@ -18,6 +18,7 @@ import { EveComponentType } from "../EntityComponents.js";
 import { Priority } from "../../generated/postProcess/enums.js";
 import { BlueList } from "#blue";
 import { IEveVolume } from "../volume/IEveVolume.js";
+import { EveChildTransform } from "./EveChildTransform.js";
 import "../../postProcess/Tr2PostProcessAttributes.js";
 
 
@@ -63,7 +64,8 @@ function createFroxelFogSettings()
  */
 @be.define({
   name: "EveChildFogVolume",
-  inherit: [ IInitialize, ITr2DebugRenderable ],
+  // EveChildFogVolume.h:16: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, EveChildTransform, IInitialize, ITr2DebugRenderable, ITr2FroxelFogSettings, EveEntity ],
   // EveChildFogVolume_Blue.cpp:11-62, in Carbon's order.
   interfaces: [ ITr2FroxelFogSettings, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild, IInitialize ],
   members: [

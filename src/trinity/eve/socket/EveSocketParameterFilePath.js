@@ -12,6 +12,8 @@ import { EveSocketParameterString } from "./EveSocketParameterString.js";
  */
 @be.define({
   name: "EveSocketParameterFilePath",
+  // EveSocketParameter.h:118: the C++ base list, in Carbon's order.
+  inherit: [ EveSocketParameterString ],
   // EveSocketParameter_Blue.cpp:41-41, in Carbon's order.
   interfaces: [ IEveSocketParameter ],
   members: [

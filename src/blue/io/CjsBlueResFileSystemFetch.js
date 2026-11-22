@@ -482,19 +482,5 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
 
 meta.define(CjsBlueResFileSystemFetch, {
   name: "CjsBlueResFileSystemFetch",
-  fields: {},
-  methods: {
-    SetPath: [],
-    SetPaths: [],
-    HasPath: [],
-    GetPath: [],
-    SetPathResolver: [],
-    BuildUrl: [],
-    FileExists: [],
-    IsDirectory: [],
-    GetDirectoryContents: [],
-    ResolvePathW: [],
-    GetStreamFromPath: []
-  },
   interfaces: [ IBlueResFileSystem ]
 });

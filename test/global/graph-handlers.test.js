@@ -8,7 +8,7 @@ import { meta, type } from "../../src/blue/schema/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 
 /** The row a typed field of a type makes, with its BlueVariable. */
-const member = (type, fields = {}) => VarEntry.create__Member(Object, { name: "value", type: { kind: type }, ...fields });
+const member = type => VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: type } });
 
 /** Writes a value into a fresh holder through its row (CjsGraph.valueWrite). */
 function write(type, value, stored = null)
@@ -40,7 +40,7 @@ test("a compiled member is one flat shape, whatever its type", () =>
   const keys = Object.keys(member("float32"));
 
   for (const type of [ "vec3", "int8", "string", "rootRef", "list" ]) assert.deepEqual(Object.keys(member(type)), keys);
-  assert.deepEqual(Object.keys(VarEntry.create__Member(Object, { name: "value" })), keys, "no type is the same shape");
+  assert.deepEqual(Object.keys(VarEntry.create__TypedMember(Object, "value", { role: "member" })), keys, "no type is the same shape");
 });
 
 test("a script object and a callback are held by reference and equal only to themselves (AreEqual<PYOBJECT>, BlueVariable.cpp:601)", () =>
@@ -74,13 +74,12 @@ test("a compiled member is Carbon's row: its VARTYPE is type, with no type-name 
   assert.equal(row.type, VARTYPE.FLOATARRAY);
   assert.equal(row.length, 3);
   assert.equal(row.key, "value");
-  assert.equal(row.index, -1);
-  assert.equal(member("float32", { index: 2, key: "stored" }).index, 2);
+  assert.equal(row.index, -1, "a typed member is the whole member; an element row is a bag's ATTR_INDEX line (schema-declarations)");
 });
 
 test("an edge type is always a list of class names, the declared class first, and empty is dynamic", () =>
 {
-  const reference = (className, accepts) => VarEntry.create__Member(Object, { name: "value", type: { kind: "rootRef", className, accepts } });
+  const reference = (className, accepts) => VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: "rootRef", className, accepts } });
 
   assert.deepEqual(member("rootRef").edgeType, []);
   assert.deepEqual(reference("First").edgeType, [ "First" ]);
@@ -470,7 +469,7 @@ test("standard and shared strings keep everything; C and reference strings stop 
 
 test("a member with no type takes no value and reads as None, as Carbon's INVALID does", () =>
 {
-  const entry = VarEntry.create__Member(Object, { name: "value" }), holder = { value: 1 };
+  const entry = VarEntry.create__TypedMember(Object, "value", { role: "member" }), holder = { value: 1 };
 
   assert.equal(entry.type, VARTYPE.INVALID);
   // ConvertFromPython<INVALID> returns false and ConvertToPython<INVALID> None (BlueVariable.cpp:137-146).
@@ -636,7 +635,7 @@ test("copy and clone never lose a member to a default", () =>
 
 test("a path takes any text with no control characters, empty included, and keeps its accepts", () =>
 {
-  const path = VarEntry.create__Member(Object, { name: "value", type: { kind: "path", accepts: [ "TriTextureRes" ] } });
+  const path = VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: "path", accepts: [ "TriTextureRes" ] } });
 
   for (const value of [ "", "res:/dx9/model/a.black", "RES:/A/B.DDS", "res:/a\\b.dds", "dynamic:/name", "a b.dds", "c:/x/y.tga" ])
   {

@@ -700,10 +700,7 @@ function AudioIsEnabled(audio)
 }
 
 meta.define(CjsLibrary, {
-  name: "CjsLibrary",
-  fields: {},
-  methods: { Initialize: [], Shutdown: [], Fetch: [], SetConfiguration: [], GetConfiguration: [],
-    CreateOverlay2D: [] }
+  name: "CjsLibrary"
 });
 
 

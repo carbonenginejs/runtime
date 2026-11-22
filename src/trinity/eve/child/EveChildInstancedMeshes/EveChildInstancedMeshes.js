@@ -69,7 +69,8 @@ function FindDamageLocators(sets)
  */
 @be.define({
   name: "EveChildInstancedMeshes",
-  inherit: [ EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource ],
+  // EveChildInstancedMeshes.h:16: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, EveEntity, IEveShadowCaster, ITr2Renderable ],
   members: [
     [ be.METHOD, "GetParent", be.WRAP ],

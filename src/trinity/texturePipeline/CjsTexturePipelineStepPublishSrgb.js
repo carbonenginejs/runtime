@@ -64,6 +64,5 @@ export class CjsTexturePipelineStepPublishSrgb
 
 meta.define(CjsTexturePipelineStepPublishSrgb, {
   name: "CjsTexturePipelineStepPublishSrgb",
-  interfaces: [ ITr2TexturePipelineStep ],
-  methods: { GetResourceDependencies: [], Execute: [] }
+  interfaces: [ ITr2TexturePipelineStep ]
 });

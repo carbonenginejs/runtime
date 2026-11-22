@@ -9,6 +9,8 @@ import { Tr2AudioStretchBase } from "./Tr2AudioStretchBase.js";
 /** Adds authored impact, outburst, and stretch event triggers to a three-emitter audio stretch. */
 @be.define({
   name: "Tr2AudioStretchAuto",
+  // Tr2AudioStretchAuto.h:8: the C++ base list, in Carbon's order.
+  inherit: [ Tr2AudioStretchBase ],
   interfaces: [ Tr2AudioStretchBase, ITr2Audio ],
   members: [
     [ be.ATTR, "sourceEmitter", be.READWRITE | be.PERSIST ],

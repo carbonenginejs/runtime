@@ -409,7 +409,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
 
 meta.define(TnyOutlineHelper, {
   name: "TnyOutlineHelper",
-  methods: Object.fromEntries(["Validate", "Execute", "Destruct", "_LoadEffects", "_Modes", "_EnsureMask", "_Composite"].map(name => [name, []])),
   interfaces: [ ITr2RenderNode ]
 });
 

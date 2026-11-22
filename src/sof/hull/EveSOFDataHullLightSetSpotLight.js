@@ -11,6 +11,8 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
 // rotation, innerAngle, and outerAngle (EveSOFData_Blue.cpp:1096-1114).
 @be.define({
   name: "EveSOFDataHullLightSetSpotLight",
+  // EveSOFData.h:1456: the C++ base list, in Carbon's order.
+  inherit: [ EveSOFDataHullLightSetItem ],
   interfaces: [ EveSOFDataHullLightSetItem ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

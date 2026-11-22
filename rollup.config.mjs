@@ -20,8 +20,6 @@ const unpublishedInputs = new Set([
 const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", "src/blue/exposure/be.js",
     "src/blue/formats/black/BlackReader.js", "src/blue/formats/black/CjsBlackRecordReader.js",
     "src/global/enums/CjsBlueEnumRegistry.js",
-    // The compile's type translation and structure layouts, which tests import directly.
-    "src/global/blueexposure/compileRecord.js",
     // isAbstractMethod, which tests read and no module imports since the method table stopped recording statuses.
     "src/global/blueexposure/abstract.js",
     // The graph barrel, which tests and Graphene's bundle import and no module has since CjsLibrary stopped loading SOF documents itself.

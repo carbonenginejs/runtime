@@ -8,6 +8,8 @@ import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.j
 /** Binds a named 32-bit integer socket value to external parameters, capturing and restoring each binding's previous value. */
 @be.define({
   name: "EveSocketParameterInt",
+  // EveSocketParameter.h:49-51 (SOCKET_PARAM_DECLARE): the C++ base list, in Carbon's order.
+  inherit: [ EveSocketParameterBindingBase ],
   // EveSocketParameter_Blue.cpp:34-34, in Carbon's order.
   interfaces: [ IEveSocketParameter ],
   members: [

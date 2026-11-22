@@ -13,7 +13,7 @@ const { getClassRegistrations, unregisterClass } = await ImportDist("global/blue
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
 const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
 const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
-const { declaredMemberType, getEditFlags } = (await ImportDist("global/blueexposure/VarEntry.js")).VarEntry;
+const { declaredMemberType } = (await ImportDist("global/blueexposure/VarEntry.js")).VarEntry;
 
 const classes = new BlueClasses();
 const registrations = getClassRegistrations();
@@ -84,7 +84,6 @@ test("the Blue view is PyGetTypeInfo's members and methods", () =>
     const ci = ClassInfo.exposeToBlue(type);
     const [ , , members, methods ] = BlueClasses._typeInfo(type, 0);
     const blueRows = new Map();
-    const rowLevels = new Map();
     const rowCount = new Map();
     for (let level = ci; level; level = level.parentClassInfo)
     {
@@ -92,7 +91,7 @@ test("the Blue view is PyGetTypeInfo's members and methods", () =>
       {
         if (entry.origin !== ClassInfo.Origin.BLUE) continue;
         rowCount.set(entry.name, (rowCount.get(entry.name) ?? 0) + 1);
-        if (!blueRows.has(entry.name)) { blueRows.set(entry.name, entry); rowLevels.set(entry, level); }
+        if (!blueRows.has(entry.name)) blueRows.set(entry.name, entry);
       }
     }
     for (const [ memberName, info ] of Object.entries(members))
@@ -105,11 +104,6 @@ test("the Blue view is PyGetTypeInfo's members and methods", () =>
       }
       // PyGetTypeInfo keeps one row per name; where Carbon maps a name twice the flags of either may be reported.
       if (rowCount.get(memberName) === 1 && entry.editFlags !== info.editflags) problems.push(`${name}.${memberName}: flags ${entry.editFlags}, typeinfo ${info.editflags}`);
-      // mType is the VARTYPE; PyGetTypeInfo reports the declaration's carbon type kind.
-      const declared = rowLevels.get(entry).declarationOf(entry).type;
-      if (entry.type !== declaredMemberType(declared).type) problems.push(`${name}.${memberName}: type ${entry.type}, declared ${declaredMemberType(declared).type}`);
-      // The count Blue writes alone must be the one the graph writes when it loads.
-      if (entry.length !== declaredMemberType(declared).length) problems.push(`${name}.${memberName}: length ${entry.length}, declared ${declaredMemberType(declared).length}`);
       // PyGetTypeInfo reports the row's readable type name, derived from its VARTYPE, iid, sign and length.
       if (getCarbonTypeDefinition(VarEntry.typeNameOf(entry)).kind !== info.type) problems.push(`${name}.${memberName}: row type ${VarEntry.typeNameOf(entry)}, typeinfo ${info.type}`);
       if ((entry.iid ?? "") !== info.iid_name) problems.push(`${name}.${memberName}: iid ${entry.iid}, typeinfo ${info.iid_name}`);

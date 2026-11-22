@@ -183,4 +183,4 @@ export class IRoot
   }
 }
 
-be.define({ name: "IRoot", fields: {}, capabilities: [ "destruct" ] })(IRoot);
+be.define({ name: "IRoot", capabilities: [ "destruct" ] })(IRoot);

@@ -25,7 +25,8 @@ import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js
 /** A container of child objects plugged into a socket, forwarding controller events, controller variables and component registration to what it contains. */
 @be.define({
   name: "EveChildPlug",
-  inherit: [ ITr2CurveSetOwner, IInitialize, INotify, IListNotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
+  // EveChildPlug.h:21: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2CurveSetOwner, IInitialize, INotify, IListNotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   members: [
     [ be.METHOD, "GetParent", be.WRAP ],

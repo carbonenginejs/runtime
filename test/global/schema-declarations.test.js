@@ -59,8 +59,8 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     // Status-only markers are JSDoc tags (decorator-upgrade.md § 00, 2026-10-30).
     for (const name of ["implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs"]) assert.equal(Object.hasOwn(meta, name), false, "tag, not decorator: " + name);
     assert.equal(Object.hasOwn(meta, "ours"), false);
-    // Amendment 2026-10-17: the stored-member declaration is `attribute` (MAP_ATTRIBUTE).
-    assert.equal(typeof meta.mapAttribute, "function");
+    // A row is a line of the bag (decorator-upgrade.md § 000a): no per-member row decorator.
+    assert.equal(Object.hasOwn(meta, "mapAttribute"), false, "removed: meta.mapAttribute");
     assert.equal(Object.hasOwn(meta, "member"), false, "removed: meta.member");
     class Types {}
     meta.decorateField(Types, "text", type.wstring);
@@ -112,7 +112,7 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
     assert.equal(memberRows(Decorated)[0].owner.ctor, Decorated);
 });
 
-test("an ATTR row names a member as ours, and an ATTR_INDEX row and be.mapAttribute__Index take only a valid element index", () =>
+test("an ATTR row names a member as ours, and an ATTR_INDEX row takes only a valid element index", () =>
 {
     class Ours {}
     meta.decorateField(Ours, "_ratio", type.float32);
@@ -132,7 +132,9 @@ test("an ATTR row names a member as ours, and an ATTR_INDEX row and be.mapAttrib
     assert.equal(ours.origin, ClassInfo.Origin.BLUE_IMPOSTER);
     assert.deepEqual({ name: carbon.name, key: carbon.key }, { name: "m_dampingRatio", key: "dampingRatio" });
     assert.equal(carbon.origin, ClassInfo.Origin.BLUE);
-    assert.throws(() => be.mapAttribute__Index(be.NONE, "x", -1), /element index/u);
+    class Negative {}
+    meta.decorateField(Negative, "values", type.vec2);
+    assert.throws(() => meta.define(Negative, { name: "DeclarationAttributeNegative", members: [ [ be.ATTR_INDEX, "x", be.NONE, -1, "values" ] ] }), /element index/u);
 });
 
 test("imperative metadata and explicit fields infer accessors without evaluating or replacing them", () =>
@@ -150,14 +152,13 @@ test("imperative metadata and explicit fields infer accessors without evaluating
     assert.deepEqual(Object.getOwnPropertyDescriptor(Accessors.prototype, "value"), before);
     assert.equal(memberRows(Accessors).length, 0);
 
+    // An auto-accessor's decorator declares a property (meta.noop records nothing, so a type stands in).
     const metadata = {};
-    class AutoAccessor {}
-    applyStage3(metadata, "value", "accessor", [ meta.noop ]);
-    meta.define({ name: "DeclarationAutoAccessor" })(AutoAccessor, { kind: "class", metadata });
-    assert.equal(propertyRows(AutoAccessor)[0].role, "property");
+    applyStage3(metadata, "value", "accessor", [ type.float32 ]);
+    assert.equal(ClassInfo.getMetaData(metadata).members.value.role, "property");
 });
 
-test("indexed declarations retain every route including index zero and reject exact duplicates", () =>
+test("indexed rows retain every route including index zero, and two equal lines are two rows, as in Carbon's table", () =>
 {
     class Indexed {}
     meta.decorateField(Indexed, "values", type.vec2);
@@ -173,11 +174,14 @@ test("indexed declarations retain every route including index zero and reject ex
     assert.equal(rowsOf(Indexed).some(row => row.key === "values" && row.index === -1), false, "canonical inputs do not fabricate a lossy compatibility field");
     class Duplicate {}
     meta.decorateField(Duplicate, "values", type.vec2);
-    assert.throws(() => meta.define(Duplicate, {
+    meta.define(Duplicate, {
         name: "DeclarationDuplicate",
         members: [ [ be.ATTR_INDEX, "x", be.NONE, 0, "values" ], [ be.ATTR_INDEX, "x", be.NONE, 0, "values" ] ]
-    }), /duplicate member/u);
-    assert.throws(() => be.mapAttribute__Index(be.NONE, "x", 0.5), /element index/u);
+    });
+    assert.equal(ClassInfo.getData(Duplicate).memberTable.length, 2, "each MAP_ATTRIBUTE line is a row");
+    class Fraction {}
+    meta.decorateField(Fraction, "values", type.vec2);
+    assert.throws(() => meta.define(Fraction, { name: "DeclarationFraction", members: [ [ be.ATTR_INDEX, "x", be.NONE, 0.5, "values" ] ] }), /element index/u);
     class IndexedDecorator {}
     meta.decorateField(IndexedDecorator, "values", type.vec2);
     meta.define(IndexedDecorator, {
@@ -208,33 +212,34 @@ test("explicit field declarations do not inherit a shadowed getter's live-proper
     assert.equal(reads, 0);
 });
 
-test("canonical metadata cannot overwrite structural identity supplied by its declaration", () =>
+test("the definition tables are retired: a define takes a bag of lines", () =>
 {
-    class WrongOwner {}
-    class InvalidOwner {}
-    assert.throws(() => meta.define(InvalidOwner, {
-        name: "DeclarationInvalidOwner",
-        members: [ { name: "value", key: "_value", declaringClass: WrongOwner } ]
-    }), /reserved declaration identity/u);
-    class InvalidKey {}
-    assert.throws(() => meta.define(InvalidKey, {
-        name: "DeclarationInvalidKey",
-        properties: { value: { key: "other" } }
-    }), /reserved declaration identity/u);
+    class Declarations {}
+    assert.throws(() => meta.define(Declarations, {
+        name: "DeclarationTableMembers",
+        members: [ { name: "value", key: "_value" } ]
+    }), /A define takes a bag/u);
+    for (const key of [ "fields", "properties", "methods" ])
+    {
+        class Table {}
+        assert.throws(() => meta.define(Table, { name: "DeclarationTable" + key, [key]: {} }), new RegExp(`the define table "${key}" is retired`, "u"));
+    }
 });
 
-test("registration fixes canonical occurrences without admitting later field changes", () =>
+test("registration fixes a class's own declarations, and an undefined base's are never read", () =>
 {
     class OpenBase {}
-    meta.decorateField(OpenBase, "first", type.uint32);
     class Registered extends OpenBase {}
     meta.decorateField(Registered, "own", type.uint32);
     meta.define(Registered, { name: "DeclarationRegistered" });
-    // Each export is built from the sealed tables (graph plan step 5d C12b deleted the export memo).
     assert.throws(() => meta.decorateField(Registered, "late", type.uint32), /after it registered/u);
-    meta.decorateField(OpenBase, "later", type.uint32);
-        assert.deepEqual(memberRows(Registered).map(entry => entry.name), [ "own", "first" ], "an unregistered ancestor cannot retroactively alter a registered table");
-    assert.deepEqual(rowsOf(Registered).map(entry => entry.name), [ "own", "first" ]);
+    assert.deepEqual(rowsOf(Registered).map(entry => entry.name), [ "own" ]);
+
+    class HeldBase {}
+    meta.decorateField(HeldBase, "first", type.uint32);
+    class HeldRegistered extends HeldBase {}
+    meta.define(HeldRegistered, { name: "DeclarationHeldRegistered" });
+    assert.throws(() => rowsOf(HeldRegistered), /declarations of first on a JavaScript base with no define were never read/u);
 });
 
 

@@ -78,9 +78,5 @@ meta.define(CjsTexturePipelineStepArray, {
   interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ meta.ATTR, "paths", meta.PERSIST ]
-  ],
-  methods: {
-    GetResourceDependencies: [],
-    Execute: []
-  }
+  ]
 });

@@ -21,7 +21,8 @@ import { ITriTargetable } from "../../core/ITriTargetable.js";
  */
 @be.define({
   name: "EveRootTransform",
-  inherit: [ ITriTargetable ],
+  // EveRootTransform.h:16: the C++ base list, in Carbon's order.
+  inherit: [ EveTransform, ITriTargetable ],
   // EveRootTransform_Blue.cpp:10-60, in Carbon's order.
   interfaces: [ IEveSpaceObject2, ITriTargetable, ITr2Pickable, IWorldPosition, ITr2BoundingBox ],
   members: [

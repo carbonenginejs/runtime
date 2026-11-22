@@ -34,12 +34,11 @@ test("adding a field to a registered class is an error, not an invalidation", ()
   meta.define(Sealed, { name: "RegistrationSealed", members: [ [ be.ATTR, "value", be.PERSIST ] ] });
 
   assert.throws(() => meta.decorateField(Sealed, "late", type.float32), /after it registered/u);
-  assert.throws(() => CjsSchema.defineField(Sealed, "value", "edit", { readonly: true }), /after it registered/u);
   assert.throws(() => meta.define(Sealed, { name: "RegistrationSealed" }), /already registered/u);
   assert.equal(fieldRow(Sealed, "late"), null);
 });
 
-test("a class registering below an unregistered base: the base's exposure is not the class's rows", () =>
+test("a class registering below an unregistered base: the base's declarations are not the class's, and the build reports them", () =>
 {
   class Root {}
   meta.decorateField(Root, "root", type.uint32);
@@ -52,8 +51,7 @@ test("a class registering below an unregistered base: the base's exposure is not
   meta.decorateField(Leaf, "leaf", type.uint32);
   meta.define({ name: "RegistrationLeaf", chainTo: Root, members: [ [ be.ATTR, "leaf", be.PERSIST ] ] })(Leaf);
 
-  // An exposure block's rows are its own class's (EXPOSURE_BEGIN/END per class); Middle has none, so its mapped
-  // member is not Leaf's row. Leaf's chain reaches Root.
-  assert.deepEqual(rowsOf(Leaf).map(field => field.name), [ "leaf", "root" ]);
-  assert.equal(fieldRow(Leaf, "middle"), null);
+  // An exposure block's rows are its own class's (EXPOSURE_BEGIN/END per class); Middle has no define, so its
+  // declaration is read by nothing, and Leaf's build reports it (agent-rules rule 8).
+  assert.throws(() => rowsOf(Leaf), /RegistrationLeaf: declarations of middle on a JavaScript base with no define were never read/u);
 });

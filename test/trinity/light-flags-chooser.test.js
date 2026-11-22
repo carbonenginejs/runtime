@@ -92,7 +92,6 @@ test("a chooser row declares a chooser without the ENUM bit; a missing chooser t
     [ CjsSchema.exposure.ATTR_CHOOSER, "bits", CjsSchema.exposure.READWRITE, "test.ChooserProbeNoChooser" ]
   ] });
   assert.throws(() => fieldRow(NoChooserProbe, "bits").chooserTable, /registers no chooser/);
-  assert.throws(() => meta.chooser("Unqualified"), /qualified name/);
   class UnqualifiedProbe {}
   meta.decorateField(UnqualifiedProbe, "bits", type.uint16);
   assert.throws(() => meta.define(UnqualifiedProbe, { name: "UnqualifiedChooserProbe", members: [

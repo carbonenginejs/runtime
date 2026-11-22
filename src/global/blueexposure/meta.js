@@ -5,43 +5,14 @@ import { CjsUnusedMethodError } from "../utils/errors/CjsUnusedMethodError.js";
 import { decorateAbstractMethod, installAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { requireRegisteredClassName } from "./className.js";
-import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMetadata, isPlainObject } from "./type.js";
+import { fieldDecorator } from "./type.js";
 
-// The meta vocabulary (graph plan step 5d C12a): our general decorators, `define` and the exposure bag's row
-// constants. A field decorator passes its fact to ClassInfo as the member's pending input (`ClassInfo.setMetaData`),
-// as `type` does.
-//
-// A bridge, until graph plan step 10 moves _record and cast onto ClassInfo: the define's body needs
-// compose/interface.js and the graph, which this layer may not import, so it stays in blue/schema/CjsSchema.js and is
-// reached through installMetaBridge. A method decorator installs what it installs (an abstract or unused body) and records
-// nothing: the method table is the bag's METHOD rows. A class marker passes its fact to ClassInfo
-// (`ClassInfo.setMetaData`), as a field decorator does. The bag's application and the rest of today's `meta` (the map
-// rows, chooser, interface, inherit, keyIndex) are still the schema's; it adds them to this object.
-
-/**
- * The schema's writers, as the schema installs them.
- *
- * @typedef {object} MetaBridge
- * @property {Function} define The define's body.
- */
-
-/**
- * The schema's side of the meta vocabulary, installed when it loads: `define`. The bridge, until graph plan step 10.
- *
- * @type {MetaBridge|null}
- */
-let bridge = null;
-
-/**
- * Connects the schema's writers and its define to the vocabulary. The schema calls it once, at load, before it defines any class.
- *
- * @param {MetaBridge} schemaBridge The schema's writers.
- * @returns {void}
- */
-export function installMetaBridge(schemaBridge)
-{
-    bridge = schemaBridge;
-}
+// The meta vocabulary (graph plan step 5d C12a): our general decorators and the exposure bag's row constants. A field
+// decorator passes its fact to ClassInfo as the member's pending input (`ClassInfo.setMetaData`), as `type` does. A
+// method decorator installs what it installs (an abstract or unused body) and records nothing: the method table is the
+// bag's METHOD rows. A class marker passes its fact to ClassInfo, as a field decorator does. `define`, `interface` and
+// `inherit` need compose (blue/compose/interface.js), which this layer may not import: the schema adds them to this
+// object when it loads.
 
 /**
  * Be::BlueStructureDataType storage used by native BlueStructureDefinition: each data type's value type, width and
@@ -60,71 +31,6 @@ export const STRUCT_TYPES = {
     SHORT_1: [ "int16", 2, 2 ],
     BYTE_1: [ "int8", 1, 1 ]
 };
-
-/**
- * Merges a namespace a declaration already holds with a new value: two plain objects merge key by key, and anything
- * else replaces. Carbon exposes one function under several names (several MAP_METHOD* lines): the first stays the
- * exposure and the others are kept as its aliases.
- *
- * @param {*} existing The namespace's value so far.
- * @param {*} value The new value.
- * @returns {*} The merged value.
- */
-export function mergeNamespace(existing, value)
-{
-    if (isPlainObject(existing) && isPlainObject(value))
-    {
-        if (typeof existing.macro === "string" && typeof value.macro === "string"
-            && existing.macro.startsWith("MAP_METHOD") && value.macro.startsWith("MAP_METHOD"))
-        {
-            if (existing.macro === value.macro && existing.name === value.name) return existing;
-            return { ...existing, aliases: [ ...(existing.aliases ?? []), value ] };
-        }
-        return { ...existing, ...value };
-    }
-    return value;
-}
-
-/**
- * Merges a declaration over the one it inherits. A row is a complete declaration and replaces what it inherits,
- * except a row naming an inherited member (`mapsInherited`), which keeps the inherited type and state and replaces
- * only what the row defines. A new declared type replaces the inherited one, keeping Carbon's `binary` and, for the
- * same value type, `flags`.
- *
- * @param {object} target The inherited declaration, a copy: it is written.
- * @param {object} source The declaration over it.
- * @returns {object} The target.
- */
-export function mergeMemberMetadata(target, source)
-{
-    if (source.exposure && !source.mapsInherited) for (const key of Object.keys(target)) if (key !== "name") delete target[key];
-    for (const [ namespace, value ] of Object.entries(source))
-    {
-        if (namespace === "name") continue;
-        const inherited = target[namespace];
-        target[namespace] = source.mapsInherited && value !== null && typeof value === "object" && !Array.isArray(value)
-            ? { ...value } : mergeNamespace(target[namespace], value);
-        if (namespace === "type" && value?.kind)
-        {
-            target[namespace] = { ...value };
-            if (inherited?.binary === true && !Object.hasOwn(value, "binary")) target[namespace].binary = true;
-            if (inherited?.flags === true && inherited.kind === value.kind && !Object.hasOwn(value, "flags")) target[namespace].flags = true;
-        }
-    }
-    return target;
-}
-
-/**
- * Whether an exposure record is one of Carbon's attribute or property rows. Our own `meta.mapAttribute` flags merge
- * into the Carbon row instead.
- *
- * @param {object|undefined} exposure The exposure record.
- * @returns {boolean} Whether it is.
- */
-export function isRowExposure(exposure)
-{
-    return Boolean(exposure) && typeof exposure.macro === "string" && /^MAP_(ATTRIBUTE|PROPERTY)/.test(exposure.macro);
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // The exposure bag's vocabulary (decorator-upgrade.md § 000a).
@@ -229,38 +135,6 @@ export function requireOptionalArgCount(numOptional, where)
     return numOptional;
 }
 
-/**
- * Converts explicit native bits to the declaration's edit flags without inferring ENUM/FLAGS from a type.
- *
- * @param {number} flags Be::EDITFLAGS bits.
- * @returns {object} The edit flags.
- * @throws {TypeError} When the flags are not an unsigned 32-bit mask.
- */
-export function exposureEditFlags(flags)
-{
-    if (!Number.isInteger(flags) || flags < 0 || flags > 0xFFFFFFFF)
-        throw new TypeError("Attribute flags must be an unsigned 32-bit mask.");
-    const edit = {};
-    for (const [ key, mask ] of Object.entries({ read: 1, write: 2, notify: 4, hidden: 8, persist: 16, rpersist: 32 }))
-        if (flags & mask) edit[key] = true;
-    if ((flags & 24) === 24) edit.persistOnly = true;
-    return edit;
-}
-
-/**
- * The exposure record of one row. Carbon's (`blue` set) names its macro; ours says `origin: "ours"` and carries no macro, so nothing
- * reads it as Carbon's exposure.
- *
- * @param {string} macro Carbon's macro.
- * @param {object} rest The row's flags, and for a chooser row the chooser's enum type.
- * @param {boolean} blue Whether the row is Carbon's exposure.
- * @returns {object} The exposure record.
- */
-export function exposureRecord(macro, rest, blue)
-{
-    return blue ? { macro, ...rest } : { origin: "ours", ...rest };
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Method and member decorators.
 // ---------------------------------------------------------------------------------------------------------------
@@ -283,62 +157,13 @@ function findPropertyDescriptor(target, key)
 }
 
 /**
- * A decorator for a field, a method or the class itself, recording `namespace` and `value` on whichever it decorates.
+ * `meta.abstract` / `be.abstract`: installs the generated throwing body (abstract.js) in the method's place, as a
+ * method decorator or applied to a prototype and a name. Above a class it marks the class abstract: Blue refuses to
+ * construct it (BLUE_REGISTER_ABSTRACT_CLASS), so it sits below the class's identity decorator.
  *
- * @param {string} namespace The namespace it installs into.
- * @param {*} value The value it installs.
  * @returns {Function} The decorator.
  */
-export function memberDecorator(namespace, value)
-{
-    const forFields = fieldDecorator(namespace, value);
-    return describeDecorator(function schemaMemberDecorator(targetOrValue, contextOrMemberName)
-    {
-        if (contextOrMemberName && typeof contextOrMemberName === "object")
-        {
-            if (contextOrMemberName.kind === "class")
-            {
-                ClassInfo.setMetaData(contextOrMemberName.metadata, { [namespace]: value });
-                return;
-            }
-            // A method's status is its JSDoc tag; the method table is the bag's rows, so nothing is recorded for one.
-            if (![ "field", "getter", "setter", "accessor" ].includes(contextOrMemberName.kind)) return;
-            return forFields(targetOrValue, contextOrMemberName);
-        }
-        if (typeof targetOrValue === "function" && contextOrMemberName === undefined)
-        {
-            ClassInfo.setMetaData(ClassInfo.metadataOf(targetOrValue), { [namespace]: value });
-            return;
-        }
-        // Outside decorator syntax a method target resolves to a function on the prototype; anything else is a field.
-        if (targetOrValue && contextOrMemberName && typeof findPropertyDescriptor(targetOrValue, contextOrMemberName)?.value === "function") return;
-        return forFields(targetOrValue, contextOrMemberName);
-    }, namespace, value);
-}
-
-/**
- * The status a pure virtual records: `meta.abstract`, and with `blue` set Carbon's method stamp as well (`be.abstract`).
- *
- * @param {boolean} blue Whether the method is Carbon's.
- * @returns {Array<{namespace: string, value: object}>} The metadata parts.
- */
-export function abstractParts(blue)
-{
-    const parts = [ { namespace: "impl", value: { abstract: true, status: "abstract" } } ];
-    if (blue) parts.push({ namespace: "carbon", value: { method: true } });
-    return parts;
-}
-
-/**
- * `meta.abstract` / `be.abstract`: describes the method with `parts` and installs the generated throwing body
- * (abstract.js) in its place. Usable as a method decorator, applied to a prototype and a name, and as data in a
- * `define({ methods })` entry, where the define installs the body. Above a class it marks the class abstract: Blue
- * refuses to construct it (BLUE_REGISTER_ABSTRACT_CLASS), so it sits below the class's identity decorator.
- *
- * @param {Array<{namespace: string, value: object}>} parts The metadata it records.
- * @returns {Function} The decorator.
- */
-export function abstractDecorator(parts)
+export function abstractDecorator()
 {
     const decorator = function schemaAbstractDecorator(targetOrValue, contextOrMethodName)
     {
@@ -360,7 +185,6 @@ export function abstractDecorator(parts)
         }
         installAbstractMethod(targetOrValue, contextOrMethodName);
     };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: { parts } });
     return decorator;
 }
 
@@ -386,17 +210,15 @@ function installUnusedMember(target, key)
 }
 
 /**
- * `meta.notUsed`: a Carbon method or property the class does not use. It records the status and installs the
- * unused-method error without calling the original.
+ * `meta.notUsed`: a Carbon method or property the class does not use. It installs the unused-method error without
+ * calling the original; on a class or a field it installs nothing.
  *
  * @returns {Function} The decorator.
  */
 export function unusedMethodDecorator()
 {
-    const status = memberDecorator("impl", { notUsed: true, status: "notUsed" });
     const decorator = (target, context) =>
     {
-        status(target, context);
         if (context && typeof context === "object")
         {
             if (context.kind === "class" || context.kind === "field") return;
@@ -407,9 +229,9 @@ export function unusedMethodDecorator()
                 throw new CjsUnusedMethodError(requireRegisteredClassName(Constructor), String(context.name));
             };
         }
+        if (typeof target === "function" && context === undefined) return;
         installUnusedMember(target, context);
     };
-    Object.defineProperty(decorator, DECORATOR_METADATA, { value: getDecoratorMetadata(status) });
     return decorator;
 }
 
@@ -583,7 +405,7 @@ export function registerSetting(owner, key, bag, carbon)
  */
 function settingDecorator(bag, carbon)
 {
-    return describeDecorator(function schemaSettingDecorator(_, context)
+    return function schemaSettingDecorator(_, context)
     {
         if (context?.kind !== "field" || !context.static) throw new TypeError(`${carbon ? "be" : "meta"}.setting "${bag.name}" only describes a static class field.`);
 
@@ -591,7 +413,7 @@ function settingDecorator(bag, carbon)
         {
             registerSetting(this, context.name, bag, carbon);
         });
-    }, "setting", { ...bag, carbon });
+    };
 }
 
 /**
@@ -634,11 +456,10 @@ function createStructNamespace()
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name, a
- * definition or an exposure bag, or, for a class without decorators, the constructor and its definition.
+ * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name or an
+ * exposure bag, or, for a class without decorators, the constructor and its bag.
  *
- * The schema adds the rest of today's `meta` when it loads: the map rows, `chooser`, `interface`, `inherit` and
- * `keyIndex`.
+ * The schema adds `define`, `interface`, `inherit`, `mapInterface` and `exposureChainTo` when it loads.
  */
 export const meta = {
     ...exposureConstants(),
@@ -655,9 +476,10 @@ export const meta = {
     ui: bag => fieldDecorator("ui", bag),
     // The status-only markers (implemented, adapted, notImplemented, notSupported, renamed, cjs) are JSDoc tags
     // (decorator-upgrade.md § 00, 2026-10-30); what stays here installs behaviour or is parked (noop).
-    noop: memberDecorator("impl", { noop: true, status: "noop" }),
-    // Status `abstract` AND the generated throwing body (ruling 2026-10-17).
-    abstract: abstractDecorator(abstractParts(false)),
+    // meta.noop is parked: it installs nothing and records nothing.
+    noop: () => undefined,
+    // The generated throwing body (ruling 2026-10-17).
+    abstract: abstractDecorator(),
     notUsed: unusedMethodDecorator(),
     /**
      * Marks a static field as the value behind one of our engine settings, in one bag, one key per line:
@@ -671,7 +493,6 @@ export const meta = {
      */
     setting: bag => settingDecorator(bag, false),
     struct: createStructNamespace(),
-    define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition),
     decorateField,
     decorateMethod
 };

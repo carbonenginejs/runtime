@@ -115,13 +115,13 @@ test("a bag that is not a record's field, or a bag on a field with no row, throw
     value: [ type.float32, meta.ui({ description: "Nowhere" }) ]
   }), /ClassInfoUIUnexposed\.value: meta\.ui on a field with no row/);
 
-  // An unregistered helper's fields are the defined class's own declarations, so its bag is checked there.
+  // An unregistered helper's declarations are never read (agent-rules rule 8): the define reads only the class's own,
+  // and the build reports the helper's.
   class Helper { helped = 0; }
   meta.decorateField(Helper, "helped", type.float32, meta.ui({ description: "On a helper" }));
   class Helped extends Helper { value = 0; }
-  assert.throws(() => define(Helped, { name: "ClassInfoUIHelped", members: [ [ meta.ATTR, "value", meta.READWRITE ] ] }, {
-    value: [ type.float32 ]
-  }), /ClassInfoUIHelped\.helped: meta\.ui on a field with no row/);
+  define(Helped, { name: "ClassInfoUIHelped", members: [ [ meta.ATTR, "value", meta.READWRITE ] ] }, { value: [ type.float32 ] });
+  assert.throws(() => ClassInfo.exposeToBlue(Helped), /ClassInfoUIHelped: declarations of helped on a JavaScript base with no define were never read/);
 });
 
 test("setData patches: a value sets, null resets, an omitted key stays", () =>

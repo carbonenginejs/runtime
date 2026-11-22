@@ -545,6 +545,5 @@ export class TnyTransformGizmo
 
 meta.define(TnyTransformGizmo, {
   name: "TnyTransformGizmo",
-  capabilities: [ "destruct" ],
-  methods: Object.fromEntries(["SetKeyBindings", "GetKeyBindings", "SetMode", "SetTarget", "Install", "Uninstall", "Sync", "Render", "HandleInput", "Cancel", "Destruct"].map(name => [name, []]))
+  capabilities: [ "destruct" ]
 });

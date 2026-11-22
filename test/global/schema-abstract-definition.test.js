@@ -17,7 +17,8 @@ const registry = new BlueClasses();
 const routes = [
   ["explicit", (Constructor, definition) => meta.define(Constructor, definition)],
   ["type", (Constructor, definition) => meta.define(definition)(Constructor)],
-  ["stage3", (Constructor, definition, metadata = {}) => meta.define(definition)(Constructor, {kind: "class", metadata})],
+  // In decorator syntax the field decorators and the define share the class's own metadata object (context.metadata).
+  ["stage3", (Constructor, definition, metadata = ClassInfo.metadataOf(Constructor)) => meta.define(definition)(Constructor, {kind: "class", metadata})],
 ];
 
 function remove(...names)

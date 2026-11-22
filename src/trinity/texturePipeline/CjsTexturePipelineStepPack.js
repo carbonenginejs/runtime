@@ -71,8 +71,5 @@ export class CjsTexturePipelineStepPack extends Tr2TexturePipelineStepPack
 
 meta.define(CjsTexturePipelineStepPack, {
   name: "CjsTexturePipelineStepPack",
-  methods: {
-    Execute: []
-  },
   chainTo: Tr2TexturePipelineStepPack
 });

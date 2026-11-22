@@ -45,11 +45,15 @@ test("an attribute row maps an external name without changing storage, and has n
     assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false }), { SSAO: true, Primary: 19, ordinary: 3 });
 });
 
-test("meta has no key or alias decorators and keyIndex rejects invalid indexes", () =>
+test("meta has no key or alias decorators, and an ATTR_INDEX row rejects an invalid index", () =>
 {
-    for (const name of ["key", "keyAlias", "alias"]) assert.equal(Object.hasOwn(meta, name), false);
+    for (const name of ["key", "keyAlias", "alias", "keyIndex"]) assert.equal(Object.hasOwn(meta, name), false);
     for (const value of [undefined, null, -1, 0.5, "0", Infinity, Number.MAX_SAFE_INTEGER + 1])
-        assert.throws(() => meta.keyIndex(value), TypeError);
+    {
+        class Indexed {}
+        meta.decorateField(Indexed, "values", type.vec2);
+        assert.throws(() => meta.define(Indexed, { name: "KeyMetadataIndexed", members: [ [ meta.ATTR_INDEX, "x", meta.NONE, value, "values" ] ] }), TypeError);
+    }
 });
 
 test("Stage-3 external keys preserve the JS key", () =>

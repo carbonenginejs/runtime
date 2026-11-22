@@ -136,10 +136,5 @@ meta.define(CjsTexturePipelineStepResize, {
     [ meta.ATTR, "width", meta.PERSIST ],
     [ meta.ATTR, "height", meta.PERSIST ],
     [ meta.ATTR, "paths", meta.PERSIST ]
-  ],
-  methods: {
-    GetResourceDependencies: [],
-    Execute: [],
-    resample: []
-  }
+  ]
 });

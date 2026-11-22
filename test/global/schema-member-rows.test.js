@@ -133,7 +133,9 @@ test("an indexed row needs its flags, a name and an index", () =>
 
 // The define refuses two rows under one exposed name today (CjsSchema RejectDuplicateExposedNames); Carbon keeps both
 // rows, so commit 4 changes these when that refusal goes.
-test("two rows with one exposed name throw, identical or not", () =>
+// Carbon keeps every MAP_ATTRIBUTE line, so two lines under one name are two rows (Tr2FontMeasurer_Blue.cpp:27-31 and
+// :89-93 map letterSpace twice); the refusal of a repeated name is gone with it.
+test("two rows with one exposed name are both kept, identical or not, each with its own flags", () =>
 {
     let serial = 0;
     const define = rows =>
@@ -141,20 +143,22 @@ test("two rows with one exposed name throw, identical or not", () =>
         class RowsDup { value = 1; }
         meta.decorateField(RowsDup, "value", type.float32);
         be.define({ name: `RowsDup${serial++}`, members: rows })(RowsDup);
+        return ClassInfo.getData(RowsDup).memberTable.map(row => [ row.name, row.key, row.editFlags ]);
     };
-    assert.throws(() => define([ [ be.ATTR, "value", be.READWRITE ], [ be.ATTR, "value", be.READWRITE ] ]), /named "value"|duplicate/);
-    assert.throws(() => define([ [ be.ATTR, "value", be.READ ], [ be.ATTR, "value", be.READWRITE ] ]), /named "value"|duplicate/);
-    assert.throws(() => define([ [ be.ATTR, "same", be.READ, "value" ], [ be.ATTR, "same", be.READWRITE, "value" ] ]), /named "same"|duplicate/);
+    assert.deepEqual(define([ [ be.ATTR, "value", be.READWRITE ], [ be.ATTR, "value", be.READWRITE ] ]), [ [ "value", "value", be.READWRITE ], [ "value", "value", be.READWRITE ] ]);
+    assert.deepEqual(define([ [ be.ATTR, "value", be.READ ], [ be.ATTR, "value", be.READWRITE ] ]), [ [ "value", "value", be.READ ], [ "value", "value", be.READWRITE ] ]);
+    assert.deepEqual(define([ [ be.ATTR, "same", be.READ, "value" ], [ be.ATTR, "same", be.READWRITE, "value" ] ]), [ [ "same", "value", be.READ ], [ "same", "value", be.READWRITE ] ]);
 });
 
-test("two indexed rows with one exposed name throw", () =>
+test("two indexed rows with one exposed name are both kept", () =>
 {
     class RowsIndexedDup { slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ]; }
     meta.decorateField(RowsIndexedDup, "slots", type.array({ kind: "color" }));
-    assert.throws(() => be.define({ name: "RowsIndexedDup", members: [
+    be.define({ name: "RowsIndexedDup", members: [
         [ be.ATTR_INDEX, "Same", be.READ, 0, "slots" ],
         [ be.ATTR_INDEX, "Same", be.READ, 1, "slots" ]
-    ] })(RowsIndexedDup), /named "Same"|duplicate/);
+    ] })(RowsIndexedDup);
+    assert.deepEqual(ClassInfo.getData(RowsIndexedDup).memberTable.map(row => [ row.name, row.index ]), [ [ "Same", 0 ], [ "Same", 1 ] ]);
 });
 
 test("isWritableField matches the model path's rule exactly", () =>

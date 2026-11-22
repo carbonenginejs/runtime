@@ -14,6 +14,8 @@ const { memberRows, methodRow, propertyRows } = classRows(ClassInfo, carbonTypeO
 
 // decorator-upgrade.md § 00 "Inherited members mapped by a subclass": a row in a subclass's bag may name a member
 // the class inherits. The row lands in the subclass's own table, and the base's table keeps what it had.
+// The member's facts come from a record the bag relates the class to (chainTo, interfaces, inherit: Carbon's C++ base
+// list, first base included), never from `extends`; so each subclass bag names its base in `inherit`.
 
 const beUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
 const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
@@ -71,7 +73,7 @@ test("an inherited property is mapped by the subclass with its own flags", async
         get saved() { return 1; }
         set saved(value) {}
       }
-      @be.define({ name: "InhPropSub", members: [
+      @be.define({ name: "InhPropSub", inherit: [ Base ], members: [
         [ be.PROP_RO, "partTag" ],
         [ be.PROP, "both" ],
         [ be.PROP_PERSISTED, "saved" ]
@@ -91,7 +93,7 @@ test("an inherited field is mapped as an attribute, with a chooser, or as a prop
     const { Sub, Base } = await load(`
       @meta.define("InhAttrBase")
       export class Base { @type.int32 plain = 0; @type.int32 chosen = 0; @type.uint32 owner = 0; }
-      @be.define({ name: "InhAttrSub", members: [
+      @be.define({ name: "InhAttrSub", inherit: [ Base ], members: [
         [ be.ATTR, "plain", be.READ ],
         [ be.ATTR_CHOOSER, "chosen", be.READWRITE | be.PERSIST | be.ENUM, null ],
         [ be.PROP_RO, "owner" ]
@@ -124,20 +126,8 @@ test("a method row's exposed name may differ from its JS method", () =>
     assert.equal(ClassInfo.exposeToBlue(Own).pyMethodTable.find(m => m.key === "Go").name, "go");
 });
 
-// The class-level be.map* member and property decorators still validate their arguments; these hold until those
-// decorators go. Method rows are lines of the bag only (the per-member method decorators are retired).
-test("above a class the name is required, a single string, and must name a member for properties", () =>
-{
-    class Base { Go() {} get prop() { return 1; } }
-    for (const name of [
-        "mapProperty", "mapPropertyReadOnly", "mapPropertyPersisted", "mapProperty__Field", "mapPropertyReadOnly__Field", "mapPropertyPersisted__Field" ])
-        assert.throws(() => { class Sub extends Base {} be[name]()(Sub); }, /requires the name of the inherited member/, name);
-    assert.throws(() => { class Sub extends Base {} be.mapAttribute(be.READ)(Sub); }, /requires the name of the inherited member/);
-    assert.throws(() => { class Sub extends Base {} be.mapAttributeWithChooser(be.READ, null)(Sub); }, /requires the name of the inherited member/);
-    assert.throws(() => { class Sub extends Base {} be.mapProperty([ "prop" ])(Sub); }, /only methods take an array/);
-    assert.throws(() => { class Sub extends Base {} be.mapAttribute(be.READ, [ "x" ])(Sub); }, /only methods take an array/);
-    assert.throws(() => { class Sub extends Base {} be.mapPropertyReadOnly("missing")(Sub); }, /does not have or inherit/);
-});
+// The class-level be.map* decorators are retired (classinfo 5e P3): a row naming an inherited member is a line of the
+// subclass's bag, and a key the class neither has nor inherits is refused at its define (class-info-pending-input).
 
 test("the subclass's row is Carbon's complete row: its flags replace the base's instead of overlaying them", async () =>
 {
@@ -146,7 +136,7 @@ test("the subclass's row is Carbon's complete row: its flags replace the base's 
         [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ]
       ] })
       export class Base { @type.boolean display = true; }
-      @be.define({ name: "InhFlagSub", members: [
+      @be.define({ name: "InhFlagSub", inherit: [ Base ], members: [
         [ be.ATTR, "display", be.READWRITE | be.PERSIST ]
       ] })
       export class Sub extends Base {}`);
@@ -179,5 +169,4 @@ test("be.abstract and meta.abstract above a class mark it abstract, below the id
     be.define("AbstractLate2")(Late2);
     assert.throws(() => be.abstract(Late2), /added to AbstractLate2 after it registered/);
     await assert.rejects(load(`@be.abstract @be.define("AbstractAbove") export class Above {}`), /added to AbstractAbove after it registered/);
-    await assert.rejects(load(`@meta.noop @meta.define("NoopAbove") export class NoopAbove {}`), /added to NoopAbove after it registered/);
 });

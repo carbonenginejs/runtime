@@ -101,7 +101,7 @@ test("derived ordinary type replaces resource marker while a row mapping the inh
   meta.define(Ordinary, { name: name() });
   assert.equal(runtimeOnly(rowsOf(Ordinary).find(field => field.name === "cache")), false);
   class StillResource extends Base {}
-  meta.define(StillResource, { name: name(), members: [ [ meta.ATTR, "cache", meta.PERSIST ] ] });
+  meta.define(StillResource, { name: name(), inherit: [ Base ], members: [ [ meta.ATTR, "cache", meta.PERSIST ] ] });
   assert.equal(runtimeOnly(memberRows(StillResource)[0]), true);
   assert.equal(new DictReader().ReadInto(new StillResource(), incoming("cache")).size, 0);
   const resource = new StillResource();
@@ -113,23 +113,15 @@ test("derived ordinary type replaces resource marker while a row mapping the inh
   assert.deepEqual(GetResources(traversed, []), [traversed.cache]);
 });
 
-test("metadata-only type inheritance never crosses roles, slots or explicit declarations", () => {
+// The explicit-declaration and indexed-slot parts went with the define tables (classinfo 5e P3): a row's facts are its
+// member's own declaration, so nothing is merged from a base to cross.
+test("a property row on the class's own accessor does not take a base field's resource marker", () => {
   class Base { cache = null; }
   meta.decorateField(Base, "cache", type.resource("Resource"));
   meta.define(Base, { name: name() });
   class Property extends Base { get cache() { return null; } }
   meta.define(Property, { name: name(), members: [ [ meta.PROP_RO, "cache" ] ] });
   assert.equal(runtimeOnly(propertyRows(Property)[0]), false);
-  class Explicit extends Base {}
-  meta.define(Explicit, { name: name(), members: [{ name: "cache", key: "cache", exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }] });
-  assert.equal(runtimeOnly(memberRows(Explicit)[0]), false);
-  class IndexedBase { slots = [null, null]; }
-  meta.define(IndexedBase, { name: name(), fields: { slots: {
-    declaration: { name: "cache", index: 0 }, type: { kind: "rootRef", runtimeOnly: true }
-  } } });
-  class Indexed extends IndexedBase {}
-  meta.define(Indexed, { name: name(), fields: { slots: { declaration: { name: "other", index: 1 }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
-  assert.equal(runtimeOnly(memberRows(Indexed)[0]), false);
   assert.equal(runtimeOnly(memberRows(Base)[0]), true);
 });
 

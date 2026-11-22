@@ -65,7 +65,8 @@ function SortByCircleDist(lhs, rhs)
 /** EveChildEffectPropagator (eve/child) - generated from schema shapeHash 0f2a96e8.... */
 @be.define({
   name: "EveChildEffectPropagator",
-  inherit: [ INotify, IInitialize ],
+  // EveChildEffectPropagator.h:19: the C++ base list, in Carbon's order.
+  inherit: [ INotify, IInitialize, EveChildContainer ],
   // EveChildEffectPropagator_Blue.cpp:27-78, in Carbon's order.
   interfaces: [ EveChildContainer, EveSpaceObjectChild, IEveSpaceObjectChild, INotify, EveEntity ],
   members: [

@@ -9,6 +9,8 @@ import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.j
 /** Binds a named four-component vector socket value to external parameters, preserving defaults by copy for restoration. */
 @be.define({
   name: "EveSocketParameterVector4",
+  // EveSocketParameter.h:49-51 (SOCKET_PARAM_DECLARE): the C++ base list, in Carbon's order.
+  inherit: [ EveSocketParameterBindingBase ],
   // EveSocketParameter_Blue.cpp:38-38, in Carbon's order.
   interfaces: [ IEveSocketParameter ],
   members: [

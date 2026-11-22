@@ -34,7 +34,7 @@ const BODY = `
     @type.int32 mode = 0;
     @type.object.ref("BagProbeTarget") _target = null;
     @type.float32 shown = 0;
-    values = new Float32Array(3);
+    @type.vec3 values = new Float32Array(3);
     get stored() { return this._stored; }
     set stored(value) { this._stored = value; }
     _stored = 0;
@@ -102,7 +102,7 @@ const PER_MEMBER_ROWS = {
       "index": 0,
       "role": "member",
       "type": {
-        "kind": "unknown"
+        "kind": "float32"
       },
       "flags": 3,
       "editFlags": 3,
@@ -246,7 +246,7 @@ const PER_MEMBER_ROWS = {
       "index": 0,
       "role": "member",
       "type": {
-        "kind": "unknown"
+        "kind": "float32"
       },
       "flags": 3,
       "editFlags": 3,
@@ -385,7 +385,7 @@ const PER_MEMBER_ROWS = {
 const PER_MEMBER_TYPE_INFO = {
   "members": {
     "first": {
-      "type": "unknown",
+      "type": "float32",
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -598,7 +598,7 @@ test("a bag row on an inherited member takes the base's type and the subclass's 
         get live() { return 1; }
         Rebuild() {}
       }
-      @be.define({ name: "BagProbeInheritedBag", members: [
+      @be.define({ name: "BagProbeInheritedBag", inherit: [ Base ], members: [
         [ be.ATTR, "useSRT", be.READWRITE | be.PERSIST ],
         [ be.METHOD, "Rebuild", be.WRAP ]
       ] })
@@ -627,13 +627,17 @@ test("several index rows on one member register in the bag's order", async () =>
     assert.deepEqual(names(IndexBag), [ "first", "second", "third" ]);
 });
 
-test("our ATTR row on the member and name of a Carbon row adds its flags and keeps Carbon's", async () =>
+test("our ATTR row on the member and name of a Carbon row is a second row on that member, which the values path persists", async () =>
 {
+    // Two definitions on one member, as Carbon maps one member twice (ruled 2026-11-22): nothing merges.
     const { OursOnBag } = await load(`
       @be.define({ name: "BagProbeOursOnBag", members: [ [ be.ATTR, "origin", be.READ ], [ meta.ATTR, "origin", meta.PERSIST ] ] })
       export class OursOnBag { @type.int32 origin = 0; }`);
-    const origin = Class => comparable(memberRows(Class).find(member => member.name === "origin"));
-    assert.equal(memberRows(OursOnBag).filter(member => member.name === "origin").length, 1, "one row");
-    assert.equal(origin(OursOnBag).editFlags, be.READ, "Carbon's flags");
-    assert.equal(((origin(OursOnBag).flags & EDITFLAGS.PERSIST) !== 0), true, "our persist");
+    const [ carbon, ours ] = ClassInfo.getData(OursOnBag).memberTable.filter(row => row.name === "origin");
+    assert.deepEqual([ carbon.origin, carbon.editFlags, carbon.flags ], [ ClassInfo.Origin.BLUE, be.READ, be.READ ], "Carbon's row keeps Carbon's flags");
+    assert.deepEqual([ ours.origin, ours.editFlags, ours.flags ], [ ClassInfo.Origin.BLUE_IMPOSTER, be.PERSIST, be.PERSIST ], "ours is its own row");
+    assert.deepEqual([ carbon.key, carbon.type ], [ ours.key, ours.type ], "both read the member's facts");
+    // A name once, as FindEntry finds it (IRootReader.cpp:304-320): the row with PERSIST.
+    const compiled = ClassInfo.exposeToBlue(OursOnBag).compiled.ownMembers.filter(row => row.name === "origin");
+    assert.deepEqual(compiled, [ ours ]);
 });

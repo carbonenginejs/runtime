@@ -12,7 +12,8 @@ import { EveSmartLightAttributeModifierBucket } from "./EveSmartLightAttributeMo
 /** EveSmartLightAttributeModifierControllerVariableListener (eve/smartLights/attributeModifiers) - generated from schema shapeHash 8438774e.... */
 @be.define({
   name: "EveSmartLightAttributeModifierControllerVariableListener",
-  inherit: [ IInitialize ],
+  // EveSmartLightAttributeModifierControllerVariableListener.h:10: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, EveSmartLightAttributeModifierBucket ],
   // EveSmartLightAttributeModifierControllerVariableListener_Blue.cpp:11-34, in Carbon's order.
   interfaces: [ EveSmartLightAttributeModifierBucket, IEveSmartLightGroupAttributeModifier, EveSmartLightBaseAttributeModifier, IInitialize, INotify ],
   members: [

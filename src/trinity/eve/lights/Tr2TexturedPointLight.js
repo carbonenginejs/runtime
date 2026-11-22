@@ -16,6 +16,8 @@ import { Tr2PointLight } from "./Tr2PointLight.js";
  */
 @be.define({
   name: "Tr2TexturedPointLight",
+  // Tr2TexturedPointLight.h:10: the C++ base list, in Carbon's order.
+  inherit: [ Tr2PointLight ],
   // Tr2TexturedPointLight_Blue.cpp:11-49, in Carbon's order. The table does not chain,
   // so it maps the point light's rows again, and so does this one.
   interfaces: [ Tr2Light, IInitialize, INotify ],

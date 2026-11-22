@@ -19,7 +19,10 @@ test("a value replaces, null deletes, and nothing merges", () =>
     assert.deepEqual(ClassInfo.getMetaData(metadata).members.speed, { role: "member", ui: { label: "Speed" } }, "the second ui replaces the first");
 
     ClassInfo.setMetaData(metadata, { members: { speed: { ui: null } }, structureSize: null });
-    assert.deepEqual(ClassInfo.getMetaData(metadata), { members: { speed: { role: "member" } } }, "null deletes a member's fact and a class fact");
+    const input = ClassInfo.getMetaData(metadata);
+    assert.deepEqual([ Object.keys(input), Object.keys(input.members), input.members.speed ], [ [ "members" ], [ "speed" ], { role: "member" } ],
+        "null deletes a member's fact and a class fact");
+    assert.equal(Object.getPrototypeOf(input.members), null, "members by key with no prototype: __proto__ is a key like any other");
 });
 
 test("the input is the class's own: a subclass's metadata does not see its parent's", () =>
@@ -62,26 +65,71 @@ test("after the define reads the input, a declaration is refused, keyed by the c
     meta.define({ name: "PendingStage3" })(Stage3, context);
     // A class marker written above the define applies after it.
     assert.throws(() => be.abstract(Stage3, context), /added to PendingStage3 after it registered/);
-    assert.throws(() => meta.noop(Stage3, context), /added to PendingStage3 after it registered/);
 });
 
-test("a per-member exposure row in decorator syntax is refused: the row is a line of the bag", () =>
+test("there is no per-member exposure decorator: a row is a line of the bag", () =>
 {
-    const context = { kind: "field", name: "x", metadata: {}, addInitializer() {} };
-    assert.throws(() => be.mapAttribute(be.READ)(undefined, context), /"x": a per-member exposure row is a line of the class's bag/);
-    assert.throws(() => meta.mapAttribute(meta.PERSIST)(undefined, context), /a per-member exposure row/);
+    for (const name of [ "mapAttribute", "mapAttribute__Index", "mapAttributeWithChooser", "mapProperty", "mapPropertyReadOnly",
+        "mapPropertyPersisted", "mapProperty__Field", "mapPropertyReadOnly__Field", "mapPropertyPersisted__Field", "keyIndex", "chooser" ])
+    {
+        assert.equal(Object.hasOwn(be, name), false, "be." + name);
+        assert.equal(Object.hasOwn(meta, name), false, "meta." + name);
+    }
 });
 
-test("a subclass's bag row on a decorator-syntax helper base's typed field takes the base's type", () =>
+test("a JS-only helper base's declarations are never read: the build reports them (agent-rules rule 8)", () =>
 {
-    // Listed difference of classinfo commit 1 (review-5e-c1 item 3): the row was its own declaration, VARTYPE 0, and is
-    // now the helper's member, as the functional form always was. Temporary: the ancestor read goes in commit 4.
+    // Decorator syntax: the subclass's metadata chains to the helper's, and its define reads only its own.
     class Helper {}
     type.int32(undefined, { kind: "field", name: "helperField", metadata: ClassInfo.metadataOf(Helper), addInitializer() {} });
     class Defined extends Helper { helperField = 0; }
     const metadata = Object.create(ClassInfo.metadataOf(Helper));
-    meta.define({ name: "PendingHelperDefined", members: [ [ meta.ATTR, "helperField", meta.READ ] ] })(Defined, { kind: "class", metadata });
-    const [ row ] = memberRows(Defined);
+    meta.define({ name: "PendingHelperDefined" })(Defined, { kind: "class", metadata });
+    assert.throws(() => memberRows(Defined), /PendingHelperDefined: declarations of helperField on a JavaScript base with no define were never read/);
+
+    // The class whose bag maps the member declares it, on itself.
+    class Mapped {}
+    class MappedDefined extends Mapped { helperField = 0; }
+    meta.decorateField(MappedDefined, "helperField", type.int32);
+    meta.define(MappedDefined, { name: "PendingHelperMapped", members: [ [ meta.ATTR, "helperField", meta.READ ] ] });
+    const [ row ] = memberRows(MappedDefined);
     assert.equal(row.type, VARTYPE.LONG);
     assert.equal(carbonTypeOfEntry(row).kind, "int32");
+});
+
+test("a row on a key the class neither has nor inherits is refused, as a MAP_* line on a missing member does not compile", () =>
+{
+    class Missing {}
+    assert.throws(() => be.define({ name: "PendingMissingRow", members: [ [ be.PROP_RO, "missing" ] ] })(Missing),
+        /PendingMissingRow: exposure row "missing" names "missing", which the class does not have or inherit/);
+});
+
+test("an inherited member's facts come from a record the bag relates the class to, never from extends", () =>
+{
+    class Base
+    {
+        get live() { return this._live; }
+        set live(value) { this._live = value; }
+    }
+    meta.decorateField(Base, "count", type.int32);
+    meta.decorateField(Base, "live", type.float32);
+    meta.define(Base, { name: "PendingRelatedBase", members: [ [ meta.ATTR, "count", meta.READ ], [ meta.ATTR, "live", meta.READWRITE ] ] });
+
+    // The bag's inherit is Carbon's C++ base list, its first base included: the rows read the base's facts and role.
+    class Related extends Base {}
+    meta.define(Related, { name: "PendingRelated", inherit: [ Base ], members: [
+        [ meta.ATTR, "count", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "live", meta.READWRITE | meta.PERSIST ]
+    ] });
+    const [ count, live ] = ClassInfo.getData(Related).memberTable;
+    assert.deepEqual([ count.type, count.role ], [ VARTYPE.LONG, "member" ]);
+    assert.deepEqual([ live.type, live.role ], [ VARTYPE.FLOAT, "property" ], "an inherited accessor's row keeps the base row's role");
+
+    // The same rows with the base only along extends: an attribute whose member no related record holds is refused.
+    class Unrelated extends Base {}
+    assert.throws(() => meta.define(Unrelated, { name: "PendingUnrelated", members: [ [ meta.ATTR, "count", meta.READ ] ] }),
+        /PendingUnrelated: exposure row "count" names "count", which the class does not have or inherit/);
+    class UnrelatedAccessor extends Base {}
+    assert.throws(() => meta.define(UnrelatedAccessor, { name: "PendingUnrelatedAccessor", members: [ [ meta.ATTR, "live", meta.READ ] ] }),
+        /names "live", which the class does not have or inherit/);
 });

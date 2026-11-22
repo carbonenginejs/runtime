@@ -204,7 +204,11 @@ test("an exposure parent is defined before the class that chains to it, and the 
 
 test("untyped members refuse every write", () =>
 {
+  // A row names a member the class declares: `type.unknown` declares one with no VARTYPE (a row on an undeclared key is
+  // refused, as a MAP_* line on a missing member does not compile).
   class Untyped {}
+  meta.decorateField(Untyped, "first", type.unknown);
+  meta.decorateField(Untyped, "second", type.unknown);
   meta.define({ name: "GraphDefaultHandler", members: [
     [ meta.ATTR, "first", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "second", meta.READWRITE | meta.PERSIST ]

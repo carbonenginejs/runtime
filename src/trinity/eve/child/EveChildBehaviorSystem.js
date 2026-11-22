@@ -40,7 +40,8 @@ import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js
  */
 @be.define({
   name: "EveChildBehaviorSystem",
-  inherit: [ Tr2DeviceResource, ITr2Renderable, IInitialize, INotify, IListNotify, ITr2DebugRenderable ],
+  // EveChildBehaviorSystem.h:24: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, Tr2DeviceResource, ITr2Renderable, IInitialize, INotify, IListNotify, EveChildTransform, ITr2DebugRenderable, EveEntity ],
   // EveChildBehaviorSystem_Blue.cpp:9-36, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, INotify, EveEntity ],
   members: [

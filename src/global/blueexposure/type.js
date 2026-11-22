@@ -6,11 +6,8 @@ import { ClassInfo } from "./ClassInfo.js";
 // ClassInfo, as one fact of the member's pending input (`ClassInfo.setMetaData`), which the class's define reads. It
 // writes no record of its own.
 
-/**
- * Where a decorator keeps the namespace and value it installs (describeDecorator), so the same decorator can be
- * read as data in a definition table.
- */
-export const DECORATOR_METADATA = Symbol("carbonenginejs.schema.decoratorMetadata");
+/** Kinds renamed to Carbon's var types: IROOTPTR is rootRef, IROOTWEAKREF is rootWeak. */
+const RETIRED_TYPE_KINDS = new Map([ [ "model", "rootRef" ], [ "objectRef", "rootRef" ], [ "weakRef", "rootWeak" ] ]);
 
 /**
  * Field type descriptors. The object-shaped kinds differ in how a
@@ -56,7 +53,7 @@ export const type = {
     bigInt64Array: typedArrayDecorator("BigInt64Array"),
     bigUint64Array: typedArrayDecorator("BigUint64Array"),
     // A bitmask: uint32 storage whose values combine (Carbon's FLAGS bit, 0x100).
-    flags: values => combinedFieldDecorator({ type: { kind: "uint32", flags: true }, enum: normalizeEnumDefinition(values) }),
+    flags: values => memberFactDecorator({ type: { kind: "uint32", flags: true }, enum: normalizeEnumDefinition(values) }),
     expression: fieldDecorator("type", { kind: "expression", js: "string" }),
     float32: valueTypeDecorator("float32"),
     float64: valueTypeDecorator("float64"),
@@ -91,8 +88,7 @@ export const type = {
      * such as the editor, which offer only files a field can use; the
      * runtime does not enforce them.
      *
-     * Bare `@type.path` (or `path: type.path` in a define table)
-     * still means any file: see `pathDecorator`.
+     * Bare `@type.path` still means any file: see `pathDecorator`.
      */
     path: pathDecorator("path"),
     /**
@@ -152,31 +148,47 @@ export const type = {
 
 /**
  * A field decorator that declares `namespace` with `value` for the decorated field or accessor: one fact of the member's
- * pending input, under the namespace's own name.
+ * pending input, under the namespace's own name. A type with a retired kind is refused here, where it is written.
  *
- * @param {string} namespace The namespace it installs into.
- * @param {*} value The value it installs.
+ * @param {string} namespace The fact's name.
+ * @param {*} value The fact.
  * @returns {Function} The decorator.
+ * @throws {TypeError} For a type with a retired kind.
  */
 export function fieldDecorator(namespace, value)
 {
-    return memberFactDecorator(namespace, value, { [namespace]: value });
+    if (namespace === "type") RejectRetiredTypeKinds(value);
+    return memberFactDecorator({ [namespace]: value });
+}
+
+/**
+ * Refuses a retired kind anywhere in a type descriptor, so a stale spelling
+ * fails where its class is declared rather than reading as an unknown kind.
+ *
+ * @param {*} type A type descriptor, or a collection's item or value type.
+ * @throws {TypeError} When a retired kind is used.
+ */
+function RejectRetiredTypeKinds(type)
+{
+    const kind = typeof type === "string" ? type : type?.kind;
+    const replacement = RETIRED_TYPE_KINDS.get(kind);
+    if (replacement) throw new TypeError(`type kind "${kind}" is retired; Carbon's name is "${replacement}".`);
+    if (!type || typeof type !== "object") return;
+    RejectRetiredTypeKinds(type.itemType);
+    RejectRetiredTypeKinds(type.valueType);
 }
 
 /**
  * A field decorator that passes `facts` to ClassInfo as the decorated member's (`ClassInfo.setMetaData`), with the
- * member's role, and reads as `namespace` and `value` in a definition table (describeDecorator). In decorator syntax
- * the context's `metadata` keys the pending input; applied to `Constructor.prototype` and a key, the class does, and
- * an accessor the class owns at the key is a property.
+ * member's role. In decorator syntax the context's `metadata` keys the pending input; applied to
+ * `Constructor.prototype` and a key, the class does, and an accessor the class owns at the key is a property.
  *
- * @param {string} namespace The namespace a definition table reads it as.
- * @param {*} value The value a definition table reads.
  * @param {object} facts The member's facts it declares.
  * @returns {Function} The decorator.
  */
-function memberFactDecorator(namespace, value, facts)
+function memberFactDecorator(facts)
 {
-    return describeDecorator(function schemaFieldDecorator(targetOrValue, contextOrFieldName)
+    return function schemaFieldDecorator(targetOrValue, contextOrFieldName)
     {
         if (contextOrFieldName && typeof contextOrFieldName === "object")
         {
@@ -197,25 +209,7 @@ function memberFactDecorator(namespace, value, facts)
         const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, contextOrFieldName);
         const role = descriptor && (descriptor.get || descriptor.set) ? "property" : "member";
         ClassInfo.setMetaData(ClassInfo.metadataOf(Constructor), { members: { [contextOrFieldName]: { role, ...facts } } });
-    }, namespace, value);
-}
-
-/**
- * Several namespaces recorded as one decorator, in order (`type.flags`: its type and its enum).
- *
- * @param {object} definition Namespace to value.
- * @returns {Function} The decorator, readable as data through its parts.
- */
-function combinedFieldDecorator(definition)
-{
-    const parts = Object.entries(definition).map(([namespace, value]) => ({ namespace, value }));
-    const decorators = parts.map(({ namespace, value }) => fieldDecorator(namespace, value));
-    const combined = (target, context) =>
-    {
-        for (const decorator of decorators) decorator(target, context);
     };
-    Object.defineProperty(combined, DECORATOR_METADATA, { value: { parts } });
-    return combined;
 }
 
 /** Both ownership vocabularies describe the same storage kind; no lifecycle policy is inferred. */
@@ -281,11 +275,6 @@ function collectionDecorator(kind, itemType, options)
     return fieldDecorator("type", { kind, itemType });
 }
 
-// Every decorator carries the namespace and value it would install. That is
-// what lets one vocabulary serve both forms: `type.uint32` applied as a
-// decorator, and `type.uint32` written as data in a meta.define() member.
-// Without it the object form would need its own spelling of every namespace
-// value, and two spellings of `impl.adapted` will eventually disagree.
 /**
  * A value-type decorator that also offers `.array(length)`: a list of that value, `length` of them when given
  * (`@type.vec3.array(3)` is three vec3), any number when not. The list is declared as `type.array(kind)` was, with
@@ -322,11 +311,11 @@ function typedArrayDecorator(arrayType)
 {
     const declared = { kind: "typedArray", arrayType };
     const bare = fieldDecorator("type", declared);
-    return describeDecorator(function typedArrayFieldDecorator(targetOrCount, context)
+    return function typedArrayFieldDecorator(targetOrCount, context)
     {
         if (typeof targetOrCount === "number" && context === undefined) return fieldDecorator("type", { ...declared, length: requireCount(targetOrCount) });
         return bare(targetOrCount, context);
-    }, "type", declared);
+    };
 }
 
 /**
@@ -364,34 +353,6 @@ function wrappableTypeDecorator(kind)
     return decorator;
 }
 
-/**
- * Stamps a decorator function with the namespace and value it installs, so the
- * same decorator can be read as data (getDecoratorMetadata).
- *
- * @param {Function} decorator The decorator function.
- * @param {string} namespace The namespace it installs into.
- * @param {*} value The value it installs.
- * @returns {Function} The same decorator.
- */
-export function describeDecorator(decorator, namespace, value)
-{
-    Object.defineProperty(decorator, DECORATOR_METADATA, {
-        value: { namespace, value }
-    });
-    return decorator;
-}
-
-/**
- * The namespace/value a decorator installs, or null when it is not one.
- *
- * @param {*} candidate Possible decorator.
- * @returns {{namespace:string, value:*}|null} Installed metadata.
- */
-export function getDecoratorMetadata(candidate)
-{
-    return typeof candidate === "function" ? candidate[DECORATOR_METADATA] || null : null;
-}
-
 /** A struct list names its item class by its registered name, resolved at read time. */
 function requireClassName(name)
 {
@@ -406,8 +367,7 @@ function requireClassName(name)
  * `path()` - it returns the field decorator. Used bare, the runtime applies
  * it as the decorator itself, with (value, context) or (target, fieldName):
  * two arguments, where an entry list is one, so the two are told apart by
- * arity, not by guessing at a value's shape. A define table reads the same
- * "any file" metadata from the function.
+ * arity, not by guessing at a value's shape.
  *
  * @param {"path"|"wpath"} kind The narrow or wide path kind.
  * @returns {Function} The path decorator factory.
@@ -415,10 +375,9 @@ function requireClassName(name)
 function pathDecorator(kind)
 {
     const any = fieldDecorator("type", { kind, accepts: [] });
-    const path = (...args) => (args.length >= 2
+    return (...args) => (args.length >= 2
         ? any(...args)
         : fieldDecorator("type", { kind, accepts: normalizePathAccepts(args[0]) }));
-    return describeDecorator(path, "type", { kind, accepts: [] });
 }
 
 /**

@@ -11,7 +11,7 @@ import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 
-const float = VarEntry.create__Member(Object, { name: "value", type: { kind: "float32" } });
+const float = VarEntry.create__TypedMember(Object, "value", { role: "member", type: { kind: "float32" } });
 
 test("anchored references enforce declared types in either input order", () =>
 {

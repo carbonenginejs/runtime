@@ -32,8 +32,8 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
  */
 @be.define({
   name: "EveChildRef",
-  // EveChildRef.h:18-28 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
-  inherit: [ ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
+  // EveChildRef.h:18: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   // EveChildRef_Blue.cpp:11-68, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   members: [

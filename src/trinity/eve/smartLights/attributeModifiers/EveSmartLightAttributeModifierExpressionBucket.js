@@ -17,7 +17,8 @@ import { ITriScalarFunction } from "#blue";
 /** EveSmartLightAttributeModifierExpressionBucket (eve/smartLights/attributeModifiers) - generated from schema shapeHash 02cc58c3.... */
 @be.define({
   name: "EveSmartLightAttributeModifierExpressionBucket",
-  inherit: [ IInitialize ],
+  // EveSmartLightAttributeModifierExpressionBucket.h:15: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, EveSmartLightAttributeModifierBucket ],
   // EveSmartLightAttributeModifierExpressionBucket_Blue.cpp:11-28, in Carbon's order.
   interfaces: [ EveSmartLightAttributeModifierBucket, IEveSmartLightGroupAttributeModifier, EveSmartLightBaseAttributeModifier, IInitialize ],
   members: [

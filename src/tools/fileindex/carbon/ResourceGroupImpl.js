@@ -731,38 +731,5 @@ export class ResourceGroupImpl
 
 meta.define(ResourceGroupImpl, {
   name: "ResourceGroupImpl",
-  carbon: "ResourceGroup::ResourceGroupImpl",
-  fields: {},
-  methods: {
-        typeId: [],
-        GetType: [],
-        GetSize: [],
-        AddResource: [],
-        ImportFromData: [],
-        ImportFromCSV: [],
-        ImportFromYamlString: [],
-        ImportFromYaml: [],
-        CreateResourceFromYaml: [],
-        ImportGroupSpecialisedYaml: [],
-        ExportGroupSpecialisedYaml: [],
-        GetGroupSpecificResourcesToBundle: [],
-        ExportToData: [],
-        ExportYaml: [],
-        ExportCsv: [],
-        Merge: [],
-        CreateResourceFromResource: [],
-        DiffChangesAsLists: [],
-        RemoveResource: [],
-        RemoveResources: [],
-        GetLargestResourceSize: [],
-        ImportFromFile: [],
-        ExportToFile: [],
-        _Compare: [],
-        CreateFromDirectory: [],
-        CreateBundle: [],
-        ConstructPatchResourceInfo: [],
-        CreatePatch: [],
-        Diff: [],
-        createFromFilter: []
-    }
+  carbon: "ResourceGroup::ResourceGroupImpl"
 });

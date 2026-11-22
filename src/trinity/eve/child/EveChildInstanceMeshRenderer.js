@@ -59,7 +59,8 @@ const INSTANCE_SPHERE = vec4.create();
  */
 @be.define({
   name: "EveChildInstanceMeshRenderer",
-  inherit: [ IInitialize, INotify ],
+  // EveChildInstanceMeshRenderer.h:18: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify, EveChildMesh ],
   // EveChildInstanceMeshRenderer_Blue.cpp:20-48, in Carbon's order.
   interfaces: [ EveEntity, EveChildMesh, EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, IInitialize, INotify, IEveShadowCaster ],
   members: [

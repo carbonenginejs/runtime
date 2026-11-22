@@ -85,7 +85,8 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
   name: "EveChildMesh",
   // EveChildMesh.h:58-74 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
   // ITr2MeshMorph (h:73, ITr2MeshMorph.h:8-12) is not ported yet, so it is left out.
-  inherit: [ ITr2Renderable, IInitialize, ITr2DebugRenderable, IListNotify, ITr2GrannyAnimationOwner, EveEntity, INotify, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, IEveShadowCaster, Tr2DeviceResource, ITr2Pickable ],
+  // EveChildMesh.h:58: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2Renderable, IInitialize, ITr2DebugRenderable, IListNotify, ITr2GrannyAnimationOwner, EveEntity, INotify, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, IEveShadowCaster, Tr2DeviceResource, ITr2Pickable ],
   // EveChildMesh_Blue.cpp:11-98, in Carbon's order.
   interfaces: [ EveEntity, IEveSpaceObjectDecalOwner, EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, IInitialize, INotify, ITr2GrannyAnimationOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, ITr2Pickable, IEveShadowCaster ],
   members: [

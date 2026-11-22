@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ImportDist } from "../support/allDistClasses.js";
 
-// ClassInfo is compiled once per class at registration (global/blueexposure/compileRecord.js), into the object the
-// registration carries. A late chain or interface recompiles into that same object, and an enum named by a
+// ClassInfo is built once per class from its define (ClassInfo.define), into the object the registration carries,
+// and compiled on its first lookup. A late chain or interface is refused, and an enum named by a
 // member resolves on first read, as it may register after the class.
 
 const { type, meta } = await ImportDist("blue/schema/index.js");

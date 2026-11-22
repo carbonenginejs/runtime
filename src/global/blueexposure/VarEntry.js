@@ -9,15 +9,17 @@ import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { getRegisteredClassName } from "./className.js";
 import { GRAPH_TYPES, GraphMemberFlags } from "./graphTypes.js";
 import { getRegisteredConstructor } from "./registry.js";
+import { OURS_ROW_PREFIX, PROPERTY_MACROS, ROW, STRUCT_TYPES, exposureName } from "./meta.js";
+import { normalizeEnumDefinition } from "./type.js";
 
 // The helpers below are VarEntry.create__Member's: they turn a declared type into a row's type facts, and only it
 // (and the statics that expose its parts) reads them.
 
-/** Be::EDITFLAGS bits, keyed by the declaration's edit flag names. */
-const EDIT_FLAG_BITS = [
-  [ "read", EDITFLAGS.READ ], [ "write", EDITFLAGS.WRITE ], [ "notify", EDITFLAGS.NOTIFY ], [ "hidden", EDITFLAGS.HIDDEN ],
-  [ "persist", EDITFLAGS.PERSIST ], [ "rpersist", EDITFLAGS.RPERSIST ]
-];
+/** The bits of a bag row's flags its row's graph flags keep: Carbon's access and serialization bits and the editor's. */
+const ROW_FLAG_BITS = EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.NOTIFY | EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST | EDITFLAGS.EDMASK;
+
+/** Float vector types whose components are float32, for an element row on one of them. */
+const FLOAT_VECTOR_TYPES = new Set([ "vec2", "vec3", "vec4", "quat", "color" ]);
 
 /** The VARTYPEs that hold an object. A trait with one is an object member, which `declaredMemberType` works out itself. */
 const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTWEAKREF ]);
@@ -717,89 +719,293 @@ export class VarEntry
   setProperty = null;
 
   /**
-   * Fills one row from one member's declaration: a row of a class's member table from its bag row (exposed name, JS
-   * key, element index, macro and flags) with its field's declared type, enum and chooser; or, for a typed field no row
-   * maps, the CJS row the class's compile adds (`ClassInfoCompile.ownMembers`). Carbon's exposure macros build the row
-   * from their arguments and the C++ member type; ours reads the type from the field's `type.*` declaration. Then the
-   * graph's facts from the same type: its role, flags, value conversion, count, item row and edge.
+   * Fills one row of a class's member table from one line of its bag: Carbon's MAP_* macro, which builds the row from
+   * its arguments (exposed name, member, flags) and the C++ member's type. The row reads its member's facts by its
+   * target JS key, the row's last entry (by default its own name), so two rows may name one member and both read its
+   * facts. A member the class declares itself has its facts in the class's pending input; a member it does not takes
+   * the facts of the row of that key on a record its bag relates it to (`_findRelatedRow`: chainTo, then interfaces
+   * and inherit, the C++ base list), never along `extends`; one with neither is its accessor or method, with no type.
+   * A row on a key the class neither has nor inherits is refused, as a MAP_* line naming a missing member does not
+   * compile.
    *
-   * Carbon: MAP_MEMBER (blueexposure/include/BlueExposureMacros.h:141-143), which MAP_ATTRIBUTE (:149-155) and
-   *   MAP_ATTRIBUTE_WITH_CHOOSER (:163-169) fill; MAP_PROPERTY, MAP_PROPERTY_READONLY and MAP_PROPERTY_PERSISTED
-   *   (BlueExposureMacrosPython.h:182-230), which also take the accessors.
+   * The bag row (meta.js `exposureRowConstants`): `[ATTR, name, flags, key?]`, `[ATTR_CHOOSER, name, flags, chooser,
+   * key?]`, `[ATTR_INDEX, name, flags, index, key]`, `[ATTR_BINARY, name, key?]` and `[PROP | PROP_RO |
+   * PROP_PERSISTED, name, key?]`; a `meta` kind is ours (BLUE_IMPOSTER), with no macro.
    *
-   * @adapted the C++ member type is the field's declared type, and the row also carries what a JavaScript property
-   *   cannot say (index, sign, count, edge facts) and the graph's facts; a row of ours (`meta.*`, no macro) is
-   *   BLUE_IMPOSTER, and a typed field with no row is CJS, with no edit flags (no macro wrote any).
-   * @param {Function} Constructor The class, for a property's accessors.
-   * @param {object} member The member's declaration.
+   * Carbon: MAP_MEMBER (blueexposure/include/BlueExposureMacros.h:141-143), which MAP_ATTRIBUTE (:149-155),
+   *   MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK (:157-161) and MAP_ATTRIBUTE_WITH_CHOOSER (:163-169) fill; MAP_PROPERTY,
+   *   MAP_PROPERTY_READONLY and MAP_PROPERTY_PERSISTED (BlueExposureMacrosPython.h:182-230), which also take the
+   *   accessors.
+   *
+   * @adapted the C++ member type is the member's declared facts (its `type.*` decorators), an element row on a
+   *   float vector is a float32, and the row also carries what a JavaScript property cannot say (index, sign, count,
+   *   edge facts) and the graph's facts; a row of ours (`meta.*`, no macro) is BLUE_IMPOSTER.
+   * @param {Function} Constructor The class.
+   * @param {Array} bagRow The bag's line.
+   * @param {Object<string, object>} members The class's own pending input's members, by JS key.
+   * @param {import("./ClassInfo.js").ClassInfo} ci The class's record, its bag's relations set.
    * @returns {VarEntry} The row.
-   * @throws {TypeError} When the element index is not an integer.
+   * @throws {TypeError} For a malformed line, a key the class neither has nor inherits, or a property without the
+   *   accessors its macro takes.
    */
-  static create__Member(Constructor, member)
+  static create__Member(Constructor, bagRow, members, ci)
   {
-    const type = member.type, entry = new VarEntry();
-    entry.name = member.name;
-    entry.key = member.key ?? member.name;
-    const declared = VarEntry.declaredMemberType(type, member.key);
-    entry.type = declared.type;
+    const blue = !bagRow[0].startsWith(OURS_ROW_PREFIX);
+    const kind = blue ? bagRow[0] : bagRow[0].slice(OURS_ROW_PREFIX.length);
+    const entry = new VarEntry();
+    entry.name = exposureName(bagRow[1]);
+    entry.origin = blue ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
 
-    // Ours, beside Carbon's: what the readers need that a JavaScript property cannot say.
-    entry.index = member.index ?? -1;
-    // Checked once here, where Carbon's offset is fixed at compile time; beMapMemberOffset trusts it.
-    if (!Number.isInteger(entry.index)) throw new TypeError(`Member ${entry.name} has an invalid storage index.`);
+    // The macro's arguments.
+    let macro = "MAP_ATTRIBUTE", chooser = null;
+    switch (kind)
+    {
+      case ROW.ATTR:
+        entry.editFlags = VarEntry._requireFlags(bagRow[2]);
+        entry.key = bagRow[3] ?? entry.name;
+        break;
+      case ROW.ATTR_CHOOSER:
+        macro = "MAP_ATTRIBUTE_WITH_CHOOSER";
+        entry.editFlags = VarEntry._requireFlags(bagRow[2]);
+        chooser = VarEntry._chooserEnum(bagRow[3]);
+        entry.key = bagRow[4] ?? entry.name;
+        break;
+      case ROW.ATTR_INDEX:
+        entry.editFlags = VarEntry._requireFlags(bagRow[2]);
+        entry.index = bagRow[3];
+        entry.key = bagRow[4];
+        if (typeof entry.key !== "string" || !entry.key) throw new TypeError(`Exposure row ${entry.name}: ATTR_INDEX needs the array field.`);
+        if (!Number.isSafeInteger(entry.index) || entry.index < 0) throw new TypeError(`Exposure row ${entry.name}: ATTR_INDEX requires the element index.`);
+        break;
+      case ROW.ATTR_BINARY:
+        macro = "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK";
+        entry.editFlags = EDITFLAGS.PERSISTONLY;
+        entry.key = bagRow[2] ?? entry.name;
+        break;
+      case ROW.PROP:
+      case ROW.PROP_RO:
+      case ROW.PROP_PERSISTED:
+        macro = PROPERTY_MACROS[kind];
+        entry.editFlags = kind === ROW.PROP_RO ? EDITFLAGS.READ : kind === ROW.PROP_PERSISTED ? EDITFLAGS.READWRITE | EDITFLAGS.PERSIST : EDITFLAGS.READWRITE;
+        entry.key = bagRow[2] ?? entry.name;
+        break;
+      default:
+        throw new TypeError(`Exposure row ${entry.name}: unknown row kind ${String(kind)}.`);
+    }
+
+    // The member's facts: the class's own, else the row of its key on a related record, else none for a property's
+    // accessor.
+    const own = Object.hasOwn(members, entry.key) ? members[entry.key] : null;
+    const ownDescriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, entry.key);
+    const inherited = own === null && ownDescriptor === undefined ? VarEntry._findRelatedRow(ci, entry.key, new Set([ ci ])) : null;
+    // An attribute names a member, whose facts the class or a related record holds; a property names the accessors
+    // MAP_PROPERTY* takes, which the class may inherit with no facts.
+    const property = macro.startsWith("MAP_PROPERTY");
+    if (own === null && ownDescriptor === undefined && inherited === null && !(property && entry.key in Constructor.prototype))
+      throw new TypeError(`${getRegisteredClassName(Constructor)}: exposure row "${entry.name}" names "${entry.key}", which the class does not have or inherit.`);
+
+    const descriptor = ownDescriptor ?? findDescriptor(Constructor.prototype, entry.key);
+    const accessor = descriptor !== null && (descriptor.get !== undefined || descriptor.set !== undefined);
+    // A property row's role is its accessor's; an attribute's the decorated member's, or the related row's, else the
+    // accessor it names.
+    entry.role = property ? (accessor ? "property" : "member") : own !== null ? own.role : inherited !== null ? inherited.role : accessor ? "property" : "member";
+
+    let memberFlags;
+    if (inherited !== null) memberFlags = VarEntry._copyMemberFacts(entry, inherited);
+    else
+    {
+      let type = own === null ? undefined : VarEntry._memberType(own);
+      // An element row's type is its array's item type, or float32 for a float vector's component.
+      if (entry.index >= 0) type = type?.itemType ?? (FLOAT_VECTOR_TYPES.has(type?.kind) ? { kind: "float32" } : type);
+      // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK's member is a BINARYBLOCK, whatever value it holds.
+      if (macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK") type = { ...type, binary: true };
+      memberFlags = VarEntry._setMemberType(entry, type, entry.key);
+      entry.enumType = own?.enum?.enumType ?? null;
+    }
+    if (chooser !== null) entry.setChooserSource(null, chooser, true);
+
+    // Only a MAP_PROPERTY* macro writes accessors into Carbon's row; MAP_ATTRIBUTE writes it through MAP_MEMBER, whose
+    // getter and setter are nullptr (BlueExposureMacros.h:142-155). An attribute over a JavaScript accessor is still
+    // reached through `key`. Our own rows have no macro and follow their role.
+    let propertyFlags = EDITFLAGS.NONE;
+    if (blue ? property : entry.role === "property")
+    {
+      entry.getProperty = descriptor?.get ?? null;
+      // MAP_PROPERTY_READONLY writes no setter, whatever the class defines (BlueExposureMacrosPython.h:198-212).
+      entry.setProperty = blue && macro === "MAP_PROPERTY_READONLY" ? null : descriptor?.set ?? null;
+    }
+    if (property && accessor)
+    {
+      // A property row on an accessor: MAP_PROPERTY* takes the class's getter and setter (BlueExposureMacrosPython.h:182-230),
+      // so it needs them, and its flags are the macro's: READ, WRITE with a setter, PERSIST when persisted.
+      const where = `${getRegisteredClassName(Constructor) || "<unregistered>"}.${String(entry.key)}`;
+      if (typeof entry.getProperty !== "function") throw new TypeError(`${where}: a property needs a getter.`);
+      if (kind === ROW.PROP_PERSISTED && typeof descriptor.set !== "function")
+        throw new TypeError(`${where}: MAP_PROPERTY_PERSISTED takes a setter; a getter alone is READ only.`);
+      if (blue && kind !== ROW.PROP_RO && typeof descriptor.set !== "function") throw new TypeError(`${where}: ${macro} requires a setter.`);
+      propertyFlags = EDITFLAGS.READ | (entry.setProperty !== null ? EDITFLAGS.WRITE : 0) | (kind === ROW.PROP_PERSISTED ? EDITFLAGS.PERSIST : 0);
+    }
+
+    // The graph's flags: the row's edit bits (a property row on an accessor: the accessors'), and the member's.
+    entry.flags = (property && accessor ? propertyFlags : entry.editFlags & ROW_FLAG_BITS) | memberFlags
+      | (macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK" ? GraphMemberFlags.BINARY : 0);
+    return entry;
+  }
+
+  /**
+   * Ours: the CJS row of a typed member no bag row maps, which the class's compile adds to its own rows
+   * (`ClassInfoCompile.ownMembers`) for our own walks: no exposure, so no edit flags; its type's editor bits.
+   *
+   * Carbon has a row only for what a macro exposes.
+   *
+   * @param {Function} Constructor The class, for an accessor's getter and setter.
+   * @param {string} key The member's JS key, which names the row.
+   * @param {object} member The member's facts in the class's pending input.
+   * @returns {VarEntry} The row.
+   */
+  static create__TypedMember(Constructor, key, member)
+  {
+    const entry = new VarEntry();
+    entry.name = key;
+    entry.key = key;
+    entry.origin = ClassInfo.Origin.CJS;
+    entry.role = member.role;
+    const type = VarEntry._memberType(member);
+    const memberFlags = VarEntry._setMemberType(entry, type, key);
+    entry.enumType = member.enum?.enumType ?? null;
+    if (member.enum?.enumType?.includes(".")) entry.setChooserSource(null, member.enum.enumType, false);
+    if (entry.role === "property")
+    {
+      const descriptor = findDescriptor(Constructor.prototype, key);
+      entry.getProperty = descriptor?.get ?? null;
+      entry.setProperty = descriptor?.set ?? null;
+    }
+    entry.flags = (type?.flags === true ? EDITFLAGS.FLAGS : 0) | (member.enum ? EDITFLAGS.ENUM : 0) | memberFlags;
+    return entry;
+  }
+
+  /**
+   * Ours: a member's declared type, or the value type of its struct layout's data type when it declares only that:
+   * BlueStructureDefinition's m_dataType is its type (IBlueStructureList.h:116-122).
+   *
+   * @param {object} member The member's facts.
+   * @returns {object|undefined} The type.
+   */
+  static _memberType(member)
+  {
+    return member.type ?? (member.struct === undefined ? undefined : { kind: STRUCT_TYPES[member.struct.dataType][0] });
+  }
+
+  /**
+   * Ours: sets a row's type facts from its member's declared type (`declaredMemberType`): Carbon's VARTYPE, sign and
+   * IID, and the graph's (`_setGraphType`).
+   *
+   * @param {VarEntry} entry The row.
+   * @param {object|string|Function|undefined} type The member's declared type.
+   * @param {string} key The member's key: a private field holds no graph edge.
+   * @returns {number} The member's own flag bits (GraphMemberFlags).
+   */
+  static _setMemberType(entry, type, key)
+  {
+    const declared = VarEntry.declaredMemberType(type, key);
+    entry.type = declared.type;
     entry.signed = declared.signed;
     entry.keepsNulls = type?.kind === "array";
     entry.structClass = declared.structClass;
     entry.iid = VarEntry.rowIid(type, declared);
-
-    // Blue's stamp comes only from Carbon's exposure (`be`, which names its macro); ours (no macro) is in the table but
-    // not Blue's, and a field with no exposure is in no table.
-    entry.origin = !member.exposure ? ClassInfo.Origin.CJS
-      : typeof member.exposure.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
-    entry.editFlags = member.exposure ? VarEntry.getEditFlags(member) : EDITFLAGS.NONE;
-
-    // A chooser names its enum, which may register after the class: the row resolves it on first read.
-    const chooser = member.exposure ? (member.exposure.chooser ? member.chooser : null) : member.chooser ?? null;
-    if (chooser) entry.setChooserSource(chooser.entries ?? null, chooser.enumType ?? null, true);
-    else if (!member.exposure && member.enum?.enumType?.includes(".")) entry.setChooserSource(null, member.enum.enumType, false);
-    // Every type.enum member keeps the enum it names; the chooser table stays the chooser declaration's.
-    entry.enumType = member.enum?.enumType ?? null;
-
-    // Only a MAP_PROPERTY* macro writes accessors into Carbon's row; MAP_ATTRIBUTE writes it through MAP_MEMBER, whose
-    // getter and setter are nullptr (BlueExposureMacros.h:142-155). An attribute over a JavaScript accessor is still
-    // reached through `key`. Our own rows have no macro and follow their declared role.
-    const macro = member.exposure?.macro;
-    let propertyFlags = EDITFLAGS.NONE;
-    if (typeof macro === "string" ? macro.startsWith("MAP_PROPERTY") : member.role === "property" || member.property)
-    {
-      const descriptor = findDescriptor(Constructor.prototype, entry.key);
-      entry.getProperty = descriptor?.get ?? null;
-      // MAP_PROPERTY_READONLY writes no setter, whatever the class defines (BlueExposureMacrosPython.h:198-212).
-      entry.setProperty = macro === "MAP_PROPERTY_READONLY" ? null : descriptor?.set ?? null;
-
-      // A property row on an accessor: MAP_PROPERTY* takes the class's getter and setter (BlueExposureMacrosPython.h:182-230),
-      // so it needs them, and its flags are the macro's: READ, WRITE with a setter, PERSIST when persisted.
-      if (member.role === "property" && member.property)
-      {
-        const where = `${getRegisteredClassName(Constructor) || "<unregistered>"}.${String(entry.key)}`;
-        if (typeof entry.getProperty !== "function") throw new TypeError(`${where}: a property needs a getter.`);
-        if (member.property.persisted && typeof descriptor.set !== "function")
-          throw new TypeError(`${where}: MAP_PROPERTY_PERSISTED takes a setter; a getter alone is READ only.`);
-        if (Object.hasOwn(member, "index")) throw new TypeError(`${where}: a property has no storage index.`);
-        if (macro && macro !== "MAP_PROPERTY_READONLY" && typeof descriptor.set !== "function")
-          throw new TypeError(`${where}: ${macro} requires a setter.`);
-        propertyFlags = EDITFLAGS.READ | (entry.setProperty !== null ? EDITFLAGS.WRITE : 0) | (member.property.persisted ? EDITFLAGS.PERSIST : 0);
-      }
-    }
-
-    // The graph's facts: the declaration's role, every declared flag with the graph's own bits, and the type's.
-    entry.role = member.role ?? "attribute";
-    entry.flags = VarEntry.getDeclaredEditFlags(member) | propertyFlags
-      | (type?.binary === true ? GraphMemberFlags.BINARY : 0)
-      | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
-      | (type?.nullable === true ? GraphMemberFlags.NULLABLE : 0);
     VarEntry._setGraphType(entry, declared.graph);
-    return entry;
+    return (type?.binary === true ? GraphMemberFlags.BINARY : 0) | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
+      | (type?.nullable === true ? GraphMemberFlags.NULLABLE : 0);
+  }
+
+  /**
+   * Ours: the row of a key on a record a class's bag relates it to, the nearest first: its EXPOSURE_CHAINTO parent,
+   * then its MAP_INTERFACE records, then its C++ bases (the bag's `inherit`, Carbon's base list, first base included);
+   * each record's own rows (a member table's row of the whole member, else a CJS row), then that record's relations.
+   * Never along `extends` (agent-rules.md rule 8).
+   *
+   * Carbon's subclass MAP_* line names a base's member, whose C++ type comes with the base.
+   *
+   * @param {import("./ClassInfo.js").ClassInfo} info The record whose relations are searched.
+   * @param {string} key The member's key.
+   * @param {Set<import("./ClassInfo.js").ClassInfo>} visited The records searched so far.
+   * @returns {VarEntry|null} The row, or null.
+   */
+  static _findRelatedRow(info, key, visited)
+  {
+    const related = [];
+    if (info.parentClassInfo !== null) related.push(info.parentClassInfo);
+    for (const name of info.interfaceTable) related.push(ClassInfo.getData(name));
+    for (const base of info.baseList) related.push(ClassInfo.getData(base));
+
+    const next = [];
+    for (const record of related)
+    {
+      if (record === null || visited.has(record)) continue;
+      visited.add(record);
+      next.push(record);
+      for (const row of record.memberTable) if (row.key === key && row.index === -1) return row;
+      for (const row of record._typedFields) if (row.key === key) return row;
+    }
+    for (const record of next)
+    {
+      const row = VarEntry._findRelatedRow(record, key, visited);
+      if (row !== null) return row;
+    }
+    return null;
+  }
+
+  /**
+   * Ours: sets a row's type facts from a row of its member on a related record: the same member, so the same
+   * facts. An element row takes the member's item row's, or float32's for a float vector's component.
+   *
+   * @param {VarEntry} entry The row.
+   * @param {VarEntry} from The member's row.
+   * @returns {number} The member's own flag bits (GraphMemberFlags).
+   */
+  static _copyMemberFacts(entry, from)
+  {
+    if (entry.index >= 0)
+    {
+      if (from.item !== null) from = from.item;
+      else if (from.type === VARTYPE.FLOATARRAY) return VarEntry._setMemberType(entry, { kind: "float32" }, entry.key);
+    }
+    for (const field of VarEntry._memberFacts) entry[field] = from[field];
+    return from.flags & (GraphMemberFlags.BINARY | GraphMemberFlags.RUNTIMEONLY | GraphMemberFlags.NULLABLE);
+  }
+
+  /** Ours: the fields a row takes from its member's type, which two rows on one member share. */
+  static _memberFacts = [ "type", "signed", "keepsNulls", "structClass", "iid", "variable", "direct", "length", "bits", "ctor",
+    "check", "item", "options", "edgeKind", "edgeType", "collection", "enumType" ];
+
+  /**
+   * Ours: a bag row's flags, checked: an unsigned 32-bit Be::EDITFLAGS mask.
+   *
+   * @param {*} flags The flags.
+   * @returns {number} The flags.
+   * @throws {TypeError} When they are not.
+   */
+  static _requireFlags(flags)
+  {
+    if (!Number.isInteger(flags) || flags < 0 || flags > 0xFFFFFFFF) throw new TypeError("Attribute flags must be an unsigned 32-bit mask.");
+    return flags;
+  }
+
+  /**
+   * Ours: the registered enum a MAP_ATTRIBUTE_WITH_CHOOSER row names for its chooser table, or null for none. Carbon's
+   * choosers are BLUE_REGISTER_ENUM_EX tables, so the argument is a registered enum: its qualified name or object.
+   *
+   * @param {string|object|null|undefined} chooser The row's chooser.
+   * @returns {string|null} The enum's qualified name.
+   * @throws {TypeError} When the row has none, or it is not a registered enum's.
+   */
+  static _chooserEnum(chooser)
+  {
+    if (chooser === undefined) throw new TypeError("ATTR_CHOOSER requires a chooser or null.");
+    if (chooser === null) return null;
+    const { enumType } = normalizeEnumDefinition(chooser);
+    if (typeof enumType !== "string" || !enumType.includes(".")) throw new TypeError("chooser requires a registered enum's qualified name or object.");
+    return enumType;
   }
 
   /**
@@ -864,43 +1070,6 @@ export class VarEntry
 
   /** The edgeType of a member that holds no object. */
   static _noTypes = [];
-
-  /**
-   * Ours: the bits a member's values path honours: its edit flags, Carbon's row with any of ours merged in, and a
-   * Carbon row's editor bits, or what the type adds. `meta.mapAttribute(meta.PERSIST)` on a Carbon READ row is
-   * PERSIST here.
-   *
-   * Carbon's row holds only the macro's flags.
-   *
-   * @param {object} member The member's declaration.
-   * @returns {number} Be::EDITFLAGS bits.
-   */
-  static getDeclaredEditFlags(member)
-  {
-    let flags = EDITFLAGS.NONE;
-    if (member.edit !== undefined)
-    {
-      for (const [ flag, bit ] of EDIT_FLAG_BITS) if (member.edit[flag] === true) flags |= bit;
-    }
-    if (member.exposure) return flags | (member.exposure.flags & EDITFLAGS.EDMASK);
-    if (member.type?.flags === true) flags |= EDITFLAGS.FLAGS;
-    if (member.enum) flags |= EDITFLAGS.ENUM;
-    return flags;
-  }
-
-  /**
-   * A member's `mEditFlags` as Carbon's table holds them: the bits its exposure macro wrote. A member without exposure
-   * is not in the table; for it this reports what it declares.
-   *
-   * Carbon: VarEntry::mEditFlags, the macro's `_flags` argument (blueexposure/include/BlueExposureMacros.h:149-155).
-   *
-   * @param {object} member The member's declaration.
-   * @returns {number} Be::EDITFLAGS bits.
-   */
-  static getEditFlags(member)
-  {
-    return member.exposure ? member.exposure.flags : VarEntry.getDeclaredEditFlags(member);
-  }
 
   /**
    * Ours: the class names an object member may hold, the declared one first, as declared: whether each is registered

@@ -3,7 +3,8 @@ import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { GraphMemberFlags } from "./graphTypes.js";
 import { registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
-import { STRUCT_TYPES } from "./meta.js";
+import { ClassInfoUI } from "./ClassInfoUI.js";
+import { METHOD_MACROS, OURS_ROW_PREFIX, ROW, STRUCT_TYPES, exposureName, getSettings, requireOptionalArgCount } from "./meta.js";
 import { VarEntry } from "./VarEntry.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
 // Source: blueexposure/include/BlueExposureMacrosPython.h:20-67 (ExposeToBlue, EXPOSURE_BEGIN_IMP, EXPOSURE_END_IMPL)
@@ -24,9 +25,8 @@ const DEFINED = Symbol("carbonenginejs.classInfo.defined");
 
 /**
  * What a decorator declares about one member, by JS key, for the class's define to read. Each fact is one decorator's
- * value as the old define path reads it today: `type` (`@type.*`), `enum` (`type.enum`, `type.flags`), `ui`
- * (`@meta.ui`), `struct` (`@meta.struct.<DATATYPE>`), `binary` (`type.binary`) and `impl` (`meta.noop` on a field).
- * Not yet VarEntry's own field values: classinfo commit 4a moves them there with the define.
+ * value: `type` (`@type.*`), `enum` (`type.enum`, `type.flags`), `ui` (`@meta.ui`) and `struct`
+ * (`@meta.struct.<DATATYPE>`).
  *
  * @typedef {object} PendingMember
  * @property {"member"|"property"} role A plain field is a member; a getter, setter or accessor a property.
@@ -295,22 +295,6 @@ export class ClassInfo
   lifetime = null;
 
   /**
-   * Ours: each own row's declaration, for the record `meta` builds.
-   *
-   * @type {Map<import("./VarEntry.js").VarEntry, object>}
-   */
-  _declarations = new Map();
-
-  /**
-   * Ours, transient: the class's collected declarations (compileRecord.js), which its define keeps here. Read only by
-   * the CjsSchema view; removed at step 8b. Until then the compile reads them too, for a recompile and for a
-   * subclass's inherited rows. Null for a class that was never defined.
-   *
-   * @type {object|null}
-   */
-  _schemaDeclarations = null;
-
-  /**
    * Ours, built on first use and cleared when the class or a parent recompiles:
    * the persisted rows by exposed name, found as `IRootReaderBase::FindEntry`
    * finds them (IRootReader.cpp:304-320). Null until a reader asks.
@@ -355,17 +339,6 @@ export class ClassInfo
   {
     if (this._entries === null) ClassInfo._buildReaderEntries(this);
     return this._entriesWithOurs;
-  }
-
-  /**
-   * Ours: the declaration an own row was compiled from.
-   *
-   * @param {import("./VarEntry.js").VarEntry} row A row of `memberTable`.
-   * @returns {object} The schema's member or property record.
-   */
-  declarationOf(row)
-  {
-    return this._declarations.get(row);
   }
 
   /**
@@ -442,7 +415,8 @@ export class ClassInfo
   {
     if (Object.hasOwn(metadata, DEFINED))
       throw new TypeError(`ClassInfo.setMetaData: a declaration added to ${metadata[DEFINED]} after it registered; declare it before the class's define.`);
-    if (!Object.hasOwn(metadata, PENDING_INPUT)) metadata[PENDING_INPUT] = { members: {} };
+    // The members by JS key with no prototype behind them, so a key such as `__proto__` is a member like any other.
+    if (!Object.hasOwn(metadata, PENDING_INPUT)) metadata[PENDING_INPUT] = { members: Object.create(null) };
     const pending = metadata[PENDING_INPUT];
 
     const { members, ...classFacts } = facts;
@@ -569,6 +543,7 @@ export class ClassInfo
   {
     if (!this.unbuilt.has(info)) return;
     if (building.has(info)) throw new TypeError("Cyclic class exposure chain.");
+    ClassInfo._rejectUnreadInput(info);
     building.add(info);
 
     if (info.parentClassInfo !== null) this._build(info.parentClassInfo, building);
@@ -601,6 +576,29 @@ export class ClassInfo
     info._entriesWithOurs = null;
     this.unbuilt.delete(info);
     building.delete(info);
+  }
+
+  /**
+   * Ours: refuses a pending input that no define reads: one on the record's own class (a class with no define), or on
+   * a JavaScript base between it and the next record (a JS-only helper base, which declares nothing: the class whose
+   * bag maps a member declares it, with `meta.decorateField(Subclass, key, ...)` when the field lives on the helper). A
+   * definition comes only from the class itself and its bag's relations, never from `extends` (agent-rules.md rule 8).
+   *
+   * Carbon's C++ type carries every member; a JavaScript decorator's fact lands on the class it decorates.
+   *
+   * @param {ClassInfo} info The record.
+   * @returns {void}
+   * @throws {TypeError} When a pending input is left.
+   */
+  static _rejectUnreadInput(info)
+  {
+    for (let type = info.ctor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+    {
+      if (type !== info.ctor && ClassInfo.getData(type) !== null) return;
+      const pending = Object.hasOwn(type, DECORATOR_METADATA_KEY) ? ClassInfo.getMetaData(type[DECORATOR_METADATA_KEY]) : null;
+      if (pending !== null)
+        throw new TypeError(`${info.classId}: declarations of ${Object.keys(pending.members).join(", ") || "the class"} on ${type === info.ctor ? "the class" : "a JavaScript base with no define"} were never read by a define; declare them on the class whose bag maps them (meta.decorateField).`);
+    }
   }
 
   /**
@@ -698,109 +696,93 @@ export class ClassInfo
 
 
   /**
-   * Builds a class's Blue facts from its exposure (stage 1), into the record its define made: the class's own interface
-   * table (IRoot, then the class, then each MAP_INTERFACE), its own rows in its bag's order, its exposure parent and
-   * its own methods; and ours beside them, its C++ base list and its typed fields no row maps. Each row is one
-   * `VarEntry.create__Member`. What depends on another class is built on the record's first lookup (`_build`), and the
+   * Builds a class's Blue facts from its bag and its own pending input (stage 1), into the record its define made: its
+   * own facts (`interface`, `blue`, `unused`, its settings), its interface table (IRoot, then the class, then each
+   * MAP_INTERFACE), its exposure parent, its C++ base list, its rows in its bag's order (each bag line one
+   * `VarEntry.create__Member`, or a method of its method table), its typed members no row maps, its structure layout and
+   * its members' editor facts. What depends on another class is built on the record's first lookup (`_build`), and the
    * record joins `unbuilt`.
    *
    * Carbon: EXPOSURE_BEGIN_IMP through EXPOSURE_END_IMPL, the body of ExposeToBlue
    *   (blueexposure/include/BlueExposureMacrosPython.h:23-70).
    *
-   * @adapted the exposure is the class's declarations, read into the record its define made, with the base list and
-   *   typed fields C++ keeps in its type.
+   * @adapted the macros are the bag's lines; each member's C++ type is its decorators' facts (the class's pending
+   *   input), and the base list, typed members and layout C++ keeps in its types are ours.
    * @param {Function} Constructor The class.
-   * @param {{interfaces: string[], chainTo: (Function|null), inherit: Function[], members: object[], inputs: object[], methods: object[]}} definition
-   *   The class's own MAP_INTERFACE names (IRoot and the class first, IRoot put first when missing; empty for a class
-   *   with no table), its EXPOSURE_CHAINTO class or null, its C++ bases beside its JavaScript parent, its exposed
-   *   member and property declarations in table order, its pending inputs (the class's first, then its JS-only helper
-   *   bases', until the define reads only its own), and its own method declarations.
+   * @param {{interfaces: string[], chainTo: (Function|null), inherit: Function[], members: Array[], interface?: boolean, blue?: boolean, unused?: (string[]|null)}} bag
+   *   The class's bag: its own MAP_INTERFACE names (IRoot put first when missing; empty for a class with no table), its
+   *   EXPOSURE_CHAINTO class or null, its C++ bases beside its JavaScript parent, its lines, and its own facts.
+   * @param {import("./ClassInfo.js").PendingInput|null} input The class's own pending input, taken from its metadata.
    * @returns {ClassInfo} The record.
+   * @throws {TypeError} For an undefined exposure parent, a refused line, an accessor with facts and no row, a refused
+   *   structure layout, or a `meta.ui` on a member with no row.
    */
-  static define(Constructor, { interfaces, chainTo, inherit, members, inputs, methodRows })
+  static define(Constructor, bag, input)
   {
     const ci = ClassInfo.getData(Constructor);
     ci.exposed = true;
+    ci.interface = bag.interface === true;
+    ci.blue = bag.blue === true;
+    ci.unused = bag.unused ? [ ...bag.unused ] : [];
+    // A setting registers when its static initialises, which may follow the define; meta's setting adds a later one.
+    ci.settings = getSettings().filter(entry => entry.owner === Constructor);
 
     // EXPOSURE_BEGIN_IMP pushes IRoot, then the class (BlueExposureMacrosPython.h:31-42); MAP_INTERFACE follows.
-    ci.interfaceTable = interfaces.slice();
+    ci.interfaceTable = bag.interfaces.slice();
     if (ci.interfaceTable.length && ci.interfaceTable[0] !== "IRoot") ci.interfaceTable.unshift("IRoot");
-    ci.parentClassInfo = chainTo === null ? null : ClassInfo.getData(chainTo);
+    ci.parentClassInfo = bag.chainTo === null ? null : ClassInfo.getData(bag.chainTo);
     // EXPOSURE_CHAINTO names a class that is already exposed (BlueExposureMacros.h:136-138).
-    if (chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
-    ci.baseList = inherit.slice();
+    if (bag.chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
+    ci.baseList = bag.inherit.slice();
 
-    // One row per MAP_* line, in the table's order. Two rows under one name are both kept, as both are in Carbon's.
+    // One row per MAP_* line, in the bag's order; two lines on one member are both kept, as both are in Carbon's. The
+    // MAP_METHOD* lines fill the method table, a name once; the build appends the parent's (`_build`).
+    const members = input === null ? {} : input.members;
     ci.memberTable = [];
-    ci._declarations = new Map();
-    for (const member of members)
+    ci.pyMethodTable = [];
+    for (const line of bag.members)
     {
-      const row = VarEntry.create__Member(Constructor, member);
-      row.owner = ci;
-      ci.memberTable.push(row);
-      ci._declarations.set(row, member);
+      if (!Array.isArray(line) || typeof line[0] !== "string") throw new TypeError("An exposure row is [ kind, name, ... ].");
+      const kind = line[0].startsWith(OURS_ROW_PREFIX) ? line[0].slice(OURS_ROW_PREFIX.length) : line[0];
+      if (kind === ROW.METHOD || kind === ROW.ICACHEABLE_METHODS) ClassInfo._addMethodRow(ci, kind, line);
+      else
+      {
+        const row = VarEntry.create__Member(Constructor, line, members, ci);
+        row.owner = ci;
+        ci.memberTable.push(row);
+      }
     }
 
-    // The CJS rows: each typed member of an input that no row maps (by key or by exposed name), a key once, the class's
-    // input first, in each its members before its properties, in the order declared.
+    // The CJS rows: each typed member no row maps (by key or by exposed name), its members before its properties, in
+    // the order declared.
     const mapped = new Set();
     for (const row of ci.memberTable) mapped.add(row.key).add(row.name);
     ci._typedFields = [];
-    for (const input of inputs)
+    for (const role of [ "member", "property" ])
     {
-      if (input === null) continue;
-      for (const role of [ "member", "property" ])
+      for (const key in members)
       {
-        for (const key in input.members)
-        {
-          const member = input.members[key];
-          if (member.role !== role || mapped.has(key)) continue;
-          mapped.add(key);
-          // An accessor no row maps may carry only status facts: its other facts would describe a row it does not have.
-          const facts = Object.keys(member).filter(fact => fact !== "role" && fact !== "impl");
-          if (role === "property" && facts.length)
-            throw new TypeError(`${ci.classId}.${key} is an accessor with ${facts.join(", ")} metadata; add a PROP row to the class's bag, or map it as an attribute.`);
-          // A member typed only by its struct layout takes its data type's value type: BlueStructureDefinition's
-          // m_dataType is its type (IBlueStructureList.h:116-122).
-          const type = member.type ?? (member.struct === undefined ? undefined : { kind: STRUCT_TYPES[member.struct.dataType][0] });
-          const row = VarEntry.create__Member(Constructor, { name: key, key, role, type, enum: member.enum });
-          row.owner = ci;
-          ci._typedFields.push(row);
-        }
+        const member = members[key];
+        if (member.role !== role || mapped.has(key)) continue;
+        // An accessor no row maps may carry only its role: its other facts would describe a row it does not have.
+        const facts = Object.keys(member).filter(fact => fact !== "role");
+        if (role === "property" && facts.length)
+          throw new TypeError(`${ci.classId}.${key} is an accessor with ${facts.join(", ")} metadata; add a PROP row to the class's bag, or map it as an attribute.`);
+        const row = VarEntry.create__TypedMember(Constructor, key, member);
+        row.owner = ci;
+        ci._typedFields.push(row);
       }
     }
 
-    // A structure item's layout (BlueStructureDefinition, IBlueStructureList.h:116-122): its own struct members in offset
-    // order, each under the exposed name of the row on it, else its key, and its record size.
-    const own = inputs[0];
-    ci.structureDefinition = null;
-    ci.structureSize = 0;
-    if (own !== null && own.structureSize !== undefined) ci.structureSize = own.structureSize;
-    if (own !== null)
-    {
-      for (const key in own.members)
-      {
-        const struct = own.members[key].struct;
-        if (struct === undefined) continue;
-        const row = ci.memberTable.find(entry => entry.key === key && entry.index === -1);
-        if (ci.structureDefinition === null) ci.structureDefinition = [];
-        ci.structureDefinition.push(BlueStructureDefinition.create__AllFields(row === undefined ? key : row.name, BlueStructureDataType[struct.dataType], struct.offset));
-      }
-      if (ci.structureDefinition !== null) ci.structureDefinition.sort((a, b) => a.offset - b.offset);
-    }
+    ClassInfo._setStructureDefinition(ci, input);
 
-    // The bag's MAP_METHOD* rows, in its order: each name with its JS method, its macro and
-    // MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in the method's signature
-    // (BlueExposureMacrosPython.h:140-145), 0 for the other macros; a name once. The build appends the parent's (`_build`).
-    ci.pyMethodTable = [];
-    const names = new Set();
-    for (const row of methodRows)
-    {
-      if (names.has(row.name)) continue;
-      names.add(row.name);
-      ci.pyMethodTable.push({ name: row.name, key: row.key, origin: row.blue ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER,
-        macro: row.blue ? row.macro : null, numOptional: row.numOptional ?? 0 });
-    }
+    // The members' editor facts, by the exposed name of each row on the member: a member's ui goes to each of its rows
+    // (two names on one member, an element row).
+    const ui = {};
+    for (const row of ci.memberTable) if (Object.hasOwn(members, row.key) && members[row.key].ui !== undefined) ui[row.name] = members[row.key].ui;
+    for (const key in members)
+      if (members[key].ui !== undefined && !ci.memberTable.some(row => row.key === key)) throw new TypeError(`${ci.classId}.${key}: meta.ui on a field with no row; expose it, or drop the bag.`);
+    ClassInfoUI.setData(Constructor, { members: ui });
 
     ci._entries = null;
     ci._entriesWithOurs = null;
@@ -808,6 +790,116 @@ export class ClassInfo
     ClassInfo.unbuilt.add(ci);
     ClassInfo._revision++;
     return ci;
+  }
+
+  /**
+   * One MAP_METHOD* line into a record's method table, a name once: `[METHOD, name, mode?, method?]`, or
+   * `[METHOD, name, WRAP_OPTIONAL_ARGS, numOptional, method?]` with MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which
+   * Carbon puts in the method's signature (BlueExposureMacrosPython.h:140-145); `[ICACHEABLE_METHODS]` is
+   * MAP_ICACHEABLE_METHODS(), ICacheable's two methods, MAP_METHOD_AND_WRAP (ICacheable.h:21-25).
+   *
+   * Carbon: MAP_METHOD, MAP_METHOD_AND_WRAP, MAP_METHOD_AND_WRAP_OPTIONAL_ARGS, MAP_METHOD_AS_METHOD
+   *   (blueexposure/include/BlueExposureMacrosPython.h:120-160).
+   *
+   * @adapted a method is named by its JS key on the prototype, where Carbon's macro takes the member function.
+   * @param {ClassInfo} ci The record.
+   * @param {string} kind The line's kind, without our prefix.
+   * @param {Array} line The bag's line.
+   * @returns {void}
+   * @throws {TypeError} For an unknown mode, a missing count, or a method the class does not have.
+   */
+  static _addMethodRow(ci, kind, line)
+  {
+    const blue = !line[0].startsWith(OURS_ROW_PREFIX);
+    const origin = blue ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
+    const prototype = ci.ctor.prototype;
+    if (kind === ROW.ICACHEABLE_METHODS)
+    {
+      for (const key of [ "IsMemoryUsageKnown", "GetMemoryUsage" ])
+        if (!(key in prototype)) throw new TypeError(`${blue ? "be" : "meta"}.ICACHEABLE_METHODS on a class without the ICacheable method "${key}".`);
+      for (const key of [ "IsMemoryUsageKnown", "GetMemoryUsage" ])
+        ClassInfo._pushMethod(ci, { name: key, key, origin, macro: blue ? "MAP_METHOD_AND_WRAP" : null, numOptional: 0 });
+      return;
+    }
+
+    const name = exposureName(line[1]);
+    const mode = line[2];
+    const macro = mode === undefined ? "MAP_METHOD" : METHOD_MACROS[mode];
+    if (!macro) throw new TypeError(`Exposure row ${name}: unknown method mode ${String(mode)}.`);
+    const optional = mode === ROW.WRAP_OPTIONAL_ARGS;
+    const numOptional = optional ? requireOptionalArgCount(line[3], `Exposure row ${name}`) : 0;
+    const key = (optional ? line[4] : line[3]) ?? name;
+    if (!(key in prototype)) throw new TypeError(`Exposure row ${name}: the class has no method "${key}".`);
+    ClassInfo._pushMethod(ci, { name, key, origin, macro: blue ? macro : null, numOptional });
+  }
+
+  /**
+   * Adds a method to a record's method table unless its name is already there.
+   *
+   * @param {ClassInfo} ci The record.
+   * @param {{name: string, key: string, origin: string, macro: (string|null), numOptional: number}} method The method.
+   * @returns {void}
+   */
+  static _pushMethod(ci, method)
+  {
+    if (!ci.pyMethodTable.some(entry => entry.name === method.name)) ci.pyMethodTable.push(method);
+  }
+
+  /**
+   * A structure item's layout (BlueStructureDefinition, IBlueStructureList.h:116-122), from the class's own pending
+   * input: each `@meta.struct.<DATATYPE>(offset)` member in offset order, under the exposed name of the row on it, else
+   * its key, and the record size (`@meta.struct.define({ size })`). Checked as a layout C++ would compile: each data
+   * type a Be::BlueStructureDataType, each offset aligned and inside the size, no overlap, and a member of a type its
+   * data type can hold.
+   *
+   * Carbon writes the array by hand beside the list's owner (EveLocatorSets.cpp:32-39), which the compiler checks
+   * against the item's C++ struct.
+   *
+   * @param {ClassInfo} ci The record, its rows made.
+   * @param {import("./ClassInfo.js").PendingInput|null} input The class's own pending input.
+   * @returns {void}
+   * @throws {TypeError} For a layout C++ would not compile.
+   */
+  static _setStructureDefinition(ci, input)
+  {
+    ci.structureDefinition = null;
+    ci.structureSize = input !== null && input.structureSize !== undefined ? input.structureSize : 0;
+    if (input === null) return;
+
+    const fields = [];
+    for (const key in input.members)
+    {
+      const member = input.members[key];
+      if (member.struct === undefined) continue;
+      const row = ci.memberTable.find(entry => entry.key === key && entry.index === -1);
+      const name = row === undefined ? key : row.name;
+      const { dataType, offset } = member.struct;
+      const fail = reason => { throw new TypeError(`${ci.classId}.${name}: ${reason}`); };
+      if (!Object.hasOwn(STRUCT_TYPES, dataType)) fail(`unsupported structure data type ${dataType}`);
+      const [ kind, width, alignment ] = STRUCT_TYPES[dataType];
+      if (!Number.isSafeInteger(offset) || offset < 0) fail("struct offset must be a non-negative integer");
+      if (!Number.isSafeInteger(input.structureSize) || input.structureSize <= 0) fail("struct requires a positive integer size");
+      if (offset % alignment) fail(`misaligned struct offset for ${dataType}`);
+      if (offset + width > input.structureSize) fail("struct member ends outside size");
+      if (member.role !== "member") fail("struct storage must be a member");
+      if (member.type && !(dataType === "FLOAT32_4" && (member.type.kind === "color" || member.type.kind === "quat"))) fail(`incompatible or repeated schema type ${member.type.kind} for ${dataType}`);
+      if (member.enum && ![ "uint32", "int32", "uint16", "int16", "uint8", "int8" ].includes(kind)) fail("enum requires integer struct storage");
+      fields.push({ name, offset, dataType, width });
+    }
+    if (!fields.length)
+    {
+      if (input.structureSize !== undefined) throw new TypeError(`${ci.classId}.<struct>: struct requires members`);
+      return;
+    }
+
+    fields.sort((a, b) => a.offset - b.offset);
+    let end = 0;
+    for (const field of fields)
+    {
+      if (field.offset < end) throw new TypeError(`${ci.classId}.${field.name}: overlapping struct members`);
+      end = field.offset + field.width;
+    }
+    ci.structureDefinition = fields.map(field => BlueStructureDefinition.create__AllFields(field.name, BlueStructureDataType[field.dataType], field.offset));
   }
 
   /**

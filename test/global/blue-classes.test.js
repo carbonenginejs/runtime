@@ -126,7 +126,7 @@ test("RegisterClasses registers under the explicit name, not type.name", () =>
 test("Blue and CjsSchema share registrations in both directions", () =>
 {
   class Schemed {}
-  meta.define(Schemed, { name: "TestSchemed", fields: {} });
+  meta.define(Schemed, { name: "TestSchemed" });
   assert.equal(blue.classes.GetClassRegistration("TestSchemed").type, Schemed);
 
   blue.classes.RegisterClasses([ { name: "TestUnschemed2", type: Unschemed } ]);

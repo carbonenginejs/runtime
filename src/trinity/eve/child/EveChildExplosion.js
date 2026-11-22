@@ -23,6 +23,8 @@ import { BlueList } from "#blue";
 /** A container child that sequences and spawns local and global explosion instances over time from authored transforms and delays. */
 @be.define({
   name: "EveChildExplosion",
+  // EveChildExplosion.h:18: the C++ base list, in Carbon's order.
+  inherit: [ EveChildContainer ],
   // EveChildExplosion_Blue.cpp:11-147, in Carbon's order.
   interfaces: [ EveChildContainer, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild ],
   members: [

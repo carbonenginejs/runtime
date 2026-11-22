@@ -11,6 +11,8 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
 // its color from the texture, not the faction color set.
 @be.define({
   name: "EveSOFDataHullLightSetTexturedPointLight",
+  // EveSOFData.h:1444: the C++ base list, in Carbon's order.
+  inherit: [ EveSOFDataHullLightSetItem ],
   interfaces: [ EveSOFDataHullLightSetItem ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

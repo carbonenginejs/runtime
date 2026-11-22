@@ -30,7 +30,8 @@ const BIND_INVALID = 2;
 /** A model that binds a particle system's position, velocity and lifetime elements and its attribute generators for a sphere-distributed ambient effect. */
 @be.define({
   name: "EveChildParticleSphere",
-  inherit: [ ITr2Renderable ],
+  // EveChildParticleSphere.h:15: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, ITr2Renderable ],
   // EveChildParticleSphere_Blue.cpp:10-41, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable ],
   members: [
