@@ -7,6 +7,7 @@ import { type } from "#schema";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { ReflectionMode, TriBatchType } from "#consts/graphics";
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
+import { StringUtils } from "../global/utils/StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
@@ -1009,12 +1010,14 @@ export class EveSOFDNA extends IRoot
     if (args?.length === 1) insert = args[0] === "none" ? null : args[0];
     if (!insert || typeof resourceExists !== "function") return resourcePath;
 
+    // insert sub folder (EveSOFDNA.cpp:980-985); a path with no folder takes none
     const slash = resourcePath.lastIndexOf("/");
-    if (slash === -1) return resourcePath;
-    let candidate = `${resourcePath.slice(0, slash + 1)}${insert}/${resourcePath.slice(slash + 1)}`;
-    const underscore = candidate.lastIndexOf("_");
-    if (underscore === -1) return resourcePath;
-    candidate = `${candidate.slice(0, underscore)}_${insert}${candidate.slice(underscore)}`;
+    const withFolder = slash === -1
+      ? resourcePath
+      : `${resourcePath.slice(0, slash + 1)}${insert}/${resourcePath.slice(slash + 1)}`;
+    // insert part into filename (EveSOFDNA.cpp:987-989)
+    const candidate = StringUtils.stringInsertStubBefore(withFolder, "_", `_${insert}`);
+    if (candidate === null) return resourcePath;
 
     if (cache?.has(candidate)) return cache.get(candidate) ? candidate : resourcePath;
     const exists = resourceExists(candidate) === true;

@@ -13,4 +13,5 @@ export * from "./resFile.js";
 export * from "./checksum.js";
 export * from "./hash.js";
 export * from "./text.js";
+export { StringUtils } from "./StringUtils.js";
 export * from "./validation.js";
