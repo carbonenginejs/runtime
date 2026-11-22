@@ -79,6 +79,7 @@ import "./CjsCharacterDataListFormRecords.js";
     [ meta.ATTR, "cutMaskClipParameter", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "meshCopyShare", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "meshCopyPositionScale", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "meshReplaceShare", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shellsDraw", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "backingCutoutParameter", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ],
@@ -330,6 +331,10 @@ export class CjsCharacterGeneric
     /** The scale bind-pose positions are compared at (10000: to 0.1 mm). */
     @type.float32
     meshCopyPositionScale = 0;
+
+    /** The share of a body piece's mesh on a nude carrier's at or above which the piece replaces the carrier whole. */
+    @type.float64
+    meshReplaceShare = 0;
 
     /** Whether a nude carrier's cut-mask shells draw. */
     @type.boolean

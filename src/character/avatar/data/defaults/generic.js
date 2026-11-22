@@ -773,17 +773,20 @@ export const genericDefaults = {
     // bind-pose vertices on the carrier mesh's, positions compared at 1/positionScale metres), the carrier is not worn:
     // not drawn and not counted in the fitting, as the client's bakes. Chosen from the measured female corpus: robeaf01's
     // cloth TorsoShape and the blank bottom's stub LegsShape 0.000; the reshaped LegsShape of the bottom families 0.209
-    // (pantsprtf01) to 0.809 (pantsmf01); 0.1 sits between
-    // them. shells: whether a nude carrier's cut-mask shells draw (a mesh whose every area is transparent with the
-    // cutMaskClip influence above its threshold: torso_nude's Torso5Shape, BridgeShape and Torso4Shape). Not drawn
-    // (nothing seen so far needs them): the neck shell's top sits 1.8 mm under the head, a visible seam; the nape patch
+    // (pantsprtf01) to 0.809 (pantsmf01); 0.1 sits between them. meshReplaceShare: a shown garment body piece with a
+    // mesh of a nude carrier mesh's name and at least this share of its bind-pose vertices on it replaces that carrier
+    // whole, which is then not worn, as a copied one: the female collar's Torso4Shape is torso_nude's, every vertex
+    // (1.000), and the male collar's meshes are torso_nude's (1.000); the sleeves share their shoulder seam (0.045 to
+    // 0.077), and the male tshirt_01 sleeve 0.716 of the standard sleeve, which still draws under it. shells: whether a
+    // nude carrier's cut-mask shells draw (a mesh whose every area is transparent with the cutMaskClip influence above
+    // its threshold: torso_nude's Torso5Shape, BridgeShape and Torso4Shape). Not drawn (nothing seen so far needs them): the neck shell's top sits 1.8 mm under the head, a visible seam; the nape patch
     // draws an unpainted atlas corner; the shells poke through tight tops. backingCutout: every carrier's opaque and
     // decal areas whose cutout colour parameter has a weight above alpha are set to alpha, so the backing areas draw
     // the composite instead of darkening towards their cutout colour (the male torso's backing has no separate shell).
     // Edit freely: the catalogue reads this as data.
     // In the generic: parts is bodyCarriers, garmentDependants is bodyCarrierGarmentDependants, and each group is plain
-    // fields (cutMaskClip*, meshCopy*, shellsDraw, backingCutout*). A library that holds body carriers replaces them all,
-    // and must give every name and a share and position scale above 0.
+    // fields (cutMaskClip*, meshCopy*, meshReplaceShare, shellsDraw, backingCutout*). A library that holds body
+    // carriers replaces them all, and must give every name and both shares and the position scale above 0.
     bodyCarriers: [
         { path: "topinner/torso_nude", dependants: [ { str: "dependants/sleevesupper" }, { str: "dependants/sleeveslower" } ] },
         { path: "bottominner/legs_nude", dependants: [] },
@@ -792,7 +795,7 @@ export const genericDefaults = {
     ],
     bodyCarrierGarmentDependants: [ { str: "dependants/sleevesupper" }, { str: "dependants/sleeveslower" }, { str: "dependants/collar" }, { str: "dependants/hood" } ],
     cutMaskClipResource: "CutMaskMap", cutMaskClipInfluence: "CutMaskInfluence", cutMaskClipAbove: 0, cutMaskClipParameter: "DecalClip",
-    meshCopyShare: 0.1, meshCopyPositionScale: 10000,
+    meshCopyShare: 0.1, meshCopyPositionScale: 10000, meshReplaceShare: 1,
     shellsDraw: false,
     backingCutoutParameter: "MaterialCutoutColor", backingCutoutAlpha: 0,
 

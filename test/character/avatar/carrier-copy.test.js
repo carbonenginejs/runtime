@@ -4,6 +4,8 @@
 // item. The client's 24 clothed character-select bakes draw no legs_nude under any trousers. The copies are measured
 // while the models load (`CjsAvatarFactory.LoadModels`), so an edit that puts trousers on or takes them off wears the
 // carrier again or not through the same path, and the doll builds that carrier's slot again.
+// A garment's own body piece that carries every vertex of a nude carrier's mesh (meshReplaceShare; the female collar's
+// Torso4Shape is torso_nude's) replaces that carrier whole while it shows (`CjsAvatarRules.carrierReplaced`).
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -179,4 +181,38 @@ test("an edit that puts trousers on drops the legs carrier, and taking them off 
     assert.equal(LegsCarrier(doll.build.rules).shown, true, "without the trousers the carrier is worn again");
     assert.ok(legsMeshes().length > 0 && legsMeshes().every(mesh => mesh.display), "and drawn");
     assert.equal(doll.build.rules.fitting.weights.beltinshape, 1, "and counted");
+});
+
+test("a shown body piece that copies a nude carrier whole replaces it: the female collar the torso, and taking the shirt off wears the torso again", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const device = Device(t);
+    const { controller } = Controller();
+    const avatar = await controller.LoadDefault("female");
+    t.after(() => avatar.Destruct());
+    const doll = avatar.GetFrontDoll();
+    await Commit(device, doll);
+    const Torso = () => doll.build.rules.carriers.find(carrier => !carrier.garment && carrier.category === "topinner");
+    const Collar = () => doll.build.rules.carriers.find(carrier => carrier.garment && carrier.path.startsWith("dependants/collar/"));
+    const meshesOf = carrier => doll.model.GetMeshes().filter(mesh => mesh.geometryResPath.toLowerCase().includes("/" + carrier.path + "/"));
+    assert.equal(Torso().shown, true, "the default wears the torso");
+
+    // shirtmilf01 names dependants/collar/standard, whose Torso4Shape is every vertex of torso_nude's; it occludes no
+    // topinner, so only the replacement hides the torso.
+    await controller.LoadOptionData("topOuter");
+    const shirt = controller.ListOptionNames("topOuter").find(name => name.startsWith("shirtmilf01"));
+    await controller.SetEnabled("topOuter", true);
+    await Commit(device, doll);
+    await controller.SetOption("topOuter", shirt);
+    await Commit(device, doll);
+    assert.equal(Collar().shown, true, shirt + " shows its collar");
+    assert.equal(Torso().shown, false, "the collar replaces the torso");
+    assert.ok(meshesOf(Torso()).every(mesh => !mesh.display), "none of the torso's meshes draws");
+    assert.ok(meshesOf(Collar()).length > 0 && meshesOf(Collar()).some(mesh => mesh.display), "the collar draws");
+    assert.equal(doll.build.rules.carriers.find(carrier => !carrier.garment && carrier.category === "bottominner").shown, true, "the legs are still worn");
+
+    await controller.SetEnabled("topOuter", false);
+    await Commit(device, doll);
+    assert.equal(Torso().shown, true, "without the shirt the torso is worn again");
+    assert.ok(meshesOf(Torso()).some(mesh => mesh.display), "and drawn");
 });

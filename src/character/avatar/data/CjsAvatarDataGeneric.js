@@ -148,6 +148,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "cutMaskClipParameter", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshCopyShare", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshCopyPositionScale", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "meshReplaceShare", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "shellsDraw", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backingCutoutParameter", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ],
@@ -691,6 +692,10 @@ export class CjsAvatarDataGeneric
     /** The scale bind-pose positions are compared at. Today's generic's. */
     @type.float32
     meshCopyPositionScale = 0;
+
+    /** The share of a garment body piece's mesh on a nude carrier's at which the piece replaces the carrier whole. */
+    @type.float64
+    meshReplaceShare = 0;
 
     /** Whether a nude carrier's cut-mask shells draw. Today's generic's. */
     @type.boolean

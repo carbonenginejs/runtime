@@ -2566,7 +2566,8 @@ export class CjsAvatarDataMgr
      * the share of its distinct bind-pose vertex positions that sit on that carrier mesh's (`meshCopyShare`, keyed at
      * the generic's `meshCopyPositionScale`), and of those the largest. Only a pair sharing a mesh name reads geometry:
      * both Granny files, raw through resMan. A pair already measured is not measured again; a file that cannot be read
-     * is logged by resMan and counts as no copy.
+     * is logged by resMan and counts as no copy, and so does a mesh index its file does not hold, which the Granny
+     * resource logs (`outer/robef01`'s model names three meshes of a file that holds one).
      *
      * Ours: the client's paper doll is Python. A garment that carries its own copy of a carrier mesh (a bottom's reshaped
      * `LegsShape`) replaces that carrier (`CjsAvatarRules.carrierCopied`): the client's 24 clothed character-select
@@ -2596,7 +2597,9 @@ export class CjsAvatarDataMgr
             {
                 const [ copy, source ] = await Promise.all([ mesh.geometryResPath, original.geometryResPath ].map(path => CjsAvatarDataMgr.readGranny(path)));
                 if (copy === null || source === null) continue;
-                const measured = CjsAvatarDataMgr.meshCopyShare(copy.GetGrannyMesh(mesh.meshIndex).vertex.position, source.GetGrannyMesh(original.meshIndex).vertex.position, scale);
+                const copyMesh = copy.GetGrannyMesh(mesh.meshIndex), sourceMesh = source.GetGrannyMesh(original.meshIndex);
+                if (copyMesh === null || sourceMesh === null) continue;
+                const measured = CjsAvatarDataMgr.meshCopyShare(copyMesh.vertex.position, sourceMesh.vertex.position, scale);
                 share = Math.max(share, measured);
             }
             this._meshCopyData.set(key, share);
@@ -4848,6 +4851,7 @@ export class CjsAvatarDataMgr
                 cutMaskClipResource: genericDefaults.cutMaskClipResource, cutMaskClipInfluence: genericDefaults.cutMaskClipInfluence,
                 cutMaskClipAbove: genericDefaults.cutMaskClipAbove, cutMaskClipParameter: genericDefaults.cutMaskClipParameter,
                 meshCopyShare: genericDefaults.meshCopyShare, meshCopyPositionScale: genericDefaults.meshCopyPositionScale,
+                meshReplaceShare: genericDefaults.meshReplaceShare,
                 shellsDraw: genericDefaults.shellsDraw,
                 backingCutoutParameter: genericDefaults.backingCutoutParameter, backingCutoutAlpha: genericDefaults.backingCutoutAlpha,
                 sculptingLimitsPattern: genericDefaults.sculptingLimitsPattern, sculptingLimitsDefault: genericDefaults.sculptingLimitsDefault,

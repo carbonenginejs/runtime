@@ -194,9 +194,8 @@ export class CjsAvatarBuildBody
      * maps and the generic's `bodyMaps` over them, but those the binding table binds over for the group
      * (`CjsAvatarBuildLayer.unboundMaps`), and joins the body carriers' consumer group (`consumers`); and a nude
      * carrier's areas the composed cut mask clips take the generic's `cutMaskClipValue` (`cutMaskClipEffects`). A nude
-     * carrier a worn part carries its own copy of is not shown (`CjsAvatarRules.carrierCopied`), so its meshes all hide.
-     * @adapted a garment's body piece that replaces a nude carrier whole (the collar's `Torso4Shape`) is not compared by
-     *   vertex positions; both draw here.
+     * carrier a worn part carries its own copy of (`CjsAvatarRules.carrierCopied`), or a shown body piece replaces whole
+     * (`CjsAvatarRules.carrierReplaced`), is not shown, so its meshes all hide.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {import("../CjsAvatarRules.js").CjsAvatarCarrier} carrier The carrier.
      * @param {string} path Its model's path, the slot's name.

@@ -28,9 +28,9 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @property {CjsAvatarBodyCarrier[]} carriers The sex's body carriers (`CjsAvatarDataMgr.GetBodyCarrierData`).
  * @property {CjsAvatarModifier[]} recipeShapes The definition's kept recipe entries (`CjsAvatarDefinition.modifiers`)
  *   below the utility-shape folder, decoded (`CjsAvatarDataMgr.decodeModifier`): fitting requests at their weight.
- * @property {Array<{ owner: string, carrier: string, share: number }>} copies How much a part's model copies a nude
- *   carrier's, for each pair the catalogue measured (`CjsAvatarDataMgr.GetMeshCopyData`): the part type, the carrier's
- *   path and the share (`carrierCopied`).
+ * @property {Array<{ owner: string, carrier: string, share: number }>} copies How much a part's model or a garment
+ *   body piece's copies a nude carrier's, for each pair the catalogue measured (`CjsAvatarDataMgr.GetMeshCopyData`): the
+ *   part type or the body piece's path, the carrier's path and the share (`carrierCopied`, `carrierReplaced`).
  * @property {string} browCarrier The foundation's brow carrier's part folder below the root
  *   (`CjsAvatarDataMgr.GetBrowCarrierData`), which a drawn part's occludes can name (`foundationShown`).
  */
@@ -128,13 +128,16 @@ export class CjsAvatarRules
         const ownOccludes = parts.map(name => state.resolved.get(name).ownOccludes);
         const items = worn.map(name => CjsAvatarRules.createGarmentFittingItem(name, state.partTypes.get(name).partCategory, state.resolved.get(name)));
 
-        // Only the parts still drawn hide body carriers, by what they fill or occlude or by a copy of the carrier's mesh;
-        // each shown carrier is a fitting item too.
+        // Only the parts still drawn hide body carriers, by what they fill or occlude or by a copy of the carrier's mesh,
+        // and the garments' body pieces they show replace a nude carrier they copy whole; each shown carrier is a
+        // fitting item too.
         const drawn = items.filter(item => !suppressed.includes(item.owner));
+        const pieces = data.carriers.filter(carrier => carrier.garment && CjsAvatarRules.carrierShown(carrier, drawn)).map(carrier => carrier.path);
         const carriers = [];
         for (const carrier of data.carriers)
         {
-            const shown = CjsAvatarRules.carrierShown(carrier, drawn) && !CjsAvatarRules.carrierCopied(carrier, drawn, data.copies, generic.meshCopyShare);
+            const shown = CjsAvatarRules.carrierShown(carrier, drawn) && !CjsAvatarRules.carrierCopied(carrier, drawn, data.copies, generic.meshCopyShare)
+                && !CjsAvatarRules.carrierReplaced(carrier, pieces, data.copies, generic.meshReplaceShare);
             carriers.push({ ...carrier, shown });
             if (shown) items.push(CjsAvatarRules.createFittingItem(carrier.part, carrier.category, carrier));
         }
@@ -514,6 +517,28 @@ export class CjsAvatarRules
     {
         if (carrier.garment) return false;
         return copies.some(copy => copy.carrier === carrier.path && copy.share >= share && worn.some(item => item.owner === copy.owner));
+    }
+
+    /**
+     * Whether a nude body carrier is replaced whole by a shown garment body piece: the piece's model has a mesh of a
+     * carrier mesh's name with at least the generic's `meshReplaceShare` of its bind-pose vertices on it, as the carrier
+     * was cut down to make it (the female collar's `Torso4Shape` is `torso_nude`'s, every vertex). A replaced carrier
+     * is not worn: not drawn and not a fitting item, as a copied one (`carrierCopied`).
+     *
+     * Ours: the client's paper doll is Python. The paper doll this replaces hid the whole carrier while the piece showed
+     * (`meshReplacesWhole`, every vertex), and still counted it in the fitting. No client bake wears the female collar,
+     * so the fitting follows the copy rule's evidence.
+     * @param {{ path: string, garment: boolean }} carrier The carrier.
+     * @param {string[]} pieces The shown body pieces' paths (`carrierShown`).
+     * @param {Array<{ owner: string, carrier: string, share: number }>} copies The measured copies; a body piece's owner
+     *   is its path (`CjsAvatarRulesData.copies`).
+     * @param {number} share The generic's `meshReplaceShare`.
+     * @returns {boolean}
+     */
+    static carrierReplaced(carrier, pieces, copies, share)
+    {
+        if (carrier.garment) return false;
+        return copies.some(copy => copy.carrier === carrier.path && copy.share >= share && pieces.includes(copy.owner));
     }
 
     /**
