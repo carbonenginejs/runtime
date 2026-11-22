@@ -763,8 +763,8 @@ export class CjsAvatarFactory
 
     /**
      * The recipe format, as the catalogue's configuration declares the files it reads
-     * (`CjsCharacterLibraryConfiguration`): a recipe entry, with its colours and shape weights, is DNA, not part data
-     * (Ruru, 2026-11-09). `kinds`: the `.prs` record, an envelope whose list's leading string is its `sex` and whose
+     * (`CjsCharacterLibraryConfiguration`): a recipe entry, with its colours and shape weights, is DNA, not part data.
+     * `kinds`: the `.prs` record, an envelope whose list's leading string is its `sex` and whose
      * mappings are its `modifiers`, `CjsCharacterRecipeModifier` records (`items`). `sourceLists`: the modifier's
      * list forms (`normalizeCharacterYamlValues`). A modifier's `colors` (the file writes it as Python repr text, which the character format reads as its list) takes two shapes (every `.prs` under
      * `res:/graphics/character/` and `res:/animation_gstate/`, build 3670638, 380 recipes): three RGBA tuples, one per
