@@ -241,7 +241,7 @@ test("blendAdditivePose: non-uniform scale with rotation takes the matrix path a
 });
 
 
-test("an additive layer at weight 0 adds nothing and samples no base, but its composite still leaks into the next layer (Tr2GrannyAnimationLayer.cpp:714-731)", () =>
+test("an additive layer at weight 0 adds nothing and samples no base, but its composite still leaks into the next layer (Tr2GrannyAnimationLayer.cpp:702-718)", () =>
 {
   const animation = createAnimation({
     Hold: { Root: [ 0, 0, 0 ], Child: [ 0, 2, 0 ] },
