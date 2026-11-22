@@ -489,7 +489,8 @@ export class CjsAvatarController
      * definition (`_CopyDefinition`), then writes them into the definition and has the avatar factory update the shown
      * doll at once, in place, for the parts flagged (`_UpdateDoll`). The definition never names what is not loaded, so
      * an edit that applies at once in the meantime (a colour, the sculpt) updates the doll against what it draws. The doll
-     * keeps drawing what it had until the slots built again are good (`CjsAvatar.SetLOD`).
+     * keeps drawing what it had until the slots built again are good (`CjsAvatar.SetLOD`). An edit that changes the
+     * outfit drops the recipe's utility shapes from the definition first (`_DropRecipeShapes`).
      * @adapted the records and models load through resMan, which answers a promise in the browser; the edit is written
      *   once they have loaded.
      * @param {function(CjsAvatarDefinition): void} write Writes the edit's values into a definition.
@@ -502,7 +503,26 @@ export class CjsAvatarController
         await this._factory.LoadRecords(copy);
         await this._factory.LoadModels(copy);
         write(this._definition);
+        this._DropRecipeShapes();
         this._UpdateDoll();
+    }
+
+    /**
+     * Drops the definition's kept recipe entries that are utility shapes (`CjsAvatarFactory.HasRecipeShapeData`) once an
+     * edit has changed a worn part: any part but the archetype's flagged for a rebuild (`CjsAvatarPart.IsDirty`: an
+     * option, a switch, a tuck state, a part put back), which is what the rules fit (`CjsAvatarRules.fitting`). They are
+     * the fitting the game gave the recipe's outfit, so they no longer describe the outfit, and the values no longer save
+     * them (`CjsAvatarDefinition.GetValues`). A value edit (a colour, a weight) flags no rebuild, and the archetype is no
+     * fitting item, so neither drops them. With none kept, nothing changes.
+     *
+     * Ours: the client's paper doll is Python.
+     * @returns {void}
+     */
+    _DropRecipeShapes()
+    {
+        const definition = this._definition, archetype = this._factory.GetArchetypeName();
+        if (!definition.GetPartTypeNames().some(name => name !== archetype && definition.GetPart(name).IsDirty())) return;
+        definition.modifiers = definition.modifiers.filter(modifier => !this._factory.HasRecipeShapeData(modifier));
     }
 
     /**

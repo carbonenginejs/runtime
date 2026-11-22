@@ -288,3 +288,40 @@ test("a game recipe's character, edited, loads back from its values as the same 
         await AssertLoadsBack(t, device, context, jobs, controller, avatar.GetFrontDoll(), sex + " recipe, hair edited");
     }
 });
+
+test("an outfit edit drops the recipe's utility shapes: the boots' shin tuck goes with the boots, and the values no longer save it", { skip, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, context, jobs } = Device(t);
+    const { controller, factory } = Controller();
+    const path = Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).find(value => value.endsWith("/deteisfemaleclothing.prs"));
+    assert.ok(path !== undefined, "the recipe deteisfemaleclothing.prs is shipped");
+    const avatar = await controller.Load(path, "female");
+    t.after(() => avatar.Destruct());
+    await UntilGood(device, avatar.GetFrontDoll());
+    await ComposeUntilDone(avatar.GetFrontDoll(), context, jobs);
+
+    const shapes = () => controller.GetDefinition().modifiers.filter(modifier => factory.HasRecipeShapeData(modifier)).map(modifier => modifier.path.toLowerCase());
+    const weight = name => { const found = controller.GetFittingWeightData().find(entry => entry.name === name); return found === undefined ? undefined : found.weight; };
+    const kept = shapes();
+    assert.ok(kept.some(value => value.endsWith("/pantstuckshinshape")), "the recipe keeps its boots' shin tuck: " + kept.join(" "));
+    assert.equal(weight("pantstuckshinshape"), 1, "and the fitting applies it");
+    const others = controller.GetDefinition().modifiers.length - kept.length;
+
+    // A value edit keeps them.
+    controller.SetWeight("feet", 0.5);
+    await Settled(device, avatar, context, jobs);
+    assert.deepEqual(shapes(), kept, "a weight edit keeps the recipe's utility shapes");
+
+    // Shoes for the boots: an outfit edit drops them, once, and keeps the recipe's other entries.
+    await controller.LoadOptionData("feet");
+    const shoe = controller.ListOptionNames("feet").find(name => name.startsWith("shoesengf01"));
+    assert.ok(shoe !== undefined, "the catalogue offers the shoes");
+    await controller.SetOption("feet", shoe);
+    await Settled(device, avatar, context, jobs);
+    assert.deepEqual(shapes(), [], "the outfit edit drops the recipe's utility shapes");
+    assert.equal(controller.GetDefinition().modifiers.length, others, "and keeps its other entries");
+    assert.equal(weight("pantstuckshinshape"), undefined, "the shoes raise no trouser hem");
+    assert.ok(!controller.GetDefinition().GetValues().modifiers.some(modifier => factory.HasRecipeShapeData(modifier)), "the values save none");
+    await AssertLoadsBack(t, device, context, jobs, controller, avatar.GetFrontDoll(), "deteis recipe, feet swapped");
+});

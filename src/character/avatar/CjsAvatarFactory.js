@@ -303,6 +303,18 @@ export class CjsAvatarFactory
     }
 
     /**
+     * Whether a definition's kept recipe entry is a utility shape, one the fitting reads as a request
+     * (`CjsAvatarDataMgr.GetRecipeShapeData`, below the generic's `utilityShapeFolder`), for the controller's outfit
+     * edit, which drops them (`CjsAvatarController._DropRecipeShapes`).
+     * @param {{ path: string, weight: ?number }} modifier The entry (`CjsAvatarDefinition.modifiers`).
+     * @returns {boolean}
+     */
+    HasRecipeShapeData(modifier)
+    {
+        return this._dataMgr.GetRecipeShapeData([ modifier ]).length > 0;
+    }
+
+    /**
      * A garment option's tuck state names for a sex (`CjsAvatarDataMgr.ListTuckStateNames`), for the panel.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
