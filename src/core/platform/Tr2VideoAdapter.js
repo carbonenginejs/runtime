@@ -20,7 +20,10 @@ export class Tr2VideoAdapter extends IRoot
     /** Video adapter index. */
     index = 0;
 
-    /** m_info.revision (Tr2AdapterStructures.h:47), or null: no row maps it; the "revision" row reads subSystemID. */
+    /**
+     * m_info.revision (Tr2AdapterStructures.h:47), or null: no row maps it; the "revision" row reads subSystemID.
+     * @carbon
+     */
     _revision = null;
 
     /** Adapter device name, or null. */
@@ -150,7 +153,7 @@ be.define({
     [ be.ATTR, "vendorID", be.READ ],
     [ be.ATTR, "deviceID", be.READ ],
     [ be.ATTR, "subSystemID", be.READ ],
-    // bug: Carbon maps "revision" onto m_info.subSystemID, not m_info.revision (Tr2VideoAdapters_Blue.cpp:25-26). Reproduced.
+    // CE-247 bug: Carbon maps "revision" onto m_info.subSystemID, not m_info.revision (Tr2VideoAdapters_Blue.cpp:25-26). Reproduced.
     [ be.ATTR, "revision", be.READ, "subSystemID" ],
     [ be.PROP_RO, "deviceIdentifier" ],
     [ be.METHOD, "GetDriverInfo", be.WRAP ]

@@ -38,7 +38,7 @@ const SCRUB_MAX_ITERATIONS = 20;
     [ be.ATTR, "positionAnchorCenter", be.READ ],
     [ be.ATTR, "positionAnchorRadius", be.READ ],
     [ be.ATTR, "positionAnchorForwardDirection", be.READ ],
-    // bug: Carbon maps these two onto m_positionAnchorCenter / m_positionAnchorRadius, not
+    // CE-246 bug: Carbon maps these two onto m_positionAnchorCenter / m_positionAnchorRadius, not
     // m_pointOfInterestAnchorCenter / m_pointOfInterestAnchorRadius (EveVirtualCamera_Blue.cpp:25-26). Reproduced.
     [ be.ATTR, "pointOfInterestAnchorCenter", be.READ, "positionAnchorCenter" ],
     [ be.ATTR, "pointOfInterestAnchorRadius", be.READ, "positionAnchorRadius" ],
@@ -66,7 +66,10 @@ export class EveVirtualCamera extends IRoot
   @type.vec3
   position = vec3.create();
 
-  /** m_pointOfInterestAnchorCenter (Vector3), private (EveVirtualCamera.h:97): no row maps it. */
+  /**
+   * m_pointOfInterestAnchorCenter (Vector3), private (EveVirtualCamera.h:97): no row maps it.
+   * @carbon
+   */
   _pointOfInterestAnchorCenter = vec3.create();
 
   @type.vec3
@@ -84,7 +87,10 @@ export class EveVirtualCamera extends IRoot
   @type.vec3
   pointOfInterest = vec3.create();
 
-  /** m_pointOfInterestAnchorRadius (float), private (EveVirtualCamera.h:98): no row maps it. */
+  /**
+   * m_pointOfInterestAnchorRadius (float), private (EveVirtualCamera.h:98): no row maps it.
+   * @carbon
+   */
   _pointOfInterestAnchorRadius = 0;
 
   @type.float32
@@ -257,8 +263,9 @@ export class EveVirtualCamera extends IRoot
   {
     const dt = this.running ? deltaTime : 0;
     this.localElapsedTime += dt;
-    EveVirtualCamera._updateAnchorState(this, "position", "position");
-    EveVirtualCamera._updateAnchorState(this, "pointOfInterest", "_pointOfInterest");
+    // EveVirtualCamera.cpp:183-189: each anchor list's centre, forward direction and bounding radius.
+    this.positionAnchorRadius = EveVirtualCamera._updateAnchorState(this.positionAnchors, this.positionAnchorCenter, this.positionAnchorForwardDirection);
+    this._pointOfInterestAnchorRadius = EveVirtualCamera._updateAnchorState(this.pointOfInterestAnchors, this._pointOfInterestAnchorCenter, this.pointOfInterestAnchorForwardDirection);
     const position = vec3.clone(this.positionAnchorCenter);
     const pointOfInterest = vec3.clone(this._pointOfInterestAnchorCenter);
     let fov = 1;
@@ -625,23 +632,18 @@ export class EveVirtualCamera extends IRoot
 
   /**
    * Recomputes the averaged centre, forward direction and enclosing radius of one anchor list, which behaviours use to scale and orient themselves relative to the anchored objects.
-   * @param {EveVirtualCamera} camera
-   * @param {String} prefix Field prefix of the anchor list and forward direction, either "position" or "pointOfInterest"
-   * @param {String} anchorPrefix Field prefix of the centre and radius: "position", or "_pointOfInterest" for the private
-   *   m_pointOfInterestAnchorCenter/Radius (EveVirtualCamera.h:97-98)
-   * @returns {void} Writes the AnchorCenter, AnchorForwardDirection and AnchorRadius fields; with no anchors the forward direction becomes +Z and the radius 1000
+   * @param {Array} anchors The anchor list.
+   * @param {Float32Array} center Receives the anchors' mean model centre.
+   * @param {Float32Array} forward Receives the forward direction.
+   * @returns {number} The bounding radius; with no anchors the forward direction becomes +Z and the radius 1000.
    */
-  static _updateAnchorState(camera, prefix, anchorPrefix)
+  static _updateAnchorState(anchors, center, forward)
   {
-    const anchors = camera[`${prefix}Anchors`];
-    const center = camera[`${anchorPrefix}AnchorCenter`];
-    const forward = camera[`${prefix}AnchorForwardDirection`];
     vec3.zero(center);
     if (!anchors.length)
     {
       vec3.set(forward, 0, 0, 1);
-      camera[`${anchorPrefix}AnchorRadius`] = 1000;
-      return;
+      return 1000;
     }
     // GetCenterOfAnchors: the mean model centre, summed in double precision.
     // vec3_0: one anchor's model centre; vec4_0: its bounding sphere.
@@ -666,7 +668,7 @@ export class EveVirtualCamera extends IRoot
         radius = Math.max(radius, vec3.distance(vec3_0, center) + vec4_0[3]);
       }
     }
-    camera[`${anchorPrefix}AnchorRadius`] = radius === 0 ? 1000 : radius;
+    return radius === 0 ? 1000 : radius;
   }
 
   static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };

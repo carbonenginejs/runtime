@@ -18,7 +18,7 @@ test("format routes use declared names and reject unregistered identity", () =>
     assert.throws(() => store.Register(b), /schema registration or static className/u);
 });
 
-test("render texture dispatch follows Carbon casts even for renamed subclasses", () =>
+test("render texture __init__ takes renamed render-target and depth-stencil subclasses through Carbon's casts", () =>
 {
     class a extends Tr2RenderTarget {}
     class b extends Tr2DepthStencil {}
@@ -26,8 +26,10 @@ test("render texture dispatch follows Carbon casts even for renamed subclasses",
     {
         const step = new TriStepRenderTexture();
         step.__init__(source);
-        // All three rows target m_texture (TriStepRenderTexture_Blue.cpp:68-70).
+        // Both cast to SetTexture's provider overload, which sets m_texture (TriStepRenderTexture_Blue.cpp:23-37).
         assert.equal(step.texture, source);
+        step.__init__();
+        assert.equal(step.texture, source, "no value leaves the texture (TriStepRenderTexture_Blue.cpp:23)");
         assert.equal(getRegisteredClassName(source.constructor), field === "renderTarget" ? "Tr2RenderTarget" : "Tr2DepthStencil");
     }
 });

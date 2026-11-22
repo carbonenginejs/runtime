@@ -18,8 +18,8 @@ import { type } from "#schema";
   name: "Tr2FontMeasurer",
   inherit: [ IRoot ],
   members: [
-    // Carbon's order (Tr2FontMeasurer_Blue.cpp:15-163); its second "letterSpace" row (:89-93) waits for commit 4, where
-    // the define stops refusing two rows under one name.
+    // Carbon's order (Tr2FontMeasurer_Blue.cpp:15-163). Carbon maps letterSpace twice (:27-31, :89-93); the second row is
+    // not reproduced: the define refuses two rows under one name.
     [ be.ATTR, "cursorX", be.READWRITE ],
     [ be.ATTR, "cursorY", be.READWRITE ],
     [ be.ATTR, "letterSpace", be.READWRITE ],

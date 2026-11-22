@@ -1,5 +1,10 @@
 // Source: trinity/trinity/RenderJob/TriStepRenderTexture.h
 import { exposure as be } from "#be";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
+import { Tr2AtlasTexture } from "../../core/Tr2AtlasTexture.js";
+import { Tr2DepthStencil } from "../../core/device/Tr2DepthStencil.js";
+import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
@@ -47,14 +52,72 @@ export class TriStepRenderTexture extends TriRenderStep
   texture = null;
 
   /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD): a render target, a depth stencil or any texture provider each
-   * becomes m_texture through SetTexture (TriStepRenderTexture_Blue.cpp:12-54, TriStepRenderTexture.cpp:31-35).
+   * m_atlasTexture (Tr2AtlasTexturePtr), private (TriStepRenderTexture.h:35): the atlas texture SetTexture took, or null.
+   * @carbon
+   */
+  _atlasTexture = null;
+
+  /**
+   * Carbon method __init__ -> py__init__ (MAP_METHOD, TriStepRenderTexture_Blue.cpp:12-54): with no value, or None, it
+   * leaves the step as it is; a render target, a depth stencil or any texture provider goes to SetTexture's provider
+   * overload, an atlas texture to its atlas overload.
    *
-   * @adapted the Tr2AtlasTexture branch is not ported (no atlas type), so any value is taken as the provider.
+   * @adapted any other value throws the TypeError Python raises, as a JS TypeError.
+   * @param {object|null} [source=null] What the step draws.
+   * @returns {void}
+   * @throws {TypeError} When the value is none of those.
    */
   __init__(source = null)
   {
-    this.texture = source;
+    if (source === null) return;
+
+    if (CjsGraph.cast(source, Tr2RenderTarget) || CjsGraph.cast(source, Tr2DepthStencil) || CjsGraph.cast(source, ITr2TextureProvider))
+    {
+      this.SetTexture__TextureProvider(source);
+      return;
+    }
+    if (CjsGraph.cast(source, Tr2AtlasTexture))
+    {
+      this.SetTexture__AtlasTexture(source);
+      return;
+    }
+    throw new TypeError("Expected a Tr2RenderTarget, Tr2AtlasTexture, or TriTextureRes");
+  }
+
+  /**
+   * Carbon: TriStepRenderTexture::SetTexture( ITr2TextureProvider* ) (TriStepRenderTexture.cpp:31-35).
+   *
+   * @param {object|null} tex The texture provider.
+   * @returns {void}
+   */
+  SetTexture__TextureProvider(tex)
+  {
+    this._BlankOut();
+    this.texture = tex;
+  }
+
+  /**
+   * Carbon: TriStepRenderTexture::SetTexture( Tr2AtlasTexture* ) (TriStepRenderTexture.cpp:37-41).
+   *
+   * @param {Tr2AtlasTexture|null} tex The atlas texture.
+   * @returns {void}
+   */
+  SetTexture__AtlasTexture(tex)
+  {
+    this._BlankOut();
+    this._atlasTexture = tex;
+  }
+
+  /**
+   * Carbon: TriStepRenderTexture::BlankOut (TriStepRenderTexture.cpp:25-29): drops both textures.
+   *
+   * @returns {void}
+   * @carbon
+   */
+  _BlankOut()
+  {
+    this.texture = null;
+    this._atlasTexture = null;
   }
 
   /**
@@ -92,7 +155,7 @@ export class TriStepRenderTexture extends TriRenderStep
    * dereference on the only path that reaches it - so there is nothing here
    * worth transcribing until the atlas type exists.
    *
-   * @adapted
+   * @adapted the m_atlasTexture branch (cpp:57-69) is not ported.
    * @carbon
    */
 
