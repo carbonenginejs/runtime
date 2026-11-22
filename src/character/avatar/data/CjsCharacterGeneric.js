@@ -17,8 +17,6 @@ import "./CjsCharacterDataListForm.js";
 import "./CjsCharacterDataListFormPositional.js";
 import "./CjsCharacterDataListFormRecords.js";
 
-// Discovery: organization docs, research/character-data-map/discovery/animationdata.yaml
-// Discovery: organization docs, research/character-data-map/discovery/{animation_animinfo,animation_movementstates,animationoffsets,basefemalebindpose,basemalebindpose,basename,blendshapes,face,facetweaksettings,modifiernames,scultpinglimits,trif}.yaml
 // Resource patterns: res:/graphics/character/*; res:/animation/*.yaml
 
 /**

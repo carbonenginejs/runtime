@@ -1,7 +1,6 @@
 import { meta, type } from "#schema";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
-// Discovery: organization docs, research/character-data-map/discovery/curvesets_metadata.yaml
 // Resource pattern: res:/animation_gstate/scenes/*
 
 /**

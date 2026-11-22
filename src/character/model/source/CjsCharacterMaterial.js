@@ -1,7 +1,6 @@
 import { meta, type } from "#schema";
 import "./CjsCharacterDataNamedValue.js";
 
-// Discovery: organization docs, research/character-data-map/discovery/info.yaml
 // Resource pattern: res:/graphics/character/*
 
 /**

@@ -4,7 +4,6 @@ import "./CjsCharacterFieldTri.js";
 import "./CjsCharacterFieldVertexData.js";
 import "./CjsCharacterFieldVertexPosition.js";
 
-// Discovery: organization docs, research/character-data-map/discovery/trif.yaml
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
 /**

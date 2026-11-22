@@ -1,6 +1,5 @@
 import { meta, type } from "#schema";
 
-// Discovery: organization docs, research/character-data-map/discovery/cameras.yaml
 // Resource pattern: res:/graphics/character/global/paperdolllibrary/cameras/*
 
 /**

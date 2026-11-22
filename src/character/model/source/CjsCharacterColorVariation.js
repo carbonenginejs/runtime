@@ -2,7 +2,6 @@ import { meta, type } from "#schema";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 import { vec4 } from "#math/vec4";
 
-// Discovery: organization docs, research/character-data-map/discovery/color.yaml
 // Resource pattern: res:/graphics/character/*
 
 /**

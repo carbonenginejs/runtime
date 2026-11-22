@@ -2,7 +2,6 @@ import { meta, type } from "#schema";
 import "./CjsCharacterDataParameterDouble.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
-// Discovery: organization docs, research/character-data-map/discovery/facetweaksettings.yaml
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
 /**

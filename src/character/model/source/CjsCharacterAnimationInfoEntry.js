@@ -1,7 +1,6 @@
 import { meta, type } from "#schema";
 import "./CjsCharacterDataParameterDouble.js";
 
-// Discovery: organization docs, research/character-data-map/discovery/animation_animinfo.yaml
 // Resource pattern: res:/animation/*
 
 /**

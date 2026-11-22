@@ -1,6 +1,5 @@
 import { meta, type } from "#schema";
 
-// Discovery: organization docs, research/character-data-map/discovery/animationoffsets.yaml
 // Resource pattern: res:/graphics/character/unique/characterselect/*/animationoffsets.yaml
 
 /**

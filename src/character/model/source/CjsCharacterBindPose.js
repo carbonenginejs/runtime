@@ -1,8 +1,6 @@
 import { meta, type } from "#schema";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
-// Discovery: organization docs, research/character-data-map/discovery/basefemalebindpose.yaml
-// Discovery: organization docs, research/character-data-map/discovery/basemalebindpose.yaml
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
 /**
