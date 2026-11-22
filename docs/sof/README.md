@@ -25,8 +25,9 @@ the required class families.
 
 ## Where it fits
 
-SOF uses the model/schema foundation and Black reader; callers supply resource
-acquisition. Its supported output is plain model values for headless graphs,
+SOF uses the model/schema foundation and Black reader, and loads its catalogue
+files and the documents a build inlines through `blue.resMan`, as Carbon's SOF
+does through BeResMan. Its supported output is plain model values for headless graphs,
 inspection tools, or later rendering/audio realization.
 
 ## Start here
@@ -35,23 +36,17 @@ inspection tools, or later rendering/audio realization.
 import { EveSOF } from "@carbonenginejs/runtime/sof";
 
 const sof = await EveSOF.Create({
-  black: decodedSofData,
-  resFileIndex
+  data: await blue.resMan.LoadObject("res:/dx9/model/spaceobjectfactory/data.black")
 });
 
 const values = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
 ```
 
-For a partial lazy catalog, provide the ordinary decoded-object resource seam
-and enable `lazyData`:
+For a partial lazy catalog, enable `lazyData`; each record file loads through
+`blue.resMan` when a DNA needs it:
 
 ```js
-const sof = await new EveSOF().Register({
-  resources: {
-    getObject: (path, context) => library.FetchObject(path, context)
-  },
-  lazyData: true
-});
+const sof = await new EveSOF().Register({ lazyData: true });
 
 await sof.InitializeAsync(); // generic.black and its referenced wreck materials
 const values = await sof.BuildValuesFromDNAAsync(
@@ -63,6 +58,11 @@ All public factory methods return promises. Await configuration, builds, queries
 and turret updates; the `Async` build names remain aliases. Internal prepared
 assembly stays synchronous. Data lookups such as `await sof.GetHullData(name)`
 acquire their required records before returning a normalized projection.
+
+Name lists answer the same in both modes: `sof.dataMgr.ListHullDataNames()` and its
+siblings list the installed records and, with a partial catalog, every record
+file in the section's folder, listed through `blue.paths` without reading one.
+A listed name is a candidate: a file may hold a record of another name.
 
 Individual records can also be requested or replaced explicitly through
 `(await sof.GetSofLibraryBuilder()).FetchHull()`, `FetchFaction()`, `FetchRace()`,

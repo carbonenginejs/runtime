@@ -3,10 +3,10 @@
 `EveSOF` assembles CPU graphs from `EveSOFDataMgr` projections. With a configured
 monolithic `dataPath`, asynchronous builds await its installation before reading
 the manager. Successful initialization is reused; `LoadData` and `LoadDataAsync`
-return promises and explicitly reload; builds join a reload already in flight.
-A failed load remains retryable. Replacing either the configured object source
-or the manager's loader invalidates readiness and prevents superseded reads
-from publishing into the manager.
+return promises and explicitly reload through `blue.resMan`; builds join a reload
+already in flight. A failed load remains retryable. Replacing the data path
+invalidates readiness and prevents superseded reads from publishing into the
+manager.
 
 `CjsSofLibraryBuilder` acquires a partial catalog from individual files. Its
 generic readiness includes the generic record's referenced wreck materials.
