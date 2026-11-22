@@ -282,3 +282,94 @@ test("an integer literal wider than 32 bits, or a leading-zero literal with an 8
     assert.throws(() => compilePixelGlsl(`float4 ps() : SV_Target { return float4(4294967296 >> 28, 0, 0, 1); }`), /does not fit in 32 bits/u);
     assert.throws(() => compilePixelGlsl(`float4 ps() : SV_Target { return float4(08, 0, 0, 1); }`), /is not an HLSL integer literal/u);
 });
+
+test("sincos is a block that evaluates x once and assigns both outs, as Carbon's Metal prelude does", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            float s;
+            float c;
+            sincos(p.x * 2.0, s, c);
+            float4 v = 0;
+            sincos(p.yz, v.xy, v.zw);
+            return float4(s, c, v.x, v.w);
+        }`);
+
+    assert.ok(pixel.includes("    {\n        float cjs_t0 = (p.x * 2.0);\n        s = sin(cjs_t0);\n        c = cos(cjs_t0);\n    }"));
+    // GLSL assigns a multi-component swizzle directly.
+    assert.ok(pixel.includes("    {\n        vec2 cjs_t1 = p.yz;\n        v.xy = sin(cjs_t1);\n        v.zw = cos(cjs_t1);\n    }"));
+});
+
+test("f16tof32 reads the low half of each component with unpackHalf2x16, one helper a width", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            uint u = uint(p.x);
+            uint2 w = uint2(p.yz);
+            return float4(f16tof32(u), f16tof32(w), f16tof32(u >> 16));
+        }`);
+
+    assert.ok(pixel.includes("float cjs_f16tof32_1(uint x)\n{\n    return unpackHalf2x16(x).x;\n}"));
+    assert.ok(pixel.includes("vec2 cjs_f16tof32_2(uvec2 x)\n{\n    return vec2(unpackHalf2x16(x.x).x, unpackHalf2x16(x.y).x);\n}"));
+    assert.ok(pixel.includes("vec4(cjs_f16tof32_1(u), cjs_f16tof32_2(w), cjs_f16tof32_1((u >> uint(16))))"));
+});
+
+/**
+ * Compiles a pixel shader for WebGL2 alone and returns its GLSL and the pass's block.
+ *
+ * @param {string} source The HLSL declarations, with a pixel shader `ps`.
+ * @returns {{ pixel: string, block: object }} The pixel stage's GLSL and the GLSL backend block.
+ */
+function compilePixelPass(source)
+{
+    const { bytes, messages } = CompileEffectFile("/probe.fx", {
+        read: () => `${source}\ntechnique Main { pass P { PixelShader = compile ps_5_0 ps(); } }`,
+        compilers: new Map([ [ Platform.PLATFORM_WEBGL2, session => new CjsFxEffectCompilerWebGL2(session) ] ]),
+        defines: [ new Macro("PLATFORM", "webgl2") ]
+    });
+    assert.ok(bytes, messages.join("\n"));
+    const pass = new CjsCarbonEffectReader(new Uint8Array(bytes), { source: "/probe.fx" }).readDescription(0).techniques[0].passes[0];
+    return {
+        pixel: new TextDecoder().decode(pass.stages.find(stage => stage.type === 1).shaderData.bytes),
+        block: readGlslBackendBlock(pass.backendBlock.bytes)
+    };
+}
+
+const COMPARISON_SOURCE = `DepthTexture2D<float> ShadowMap : register(t1);
+    Texture2D Colour : register(t0);
+    SamplerState LinearSampler : register(s0);
+    SamplerComparisonState ShadowSampler : register(s1)
+    {
+        ComparisonFunc = Greater;
+    };
+    float4 ps(float4 p : SV_Position) : SV_Target
+    {
+        float lit = ShadowMap.SampleCmpLevelZero(ShadowSampler, p.xy, p.z);
+        float offset = ShadowMap.SampleCmpLevelZero(ShadowSampler, p.xy, p.z, int2(1, -1));
+        return Colour.Sample(LinearSampler, p.xy) * (lit + offset);
+    }`;
+
+test("SampleCmpLevelZero samples mip 0 of a shadow sampler, and the block records the comparison as the DXBC emitter does", () =>
+{
+    const { pixel, block } = compilePixelPass(COMPARISON_SOURCE);
+
+    // GLSL ES 3.00 gives sampler2DShadow no default precision; the reference is the coordinate's last component.
+    assert.ok(pixel.includes("uniform highp sampler2DShadow ShadowMap;"));
+    assert.ok(pixel.includes("uniform sampler2D Colour;"));
+    assert.ok(pixel.includes("float lit = textureLod(ShadowMap, vec3(p.xy, p.z), 0.0);"));
+    assert.ok(pixel.includes("float offset = textureLodOffset(ShadowMap, vec3(p.xy, p.z), 0.0, ivec2(1, (-1)));"));
+
+    // The AL takes the unit's sampler from pairedSamplerRegisters; the block reader derives the shadow type from comparison.
+    const shadow = block.stages.pixel.bindings.find(binding => binding.name === "ShadowMap");
+    assert.deepEqual(shadow, { kind: "resource", registerIndex: 1, name: "ShadowMap", samplerType: "sampler2DShadow", dimensionName: "texture2d", pairedSamplerRegisters: [ 1 ], comparison: true, samplerRegisterIndices: [ 1 ] });
+    const colour = block.stages.pixel.bindings.find(binding => binding.name === "Colour");
+    assert.equal(colour.comparison, undefined);
+});
+
+test("a texture read both with and without a comparison is refused, as one GLSL uniform cannot be both", () =>
+{
+    const mixed = COMPARISON_SOURCE.replace("return Colour.Sample(LinearSampler, p.xy)", "return ShadowMap.Load(int3(p.xy, 0)).x");
+    assert.throws(() => compilePixelPass(mixed), /ShadowMap is read both with and without a comparison/u);
+    const first = COMPARISON_SOURCE.replace("float lit = ShadowMap.SampleCmpLevelZero(ShadowSampler, p.xy, p.z);", "float lit = ShadowMap.Load(int3(p.xy, 0)).x;");
+    assert.throws(() => compilePixelPass(first), /ShadowMap is read both with and without a comparison/u);
+});

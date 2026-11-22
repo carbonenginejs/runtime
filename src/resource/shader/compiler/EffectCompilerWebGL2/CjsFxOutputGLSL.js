@@ -13,6 +13,8 @@
 //   location of its register before linking;
 // - a vertex-stage structured buffer is the `CjsSb<r>Block` uniform block the AL
 //   fills from the object's bone palette, `vec4 data[]` by register;
+// - a pixel-stage structured buffer is the `sb<r>` RGBA32UI data texture the AL
+//   uploads the buffer's bytes to, read by word as the DXBC emitter reads it;
 // - pixel outputs are `layout(location = N)`;
 // - every vertex stage ends in the clip tail below.
 //
@@ -79,6 +81,9 @@ const TEXTURE_UNITS_PER_STAGE = 16;
 /** Texels to a data texture's row: the AL's `DATA_TEXTURE_WIDTH` and the emitter's `dataTextureWidth`. */
 const DATA_TEXTURE_WIDTH = 2048;
 
+/** The 32-bit scalars a data-texture word reads back as, by type token. */
+const WORD_SCALARS = new Map([ [ T.OP_FLOAT, "float" ], [ T.OP_INT, "int" ], [ T.OP_UINT, "uint" ] ]);
+
 /** The vertex stage's tail, after the source's clip position. See Tr2RenderContextALWebgl2's `ssyf`. */
 const CLIP_TAIL = [
     "    gl_Position.xy += ssyf.xy * gl_Position.w;",
@@ -129,6 +134,12 @@ export class CjsFxOutputGLSL
 
     /** The texture bindings by uniform name. @type {Map<string, object>} */
     _textures = new Map();
+
+    /** Each texture's declaration, by uniform name, so a comparison sample can make it a shadow sampler. @type {Map<string, { lines: string[], index: number }>} */
+    _textureDeclarations = new Map();
+
+    /** The textures sampled or loaded without a comparison, by uniform name. @type {Set<string>} */
+    _plainSampled = new Set();
 
     /** The sampler registers by the sampler's name. @type {Map<string, number>} */
     _samplers = new Map();
@@ -282,6 +293,7 @@ export class CjsFxOutputGLSL
                     const binding = { kind: "resource", registerIndex: reg.registerNumber, name, dimensionName: texture.dimensionName, pairedSamplerRegisters: [] };
                     this._bindings.push(binding);
                     this._textures.set(name, binding);
+                    this._textureDeclarations.set(name, { lines, index: lines.length });
                     this._moduleScopeParams.add(symbol);
                     lines.push(`uniform ${texture.sampler} ${name};`);
                     break;
@@ -290,6 +302,17 @@ export class CjsFxOutputGLSL
                     this._samplers.set(this._nameOf(symbol), reg.registerNumber);
                     this._moduleScopeParams.add(symbol);
                     break;
+                case "b":
+                    // Metal's SRV buffer register, which AutoAssignRegisters gives a
+                    // structured buffer declared without one (EffectCompilerMetal.js
+                    // :2071-2075). The pixel stage reads it through the same data
+                    // texture as a `t` one, at the number the stage data keys it by.
+                    if (this._stage !== "vertex" && type.builtInType === T.OP_STRUCTUREDBUFFER)
+                    {
+                        lines.push(this._writeStructuredBlock(symbol, reg.registerNumber));
+                        break;
+                    }
+                    throw new Error(`CjsFxOutputGLSL: ${symbol.name.ToString()} has a register GLSL does not bind yet (${reg.registerType})`);
                 case "i":
                 case "v":
                     break;
@@ -312,22 +335,25 @@ export class CjsFxOutputGLSL
     /**
      * A structured buffer's declaration: a uniform block in the vertex stage, an
      * RGBA32UI data texture in the pixel stage, as the DXBC emitter lowers them.
+     * The data texture's stride is the element's HLSL structured-buffer size,
+     * the stride the AL's buffer holds its elements at.
      *
      * @param {object} symbol The buffer's symbol.
-     * @param {number} register Its `t` register.
+     * @param {number} register Its `t` register, or in the pixel stage its Metal SRV (`b`) register.
      * @returns {string} The declaration.
      */
     _writeStructuredBlock(symbol, register)
     {
-        const rows = elementRows(symbol.type.templateParameter);
         if (this._stage !== "vertex")
         {
+            const words = elementWords(symbol.type.templateParameter);
             const name = `sb${register}`;
-            this._bindings.push({ kind: "structuredTexture", registerIndex: register, name, strideBytes: rows * 16, format: "RGBA32UI", width: DATA_TEXTURE_WIDTH });
-            this._structured.set(this._nameOf(symbol), { block: name, rows, texture: true });
+            this._bindings.push({ kind: "structuredTexture", registerIndex: register, name, strideBytes: words.strideBytes, format: "RGBA32UI", width: DATA_TEXTURE_WIDTH });
+            this._structured.set(this._nameOf(symbol), { block: name, words, texture: true });
             this._moduleScopeParams.add(symbol);
             return `uniform highp usampler2D ${name};`;
         }
+        const rows = elementRows(symbol.type.templateParameter);
         const block = `CjsSb${register}`;
         this._bindings.push({ kind: "structuredUbo", registerIndex: register, name: block, strideBytes: rows * CjsFxHlslPacking.registerBytes, capacityElements: VERTEX_STRUCTURED_CAPACITY });
         this._structured.set(this._nameOf(symbol), { block, rows });
@@ -838,9 +864,38 @@ export class CjsFxOutputGLSL
         }
         if (node.GetNodeType() === N.NT_FUNCTION_CALL)
         {
+            const symbol = node.GetSymbol();
+            if (symbol !== null && (symbol.definition === null || symbol.intrinsicType) && symbol.name.ToString() === "sincos")
+            {
+                return this._sincos(node.GetChildren(), pad);
+            }
             return `${pad}${this._expression(node)};`;
         }
         throw new Error(`CjsFxOutputGLSL: expression statement ${nodeName(node)} is not supported yet`);
+    }
+
+    /**
+     * HLSL's `sincos(x, out s, out c)` (ParserState.cpp:148: void, all three
+     * float of x's dimension), a statement as in Carbon's Metal prelude, whose
+     * macro evaluates x once and assigns `s` and `c` (MSLInclude.h:11). GLSL
+     * has `sin` and `cos` but no combined builtin; the outs are converted to
+     * their own types as an assignment's value is.
+     *
+     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args x, s and c.
+     * @param {string} pad Indent.
+     * @returns {string} The statements.
+     */
+    _sincos(args, pad)
+    {
+        const shape = withComponent(typeOf(args[0]), T.OP_FLOAT);
+        const temp = `cjs_t${this._temps++}`;
+        return [
+            `${pad}{`,
+            `${pad}    ${CjsFxGlslTypes.glslType(shape, s => this._nameOf(s))} ${temp} = ${this._coerced(args[0], shape)};`,
+            `${pad}    ${this._lvalue(args[1])} = ${this._convert(`sin(${temp})`, shape, typeOf(args[1]))};`,
+            `${pad}    ${this._lvalue(args[2])} = ${this._convert(`cos(${temp})`, shape, typeOf(args[2]))};`,
+            `${pad}}`
+        ].join("\n");
     }
 
     /**
@@ -1449,7 +1504,7 @@ export class CjsFxOutputGLSL
 
     /**
      * An element of a structured buffer, through a generated helper that
-     * builds it from the block's registers.
+     * builds it from the block's registers, or from the data texture's words.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} object The buffer.
      * @param {string} index The element, an int.
@@ -1458,18 +1513,20 @@ export class CjsFxOutputGLSL
     _readStructured(object, index)
     {
         const objectType = typeOf(object);
-        const { block, rows, texture } = this._structured.get(this._nameOf(object.GetSymbol()));
+        const { block, rows, words, texture } = this._structured.get(this._nameOf(object.GetSymbol()));
         const type = objectType.templateParameter;
         const name = `cjs_read_${block}`;
-        if (!this._structReaders.has(type.symbol))
+        const glsl = CjsFxGlslTypes.glslType(type, s => this._nameOf(s));
+        if (texture && !type.IsStruct())
         {
-            const glsl = CjsFxGlslTypes.glslType(type, s => this._nameOf(s));
-            const read = row =>
-            {
-                const at = `index * ${rows} + ${row}`;
-                return texture ? `uintBitsToFloat(texelFetch(${block}, ivec2((${at}) & ${DATA_TEXTURE_WIDTH - 1}, (${at}) >> ${Math.log2(DATA_TEXTURE_WIDTH)}), 0))` : `${block}.data[${at}]`;
-            };
-            const lines = membersOf(type).map((member, row) => `    value.${this._nameOf(member)} = ${read(row)};`);
+            // No struct to follow, so the reader is a helper.
+            this._helpers.set(name, `${glsl} ${name}(int index)\n{\n    return ${dataTextureRead(block, words.strideBytes, words.fields[0])};\n}`);
+        }
+        else if (!this._structReaders.has(type.symbol))
+        {
+            const lines = texture
+                ? words.fields.map(field => `    value.${this._nameOf(field.member)} = ${dataTextureRead(block, words.strideBytes, field)};`)
+                : membersOf(type).map((member, row) => `    value.${this._nameOf(member)} = ${block}.data[index * ${rows} + ${row}];`);
             this._structReaders.set(type.symbol, `${glsl} ${name}(int index)\n{\n    ${glsl} value;\n${lines.join("\n")}\n    return value;\n}`);
         }
         return `${name}(${index})`;
@@ -1508,6 +1565,20 @@ export class CjsFxOutputGLSL
             }
             return this._coerced(args[count], withComponent(typeOf(args[count]), T.OP_INT));
         };
+
+        // One GLSL uniform is either a shadow sampler or not, so a texture is
+        // compare-sampled everywhere or nowhere.
+        const comparison = method === "SampleCmpLevelZero";
+        const binding = this._textures.get(target) ?? null;
+        if (binding !== null && (comparison ? this._plainSampled.has(target) : binding.comparison === true))
+        {
+            throw new Error(`CjsFxOutputGLSL: ${target} is read both with and without a comparison, which one GLSL uniform cannot be`);
+        }
+        if (!comparison)
+        {
+            this._plainSampled.add(target);
+        }
+
         let sampled;
         switch (method)
         {
@@ -1553,6 +1624,25 @@ export class CjsFxOutputGLSL
                 sampled = `texelFetch(${target}, (${location}).xy, (${location}).z)`;
                 break;
             }
+            case "SampleCmpLevelZero":
+            {
+                // HLSL t.SampleCmpLevelZero(s, location, compareValue [, offset])
+                // compares compareValue against mip 0 through a comparison
+                // sampler; Carbon's Metal form is t.sample_compare(s, coord, cmp,
+                // level(0)[, offset]) (TextureFunctionConversionDX11.cpp:968-977).
+                // GLSL compares through a shadow sampler, the reference being the
+                // coordinate's last component; the paired sampler's compare mode
+                // is the AL's (Tr2SamplerStateALWebgl2).
+                if (!objectType.isDepthTexture || objectType.builtInType !== T.OP_TEXTURE2D)
+                {
+                    throw new Error(`CjsFxOutputGLSL: texture method ${method} needs a DepthTexture2D, which is the only one supported yet`);
+                }
+                this._pairComparisonSampler(target, args[0]);
+                const offset = offsetOf(3);
+                const location = `vec3(${coordinate(args[1])}, ${this._coerced(args[2], float)})`;
+                // A float, which GLSL ES 3.00 cannot swizzle.
+                return offset === null ? `textureLod(${target}, ${location}, 0.0)` : `textureLodOffset(${target}, ${location}, 0.0, ${offset})`;
+            }
             default:
                 throw new Error(`CjsFxOutputGLSL: texture method ${method} is not supported yet`);
         }
@@ -1579,6 +1669,35 @@ export class CjsFxOutputGLSL
         {
             binding.pairedSamplerRegisters.push(register);
         }
+    }
+
+    /**
+     * Records a comparison sample site: the pairing, the block's comparison
+     * samplers as the DXBC emitter records them (`comparison`,
+     * `samplerRegisterIndices`, sorted), and the texture redeclared as the
+     * shadow sampler the block's reader derives from them (glslBackendBlock.js).
+     *
+     * @param {string} textureName The texture's uniform.
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} sampler The sample site's comparison sampler.
+     */
+    _pairComparisonSampler(textureName, sampler)
+    {
+        this._pairSampler(textureName, sampler);
+
+        const binding = this._textures.get(textureName);
+        const register = this._samplers.get(this._nameOf(sampler.GetSymbol()));
+        const registers = binding.comparison === true ? binding.samplerRegisterIndices : [];
+        if (!registers.includes(register))
+        {
+            registers.push(register);
+            registers.sort((a, b) => a - b);
+        }
+        binding.comparison = true;
+        binding.samplerRegisterIndices = registers;
+
+        // GLSL ES 3.00 gives sampler2DShadow no default precision.
+        const declaration = this._textureDeclarations.get(textureName);
+        declaration.lines[declaration.index] = `uniform highp sampler2DShadow ${textureName};`;
     }
 
     /**
@@ -1679,6 +1798,8 @@ export class CjsFxOutputGLSL
             case "asint":
             case "asuint":
                 return this._bitCast(name, args[0]);
+            case "f16tof32":
+                return this._f16tof32(args[0]);
             case "length":
             case "distance":
             case "dot":
@@ -1710,6 +1831,36 @@ export class CjsFxOutputGLSL
             throw new Error(`CjsFxOutputGLSL: intrinsic ${name} is not supported yet`);
         }
         return `${glsl}(${args.map(sameAs).join(", ")})`;
+    }
+
+    /**
+     * HLSL's `f16tof32(uint[N] x)` (ParserState.cpp:83: float of x's
+     * dimension): each component's low 16 bits read as an IEEE half, the high
+     * 16 bits ignored. GLSL's `unpackHalf2x16(uint)` returns the low half in
+     * `.x`, so `.x` of each component is the HLSL value. Carbon's Metal
+     * prelude defines `f16tof32` for a scalar and for a vector
+     * (MSLInclude.h:171-180); as in the WGSL printer, one helper per width.
+     *
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} arg The argument.
+     * @returns {string} The call.
+     */
+    _f16tof32(arg)
+    {
+        const argType = withComponent(typeOf(arg), T.OP_UINT);
+        const width = argType.width;
+        const name = `cjs_f16tof32_${width}`;
+        if (!this._helpers.has(name))
+        {
+            const components = [];
+            for (let i = 0; i < width; ++i)
+            {
+                components.push(`unpackHalf2x16(${width === 1 ? "x" : `x.${"xyzw"[i]}`}).x`);
+            }
+            const result = CjsFxGlslTypes.glslVector("float", width);
+            const value = width === 1 ? components[0] : `${result}(${components.join(", ")})`;
+            this._helpers.set(name, `${result} ${name}(${CjsFxGlslTypes.glslVector("uint", width)} x)\n{\n    return ${value};\n}`);
+        }
+        return `${name}(${this._coerced(arg, argType)})`;
     }
 
     /**
@@ -1797,6 +1948,83 @@ function elementRows(type)
         throw new Error(`CjsFxOutputGLSL: structured buffer element ${type.ToString()} is not a struct of float4, which is not supported yet`);
     }
     return members.length;
+}
+
+/**
+ * The words of a pixel-stage structured-buffer element: HLSL's structured
+ * layout, packed with no padding, of a 32-bit scalar or vector or a struct of
+ * them. A struct's fields are its members; any other element is one field
+ * with no member.
+ *
+ * @param {Type} type The element type.
+ * @returns {{ strideBytes: number, fields: { member: object|null, offsetBytes: number, scalar: string, width: number }[] }} The element's size and fields.
+ */
+function elementWords(type)
+{
+    const members = type.IsStruct() ? membersOf(type) : [ null ];
+    const fields = [];
+    let offsetBytes = 0;
+    for (const member of members)
+    {
+        const fieldType = member === null ? type : member.type;
+        const scalar = WORD_SCALARS.get(fieldType.builtInType) ?? null;
+        if (scalar === null || !fieldType.IsScalarOrVector() || fieldType.height !== 1 || fieldType.arrayDimensions > 0)
+        {
+            throw new Error(`CjsFxOutputGLSL: structured buffer element ${type.ToString()} is not 32-bit scalars and vectors, which is not supported yet`);
+        }
+        fields.push({ member, offsetBytes, scalar, width: fieldType.width });
+        offsetBytes += fieldType.width * 4;
+    }
+    if (offsetBytes === 0)
+    {
+        throw new Error(`CjsFxOutputGLSL: structured buffer element ${type.ToString()} is empty, which is not supported yet`);
+    }
+    return { strideBytes: offsetBytes, fields };
+}
+
+/**
+ * One field of element `index` read from a data texture, in the layout the
+ * WebGL2 AL uploads a structured buffer in (Tr2BufferALWebgl2.js
+ * `DataTextureLayout`, `_UploadShaderResource`): the buffer's bytes as RGBA32UI,
+ * four words to a texel, texel `t` at `(t & 2047, t >> 11)`. A whole aligned
+ * texel is one fetch; other fields read word by word, word `d` being channel
+ * `d & 3` of texel `d >> 2`, as the DXBC emitter's `ld_structured` reads them.
+ *
+ * @param {string} block The data texture.
+ * @param {number} strideBytes The element's size.
+ * @param {{ offsetBytes: number, scalar: string, width: number }} field The field.
+ * @returns {string} The value, of the field's type.
+ */
+function dataTextureRead(block, strideBytes, field)
+{
+    const widthMask = DATA_TEXTURE_WIDTH - 1;
+    const widthShift = Math.log2(DATA_TEXTURE_WIDTH);
+    let bits;
+    if (strideBytes % 16 === 0 && field.offsetBytes % 16 === 0 && field.width === 4)
+    {
+        const at = `index * ${strideBytes / 16} + ${field.offsetBytes / 16}`;
+        bits = `texelFetch(${block}, ivec2((${at}) & ${widthMask}, (${at}) >> ${widthShift}), 0)`;
+    }
+    else
+    {
+        const components = [];
+        for (let component = 0; component < field.width; ++component)
+        {
+            const dword = `index * ${strideBytes / 4} + ${field.offsetBytes / 4 + component}`;
+            components.push(`texelFetch(${block}, ivec2(((${dword}) >> 2) & ${widthMask}, (${dword}) >> ${widthShift + 2}), 0)[(${dword}) & 3]`);
+        }
+        bits = field.width === 1 ? components[0] : `${CjsFxGlslTypes.glslVector("uint", field.width)}(${components.join(", ")})`;
+    }
+
+    switch (field.scalar)
+    {
+        case "float":
+            return `uintBitsToFloat(${bits})`;
+        case "int":
+            return `${CjsFxGlslTypes.glslVector("int", field.width)}(${bits})`;
+        default:
+            return bits;
+    }
 }
 
 /**
