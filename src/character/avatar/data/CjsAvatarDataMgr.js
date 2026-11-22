@@ -1344,7 +1344,8 @@ export class CjsAvatarDataMgr
                 break;
             }
 
-            case Maps.name:
+            // Spelt in full: lint:constructor-name reads `name` on a capitalised alias as a class's Function.name.
+            case CjsAvatarDataPartType.Maps.name:
             {
                 const files = this._ListFiles(partName);
                 const variant = variation !== "" ? base + variation + "/" : base, own = CjsAvatarDataMgr.mapsIn(files, variant);
