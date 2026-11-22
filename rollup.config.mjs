@@ -23,7 +23,9 @@ const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", 
     // The compile's type translation and structure layouts, which tests import directly.
     "src/global/blueexposure/compileRecord.js",
     // isAbstractMethod, which tests read and no module imports since the method table stopped recording statuses.
-    "src/global/blueexposure/abstract.js" ];
+    "src/global/blueexposure/abstract.js",
+    // The graph barrel, which tests and Graphene's bundle import and no module has since CjsLibrary stopped loading SOF documents itself.
+    "src/global/graph/index.js" ];
 
 function collectTargets(value, out = [])
 {

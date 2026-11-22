@@ -26,6 +26,7 @@ import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
 import { blue, BeObjectMetadata } from "#blue";
+import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { CjsSofLibraryBuilder } from "./CjsSofLibraryBuilder.js";
@@ -420,11 +421,11 @@ export class EveSOF extends IRoot
   _existingFilesCache = new Map();
 
   /**
-   * Custom promise-capable resource hooks used by catalog loading and asynchronous build
-   * dependency resolution.
-   * @type {{getObject: (Function|null), exists: (Function|null)}}
+   * Custom promise-capable existence probe the asynchronous builds ask for texture inserts, and the lazy
+   * builder for absent materials. Catalogue files and the documents a build inlines load through resMan.
+   * @type {{exists: (Function|null)}}
    */
-  _asyncResources = { getObject: null, exists: null };
+  _asyncResources = { exists: null };
 
   /**
    * Marks the custom asynchronous build dependency-collection pass, where child resolver null
@@ -450,10 +451,7 @@ export class EveSOF extends IRoot
   /** Last successfully installed monolithic path; initialization reuses it. */
   _loadedDataPath = "";
 
-  /** Source identity shared by readiness and in-flight catalog reads. */
-  _dataLoadSource = null;
-
-  /** Configured object-source revision rejects superseded source publication. */
+  /** Configured data-path revision rejects a superseded catalogue's publication. */
   _dataLoadRevision = 0;
 
   /**
@@ -480,14 +478,14 @@ export class EveSOF extends IRoot
    *
    * Only the options present are applied:
    * - `dataPath`: monolithic catalog path; when set, `InitializeAsync` loads
-   *   it instead of booting the lazy builder.
-   * - `resources`: `{ getObject, exists }` async functions (or null) used by
-   *   the async builds.
-   * - `lazyData`: `true` installs a `CjsSofLibraryBuilder` whose source is
-   *   `resources.getObject` (runtime output); an options object may supply
-   *   its own `source` returning the objects resMan built (bytes are refused). The builder
-   *   uses resources.exists for absent materials unless lazyData supplies its
-   *   own exists probe (or null to disable it). An existing
+   *   it through resMan instead of booting the lazy builder.
+   * - `resources`: `{ exists }`, an async existence probe (or null) the async
+   *   builds ask. Files load through `blue.resMan`; there is no loader option.
+   * - `lazyData`: `true` installs a `CjsSofLibraryBuilder` reading each record
+   *   file through resMan; an options object may supply its own `source`
+   *   returning the objects resMan built (bytes are refused), for a host serving
+   *   several builds. The builder uses resources.exists for absent materials unless
+   *   lazyData supplies its own exists probe (or null to disable it). An existing
    *   `CjsSofLibraryBuilder` is installed as is (it must update this
    *   factory's data manager); `false`/`null` removes it.
    * - `paths`: the paths service (an IBluePaths: `FileExists(path)`) that
@@ -501,7 +499,7 @@ export class EveSOF extends IRoot
    *   `buildTime`, `editorMode`: copied onto the matching fields.
    *
    * Custom: configures the JS values builder and its asynchronous per-file
-   * resource source; Carbon loads the monolithic catalog synchronously.
+   * catalogue; Carbon loads the monolithic catalog synchronously.
    *
    * @throws {TypeError} for a malformed option value.
    */
@@ -530,38 +528,26 @@ export class EveSOF extends IRoot
       {
         throw new TypeError("EveSOF resources must be an object or null");
       }
-      if (resources.getObject !== undefined && resources.getObject !== null && typeof resources.getObject !== "function")
+      if (Object.hasOwn(resources, "getObject"))
       {
-        throw new TypeError("EveSOF resources.getObject must be a function or null");
+        throw new TypeError("EveSOF resources.getObject was removed: EveSOF loads its catalogue and the documents a build inlines through blue.resMan");
       }
       if (resources.exists !== undefined && resources.exists !== null && typeof resources.exists !== "function")
       {
         throw new TypeError("EveSOF resources.exists must be a function or null");
       }
-      const getObject = Object.hasOwn(resources, "getObject")
-        ? resources.getObject ?? null
-        : this._asyncResources.getObject;
       const exists = Object.hasOwn(resources, "exists")
         ? resources.exists ?? null
         : this._asyncResources.exists;
-      if (getObject !== this._asyncResources.getObject)
-      {
-        this._loadedDataPath = "";
-        this._dataLoadRevision++;
-        this._dataLoadOperations.clear();
-      }
       if (exists !== this._asyncResources.exists) this._existingFilesCache.clear();
-      this._asyncResources = {
-        getObject,
-        exists
-      };
+      this._asyncResources = { exists };
     }
     if (Object.prototype.hasOwnProperty.call(options, "lazyData"))
     {
       const lazyData = options.lazyData;
       if (lazyData === false || lazyData === null)
       {
-        this._sofLibraryBuilder = null;
+        await this.SetSofLibraryBuilder(null);
       }
       else if (lazyData instanceof CjsSofLibraryBuilder)
       {
@@ -574,20 +560,10 @@ export class EveSOF extends IRoot
           throw new TypeError("EveSOF lazyData must be true, false, null, a CjsSofLibraryBuilder, or builder options.");
         }
         const builderOptions = lazyData === true ? {} : lazyData;
-        const source = builderOptions.source ?? ((path, context) =>
-        {
-          const getObject = this._asyncResources.getObject;
-          if (!getObject)
-          {
-            throw new Error("EveSOF lazyData requires resources.getObject or a source function.");
-          }
-          return getObject(path, { ...context, output: "runtime" });
-        });
         await this.SetSofLibraryBuilder(new CjsSofLibraryBuilder({
           ...builderOptions,
           exists: Object.hasOwn(builderOptions, "exists") ? builderOptions.exists : this._asyncResources.exists,
-          dataMgr: this.dataMgr,
-          source
+          dataMgr: this.dataMgr
         }));
       }
     }
@@ -709,7 +685,10 @@ export class EveSOF extends IRoot
     return this;
   }
 
-  /** Installs the nominal partial-catalog builder used by asynchronous DNA builds. */
+  /**
+   * Installs the nominal partial-catalog builder used by asynchronous DNA builds, and gives it to the data
+   * manager, whose List*DataNames then also name the builder's record files.
+   */
   async SetSofLibraryBuilder(builder)
   {
     if (builder !== null && !(builder instanceof CjsSofLibraryBuilder))
@@ -721,6 +700,7 @@ export class EveSOF extends IRoot
       throw new TypeError("EveSOF library builder must update this factory's data manager.");
     }
     this._sofLibraryBuilder = builder;
+    this.dataMgr.SetSofLibraryBuilder(builder);
     return this;
   }
 
@@ -749,9 +729,7 @@ export class EveSOF extends IRoot
   {
     if (this._dataPath)
     {
-      const source = this._asyncResources.getObject ?? this.dataMgr._resourceLoader;
-      if ((this._loadedDataPath !== this._dataPath || source !== this._dataLoadSource)
-        && !await this.LoadDataAsync(this._dataPath))
+      if (this._loadedDataPath !== this._dataPath && !await this.LoadDataAsync(this._dataPath))
       {
         throw new Error(`SOF catalog could not be loaded: ${this._dataPath}`);
       }
@@ -777,7 +755,8 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Reloads SOF data through a promise-capable object resolver. Custom: unlike
+   * Reloads SOF data through resMan, as Carbon's EveSOFDataMgr::LoadData reads the
+   * EveSOFData BeResMan->LoadObject built (EveSOFDataMgr.cpp:592-605). Custom: unlike
    * Carbon's synchronous LoadData, concurrent reads join one operation and
    * successful installation supplies readiness for later asynchronous builds.
    */
@@ -785,31 +764,18 @@ export class EveSOF extends IRoot
   {
     const path = normalizeResourcePath(filePath);
     if (!path) throw new TypeError("EveSOF.LoadDataAsync requires a data path");
-    // The manager's existing loader is the legacy configuration entry point.
-    // Capture either source here so neither can publish before our readiness
-    // revision check; delegating a fallback load would let it mutate first.
-    const configuredSource = this._asyncResources.getObject;
-    const source = configuredSource ?? this.dataMgr._resourceLoader;
-    if (source !== this._dataLoadSource)
-    {
-      this._dataLoadSource = source;
-      this._dataLoadRevision++;
-      this._dataLoadOperations.clear();
-    }
     const revision = this._dataLoadRevision;
     const existing = this._dataLoadOperations.get(path);
     if (existing) return existing;
     this._loadedDataPath = "";
-    if (!source) return false;
     const operation = ResolveSofDependency(
-      () => configuredSource ? source(path, { role: "sofData", output: "runtime" }) : source(path),
+      () => blue.resMan.LoadObject(path),
       path,
       "sofData",
       new Map()
     ).then(data =>
       {
-        const currentSource = this._asyncResources.getObject ?? this.dataMgr._resourceLoader;
-        if (revision !== this._dataLoadRevision || source !== currentSource)
+        if (revision !== this._dataLoadRevision)
         {
           throw new Error(`SOF catalog configuration changed while loading: ${path}`);
         }
@@ -1234,15 +1200,21 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Runs synchronous collection and assembly around awaited dependencies.
+   * Runs synchronous collection and assembly around awaited dependencies: the
+   * documents a build inlines (children, controllers, model curves) load through
+   * resMan (`_LoadDocument`), as Carbon's EveSOF loads each with
+   * BeResMan->LoadObject (EveSOF.cpp:1904, 1914, 2006, 2169, 2257). A configured
+   * synchronous resolver (SetChildResourceResolver, SetObjectResourceResolver)
+   * answers its documents instead.
    * Custom: callbacks let ordinary and modular builds share request-local
    * resolver state; neither callback may suspend while those bindings are set.
    */
   async _ResolveResources(build, collect = build)
   {
-    const getObject = this._asyncResources.getObject;
+    const loadChildren = this._childResourceResolver === null;
+    const loadObjects = this._objectResourceResolver === null;
     const exists = this._asyncResources.exists;
-    if (!getObject && !exists) return build();
+    if (!loadChildren && !loadObjects && !exists) return build();
 
     const documentRequests = new Map();
     const existenceRequests = new Map();
@@ -1255,20 +1227,22 @@ export class EveSOF extends IRoot
 
     try
     {
+      // The collection pass only gathers requests, so a configured resolver is not asked in it.
       this._collectingResources = true;
-      if (getObject)
-      {
-        this._childResourceResolver = (path, context) =>
+      this._childResourceResolver = loadChildren
+        ? (path, context) =>
         {
           CollectSofRequest(documentRequests, path, "values", "child", context);
           return null;
-        };
-        this._objectResourceResolver = (path, context) =>
+        }
+        : () => null;
+      this._objectResourceResolver = loadObjects
+        ? (path, context) =>
         {
           CollectSofRequest(documentRequests, path, "values", context?.role || "object", context);
           return null;
-        };
-      }
+        }
+        : () => null;
       if (exists)
       {
         this.allowFileCaching = false;
@@ -1293,7 +1267,7 @@ export class EveSOF extends IRoot
     const existenceResults = new Map();
     await Promise.all([
       ...[ ...documentRequests.values() ].map(request => ResolveSofDocument(
-        () => getObject(request.path, { ...request.context, role: request.role, output: request.output }),
+        () => this._LoadDocument(request.path),
         request.path,
         request.role,
         documentResults,
@@ -1316,9 +1290,12 @@ export class EveSOF extends IRoot
     };
     try
     {
-      if (getObject)
+      if (loadChildren)
       {
         this._childResourceResolver = path => documentResults.get(SofRequestKey(path, "values")) ?? null;
+      }
+      if (loadObjects)
+      {
         this._objectResourceResolver = path => documentResults.get(SofRequestKey(path, "values")) ?? null;
       }
       if (exists)
@@ -1335,6 +1312,21 @@ export class EveSOF extends IRoot
       this._resourceExists = projectionPrevious.exists;
       this.allowFileCaching = projectionPrevious.allowFileCaching;
     }
+  }
+
+  /**
+   * One document a build inlines, as model values: the object resMan builds from the file, as Carbon's EveSOF
+   * loads it with BeResMan->LoadObject (EveSOF.cpp:2006, 2169), written with its class tags, aliases and every
+   * persisted member. Null for a file resMan cannot load.
+   *
+   * @adapted the build assembles model values, so the object is built uninitialized and written as values; Carbon's initializes and attaches it.
+   * @param {string} path The document's res path.
+   * @returns {Promise<object|null>} The document's values, or null.
+   */
+  async _LoadDocument(path)
+  {
+    const object = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
+    return object === null ? null : CjsGraph.get(object, { refs: true, forceTypeTags: true, persistOnly: true, full: true });
   }
 
   /**

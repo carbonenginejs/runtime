@@ -1,6 +1,5 @@
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { blue } from "../blue/index.js";
-import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
 import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
@@ -548,25 +547,10 @@ export class CjsLibrary
         this._ApplyConfiguration(startup);
         if (createdSof)
         {
-          // The catalog's EveSOFData classes register on import; the SOF reads them through resMan.
+          // The catalog's EveSOFData classes register on import; the SOF reads them, and the documents a
+          // build inlines, through resMan itself.
           await import("../sof/index.js");
-          const { CjsGraph } = await import("../global/graph/index.js");
-          const resMan = blue.resMan;
-          await createdSof.Register({
-            // EveSOF's getObject is two-mode: catalog reads ask for runtime
-            // objects; documents a build inlines (controllers, model curves,
-            // effect children) ask for the file's root as model values. Both load through resMan, as Carbon's
-            // EveSOF loads each with BeResMan->LoadObject (EveSOF.cpp:1904, 1914, 2006, 2169, 2257); a document
-            // is built without Initialize and written with its class tags, aliases and every persisted member.
-            resources: { getObject: async (path, context) =>
-            {
-              if (context?.output !== "values") return resMan.FetchObject(path);
-              const object = await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
-              return object === null ? null : CjsGraph.get(object, { refs: true, forceTypeTags: true, persistOnly: true, full: true });
-            } },
-            paths: blue.paths,
-            lazyData: true
-          });
+          await createdSof.Register({ paths: blue.paths, lazyData: true });
         }
 
         this._StartCallbackMan();
