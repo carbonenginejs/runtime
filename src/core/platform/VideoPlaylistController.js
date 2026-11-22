@@ -227,7 +227,7 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
 meta.define({
   name: "VideoPlaylistController",
   capabilities: [ "destruct" ],
-  chainTo: IBlueDynamicResourceConstructor
+  interfaces: [ IBlueDynamicResourceConstructor ]
 })(VideoPlaylistController);
 
 /**

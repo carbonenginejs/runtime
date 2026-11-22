@@ -27,4 +27,4 @@ export class IVariableTicker
 
 meta.decorateMethod(IVariableTicker, "OnTick", meta.abstract);
 
-meta.define("IVariableTicker")(IVariableTicker);
+meta.interface("IVariableTicker")(IVariableTicker);

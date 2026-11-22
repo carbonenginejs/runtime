@@ -105,5 +105,5 @@ export function RegisterMeshConstructor(resourceManager)
 // Imperative metadata keeps native resource source imports valid ESM.
 meta.define({
   name: "CjsMeshConstructor",
-  chainTo: IBlueDynamicResourceConstructor
+  interfaces: [ IBlueDynamicResourceConstructor ]
 })(CjsMeshConstructor);

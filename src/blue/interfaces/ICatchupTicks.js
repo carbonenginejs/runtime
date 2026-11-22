@@ -28,8 +28,5 @@ export class ICatchupTicks extends IVariableTicker
 
 meta.decorateMethod(ICatchupTicks, "OnPostFrameTick", meta.abstract);
 
-meta.define({
-  name: "ICatchupTicks",
-  chainTo: IVariableTicker
-})(ICatchupTicks);
-// Carbon gives ICatchupTicks no ClassInfo, so this chain is ours.
+// A C++ interface struct deriving IVariableTicker (IBlueOS.h:256), with no exposure block: an identity only.
+meta.interface("ICatchupTicks")(ICatchupTicks);

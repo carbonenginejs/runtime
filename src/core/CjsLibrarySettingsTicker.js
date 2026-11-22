@@ -27,5 +27,5 @@ export class CjsLibrarySettingsTicker extends IBlueEvents
 
 meta.define({
   name: "CjsLibrarySettingsTicker",
-  chainTo: IBlueEvents
+  interfaces: [ IBlueEvents ]
 })(CjsLibrarySettingsTicker);

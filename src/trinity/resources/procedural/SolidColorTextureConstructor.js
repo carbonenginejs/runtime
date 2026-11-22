@@ -60,6 +60,6 @@ export function RegisterSolidColorTexture(resourceManager)
 
 meta.define({
   name: "SolidColorTextureConstructor",
-  chainTo: IBlueDynamicResourceConstructor
+  interfaces: [ IBlueDynamicResourceConstructor ]
 })(SolidColorTextureConstructor);
 // Carbon gives SolidColorTextureConstructor no ClassInfo, so this chain is ours.

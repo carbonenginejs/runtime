@@ -60,7 +60,7 @@ const ROLES = {
  */
 @meta.define({
   name: "CjsIncarnaTextureConstructor",
-  chainTo: IBlueDynamicResourceConstructor
+  interfaces: [ IBlueDynamicResourceConstructor ]
 })
 export class CjsIncarnaTextureConstructor extends IBlueDynamicResourceConstructor
 {

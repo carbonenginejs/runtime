@@ -11,7 +11,8 @@
 //
 // WHAT FAILS, per registered class with a registered JS ancestor:
 // - ours (meta.define): no chain of its own, or a chain to anything but the
-//   registered class it extends. When that ancestor is an interface, the bag's
+//   registered class it extends. When that ancestor is an interface (registered as one, or Carbon's with no
+//   EXPOSURE_BEGIN of its own, as IRoot), the bag's
 //   `interfaces` must list it instead: Carbon's actions MAP_INTERFACE(
 //   ITr2ControllerAction ) and chain to nothing (Tr2ActionPython_Blue.cpp:12-17),
 //   as `extends` carries nothing and the bag does. A chain to the interface does
@@ -193,7 +194,10 @@ export async function check(carbon)
         // Carbon exposes nothing for it: no chain and no interface listing to follow.
         if (tagged.has(type.name) && !carbon.has(name) && !RETIRED_BLOCKS.has(name)) continue;
         const parentName = getRegisteredClassName(parent);
-        if (ClassInfo.getData(parent).interface)
+        // An interface: registered as one, or Carbon's but with no EXPOSURE_BEGIN of its own (IRoot is only ever
+        // MAP_INTERFACE'd), so nothing could chain to it.
+        const parentInfo = ClassInfo.getData(parent);
+        if (parentInfo.interface || (parentInfo.blue && !carbon.has(parentName) && !RETIRED_BLOCKS.has(parentName)))
         {
             if (!hasOwnInterfaceTable(type) || !ownMappedInterfaces(type).has(parent))
                 findings.push(`${name}: extends the interface ${parentName} and its bag's interfaces do not list it.`);

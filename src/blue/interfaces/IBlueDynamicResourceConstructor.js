@@ -43,4 +43,4 @@ export class IBlueDynamicResourceConstructor
 }
 
 meta.decorateMethod(IBlueDynamicResourceConstructor, "GetResource", meta.abstract);
-meta.define("IBlueDynamicResourceConstructor")(IBlueDynamicResourceConstructor);
+meta.interface("IBlueDynamicResourceConstructor")(IBlueDynamicResourceConstructor);

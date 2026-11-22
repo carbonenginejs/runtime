@@ -174,5 +174,5 @@ meta.define(CjsOverlay2D, {
   name: "CjsOverlay2D",
   capabilities: [ "destruct" ],
   methods: Object.fromEntries([ "Sync", "AddDrawer", "RemoveDrawer", "Render", "OnTick", "Destruct" ].map(name => [ name, [] ])),
-  chainTo: IBlueEvents
+  interfaces: [ IBlueEvents ]
 });

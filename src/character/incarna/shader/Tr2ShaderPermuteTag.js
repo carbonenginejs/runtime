@@ -26,7 +26,7 @@ import { meta, type } from "#schema";
     [ be.ATTR, "predicate", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "precompileHint", be.READWRITE | be.PERSIST ]
   ],
-  chainTo: IRoot
+  interfaces: [ IRoot ]
 })
 export class Tr2ShaderPermuteTag extends IRoot
 {

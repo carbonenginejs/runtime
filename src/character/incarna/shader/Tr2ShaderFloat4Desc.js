@@ -27,7 +27,7 @@ import { meta, type } from "#schema";
     [ be.ATTR, "helpText", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "section", be.READWRITE | be.PERSIST ]
   ],
-  chainTo: IRoot
+  interfaces: [ IRoot ]
 })
 export class Tr2ShaderFloat4Desc extends IRoot
 {

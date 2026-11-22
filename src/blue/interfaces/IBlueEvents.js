@@ -39,4 +39,4 @@ export class IBlueEvents
 
 meta.decorateMethod(IBlueEvents, "OnTick", meta.abstract);
 
-meta.define("IBlueEvents")(IBlueEvents);
+meta.interface("IBlueEvents")(IBlueEvents);

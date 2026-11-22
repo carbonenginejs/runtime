@@ -32,7 +32,7 @@ import { meta, type } from "#schema";
     [ be.ATTR, "renderClass", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "parameterDescriptions", be.READ | be.PERSIST ]
   ],
-  chainTo: IRoot
+  interfaces: [ IRoot ]
 })
 export class Tr2HighLevelShader extends IRoot
 {

@@ -65,5 +65,5 @@ export class BlueCallbackManTicker extends IBlueEvents
 
 meta.define({
   name: "BlueCallbackManTicker",
-  chainTo: IBlueEvents
+  interfaces: [ IBlueEvents ]
 })(BlueCallbackManTicker);

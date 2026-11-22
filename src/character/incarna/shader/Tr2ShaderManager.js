@@ -22,7 +22,7 @@ import { meta, type } from "#schema";
   members: [
     [ be.ATTR, "shaderLibrary", be.READ | be.PERSIST ]
   ],
-  chainTo: IRoot
+  interfaces: [ IRoot ]
 })
 export class Tr2ShaderManager extends IRoot
 {

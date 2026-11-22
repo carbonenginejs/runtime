@@ -35,14 +35,13 @@ const libraryLoads = new WeakMap();
  */
 @meta.define({
   name: "Tr2ShaderMaterial",
-  interfaces: [ Tr2Effect ],
+  interfaces: [ IRoot, Tr2Effect ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "highLevelShaderName", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "parameters", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "defaultSituation", be.READWRITE | be.PERSIST | be.NOTIFY ]
-  ],
-  chainTo: IRoot
+  ]
 })
 export class Tr2ShaderMaterial extends IRoot
 {
