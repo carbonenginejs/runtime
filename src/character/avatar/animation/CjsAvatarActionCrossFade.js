@@ -1,5 +1,4 @@
 import { meta, type } from "#schema";
-import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
@@ -16,15 +15,17 @@ import { CjsAvatarActionCarry } from "./CjsAvatarActionCarry.js";
 
 /**
  * The cross-fade of a movement state (`CjsAvatarBuildMovement`): when its state starts, or its event handler runs, it
- * keeps the pose last drawn and, for `blendTime` seconds of the avatar's animation time (`CjsAvatar.GetAnimationTime`,
+ * keeps the pose last sampled and, for `blendTime` seconds of the avatar's animation time (`CjsAvatar.GetAnimationTime`,
  * which a pause holds), blends each bone from that pose to the one the updater samples, as one of the avatar's pose producers
  * (`CjsAvatar.AddPoseModifier`, at `poseOrder`). It is a producer only while it fades: it joins at Start and leaves
  * once the fade is done, from its update as the controller's updateable. The fade outlives its state: a transition
  * hands over to its next state at once, or when its clip ends, while its fade runs on.
  *
- * The pose kept is the updater's bones in model space (`Tr2GrannyAnimation::GetAnimationTransforms`), turned into
- * local transforms at the first blend. The root bones of the kept pose are moved from the place the avatar stood when
- * it was kept to where it stands then (`CjsAvatarActionCarry`), so the fade does not jump where a carry moved it.
+ * The pose kept is the updater's local pose before its pose producers (`Tr2GrannyAnimation.GetSampledPose`), or, when
+ * a fade still runs, the pose that fade drew. It is the pose at the fade's own place among the producers: the pose
+ * drawn also holds the producers after it (a tracked head turn), which the fade would blend in a second time. At the
+ * first blend, the root bones of the kept pose are moved from the place the avatar stood when it was kept to where it
+ * stands then (`CjsAvatarActionCarry`), so the fade does not jump where a carry moved it.
  * Each root then takes the sampled root's rotation, and its children's kept locals are turned by the difference, so a
  * turn the clips carry on a child (the turning start turns `Hips` 180°, under a `Root` that does not turn) is not
  * blended on the root and the child at once, which swung the hips through an arc about 1 m wide.
@@ -75,19 +76,21 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     /** The kept pose's bone count; a pose of another length is not faded. */
     _boneCount = 0;
 
-    /** The kept pose: each bone's model-space transform, 16 floats a bone, then its local position and rotation. */
-    _world = new Float32Array(0); // alloc: empty until the first fade sizes it to the rig
+    /** The kept pose: each bone's local position and rotation. */
     _positions = new Float32Array(0); // alloc: empty until the first fade sizes it to the rig
     _rotations = new Float32Array(0); // alloc: empty until the first fade sizes it to the rig
 
-    /** Whether the kept pose is still in model space, to be made local and moved at the first blend. */
+    /** Whether the kept pose's root bones are still to be moved to the avatar's place, at the first blend. */
     _pending = false;
+
+    /** The share of the blend time passed at the last blend, 0 to 1: the share the pose drawn was blended with. */
+    _share = 0;
 
     /** The avatar's place when the pose was kept: x, z and the heading in degrees. */
     _from = vec3.create();
 
-    /** Scratch for the local transforms and the move of the root bones. */
-    static scratch = { mat4_0: mat4.create(), mat4_1: mat4.create(), mat4_2: mat4.create(), vec3_0: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), quat_2: quat.create(), vec3_1: vec3.fromValues(0, 1, 0), vec3_2: vec3.create(), vec2_0: vec2.create() };
+    /** Scratch for the blends and the move of the root bones. */
+    static scratch = { vec3_0: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), quat_2: quat.create(), vec3_1: vec3.fromValues(0, 1, 0), vec3_2: vec3.create(), vec2_0: vec2.create() };
 
     /**
      * Compiles `blendTime` for the controller, as `Tr2ActionSetValue::Link` compiles its value.
@@ -100,9 +103,10 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     }
 
     /**
-     * Keeps the pose last drawn and the avatar's place, and joins the avatar's pose producers and the controller's
-     * updateables. With no blend time, or no pose drawn yet, nothing fades. A fade still running starts again from the
-     * pose drawn now, which it drew.
+     * Keeps the updater's pose before its producers (`Tr2GrannyAnimation.GetSampledPose`) and the avatar's place, and
+     * joins the avatar's pose producers and the controller's updateables. With no blend time, or no rig yet, nothing
+     * fades. A fade still running starts again from the pose it drew: its kept pose blended toward that sampled pose by
+     * the share it last blended with (`ModifyPose`).
      * @param {Tr2Controller} controller The controller; its owner is the avatar.
      * @returns {void}
      * @throws {Error} For a `blendTime` that does not compile or evaluate: the data's mistake shows where it happens.
@@ -111,18 +115,32 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     {
         const duration = Number(this._program.Evaluate(controller.GetExpressionContext(controller.GetOwner(), null, { action: this })));
         if (!(duration > 0)) return;
-        const avatar = controller.GetOwner(), transforms = avatar.GetAnimationController().GetAnimationTransforms();
-        if (transforms.length === 0) return;
+        const avatar = controller.GetOwner(), sampled = avatar.GetAnimationController().GetSampledPose(), count = sampled.length;
+        if (count === 0) return;
 
-        const count = transforms.length;
+        // A running fade whose roots have moved keeps what it drew; any other start keeps the sampled pose.
+        const share = this._avatar !== null && !this._pending && count === this._boneCount ? this._share : 1;
         if (count !== this._boneCount)
         {
             this._boneCount = count;
-            this._world = new Float32Array(count * 16); // alloc: once per rig size
             this._positions = new Float32Array(count * 3); // alloc: once per rig size
             this._rotations = new Float32Array(count * 4); // alloc: once per rig size
         }
-        for (let i = 0; i < count; i++) this._world.set(transforms[i], i * 16);
+        const positions = this._positions, rotations = this._rotations, scratch = CjsAvatarActionCrossFade.scratch;
+        for (let i = 0; i < count; i++)
+        {
+            const position = sampled[i].position, rotation = sampled[i].orientation;
+            if (share < 1)
+            {
+                positions.set(vec3.lerp(scratch.vec3_0, vec3.set(scratch.vec3_0, positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]), position, share), i * 3);
+                rotations.set(quat.slerp(scratch.quat_0, quat.set(scratch.quat_0, rotations[i * 4], rotations[i * 4 + 1], rotations[i * 4 + 2], rotations[i * 4 + 3]), rotation, share), i * 4);
+            }
+            else
+            {
+                positions.set(position, i * 3);
+                rotations.set(rotation, i * 4);
+            }
+        }
         CjsAvatarActionCarry.readPlace(avatar, this._from);
         this._pending = true;
 
@@ -136,9 +154,8 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
 
     /**
      * `ITr2PoseModifier::ModifyPose` (`ITr2PoseModifier.h:13`): blends each bone from the kept pose to the sampled one
-     * by the share of the blend time passed. The first blend makes the kept pose local (Carbon's `local * parentWorld`
-     * is a bone's model transform, so the local is `world * Inverse(parentWorld)`), moves its root bones to the
-     * avatar's place now, and gives them the sampled roots' rotations (`_MakeLocal`).
+     * by the share of the blend time passed, kept as the share the pose drawn was blended with. The first blend moves the
+     * kept pose's root bones to the avatar's place now and gives them the sampled roots' rotations (`_MoveRoots`).
      * @param {{ parents: number[] }} skeleton The skeleton the updater passes: each bone's parent, -1 or past the last
      *   bone for a root.
      * @param {{ boneTransforms: Array<{ position: Float32Array, rotation: Float32Array }> }} pose The pose, in place.
@@ -148,10 +165,11 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     {
         const bones = pose.boneTransforms, count = this._boneCount;
         if (this._avatar === null || bones.length !== count) return;
-        if (this._pending) this._MakeLocal(skeleton.parents, bones);
+        if (this._pending) this._MoveRoots(skeleton.parents, bones);
 
-        const share = (this._avatar.GetAnimationTime() - this._startTime) / this._duration;
-        if (share >= 1) return;
+        const share = Math.min(1, (this._avatar.GetAnimationTime() - this._startTime) / this._duration);
+        this._share = share;
+        if (share === 1) return;
         const positions = this._positions, rotations = this._rotations, scratch = CjsAvatarActionCrossFade.scratch;
         for (let i = 0; i < count; i++)
         {
@@ -199,19 +217,18 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     }
 
     /**
-     * Makes the kept pose local, each bone's model transform times its parent's inverse, and moves its root bones from
-     * the place the pose was kept at to the avatar's place now: each root turned by the change of heading and moved by
-     * the old place as seen from the new one. Then each root takes the sampled root's rotation, keeping its place, and
-     * each child of a root is turned by the root's kept rotation less its sampled one, so the child's place and turn in
-     * model space are what was kept. Bones further down are left as kept. Parents come before their children (Granny's
+     * Moves the kept pose's root bones from the place the pose was kept at to the avatar's place now: each root turned
+     * by the change of heading and moved by the old place as seen from the new one. Then each root takes the sampled
+     * root's rotation, keeping its place, and each child of a root is turned by the root's kept rotation less its
+     * sampled one, so the child's place and turn in model space are what was kept. Bones further down are left as kept. Parents come before their children (Granny's
      * bone order), so a child's root is kept before the child is turned.
      * @param {number[]} parents Each bone's parent; -1, or the unsigned -1 past the last bone, for a root.
      * @param {Array<{ position: Float32Array, rotation: Float32Array }>} bones The sampled pose.
      * @returns {void}
      */
-    _MakeLocal(parents, bones)
+    _MoveRoots(parents, bones)
     {
-        const count = this._boneCount, world = this._world, scratch = CjsAvatarActionCrossFade.scratch;
+        const count = this._boneCount, positions = this._positions, rotations = this._rotations, scratch = CjsAvatarActionCrossFade.scratch;
         const now = CjsAvatarActionCarry.readPlace(this._avatar, scratch.vec3_2), from = this._from;
         const shift = CjsAvatarActionCarry.rotate(scratch.vec2_0, -now[2], from[0] - now[0], from[1] - now[1]), shiftX = shift[0], shiftZ = shift[1];
         const yaw = from[2] - now[2];
@@ -219,27 +236,16 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
 
         for (let i = 0; i < count; i++)
         {
-            const parent = parents[i], root = parent < 0 || parent >= count;
-            mat4.copy(scratch.mat4_0, world.subarray(i * 16, i * 16 + 16));
-            // Carbon (row-vector): local = world * Inverse(parentWorld), parent inverse applied last.
-            if (root) mat4.copy(scratch.mat4_2, scratch.mat4_0);
-            else mat4.multiply(scratch.mat4_2, mat4.invert(scratch.mat4_1, world.subarray(parent * 16, parent * 16 + 16)), scratch.mat4_0);
-            const position = mat4.getTranslation(scratch.vec3_0, scratch.mat4_2), rotation = quat.normalize(scratch.quat_0, mat4.getRotation(scratch.quat_0, scratch.mat4_2));
-
-            if (root)
-            {
-                const turned = CjsAvatarActionCarry.rotate(scratch.vec2_0, yaw, position[0], position[2]);
-                position[0] = turned[0] + shiftX;
-                position[2] = turned[1] + shiftZ;
-                // Carbon (row-vector): rotation * turn, the turn applied after.
-                quat.multiply(rotation, scratch.quat_1, rotation);
-            }
-            this._positions.set(position, i * 3);
-            this._rotations.set(rotation, i * 4);
+            if (!(parents[i] < 0 || parents[i] >= count)) continue;
+            const turned = CjsAvatarActionCarry.rotate(scratch.vec2_0, yaw, positions[i * 3], positions[i * 3 + 2]);
+            positions[i * 3] = turned[0] + shiftX;
+            positions[i * 3 + 2] = turned[1] + shiftZ;
+            // Carbon (row-vector): rotation * turn, the turn applied after.
+            const rotation = quat.set(scratch.quat_0, rotations[i * 4], rotations[i * 4 + 1], rotations[i * 4 + 2], rotations[i * 4 + 3]);
+            rotations.set(quat.multiply(rotation, scratch.quat_1, rotation), i * 4);
         }
 
         // The roots take the sampled rotation; each child of a root turns by the root's kept rotation less the sampled.
-        const positions = this._positions, rotations = this._rotations;
         for (let i = 0; i < count; i++)
         {
             const parent = parents[i];

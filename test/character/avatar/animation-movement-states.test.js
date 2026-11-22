@@ -14,8 +14,9 @@
 // not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarActionCarry, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { CjsAvatarActionCarry, CjsAvatarActionCrossFade, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+import { quat } from "../../../npm/dist/global/math/quat.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2Controller, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, Tr2TimelineController, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
@@ -308,6 +309,17 @@ function AngleBetween(a, b)
 }
 
 /**
+ * The angle between two rotations, in radians, 0 to pi.
+ * @param {ArrayLike<number>} a A rotation.
+ * @param {ArrayLike<number>} b Another.
+ * @returns {number}
+ */
+function QuatAngle(a, b)
+{
+    return 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+}
+
+/**
  * The avatar's movement controller and its state machine.
  * @param {object} avatar The avatar.
  * @returns {{ movement: Tr2Controller, machine: object }}
@@ -593,6 +605,75 @@ test("every hand-over onto a base-layer pose fades from the pose drawn: the stop
         assert.equal(avatar.poseModifier.producers.length, 0, sex + ": the pick's fade has left");
         scene.RemoveDynamic(avatar);
     }
+});
+
+test("a fade keeps the pose before the producers after it: a head turn they add counts once while it fades, and a change of it shows in the next frame; a fade started again keeps the pose it drew",
+    { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, clock } = Device(t);
+    const { controller, mgr } = Controller();
+    const { avatar, scene } = await LoadDefault(t, device, controller, "female");
+    const drive = Driver(device, clock, scene, avatar), { movement } = Movement(avatar), updater = avatar.animationUpdater;
+    const fade = CjsGraph.cast(movement.eventHandlers[0].actions[0], CjsAvatarActionCrossFade);
+    assert.ok(fade !== null, "the clip pick's action is the movement's fade");
+    drive.Run(() => drive.frame > 10);
+
+    // A producer after the fade turns the head about its own y, as a tracked face does, and records the head it is
+    // given and the head the updater sampled this frame.
+    const turn = {
+        angle: 0.4, head: -1, given: quat.create(), sampled: quat.create(), delta: quat.create(),
+        ModifyPose(skeleton, pose)
+        {
+            if (this.head < 0) this.head = skeleton.bones.indexOf("Head");
+            const rotation = pose.boneTransforms[this.head].rotation;
+            quat.copy(this.given, rotation);
+            quat.copy(this.sampled, updater.GetSampledPose()[this.head].orientation);
+            quat.multiply(rotation, rotation, quat.setAxisAngle(this.delta, [ 0, 1, 0 ], this.angle));
+        }
+    };
+    avatar.AddPoseModifier(turn, fade.poseOrder + 1);
+    t.after(() => avatar.RemovePoseModifier(turn));
+    drive.Run(() => drive.frame > 14);
+    assert.ok(turn.head >= 0, "the rig has a Head");
+    const extra = () => QuatAngle(turn.given, turn.sampled);
+
+    // The fade starts while the turn is on: the head it hands on is the sampled head, with at most a frame of the idle's
+    // own motion, never the turn again (which a pose kept as drawn would blend in a second time).
+    const frames = Math.round(Number(fade.blendTime) * 30);
+    assert.ok(frames > 2, "the fade runs over frames: " + frames);
+    fade.Start(movement);
+    let largest = 0;
+    for (let i = 0; i < frames - 1; i++)
+    {
+        drive.Step();
+        largest = Math.max(largest, extra());
+    }
+    t.diagnostic("while it fades, the head handed on is at most " + largest.toFixed(4) + " rad from the sampled head");
+    assert.ok(largest < 0.05, "the turn counts once while it fades: " + largest.toFixed(4) + " rad more");
+    drive.Run(() => avatar.poseModifier.producers.length === 1);
+
+    // A fade starts with the turn on, and the turn drops a frame in: the next frame shows the sampled head.
+    fade.Start(movement);
+    drive.Step();
+    turn.angle = 0;
+    drive.Step();
+    t.diagnostic("a frame after the turn drops, the head handed on is " + extra().toFixed(4) + " rad from the sampled head");
+    assert.ok(extra() < 0.05, "a change of the turn shows in the next frame: " + extra().toFixed(4) + " rad left");
+    drive.Run(() => avatar.poseModifier.producers.length === 1);
+
+    // A base-layer clip picked fades from the old clip; started again a few frames in, the fade keeps the pose it drew,
+    // so the pose moves on from there rather than jumping to the clip's.
+    const body = controller.GetAnimationListData().find(row => row.layer === "");
+    const data = mgr.GetMovementData("female"), pick = body.clips.find(clip => clip.name !== body.clip && !data.clips.some(row => row.clip.name === clip.name));
+    assert.equal(await controller.SetAnimationLayerClip("", pick.name), true);
+    drive.Run(() => drive.poseSteps.length >= 3);
+    const before = Math.max(...drive.poseSteps);
+    fade.Start(movement);
+    drive.Run(() => drive.poseSteps.length >= 1);
+    t.diagnostic("the pose's frame steps before the second start at most " + before.toFixed(4) + " m, after it " + drive.poseSteps[0].toFixed(4) + " m");
+    assert.ok(drive.poseSteps[0] <= 1.5 * before, "no jump when a running fade starts again: " + drive.poseSteps[0].toFixed(4) + " against " + before.toFixed(4));
+    scene.RemoveDynamic(avatar);
 });
 
 test("requests made while a transition clip holds wait for it, and only the last is taken, once, as the clip ends: a walk or a pick during the emote, a pick during the stop, a sequence during the emote",
