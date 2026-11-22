@@ -125,27 +125,27 @@ export class CjsAvatarRules
         const parts = worn.filter(name => !suppressed.includes(name));
 
         // Every worn part is a fitting item, suppressed or not, with the shapes of every dependant it lists.
-        const ownOccludes = parts.map(name => state.resolved.get(name).ownOccludes);
+        const ownOccludes = worn.map(name => state.resolved.get(name).ownOccludes);
         const items = worn.map(name => CjsAvatarRules.createGarmentFittingItem(name, state.partTypes.get(name).partCategory, state.resolved.get(name)));
 
-        // Only the parts still drawn hide body carriers, by what they fill or occlude or by a copy of the carrier's mesh,
-        // and the garments' body pieces they show replace a nude carrier they copy whole; each shown carrier is a
-        // fitting item too.
+        // What a worn part occludes is hidden, whether that part is drawn or suppressed. Only the parts still drawn fill a
+        // carrier's category, show a garment's body piece or hide a carrier by a copy of its mesh, and the body pieces
+        // shown replace a nude carrier they copy whole; each shown carrier is a fitting item too.
         const drawn = items.filter(item => !suppressed.includes(item.owner));
-        const pieces = data.carriers.filter(carrier => carrier.garment && CjsAvatarRules.carrierShown(carrier, drawn)).map(carrier => carrier.path);
+        const pieces = data.carriers.filter(carrier => carrier.garment && CjsAvatarRules.carrierShown(carrier, drawn, items)).map(carrier => carrier.path);
         const carriers = [];
         for (const carrier of data.carriers)
         {
-            const shown = CjsAvatarRules.carrierShown(carrier, drawn) && !CjsAvatarRules.carrierCopied(carrier, drawn, data.copies, generic.meshCopyShare)
+            const shown = CjsAvatarRules.carrierShown(carrier, drawn, items) && !CjsAvatarRules.carrierCopied(carrier, drawn, data.copies, generic.meshCopyShare)
                 && !CjsAvatarRules.carrierReplaced(carrier, pieces, data.copies, generic.meshReplaceShare);
             carriers.push({ ...carrier, shown });
             if (shown) items.push(CjsAvatarRules.createFittingItem(carrier.part, carrier.category, carrier));
         }
 
         // The foundation's own models: the generic head, and the brow carrier while a worn part dresses it.
-        const head = { path: sex.genericHead, shown: CjsAvatarRules.foundationShown(sex.genericHead, drawn) };
+        const head = { path: sex.genericHead, shown: CjsAvatarRules.foundationShown(sex.genericHead, items) };
         const dressed = parts.some(name => state.partTypes.get(name).carrier);
-        const brow = { path: data.browCarrier, shown: dressed && CjsAvatarRules.foundationShown(data.browCarrier, drawn) };
+        const brow = { path: data.browCarrier, shown: dressed && CjsAvatarRules.foundationShown(data.browCarrier, items) };
 
         const fitting = CjsAvatarRules.fitting(items, data.recipeShapes);
 
@@ -252,6 +252,13 @@ export class CjsAvatarRules
         const decoded = metadata
             ? CjsAvatarRules.decodeModifiers(metadata)
             : { occludes: [], dependants: [], shapes: { requests: [], occlusions: [] } };
+
+        // A part type whose occlusionSource is "base" occludes what its base folder's metadata states, not the variation's.
+        if (partType.occlusionSource === "base")
+        {
+            const own = CjsAvatarRules._FirstMetadata(data, [ base ]);
+            decoded.occludes = own === null ? [] : CjsAvatarRules.decodeModifiers(own).occludes;
+        }
 
         // The option occludes what its dependants' metadata occludes as well (dependantOccludes). Its dependants are the
         // entries that are not utility shapes (`decodeModifiers`).
@@ -483,18 +490,20 @@ export class CjsAvatarRules
     /**
      * Whether a body carrier is shown: not while a worn item fills its category (a shoe is a `feet` option, as
      * `feet_nude` is) or occludes its category or path (`bottomouter/spacesuit_01` occludes `bottominner`; jackets the
-     * sleeves); and a garment's own body piece only while a worn item names it among its dependants.
+     * sleeves); and a garment's own body piece only while a worn item names it among its dependants. A worn part's
+     * occludes hide the carrier whether the part is drawn or suppressed; filling and naming take a drawn part.
      * @param {{ part: string, category: string, path: string, garment: boolean }} carrier The carrier: its lower-case
      *   part path, its category and the path occlusions are matched against.
-     * @param {Array<{ category: string, occludes: string[], dependants: string[] }>} worn The worn items, their paths
-     *   lower-case as the catalogue decodes them.
+     * @param {Array<{ category: string, dependants: string[] }>} drawn The worn items still drawn.
+     * @param {Array<{ occludes: string[] }>} worn Every worn item, suppressed or not, its paths lower-case as the
+     *   catalogue decodes them.
      * @returns {boolean} Whether it is shown.
      */
-    static carrierShown(carrier, worn)
+    static carrierShown(carrier, drawn, worn)
     {
-        if (carrier.garment && !worn.some(item => item.dependants.includes(carrier.part))) return false;
-        return !worn.some(item => item.category === carrier.category
-            || item.occludes.some(target => target === carrier.category || CjsAvatarRules.occludes([ target ], carrier.path)));
+        if (carrier.garment && !drawn.some(item => item.dependants.includes(carrier.part))) return false;
+        return !drawn.some(item => item.category === carrier.category)
+            && !worn.some(item => item.occludes.some(target => target === carrier.category || CjsAvatarRules.occludes([ target ], carrier.path)));
     }
 
     /**
@@ -542,14 +551,14 @@ export class CjsAvatarRules
     }
 
     /**
-     * Whether one of the foundation's own models is shown: no worn part still drawn occludes its part folder or a
-     * folder above it (`occludes`). `outer/vanguardf01` occludes `head`, so its hood's face piece replaces the generic
+     * Whether one of the foundation's own models is shown: no worn part, drawn or suppressed, occludes its part folder
+     * or a folder above it (`occludes`). `outer/vanguardf01` occludes `head`, so its hood's face piece replaces the generic
      * head `head/head_generic`; a face paint occludes `accessories/browbase`, the brow carrier's folder.
      *
      * Ours: the client's paper doll is Python. The paper doll this replaces hid every mesh of the generic head while an
      * active part occluded its path (`headOccluded`), and its brow carrier while one occluded the carrier's.
      * @param {string} path The model's part folder below the root; "" is never occluded.
-     * @param {Array<{ occludes: string[] }>} worn The worn items still drawn.
+     * @param {Array<{ occludes: string[] }>} worn Every worn item, suppressed or not.
      * @returns {boolean}
      */
     static foundationShown(path, worn)
@@ -566,7 +575,7 @@ export class CjsAvatarRules
      * @param {object} value Each owner's option while worn (`value[owner].option`) and its state member.
      * @param {Set<string>} suppressed The suppressed parts (`suppress`).
      * @param {(member: string, option: string) => string[]} dependantsOf The worn option's dependants.
-     * @param {string[][]} ownOccludes The worn, unsuppressed parts' own occludes (`dependantMeshShown`).
+     * @param {string[][]} ownOccludes Every worn part's own occludes, suppressed or not (`dependantMeshShown`).
      * @returns {Array<{ path: string, owner: string, diffuseOwner: string, shown: boolean, state: number }>} One per entry, in order.
      */
     static meshDependantStates(entries, value, suppressed, dependantsOf, ownOccludes)
@@ -606,11 +615,11 @@ export class CjsAvatarRules
     }
 
     /**
-     * Which of a worn part's dependants draw (`dependantMeshShown`): those no worn, unsuppressed part's own
+     * Which of a worn part's dependants draw (`dependantMeshShown`): those no worn part's own
      * `occludesModifiers` remove. The fitting counts every listed dependant, drawn or not.
      * @template {{ path: string }} T
      * @param {T[]} dependants The part's dependants, each with its lower-case modifier path.
-     * @param {string[][]} ownOccludes Each worn, unsuppressed part's own occludes.
+     * @param {string[][]} ownOccludes Each worn part's own occludes, suppressed or not.
      * @returns {T[]} The dependants no list removes, in order.
      */
     static shownDependants(dependants, ownOccludes)
@@ -619,9 +628,9 @@ export class CjsAvatarRules
     }
 
     /**
-     * Whether a dependant's mesh draws: only a worn, unsuppressed part's own `occludesModifiers` remove it.
+     * Whether a dependant's mesh draws: a worn part's own `occludesModifiers`, drawn or suppressed, remove it.
      * @param {string} path The dependant's modifier path (`dependants/drape/standard`).
-     * @param {string[][]} ownOccludes Each worn, unsuppressed part's own occludes.
+     * @param {string[][]} ownOccludes Each worn part's own occludes, suppressed or not.
      * @returns {boolean} True while no part's own metadata occludes it.
      */
     static dependantMeshShown(path, ownOccludes)
