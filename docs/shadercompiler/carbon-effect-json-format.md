@@ -127,7 +127,7 @@ Read the JSON mirror, validate Carbon-shaped body records and map them privately
 
 | Step | Native path and evidence | JSON path and reason for the difference |
 |---|---|---|
-| Acquire authored input | HLSL source and parser discovery, ShaderCompiler.cpp:643–670 | Parse the readable JSON container representation. JSON authoring is the operator-requested extension. |
+| Acquire authored input | HLSL source and parser discovery, ShaderCompiler.cpp:643–670 | Parse the readable JSON container representation. JSON authoring is the requested by cppctamber extension. |
 | Enumerate permutations | `AddPermutationsToWorkQueue`, ShaderCompiler.cpp:448–498 | Preserve container axis/option order and body ordinals; read resolved bodies instead of invoking compiler workers. Source macro values are not reconstructed. |
 | Populate EffectData | `EffectCompilerDX11.cpp:1497–1499,1553–1557` interns programs/defaults and retains debug source | Validate complete persisted stage declarations using Carbon names. Encode GLSL/WGSL payloads; reserve the same slot for later native compilation. Authors currently supply reflection because no shader compiler is invoked. |
 | Resolve references | `StringTable.h:9–43`, `PackedStream::Save(StringReference)` in EffectData.h:187–193 | Convert JSON text/bytes to the existing JS arena. Process-local C++ handles cannot be portable JSON. Derived lengths/references are generated at this boundary. |

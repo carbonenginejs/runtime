@@ -1,5 +1,5 @@
 // Source: trinity/trinity/Tr2DxtCompressor.h:76-98; cpp:832-1066.
-// Operator-approved facade: Carbon declares these as free functions; the
+// cppctamber-approved facade: Carbon declares these as free functions; the
 // shared implementation lives in the BC codec so other runtimes can use it.
 import { meta } from "#schema";
 import { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUISH_QUALITY_DEFAULT } from "#consts/trinity";

@@ -1,4 +1,4 @@
-// Operator-approved optional on-load extension, 2026-10-03.
+// cppctamber-approved optional on-load extension, 2026-10-03.
 // Roles come from the caller's asset semantics, never just the channel count.
 // A density role means a verified opacity/extinction mask, not any scalar volume.
 // Scalars used as lookup coordinates (including cloud temperature) are lookup/data.

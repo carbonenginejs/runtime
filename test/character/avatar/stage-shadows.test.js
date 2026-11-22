@@ -15,7 +15,7 @@ import { TriSettingsRegistrar, Tr2RenderContext_GetMainThreadRenderContext } fro
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { blueEnums } from "../../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 
-/** The sizes the generic is shipped with, by quality name (the operator's presets). */
+/** The sizes the generic is shipped with, by quality name (cppctamber's presets). */
 const SIZES = { OFF: 0, LOW: 1024, MEDIUM: 2048, HIGH: 4096, ULTRA: 8192 };
 
 /**

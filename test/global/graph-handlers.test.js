@@ -704,7 +704,7 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
   const bag = CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.deepEqual(bag, { rows: [ {} ] });
-  // Quirk, reproduced (CE-240, operator 2026-11-16): DictReader.cpp:533-654 appends, so the constructor's row stays
+  // Quirk, reproduced (CE-240, cppctamber 2026-11-16): DictReader.cpp:533-654 appends, so the constructor's row stays
   // first and a bag of such a class does not round-trip. No class in the runtime fills a structure list this way.
   assert.deepEqual(CjsGraph.from(Rows, bag, { allowedOrigins: ClassInfo.typedOrigins }).rows.map(row => row.value), [ 9, 0 ]);
 });
