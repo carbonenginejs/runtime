@@ -441,17 +441,6 @@ function declaredSchema(type)
 /** What a class that declares no capability has. */
 const NO_CAPABILITIES = [];
 
-/**
- * The capabilities a class's own definition declares (ClassInfoCompile.Capability names), not its bases'.
- *
- * @param {Function} Constructor The class.
- * @returns {string[]} The declared list, empty when the class declares none.
- */
-export function declaredCapabilities(Constructor)
-{
-  return declarationsOf(Constructor)?.capabilities ?? NO_CAPABILITIES;
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // The compile.
 // ---------------------------------------------------------------------------------------------------------------
@@ -464,20 +453,22 @@ export function declaredCapabilities(Constructor)
  * @param {Function} Constructor The class, defined.
  * @param {Array<{Class: Function, input: (object|null)}>} inputs The pending inputs of the class and its JS-only helper
  *   bases, the class first.
+ * @param {object} definition The class's normalized bag or definition.
  * @returns {ClassInfo} Its record.
  */
-export function defineClassInfo(Constructor, inputs)
+export function defineClassInfo(Constructor, inputs, definition)
 {
-  const own = declarationsOf(Constructor);
   // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1); an interface
-  // identity has no factory either.
-  const refuses = own.abstract === true || own.interface === true;
+  // identity has no factory either. The bag's `abstract` is the class's, before the class marker's (its input's).
+  const own = inputs[0].input;
+  const abstract = Object.hasOwn(definition, "abstract") ? definition.abstract : own !== null && own.abstract === true;
+  const refuses = abstract === true || definition.interface === true;
   registerClassInfo({
-    name: own.className, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
+    name: definition.name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
     flags: refuses ? 1 : 0, classInfo: classInfoOf(Constructor)
   });
 
-  const ci = compileRecord(Constructor, inputs);
+  const ci = compileRecord(Constructor, inputs, definition);
 
   ClassInfoUI.setData(Constructor, { members: declaredMemberUI(Constructor, ci) });
   return ci;
@@ -529,19 +520,23 @@ function declaredMemberUI(Constructor, ci)
  * @param {Function} Constructor The class.
  * @param {Array<{Class: Function, input: (object|null)}>} inputs The pending inputs of the class and its JS-only helper
  *   bases, the class first.
+ * @param {object} definition The class's normalized bag or definition.
  * @returns {ClassInfo} Its information, stored for `ClassInfo.exposeToBlue`.
  * @throws {TypeError} For a structure field whose data type is not a Be::BlueStructureDataType.
  */
-function compileRecord(Constructor, inputs)
+function compileRecord(Constructor, inputs, definition)
 {
-  ClassInfoCompile.registerLifetime(Constructor, baseList, declaredCapabilities);
+  // A class's capabilities are its bag's; a base's are on its record's lifetime, made by its own define.
+  const capabilitiesOf = type => type === Constructor ? definition.capabilities ?? NO_CAPABILITIES
+    : ClassInfo.getData(type)?.lifetime?.capabilities ?? NO_CAPABILITIES;
+  ClassInfoCompile.registerLifetime(Constructor, baseList, capabilitiesOf);
   const schema = declaredSchema(Constructor);
   const ci = ClassInfo.getData(Constructor);
 
-  // The class's own facts beside its rows.
-  ci.interface = schema.interface === true;
-  ci.blue = declarationsOf(Constructor)?.blue === true;
-  ci.unused = schema.unused ? [ ...schema.unused ] : [];
+  // The class's own facts beside its rows, from its bag.
+  ci.interface = definition.interface === true;
+  ci.blue = definition.blue === true;
+  ci.unused = definition.unused ? [ ...definition.unused ] : [];
   // A setting registers when its static initialises, which may follow the define; meta's setting adds a later one.
   ci.settings = getSettings().filter(entry => entry.owner === Constructor);
 

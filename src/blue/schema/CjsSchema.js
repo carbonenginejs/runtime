@@ -835,7 +835,7 @@ function defineClassMetadata(Constructor, definition, ownInput = null)
     buildStructureDefinition(schema);
     sealClassSchema(Constructor, schema);
     // The class's registration and its record, from its bag, its declarations and its pending input.
-    defineClassInfo(Constructor, inputs);
+    defineClassInfo(Constructor, inputs, definition);
 }
 
 /**
