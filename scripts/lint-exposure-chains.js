@@ -16,8 +16,11 @@
 //   ITr2ControllerAction ) and chain to nothing (Tr2ActionPython_Blue.cpp:12-17),
 //   as `extends` carries nothing and the bag does. A chain to the interface does
 //   not stand in for that;
-// - an unexposed Carbon class (meta.define with a @carbon tag) the same way: Carbon gives it no
-//   ClassInfo, so there is no Carbon chain to follow;
+// - a class Carbon never exposes (a @carbon class in src with no EXPOSURE_BEGIN in Carbon's sources) is
+//   skipped: Carbon gives it no ClassInfo and maps no interface, so there is no chain and no listing to
+//   follow. BlueRttiType (BlueClasses.cpp:72) is a plain struct over IBlueRtti with no exposure block; asking
+//   its bag to list IBlueRtti would invent a MAP_INTERFACE. A @carbon class Carbon does expose is checked
+//   as above;
 // - Carbon's (be.define): a chain that differs from the EXPOSURE_CHAINTO, or
 //   EXPOSURE_END(), that closes its EXPOSURE_BEGIN in Carbon's sources, or no
 //   EXPOSURE_BEGIN for it at all.
@@ -41,6 +44,7 @@ import { requireCarbonRoot } from "./lib/carbon-root.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(root, "npm", "dist");
+const SRC = path.join(root, "src");
 
 /** Blocks of classes retired from Carbon that we still port, read from the donor commit their files cite. */
 const RETIRED_BLOCKS = new Map([
@@ -124,6 +128,23 @@ export function readCarbonChains(carbonRoot)
 }
 
 /**
+ * The names of the classes under src whose doc block carries a @carbon tag.
+ *
+ * @returns {Set<string>} Class names.
+ */
+function carbonTaggedClasses()
+{
+    const names = new Set();
+    for (const file of walk(SRC, name => name.endsWith(".js"), new Set([ "node_modules" ])))
+    {
+        const text = readFileSync(file, "utf8");
+        for (const match of text.matchAll(/\/\*\*((?:(?!\*\/)[\s\S])*?)\*\/[ \t]*\r?\n[ \t]*export\s+(?:default\s+)?class\s+(\w+)/gu))
+            if (/^[ \t]*\*[ \t]*@carbon\b/mu.test(match[1])) names.add(match[2]);
+    }
+    return names;
+}
+
+/**
  * The findings for every registered class. Exported so a check can register a class of its own first.
  *
  * @param {Map<string, {chainTo: string|null, at: string}>} carbon Carbon's chains, from readCarbonChains.
@@ -148,6 +169,7 @@ export async function check(carbon)
     const { getClassRegistrations } = await load("global/blueexposure/registry.js");
     const { exposureChainTo, hasOwnInterfaceTable, ownMappedInterfaces } = await load("blue/compose/interface.js");
 
+    const tagged = carbonTaggedClasses();
     const findings = failedImports.map(line => `import failed: ${line}`);
     for (const { type } of getClassRegistrations())
     {
@@ -168,6 +190,8 @@ export async function check(carbon)
                 findings.push(`${name}: chains to ${ownName ?? "nothing"}; Carbon's ${block.chainTo ? `EXPOSURE_CHAINTO( ${block.chainTo} )` : "EXPOSURE_END()"} at ${block.at}.`);
             continue;
         }
+        // Carbon exposes nothing for it: no chain and no interface listing to follow.
+        if (tagged.has(type.name) && !carbon.has(name) && !RETIRED_BLOCKS.has(name)) continue;
         const parentName = getRegisteredClassName(parent);
         if (ClassInfo.getData(parent).interface)
         {
