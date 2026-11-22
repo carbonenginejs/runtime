@@ -767,7 +767,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this._animationNames = [];
 
         for (const animation of this.gStateAnimations) animation.Destruct();
-        this.gStateAnimations = [];
+        this.gStateAnimations.length = 0;
         this._layerParameters = [];
         return super.OnDestruct(options);
     }
