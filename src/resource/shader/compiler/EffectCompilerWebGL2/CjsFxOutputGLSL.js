@@ -35,9 +35,9 @@ import { Type } from "../Type.js";
 import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
-    ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowRead, isReferenceParam,
-    literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, subArrayCount, subArrayOf, typeOf,
-    withComponent
+    ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowCall, isMatrixRowRead,
+    isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, subArrayCount,
+    subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -1083,8 +1083,10 @@ export class CjsFxOutputGLSL
     }
 
     /**
-     * An assignable expression. A matrix row, or part of one, is refused as
-     * `_call` refuses a row write (isMatrixRowRead).
+     * An assignable expression. A matrix row, or part of one, written as an
+     * `out` or `inout` argument or by `++` or `--` reaches here as
+     * PatchMatrixRows' read of the row, and is refused (isMatrixRowRead), as
+     * `_call` refuses a row assignment.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
      * @returns {string} The expression.
@@ -1093,7 +1095,7 @@ export class CjsFxOutputGLSL
     {
         if (isMatrixRowRead(node))
         {
-            throw new Error("CjsFxOutputGLSL: a write to a matrix row (m[i] = v) is not supported yet");
+            throw new Error("CjsFxOutputGLSL: a write to a matrix row as an out or inout argument or an increment (F(m[i]), m[i]++) is not supported yet");
         }
         return this._expression(node);
     }
@@ -1734,15 +1736,14 @@ export class CjsFxOutputGLSL
             // matrix holds HLSL's columns as its columns, so a row is a column of
             // its transpose. The strict typing pass types the row by the
             // matrix's column count, as HLSL does.
-            const callName = node.GetToken().stringValue.ToString();
-            if (callName === "matrixRow")
+            if (isMatrixRowCall(node))
             {
                 return `transpose(${this._expression(args[0])})[${this._coerced(args[1], withComponent(scalarOf(typeOf(args[1])), T.OP_INT))}]`;
             }
             // PatchMatrixRows' write to a row, m[x] = v as MatrixRow<height>LH<<width>>(m, x),
             // the prelude's reference to a row (MSLInclude.h:214-307): the row is
             // spread across the printed matrix's columns, which one lvalue cannot name.
-            if (callName.startsWith("MatrixRow"))
+            if (node.GetToken().stringValue.ToString().startsWith("MatrixRow"))
             {
                 throw new Error("CjsFxOutputGLSL: a write to a matrix row (m[i] = v) is not supported yet");
             }

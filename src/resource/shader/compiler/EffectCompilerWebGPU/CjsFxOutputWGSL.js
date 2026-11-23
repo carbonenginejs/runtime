@@ -965,8 +965,10 @@ export class CjsFxOutputWGSL
     }
 
     /**
-     * An assignable expression. A matrix row, or part of one, is refused as
-     * `_call` refuses a row write (isMatrixRowRead).
+     * An assignable expression. A matrix row, or part of one, written as an
+     * `out` or `inout` argument or by `++` or `--` reaches here as
+     * PatchMatrixRows' read of the row, and is refused (isMatrixRowRead), as
+     * `_call` refuses a row assignment.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
      * @returns {string} The expression.
@@ -975,7 +977,7 @@ export class CjsFxOutputWGSL
     {
         if (isMatrixRowRead(node))
         {
-            throw new Error("CjsFxOutputWGSL: a write to a matrix row (m[i] = v) is not supported yet");
+            throw new Error("CjsFxOutputWGSL: a write to a matrix row as an out or inout argument or an increment (F(m[i]), m[i]++) is not supported yet");
         }
         return this._expression(node);
     }
@@ -1521,15 +1523,14 @@ export class CjsFxOutputWGSL
             // matrix holds HLSL's columns as its columns, so a row is a column of
             // its transpose. The strict typing pass types the row by the
             // matrix's column count, as HLSL does.
-            const callName = node.GetToken().stringValue.ToString();
-            if (callName === "matrixRow")
+            if (isMatrixRowCall(node))
             {
                 return `transpose(${this._expression(args[0])})[${this._coerced(args[1], withComponent(scalarOf(typeOf(args[1])), T.OP_INT))}]`;
             }
             // PatchMatrixRows' write to a row, m[x] = v as MatrixRow<height>LH<<width>>(m, x),
             // the prelude's reference to a row (MSLInclude.h:214-307): the row is
             // spread across the printed matrix's columns, which one lvalue cannot name.
-            if (callName.startsWith("MatrixRow"))
+            if (node.GetToken().stringValue.ToString().startsWith("MatrixRow"))
             {
                 throw new Error("CjsFxOutputWGSL: a write to a matrix row (m[i] = v) is not supported yet");
             }
@@ -2325,8 +2326,21 @@ export function isMatrixRowRead(node)
     {
         object = object.GetChild(0);
     }
-    return object.GetNodeType() === N.NT_FUNCTION_CALL && object.GetSymbol() === null
-        && object.GetToken().stringValue.ToString() === "matrixRow";
+    return isMatrixRowCall(object);
+}
+
+/**
+ * Whether a node is PatchMatrixRows' read of a matrix row, the symbol-less
+ * call `matrixRow(m, x)` it puts in place of `m[x]`
+ * (EffectCompilerMetal.cpp:4413-4511).
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The node.
+ * @returns {boolean} Whether it is that call.
+ */
+export function isMatrixRowCall(node)
+{
+    return node.GetNodeType() === N.NT_FUNCTION_CALL && node.GetSymbol() === null
+        && node.GetToken().stringValue.ToString() === "matrixRow";
 }
 
 /**

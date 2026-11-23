@@ -1090,11 +1090,11 @@ test("a matrix row, or part of one, passed to an out or inout parameter or incre
 {
     const functions = "void F(out float4 o) { o = float4(1, 2, 3, 4); } void G(inout float x) { x += 1; }";
     assert.throws(() => compile(`float3x4 A; ${functions} float4 ps(float4 p:SV_Position):SV_Target { float3x4 m = A; F(m[1]); return m[1]; }`),
-        /write to a matrix row .* not supported yet/u);
+        /write to a matrix row as an out or inout argument or an increment .* not supported yet/u);
     assert.throws(() => compile(`float4x4 M; ${functions} float4 ps(float4 p:SV_Position):SV_Target { float4x4 m = M; G(m[1].x); return m[1]; }`),
-        /write to a matrix row .* not supported yet/u);
+        /write to a matrix row as an out or inout argument or an increment .* not supported yet/u);
     assert.throws(() => compile(`float4x4 M; float4 ps(float4 p:SV_Position):SV_Target { float4x4 m = M; m[1]++; return m[1]; }`),
-        /write to a matrix row .* not supported yet/u);
+        /write to a matrix row as an out or inout argument or an increment .* not supported yet/u);
 });
 
 test("constant arrays at a dynamic index: two dimensions, a struct member at a nonzero lane, nested struct arrays", async () =>
