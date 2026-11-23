@@ -780,9 +780,9 @@ function transformBindings(bindings, plan, stage)
 }
 
 /**
- * The layout policy: `signedAtomicI32Identities` (particle emit's profile) and
- * `typedViews`, D3D identity to bound view format. Either may be
- * absent; nothing else is accepted.
+ * The layout policy: `signedAtomicI32Identities` (from particle emit's profile,
+ * or a plan's `array<atomic<i32>>` entries) and `typedViews`, D3D identity to
+ * bound view format. Either may be absent; nothing else is accepted.
  */
 function normalizeLayoutPolicy(value)
 {
