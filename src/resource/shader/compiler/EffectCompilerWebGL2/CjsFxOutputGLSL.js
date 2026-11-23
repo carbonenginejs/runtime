@@ -36,8 +36,8 @@ import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
     ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowCall, isMatrixRowRead,
-    isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, subArrayCount,
-    subArrayOf, typeOf, withComponent
+    isMatrixRowWriteCall, isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes,
+    subArrayCount, subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -1774,7 +1774,7 @@ export class CjsFxOutputGLSL
             // PatchMatrixRows' write to a row, m[x] = v as MatrixRow<height>LH<<width>>(m, x),
             // the prelude's reference to a row (MSLInclude.h:214-307): the row is
             // spread across the printed matrix's columns, which one lvalue cannot name.
-            if (node.GetToken().stringValue.ToString().startsWith("MatrixRow"))
+            if (isMatrixRowWriteCall(node))
             {
                 throw new Error("CjsFxOutputGLSL: a write to a matrix row (m[i] = v) is not supported yet");
             }

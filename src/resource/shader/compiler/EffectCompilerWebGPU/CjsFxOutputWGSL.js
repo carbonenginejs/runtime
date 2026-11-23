@@ -1530,7 +1530,7 @@ export class CjsFxOutputWGSL
             // PatchMatrixRows' write to a row, m[x] = v as MatrixRow<height>LH<<width>>(m, x),
             // the prelude's reference to a row (MSLInclude.h:214-307): the row is
             // spread across the printed matrix's columns, which one lvalue cannot name.
-            if (node.GetToken().stringValue.ToString().startsWith("MatrixRow"))
+            if (isMatrixRowWriteCall(node))
             {
                 throw new Error("CjsFxOutputWGSL: a write to a matrix row (m[i] = v) is not supported yet");
             }
@@ -2343,6 +2343,20 @@ export function isMatrixRowCall(node)
 {
     return node.GetNodeType() === N.NT_FUNCTION_CALL && node.GetSymbol() === null
         && node.GetToken().stringValue.ToString() === "matrixRow";
+}
+
+/**
+ * Whether a node is PatchMatrixRows' write to a matrix row, the symbol-less
+ * call `MatrixRow<height>LH<<width>>(m, x)` it puts in place of an assigned
+ * `m[x]` (EffectCompilerMetal.cpp:4413-4511).
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The node.
+ * @returns {boolean} Whether it is that call.
+ */
+export function isMatrixRowWriteCall(node)
+{
+    return node.GetNodeType() === N.NT_FUNCTION_CALL && node.GetSymbol() === null
+        && node.GetToken().stringValue.ToString().startsWith("MatrixRow");
 }
 
 /**
