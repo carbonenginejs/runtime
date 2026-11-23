@@ -4,6 +4,7 @@ import { getRegisteredConstructor } from "../../global/blueexposure/registry.js"
 import { meta } from "#schema";
 import { Tr2Renderer } from "./Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
+import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 
 
 /**
@@ -19,8 +20,27 @@ const s_buffers = {
   resources: new Map(),
 
   registered: false,
+
+  // Tr2DeviceResource's fields: Carbon's registry derives from it (cpp:10-11), and this plain object declares them
+  // itself, as it writes its methods. Ours: Carbon's Tr2DeviceResource has no data members (Tr2DeviceResource.h:22-62).
+
   /** Process infrastructure is exempt from idle purge. */
   _neverPurge: true,
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state: Tr2DeviceResourceState.NONE,
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp: 0,
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation: 0,
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration: -1,
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt: 0,
 
   /** Carbon GetResource (cpp:14-28): the named entry, made now when a device allows it. */
   GetResource(name, factory)
