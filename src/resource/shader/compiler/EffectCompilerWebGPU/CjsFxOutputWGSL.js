@@ -108,6 +108,9 @@ export class CjsFxOutputWGSL
     /** Counter for temporaries. */
     _temps = 0;
 
+    /** Indices printed as the temporary _targetOnce evaluated them into, by node. @type {Map<object, string>} */
+    _evaluated = new Map();
+
     /** The parameters this printer leaves out, as module-scope bindings stand for them. @type {Set<object>} */
     _moduleScopeParams = new Set();
 
@@ -779,13 +782,17 @@ export class CjsFxOutputWGSL
         // (`i *= 0.5` multiplies in float, `i /= u` divides unsigned), it is
         // printed as that assignment. Shifts keep their compound form, as
         // `_operand` converts the amount to uint and the target keeps its type.
+        // The target is printed twice, so its indices are evaluated once.
         const common = new Type();
         if (operator !== "" && operator !== "<<" && operator !== ">>" && Type.getCommonType(targetType, rightType, common) && common.builtInType !== targetType.builtInType)
         {
-            const leftText = targetType.IsScalar() && (rightType.IsVector() || rightType.IsMatrix()) ? this._coerced(target, scalarOf(common)) : this._coerced(target, common);
-            const rightText = rightType.IsScalar() && (targetType.IsVector() || targetType.IsMatrix()) ? this._coerced(right, scalarOf(common)) : this._coerced(right, common);
-            const result = this._convert(`(${leftText} ${operator} ${rightText})`, common, targetType);
-            return swizzle !== null && swizzle.length > 1 ? this._swizzleStore(target, swizzle, result, "", false, pad) : `${pad}${this._lvalue(target)} = ${result};`;
+            return this._targetOnce(target, pad, inner =>
+            {
+                const leftText = targetType.IsScalar() && (rightType.IsVector() || rightType.IsMatrix()) ? this._coerced(target, scalarOf(common)) : this._coerced(target, common);
+                const rightText = rightType.IsScalar() && (targetType.IsVector() || targetType.IsMatrix()) ? this._coerced(right, scalarOf(common)) : this._coerced(right, common);
+                const result = this._convert(`(${leftText} ${operator} ${rightText})`, common, targetType);
+                return swizzle !== null && swizzle.length > 1 ? this._swizzleStore(target, swizzle, result, "", false, inner) : `${inner}${this._lvalue(target)} = ${result};`;
+            });
         }
         if (swizzle !== null && swizzle.length > 1)
         {
@@ -804,7 +811,8 @@ export class CjsFxOutputWGSL
     /**
      * An assignment to a multi-component swizzle, which WGSL cannot write:
      * the value is evaluated once into a temporary, then each component is
-     * assigned.
+     * assigned. The swizzled object is printed once per component, so its
+     * indices are evaluated once (_targetOnce).
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} target The swizzle expression.
      * @param {string} swizzle Its components.
@@ -816,14 +824,66 @@ export class CjsFxOutputWGSL
      */
     _swizzleStore(target, swizzle, value, operator, scalar, pad)
     {
-        const temp = `cjs_t${this._temps++}`;
-        const base = this._lvalue(target.GetChild(0));
-        const lines = [`${pad}{`, `${pad}    let ${temp} = ${value};`];
-        const components = "xyzw";
-        for (let i = 0; i < swizzle.length; ++i)
+        return this._targetOnce(target.GetChild(0), pad, outer =>
         {
-            const field = normaliseComponent(swizzle[i]);
-            lines.push(`${pad}    ${base}.${field} ${operator}= ${temp}${scalar ? "" : `.${components[i]}`};`);
+            const temp = `cjs_t${this._temps++}`;
+            const base = this._lvalue(target.GetChild(0));
+            const lines = [`${outer}{`, `${outer}    let ${temp} = ${value};`];
+            const components = "xyzw";
+            for (let i = 0; i < swizzle.length; ++i)
+            {
+                const field = normaliseComponent(swizzle[i]);
+                lines.push(`${outer}    ${base}.${field} ${operator}= ${temp}${scalar ? "" : `.${components[i]}`};`);
+            }
+            lines.push(`${outer}}`);
+            return lines.join("\n");
+        });
+    }
+
+    /**
+     * A statement that prints its target more than once, which HLSL evaluates
+     * once. Each index in the target that may have side effects
+     * (sideEffectIndices) is evaluated first into a temporary, in a block of
+     * its own, and the statement reads the temporary. A target without one
+     * prints as it is.
+     *
+     * @adapted HLSL evaluates a compound assignment's target once; WGSL's longhand form names it twice
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
+     * @param {string} pad Indent.
+     * @param {(pad: string) => string} print Prints the statement at an indent.
+     * @returns {string} The statement or statements.
+     */
+    _targetOnce(target, pad, print)
+    {
+        const indices = sideEffectIndices(target);
+        if (indices === null)
+        {
+            throw new Error("CjsFxOutputWGSL: an assignment whose target has side effects outside an index is not supported");
+        }
+        const pending = indices.filter(index => !this._evaluated.has(index));
+        if (pending.length === 0)
+        {
+            return print(pad);
+        }
+
+        const inner = `${pad}    `;
+        const lines = [`${pad}{`];
+        for (const index of pending)
+        {
+            const temp = `cjs_t${this._temps++}`;
+            lines.push(`${inner}let ${temp} = ${this._expression(index)};`);
+            this._evaluated.set(index, temp);
+        }
+        try
+        {
+            lines.push(print(inner));
+        }
+        finally
+        {
+            for (const index of pending)
+            {
+                this._evaluated.delete(index);
+            }
         }
         lines.push(`${pad}}`);
         return lines.join("\n");
@@ -990,6 +1050,12 @@ export class CjsFxOutputWGSL
      */
     _expression(node)
     {
+        const evaluated = this._evaluated.get(node);
+        if (evaluated !== undefined)
+        {
+            return evaluated;
+        }
+
         // WGSL offsets must be const-expressions. Mutable locals and uniforms
         // with initializers are still runtime values; user calls and side
         // effects cannot become constants merely by printing their arguments.
@@ -2357,6 +2423,103 @@ export function isMatrixRowWriteCall(node)
 {
     return node.GetNodeType() === N.NT_FUNCTION_CALL && node.GetSymbol() === null
         && node.GetToken().stringValue.ToString().startsWith("MatrixRow");
+}
+
+/**
+ * Whether evaluating an expression may change state, so that printing it
+ * twice could differ from HLSL's one evaluation. It may when it holds an
+ * assignment, an increment or decrement, a method call (the counter, Append,
+ * Consume and store methods; texture reads count too, as the printers do not
+ * tell them apart), a call to a user function, or an intrinsic that is not
+ * pure. An intrinsic is pure when its entry in Carbon's table returns a value
+ * and declares no `out` parameter (ParserState.cpp:40-245): the void ones,
+ * such as clip, sincos, the barriers and the Interlocked family, exist for
+ * their effect, and modf declares its out (:122). A type constructor or cast
+ * and PatchMatrixRows' row calls are pure.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+ * @returns {boolean} Whether evaluating it twice could differ from once.
+ */
+export function mayHaveSideEffects(node)
+{
+    const type = node.GetNodeType();
+    const token = node.GetToken() ? node.GetToken().type : 0;
+    if (token === T.OP_INC_OP || token === T.OP_DEC_OP
+        || (type === N.NT_EXPRESSION && ASSIGNMENT.has(token))
+        || (type === N.NT_POSTFIX_EXPRESSION && token === T.OP_DOT)
+        || (type === N.NT_FUNCTION_CALL && !isPureCall(node)))
+    {
+        return true;
+    }
+    for (const child of node.GetChildren())
+    {
+        if (child !== null && mayHaveSideEffects(child))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Whether a call is a type constructor, PatchMatrixRows' row call or a pure
+ * intrinsic (mayHaveSideEffects), leaving its arguments aside.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
+ * @returns {boolean} Whether the call itself changes no state.
+ */
+function isPureCall(node)
+{
+    const symbol = node.GetSymbol();
+    if (symbol === null)
+    {
+        return true;
+    }
+    if (!symbol.intrinsicType || symbol.intrinsicType(node, -1).builtInType === T.OP_VOID)
+    {
+        return false;
+    }
+    for (let i = 0; i < node.GetChildren().length; ++i)
+    {
+        if (symbol.intrinsicType(node, i).modifier === T.OP_OUT)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * The indices in an assignable expression that may have side effects
+ * (mayHaveSideEffects), outermost only and in evaluation order: an array's
+ * index, or a matrix row's as PatchMatrixRows calls it. A printer that prints
+ * a target more than once evaluates each of them once into a temporary.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
+ * @param {import("../ASTNode/ASTNode.js").ASTNode[]} [out] Receives the indices.
+ * @returns {import("../ASTNode/ASTNode.js").ASTNode[]|null} The indices, or null when something other than an index may have side effects.
+ */
+export function sideEffectIndices(node, out = [])
+{
+    const type = node.GetNodeType();
+    const token = node.GetToken() ? node.GetToken().type : 0;
+    if ((type === N.NT_POSTFIX_EXPRESSION && token === T.OP_LEFT_BRACKET) || isMatrixRowCall(node) || isMatrixRowWriteCall(node))
+    {
+        if (sideEffectIndices(node.GetChild(0), out) === null)
+        {
+            return null;
+        }
+        if (mayHaveSideEffects(node.GetChild(1)))
+        {
+            out.push(node.GetChild(1));
+        }
+        return out;
+    }
+    if ((type === N.NT_POSTFIX_EXPRESSION && token === T.OP_ID) || (type === N.NT_EXPRESSION && (token === T.OP_LEFT_PAREN || token === 0)))
+    {
+        return sideEffectIndices(node.GetChild(0), out);
+    }
+    return mayHaveSideEffects(node) ? null : out;
 }
 
 /**

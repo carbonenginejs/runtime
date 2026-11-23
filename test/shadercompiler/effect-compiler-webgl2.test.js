@@ -410,7 +410,7 @@ test("reflect, refract and faceforward with a scalar argument splat it in GLSL",
 });
 
 // GLSL ES 3.00 takes % on integers only, and ReplaceFloatModulo rewrites a float % but not %=.
-test("a float %= prints as an fmod assignment in GLSL, refusing a target with side effects", () =>
+test("a float %= prints as an fmod assignment in GLSL", () =>
 {
     const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
         {
@@ -433,10 +433,40 @@ test("a float %= prints as an fmod assignment in GLSL, refusing a target with si
     assert.ok(pixel.includes("i = int(cjs_fmod_float(float(i), 2.5));"));
     assert.ok(pixel.includes("k %= 3;"));
     assert.ok(!/\s%= [^3]/u.test(pixel));
+});
 
-    assert.throws(() => compilePixelGlsl(`int F(int i) { return i + 1; }
-        float4 ps(float4 p : SV_Position) : SV_Target { float a[2] = { p.x, p.y }; a[F(int(p.z))] %= 2.0; return a[0]; }`),
-        /float %= to a target with side effects is not supported yet/u);
+// HLSL evaluates an assignment's target once. The longhand forms GLSL needs (a type-changing a op= b, a float %=, a
+// matrix *=) name the target twice, so an index that may have side effects is evaluated once into a temporary first.
+// Casts and pure intrinsics are not side effects, and their targets print as they are.
+test("an index with side effects in a target printed twice is evaluated once in GLSL", () =>
+{
+    const pixel = compilePixelGlsl(`int F(inout int c, int i) { c = c + 1; return i; }
+        float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            int c = 0;
+            int n = int(p.x);
+            int b[3] = { 4, 6, 9 };
+            float a[2] = { p.x, p.y };
+            float2x2 m[2] = { float2x2(p), float2x2(p) };
+            b[F(c, n)] *= 0.5;
+            a[F(c, int(p.z))] %= 2.0;
+            m[F(c, 1)] *= float2x2(p.wzyx);
+            b[F(c, F(c, 0))] %= 2.5;
+            b[int(p.w)] %= 2.5;
+            b[min(n, 1)] %= 2.5;
+            b[F(c, 2)] += 1;
+            return float4(c, b[1], a[0], m[1][0][0]);
+        }`);
+
+    assert.match(pixel, /\{\s+int (cjs_t\d+) = F\(c, n\);\s+b\[\1\] = int\(\(float\(b\[\1\]\) \* 0\.5\)\);\s+\}/u);
+    assert.match(pixel, /int (cjs_t\d+) = F\(c, int\(p\.z\)\);\s+a\[\1\] = cjs_fmod_float\(a\[\1\], 2\.0\);/u);
+    assert.match(pixel, /int (cjs_t\d+) = F\(c, 1\);\s+m\[\1\] = matrixCompMult\(m\[\1\], /u);
+    assert.match(pixel, /int (cjs_t\d+) = F\(c, F\(c, 0\)\);\s+b\[\1\] = int\(cjs_fmod_float\(float\(b\[\1\]\), 2\.5\)\);/u);
+    assert.ok(pixel.includes("b[int(p.w)] = int(cjs_fmod_float(float(b[int(p.w)]), 2.5));"));
+    assert.ok(pixel.includes("b[min(n, 1)] = int(cjs_fmod_float(float(b[min(n, 1)]), 2.5));"));
+    // A target printed once keeps its index in place.
+    assert.ok(pixel.includes("b[F(c, 2)] += 1;"));
+    assert.equal(pixel.match(/\[F\(/gu).length, 1);
 });
 
 // fxc gives the arguments of dot and distance the smallest non-scalar argument's shape: dot(s, v) is a dp3 of s.xxx

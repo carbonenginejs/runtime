@@ -985,6 +985,32 @@ test("a float %= keeps HLSL's fmod values, the dividend's sign included", async 
     assert.deepEqual(await draw(source), [-1.5, -3, 0.5, 2]);
 });
 
+// HLSL evaluates an assignment's target once. The longhand forms (a type-changing a op= b, a %= b, a swizzle store)
+// name the target more than once, so an index that may have side effects is evaluated once into a temporary first.
+test("an index with side effects in a target printed twice is evaluated once", async () =>
+{
+    const source = pixel(compile(`int F(inout int c, int n) { c = c + 1; return n; }
+        float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int c = 0;
+            int b[3] = { 4, 6, 9 };
+            float4 a[2] = { p, p };
+            b[F(c, int(p.x + 0.5))] *= 0.5;
+            b[F(c, 2)] %= 2.5;
+            a[F(c, 0)].xy *= 2.0;
+            a[F(c, 1)].zw = p.xy;
+            b[int(p.y)] *= 1.5;
+            return float4(c, b[1], b[2], a[0].x + a[1].z + b[0]);
+        }`));
+    assert.match(source, /let (cjs_t\d+) = F\(&c, i32\(\(p\.x \+ 0\.5\)\)\);\s+b\[\1\] = i32\(\(f32\(b\[\1\]\) \* 0\.5\)\);/u);
+    assert.doesNotMatch(source, /\[F\(/u);
+    // A pure index is printed as it is.
+    assert.match(source, /b\[i32\(p\.y\)\] = i32\(\(f32\(b\[i32\(p\.y\)\]\) \* 1\.5\)\);/u);
+    // F runs four times, not eight. 6 * 0.5 is 3 and fmod(9, 2.5) is 1.5, both truncated; a[0].x is 0.5 * 2,
+    // a[1].z is p.x, 0.5, and b[0] is 4 * 1.5.
+    assert.deepEqual(await draw(source), [4, 3, 1, 7.5]);
+});
+
 // fxc splats a scalar argument of reflect, refract and faceforward as it does for lerp: reflect(s, v) is
 // reflect((s, s, s), v).
 test("reflect, refract and faceforward with a scalar argument splat it to the vectors' shape", async () =>

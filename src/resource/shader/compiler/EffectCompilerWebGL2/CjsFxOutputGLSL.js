@@ -36,8 +36,8 @@ import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
     ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowCall, isMatrixRowRead,
-    isMatrixRowWriteCall, isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes,
-    subArrayCount, subArrayOf, typeOf, withComponent
+    isMatrixRowWriteCall, isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, sideEffectIndices,
+    structMemberTypes, subArrayCount, subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -123,6 +123,9 @@ export class CjsFxOutputGLSL
 
     /** Counter for temporaries. */
     _temps = 0;
+
+    /** Indices printed as the temporary _targetOnce evaluated them into, by node. @type {Map<object, string>} */
+    _evaluated = new Map();
 
     /** The parameters this printer leaves out, as module-scope uniforms stand for them. @type {Set<object>} */
     _moduleScopeParams = new Set();
@@ -941,14 +944,18 @@ export class CjsFxOutputGLSL
         const target = node.GetChild(0);
         const targetType = typeOf(target);
         const operator = ASSIGNMENT.get(node.GetToken().type);
-        const left = this._lvalue(target);
         if (operator === "")
         {
-            return `${pad}${left} = ${this._coerced(node.GetChild(1), targetType)};`;
+            return `${pad}${this._lvalue(target)} = ${this._coerced(node.GetChild(1), targetType)};`;
         }
+        // The forms below that print the target twice evaluate its indices once.
         if (operator === "*" && targetType.IsMatrix() && typeOf(node.GetChild(1)).IsMatrix())
         {
-            return `${pad}${left} = matrixCompMult(${left}, ${this._coerced(node.GetChild(1), targetType)});`;
+            return this._targetOnce(target, pad, inner =>
+            {
+                const left = this._lvalue(target);
+                return `${inner}${left} = matrixCompMult(${left}, ${this._coerced(node.GetChild(1), targetType)});`;
+            });
         }
         const right = node.GetChild(1);
         const rightType = typeOf(right);
@@ -961,15 +968,68 @@ export class CjsFxOutputGLSL
         const common = new Type();
         if (operator === "%" && Type.getCommonType(targetType, rightType, common) && CjsFxGlslTypes.glslScalar(common.builtInType) === "float")
         {
-            return `${pad}${left} = ${this._floatModuloAssignment(target, right, common)};`;
+            return this._targetOnce(target, pad, inner => `${inner}${this._lvalue(target)} = ${this._floatModuloAssignment(target, right, common)};`);
         }
         if (operator !== "<<" && operator !== ">>" && Type.getCommonType(targetType, rightType, common) && common.builtInType !== targetType.builtInType)
         {
-            const leftText = targetType.IsScalar() && (rightType.IsVector() || rightType.IsMatrix()) ? this._coerced(target, scalarOf(common)) : this._coerced(target, common);
-            const rightText = rightType.IsScalar() && (targetType.IsVector() || targetType.IsMatrix()) ? this._coerced(right, scalarOf(common)) : this._coerced(right, common);
-            return `${pad}${left} = ${this._convert(`(${leftText} ${operator} ${rightText})`, common, targetType)};`;
+            return this._targetOnce(target, pad, inner =>
+            {
+                const left = this._lvalue(target);
+                const leftText = targetType.IsScalar() && (rightType.IsVector() || rightType.IsMatrix()) ? this._coerced(target, scalarOf(common)) : this._coerced(target, common);
+                const rightText = rightType.IsScalar() && (targetType.IsVector() || targetType.IsMatrix()) ? this._coerced(right, scalarOf(common)) : this._coerced(right, common);
+                return `${inner}${left} = ${this._convert(`(${leftText} ${operator} ${rightText})`, common, targetType)};`;
+            });
         }
-        return `${pad}${left} ${operator}= ${this._operand(node.GetChild(1), targetType, operator)};`;
+        return `${pad}${this._lvalue(target)} ${operator}= ${this._operand(node.GetChild(1), targetType, operator)};`;
+    }
+
+    /**
+     * A statement that prints its target more than once, which HLSL evaluates
+     * once. Each index in the target that may have side effects
+     * (sideEffectIndices) is evaluated first into a temporary, in a block of
+     * its own, and the statement reads the temporary. A target without one
+     * prints as it is.
+     *
+     * @adapted HLSL evaluates a compound assignment's target once; GLSL's longhand form names it twice
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
+     * @param {string} pad Indent.
+     * @param {(pad: string) => string} print Prints the statement at an indent.
+     * @returns {string} The statement or statements.
+     */
+    _targetOnce(target, pad, print)
+    {
+        const indices = sideEffectIndices(target);
+        if (indices === null)
+        {
+            throw new Error("CjsFxOutputGLSL: an assignment whose target has side effects outside an index is not supported");
+        }
+        const pending = indices.filter(index => !this._evaluated.has(index));
+        if (pending.length === 0)
+        {
+            return print(pad);
+        }
+
+        const inner = `${pad}    `;
+        const lines = [`${pad}{`];
+        for (const index of pending)
+        {
+            const temp = `cjs_t${this._temps++}`;
+            lines.push(`${inner}${CjsFxGlslTypes.glslType(typeOf(index), s => this._nameOf(s))} ${temp} = ${this._expression(index)};`);
+            this._evaluated.set(index, temp);
+        }
+        try
+        {
+            lines.push(print(inner));
+        }
+        finally
+        {
+            for (const index of pending)
+            {
+                this._evaluated.delete(index);
+            }
+        }
+        lines.push(`${pad}}`);
+        return lines.join("\n");
     }
 
     /**
@@ -978,7 +1038,7 @@ export class CjsFxOutputGLSL
      * float `%` an `fmod` call but leaves `%=` (EffectCompilerMetal.cpp:96
      * matches only OP_PERCENT), so the printer rewrites it here, both operands
      * splatted to their common type as `fmod` takes them. `a` is printed
-     * twice, so a target with side effects is refused.
+     * twice, so _assignment evaluates its indices once (_targetOnce).
      *
      * @adapted GLSL ES has no float %=; Carbon's ReplaceFloatModulo leaves the compound form
      * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
@@ -991,10 +1051,6 @@ export class CjsFxOutputGLSL
         if (common.IsMatrix())
         {
             throw new Error("CjsFxOutputGLSL: a float %= of a matrix is not supported yet");
-        }
-        if (hasSideEffects(target))
-        {
-            throw new Error("CjsFxOutputGLSL: a float %= to a target with side effects is not supported yet");
         }
         const value = this._fmod(this._coerced(target, common), this._coerced(right, common), common);
         return this._convert(value, common, typeOf(target));
@@ -1139,6 +1195,12 @@ export class CjsFxOutputGLSL
      */
     _expression(node)
     {
+        const evaluated = this._evaluated.get(node);
+        if (evaluated !== undefined)
+        {
+            return evaluated;
+        }
+
         switch (node.GetNodeType())
         {
             case N.NT_VAR_IDENTIFIER:
@@ -2186,33 +2248,6 @@ function interpolationOf(member)
     }
     const integer = CjsFxGlslTypes.glslScalar(member.type.builtInType) !== "float";
     return integer || member.interpolationModifier === T.OP_NOINTERPOLATION ? "flat " : "";
-}
-
-/**
- * Whether evaluating an expression can change state: it holds a call, an
- * increment or decrement, or an assignment. Any call counts, as the printer
- * cannot tell a pure one.
- *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
- * @returns {boolean} Whether evaluating it twice could differ from once.
- */
-function hasSideEffects(node)
-{
-    const type = node.GetNodeType();
-    const token = node.GetToken() ? node.GetToken().type : 0;
-    if (type === N.NT_FUNCTION_CALL || token === T.OP_INC_OP || token === T.OP_DEC_OP
-        || (type === N.NT_EXPRESSION && ASSIGNMENT.has(token)))
-    {
-        return true;
-    }
-    for (const child of node.GetChildren())
-    {
-        if (child !== null && hasSideEffects(child))
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 /**
