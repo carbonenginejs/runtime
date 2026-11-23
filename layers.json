@@ -168,9 +168,8 @@
         "global/logging"
       ],
       "why": [
-        "Schema registration supplies lifetime declarations to the independent graph; value registration remains opt-in.",
-        "global/logging is Carbon core's CcpLog with no Blue or model dependency; the schema stamps",
-        "CcpLogChannel_t as a Carbon class."
+        "The schema's public surface: the vocabularies global/blueexposure holds (be, meta, type), the Carbon type",
+        "descriptors and the hydration helpers."
       ]
     },
     "global/graph": {
@@ -217,8 +216,8 @@
         "global/logging"
       ],
       "why": [
-        "Carbon's blueexposure layer (decorator-upgrade.md Â§ 000): IRoot, BlueClasses, the exposure decorators (be),",
-        "Copier, BlueList, BlueScriptCallback and the interfaces Carbon declares there. Carbon's blueexposure links",
+        "Carbon's blueexposure layer (decorator-upgrade.md Â§ 000): IRoot, BlueClasses, Copier,",
+        "BlueList, BlueScriptCallback and the interfaces Carbon declares there (be is global/blueexposure's). Carbon's blueexposure links",
         "only CcpCore and Python and blue links it, never the reverse, so this imports nothing from blue."
       ]
     },
@@ -445,7 +444,9 @@
       "why": [
         "Carbon's ClassInfo, VarEntry and class registry, shared by Blue and the graph; registry diagnostics use CcpLog.",
         "The type vocabulary (type.js) resolves enum names through the shared registry in global/enums.",
-        "The meta vocabulary (meta.js) throws global/utils' CjsUnusedMethodError from a meta.notUsed member."
+        "The meta vocabulary (meta.js) throws global/utils' CjsUnusedMethodError from a meta.notUsed member.",
+        "The define (define.js) and Carbon's exposure vocabulary (be.js) live beside ClassInfo; the define also defines",
+        "CjsBlueEnumRegistry and CcpLogChannel_t, whose layers (global/enums, global/logging) may not import it."
       ]
     }
   }

@@ -21,7 +21,7 @@ blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { 
 // decorator-upgrade.md § 000a: be.define(bag) declares a class's whole exposure block once, in Carbon's order: its rows, its
 // MAP_INTERFACE list, its C++ bases and its EXPOSURE_CHAINTO.
 
-const beUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
 const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
 async function load(source)
 {

@@ -213,7 +213,7 @@
     "#blue/*": "./src/blue/*.js",
     "#imageio": "./src/global/imageio/index.js",
     "#interfaces/*": "./src/global/interfaces/*.js",
-    "#be": "./src/blue/exposure/be.js",
+    "#be": "./src/global/blueexposure/be.js",
     "#exposure/*": "./src/blue/exposure/*.js",
     "#schema": "./src/blue/schema/index.js",
     "#schema/types": "./src/blue/schema/types/index.js",

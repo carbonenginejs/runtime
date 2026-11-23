@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettingsRegistrar } from "../../npm/dist/trinity/index.js";
 import { EntityComponents } from "../../npm/dist/trinity/eve/EntityComponents.js";
 import { meta, SettingApplies, SettingBackend, SettingCategory } from "../../npm/dist/blue/schema/index.js";
-import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
 import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 

@@ -14,7 +14,7 @@ import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { clientResources } from "../support/clientResources.js";
-import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.
 const sofData = await clientResources();

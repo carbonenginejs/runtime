@@ -14,7 +14,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
-import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // A BlueStructureList record: a shared string at 0 and a float4 at 8, as

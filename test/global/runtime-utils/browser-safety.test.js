@@ -77,6 +77,4 @@ test("directory-backed internal aliases resolve to concrete foundation fronts", 
         assert.ok(Object.keys(module).length > 0, name);
     }
 
-    const types = await import("#schema/types");
-    assert.equal("CjsSchema" in types, false, "#schema/types remains descriptor-only");
 });

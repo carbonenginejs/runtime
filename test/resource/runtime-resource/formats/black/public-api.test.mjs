@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
 import { meta, type } from "../../../../../npm/dist/blue/schema/index.js";
-import { exposure as be } from "../../../../../npm/dist/blue/exposure/be.js";
+import { exposure as be } from "../../../../../npm/dist/global/blueexposure/be.js";
 import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index.js";
 import * as CjsBlackFormatModule from "../../../../../npm/dist/blue/formats/black/index.js";
 import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackReader.js";

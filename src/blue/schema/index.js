@@ -1,20 +1,9 @@
-import { CJS_CLASS_NAME, CjsSchema } from "./CjsSchema.js";
-import { SettingApplies, SettingBackend, SettingCategory, carbonSettingDecorator } from "../../global/blueexposure/meta.js";
-
-/** Decorators grouped by vocabulary ownership; stored schema records are unchanged. */
-const { meta, type } = CjsSchema;
-
-/**
- * `be`: Carbon's exposure vocabulary, the `EXPOSURE_BEGIN`/`MAP_*` macros as one `be.define({ name, inherit, interfaces,
- * members, chainTo })` bag per class. `setting` is Carbon's `TRI_REGISTER_SETTING` (TriSettingsRegistrar.h:13-14), with
- * `meta.setting`'s bag. The runtime's own `#be` re-exports this object, so a consumer outside the package defines its classes
- * with the same decorators.
- */
-const be = {
-    ...CjsSchema.exposure,
-    setting: carbonSettingDecorator
-};
-
-export { CJS_CLASS_NAME, CjsSchema, CjsSchema as schema, be, meta, type, SettingApplies, SettingBackend, SettingCategory };
+// The schema's public surface (`@carbonenginejs/runtime/schema`, #schema): the vocabularies `be`, `meta` and `type`,
+// which global/blueexposure holds beside ClassInfo, the class-name stamp, the Carbon type descriptors and the hydration
+// helpers.
+export { exposure as be } from "../../global/blueexposure/be.js";
+export { meta, SettingApplies, SettingBackend, SettingCategory } from "../../global/blueexposure/meta.js";
+export { type } from "../../global/blueexposure/type.js";
+export { CJS_CLASS_NAME } from "../../global/blueexposure/className.js";
 export * from "./types/carbonTypes.js";
 export * from "./hydration.js";

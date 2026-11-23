@@ -15,7 +15,7 @@ const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEn
 // decorator-upgrade.md § 00 "One member under two Carbon names": each row of the bag on a member registers its own exposed name over
 // the same key with its own flags, in the bag's order.
 
-const beUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
 const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
 async function load(source)
 {

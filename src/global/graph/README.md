@@ -1,7 +1,7 @@
 # Independent graph foundation
 
 This subtree uses shared constants and the Carbon records in `../blueexposure`. Blue may use it; it does not load Blue,
-CjsSchema, formats, Trinity or the legacy model barrel.
+the define (`../blueexposure/define.js`), formats, Trinity or the legacy model barrel.
 
 The graph walks the classes a `be.define({ ... })` or `meta.define({ ... })` bag defines (`ClassInfo.define`), from
 their `ClassInfo` records: the interface table, `parentClassInfo` (the class its exposure continues into) and

@@ -22,7 +22,6 @@ const sourceRoot = path.join(root, "src");
 /** Files still holding `#` privates, with the count of declarations allowed. */
 const HELD = {
     "src/audio/trinity/audio/AudListener.js": 5,
-    "src/blue/schema/CjsSchema.js": 5,
     "src/trinity/core/lighting/Tr2ShLightingManager.js": 9,
     "src/trinity/core/rawData/RawData.js": 12,
     "src/trinity/core/tool/Tr2RotationTool.js": 10,

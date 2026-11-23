@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import "../../src/blue/index.js";
-import { exposure as be } from "../../src/blue/exposure/be.js";
+import { exposure as be } from "../../src/global/blueexposure/be.js";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { CjsGraph, GraphMemberFlags } from "../../src/global/graph/index.js";

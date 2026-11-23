@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema, be, meta, type } from "../../src/blue/schema/index.js";
+import { be, meta, type } from "../../src/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { blue } from "../../src/blue/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -73,14 +73,13 @@ test("meta.define with carbon records provenance and nothing else", () =>
 
 test("retired donor definition options fail before registering a class", () =>
 {
-  for (const namespace of [meta, CjsSchema])
-    for (const option of ["donors", "modelledOn"])
-    {
-      const Constructor = Shape();
-      const className = `RetiredDonor${option}${namespace === CjsSchema ? "schema" : "meta"}`;
-      assert.throws(() => namespace.define(Constructor, {name: className, [option]: option === "donors" ? ["Native"] : "Native"}), /retired.*JSDoc/);
-      assert.equal(getRegisteredConstructor(className), null);
-    }
+  for (const option of ["donors", "modelledOn"])
+  {
+    const Constructor = Shape();
+    const className = `RetiredDonor${option}meta`;
+    assert.throws(() => meta.define(Constructor, {name: className, [option]: option === "donors" ? ["Native"] : "Native"}), /retired.*JSDoc/);
+    assert.equal(getRegisteredConstructor(className), null);
+  }
   for (const option of ["donors", "modelledOn"])
   {
     const className = `RetiredDonor${option}be`;

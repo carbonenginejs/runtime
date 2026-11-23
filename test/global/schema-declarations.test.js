@@ -2,7 +2,7 @@ import * as schemaExports from "../../src/blue/schema/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { exposure as be } from "#be";
-import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -26,12 +26,9 @@ test("the public decorator surface has one namespace per vocabulary and preserve
 {
     assert.equal(meta, meta);
     for (const name of ["hideInherited", "note", "invalidates"]) assert.equal(Object.hasOwn(meta, name), false, "removed: meta." + name);
-    assert.equal(Object.hasOwn(CjsSchema, "be"), false, "the legacy CjsSchema.be is gone: be comes from #be");
-    for (const name of ["types", "edit", "impl", "carbon", "lifecycle", "jessica", "compose", "components"])
-    {
+    for (const name of ["types", "edit", "impl", "carbon", "lifecycle", "jessica", "compose", "components", "CjsSchema", "schema"])
         assert.equal(Object.hasOwn(schemaExports, name), false, "removed export: " + name);
-        assert.equal(Object.hasOwn(CjsSchema, name), false, "removed class alias: " + name);
-    }
+    assert.equal(schemaExports.be, be, "#schema's be is #be's");
     // Ruling 2026-10-15: meta (generic), type (vocabulary), be (Carbon's exposure, from #be).
     assert.equal(schemaExports.type, type);
     for (const name of ["blue", "type"]) assert.equal(Object.hasOwn(meta, name), false, "alias dropped: meta." + name);

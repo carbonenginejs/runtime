@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { AllReferences, BlueOS } from "../../src/blue/index.js";
-import { exposure as be } from "../../src/blue/exposure/be.js";
+import { exposure as be } from "../../src/global/blueexposure/be.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 class Marked {}

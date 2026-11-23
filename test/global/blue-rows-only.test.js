@@ -8,7 +8,7 @@ import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
-import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 // Blue's file formats read and write Carbon's own rows only, as Carbon's member table holds them: a member our
 // class adds (a `meta.ATTR` row, an exposure with no macro) is left out unless the caller turns that off.

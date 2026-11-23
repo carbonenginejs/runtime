@@ -69,13 +69,13 @@ test("a lifetime-only record is not defined", () =>
 
 test("operational errors have no class records or Blue registrations", () =>
 {
-    const schema = new URL("../../src/blue/schema/CjsSchema.js", import.meta.url).href;
+    const define = new URL("../../src/global/blueexposure/define.js", import.meta.url).href;
     const records = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
     const registry = new URL("../../src/global/blueexposure/registry.js", import.meta.url).href;
     const errors = new URL("../../src/global/utils/errors/index.js", import.meta.url).href;
     execFileSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
-        import ${JSON.stringify(schema)};
+        import ${JSON.stringify(define)};
         import { ClassInfo } from ${JSON.stringify(records)};
         import { getRegisteredConstructor } from ${JSON.stringify(registry)};
         import { CjsError, CjsUnusedMethodError } from ${JSON.stringify(errors)};

@@ -13,7 +13,7 @@ import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCo
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
-import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 const entry = (className, name) =>
 {

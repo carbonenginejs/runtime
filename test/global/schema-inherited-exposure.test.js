@@ -17,7 +17,7 @@ const { memberRows, methodRow, propertyRows } = classRows(ClassInfo, carbonTypeO
 // The member's facts come from a record the bag relates the class to (chainTo, interfaces, inherit: Carbon's C++ base
 // list, first base included), never from `extends`; so each subclass bag names its base in `inherit`.
 
-const beUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
 const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
 async function load(source)
 {

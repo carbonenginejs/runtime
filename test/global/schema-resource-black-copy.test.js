@@ -4,7 +4,7 @@ import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { exposure as be } from "../../src/blue/exposure/be.js";
+import { exposure as be } from "../../src/global/blueexposure/be.js";
 
 
 

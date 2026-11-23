@@ -7,7 +7,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 // member resolves on first read, as it may register after the class.
 
 const { type, meta } = await ImportDist("blue/schema/index.js");
-const { exposure: be } = await ImportDist("blue/exposure/be.js");
+const { exposure: be } = await ImportDist("global/blueexposure/be.js");
 const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, blue } = await ImportDist("blue/index.js");
 const { EDITFLAGS } = await ImportDist("global/consts/blue.js");

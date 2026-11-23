@@ -6,7 +6,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 // each value is built as `ReadIRootClass` builds an object member, so its own typed members coerce. The default
 // values mode reads it so, as the declared mode does.
 const { type, meta } = await ImportDist("blue/schema/index.js");
-const { exposure: be } = await ImportDist("blue/exposure/be.js");
+const { exposure: be } = await ImportDist("global/blueexposure/be.js");
 const { DictReader } = await ImportDist("blue/formats/graph/DictReader.js");
 
 class DictMapRecordProbe

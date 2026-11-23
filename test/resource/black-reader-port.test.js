@@ -6,7 +6,7 @@ import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { exposure as be } from "../../src/blue/exposure/be.js";
+import { exposure as be } from "../../src/global/blueexposure/be.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";

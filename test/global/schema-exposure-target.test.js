@@ -101,7 +101,7 @@ test("method macro variants preserve their alias; notUsed throws", () =>
 test("Babel Stage-3 declarations record before instances exist, including class states and generated throws", async () =>
 {
     const schemaUrl = new URL("../../src/blue/schema/index.js",import.meta.url).href;
-    const targetUrl = new URL("../../src/blue/exposure/be.js",import.meta.url).href;
+    const targetUrl = new URL("../../src/global/blueexposure/be.js",import.meta.url).href;
     const source = `import {meta,type} from ${JSON.stringify(schemaUrl)};
         import {exposure as target} from ${JSON.stringify(targetUrl)};
         @target.define({ name: "TargetStage3", members: [
@@ -229,7 +229,7 @@ test("Stage-3 own attributes and all object aliases register before construction
 
 test("Stage-3 and functional interface lists keep their order after IRoot and the class", async () =>
 {
-    const exposureUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+    const exposureUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
     const source = `import { exposure } from ${JSON.stringify(exposureUrl)};
       export class First {} export class Second {}
       exposure.interface("Goal4bOrderedFirst")(First); exposure.interface("Goal4bOrderedSecond")(Second);
@@ -266,7 +266,7 @@ test("class donor comments leave registration, rows and factory policy unchanged
 test("Stage-3 donor comments coexist with exposure without registering donor identities", async () =>
 {
     const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
-    const targetUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+    const targetUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
     const source = `import { meta, type } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
         /**
@@ -298,7 +298,7 @@ test("Stage-3 donor comments coexist with exposure without registering donor ide
 test("a function exposed under two names keeps the second MAP_METHOD line as an alias (CE-214)", async () =>
 {
     const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
-    const targetUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+    const targetUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
     const source = `import { meta } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
         @exposure.define({ name: "TwoNamesStage3", members: [
@@ -323,7 +323,7 @@ test("a function exposed under two names keeps the second MAP_METHOD line as an 
 test("a PROP row on a plain field carries the macro's flags and no accessor pair", async () =>
 {
     const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
-    const targetUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+    const targetUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
     const source = `import { type } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
         @exposure.define({ name: "PropertyOnFieldStage3", members: [

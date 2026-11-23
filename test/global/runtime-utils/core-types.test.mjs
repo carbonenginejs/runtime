@@ -41,7 +41,6 @@ const { fieldRow, fieldType, methodRow, rowsOf } = classRows(ClassInfo, carbonTy
 const coreTypes = { ...schema, ...types };
 const {
     CARBON_TYPE,
-    CjsSchema,
     defaultCarbonValue,
     exportCarbonValue,
     meta,
@@ -264,7 +263,6 @@ test("schema constructor registration keeps the first name", () => {
 
     ClassInfo.registerClassInfo({ name: "DirectConstructorMapTest", type: ReplacementConstructor });
     assert.equal(getRegisteredConstructor("DirectConstructorMapTest"), FirstConstructor);
-    assert.equal(Object.hasOwn(CjsSchema, "deleteConstructor"), false, "deleting a name is the registry's unregisterClass");
     assert.throws(() => ClassInfo.registerClassInfo({ name: "", type: FirstConstructor }), /non-empty name/);
     assert.throws(() => ClassInfo.registerClassInfo({ name: "InvalidConstructorMapTest", type: {} }), /must be a function/);
 });
@@ -275,7 +273,6 @@ test("method provenance and implementation notes are JSDoc tags or bag rows, not
     for (const name of [ "implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs", "note", "invalidates", "hideInherited" ])
         assert.equal(Object.hasOwn(meta, name), false, `meta.${name} is not a decorator`);
     // A Blue-exposed method is a bag row (be.METHOD); an unexposed Carbon method carries a @carbon tag.
-    assert.equal(Object.hasOwn(CjsSchema, "be"), false, "the legacy CjsSchema.be is gone");
     assert.equal(Object.hasOwn(be, "method"), false);
 });
 
@@ -959,38 +956,6 @@ test("marks CarbonEngineJS-original methods with implementation status", () => {
 
     // No blue stamp: this method has no Carbon counterpart, so the class's method table has no row for it.
     assert.equal(methodRow(CustomMethodNode, "FoldModifiers"), null);
-});
-
-test("type.enum is the same decorator as its schema.* spelling", () => {
-    const { CjsSchema } = schema;
-
-    // The migration to @type.* is only safe if both spellings produce the same
-    // field metadata, so this compares what each actually attaches rather than
-    // asserting they are the same function object.
-    class EnumViaSchema
-    {
-        mode = 0;
-    }
-    class EnumViaType
-    {
-        mode = 0;
-    }
-
-    const members = Object.freeze({ OFF: 0, ON: 1 });
-
-    EnumViaSchema.EnumMode = members;
-    EnumViaType.EnumMode = members;
-
-    meta.decorateField(EnumViaSchema, "mode", schema.type.int32, CjsSchema.enum("EnumMode"));
-    meta.decorateField(EnumViaType, "mode", schema.type.int32, schema.type.enum("EnumMode"));
-    meta.define(EnumViaSchema, { name: "EnumViaSchema" });
-    meta.define(EnumViaType, { name: "EnumViaType" });
-
-    const viaSchema = rowsOf(EnumViaSchema).find(field => field.name === "mode");
-    const viaType = rowsOf(EnumViaType).find(field => field.name === "mode");
-
-    assert.equal(viaType.enumType, "EnumMode");
-    assert.equal(viaType.enumType, viaSchema.enumType);
 });
 
 test("the legacy dictionary writer retains its size warning until it is retired", async () => {

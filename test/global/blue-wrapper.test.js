@@ -27,7 +27,7 @@ const url = path => new URL(path, import.meta.url).href;
 /** Builds decorated test classes, as schema-exposure-bag.test.js does. */
 async function load(source)
 {
-  const header = `import { exposure as be } from ${JSON.stringify(url("../../src/blue/exposure/be.js"))};
+  const header = `import { exposure as be } from ${JSON.stringify(url("../../src/global/blueexposure/be.js"))};
 import { meta, type } from ${JSON.stringify(url("../../src/blue/schema/index.js"))};
 import { BlueList } from ${JSON.stringify(url("../../src/blue/exposure/BlueList.js"))};
 import { INotify } from ${JSON.stringify(url("../../src/blue/exposure/INotify.js"))};

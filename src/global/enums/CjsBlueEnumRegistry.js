@@ -8,9 +8,9 @@
 // (EnumRegistration<T>), registration by name (EnumTypeRegistration), the
 // name-to-values table (GetEnumRegs), and the Python enum object's lookups
 // (PyBlueEnumObject). BlueRegistration's non-enum facilities stay where they
-// are. Schema attribution is installed by CjsSchema after its own
-// initialization, because schema and Blue both need this storage while their
-// modules load.
+// are. The define (global/blueexposure/define.js) defines this class after its
+// own initialization, because the define and Blue both need this storage while
+// their modules load.
 
 /** Native enum exposure flags, retained as metadata without Python module mutation. */
 export const EnumRegistrationType = Object.freeze({
