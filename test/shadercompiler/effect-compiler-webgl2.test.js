@@ -424,6 +424,23 @@ test("a non-square matrix row is as wide as the matrix has columns in GLSL, and 
         /write to a matrix row .* not supported yet/u);
 });
 
+// PatchMatrixRows reads a row everywhere but an assignment's target, so a row passed to an out or inout parameter
+// reaches the printer as a read, which is not a GLSL lvalue.
+test("a matrix row, or part of one, passed to an out or inout parameter or incremented is refused in GLSL; an element is not", () =>
+{
+    const functions = "void F(out float4 o) { o = float4(1, 2, 3, 4); } void G(inout float x) { x += 1; }";
+    assert.throws(() => compilePixelGlsl(`float3x4 A; ${functions} float4 ps(float4 p : SV_Position) : SV_Target { float3x4 m = A; F(m[1]); return m[1]; }`),
+        /write to a matrix row .* not supported yet/u);
+    assert.throws(() => compilePixelGlsl(`float4x4 M; ${functions} float4 ps(float4 p : SV_Position) : SV_Target { float4x4 m = M; G(m[1].x); return m[1]; }`),
+        /write to a matrix row .* not supported yet/u);
+    assert.throws(() => compilePixelGlsl(`float4x4 M; float4 ps(float4 p : SV_Position) : SV_Target { float4x4 m = M; m[1]++; return m[1]; }`),
+        /write to a matrix row .* not supported yet/u);
+
+    // m[1][2] is m[2][1] in the printed matrix, a GLSL lvalue.
+    const pixel = compilePixelGlsl(`float4x4 M; ${functions} float4 ps(float4 p : SV_Position) : SV_Target { float4x4 m = M; G(m[1][2]); return m[1]; }`);
+    assert.ok(pixel.includes("G(m[2][1]);"));
+});
+
 test("constant arrays at a dynamic index in GLSL: two dimensions, a struct member at a nonzero lane, nested struct arrays", () =>
 {
     const pixel = compilePixelGlsl(`struct L { float3 a; float b; };

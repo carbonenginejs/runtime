@@ -965,13 +965,18 @@ export class CjsFxOutputWGSL
     }
 
     /**
-     * An assignable expression.
+     * An assignable expression. A matrix row, or part of one, is refused as
+     * `_call` refuses a row write (isMatrixRowRead).
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
      * @returns {string} The expression.
      */
     _lvalue(node)
     {
+        if (isMatrixRowRead(node))
+        {
+            throw new Error("CjsFxOutputWGSL: a write to a matrix row (m[i] = v) is not supported yet");
+        }
         return this._expression(node);
     }
 
@@ -2245,6 +2250,29 @@ export function subArrayOf(type)
     sub.arrayDimensions--;
     sub.arraySizes.copyWithin(0, 1);
     return sub;
+}
+
+/**
+ * Whether an assignable expression is a matrix row read, `matrixRow(m, i)`,
+ * or a member, swizzle or element of one. PatchMatrixRows makes a row
+ * `MatrixRow<height>LH<<width>>( m, x )` only as an assignment's target and
+ * reads it everywhere else (its `rvalue`, EffectCompilerMetal.cpp:4413-4511), so an `out`
+ * or `inout` argument `F(m[i])`, `F(m[i].x)` or an increment `m[i]++`
+ * reaches the printers as a read: a column of a transpose, which no WGSL or
+ * GLSL lvalue can name.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
+ * @returns {boolean} Whether it writes into a matrix row.
+ */
+export function isMatrixRowRead(node)
+{
+    let object = node;
+    while (object.GetNodeType() === N.NT_POSTFIX_EXPRESSION)
+    {
+        object = object.GetChild(0);
+    }
+    return object.GetNodeType() === N.NT_FUNCTION_CALL && object.GetSymbol() === null
+        && object.GetToken().stringValue.ToString() === "matrixRow";
 }
 
 /**

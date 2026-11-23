@@ -35,7 +35,7 @@ import { Type } from "../Type.js";
 import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
-    ASSIGNMENT, BINARY, COMPARISONS, integerLiteralBits, integerLiteralDigits, isReferenceParam, literal, nodeName,
+    ASSIGNMENT, BINARY, COMPARISONS, integerLiteralBits, integerLiteralDigits, isMatrixRowRead, isReferenceParam, literal, nodeName,
     normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, subArrayCount, subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
@@ -1082,13 +1082,18 @@ export class CjsFxOutputGLSL
     }
 
     /**
-     * An assignable expression.
+     * An assignable expression. A matrix row, or part of one, is refused as
+     * `_call` refuses a row write (isMatrixRowRead).
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
      * @returns {string} The expression.
      */
     _lvalue(node)
     {
+        if (isMatrixRowRead(node))
+        {
+            throw new Error("CjsFxOutputGLSL: a write to a matrix row (m[i] = v) is not supported yet");
+        }
         return this._expression(node);
     }
 
