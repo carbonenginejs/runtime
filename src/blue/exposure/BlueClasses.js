@@ -38,7 +38,6 @@ import { exposure as be } from "#be";
 import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
 import { meta } from "#schema";
 import { getCarbonTypeDefinition } from "../schema/types/carbonTypes.js";
-import { exposureChainTo } from "../compose/interface.js";
 import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
@@ -616,9 +615,9 @@ export class BlueClasses extends IBlueClasses
    */
   static _isMatch(obj, names)
   {
-    for (let type = obj.constructor; type; type = exposureChainTo(type))
+    for (let type = ClassInfo.exposeToBlue(obj.constructor); type !== null; type = type.parentClassInfo)
     {
-      if (names.includes(ClassInfo.exposeToBlue(type).classId)) return true;
+      if (names.includes(type.classId)) return true;
     }
     return false;
   }

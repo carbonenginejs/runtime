@@ -1,5 +1,5 @@
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { requireRegisteredClassName } from "../compose/className.js";
+import { requireRegisteredClassName } from "../../global/blueexposure/className.js";
 import { Message, Operation, assertResourceSource } from "./protocol.js";
 import { CjsResManMainThreadLoader } from "./CjsResManMainThreadLoader.js";
 import { meta } from "#schema";

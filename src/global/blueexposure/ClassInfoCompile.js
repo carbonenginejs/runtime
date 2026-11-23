@@ -309,29 +309,29 @@ export class ClassInfoCompile
    * Carbon: the C++ destructor chain, which needs no record.
    *
    * @param {Function} Constructor The class being defined.
-   * @param {(Constructor: Function) => Function[]} baseList Each class's declared C++ base list, beside its JavaScript
-   *   parent.
    * @param {(Constructor: Function) => string[]} capabilitiesOf Each class's declared capabilities.
    * @param {Set<Function>} [visited] The classes this registration has reached.
    * @returns {void}
    * @throws {TypeError} For an unknown or repeated capability.
    */
-  static registerLifetime(Constructor, baseList, capabilitiesOf, visited = new Set())
+  static registerLifetime(Constructor, capabilitiesOf, visited = new Set())
   {
     if (visited.has(Constructor)) return;
     visited.add(Constructor);
     const parent = Object.getPrototypeOf(Constructor);
+    // The class's C++ base list, from its record (ClassInfo.baseList); a class with no define has none.
+    const baseList = ClassInfo.getData(Constructor)?.baseList ?? [];
     // The JavaScript parent first; a bag's base list names Carbon's first base too, usually that same parent, once.
     const bases = parent === Function.prototype || parent === Object || parent === null
-      ? baseList(Constructor) : [ parent, ...baseList(Constructor).filter(base => base !== parent) ];
-    for (const base of bases) ClassInfoCompile.registerLifetime(base, baseList, capabilitiesOf, visited);
+      ? baseList : [ parent, ...baseList.filter(base => base !== parent) ];
+    for (const base of bases) ClassInfoCompile.registerLifetime(base, capabilitiesOf, visited);
 
     // Only the class's own name: an inherited one names its parent. An unnamed class registers when it is defined.
     if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !Object.hasOwn(Constructor, "className")) return;
     const name = getRegisteredClassName(Constructor);
     const record = ClassInfo.getData(Constructor);
     const hasLifetime = ctor => ClassInfo.getData(ctor)?.lifetime != null;
-    if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList(Constructor).length && hasLifetime(Constructor)) return;
+    if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList.length && hasLifetime(Constructor)) return;
     const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor");
     const capabilities = ClassInfoCompile.checkCapabilities(capabilitiesOf(Constructor), name);
     if (!destructor && !capabilities.length && !hasLifetime(Constructor) && !bases.some(hasLifetime)) return;

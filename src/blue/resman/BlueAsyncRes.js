@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 import { type, meta } from "#schema";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { blue } from "../blue.js";
-import { getRegisteredClassName } from "../compose/className.js";
+import { getRegisteredClassName } from "../../global/blueexposure/className.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { BlueResManQueue } from "../interfaces/IBlueResMan.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";

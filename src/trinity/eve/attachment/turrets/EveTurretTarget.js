@@ -7,7 +7,6 @@ import { vec3 } from "#math/vec3";
 import { type } from "#schema";
 import { ImpactConfiguration } from "../../../generated/include/enums.js";
 import { blue, CcpTime } from "#blue";
-import { mappedInterfaces } from "../../../../blue/compose/interface.js";
 import { ITriTargetable } from "../../../core/ITriTargetable.js";
 import { IWorldPosition } from "../../../core/IWorldPosition.js";
 
@@ -121,9 +120,8 @@ export class EveTurretTarget extends IRoot
       return true;
     }
     // Carbon EveTurretTarget.cpp:69-79: QueryInterface for ITriTargetable, then IWorldPosition.
-    const interfaces = mappedInterfaces(object.constructor);
-    if (!interfaces.has(ITriTargetable)) return false;
-    if (!interfaces.has(IWorldPosition)) return false;
+    if (blue.classes.QueryThisInterface(object, ITriTargetable, object.constructor) === null) return false;
+    if (blue.classes.QueryThisInterface(object, IWorldPosition, object.constructor) === null) return false;
     if (object !== this._targetable)
     {
       this._targetable = object;

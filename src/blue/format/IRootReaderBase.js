@@ -39,7 +39,6 @@ import { meta } from "#schema";
 import { carbonTypeOfEntry, coerceCarbonMathInto, coerceCarbonTypedArrayInto, normalizeCarbonValue } from "../schema/types/index.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { GraphMemberFlags } from "../../global/blueexposure/graphTypes.js";
-import { mappedInterfaces } from "../compose/interface.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
 import { IRootReaderException } from "./IRootReaderException.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
@@ -108,7 +107,7 @@ export class IRootReaderBase
         // BINARYBLOCK (IRootReader.cpp:78-89): the instance decodes the bytes,
         // and one that does not map ICustomPersist is not given them.
         const persist = this._nativePersistence
-          ? (mappedInterfaces(instance.constructor).has(ICustomPersist) ? instance : null)
+          ? (CjsGraph._findTypeInfo(instance.constructor)?.compiled.interfaces.has("ICustomPersist") === true ? instance : null)
           : CjsGraph.cast(instance, ICustomPersist);
         if (persist) this.ReadBinaryBlock(persist, attributeName);
         changed = persist !== null;

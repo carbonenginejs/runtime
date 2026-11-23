@@ -1,4 +1,4 @@
-import { requireRegisteredClassName } from "../compose/className.js";
+import { requireRegisteredClassName } from "../../global/blueexposure/className.js";
 import { normalizeResourceExtension } from "#utils/path";
 import { meta } from "#schema";
 

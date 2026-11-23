@@ -2,7 +2,7 @@ import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { DictReader } from "../blue/formats/graph/DictReader.js";
 import { NotifyModified } from "../blue/compose/modified.js";
 import { meta } from "#schema";
-import { getRegisteredClassName } from "../blue/compose/className.js";
+import { getRegisteredClassName } from "../global/blueexposure/className.js";
 import { carbonTypeOfEntry, normalizeCarbonValue } from "../blue/schema/types/index.js";
 import { getRegisteredConstructor } from "../global/blueexposure/registry.js";
 import { IRootReaderBase } from "../blue/format/IRootReaderBase.js";

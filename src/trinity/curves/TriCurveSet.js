@@ -4,14 +4,13 @@
 import { exposure as be } from "#be";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { type } from "#schema";
-import { BlueScriptCallback, IInitialize, ISimTimeRebaseNotify, blue, BlueList, CcpTime } from "#blue";
+import { BlueScriptCallback, IInitialize, ISimTimeRebaseNotify, blue, BlueClasses, BlueList, CcpTime } from "#blue";
 import { ITriFunction } from "../../blue/interfaces/ITriFunction.js";
 import { ITriCurveLength } from "../../blue/interfaces/ITriCurveLength.js";
 import { ITr2Updateable } from "../core/ITr2Updateable.js";
 import { ITriDuration } from "./ITriDuration.js";
 import { ITr2ValueBinding } from "./ITr2ValueBinding.js";
 import { Tr2CurveSetRange } from "./Tr2CurveSetRange.js";
-import { mappedInterfaces } from "../../blue/compose/interface.js";
 
 
 /**
@@ -523,19 +522,21 @@ export class TriCurveSet extends IInitialize
   }
 
   /**
-   * Gets the longest duration exposed through a native duration interface.
+   * Gets the longest duration exposed through a native duration interface: each curve cast to ITriDuration, else to
+   * ITriCurveLength (TriCurveSet.cpp:278-296).
    *
-   * @adapted native BlueCastPtr checks the exact exposure table, with ITriDuration before ITriCurveLength; JavaScript keeps the same object identity for either interface.
+   * @implemented
    * @returns {number} Greatest reported duration, or zero.
    */
   GetMaxCurveDuration()
   {
+    const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
     let maxDuration = 0;
     for (const curve of this.curves)
     {
-      const interfaces = mappedInterfaces(curve.constructor);
-      const candidate = interfaces.has(ITriDuration) ? curve : interfaces.has(ITriCurveLength) ? curve : null;
-      const length = candidate ? candidate.Length() : 0;
+      const candidate = blue.classes.QueryThisInterface(curve, ITriDuration, curve.constructor, silent)
+        ?? blue.classes.QueryThisInterface(curve, ITriCurveLength, curve.constructor, silent);
+      const length = candidate !== null ? candidate.Length() : 0;
       if (length > maxDuration)
       {
         maxDuration = length;

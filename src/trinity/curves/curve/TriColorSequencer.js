@@ -2,9 +2,8 @@
 // Source: trinity/trinity/TriSequencer.cpp
 import { exposure as be } from "#be";
 import { vec4 } from "#math/vec4";
-import { ITriFunction, ITriColorFunction, BlueList, ITriCurveLength } from "#blue";
+import { ITriFunction, ITriColorFunction, BlueList, ITriCurveLength, blue, BlueClasses } from "#blue";
 import { ITriDuration } from "../ITriDuration.js";
-import { mappedInterfaces } from "../../../blue/compose/interface.js";
 import { type } from "#schema";
 import { TRIOPERATOR } from "#consts/graphics";
 import "#consts/graphics/trinityEnums";
@@ -272,22 +271,23 @@ export class TriColorSequencer extends ITriColorFunction
   }
 
   /**
-   * Gets the longest duration exposed by a child function.
-   * JavaScript queries exact native ITriDuration before ITriCurveLength; an advertised method is required.
+   * Gets the longest duration exposed by a child function: each cast to ITriDuration, else to ITriCurveLength
+   * (FunctionLength, TriSequencer.cpp:11-25; TriColorSequencer::Length, :292-300).
    *
-   * @adapted
+   * @implemented
    * @returns {number} Greatest child duration.
    * @carbon
    */
 
   Length()
   {
+    const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
     let maxDuration = 0;
     for (const curve of this.functions)
     {
-      const interfaces = mappedInterfaces(curve.constructor);
-      const candidate = interfaces.has(ITriDuration) ? curve : interfaces.has(ITriCurveLength) ? curve : null;
-      const duration = candidate ? candidate.Length() : 0;
+      const candidate = blue.classes.QueryThisInterface(curve, ITriDuration, curve.constructor, silent)
+        ?? blue.classes.QueryThisInterface(curve, ITriCurveLength, curve.constructor, silent);
+      const duration = candidate !== null ? candidate.Length() : 0;
       if (duration > maxDuration) maxDuration = duration;
     }
     return maxDuration;

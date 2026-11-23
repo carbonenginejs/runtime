@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { requireRegisteredClassName } from "../compose/className.js";
+import { requireRegisteredClassName } from "../../global/blueexposure/className.js";
 import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
 // Source: blue/src/BlueResMan.cpp

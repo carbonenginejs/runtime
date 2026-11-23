@@ -2,7 +2,7 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../global/blueexposure/ClassInfoCompile.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
 import { claimAbstractMethods } from "../../global/blueexposure/abstract.js";
-import { CJS_CLASS_NAME, getOwnClassName } from "../compose/className.js";
+import { CJS_CLASS_NAME, getOwnClassName } from "../../global/blueexposure/className.js";
 import {
     baseList,
     carbonInheritDecorator,
@@ -345,7 +345,7 @@ function defineClass(Constructor, definition, members, context)
 
     // A class's capabilities are its bag's; a base's are on its record's lifetime, made by its own define.
     const capabilitiesOf = type => type === Constructor ? definition.capabilities ?? [] : ClassInfo.getData(type)?.lifetime?.capabilities ?? [];
-    ClassInfoCompile.registerLifetime(Constructor, baseList, capabilitiesOf);
+    ClassInfoCompile.registerLifetime(Constructor, capabilitiesOf);
 }
 
 /** The keys of a define besides its lines and relations (inherit, interfaces, chainTo, members): `blue` and `interface` are set by be.define and the interface defines. */
