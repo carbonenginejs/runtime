@@ -1265,6 +1265,8 @@ export class CjsFxOutputWGSL
                 const indexText = this._coerced(index, intType);
                 dynamicIndex = dynamicIndex === null ? `(${indexText}) * ${stride / CjsFxHlslPacking.registerBytes}` : `${dynamicIndex} + (${indexText}) * ${stride / CjsFxHlslPacking.registerBytes}`;
                 type = element;
+                // An element of a struct array: its members follow from its own layout.
+                layout = element.IsStruct() ? CjsFxHlslPacking.structLayout(element.symbol) : null;
                 consumed++;
                 continue;
             }
@@ -1501,6 +1503,13 @@ export class CjsFxOutputWGSL
         const args = node.GetChildren();
         if (symbol === null)
         {
+            // PatchMatrixRows' read of a row, m[x] as matrixRow(m, x): the printed
+            // matrix holds HLSL's columns as its columns, so a row is a column of
+            // its transpose.
+            if (node.GetToken().stringValue.ToString() === "matrixRow")
+            {
+                return `transpose(${this._expression(args[0])})[${this._coerced(args[1], withComponent(scalarOf(typeOf(args[1])), T.OP_INT))}]`;
+            }
             // A type constructor: float4(a, b), float3x3(...).
             const type = typeOf(node);
             const component = scalarOf(type);
