@@ -12,8 +12,13 @@
 // - a shift takes the common type of its operands (HLSLParser.y:549-584,
 //   GetCommonType), so `int >> uint` is a uint (Carbon known defect CE-250).
 //   HLSL, as C, gives a shift its left operand's type, a literal included:
-//   `1 << u` and `6 >> u` are int shifts.
-// Carbon never sees either difference: its DX11 and DX12 compilers hand the
+//   `1 << u` and `6 >> u` are int shifts;
+// - an intrinsic whose result is `CommonArgDim` keeps a scalar argument 0's
+//   shape (IntrinsicTypes.h:236-248), so `lerp(float, float3, float)` and
+//   `step(0.5, float3)` are floats. HLSL splats the scalar: both are float3.
+//   The parser itself still refuses a swizzle past the scalar, as Carbon's
+//   does (`lerp(s, v, t).y` is an invalid subscript).
+// Carbon's output never shows these differences: its DX11 and DX12 compilers hand the
 // printed text to fxc and dxc, which type it as HLSL does, and its Metal
 // output is C++, which types a `u` suffix and a shift as HLSL does. WGSL and GLSL convert
 // nothing implicitly, so the WebGPU and WebGL2 printers write every
@@ -21,7 +26,8 @@
 // and the tree must carry HLSL's typing.
 //
 // The pass changes types and call symbols only. A literal HLSL types uint
-// becomes uint; each shift takes its left operand's type; every expression
+// becomes uint; each shift takes its left operand's type; a `CommonArgDim`
+// intrinsic takes its smallest non-scalar argument's shape; every expression
 // above a changed node is typed again by the parser's own rules
 // (Type.getCommonType, ComputeMemberType, Type.GetIndexedType,
 // Type.GetMethodType); and a call whose argument types changed is resolved
@@ -35,6 +41,7 @@ import { HLSLParserTokens } from "../hlslParserTokens.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
 import { Type } from "../Type.js";
 import { ComputeMemberType } from "../ParserUtils/parserUtils.js";
+import { CommonArgDim } from "../intrinsicTypes.js";
 
 const T = HLSLParserTokens;
 const N = ASTNode.ASTNodeType;
@@ -296,7 +303,7 @@ function ExpressionType(node, childChanged)
         case N.NT_POSTFIX_EXPRESSION:
             return childChanged ? PostfixType(node) : null;
         case N.NT_FUNCTION_CALL:
-            return childChanged ? CallType(node) : null;
+            return CommonArgDimType(node, childChanged ? CallType(node) : null);
         default:
             return null;
     }
@@ -366,6 +373,51 @@ function PostfixType(node)
         default:
             return null;
     }
+}
+
+/**
+ * HLSL's shape for a call to an intrinsic whose result Carbon types by
+ * `CommonArgDim` (`lerp`, `clamp`, `min`, `max`, `pow`, `step`,
+ * `smoothstep` and the rest of ParserState.cpp's table): the smallest
+ * non-scalar argument shape, each scalar argument splatted to it. Carbon's
+ * `CommonArgDim` keeps a scalar argument 0 (IntrinsicTypes.h:236-248), so
+ * `lerp(float, float3, float)` is typed float there; fxc types it float3.
+ * Applied to every such call, as the parser's type is wrong whether or not
+ * an argument's type changed.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
+ * @param {Type|null} type The type CallType gave it, or null for the recorded one.
+ * @returns {Type|null} The type, or null to keep the recorded one.
+ */
+function CommonArgDimType(node, type)
+{
+    const symbol = node.GetSymbol();
+    if (symbol === null || symbol.intrinsicType === null || symbol.intrinsicType.resultDim !== CommonArgDim)
+    {
+        return type;
+    }
+
+    let width = 0;
+    let height = 0;
+    for (const arg of node.GetChildren())
+    {
+        const argType = arg.GetType();
+        if (argType.width > 1 || argType.height > 1)
+        {
+            width = width === 0 ? argType.width : Math.min(width, argType.width);
+            height = height === 0 ? argType.height : Math.min(height, argType.height);
+        }
+    }
+
+    const result = type === null ? node.GetType() : type;
+    if (width === 0 || (result.width === width && result.height === height))
+    {
+        return type;
+    }
+    const splatted = result.Copy();
+    splatted.width = width;
+    splatted.height = height;
+    return splatted;
 }
 
 /**

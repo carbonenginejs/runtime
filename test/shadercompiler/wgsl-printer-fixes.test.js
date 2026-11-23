@@ -940,3 +940,20 @@ test("an integer literal wider than 32 bits, or a leading-zero literal with an 8
     assert.throws(() => compile(`float4 ps():SV_Target { return float4(0x100000000 >> 28, 0, 0, 1); }`), /does not fit in 32 bits/u);
     assert.throws(() => compile(`float4 ps():SV_Target { return float4(08, 0, 0, 1); }`), /is not an HLSL integer literal/u);
 });
+
+// Carbon's CommonArgDim keeps a scalar argument 0's shape (IntrinsicTypes.h:236-248); HLSL splats the scalar instead.
+test("an intrinsic with a scalar first argument and a vector after it splats the scalar, as HLSL does", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            float s = p.x + 1.5;
+            float3 v = float3(p.y + 0.5, p.y + 1.5, p.y + 2.5);
+            float3 a = lerp(s, v, 0.5);
+            float3 b = step(1.0, v) + max(1, v) + clamp(1.0, v, 2.0) + pow(2.0, v) + min(s, v);
+            return float4(a.yz, b.yz);
+        }`));
+    assert.match(source, /mix\(vec3<f32>\(s\), v, vec3<f32>\(0\.5\)\)/u);
+    assert.doesNotMatch(source, /\(v\)\.x/u);
+    // s is 2 and v (1, 2, 3): lerp gives (1.5, 2, 2.5); b.y is 1 + 2 + 2 + 4 + 2, b.z 1 + 3 + 2 + 8 + 2.
+    assert.deepEqual(await draw(source), [2, 2.5, 11, 16]);
+});

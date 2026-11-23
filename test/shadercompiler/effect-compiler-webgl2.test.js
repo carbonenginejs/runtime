@@ -373,3 +373,20 @@ test("a texture read both with and without a comparison is refused, as one GLSL 
     const first = COMPARISON_SOURCE.replace("float lit = ShadowMap.SampleCmpLevelZero(ShadowSampler, p.xy, p.z);", "float lit = ShadowMap.Load(int3(p.xy, 0)).x;");
     assert.throws(() => compilePixelPass(first), /ShadowMap is read both with and without a comparison/u);
 });
+
+// Carbon's CommonArgDim keeps a scalar argument 0's shape (IntrinsicTypes.h:236-248); HLSL splats the scalar instead.
+test("an intrinsic with a scalar first argument and a vector after it splats the scalar in GLSL, as HLSL does", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            float s = p.x;
+            float3 v = p.yzw;
+            float3 a = lerp(s, v, 0.5);
+            float3 b = step(0.5, v) + max(0, v);
+            return float4(a + b, 1);
+        }`);
+
+    assert.ok(pixel.includes("vec3 a = mix(vec3(s), v, vec3(0.5));"));
+    assert.ok(pixel.includes("(step(vec3(0.5), v) + max(vec3(float(0)), v))"));
+    assert.ok(!pixel.includes("(v).x"));
+});
