@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { Tr2RenderContextALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
-import { ALResult } from "../../../npm/dist/trinityal/index.js";
+import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
+import { ALResult, Tr2ResourceSetDescriptionAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
+import { ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { Tr2TextureArray } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2LightProfileRes } from "../../../npm/dist/resource/index.js";
@@ -62,4 +64,55 @@ test("the profile array is a TEXTURE_2D_ARRAY of sixteen R16F slices and eleven 
         context.SetRenderContextAL(null);
         al.Destroy();
     }
+});
+
+test("a unit with no resource clears its array, cube and 3D targets, so a sampler2DArray reads no earlier program's array", t =>
+{
+    const { gl, calls } = FakeWebgl2();
+    Object.assign(gl, ARRAY_ENUMS);
+    const al = new Tr2RenderContextALWebgl2({ gl });
+    assert.equal(al.CreateDevice({ mode: { width: 4, height: 4 } }), ALResult.S_OK);
+    t.after(() => al.Destroy());
+
+    const binding = { kind: "resource", registerIndex: 3, name: "LightProfileArray", dimensionName: "texture2darray" };
+    const block = { bytes: writeGlslBackendBlock({ stages: { pixel: { bindings: [ binding ],
+        stageOutputs: [ { register: 0, name: "SV_Target0", width: 4, semanticName: "SV_Target", semanticIndex: 0 } ] } } }) };
+    const stages = [];
+    for (const [ type, source, signature ] of [
+        [ ShaderType.VERTEX_SHADER, "#version 300 es\nvoid main(){gl_Position=vec4(0.0);}", { registers: [] } ],
+        [ ShaderType.PIXEL_SHADER, "#version 300 es\nprecision highp float; uniform highp sampler2DArray LightProfileArray; out vec4 SV_Target0; void main(){SV_Target0=texture(LightProfileArray,vec3(0.0));}",
+            { backendBlock: block, registers: [] } ]
+    ])
+    {
+        const implementation = new Tr2ShaderALWebgl2();
+        assert.equal(implementation.Create(type, source, signature, "null array unit", al), ALResult.S_OK);
+        const shader = Tr2ShaderAL.create__Shader(implementation);
+        stages.push(shader);
+        t.after(() => shader.Destroy());
+    }
+    const linked = al.CreateShaderProgram(stages);
+    assert.ok(linked);
+    t.after(() => linked.Destroy());
+
+    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
+    const set = al.CreateResourceSet(description, linked);
+    assert.ok(set);
+    t.after(() => set.Destroy());
+    const [ unit ] = set._resourceSet.implementation.GetUnits();
+    assert.equal(unit.resource, null, "nothing is bound at the profile register");
+
+    calls.length = 0;
+    al.SetResourceSet(set);
+    al._ApplyTextureUnits();
+    al.SetResourceSet(null);
+
+    const active = calls.findIndex(call => call[0] === "activeTexture" && call[1] === gl.TEXTURE0 + unit.unit);
+    assert.ok(active >= 0);
+    const binds = calls.slice(active + 1).filter(call => call[0] === "bindTexture").slice(0, 4);
+    assert.deepEqual(binds, [
+        [ "bindTexture", gl.TEXTURE_2D, null ],
+        [ "bindTexture", gl.TEXTURE_2D_ARRAY, null ],
+        [ "bindTexture", gl.TEXTURE_CUBE_MAP, null ],
+        [ "bindTexture", gl.TEXTURE_3D, null ]
+    ]);
 });

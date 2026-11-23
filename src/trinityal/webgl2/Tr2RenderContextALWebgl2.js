@@ -1871,6 +1871,7 @@ export class Tr2RenderContextALWebgl2
    * Binds the resource set's texture/sampler pairs.
    * @adapted Single-mip raw depth with the supported authored filter uses
    *   point fetches plus shader filtering; GLES forbids native linear depth sampling.
+   * @adapted A null unit reads (0,0,0,1) from GL's unbound target; a dx11 null view reads (0,0,0,0).
    */
   _ApplyTextureUnits()
   {
@@ -1896,6 +1897,15 @@ export class Tr2RenderContextALWebgl2
         : implementation === null ? null
           : implementation === readOnlyDepth ? this._GetDepthCopy(implementation) : implementation.GetShaderResourceTexture(unit.colorSpace);
       gl.bindTexture(unit.isBuffer || !resource || !resource.IsValid() ? gl.TEXTURE_2D : resource.TrinityALImpl_GetObject().GetTarget(), texture);
+      // A null view reads zero in Carbon. A GL unit holds one texture per
+      // target, so the other targets are cleared too, or an array, cube or 3D
+      // sampler on this unit reads what an earlier program left there.
+      if (texture === null)
+      {
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
+        gl.bindTexture(gl.TEXTURE_3D, null);
+      }
       const rawDepthState = unit.rawDepthLinearState;
       let rawDepthSampler = null;
       if (rawDepthState && !unit.samplerConflict && unit.sampler
