@@ -3877,6 +3877,13 @@ test("canonical exact compute profiles preserve genuine baseline WGSL hashes", (
         [ "SortStep SM5.0", sortStepIr(0), "733b8d22a1a33c0accf27740e4785a3fd808086d9c0774a6d977524663b019f0" ],
         [ "SortStep SM5.1", sortStepIr(1), "733b8d22a1a33c0accf27740e4785a3fd808086d9c0774a6d977524663b019f0" ],
         [ "SkinVertices", skinVerticesIr(), "5fe867f13429c999af26860e995e73084f01c062638cf23bca013bc28070d20d" ],
+        // Pinned 2026-11-23 as the baseline for consolidating the exact compute profiles.
+        ...[ 0, 1 ].flatMap((minor) => [
+            [ `Sort SM5.${minor}`, sortComputeIr(minor), "8e1e3e23d19c05cbe8d8e9ba4d618e8a3e1847deae751a6d7aeb07f89db0c88e" ],
+            [ `SortInner SM5.${minor}`, sortInnerIr(minor), "805317dc49e2579f1550f7800cb4da96942055fcc7b9e20ffeb4e17e4324e25e" ],
+            [ `CreateHistograms SM5.${minor}`, createHistogramsIr(minor), "164ebc952646cfe51f993a3237dd8e8d971adcfdbc1a9c88f68f6884c853c3ed" ],
+            [ `MergeHistograms SM5.${minor}`, mergeHistogramsIr(minor), "ffee9d1f4abcdfa512072a5041ee5999c2357f993991f6fe6a86446a2eadc380" ]
+        ]),
         [
             "SetDrawParameters",
             CjsWebgpuFormat.buildShaderIr(
@@ -5441,6 +5448,11 @@ test("particle clear effect proof keeps reset effect-only and emits both exact p
             effectProfileProof: clearProof
         }).code;
 
+        // Pinned 2026-11-23 as the baseline for consolidating the exact compute profiles.
+        assert.equal(createHash("sha256").update(resetCode).digest("hex"),
+            "048d9afb89544900de93065a73bb60581697b31538d3eaa7279e0abfbf5669e7", `ParticleReset SM5.${minorVersion} hash`);
+        assert.equal(createHash("sha256").update(clearCode).digest("hex"),
+            "953b6342b9b0d9b0d2bb40635d4de449a9867f9e248100843536ebe18cd08317", `ParticleClear SM5.${minorVersion} hash`);
         assert.match(resetCode, /array<atomic<i32>>/u);
         assert.match(resetCode, /atomicStore\(&u0\[0u\], 0i\);/u);
         assert.match(
