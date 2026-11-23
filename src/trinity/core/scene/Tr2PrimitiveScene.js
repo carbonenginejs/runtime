@@ -70,7 +70,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2PrimitiveScene.h:29-32).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;

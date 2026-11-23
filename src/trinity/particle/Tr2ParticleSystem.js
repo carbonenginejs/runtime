@@ -90,7 +90,7 @@ export class Tr2ParticleSystem
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2ParticleSystem.h:33-40).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
   _neverPurge = false;
@@ -114,7 +114,7 @@ export class Tr2ParticleSystem
    * Carbon's constructor: binds the constraint list.
    *
    * @adapted Carbon joins s_allSystems (cpp:80) and registers with the device
-   *   here, as the Tr2DeviceResource base constructor does (Tr2DeviceResource.cpp:6-9).
+   *   here, as the Tr2DeviceResource base constructor does (Tr2DeviceResource.cpp:10-13).
    *   Both happen on use instead (KeepAlive, from IsGood at its use site), because
    *   JS has no destructor to take either out again: one built and never drawn is
    *   never listed and one left unused is released

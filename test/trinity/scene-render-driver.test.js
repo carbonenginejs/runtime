@@ -1025,7 +1025,7 @@ test("render job bypasses child validation when rendering is disabled but still 
   assert.deepEqual(calls.map(x => x[0]), ["StampFrameContext", "Update"]);
 });
 
-test("the driver is a device resource: registered on construction, unregistered by Destruct (Tr2DeviceResource.cpp:6-14)", () =>
+test("the driver is a device resource: registered on construction, unregistered by Destruct (Tr2DeviceResource.cpp:10-18)", () =>
 {
   const driver = new EveSpaceSceneRenderDriver();
 

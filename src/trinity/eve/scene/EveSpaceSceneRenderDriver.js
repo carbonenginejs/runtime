@@ -119,7 +119,7 @@ export class EveSpaceSceneRenderDriver
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceSceneRenderDriver.h:27-29).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
@@ -142,7 +142,7 @@ export class EveSpaceSceneRenderDriver
   /**
    * Carbon's constructor (EveSpaceSceneRenderDriver.cpp:143-160) takes
    * Tr2DeviceResource as its second C++ base (h:27-29), whose constructor
-   * registers with the device (Tr2DeviceResource.cpp:6-9). `@be.inherit`
+   * registers with the device (Tr2DeviceResource.cpp:10-13). `@be.inherit`
    * has no constructor to run, so the registration is made here; Destruct
    * unregisters, where Carbon's base destructor would.
    */

@@ -122,7 +122,7 @@ export class Tr2DepthStencil extends IRoot
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2DepthStencil.h:19-21).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
   _neverPurge = false;
@@ -155,7 +155,7 @@ export class Tr2DepthStencil extends IRoot
    *
    * @adapted Carbon returns an HRESULT and reaches the main-thread render context through a
    *   global; this returns a boolean and takes the context. Creation is the first use and
-   *   registers with the device; Carbon registers in the constructor (Tr2DeviceResource.cpp:6-9).
+   *   registers with the device; Carbon registers in the constructor (Tr2DeviceResource.cpp:10-13).
    * @param {number} width Surface width in pixels.
    * @param {number} height Surface height in pixels.
    * @param {number} format A `DepthStencilFormat` value.

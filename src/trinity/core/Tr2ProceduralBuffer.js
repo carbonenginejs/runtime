@@ -22,7 +22,7 @@ const s_buffers = {
   registered: false,
 
   // Tr2DeviceResource's fields: Carbon's registry derives from it (cpp:10-11), and this plain object declares them
-  // itself, as it writes its methods. Ours: Carbon's Tr2DeviceResource has no data members (Tr2DeviceResource.h:22-62).
+  // itself, as it writes its methods. Ours: Carbon's Tr2DeviceResource has no data members (Tr2DeviceResource.h:27-63).
 
   /** Process infrastructure is exempt from idle purge. */
   _neverPurge: true,
@@ -63,7 +63,7 @@ const s_buffers = {
     return resource;
   },
 
-  /** Carbon Tr2DeviceResource::PrepareResources (Tr2DeviceResource.cpp:21-32). */
+  /** Carbon Tr2DeviceResource::PrepareResources (Tr2DeviceResource.cpp:21-33). */
   PrepareResources()
   {
     if (Tr2Renderer.IsResourceCreationAllowed())

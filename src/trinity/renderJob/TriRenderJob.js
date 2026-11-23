@@ -33,7 +33,7 @@ export class TriRenderJob extends IRoot
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriRenderJob.h:22-24).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Scheduled render infrastructure survives idle collection; native device release remains callable. */
   _neverPurge = true;

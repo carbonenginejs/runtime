@@ -139,7 +139,7 @@ export class Tr2Effect extends Tr2Material
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2Effect.h:53-59).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
   _neverPurge = false;
@@ -1100,7 +1100,7 @@ export class Tr2Effect extends Tr2Material
    */
   KeepAlive()
   {
-    // Use registers the effect as a device resource; Carbon's constructor does (Tr2DeviceResource.cpp:6-9).
+    // Use registers the effect as a device resource; Carbon's constructor does (Tr2DeviceResource.cpp:10-13).
     Tr2DeviceResource.prototype.KeepAlive.call(this);
     if (this.effectResource) blue.resMan.notify.KeepAlive(this, this.effectResource);
   }

@@ -60,7 +60,7 @@ export class EveSpaceObjectDecal
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceObjectDecal.h:79-84).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
   _neverPurge = false;
@@ -84,7 +84,7 @@ export class EveSpaceObjectDecal
    * Carbon's constructor (cpp:45-58).
    *
    * @adapted Carbon registers with the device and prepares its resources here,
-   *   as its Tr2DeviceResource base does (Tr2DeviceResource.cpp:6-9); here the
+   *   as its Tr2DeviceResource base does (Tr2DeviceResource.cpp:10-13); here the
    *   decal does both on its first use, when GetRenderables asks IsGood, so a
    *   decal built and never drawn is never listed and holds no device objects
    *   (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).

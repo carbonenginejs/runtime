@@ -123,7 +123,7 @@ export class Tr2ImpostorManager
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2ImpostorManager.h:60-61).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;

@@ -339,7 +339,7 @@ export class EveBoosterSet2 extends EveEntity
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveBoosterSet2.h:174-179).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
   _neverPurge = false;
@@ -363,7 +363,7 @@ export class EveBoosterSet2 extends EveEntity
    * Carbon's constructor (cpp:583-622). Destruct unregisters it.
    *
    * @adapted Carbon registers with the device here, as the Tr2DeviceResource
-   *   base constructor does (Tr2DeviceResource.cpp:6-9). Here the set registers
+   *   base constructor does (Tr2DeviceResource.cpp:10-13). Here the set registers
    *   on use (IsGood at its use site), so one built and never drawn is never
    *   listed and one left unused is released (docs internal/decisions/device-resource-registration.md).
    */

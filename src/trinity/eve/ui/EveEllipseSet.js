@@ -195,7 +195,7 @@ export class EveEllipseSet extends EveChildTransform
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveEllipseSet.h:18-25).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
   _neverPurge = false;
@@ -221,7 +221,7 @@ export class EveEllipseSet extends EveChildTransform
    * resources.
    *
    * Carbon's Tr2DeviceResource base registers with the device in its own
-   * constructor (Tr2DeviceResource.cpp:6-9); here the set registers on use
+   * constructor (Tr2DeviceResource.cpp:10-13); here the set registers on use
    * (IsGood in GetBatches; docs internal/decisions/device-resource-registration.md).
    * The set observes its ellipse list (cpp:73).
    *

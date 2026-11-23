@@ -37,7 +37,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSprite2dBracketRenderer.h:15-16).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
@@ -61,7 +61,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * Carbon's constructor (cpp:9-13).
    *
    * Infrastructure, one per scene: on Carbon's registry from here to `Destruct`, as the
-   * Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:6-9), and never
+   * Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13), and never
    * swept (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 1).
    */
   constructor()

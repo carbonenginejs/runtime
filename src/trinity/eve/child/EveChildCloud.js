@@ -165,7 +165,7 @@ export class EveChildCloud extends EveSpaceObjectChild
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveChildCloud.h:22-28).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
   _neverPurge = false;
@@ -189,7 +189,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Carbon's constructor: prepares its grid.
    *
    * @adapted Carbon registers with the device and prepares here, as the
-   *   Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:6-9).
+   *   Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13).
    *   Here it does both on its first use (IsGood at its use site), so one built
    *   and never drawn is never listed and holds no device objects, and one left
    *   unused is released (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).

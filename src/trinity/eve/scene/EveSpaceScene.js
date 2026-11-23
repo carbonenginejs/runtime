@@ -2072,7 +2072,7 @@ export class EveSpaceScene
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceScene.h:101-106).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
@@ -2192,7 +2192,7 @@ export class EveSpaceScene
   /**
    * Registers the bone provider before effect hydration (EveSpaceScene.cpp:257-258),
    * and registers with the device as Carbon's Tr2DeviceResource base does
-   * (Tr2DeviceResource.cpp:6-9); Destruct unregisters.
+   * (Tr2DeviceResource.cpp:10-13); Destruct unregisters.
    * Prepares picking resources before first use (EveSpaceScene.cpp:302).
    * @adapted Registers the mixed-in Tr2DeviceResource base explicitly; JS has single inheritance.
    */

@@ -378,7 +378,7 @@ export class Tr2GpuParticleSystem
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2GpuParticleSystem.h:25-29).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
@@ -426,7 +426,7 @@ export class Tr2GpuParticleSystem
    * the default capacity.
    *
    * Infrastructure, one per scene: on Carbon's registry from here to `Destruct`, as the
-   * Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:6-9), and never
+   * Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13), and never
    * swept (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 1).
    */
   constructor()

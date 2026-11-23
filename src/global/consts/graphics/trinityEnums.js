@@ -121,7 +121,7 @@ export const TRIEXTRAPOLATION = {
     TRIEXT_CYCLE: 3
 };
 
-/** Storage classes a device resource may be released from, Tr2DeviceResource.h:7-15.
+/** Storage classes a device resource may be released from, Tr2DeviceResource.h:9-16.
  * A release takes a mask: VIDEOMEMORY for a device reset, MANAGEDMEMORY for
  * device-memory resources, ALL for teardown. Unscoped Carbon enum, so the
  * members carry their full names and their bit values. The mask parameter's

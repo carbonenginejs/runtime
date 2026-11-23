@@ -87,7 +87,7 @@ export class Tr2OcclusionBuffer
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveOccluder.h:20).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
+  // members (Tr2DeviceResource.h:27-63).
 
   /** The shared occlusion service survives timer eviction; explicit release retains native storage-mask behavior. */
   _neverPurge = true;

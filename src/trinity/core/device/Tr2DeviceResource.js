@@ -14,7 +14,7 @@ import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 
 
 
-/** Carbon Tr2DeviceResource (Tr2DeviceResource.h:22-62). */
+/** Carbon Tr2DeviceResource (Tr2DeviceResource.h:27-63). */
 
 export class Tr2DeviceResource
 {
@@ -25,7 +25,7 @@ export class Tr2DeviceResource
 
 
   /**
-   * Carbon's constructor (cpp:6-9): registers with the device. Resolve its class
+   * Carbon's constructor (cpp:10-13): registers with the device. Resolve its class
    * at call time because TriDevice imports the resource families which compose
    * this base; eagerly importing TriDevice creates an ESM initialization cycle.
    *
@@ -63,7 +63,7 @@ export class Tr2DeviceResource
   }
 
   /**
-   * Carbon GetDescription (h:28-33, TRINITYDEV): the resource's description
+   * Carbon GetDescription (h:33-38, TRINITYDEV): the resource's description
    * for device diagnostics.
    *
    * @adapted returned rather than written to an output string, as the other
@@ -90,7 +90,7 @@ export class Tr2DeviceResource
   }
 
   /**
-   * Carbon PrepareResources (cpp:16-27): creates the resource's device
+   * Carbon PrepareResources (cpp:21-33): creates the resource's device
    * objects through OnPrepareResources, but only while resource creation is
    * allowed - nothing is created in the middle of an attempted reset, and
    * that counts as success.
@@ -183,7 +183,7 @@ export class Tr2DeviceResource
   _retryAt = 0;
 
   /**
-   * Carbon OnPrepareResources (h:47-62): creates only the device objects that
+   * Carbon OnPrepareResources (h:56-62): creates only the device objects that
    * are missing, since a release may have dropped only some of them. Called
    * from PrepareResources, never directly.
    *
