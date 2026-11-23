@@ -6,13 +6,11 @@ import { Tr2TextureAL, Tr2BitmapDimensions, Tr2TextureSubresource, Failed, ALRes
 import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 
 /** Native picking attachments and their explicit device-resource lifetime. */
 export class Tr2PickBuffer
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
   // Fields in Carbon's member order (Tr2PickBuffer.h:51-57).
 
   /** Carbon `int m_size`, the constructor's `size = 1` (Tr2PickBuffer.h:14, :51). */
@@ -32,6 +30,28 @@ export class Tr2PickBuffer
 
   /** Carbon `Tr2TextureAL m_depthBuffer`, by value (Tr2PickBuffer.h:57). */
   _depthBuffer = new Tr2TextureAL();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2PickBuffer.h:11).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon: Tr2PickBuffer::Tr2PickBuffer (trinity/trinity/Tr2PickBuffer.cpp:10-15).

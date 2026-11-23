@@ -25,6 +25,7 @@ import { ImpostorAtlas } from "./ImpostorAtlas.js";
 import { Impostor } from "./Impostor.js";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 
 const emptyTexture = new Tr2TextureAL();
 const vec4_0 = vec4.create(), vec4_1 = vec4.create();
@@ -59,10 +60,6 @@ function copyHash(out, value)
 })
 export class Tr2ImpostorManager
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-
   /** m_height (uint32_t) [READWRITE, PERSIST, NOTIFY] */
 
 
@@ -123,6 +120,28 @@ export class Tr2ImpostorManager
   _effectKey = null;
   _quadRenderer = null;
   _itemSize = vec4.create();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2ImpostorManager.h:60-61).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Creates native wrapper/effect owners and registers the quad declaration.

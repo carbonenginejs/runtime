@@ -16,6 +16,7 @@ import { Tr2VertexUsageCode } from "../vertex/usageCode.js";
 import { ITr2InstanceDataInstanceData, ITr2InstanceData } from "./ITr2InstanceData/index.js";
 import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2GenericEmitter.js";
 
 
@@ -204,6 +205,28 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
 
   /** @carbon */
   _vertexDeclaration = Tr2EffectStateManager.Unknown;
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2RuntimeInstanceData.h:23-27).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
+  _neverPurge = false;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Explicit final-owner teardown replaces Carbon's resource destructor.

@@ -21,6 +21,7 @@ import { PROJECTION_TYPE } from "../../generated/shader/enums.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { BlueList } from "#blue";
 import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
 import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.js";
@@ -41,10 +42,6 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
 })
 export class Tr2PrimitiveScene extends ITr2PickableScene
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-
   @type.list("Tr2PrimitiveSet")
   primitives = new BlueList(Tr2PrimitiveSet, { className: "Tr2PrimitiveSet" });
 
@@ -70,6 +67,28 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
   /** @carbon */
   _vertexConstants = new Tr2ConstantBufferAL();
   _frameData = RawData.create("Tr2PerFrameVSData");
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2PrimitiveScene.h:29-32).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /** Native device-resource registration with lazy attachment preparation. */
   constructor()

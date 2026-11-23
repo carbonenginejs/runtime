@@ -36,6 +36,7 @@ import { CullMode, PixelFormat, RenderState, ShaderType, Tr2GpuUsage, Tr2LoadAct
 import { Tr2ColorAttachment, Tr2ConstantBufferAL, Tr2DepthAttachment, Tr2SubresourceData } from "#trinityal";
 import { RenderingMode, TriBatchType, TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { DefaultKeyGenerator, EffectKeyGenerator, TriRenderBatchAccumulator } from "../../core/batch/TriRenderBatch/index.js";
 import { Tr2RenderUtils } from "../../core/Tr2RenderUtils.js";
 import { PER_FRAME_PS, PER_FRAME_VS, Tr2Renderer } from "../../core/Tr2Renderer.js";
@@ -330,10 +331,6 @@ function EmptyShadowResources()
 })
 export class EveSpaceScene
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-
   /**
    * m_visualizeMethod (EveVisualizeMethod - enum EveVisualizeMethod) [READWRITE, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:339); chooser EveVisualizerChooser (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:20).
@@ -3794,6 +3791,28 @@ export class EveSpaceScene
    * @carbon
    */
   _shadowPerFrameVSBuffer = new Tr2ConstantBufferAL();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceScene.h:101-106).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon EveSpaceScene::RenderShadows (cpp:2629-2694): the cascaded shadow

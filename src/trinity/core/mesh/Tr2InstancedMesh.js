@@ -19,6 +19,7 @@ import { CreateLodAllocations } from "./TriGeometryResAllocations.js";
 import { IsMatch, blue, EnumRegistrationType } from "#blue";
 import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 
 
 /**
@@ -94,6 +95,28 @@ export class Tr2InstancedMesh extends Tr2Mesh
 
   @type.int32
   instanceMeshIndex = 0;
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2InstancedMesh.h:22-24).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
+  _neverPurge = false;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Ends the final owner's mesh lifetime; shared providers are only detached.

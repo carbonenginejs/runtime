@@ -25,6 +25,7 @@ import { Tr2TextureReference } from "../core/Tr2TextureReference.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 
 const IMPACT_SHIELD_DATA_MAP = "ImpactShieldDataMap";
 const VEC4_BYTES = 16;
@@ -47,10 +48,6 @@ const VEC4_BYTES = 16;
 
 export class Tr2DataTextureManager
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-
   /** m_textureWidth (uint32_t) [READ] */
   @type.uint32
   textureWidth = 256;
@@ -103,6 +100,28 @@ export class Tr2DataTextureManager
    * @carbon
    */
   _dataTextureOffsets = new Map();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2DataTextureManager.h:10-12).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Registers the data texture as ImpactShieldDataMap and prepares it, as

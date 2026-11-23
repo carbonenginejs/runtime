@@ -10,6 +10,7 @@
 // path (cpp:254-325) - Carbon's own non-Windows code, not a substitute.
 import { meta } from "#schema";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 import { color as colorMath } from "#math/color";
 import { formatMessage } from "../../global/logging/ccpLog.js";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
@@ -66,9 +67,6 @@ function FormatTruncated(msg, args)
 })
 export class TriDebugTextRenderer
 {
-  /** Shared debug-renderer infrastructure survives timer eviction, but not explicit device release. */
-  _neverPurge = true;
-
   /**
    * m_entries: { font, rect, format, color, text } records, rect as { left, top, right, bottom }.
    *
@@ -82,6 +80,28 @@ export class TriDebugTextRenderer
    * @carbon
    */
   _texture = new Tr2TextureAL();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriDebugTextRenderer.h:18).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Shared debug-renderer infrastructure survives timer eviction, but not explicit device release. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon Printf (cpp:93-101): formats and queues text for the next Render.

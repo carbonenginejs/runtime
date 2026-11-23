@@ -13,6 +13,7 @@ import { Tr2BufferAL } from "../../../../trinityal/Tr2BufferAL/index.js";
 // Carbon keeps it as a function-local static singleton; getInstance is that.
 import { meta, type } from "#schema";
 import { Tr2DeviceResource } from "../../../core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState.js";
 import { TriStorageFlags } from "#consts/graphics";
 import { PixelFormat } from "#consts/render-context";
 import { OCCLUDER_MANAGEMENT_EFFECT_PATH } from "#consts/effectPaths";
@@ -44,9 +45,6 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
 })
 export class Tr2OcclusionBuffer
 {
-  /** The shared occlusion service survives timer eviction; explicit release retains native storage-mask behavior. */
-  _neverPurge = true;
-
   /**
    * m_management (Tr2EffectPtr): Clear and CopyCounters (cpp:17-18).
    *
@@ -86,6 +84,28 @@ export class Tr2OcclusionBuffer
    */
   @type.uint32
   size = 0;
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveOccluder.h:20).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** The shared occlusion service survives timer eviction; explicit release retains native storage-mask behavior. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /** Carbon's constructor (cpp:15-22). */
   constructor(...args)

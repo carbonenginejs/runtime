@@ -44,6 +44,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/
 // Tr2DeviceResource imports TriDevice, so TriDevice must never import this
 // file; it reaches scene classes by registered name for that reason.
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { Tr2ShadowMap } from "../../core/Tr2ShadowMap.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
 import { COMPUTE_LIGHT_LISTS_EFFECT_PATH } from "#consts/effectPaths";
@@ -116,10 +117,6 @@ const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
 })
 export class EveSpaceSceneRenderDriver
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-
   /**
    * Carbon's constructor (EveSpaceSceneRenderDriver.cpp:143-160) takes
    * Tr2DeviceResource as its second C++ base (h:27-29), whose constructor
@@ -715,6 +712,28 @@ export class EveSpaceSceneRenderDriver
 
   /** @carbon */
   _projectionLast = mat4.create();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceSceneRenderDriver.h:27-29).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * The opaque family, in submission order: Carbon's RenderOpaqueBatches

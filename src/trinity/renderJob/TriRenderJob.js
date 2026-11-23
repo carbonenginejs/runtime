@@ -1,6 +1,7 @@
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 // Source: trinity/trinity/RenderJob/TriRenderJob.h
 // Source: trinity/trinity/RenderJob/TriRenderJob.cpp
 import { type } from "#schema";
@@ -30,9 +31,6 @@ import { blue, BlueList } from "#blue";
 
 export class TriRenderJob extends IRoot
 {
-  /** Scheduled render infrastructure survives idle collection; native device release remains callable. */
-  _neverPurge = true;
-
   /**
    * Carbon: TriRenderJob::OnPrepareResources (trinity/trinity/RenderJob/TriRenderJob.cpp:127-139).
    * @adapted Follows BLUE_WITH_PYTHON=0: this runtime has no Python decorator-event bridge.
@@ -85,6 +83,28 @@ export class TriRenderJob extends IRoot
 
   /** @carbon */
   _currentStep = 0;
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriRenderJob.h:22-24).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Scheduled render infrastructure survives idle collection; native device release remains callable. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon Steps (TriRenderJob.h:34-37): the step list by mutable reference.

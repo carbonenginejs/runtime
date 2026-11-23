@@ -2,6 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { ITr2TextureProvider } from "../ITr2TextureProvider.js";
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 // Source: trinity/trinity/Tr2RenderTarget.h
 // Source: trinity/trinity/Tr2RenderTarget.cpp
 import { Tr2TextureAL } from "../../../trinityal/Tr2TextureAL/index.js";
@@ -128,6 +129,28 @@ export class Tr2RenderTarget extends IRoot
    * @carbon
    */
   _onTextureChange = new Tr2Event();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2RenderTarget.h:18-20).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
+  _neverPurge = false;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon `py__init__` (`cpp:59-74`): creates when given a size and a format.

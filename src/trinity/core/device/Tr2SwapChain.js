@@ -11,6 +11,7 @@ import { type } from "#schema";
 import { Succeeded } from "../../../trinityal/ALResult.js";
 import { Tr2SwapChainAL } from "../../../trinityal/Tr2SwapChainAL/index.js";
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 
 /**
@@ -58,8 +59,27 @@ export class Tr2SwapChain extends IRoot
    */
   _windowHandle = 0;
 
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2SwapChain.h:16-17).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
   /** Presentation infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Records the window and brings the chain up.

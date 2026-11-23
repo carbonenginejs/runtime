@@ -27,6 +27,7 @@ import { PixelFormat, ShaderType, Topology } from "#consts/render-context";
 import { Tr2GpuBuffer } from "../core/device/Tr2GpuBuffer.js";
 import { Tr2GpuStructuredBuffer } from "../core/device/Tr2GpuStructuredBuffer.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IRenderCallback } from "../core/IRenderCallback.js";
 import { Tr2Renderer, PER_OBJECT_VS } from "../core/Tr2Renderer.js";
 import { Tr2RenderUtils } from "../core/Tr2RenderUtils.js";
@@ -129,10 +130,6 @@ function CheckEffect(effect)
 })
 export class Tr2GpuParticleSystem
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-
   /** m_enableEmit (bool) [READWRITE] */
   @type.boolean
   enableEmit = true;
@@ -378,6 +375,28 @@ export class Tr2GpuParticleSystem
 
   /** The update constants. */
   _updateData = new DataView(new ArrayBuffer(UPDATE_CB_SIZE));
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2GpuParticleSystem.h:25-29).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
 
   /**

@@ -38,6 +38,7 @@ import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
 import "./Tr2SpriteObjectBase.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IRenderCallback } from "../core/IRenderCallback.js";
 
 /** Carbon's effect path for the 2D UI ubershader (Tr2Sprite2dScene.cpp:52). @type {string} */
@@ -1877,6 +1878,28 @@ export class Tr2Sprite2dScene extends ITr2Scene
   _captureIndexDataSize = 0;
   /** @carbon */
   _captureStartIndex = 0;
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2Sprite2dScene.h:29-32).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
+  _neverPurge = false;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon StartCapture (Tr2Sprite2dScene.cpp:1941-1972): flushes direct geometry before

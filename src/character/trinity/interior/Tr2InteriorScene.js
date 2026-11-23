@@ -19,6 +19,7 @@ import { PixelFormat, DepthStencilFormat } from "#consts/render-context";
 import { Tr2RenderTarget } from "../../../trinity/core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../../trinity/core/device/Tr2DepthStencil.js";
 import { Tr2DeviceResource } from "../../../trinity/core/device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../../../trinity/core/device/deviceResourceState.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { Tr2DebugRenderer } from "../../../trinity/core/line/Tr2DebugRenderer.js";
 import { Tr2RenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
@@ -950,6 +951,28 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @carbon
    */
   _perFrameVSBuffer = new Tr2ConstantBufferAL();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2InteriorScene.h:45-53).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
+  _neverPurge = false;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon Render (h:76, cpp:488-500): forward, debug, then clear active lights.

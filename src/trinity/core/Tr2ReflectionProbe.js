@@ -37,6 +37,7 @@ import { Tr2RuntimeTextureParameter } from "../shader/parameter/Tr2RuntimeTextur
 import { blue, EnumRegistrationType } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 
 /** Carbon's MIP_COUNT (`cpp:15`): filtered levels below the top. */
 const MIP_COUNT = 7;
@@ -200,6 +201,28 @@ export class Tr2ReflectionProbe
    * @carbon
    */
   _copyMipEffect = new Tr2Effect();
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2ReflectionProbe.h:13-15).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
+  _neverPurge = false;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Carbon's constructor (`cpp:28-56`) creates the targets and effects and

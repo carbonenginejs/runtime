@@ -46,6 +46,7 @@ import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../context/Tr2RenderContext.js";
 import { ITr2GpuBuffer } from "../../ITr2GpuBuffer.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "../deviceResourceState.js";
 
 
 function failRing(message)
@@ -82,9 +83,6 @@ const INVALID_OFFSET = 0xffffffff;
 
 export class Tr2RingBuffer
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
   /** One arena per data type, as Carbon's typed `GetInstance` gives. */
   static _instances = new Map();
 
@@ -170,6 +168,28 @@ export class Tr2RingBuffer
 
   /** Backend that owns the current storage; JS permits runtime AL replacement. */
   _bufferBackend = null;
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2RingBuffer.h:28-30).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /** Registers the arena as Carbon's Tr2DeviceResource constructor does. */
   constructor()

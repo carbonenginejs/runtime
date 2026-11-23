@@ -37,6 +37,7 @@ import { Tr2Renderer } from "./Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 import { trinity } from "../CjsTrinity.js";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
+import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 
 
 /**
@@ -291,10 +292,6 @@ function CopyToTexture(bitmap, texture, x, y, margin, renderContext)
 })
 export class Tr2TextureAtlas extends ITr2TextureProvider
 {
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-
   /**
    * m_format (Tr2RenderContextEnum::PixelFormat) [READ, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2TextureAtlas_Blue.cpp:16); chooser Tr2RenderContextEnum_PixelFormat_Chooser (trinity/trinity/Tr2RenderContext_Blue.cpp:141).
@@ -446,6 +443,28 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @carbon
    */
   _dirtyMipRegions = [];
+
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2TextureAtlas.h:34-36).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
 
   /**
    * Registers with the device, as Carbon's `Tr2DeviceResource` base
