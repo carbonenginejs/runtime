@@ -16,12 +16,6 @@ import {
     lowerMergeHistogramsComputeProgram
 } from "./lowerMergeHistogramsComputeProgram.js";
 import {
-    isParticleClearInitializeCandidate,
-    isParticleClearResetCandidate,
-    lowerParticleClearInitializeComputeProgram,
-    lowerParticleClearResetComputeProgram
-} from "./lowerParticleClearComputePrograms.js";
-import {
     isParticleEmitComputeCandidate,
     lowerParticleEmitComputeProgram
 } from "./lowerParticleEmitComputeProgram.js";
@@ -1082,15 +1076,8 @@ function lowerScalarWordComputeProgram(program, options = {})
 export function lowerComputeProgram(program, options = {})
 {
     validateExactComputeEnvelope(program, "WGSL compute");
-    // Reset-shaped programs outside a proven particle-clear effect lower generally.
-    if (isParticleClearResetCandidate(program) && options.effectProfileProof)
-    {
-        return lowerParticleClearResetComputeProgram(program, options);
-    }
-    if (isParticleClearInitializeCandidate(program))
-    {
-        return lowerParticleClearInitializeComputeProgram(program, options);
-    }
+    // Particle clear's reset and clear passes lower generally. Their whole-effect
+    // proof only marks the counter UAV signed, through the binding plan.
     if (isParticleEmitComputeCandidate(program))
     {
         return lowerParticleEmitComputeProgram(program, options);

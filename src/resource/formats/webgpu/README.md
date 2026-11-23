@@ -95,10 +95,10 @@ finite-math latitude.
 
 ## Exact compute profiles are closed
 
-The exact profiles (`setdrawparameters`, `setsortargs`, particle `clear`,
-`emit`, `createhistograms` and `mergehistograms`) are the audited exact set;
-the particle `sort`, `sortinner` and `sortstep` shaders and structured skinning
-lower through the general typed IR path. Do not
+The exact profiles (`setdrawparameters`, `setsortargs`, particle `emit`,
+`createhistograms` and `mergehistograms`) are the audited exact set; the
+particle `clear`, `sort`, `sortinner` and `sortstep` shaders and structured
+skinning lower through the general typed IR path. Do not
 add more package-specific exact profiles: new compute coverage (for example
 `particles/gpu/update` or `computelightlists`) belongs in the general typed IR
 path with reusable thread-group memory, barrier, atomic and loop lowering.

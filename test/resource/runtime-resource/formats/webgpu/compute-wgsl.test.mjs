@@ -4978,21 +4978,32 @@ function particleEffectDescription()
     };
 }
 
-test("particle clear effect proof keeps reset effect-only and emits both exact profiles", () =>
+test("particle clear effect proof keeps reset effect-only; both passes lower through the general compute path", () =>
 {
     for (const minorVersion of [ 0, 1 ])
     {
         const reset = particleIr(minorVersion, "reset");
         const clear = particleIr(minorVersion, "clear");
-        // Without the effect's proof the particle profile does not claim the
-        // reset shape (computelightlists' Clear shares it); the general path
-        // then refuses a signed UAV no typed-view table vouches for.
+        // Without the effect's proof the binding plan does not claim the reset
+        // shape (computelightlists' Clear shares it); the general path then
+        // refuses a signed UAV no typed-view table vouches for.
         assert.throws(
             () => CjsWebgpuFormat.buildWgsl(reset),
             /only typed uint buffer UAVs are supported/u
         );
         assert.throws(
             () => CjsWebgpuFormat.buildWgslBindingPlan([ reset ]),
+            /only typed uint buffer UAVs are supported/u
+        );
+        // The clear proves its signed counter through its returned atomic, so
+        // its plan needs no proof; without a plan the general path refuses it.
+        assert.equal(
+            CjsWebgpuFormat.buildWgslBindingPlan([ clear ]).bindings
+                .find((binding) => binding.identity === "storage-resource:0:1").type,
+            "array<atomic<i32>>"
+        );
+        assert.throws(
+            () => CjsWebgpuFormat.buildWgsl(clear),
             /only typed uint buffer UAVs are supported/u
         );
         assert.throws(
@@ -5034,27 +5045,31 @@ test("particle clear effect proof keeps reset effect-only and emits both exact p
         }).code;
 
         // Pinned 2026-11-23 as the baseline for consolidating the exact compute profiles.
+        // Reset and Clear have no profile: these pin the general path's WGSL.
         assert.equal(createHash("sha256").update(resetCode).digest("hex"),
-            "048d9afb89544900de93065a73bb60581697b31538d3eaa7279e0abfbf5669e7", `ParticleReset SM5.${minorVersion} hash`);
+            "f0d3e1b6c4c05d36de8aee4d5d5b4ef508208a58b80129f73522c3ec5c13e5e3", `ParticleReset SM5.${minorVersion} (general path) hash`);
         assert.equal(createHash("sha256").update(clearCode).digest("hex"),
-            "953b6342b9b0d9b0d2bb40635d4de449a9867f9e248100843536ebe18cd08317", `ParticleClear SM5.${minorVersion} hash`);
-        assert.match(resetCode, /array<atomic<i32>>/u);
-        assert.match(resetCode, /atomicStore\(&u0\[0u\], 0i\);/u);
+            "2e0703e949be7a813d17df1a040098672cb03a02275b5adfa98d7578a8a9c349", `ParticleClear SM5.${minorVersion} (general path) hash`);
+        assert.match(resetCode, /var<storage, read_write> u0: array<atomic<i32>>;/u);
+        assert.match(resetCode, /let store_address0: u32 = 0x00000000u;/u);
+        assert.match(resetCode, /atomicStore\(&u0\[store_address0\], bitcast<i32>\(0x00000000u\)\);/u);
+        assert.match(clearCode, /var<storage, read_write> u1: array<atomic<i32>>;/u);
         assert.match(
             clearCode,
             /@builtin\(local_invocation_index\) local_invocation_index: u32/u
         );
-        assert.match(clearCode, /insertBits\(local_invocation_index, block_index, 8u, 24u\)/u);
+        assert.match(clearCode, /insertBits\(\(local_invocation_index\), \(value\d+\), \(0x00000008u\) & 31u, \(0x00000018u\) & 31u\)/u);
         assert.equal(
-            (clearCode.match(/atomicAdd\(&u1\[0u\], 1i\)/gu) || []).length,
+            (clearCode.match(/atomicAdd\(&u1\[min\(0x00000000u, arrayLength\(&u1\) - 1u\)\], select\(i32\(0\), bitcast<i32>\(0x00000001u\), /gu) || []).length,
             2
         );
         assert.equal(clearCode.includes("Barrier"), false);
-        assert.match(clearCode, /particle_index_blocks < arrayLength\(&u2\) \/ 8u/u);
-        assert.match(clearCode, /dead_index_blocks < arrayLength\(&u0\)/u);
+        assert.equal((clearCode.match(/< \(arrayLength\(&u2\) \/ 8u\)/gu) || []).length, 4);
+        assert.equal((clearCode.match(/\+ 3u\] = 0xbf800000u;/gu) || []).length, 2);
+        assert.equal((clearCode.match(/< \(arrayLength\(&u0\) \/ 1u\)/gu) || []).length, 2);
         assert.ok(
             clearCode.indexOf("arrayLength(&u2)")
-                < clearCode.indexOf("atomicAdd(&u1[0u], 1i)")
+                < clearCode.indexOf("atomicAdd(&u1[")
         );
     }
 });
@@ -5075,14 +5090,20 @@ test("particle clear proof is opaque, program-bound, and reflection-bound", () =
         context,
         "Main.pass0.compute"
     );
+    // The proof decides only the binding plan; the general lowerer ignores it,
+    // so a forged proof without a plan is refused as an unproven signed UAV.
     assert.throws(
         () => CjsWebgpuFormat.buildWgsl(reset, { effectProfileProof: {} }),
+        /only typed uint buffer UAVs are supported/u
+    );
+    assert.throws(
+        () => CjsWebgpuFormat.buildWgslBindingPlan([ reset ], { effectProfileProof: {} }),
         /whole-effect R32_SINT companion proof/u
     );
     const clonedProgram = particleIr(0, "reset");
     assert.throws(
-        () => CjsWebgpuFormat.buildWgsl(
-            clonedProgram,
+        () => CjsWebgpuFormat.buildWgslBindingPlan(
+            [ clonedProgram ],
             { effectProfileProof: proof }
         ),
         /whole-effect R32_SINT companion proof/u
@@ -5101,15 +5122,15 @@ test("particle clear proof is opaque, program-bound, and reflection-bound", () =
         "Main.pass0.compute"
     );
     assert.throws(
-        () => CjsWebgpuFormat.buildWgsl(
-            otherReset,
+        () => CjsWebgpuFormat.buildWgslBindingPlan(
+            [ otherReset ],
             { effectProfileProof: proof }
         ),
         /whole-effect R32_SINT companion proof/u
     );
     assert.throws(
-        () => CjsWebgpuFormat.buildWgsl(
-            reset,
+        () => CjsWebgpuFormat.buildWgslBindingPlan(
+            [ reset ],
             { effectProfileProof: otherProof }
         ),
         /whole-effect R32_SINT companion proof/u
@@ -5222,13 +5243,15 @@ test("particle clear exact validators reject schedule, range, and guard-coarseni
             program.instructions[16].typeInfo.resultType = "int32";
         }
     ];
+    // The clear's validators run where they still decide behaviour: the binding
+    // plan, which marks its counter signed only for the exact program.
     for (const mutate of mutations)
     {
         const changed = structuredClone(clear);
         mutate(changed);
         assert.throws(
-            () => lowerComputeProgram(changed),
-            /WGSL (?:particle|compute)/u
+            () => CjsWebgpuFormat.buildWgslBindingPlan([ changed ]),
+            /WGSL particle/u
         );
     }
 
