@@ -15,11 +15,13 @@
 //   `1 << u` and `6 >> u` are int shifts;
 // - an intrinsic whose result is `CommonArgDim` keeps a scalar argument 0's
 //   shape (IntrinsicTypes.h:236-248), so `lerp(float, float3, float)` and
-//   `step(0.5, float3)` are floats. HLSL splats the scalar: both are float3.
+//   `step(0.5, float3)` are floats (Carbon known defect CE-251). HLSL
+//   splats the scalar: both are float3.
 //   The parser itself still refuses a swizzle past the scalar, as Carbon's
 //   does (`lerp(s, v, t).y` is an invalid subscript);
 // - a matrix row `m[i]` is as wide as the matrix's row count
-//   (Type.cpp:675-685), so a `float3x4` row is a float3. HLSL gives it the
+//   (Type.cpp:675-685), so a `float3x4` row is a float3 (Carbon known
+//   defect CE-252). HLSL gives it the
 //   column count: a float4. The parser still refuses `A[2].w`.
 // Carbon's output never shows these differences: its DX11 and DX12 compilers hand the
 // printed text to fxc and dxc, which type it as HLSL does, and its Metal
@@ -404,7 +406,7 @@ function IsMatrixRow(node)
  * HLSL's type of a matrix row, `m[i]`: a vector as wide as the matrix has
  * columns. Carbon's Type holds a matrix's rows in `width` and its columns in
  * `height` (HLSLScanner.re:830-834), and `Type::GetIndexedType` keeps
- * `width` (Type.cpp:675-685), so a `float3x4` row is typed `float3`; HLSL
+ * `width` (Type.cpp:675-685, quirk CE-252), so a `float3x4` row is typed `float3`; HLSL
  * makes it `float4`. Square matrices agree. Applied to every row read, as
  * the parser's type is wrong whether or not the matrix's type changed.
  *
@@ -424,7 +426,7 @@ function MatrixRowType(node)
  * `CommonArgDim` (`lerp`, `clamp`, `min`, `max`, `pow`, `step`,
  * `smoothstep` and the rest of ParserState.cpp's table): the smallest
  * non-scalar argument shape, each scalar argument splatted to it. Carbon's
- * `CommonArgDim` keeps a scalar argument 0 (IntrinsicTypes.h:236-248), so
+ * `CommonArgDim` keeps a scalar argument 0 (IntrinsicTypes.h:236-248, quirk CE-251), so
  * `lerp(float, float3, float)` is typed float there; fxc types it float3.
  * Applied to every such call, as the parser's type is wrong whether or not
  * an argument's type changed.

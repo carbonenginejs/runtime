@@ -1261,7 +1261,9 @@ export class CjsFxOutputWGSL
                 element.arrayDimensions = 0;
                 // A multi-dimensional array packs flat, its last index fastest
                 // (float4 a[2][3]: a[i][j] at register i * 3 + j), so an index
-                // steps over the whole sub-array it selects.
+                // steps over the whole sub-array it selects. The parser's
+                // element type keeps its array's sizes (CE-253), so subArrayOf
+                // shifts them.
                 const stride = CjsFxHlslPacking.place(element, 0).stride * subArrayCount(type);
                 const index = step.GetChild(1);
                 const intType = withComponent(scalarOf(typeOf(index)), T.OP_INT);
@@ -1651,7 +1653,7 @@ export class CjsFxOutputWGSL
      * HLSL's `smoothstep(a, b, x)` as D3D computes it, `t = saturate((x - a) /
      * (b - a)); t * t * (3 - 2 * t)`, as a generated helper, one a width.
      * Native `smoothstep` in WGSL, GLSL ES and MSL is undefined unless
-     * `a < b`; Carbon's Metal prints the native call. Reversed edges follow
+     * `a < b`; Carbon's Metal prints the native call (CE-254). Reversed edges follow
      * from the formula. Equal edges divide by zero, which D3D computes as an
      * infinity (NaN at `x == a`) that saturates to 1 where `x > a` and to 0
      * elsewhere; WGSL leaves that division indeterminate, so the helper
@@ -2231,7 +2233,7 @@ export function subArrayCount(type)
 /**
  * The type of one index into an array: its first dimension dropped. Carbon's
  * `Type::GetIndexedType` lowers `arrayDimensions` but leaves `arraySizes` in
- * place (Type.cpp:619-626), so its `float4 a[2][3]` element keeps the size 2;
+ * place (Type.cpp:619-626, quirk CE-253), so its `float4 a[2][3]` element keeps the size 2;
  * this shifts the sizes, as a packing offset needs them.
  *
  * @param {Type} type An array type.

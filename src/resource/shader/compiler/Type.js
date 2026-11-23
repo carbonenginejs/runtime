@@ -622,7 +622,10 @@ export class Type
     }
 
     /**
-     * Carbon's `Type::GetIndexedType`: the type of `value[index]`.
+     * Carbon's `Type::GetIndexedType`: the type of `value[index]`. Two Carbon
+     * quirks are reproduced, marked where they happen: an array element keeps
+     * its array's sizes (CE-253), and a row of a non-square matrix is typed by
+     * the row count (CE-252).
      *
      * @param {Type} type Filled with the element type.
      * @returns {boolean} Whether the type can be indexed.
@@ -633,6 +636,10 @@ export class Type
         if (this.arrayDimensions > 0)
         {
             type.Assign(this);
+            // Carbon quirk, reproduced (CE-253): only the dimension count drops
+            // (Type.cpp:619-626); `arraySizes` is not shifted, so the element of
+            // `float4 a[2][3]` still lists 2 first. The WGSL and GLSL printers
+            // shift the sizes themselves (CjsFxOutputWGSL.js subArrayOf).
             type.arrayDimensions--;
             return true;
         }
@@ -678,6 +685,11 @@ export class Type
             return false;
         }
         type.Assign(this);
+        // Carbon quirk, reproduced (CE-252): a matrix holds its rows in `width`
+        // and its columns in `height` (HLSLScanner.re:830-834), and a row keeps
+        // `width` (Type.cpp:675-685), so a `float3x4` row is a float3 where HLSL
+        // gives a float4. The strict-target typing pass retypes it
+        // (EffectCompilerWebGPU/typeConversionStrict.js MatrixRowType).
         if (this.height > 1)
         {
             type.height = 1;

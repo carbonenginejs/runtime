@@ -260,7 +260,7 @@ export function DimIs(width, height)
 /**
  * Carbon's `CommonArgDim`: the smallest non-scalar argument shape, starting
  * from argument 0. Carbon reads argument 0 without checking it exists.
- * Quirk, reproduced: a scalar argument 0 is never replaced, so
+ * Quirk, reproduced (CE-251): a scalar argument 0 is never replaced, so
  * `lerp(float, float3, float)`, `step(0.5, float3)` and `max(0, float3)`
  * are typed scalar, where HLSL splats the scalar to the vector's shape
  * (`IntrinsicTypes.h:236-248`). The strict targets retype these calls
