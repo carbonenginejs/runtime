@@ -3334,7 +3334,7 @@ test("sort-step lowers through the general compute path, identically for SM5.0 a
 
 test("exact compute profiles reject noncanonical tails and binding provenance", () =>
 {
-    // SortStep has no profile: its entries prove the envelope still guards the general path.
+    // SortStep and SkinVertices have no profile: their entries prove the envelope still guards the general path.
     const profiles = [
         [ "SortStep SM5.0", () => sortStepIr(0) ],
         [ "SortStep SM5.1", () => sortStepIr(1) ],
@@ -3396,7 +3396,6 @@ test("exact compute profiles reject noncanonical tails and binding provenance", 
 test("older exact SM5.0 compute profiles reject inconsistent numeric extension mirrors", () =>
 {
     const profiles = [
-        [ "SkinVertices", () => skinVerticesIr() ],
         [
             "SetDrawParameters",
             () => CjsWebgpuFormat.buildShaderIr(
@@ -3537,13 +3536,10 @@ test("scalar-word profiles reject inconsistent declaration and binding return-ty
 
 test("canonical exact compute profiles preserve genuine baseline WGSL hashes", () =>
 {
-    // SkinVertices re-baselined 2026-09-26: its multi-lane register writes
-    // (`r0.xy = vec2<u32>(...)`) are not legal WGSL ("cannot assign to value of
-    // type swizzle", seen on the GPU) and now emit per lane.
     const profiles = [
-        [ "SkinVertices", skinVerticesIr(), "5fe867f13429c999af26860e995e73084f01c062638cf23bca013bc28070d20d" ],
         // Pinned 2026-11-23 as the baseline for consolidating the exact compute profiles.
-        // Sort, SortInner and SortStep have no profile: these pin the general path's WGSL.
+        // Sort, SortInner, SortStep and SkinVertices have no profile: these pin the general path's WGSL.
+        [ "SkinVertices (general path)", skinVerticesIr(), "980a93426e214ddbf27f36243a2311b05276cef54ac542dd1de52818a9de1ef5" ],
         ...[ 0, 1 ].flatMap((minor) => [
             [ `Sort SM5.${minor} (general path)`, sortComputeIr(minor), "4b036ffbb538918b0c3cf9cb66c47114ec31f464d5005f51450983eaa9408399" ],
             [ `SortInner SM5.${minor} (general path)`, sortInnerIr(minor), "38f88339986ddb9546bdc98e831e19d02f8d159505e770ad1266548f9fd33f40" ],
@@ -4200,7 +4196,7 @@ test("sort-inner shared-memory initialization is proven under the explicit dispa
         "outside the runtime orchestration premise, the source shader can consume uninitialized shared records");
 });
 
-test("compute lowering emits the bounded SkinVertices structured-buffer profile", () =>
+test("SkinVertices lowers through the general compute path", () =>
 {
     const ir = skinVerticesIr();
     const typed = lowerComputeProgram(ir);
@@ -4224,11 +4220,10 @@ test("compute lowering emits the bounded SkinVertices structured-buffer profile"
         { symbol: "u0", type: "array<u32>", stride: 4, bufferType: "storage", minBindingSize: 4 }
     ]);
 
-    assert.deepEqual(typed.statements.slice(0, 10).map((statement) => statement.kind),
-        Array(10).fill("var"));
-    const outer = typed.statements[11];
+    // The vertex-count guard wraps the whole body.
+    const outer = typed.statements[1];
     assert.equal(outer.kind, "if");
-    assert.match(typed.statements[10].expression.code, /dispatch_thread_id\.x/u);
+    assert.match(typed.statements[0].expression.code, /dispatch_thread_id\.x < bitcast<u32>\(cb3\[0\]\.x\)/u);
     const serialized = JSON.stringify(outer);
     assert.match(serialized, /arrayLength\(&t0\) \/ 12u/u);
     assert.match(serialized, /arrayLength\(&t1\) \/ 1u/u);
@@ -4238,89 +4233,17 @@ test("compute lowering emits the bounded SkinVertices structured-buffer profile"
     assert.match(shader.code,
         /fn main\(@builtin\(global_invocation_id\) dispatch_thread_id: vec3<u32>\)/u);
     assert.match(shader.code, /@compute @workgroup_size\(64, 1, 1\)/u);
-    assert.equal((shader.code.match(/< arrayLength\(&u0\)/gu) || []).length, 3);
+    // A weight offset of 0xffffffff selects the single-bone path.
+    assert.match(shader.code, /bitcast<i32>\(cb3\[1\]\.x\) != bitcast<i32>\(0xffffffffu\)/u);
+    // Each of the three output words is stored behind its own u0 bound.
+    assert.equal((shader.code.match(/< \(arrayLength\(&u0\) \/ 1u\)/gu) || []).length, 3);
     for (const dxbcOffset of [ 554, 573, 582 ])
     {
         assert.ok(shader.sourceMap.some((entry) => entry.dxbcOffset === dxbcOffset));
     }
 });
 
-test("SkinVertices compute profile fails closed on declaration, body, and metadata tampering", () =>
-{
-    const mutate = (callback) =>
-    {
-        const ir = structuredClone(skinVerticesIr());
-        callback(ir);
-        return ir;
-    };
-
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.declarations.at(-1).data.threadGroupX = 63;
-    })), /dcl_thread_group 64,1,1/u);
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.declarations[5].operands[0].mask = "y";
-    })), /exactly input_thread_id\.x/u);
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.declarations[2].data.structureStride = 44;
-    })), /resource0 stride 48/u);
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.declarations[4].data.globallyCoherent = true;
-    })), /uav0 stride 4/u);
-
-    for (const callback of [
-        (ir) => { ir.instructions[0].opcodeName = "uge"; },
-        (ir) => { ir.instructions[9].operands[0].selected = "x"; },
-        (ir) => { ir.instructions[11].operands[1].immediateValues[2].uint32 = 7; },
-        (ir) => { ir.instructions[11].operands[2].immediateValues[3].uint32 = 8; },
-        (ir) => { ir.instructions[3].operands[2].immediateValues[0].uint32 = 4; },
-        (ir) =>
-        {
-            ir.instructions[3].operands[3].registerIndex = 0;
-            ir.instructions[3].operands[3].indices[0].values[0] = 0;
-        },
-        (ir) => { ir.instructions[3].operands[3].swizzle = "xyzw"; },
-        (ir) => { ir.instructions[60].operands[0].mask = "xy"; },
-        (ir) => { ir.instructions[60].operands[2].immediateValues[0].uint32 = 4; },
-        (ir) =>
-        {
-            [ ir.instructions[60], ir.instructions[63] ] =
-                [ ir.instructions[63], ir.instructions[60] ];
-        }
-    ])
-    {
-        assert.throws(() => lowerComputeProgram(mutate(callback)),
-            /exact bounded body opcode and operand sequence/u);
-    }
-
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.instructions[3].extensions[0].structureStride = 8;
-    })), /inconsistent (?:envelope metadata|SM5\.0 resource-extension)/u);
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.instructions[3].extensions[1].resourceReturnTypes[0] = 5;
-    })), /inconsistent (?:envelope metadata|SM5\.0 resource-extension)/u);
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.instructions[11].typeInfo.rule = "integer";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        const undefinedValue = ir.values.find((value) => value.origin === "undefined-register");
-        assert.ok(undefinedValue);
-        ir.instructions[2].dataflow.reads[0].refs[0].valueId = undefinedValue.id;
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate((ir) =>
-    {
-        ir.controlFlow.regions[0].endInstruction -= 1;
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-});
-
-test("SkinVertices compute profile validates raw structured binding fingerprints", () =>
+test("SkinVertices compute validates exact binding plans and structured binding metadata", () =>
 {
     const ir = skinVerticesIr();
     const typed = lowerComputeProgram(ir);
@@ -4351,11 +4274,6 @@ test("SkinVertices compute profile validates raw structured binding fingerprints
     wrongPlan.bindings[3].type = "array<atomic<u32>>";
     assert.throws(() => lowerComputeProgram(ir, { bindingPlan: wrongPlan }),
         /invalid entry|does not match/u);
-
-    const wrongStride = structuredClone(ir);
-    wrongStride.bindings.find((binding) =>
-        binding.resourceKind === "storage-resource").structureStride = 8;
-    assert.throws(() => lowerComputeProgram(wrongStride), /binding layout does not match/u);
 
     const typedMetadata = structuredClone(ir);
     typedMetadata.bindings.find((binding) =>
