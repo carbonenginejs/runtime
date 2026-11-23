@@ -287,6 +287,7 @@ export function CommonArgDim(call, dims)
 /**
  * The body shared by Carbon's `FunctionDescriptionN` templates.
  *
+ * @adapted the signature carries `resultDim`, a template argument C++ cannot read back; the strict typing pass needs it (CE-251)
  * @param {Function} resultType Result type component.
  * @param {Function} resultDim Result dimension component.
  * @param {Array<[Function, Function, number]>} args Per parameter: type component, dimension component, modifier.

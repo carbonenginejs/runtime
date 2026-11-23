@@ -1714,7 +1714,10 @@ export class CjsFxOutputGLSL
 
     /**
      * A function call: a type constructor, an intrinsic, or a user function
-     * with its arguments converted to the parameter types.
+     * with its arguments converted to the parameter types. PatchMatrixRows'
+     * calls have no symbol either: a row read, `matrixRow(m, x)`, prints as
+     * a column of the matrix's transpose, and a row write,
+     * `MatrixRow<height>LH<<width>>(m, x)`, is refused (MSLInclude.h:193-307).
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
      * @returns {string} The expression.
