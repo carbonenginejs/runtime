@@ -241,7 +241,7 @@ test("blendAdditivePose: non-uniform scale with rotation takes the matrix path a
 });
 
 
-test("an additive layer at weight 0 adds nothing and samples no base, but its composite still leaks into the next layer (Tr2GrannyAnimationLayer.cpp:702-718)", () =>
+test("an additive layer at weight 0 samples nothing, so nothing of it leaks into the next layer, where Carbon's does (Tr2GrannyAnimationLayer.cpp:702-718)", () =>
 {
   const animation = createAnimation({
     Hold: { Root: [ 0, 0, 0 ], Child: [ 0, 2, 0 ] },
@@ -259,9 +259,9 @@ test("an additive layer at weight 0 adds nothing and samples no base, but its co
   animation.Update(1);
 
   closeVector(local(animation, 0), [ 1, 0, 0 ], "b's own delta on Root");
-  // "a" blends nothing at weight 0, but its sample of Child, (0, 3, 0), is still in m_tmpPose, so "b" applies it
-  // against its base's rest Child (0, 2, 0), as Carbon does.
-  closeVector(local(animation, 1), [ 0, 3, 0 ], "Child takes a's delta once, through b");
+  // "a" samples nothing at weight 0, so m_tmpPose keeps the rest Child, (0, 2, 0), and "b" adds no delta to Child.
+  // Carbon samples a's Child, (0, 3, 0), into m_tmpPose, and "b" applies it, giving (0, 3, 0).
+  closeVector(local(animation, 1), [ 0, 2, 0 ], "Child keeps the base layer's value");
   assert.equal(animation.GetAnimationLayer("a")._cmfBasePose.length, 0, "a weight-0 layer samples no base");
 });
 

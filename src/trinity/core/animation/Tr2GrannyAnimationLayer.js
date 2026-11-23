@@ -595,7 +595,7 @@ export class Tr2GrannyAnimationLayer
    *   the listener is unused on the CMF branch. Carbon's Granny branch (cpp:752-798, GrannyMaskedAdditiveBlend and
    *   GrannyModulationCompositeLocalPose) is closed Granny SDK, so gr2 clips take this CMF body too.
    * @adapted an explicit additive base (baseAnimationName, ours, registered) replaces the frame-0 base once its clip is found (cpp:702-703).
-   * @adapted an additive layer at weight 0 skips its base sample (cpp:702-703) and blend (cpp:718), cppctamber's call for the idle visemes; a scaled or sheared bone then keeps its exact value, where the blend re-derives it through a matrix (low bits, shear lost, NaN on a zero-scale base).
+   * @adapted an additive layer at weight 0 samples and blends nothing (cpp:702-718), cppctamber's call for the idle visemes; Carbon's sample there still leaks into later layers (quirk above) and its blend re-derives a scaled bone through a matrix (low bits, shear lost, NaN on a zero-scale base).
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} compositePose The scratch pose a layer samples into (the owner's m_tmpPose).
    * @param {Array<object>} resultPose The pose blended into (the owner's m_pose).
@@ -626,24 +626,14 @@ export class Tr2GrannyAnimationLayer
 
       if (animation)
       {
-        // cpp:709-717. Ours: sampled before the base (cpp:702-703), which only the blend reads, so a layer at weight 0
-        // returns before both; the composite is still sampled, as later layers read it (quirk above).
-        if (this.controlParamEnabled)
-        {
-          restPose(compositePose, skeleton);
-          const duration = grannyAnimation._getAnimationDuration(animation.animation);
-          grannyAnimation._sampleAtLocalTime(compositePose, animation.animation, this.controlParam * duration);
-        }
-        else
-        {
-          this._sampleSequencer(grannyAnimation, compositePose);
-        }
         if (this.baseAnimation === null && this.baseAnimationName !== "")
         {
           this.baseAnimation = grannyAnimation._findAnimation(this.baseAnimationName);
         }
+        // Ours: a layer at weight 0 adds nothing, so it samples and blends nothing (cpp:702-718).
         if (this.weight === 0) return;
 
+        // cpp:702-703.
         restPose(this._cmfBasePose, skeleton);
         if (this.baseAnimation)
         {
@@ -653,6 +643,17 @@ export class Tr2GrannyAnimationLayer
         else
         {
           grannyAnimation._sampleAtLocalTime(this._cmfBasePose, animation.animation, 0);
+        }
+        // cpp:709-718.
+        if (this.controlParamEnabled)
+        {
+          restPose(compositePose, skeleton);
+          const duration = grannyAnimation._getAnimationDuration(animation.animation);
+          grannyAnimation._sampleAtLocalTime(compositePose, animation.animation, this.controlParam * duration);
+        }
+        else
+        {
+          this._sampleSequencer(grannyAnimation, compositePose);
         }
         blendAdditivePose(resultPose, resultPose, this._cmfBasePose, compositePose, this.boneMask, this.weight);
       }
