@@ -142,7 +142,8 @@ export class CjsFxEffectCompilerWebGPU
         SortProgramNodes(root);
 
         ReplaceFloatModulo(state);
-        // Its fmod calls are typed by Carbon's CommonArgDim (CE-251).
+        // Its fmod calls are typed by Carbon's CommonArgDim
+        // (Carbon known defect CE-251).
         TypeCommonArgDimCalls(state);
 
         TransferSRGBToTexturesDX11(state);

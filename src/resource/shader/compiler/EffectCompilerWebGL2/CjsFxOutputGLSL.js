@@ -1415,8 +1415,8 @@ export class CjsFxOutputGLSL
                 // A multi-dimensional array packs flat, its last index fastest
                 // (float4 a[2][3]: a[i][j] at register i * 3 + j), so an index
                 // steps over the whole sub-array it selects. The parser's
-                // element type keeps its array's sizes (CE-253), so subArrayOf
-                // shifts them.
+                // element type keeps its array's sizes
+                // (Carbon known defect CE-253), so subArrayOf shifts them.
                 const stride = CjsFxHlslPacking.place(element, 0).stride * subArrayCount(type);
                 const index = step.GetChild(1);
                 const indexText = this._coerced(index, withComponent(scalarOf(typeOf(index)), T.OP_INT));
@@ -1854,8 +1854,9 @@ export class CjsFxOutputGLSL
             case "faceforward":
             {
                 // The result's shape, CommonArgDim's as the strict typing pass
-                // corrects it (CE-251): fxc splats a scalar argument, so
-                // reflect(s, v) reflects (s, s, s). refract's index stays scalar.
+                // corrects it (Carbon known defect CE-251): fxc splats a
+                // scalar argument, so reflect(s, v) reflects (s, s, s).
+                // refract's index stays scalar.
                 const shape = withComponent(type, T.OP_FLOAT);
                 const converted = args.map((arg, i) => this._coerced(arg, name === "refract" && i === 2 ? scalarOf(shape) : shape));
                 return `${name}(${converted.join(", ")})`;
@@ -1883,10 +1884,11 @@ export class CjsFxOutputGLSL
      * HLSL's `smoothstep(a, b, x)` as D3D computes it, `t = saturate((x - a) /
      * (b - a)); t * t * (3 - 2 * t)`, as a generated helper, one a width, as
      * in the WGSL printer. GLSL ES 3.00 leaves native `smoothstep` undefined
-     * unless `a < b`; Carbon's Metal prints the native call (CE-254). Equal edges
-     * divide by zero, which D3D computes as an infinity (NaN at `x == a`) that
-     * saturates to 1 where `x > a` and to 0 elsewhere; GLSL ES leaves that
-     * division unspecified, so the helper selects the step for them.
+     * unless `a < b`; Carbon's Metal prints the native call
+     * (Carbon known defect CE-254). Equal edges divide by zero, which D3D
+     * computes as an infinity (NaN at `x == a`) that saturates to 1 where
+     * `x > a` and to 0 elsewhere; GLSL ES leaves that division unspecified,
+     * so the helper selects the step for them.
      *
      * @adapted D3D's result for every edge order; native smoothstep leaves reversed and equal edges undefined
      * @param {string[]} args a, b and x, converted to the result's type.

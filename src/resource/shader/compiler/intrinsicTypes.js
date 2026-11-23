@@ -260,11 +260,11 @@ export function DimIs(width, height)
 /**
  * Carbon's `CommonArgDim`: the smallest non-scalar argument shape, starting
  * from argument 0. Carbon reads argument 0 without checking it exists.
- * Quirk, reproduced (CE-251): a scalar argument 0 is never replaced, so
- * `lerp(float, float3, float)`, `step(0.5, float3)` and `max(0, float3)`
- * are typed scalar, where HLSL splats the scalar to the vector's shape
- * (`IntrinsicTypes.h:236-248`). The strict targets retype these calls
- * (EffectCompilerWebGPU/typeConversionStrict.js).
+ * Quirk, reproduced (IntrinsicTypes.h:236-248; Carbon known defect CE-251):
+ * a scalar argument 0 is never replaced, so `lerp(float, float3, float)`,
+ * `step(0.5, float3)` and `max(0, float3)` are typed scalar, where HLSL
+ * splats the scalar to the vector's shape. The strict targets retype these
+ * calls (EffectCompilerWebGPU/typeConversionStrict.js).
  *
  * @param {import("./ASTNode/ASTNode.js").ASTNode} call The call.
  * @param {{ width: number, height: number }} dims Filled with the shape.
@@ -287,7 +287,7 @@ export function CommonArgDim(call, dims)
 /**
  * The body shared by Carbon's `FunctionDescriptionN` templates.
  *
- * @adapted the signature carries `resultDim`, a template argument C++ cannot read back; the strict typing pass needs it (CE-251)
+ * @adapted the signature carries `resultDim`, a template argument C++ cannot read back; the strict typing pass needs it (Carbon known defect CE-251)
  * @param {Function} resultType Result type component.
  * @param {Function} resultDim Result dimension component.
  * @param {Array<[Function, Function, number]>} args Per parameter: type component, dimension component, modifier.

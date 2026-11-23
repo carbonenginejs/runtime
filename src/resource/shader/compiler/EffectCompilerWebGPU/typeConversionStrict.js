@@ -2,7 +2,7 @@
 // extends it) run after parsing, so their printers convert from the types HLSL
 // gives an expression rather than those Carbon's parser records.
 //
-// Carbon's parser differs from HLSL in two places:
+// Carbon's parser differs from HLSL in four places:
 // - every integer literal is typed int (HLSLParser.y:156-171), though the
 //   scanner accepts the INT_SUFFIX `[uUlL]*` (HLSLScanner.re:29, :122), so
 //   `3u` and `0xFF` are ints (Carbon known defect CE-249). HLSL types a
@@ -16,32 +16,32 @@
 // - an intrinsic whose result is `CommonArgDim` keeps a scalar argument 0's
 //   shape (IntrinsicTypes.h:236-248), so `lerp(float, float3, float)` and
 //   `step(0.5, float3)` are floats (Carbon known defect CE-251). HLSL
-//   splats the scalar: both are float3.
-//   The parser itself still refuses a swizzle past the scalar, as Carbon's
-//   does (`lerp(s, v, t).y` is an invalid subscript);
+//   splats the scalar: both are float3. The parser itself still refuses a
+//   swizzle past the scalar, as Carbon's does (`lerp(s, v, t).y` is an
+//   invalid subscript);
 // - a matrix row `m[i]` is as wide as the matrix's row count
-//   (Type.cpp:675-685), so a `float3x4` row is a float3 (Carbon known
-//   defect CE-252). HLSL gives it the
-//   column count: a float4. The parser still refuses `A[2].w`.
-// Carbon's output never shows these differences: its DX11 and DX12 compilers hand the
-// printed text to fxc and dxc, which type it as HLSL does, and its Metal
-// output is C++, which types a `u` suffix and a shift as HLSL does. WGSL and GLSL convert
-// nothing implicitly, so the WebGPU and WebGL2 printers write every
-// conversion from the tree's types (CjsFxOutputWGSL `_coerced`, `_convert`),
-// and the tree must carry HLSL's typing.
+//   (Type.cpp:675-685), so a `float3x4` row is a float3
+//   (Carbon known defect CE-252). HLSL gives it the column count: a
+//   float4. The parser still refuses `A[2].w`.
+// Carbon's output never shows these differences: its DX11 and DX12
+// compilers hand the printed text to fxc and dxc, which type it as HLSL
+// does, and its Metal output is C++, which types a `u` suffix and a shift as
+// HLSL does. WGSL and GLSL convert nothing implicitly, so the WebGPU and
+// WebGL2 printers write every conversion from the tree's types
+// (CjsFxOutputWGSL `_coerced`, `_convert`), and the tree must carry HLSL's
+// typing.
 //
 // The pass changes types and call symbols only. A literal HLSL types uint
 // becomes uint; each shift takes its left operand's type; a `CommonArgDim`
 // intrinsic takes its smallest non-scalar argument's shape; a matrix row
-// takes the column count; every expression
-// above a changed node is typed again by the parser's own rules
-// (Type.getCommonType, ComputeMemberType, Type.GetIndexedType,
-// Type.GetMethodType); and a call whose argument types changed is resolved
-// again through the symbol table's LookupFunction, so `F(3u)` picks
-// `F(uint)` and an intrinsic's result type follows its arguments. The lookup
-// sees what the parser saw at the call (HLSLParser.y:191-222): every scope,
-// global and local, as it stood then, holding only the declarations before
-// the call.
+// takes the column count; every expression above a changed node is typed
+// again by the parser's own rules (Type.getCommonType, ComputeMemberType,
+// Type.GetIndexedType, Type.GetMethodType); and a call whose argument types
+// changed is resolved again through the symbol table's LookupFunction, so
+// `F(3u)` picks `F(uint)` and an intrinsic's result type follows its
+// arguments. The lookup sees what the parser saw at the call
+// (HLSLParser.y:191-222): every scope, global and local, as it stood then,
+// holding only the declarations before the call.
 
 import { HLSLParserTokens } from "../hlslParserTokens.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -128,8 +128,8 @@ export function TypeConversionStrict(state)
  * Gives every `CommonArgDim` intrinsic call HLSL's shape again
  * (CommonArgDimType), for the calls a pass creates after TypeConversionStrict.
  * ReplaceFloatModulo turns `s % v` into `fmod( s, v )` and types the call
- * through `CommonArgDim` (CE-251), so `float % float3` came out a float.
- * The `%` it replaces was already typed by GetCommonType with the same shape
+ * through `CommonArgDim` (Carbon known defect CE-251), so `float % float3`
+ * came out a float. The `%` it replaces was already typed by GetCommonType with the same shape
  * HLSL gives `fmod`, so the expressions above the call keep their types.
  * Calls the strict pass typed are unchanged.
  *
@@ -448,9 +448,10 @@ function IsMatrixRow(node)
  * HLSL's type of a matrix row, `m[i]`: a vector as wide as the matrix has
  * columns. Carbon's Type holds a matrix's rows in `width` and its columns in
  * `height` (HLSLScanner.re:830-834), and `Type::GetIndexedType` keeps
- * `width` (Type.cpp:675-685, quirk CE-252), so a `float3x4` row is typed `float3`; HLSL
- * makes it `float4`. Square matrices agree. Applied to every row read, as
- * the parser's type is wrong whether or not the matrix's type changed.
+ * `width` (Type.cpp:675-685; Carbon known defect CE-252), so a `float3x4`
+ * row is typed `float3`; HLSL makes it `float4`. Square matrices agree.
+ * Applied to every row read, as the parser's type is wrong whether or not
+ * the matrix's type changed.
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `m[i]` `NT_POSTFIX_EXPRESSION`.
  * @returns {Type} The type.
@@ -468,10 +469,10 @@ function MatrixRowType(node)
  * `CommonArgDim` (`lerp`, `clamp`, `min`, `max`, `pow`, `step`,
  * `smoothstep` and the rest of ParserState.cpp's table): the smallest
  * non-scalar argument shape, each scalar argument splatted to it. Carbon's
- * `CommonArgDim` keeps a scalar argument 0 (IntrinsicTypes.h:236-248, quirk CE-251), so
- * `lerp(float, float3, float)` is typed float there; fxc types it float3.
- * Applied to every such call, as the parser's type is wrong whether or not
- * an argument's type changed.
+ * `CommonArgDim` keeps a scalar argument 0 (IntrinsicTypes.h:236-248;
+ * Carbon known defect CE-251), so `lerp(float, float3, float)` is typed
+ * float there; fxc types it float3. Applied to every such call, as the
+ * parser's type is wrong whether or not an argument's type changed.
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
  * @param {Type|null} type The type CallType gave it, or null for the recorded one.
