@@ -13,7 +13,7 @@
 // It holds no shadow code. A local light takes Carbon's shadow atlas inside
 // GetDynamicLight, which samples it only for a light flagged as casting, and
 // Tr2LightManager clears that flag unless useDynamicLightsShadows is set
-// (Tr2LightManager.cpp:21, :329). The sun is not shadowed.
+// (Tr2LightManager.cpp:21, :452-458). The sun is not shadowed.
 //
 // Its place in the library, space/v5/avatar, is provisional.
 
