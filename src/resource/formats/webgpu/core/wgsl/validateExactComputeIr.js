@@ -205,6 +205,13 @@ function validateBinding(program, binding, context)
     const range = declarationRange(declaration, binding, context);
     validateRangeIdentity(binding, range, context);
     validateHandleIdentity(declaration, binding, descriptor, range, context);
+    // Layout and structured addressing read the binding's stride, so it must be the declaration's.
+    if ((binding.structureStride ?? null) !== (declaration.data.structureStride ?? null))
+    {
+        fail(context,
+            `binding ${binding.id || "<unknown>"} structure stride ${binding.structureStride ?? "none"} does not match its declaration's ${declaration.data.structureStride ?? "none"}`);
+    }
+
     const expectedId =
         `${descriptor.resourceKind}:space${range.registerSpace}:range${range.rangeId ?? range.lowerBound}`;
     if (binding.id !== expectedId)

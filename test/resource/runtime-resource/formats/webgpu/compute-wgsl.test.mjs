@@ -3092,11 +3092,51 @@ test("chunk-sort lowers through the general compute path, identically for SM5.0 
         const shader = CjsWebgpuFormat.buildWgsl(ir);
         assert.match(shader.code, /var<workgroup> g0: array<u32, 1024>;/u);
         // The DXBC's N == 0 return stays ahead of the barriers; N is a read-only storage load.
-        assert.ok(shader.code.indexOf("return;") < shader.code.indexOf("workgroupBarrier();"));
-        // One barrier after the shared-memory fill, one per merge stage inside the nested loops.
+        const [ , recordCount ] = shader.code.match(
+            /let (value\d+): u32 = select\(vec4<u32>\(\), vec4<u32>\(t0\[min\(0x00000003u, arrayLength\(&t0\) - 1u\)\], 0u, 0u, 1u\), 0x00000003u < arrayLength\(&t0\)\)\.x;/u);
+        const zeroReturn = shader.code.match(
+            new RegExp(String.raw`if \(${recordCount} == 0u\)\s*\{\s*return;\s*\}`, "u"));
+        assert.ok(zeroReturn);
+        assert.ok(zeroReturn.index < shader.code.indexOf("workgroupBarrier();"));
+
+        // Each thread touches its records only below the group's clamped record count, so records past N stay put.
+        const [ , groupCount ] = shader.code.match(
+            /let (value\d+): u32 = bitcast<u32>\(max\(value\d+, bitcast<i32>\(0x00000000u\)\)\);/u);
+        const countGuard = (index) => new RegExp(
+            String.raw`select\(0u, 0xffffffffu, ${index} < ${groupCount}\)`, "u");
+        assert.match(shader.code, countGuard("local_invocation_index"));
+        const [ , secondRecord ] = shader.code.match(
+            /let (value\d+): u32 = bitcast<u32>\(\(bitcast<i32>\(local_invocation_index\) \+ bitcast<i32>\(0x00000100u\)\)\);/u);
+        assert.match(shader.code, countGuard(secondRecord));
+
+        // Merge width starts at 2 and the outer loop exits once it passes 0x200.
+        const [ , , width ] = shader.code.match(
+            /let (value\d+): u32 = 0x00000002u;\s*var (value\d+): u32 = \1;\s*loop\s*\{\s*let value\d+: u32 = select\(0u, 0xffffffffu, 0x00000200u < \2\);/u);
+        assert.match(shader.code, new RegExp(
+            String.raw`bitcast<u32>\(\(bitcast<i32>\(${width}\) << u32\(bitcast<i32>\(0x00000001u\)\)\)\)`, "u"));
+
+        // Stride starts at width >> 1, exits on a signed 0 >= stride, and halves arithmetically.
+        const [ , halfWidth, , stride ] = shader.code.match(new RegExp(
+            String.raw`let (value\d+): u32 = \(${width} >> 0x00000001u\);\s*let (value\d+): u32 = \1;\s*var (value\d+): u32 = \2;\s*loop\s*\{\s*let value\d+: u32 = select\(0u, 0xffffffffu, bitcast<i32>\(0x00000000u\) >= bitcast<i32>\(\3\)\);`, "u"));
+        assert.match(shader.code, new RegExp(
+            String.raw`bitcast<u32>\(\(bitcast<i32>\(${stride}\) >> u32\(bitcast<i32>\(0x00000001u\)\)\)\)`, "u"));
+
+        // The first stride of each width compares against the mirrored partner, then the partner obeys the count guard.
+        const [ , firstStride ] = shader.code.match(new RegExp(
+            String.raw`let (value\d+): u32 = select\(0u, 0xffffffffu, bitcast<i32>\(${halfWidth}\) == bitcast<i32>\(${stride}\)\);`, "u"));
+        const [ , partner, direct, mirrored ] = shader.code.match(new RegExp(
+            String.raw`let (value\d+): u32 = select\((value\d+), (value\d+), ${firstStride} != 0u\);`, "u"));
+        // Mirrored: block + 2 * stride - low - 1; direct: low + stride + block.
+        assert.match(shader.code, new RegExp(
+            String.raw`let ${mirrored}: u32 = bitcast<u32>\(\(value\d+ \+ bitcast<i32>\(0xffffffffu\)\)\);`, "u"));
+        assert.match(shader.code, new RegExp(
+            String.raw`let ${direct}: u32 = bitcast<u32>\(\(bitcast<i32>\(value\d+\) \+ value\d+\)\);`, "u"));
+        assert.match(shader.code, countGuard(partner));
+
+        // One barrier after the shared-memory fill, one inside the inner loop, so once per stride step.
         assert.equal((shader.code.match(/workgroupBarrier\(\);/gu) || []).length, 2);
         assert.equal((shader.code.match(/^\s*loop$/gmu) || []).length, 2);
-        // Keys compare as f32; every u0 load and store is guarded by the record count.
+        // Keys compare as f32; every u0 load and store is guarded by the buffer's record capacity.
         assert.match(shader.code, /value\d+_y < bitcast<f32>\(value\d+_w\)/u);
         assert.equal((shader.code.match(/select\(0u, u0\[/gu) || []).length, 4);
         assert.equal((shader.code.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
@@ -3207,7 +3247,30 @@ test("sort-inner lowers through the general compute path, identically for SM5.0 
         // The outer guard compares signed; keys compare as f32.
         assert.match(shader.code, /bitcast<i32>\(value\d+\) < bitcast<i32>\(value\d+\)/u);
         assert.match(shader.code, /value\d+_y < bitcast<f32>\(value\d+_w\)/u);
-        // Every u0 load and store is guarded by the record count.
+
+        // Each thread touches its records only below the group's clamped record count (signed).
+        const [ , groupCount ] = shader.code.match(
+            /let (value\d+): i32 = min\(value\d+, bitcast<i32>\(0x00000200u\)\);/u);
+        const countGuard = (index, flags = "u") => new RegExp(
+            String.raw`select\(0u, 0xffffffffu, bitcast<i32>\(${index}\) < ${groupCount}\)`, flags);
+        // Once for the fill, once for the write-back.
+        assert.equal((shader.code.match(countGuard("local_invocation_index", "gu")) || []).length, 2);
+        const secondRecords = Array.from(shader.code.matchAll(
+            /let (value\d+): u32 = bitcast<u32>\(\(bitcast<i32>\(local_invocation_index\) \+ bitcast<i32>\(0x00000100u\)\)\);/gu),
+        (match) => match[1]);
+        assert.equal(secondRecords.length, 2);
+        for (const secondRecord of secondRecords) assert.match(shader.code, countGuard(secondRecord));
+
+        // Stride starts at 256, exits on a signed 0 >= stride, halves arithmetically on i32, and the partner obeys the count guard.
+        const [ , , stride ] = shader.code.match(
+            /let (value\d+): i32 = bitcast<i32>\(0x00000100u\);\s*var (value\d+): i32 = \1;\s*loop\s*\{\s*let value\d+: u32 = select\(0u, 0xffffffffu, bitcast<i32>\(0x00000000u\) >= \2\);/u);
+        assert.match(shader.code, new RegExp(
+            String.raw`value\d+ = \(${stride} >> u32\(bitcast<i32>\(0x00000001u\)\)\);`, "u"));
+        const [ , partner ] = shader.code.match(new RegExp(
+            String.raw`let (value\d+): u32 = bitcast<u32>\(\(bitcast<i32>\(value\d+\) \+ value\d+\)\);\s*let value\d+: u32 = select\(0u, 0xffffffffu, bitcast<i32>\(\1\) < ${groupCount}\);`, "u"));
+        assert.ok(partner);
+
+        // Every u0 load and store is guarded by the buffer's record capacity.
         assert.equal((shader.code.match(/select\(0u, u0\[/gu) || []).length, 4);
         assert.equal((shader.code.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
         assert.match(shader.code, /if \(store_index\d+ < 512u\)/u);
@@ -3312,7 +3375,22 @@ test("sort-step lowers through the general compute path, identically for SM5.0 a
             /select\(vec4<u32>\(\), vec4<u32>\(t0\[min\(0x00000003u, arrayLength\(&t0\) - 1u\)\], 0u, 0u, 1u\), 0x00000003u < arrayLength\(&t0\)\)\.x/u);
         assert.match(shader.code, /let value\d+_z: f32 = bitcast<f32>\(select\(0u, u0\[/u);
         assert.match(shader.code, /value\d+_y < value\d+_z/u);
-        // Every u0 load and store is guarded by the record count.
+
+        // The computed partner index runs only below N; the swap stores each record at the other's index.
+        const [ , recordCount ] = shader.code.match(
+            /let (value\d+): u32 = select\(vec4<u32>\(\), vec4<u32>\(t0\[min\(0x00000003u, arrayLength\(&t0\) - 1u\)\], 0u, 0u, 1u\), 0x00000003u < arrayLength\(&t0\)\)\.x;/u);
+        const [ , partner ] = shader.code.match(new RegExp(
+            String.raw`let (value\d+): u32 = bitcast<u32>\(\(\(bitcast<i32>\(cb3\[0\]\.z\) \* bitcast<i32>\(value\d+\)\) \+ value\d+\)\);\s*let (value\d+): u32 = select\(0u, 0xffffffffu, \1 < ${recordCount}\);\s*if \(\2 != 0u\)`, "u"));
+        const [ , first, firstRecord ] = shader.code.match(
+            /let (value\d+): u32 = bitcast<u32>\(\(bitcast<i32>\(value\d+\) \+ value\d+\)\);\s*let (value\d+)_y: u32 = select\(0u, u0\[min\(\(\(\1\) \* 2u\) \+ 0u/u);
+        const [ , partnerRecord ] = shader.code.match(new RegExp(
+            String.raw`let (value\d+)_x: u32 = select\(0u, u0\[min\(\(\(${partner}\) \* 2u\) \+ 0u`, "u"));
+        assert.match(shader.code, new RegExp(
+            String.raw`let (store_index\d+): u32 = ${first};\s*if \(\1 < \(arrayLength\(&u0\) / 2u\)\)\s*\{\s*u0\[\(\1 \* 2u\) \+ 0u\] = ${partnerRecord}_x;\s*u0\[\(\1 \* 2u\) \+ 1u\] = bitcast<u32>\(${partnerRecord}_y\);`, "u"));
+        assert.match(shader.code, new RegExp(
+            String.raw`let (store_index\d+): u32 = ${partner};\s*if \(\1 < \(arrayLength\(&u0\) / 2u\)\)\s*\{\s*u0\[\(\1 \* 2u\) \+ 0u\] = ${firstRecord}_y;\s*u0\[\(\1 \* 2u\) \+ 1u\] = bitcast<u32>\(${firstRecord}_z\);`, "u"));
+
+        // Every u0 load and store is guarded by the buffer's record capacity.
         assert.equal((shader.code.match(/select\(0u, u0\[/gu) || []).length, 4);
         assert.equal((shader.code.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
         assert.ok(shader.sourceMap.some((entry) => entry.dxbcOffset === 177));
@@ -4281,6 +4359,15 @@ test("SkinVertices compute validates exact binding plans and structured binding 
         returnTypeNames: [ "uint", "uint", "uint", "uint" ]
     };
     assert.throws(() => lowerComputeProgram(typedMetadata), /unexpected typed-resource metadata/u);
+
+    // The u0 binding record's stride must be its dcl_uav_structured stride (4).
+    const wrongStride = structuredClone(ir);
+    wrongStride.bindings.find((binding) =>
+        binding.id === "storage-resource:space0:range0").structureStride = 8;
+    const strideMismatch =
+        /binding storage-resource:space0:range0 structure stride 8 does not match its declaration's 4/u;
+    assert.throws(() => lowerComputeProgram(wrongStride), strideMismatch);
+    assert.throws(() => CjsWebgpuFormat.buildWgsl(wrongStride), strideMismatch);
 });
 
 test("compute lowering scalarizes setdrawparameters typed buffers with guarded zero/drop semantics", () =>
