@@ -913,7 +913,6 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   _OnShutdown()
   {
-    this.DestroyAdapterResources();
     this.DestroyRayCaster();
     for (const mesh of this._meshes)
     {
@@ -2770,9 +2769,6 @@ export class TriGeometryRes extends BlueAsyncRes
     this._SetPrepared(true);
     this._SetGood(true);
   }
-
-  /** Opaque browser device allocations, supplied by Tr2DeviceResource. */
-  __adapterResources = null;
 
   /**
    * The existing dynamic mesh path reads its named source, preserving native attempt cancellation.

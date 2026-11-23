@@ -11,8 +11,8 @@ import { Tr2EffectTechniqueInputs } from "../../../npm/dist/trinity/shader/mater
 import { Tr2EffectPassParameters } from "../../../npm/dist/trinity/shader/material/Tr2EffectPassParameters.js";
 import { RealizeTexture } from "../../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { CreateLodAllocations, SharedGeometryBuffer, ReleaseSharedGeometryBuffer } from "../../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
-import { Tr2BufferDescriptionAL, Tr2ResourceSetDescriptionAL, Tr2RegisterMapAL } from "../../../npm/dist/trinityal/index.js";
-import { Tr2GpuUsage, Tr2CpuUsage, ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2ResourceSetDescriptionAL, Tr2RegisterMapAL } from "../../../npm/dist/trinityal/index.js";
+import { ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
 
 // The real resource manager, texture/geometry owners and WebGPU AL run against
@@ -102,43 +102,31 @@ test("switching ships lets the idle owner's GPU objects expire while the current
     const lod = geometry.GetMeshLod__LodIndex(0, 0);
     CreateLodAllocations(geometry, 0, lod, render);
     const allocation = lod.vertexAllocation;
-    // A private adapter buffer exercises physical buffer destruction separately
-    // from Carbon's shared geometry pool, whose surviving slices must stay valid.
-    const privateResource = new TriGeometryRes();
-    resourceIdentityFixture(privateResource, `res:/${name}.private`);
-    privateResource.ReadCMFFile({ meshes: [] });
-    prepareResourceFixture(privateResource);
-    const buffer = al.CreateBuffer(Tr2BufferDescriptionAL.create__Stride(4, 4, Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.IMMUTABLE), new Uint8Array(16));
-    privateResource.SetAdapterResource("webgpu", buffer);
-    manager.motherLode.Insert(privateResource.GetPath(), privateResource);
-    return { texture, geometry, privateResource, buffer, allocation, mesh, effect };
+    return { texture, geometry, allocation, mesh, effect };
   }
   const a = await ship("first");
   const first = counts();
   now = 5;
   const b = await ship("second");
-  assert.deepEqual(counts(), [first[0] + 1, first[1] + 1]);
+  assert.deepEqual(counts(), [first[0] + 1, first[1]], "geometry slices share the pool's buffer");
   a.effect.Destruct();
   assert.equal(destroyed.length, 0, "retiring material bindings leaves the cache owner's texture until idle expiry");
   now = 11;
   manager.Update();
-  assert.deepEqual(counts(), first, "physical texture and private buffer counts return to one ship");
-  assert.equal(destroyed.length, 2);
-  for (const resource of [a.texture, a.geometry, a.privateResource])
+  assert.deepEqual(counts(), first, "physical texture count returns to one ship");
+  assert.equal(destroyed.length, 1);
+  for (const resource of [a.texture, a.geometry])
   {
     assert.equal(manager.motherLode.Lookup(resource.GetPath()), null);
     assert.equal(resource.IsPrepared(), false);
   }
-  assert.equal(a.buffer.IsValid(), false);
   assert.equal(a.allocation.IsValid(), false);
-  assert.equal(b.buffer.IsValid(), true);
   assert.equal(b.allocation.IsValid(), true);
   const pool = SharedGeometryBuffer(render);
   assert.equal(pool._allocations.length, 3, "only second ship's vertex, index and reversed-index slices remain");
   now = 20;
   RealizeTexture(b.texture, al);
   manager.motherLode.KeepAlive(b.geometry.GetPath());
-  manager.motherLode.KeepAlive(b.privateResource.GetPath());
   manager.Update();
   assert.equal(manager.GetResourceStatus(b.texture).purged, false, "binding the current ship's texture renews its idle lease");
   assert.deepEqual(counts(), first, "a rendered texture does not expire while still bound");
@@ -146,7 +134,7 @@ test("switching ships lets the idle owner's GPU objects expire while the current
   now = 21;
   const again = await ship("first");
   assert.equal(pool.GetBlocks().length, 1, "the expired geometry's space is reused");
-  assert.deepEqual(counts(), [beforeReuse[0] + 1, beforeReuse[1] + 1]);
+  assert.deepEqual(counts(), [beforeReuse[0] + 1, beforeReuse[1]]);
   assert.equal(again.allocation.IsValid(), true);
   b.effect.Destruct();
   again.effect.Destruct();

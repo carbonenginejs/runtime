@@ -7,11 +7,12 @@ import {normalizeResourcePath} from "#utils/path";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
-/** A device-resource fixture owning a small value and real device adapter slots. */
+/** A device-resource fixture owning a small value; onShutdown lets a test count or fail its cleanup. */
 class CacheFixture extends TriTextureRes
 {
   value = null;
-  _OnShutdown() { super._OnShutdown(); this.value = null; }
+  onShutdown = () => {};
+  _OnShutdown() { super._OnShutdown(); this.value = null; this.onShutdown(); }
 }
 /** Report a controlled allocation size through Carbon's ICacheable contract. */
 class SizedResource extends CacheFixture
@@ -113,9 +114,9 @@ test("MotherLode replacement and removal clean displaced resource ownership", ()
   let replacementDestroyed = 0;
 
   first.value = { value: 1 };
-  first.SetAdapterResource("test", { destroy() { firstDestroyed += 1; } });
+  first.onShutdown = () => { firstDestroyed += 1; };
   replacement.value = { value: 2 };
-  replacement.SetAdapterResource("test", { destroy() { replacementDestroyed += 1; } });
+  replacement.onShutdown = () => { replacementDestroyed += 1; };
 
   motherLode.Insert(key, first);
   const refused = motherLode.Insert(key, blocked, { replace: false });
@@ -133,7 +134,6 @@ test("MotherLode replacement and removal clean displaced resource ownership", ()
   assert.equal(replaced.replaced, true);
   assert.equal(replaced.displaced, first);
   assert.equal(firstDestroyed, 1);
-  assert.equal(first.HasAdapterResource("test"), false);
   assert.equal((first.value !== null), false);
   assert.equal(motherLode.Lookup(key), replacement);
 
@@ -168,7 +168,7 @@ test("MotherLode clears cached entries and shuts down idempotently", () =>
   const { resource: cached } = insertSized(motherLode, "cached", 64);
   let cachedDestroyed = 0;
 
-  cached.SetAdapterResource("test", { destroy() { cachedDestroyed += 1; } });
+  cached.onShutdown = () => { cachedDestroyed += 1; };
   motherLode.Insert(getMotherLodeKey(live.GetPath()), live, { time: 10 });
   assert.deepEqual(expire(motherLode).cachedKeys, [ getMotherLodeKey(cached.GetPath()) ]);
 
@@ -205,7 +205,7 @@ test("MotherLode trims cached identities oldest-first by reported memory use", (
   const createCached = name =>
   {
     const entry = insertSized(motherLode, name, 64);
-    entry.resource.SetAdapterResource("test", { destroy() { destroyed.push(name); } });
+    entry.resource.onShutdown = () => { destroyed.push(name); };
     return entry;
   };
 
@@ -339,7 +339,7 @@ test("MotherLode cache trim preserves failed owners and reports partial pressure
   const { key: goodKey, resource: good } = insertSized(motherLode, "good-cache", 60);
   for (const resource of [ failing, stuck ])
   {
-    resource.SetAdapterResource("test", { destroy() { throw new Error("expected cache cleanup failure"); } });
+    resource.onShutdown = () => { throw new Error("expected cache cleanup failure"); };
   }
   expire(motherLode);
 
@@ -390,7 +390,7 @@ test("MotherLode inactivity purge preserves failed owners and continues", () =>
   const goodKey = getMotherLodeKey("res:/data/good-purge.bin");
   const failing = cacheResource("res:/data/failing-purge.bin");
   const good = cacheResource("res:/data/good-purge.bin");
-  failing.SetAdapterResource("test", { destroy() { throw new Error("expected purge failure"); } });
+  failing.onShutdown = () => { throw new Error("expected purge failure"); };
   good.value = { good: true };
   motherLode.Insert(failingKey, failing);
   motherLode.Insert(goodKey, good);

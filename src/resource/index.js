@@ -31,5 +31,3 @@ export {
   BlueResManQueue,
   BlueResMan
 } from "#blue";
-
-export { destroyAdapterValue } from "../trinity/core/device/Tr2DeviceResource.js";

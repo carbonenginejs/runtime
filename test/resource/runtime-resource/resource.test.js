@@ -593,24 +593,11 @@ test("a geometry intersection query reports unavailable CPU data instead of a mi
   );
 });
 
-test("device resource families hold and destroy opaque backend adapters", () => {
+test("TriTextureRes answers Carbon's HasALObject and GetPipeline", () => {
   const resource = new TriTextureRes();
-  const gpuTexture = {
-    destroyed: false,
-    destroy() {
-      this.destroyed = true;
-    }
-  };
 
-  resource.SetAdapterResource("webgpu", gpuTexture);
-
-  assert.equal(resource.HasAdapterResource("webgpu"), true);
-  assert.equal(resource.GetAdapterResource("webgpu"), gpuTexture);
-
-  resource.DestroyAdapterResource("webgpu");
-
-  assert.equal(gpuTexture.destroyed, true);
-  assert.equal(resource.HasAdapterResource("webgpu"), false);
+  assert.equal(resource.HasALObject(0, 0), false);
+  assert.equal(resource.GetPipeline(), null);
 });
 
 test("BlueResMan reads source through a registered loader and marks the resource prepared", async () => {

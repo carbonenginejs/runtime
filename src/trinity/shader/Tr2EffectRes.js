@@ -524,7 +524,6 @@ export class Tr2EffectRes extends BlueAsyncRes
    */
   _OnShutdown()
   {
-    this.DestroyAdapterResources();
     this._shaders.clear();
     this._reader = null;
     this._permutationReaders.clear();
@@ -618,9 +617,6 @@ export class Tr2EffectRes extends BlueAsyncRes
 
   /** Native permutation-axis facts derived from the retained container reader. */
   _effectInfo = null;
-
-  /** Opaque browser device allocations, supplied by Tr2DeviceResource. */
-  __adapterResources = null;
 
 }
 

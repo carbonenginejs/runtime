@@ -130,20 +130,15 @@ function plainResource(path, value)
 }
 
 
-test("MotherLode removal releases family data and adapter allocations, once", () =>
+test("MotherLode removal releases family data, once", () =>
 {
   const { resource, destroyed } = loadedTexture();
-  let adapters = 0;
-  resource.SetAdapterResource("test", { Destroy() { adapters++; } });
   blue.resMan.motherLode.Insert(resource.GetPath(), resource);
   blue.resMan.motherLode.Delete(resource.GetPath());
   assert.equal(resource.GetBitmap(), null);
   assert.equal(destroyed(), 1);
-  assert.equal(adapters, 1);
-  assert.equal(resource.HasAdapterResource("test"), false);
   resource.Shutdown();
-  assert.equal(adapters, 1, "a later shutdown releases nothing twice");
-  assert.equal(destroyed(), 1);
+  assert.equal(destroyed(), 1, "a later shutdown releases nothing twice");
 });
 
 test("MotherLode removal releases a plain-data handle's payload", () =>

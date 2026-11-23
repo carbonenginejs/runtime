@@ -957,27 +957,28 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * Return true if this texture owns a backend allocation object.
+   * Carbon HasALObject (TriTextureRes.cpp:1209-1212): a debugging query for an
+   * AL object reference, which Carbon's texture always answers false.
    *
-   * @adapted
-   * @param {string|number} type
-   * @param {string|number} object
-   * @returns {boolean}
+   * @implemented
+   * @param {number} _type Tr2RenderContextEnum::ObjectType.
+   * @param {number} _object AL object ID.
+   * @returns {boolean} False.
    */
-  HasALObject(type, object)
+  HasALObject(_type, _object)
   {
-    return this.HasAdapterResource(`${type}:${object}`);
+    return false;
   }
 
   /**
-   * Return an engine-owned texture pipeline object when attached.
+   * Carbon GetPipeline (TriTextureRes.cpp:341-344): returns m_pipeline.
    *
-   * @adapted
-   * @returns {*}
+   * @adapted _pipeline is kept after Execute so Initialize can rerun it; Carbon clears m_pipeline then (cpp:304).
+   * @returns {Tr2TexturePipeline|null} The pipeline recipe, or null.
    */
   GetPipeline()
   {
-    return this.GetAdapterResource("pipeline");
+    return this._pipeline;
   }
 
   /**
@@ -1084,7 +1085,6 @@ export class TriTextureRes extends BlueAsyncRes
    */
   _OnShutdown()
   {
-    this.DestroyAdapterResources();
     if (this.videoController) this.videoController.Destruct();
     this.videoController = null;
     this.ReleaseResources();
@@ -1143,9 +1143,6 @@ export class TriTextureRes extends BlueAsyncRes
   {
     return this.CreateFromHostBitmap(this.loadedBitmap);
   }
-
-  /** Opaque browser device allocations, supplied by Tr2DeviceResource. */
-  __adapterResources = null;
 
   /**
    * m_pipeline: custom dynamic paths supply the recipe that Carbon reads from
