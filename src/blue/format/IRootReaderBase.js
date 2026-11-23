@@ -574,12 +574,12 @@ export class IRootReaderBase
   }
 
   /**
-   * Whether a row accepts an incoming value: `isWritableField`'s rule (compose/fieldFlags.js), read from the row's
-   * merged flags (`VarEntry.flags`, Carbon's EDITFLAGS with ours). A runtime-only row takes nothing.
+   * Whether a row accepts an incoming value, read from the row's merged flags (`VarEntry.flags`, Carbon's EDITFLAGS
+   * with ours): WRITE, PERSIST or RPERSIST, or no READ flag. A runtime-only row takes nothing.
    *
    * Carbon: DictReader::FindEntry takes PERSIST, or WRITE without a getter (blue/src/DictReader.cpp:707).
    *
-   * @adapted RPERSIST and a row with no access flags also take a value, as `isWritableField` has it.
+   * @adapted RPERSIST and a row with no access flags also take a value.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @returns {boolean} True when writable.
    */
@@ -591,8 +591,8 @@ export class IRootReaderBase
   }
 
   /**
-   * Whether an export writes a row under the given options: `isExportableField`'s rule, read from the row's merged
-   * flags. PERSIST selects persisted output (`persistOnly`), and a round trip leaves out what a read skips.
+   * Whether an export writes a row under the given options, read from the row's merged flags. PERSIST selects
+   * persisted output (`persistOnly`), and a round trip leaves out what a read skips.
    *
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {object} [options] Export options: `persistOnly`, `roundTrip`.

@@ -3,9 +3,7 @@ import test from "node:test";
 
 import {
     CARBON_TYPE,
-    defaultCarbonValue,
     getCarbonTypeDefinition,
-    inferCarbonTypeFromCpp,
     normalizeCarbonTypeDescriptor,
     normalizeCarbonValue
 } from "../../src/blue/schema/types/carbonTypes.js";
@@ -20,11 +18,11 @@ test("narrow and wide Carbon string declarations remain distinct", () =>
 
     for (const cppType of [ "std::string", "const std::string &", "BlueSharedString" ])
     {
-        assert.equal(inferCarbonTypeFromCpp(cppType).kind, "string", cppType);
+        assert.equal(normalizeCarbonTypeDescriptor({ cppType }).kind, "string", cppType);
     }
     for (const cppType of [ "std::wstring", "const std::wstring &", "BlueSharedStringW" ])
     {
-        assert.equal(inferCarbonTypeFromCpp(cppType).kind, "wstring", cppType);
+        assert.equal(normalizeCarbonTypeDescriptor({ cppType }).kind, "wstring", cppType);
     }
 });
 
@@ -40,7 +38,6 @@ test("basic_string inference retains character width with nested template argume
         ];
         for (const cppType of declarations)
         {
-            assert.equal(inferCarbonTypeFromCpp(cppType).kind, kind, cppType);
             assert.equal(normalizeCarbonTypeDescriptor({ cppType }).kind, kind, cppType);
         }
     }
@@ -48,23 +45,22 @@ test("basic_string inference retains character width with nested template argume
 
 test("string normalization does not collapse enclosing collection or unsupported character types", () =>
 {
-    const declaration = inferCarbonTypeFromCpp("std::vector<std::basic_string<wchar_t>>");
+    const declaration = normalizeCarbonTypeDescriptor({ cppType: "std::vector<std::basic_string<wchar_t>>" });
     assert.equal(declaration.kind, "array");
     assert.equal(declaration.elementType.kind, "wstring");
-    assert.equal(inferCarbonTypeFromCpp("std::basic_string<char16_t>").kind, "rawStruct");
+    assert.equal(normalizeCarbonTypeDescriptor({ cppType: "std::basic_string<char16_t>" }).kind, "rawStruct");
 });
 
 test("expression naming retains wide string storage", () =>
 {
-    assert.equal(inferCarbonTypeFromCpp("std::string", "expression").kind, "expression");
-    const wide = inferCarbonTypeFromCpp("std::wstring", "expression");
+    assert.equal(normalizeCarbonTypeDescriptor({ cppType: "std::string", name: "expression" }).kind, "expression");
+    const wide = normalizeCarbonTypeDescriptor({ cppType: "std::wstring", name: "expression" });
     assert.equal(wide.kind, "wstring");
     assert.equal(wide.semantic, "expression");
 });
 
 test("wide strings keep JavaScript string defaults and coercion", () =>
 {
-    assert.equal(defaultCarbonValue("wstring"), "");
     assert.equal(normalizeCarbonValue(undefined, "wstring"), "");
     assert.equal(normalizeCarbonValue(42, "wstring"), "42");
     assert.equal(normalizeCarbonValue("é漢🚀", "wstring"), "é漢🚀");
@@ -75,7 +71,7 @@ test("explicit weak references remain distinct without adding a lifetime policy"
 {
     assert.equal(CARBON_TYPE.ROOT_WEAK, "rootWeak");
     assert.deepEqual(getCarbonTypeDefinition("rootWeak"), { kind: "rootWeak", js: "object|null" });
-    assert.equal(defaultCarbonValue("rootWeak"), null);
+    assert.equal(normalizeCarbonValue(undefined, "rootWeak"), null);
     const declaration = { kind: "rootWeak", className: "IRoot", structure: true };
     assert.deepEqual(normalizeCarbonTypeDescriptor(declaration), {
         ...declaration, js: "object|null"

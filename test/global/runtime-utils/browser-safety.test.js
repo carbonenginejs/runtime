@@ -66,8 +66,7 @@ test("directory-backed internal aliases resolve to concrete foundation fronts", 
         "#consts/audio",
         "#consts/shader",
         "#consts/d3d",
-        "#schema/types",
-        "#model/hydration"
+        "#schema/types"
     ];
 
     for (const name of aliases)

@@ -3,7 +3,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {IInitialize} from "../../npm/dist/blue/index.js";
-import {finalizeReaderObject} from "../../npm/dist/blue/schema/hydration.js";
 import {Tr2LineSet,Tr2SolidSet,Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,TriDevice, trinity,Tr2EffectStateManager,
   Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/index.js";
 import {Tr2RenderContextALStub,Tr2BufferAL,ALResult} from "../../npm/dist/trinityal/index.js";
@@ -33,7 +32,7 @@ test("lines upload colored endpoints and independent picking positions with nati
   const {maps}=setup(t),s=new Tr2LineSet();
   s.AddLine([0,0,0],red,[6,0,0],green);s.AddLine([0,6,0],blue,[6,6,0],red);
   s.AddPickingTriangle([100,0,0],[110,0,0],[100,10,0]);
-  assert.equal(CjsGraph.cast(s,IInitialize),s);finalizeReaderObject(s);s.IsGood();s.PrepareResources();
+  assert.equal(CjsGraph.cast(s,IInitialize),s);s.Initialize();s.IsGood();s.PrepareResources();
   assert.equal(s.maxCurrentLineCount,100);assert.equal(s.currentSubmittedLineCount,2);
   assert.equal(s._vertexBuffer.GetDesc().stride,56);assert.equal(s.pickingVertexBuffer.GetDesc().stride,36);
   assert.deepEqual(floats(maps,s._vertexBuffer),[0,0,0,...red,6,0,0,...green,0,6,0,...blue,6,6,0,...red]);
@@ -58,7 +57,7 @@ test("line GPU picking draws dedicated triangles and otherwise falls back to vis
 });
 
 test("solid submission uploads native normals/colors and emits nonindexed triangles",t=>{
-  const {maps,effect,context,draws}=setup(t),s=new Tr2SolidSet();s.effect=s.pickEffect=effect;triangle(s);finalizeReaderObject(s);s.IsGood();s.PrepareResources();
+  const {maps,effect,context,draws}=setup(t),s=new Tr2SolidSet();s.effect=s.pickEffect=effect;triangle(s);s.Initialize();s.IsGood();s.PrepareResources();
   assert.equal(s._vertexBuffer.GetDesc().stride,40);assert.equal(s.currentSubmittedTriangleCount,1);
   assert.deepEqual(floats(maps,s._vertexBuffer),[0,0,0,-0,0,1,...red,6,0,0,-0,0,1,...green,0,3,0,-0,0,1,...blue]);
   assert.deepEqual([...s.boundingSphere.slice(0,3)],[2,1,0]);assert.ok(Math.abs(s.boundingSphere[3]-Math.sqrt(17))<1e-5);

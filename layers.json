@@ -152,13 +152,12 @@
     "blue/compose": {
       "mayImport": [],
       "why": [
-        "NotifyModified (modified.js), which Blue's children lists and the SOF updater call, with its runtime-state helper",
-        "and the field-flag rules. It imports nothing; a class's bases, interfaces and chain are its record's (ClassInfo)."
+        "NotifyModified (modified.js), which Blue's children lists and the SOF updater call, with its runtime-state helper.",
+        "It imports nothing; a class's bases, interfaces and chain are its record's (ClassInfo)."
       ]
     },
     "blue/schema": {
       "mayImport": [
-        "global/graph",
         "global/blueexposure",
         "global/enums",
         "blue/exposure/classes",
@@ -168,8 +167,8 @@
         "global/logging"
       ],
       "why": [
-        "The schema's public surface: the vocabularies global/blueexposure holds (be, meta, type), the Carbon type",
-        "descriptors and the hydration helpers."
+        "The schema's public surface: the vocabularies global/blueexposure holds (be, meta, type) and the Carbon type",
+        "descriptors."
       ]
     },
     "global/graph": {

@@ -6,4 +6,3 @@ export { meta, SettingApplies, SettingBackend, SettingCategory } from "../../glo
 export { type } from "../../global/blueexposure/type.js";
 export { CJS_CLASS_NAME } from "../../global/blueexposure/className.js";
 export * from "./types/carbonTypes.js";
-export * from "./hydration.js";

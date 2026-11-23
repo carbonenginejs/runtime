@@ -1,4 +1,3 @@
-import { getArrayBufferViewName } from "#utils/bytes";
 import { isTag } from "#utils/is";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
@@ -194,7 +193,7 @@ const MATH_STORAGE = Object.fromEntries(
 
 
 /** Creates the declared typed array for a Carbon math shape, with its defaults. */
-export function createCarbonMathValue(type, value = undefined)
+function createCarbonMathValue(type, value = undefined)
 {
     const descriptor = normalizeCarbonTypeDescriptor(type);
     const storage = CARBON_MATH_KINDS.has(descriptor.kind) ? mathStorageFor(descriptor) : null;
@@ -292,7 +291,7 @@ export function normalizeCarbonTypeDescriptor(type)
 }
 
 /** Infers a portable Carbon descriptor from a C++ type and optional field name. */
-export function inferCarbonTypeFromCpp(cppType, propertyName = "")
+function inferCarbonTypeFromCpp(cppType, propertyName = "")
 {
     const original = String(cppType || "").trim();
     const type = normalizeCppType(original);
@@ -377,7 +376,7 @@ export function inferCarbonTypeFromCpp(cppType, propertyName = "")
 }
 
 /** Infers a portable Carbon descriptor from a Python type name. */
-export function inferCarbonTypeFromPython(pythonType)
+function inferCarbonTypeFromPython(pythonType)
 {
     const type = String(pythonType || "").trim().toLowerCase();
     if (!type) return TYPE_DEFINITIONS[CARBON_TYPE.UNKNOWN];
@@ -392,18 +391,8 @@ export function inferCarbonTypeFromPython(pythonType)
     return TYPE_DEFINITIONS[CARBON_TYPE.UNKNOWN];
 }
 
-/** Creates a field default from explicit source metadata or its normalized type. */
-export function defaultValueForCarbonField(field)
-{
-    if (field && field.default && field.default.kind !== "expression")
-    {
-        return normalizeCarbonValue(field.default.json, field);
-    }
-    return defaultCarbonValue(field);
-}
-
 /** Creates the canonical default value for a Carbon type descriptor. */
-export function defaultCarbonValue(type)
+function defaultCarbonValue(type)
 {
     const descriptor = normalizeCarbonTypeDescriptor(type);
     switch (descriptor.kind)
@@ -653,7 +642,7 @@ export function exportCarbonValue(value, getField = null, type = null)
 }
 
 /** Creates a plain value record branded with its opaque native struct type. */
-export function createCarbonRawStruct(typeName, values = {})
+function createCarbonRawStruct(typeName, values = {})
 {
     const result = { ...values };
     CARBON_RAW_STRUCT_TYPES.set(result, typeName || null);
@@ -661,31 +650,15 @@ export function createCarbonRawStruct(typeName, values = {})
 }
 
 /** Reports whether a value carries the Carbon raw-struct brand. */
-export function isCarbonRawStruct(value)
+function isCarbonRawStruct(value)
 {
     return Boolean(value && typeof value === "object" && CARBON_RAW_STRUCT_TYPES.has(value));
 }
 
 /** Returns the declared native type name of a branded raw struct. */
-export function getCarbonRawStructType(value)
+function getCarbonRawStructType(value)
 {
     return isCarbonRawStruct(value) ? CARBON_RAW_STRUCT_TYPES.get(value) : null;
-}
-
-/** Formats a portable Carbon value as a deterministic JavaScript expression. */
-export function carbonValueToJsExpression(value)
-{
-    if (ArrayBuffer.isView(value))
-    {
-        const values = Array.from(value, item => typeof item === "bigint" ? `${item}n` : formatJsNumber(item));
-        return `new ${getArrayBufferViewName(value)}([${values.join(", ")}])`;
-    }
-    if (typeof value === "bigint") return `${value}n`;
-    if (value instanceof Map) return "new Map()";
-    if (value instanceof Set) return "new Set()";
-    if (Array.isArray(value)) return `[${value.map(item => carbonValueToJsExpression(item)).join(", ")}]`;
-    if (value && typeof value === "object") return JSON.stringify(exportCarbonValue(value), null, 4);
-    return JSON.stringify(value);
 }
 
 /** Resolves a supported typed-array constructor by its serialized name. */
@@ -1030,12 +1003,6 @@ function normalizeMathValues(value, length, defaults, round, kind)
 
     for (let i = 0; i < result.length; i++) result[i] = round(source[i]);
     return result;
-}
-
-function formatJsNumber(value)
-{
-    if (Object.is(value, -0)) return "-0";
-    return Number.isFinite(value) ? String(value) : "0";
 }
 
 function isSourceShapedObject(value)

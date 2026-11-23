@@ -6,20 +6,15 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
 import { type, meta } from "../../src/blue/schema/index.js";
-import { classRows } from "../support/classRows.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { applyReaderMember, finalizeReaderObject } from "../../src/blue/schema/hydration.js";
 import { exposure as be } from "#be";
 
 const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("the own table holds IRoot, the class, then each MAP_INTERFACE line, repeats kept", () =>
 {
@@ -156,6 +151,20 @@ test("a chain to the class itself is refused at the define; a chain needs its pa
   assert.equal(ClassInfo.getData(Early), null);
 });
 
+test("a second class named INotify is not the registered INotify, so a define listing it is refused", () =>
+{
+  class OtherNotify {}
+  meta.define(OtherNotify, { name: "INotify" });
+  class Target
+  {
+    value = 1;
+    calls = [];
+    OnModified(name) { this.calls.push(name); }
+  }
+  assert.throws(() => meta.define(Target, { name: "InterfaceTableOtherNotifyTarget", interfaces: [ OtherNotify ] }),
+    /interfaces\[0\] is not a class registered under its own name\./);
+});
+
 test("a listed interface is the class registered under its own name, so Copier and the readers query it", () =>
 {
   class Named {}
@@ -197,33 +206,6 @@ test("Copier selects notification or initialization from the exposure boundary",
   const chained = copier.CopyTo(Object.assign(new InterfaceLifecycleChained(), { value: 9 }));
   assert.ok(chained);
   assert.deepEqual(chained.calls, [["initialize", 9]]);
-});
-
-test("canonical reader completion honors the same table without changing member inheritance", () =>
-{
-  // applyReaderMember takes a reader declaration (role, key, name, type, edit), as schema-reader-members builds them;
-  // here each is built from the class's row.
-  const readerMember = Constructor =>
-  {
-    const row = memberRows(Constructor).find(entry => entry.key === "value");
-    assert.ok(row, "interface exposure does not alter stored-member lineage");
-    return { role: row.role, key: row.key, name: row.name, type: carbonTypeOfEntry(row),
-      edit: { persist: (row.flags & EDITFLAGS.PERSIST) !== 0, notify: (row.flags & EDITFLAGS.NOTIFY) !== 0 } };
-  };
-  for (const [Constructor, expected] of [
-    [InterfaceLifecycleEnded, [["notify", "value", 5]]],
-    [InterfaceLifecycleChained, [["initialize", 5]]]
-  ])
-  {
-    const target = new Constructor();
-    applyReaderMember(target, readerMember(Constructor), 5);
-    finalizeReaderObject(target);
-    assert.deepEqual(target.calls, expected);
-  }
-  const suppressed = new InterfaceLifecycleChained();
-  applyReaderMember(suppressed, readerMember(InterfaceLifecycleChained), 3);
-  finalizeReaderObject(suppressed, { initialize: false });
-  assert.deepEqual(suppressed.calls, [], "mapped IInitialize still suppresses notify when initialization is disabled");
 });
 
 test("flat interface membership inherits an absent own table but stops at an explicit own table", () =>

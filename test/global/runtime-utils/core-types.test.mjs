@@ -41,7 +41,6 @@ const { fieldRow, fieldType, methodRow, rowsOf } = classRows(ClassInfo, carbonTy
 const coreTypes = { ...schema, ...types };
 const {
     CARBON_TYPE,
-    defaultCarbonValue,
     exportCarbonValue,
     meta,
     normalizeCarbonValue,
@@ -200,7 +199,7 @@ test("normalizes carbon values and exports plain JSON values", () => {
     assert.equal(vector.constructor.name, "Float32Array");
     assert.deepEqual(Array.from(vector), [1, 2, 3]);
 
-    const matrix = defaultCarbonValue({ jsType: { kind: CARBON_TYPE.MATRIX4 } });
+    const matrix = normalizeCarbonValue(undefined, { jsType: { kind: CARBON_TYPE.MATRIX4 } });
     assert.equal(matrix.length, 16);
     assert.deepEqual(Array.from(matrix).slice(0, 4), [1, 0, 0, 0]);
 
@@ -331,7 +330,7 @@ test("exposes canonical model descriptors", () => {
         className: "NativePayload"
     });
     assert.equal(normalizeCarbonTypeDescriptor({ kind: "rootRef", className: "DescriptorChild" }).js, "object|null");
-    assert.equal(defaultCarbonValue({ kind: "rootRef", className: "DescriptorChild" }), null);
+    assert.equal(normalizeCarbonValue(undefined, { kind: "rootRef", className: "DescriptorChild" }), null);
 });
 
 test("stage-3 static method decorators register on the class constructor", () => {

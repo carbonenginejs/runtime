@@ -7,7 +7,6 @@ import { ITr2AnimationUpdater, Tr2Mesh } from "../../../npm/dist/trinity/index.j
 import { RawData } from "../../../npm/dist/trinity/core/index.js";
 import { StubResMan } from "../../support/stubResMan.js";
 import "../../../npm/dist/trinity/index.js";
-import { finalizeReaderObject } from "../../../npm/dist/blue/schema/hydration.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -656,13 +655,12 @@ test("real character model subtree survives plain skinned owner hydration and LO
   const proxy = new FakeLodProxy("real model", { model: owner.visualModel });
   const control = new Tr2IntSkinnedObject();
   control.highDetailModel = proxy;
-  finalizeReaderObject(control, { initialize: false });
   assert.equal(control.lod.HaveLodSetup(), false);
   assert.equal(control.lod.SetLOD({}, 1000), null,
     "negative control: suppressed initialization leaves LOD unavailable");
   const initialized = new Tr2IntSkinnedObject();
   initialized.highDetailModel = proxy;
-  finalizeReaderObject(initialized);
+  initialized.Initialize();
   assert.equal(initialized.lod.HaveLodSetup(), true);
   assert.equal(initialized.lod.SetLOD({}, 1000), owner.visualModel);
 });

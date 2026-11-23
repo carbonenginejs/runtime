@@ -9,7 +9,6 @@ import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { isWritableField } from "../../src/blue/compose/fieldFlags.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 // decorator-upgrade.md § 00 "One member under two Carbon names": each row of the bag on a member registers its own exposed name over
@@ -157,14 +156,4 @@ test("two indexed rows with one exposed name are both kept", () =>
         [ be.ATTR_INDEX, "Same", be.READ, 1, "slots" ]
     ] })(RowsIndexedDup);
     assert.deepEqual(ClassInfo.getData(RowsIndexedDup).memberTable.map(row => [ row.name, row.index ]), [ [ "Same", 0 ], [ "Same", 1 ] ]);
-});
-
-test("isWritableField matches the model path's rule exactly", () =>
-{
-  assert.equal(isWritableField({ }), true, "no edit metadata is writable");
-  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 2 }, edit: { write: true } }), true);
-  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }), true);
-  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persistOnly: true } }), true);
-  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } }), false);
-  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 3 }, edit: { read: true, write: true } }), true);
 });

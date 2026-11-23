@@ -9,7 +9,6 @@
     "src/blue/worker/CjsResManWorker.js": 2,
     "src/blue/worker/CjsResManWorkerLoader.js": 1,
     "src/blue/worker/protocol.js": 1,
-    "src/blue/schema/hydration.js": 2,
     "src/resource/formats/cmf/core/helpers.js": 1,
     "src/resource/formats/cmf/core/shared.js": 1,
     "src/resource/formats/cmf/core/utils/hydration.js": 1,
@@ -28,7 +27,6 @@
   "held": {
     "src/blue/formats/graph/DictReader.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
     "src/blue/formats/graph/DictWriter.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/blue/schema/hydration.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
     "src/resource/formats/cmf/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
     "src/resource/formats/cmf/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
     "src/resource/formats/cmf/core/utils/hydration.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",

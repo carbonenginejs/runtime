@@ -4,7 +4,6 @@ import { test } from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsFormatStore } from "../../npm/dist/blue/resman/CjsFormatStore.js";
 import { getArrayBufferViewName } from "../../npm/dist/global/utils/bytes.js";
-import { carbonValueToJsExpression } from "../../npm/dist/blue/schema/types/carbonTypes.js";
 import { TriStepRenderTexture } from "../../npm/dist/trinity/renderJob/step/TriStepRenderTexture.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../npm/dist/trinity/core/device/Tr2DepthStencil.js";
@@ -34,13 +33,12 @@ test("render texture __init__ takes renamed render-target and depth-stencil subc
     }
 });
 
-test("typed-array value expressions use intrinsic storage rather than subclass names", () =>
+test("typed-array view names use intrinsic storage rather than subclass names", () =>
 {
     class a extends Float32Array {}
     const value = new a([1, 2]);
     Object.defineProperty(value, "constructor", { value: { name: "Unstable" } });
     assert.equal(getArrayBufferViewName(value), "Float32Array");
-    assert.equal(carbonValueToJsExpression(value), "new Float32Array([1, 2])");
     assert.equal(getArrayBufferViewName(new DataView(new ArrayBuffer(4))), "DataView");
     assert.throws(() => getArrayBufferViewName({}), /ArrayBuffer view/u);
 });

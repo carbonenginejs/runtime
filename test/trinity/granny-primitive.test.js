@@ -7,7 +7,6 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import {blue,IInitialize,INotify,NotifyModified} from '../../npm/dist/blue/index.js';
-import {finalizeReaderObject} from '../../npm/dist/blue/schema/hydration.js';
 import {Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,Tr2LineSet,Tr2SolidSet,TriDevice,trinity,Tr2EffectStateManager,
   Tr2RenderContext_GetMainThreadRenderContext,RawData} from '../../npm/dist/trinity/index.js';
 import {TriGeometryRes} from '../../npm/dist/resource/index.js';
@@ -43,7 +42,7 @@ function setup(t,resolve=null){
  t.after(()=>{for(const r of TriDevice.GetResourcesRegistered())if(!before.has(r)&&r.constructor===Tr2GrannyPrimitiveSet)r.Destruct();blue.resMan=manager;context.SetRenderContextAL(previous);});
  return {context,al,maps,indices,draws,effect,manager:blue.resMan};
 }
-function make(path='res:/primitive.gr2'){const p=new Tr2GrannyPrimitiveSet();p.grannyResPath=path;finalizeReaderObject(p);return p;}
+function make(path='res:/primitive.gr2'){const p=new Tr2GrannyPrimitiveSet();p.grannyResPath=path;p.Initialize();return p;}
 function batches(p,type=OPAQUE,data=null){const out=[];p.GetBatches({Commit:b=>out.push(b)},type,data);return out;}
 
 test('nominal reader initialization acquires geometry after population and uploads native records',t=>{

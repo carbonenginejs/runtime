@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { blue, IInitialize, INotify, NotifyModified } from "../../../npm/dist/blue/index.js";
-import { finalizeReaderObject } from "../../../npm/dist/blue/schema/hydration.js";
 import { Tr2InteriorPlaceable, Tr2Model, WodPlaceableRes } from "../../../npm/dist/character/index.js";
 import { Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
 import { BlueResMan, CjsLoadingObject, TriGeometryRes } from "../../../npm/dist/resource/index.js";
@@ -65,7 +64,7 @@ test("reader initialization uses nominal lifecycle after path population and pub
   assert.equal(CjsGraph.cast(value, INotify), value);
   assert.equal(CjsGraph.cast(result, WodPlaceableRes), result);
   const clone = t.mock.method(blue.classes, "CloneTo");
-  finalizeReaderObject(value);
+  value.Initialize();
   assert.equal(manager.requests.length, 1);
   assert.equal(manager.requests[0].path, value.placeableResPath);
   assert.equal(value.placeableRes, null);
