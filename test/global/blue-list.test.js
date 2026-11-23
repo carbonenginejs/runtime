@@ -6,9 +6,12 @@ import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier,
 import { type, meta } from "@carbonenginejs/runtime/schema";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
-import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { exposure as be } from "#be";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -84,7 +87,7 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
   assert.equal(Array.isArray(list), true);
   assert.equal(CjsGraph.cast(list, IList), list);
   assert.equal(CjsGraph.cast(list, ICopierCustomAssignment), list);
-  assert.deepEqual(Array.from(mappedInterfaces(BlueList)), [ExposureRoot, BlueList, IList, ICopierCustomAssignment]);
+  assert.deepEqual(Array.from(exposedInterfaces(BlueList)), [ExposureRoot, BlueList, IList, ICopierCustomAssignment]);
   assert.equal("SetValues" in list, false);
   assert.equal("Initialize" in list, false);
 });

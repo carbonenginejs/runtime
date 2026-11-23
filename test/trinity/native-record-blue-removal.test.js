@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
@@ -30,7 +30,7 @@ for(const [Class,fields,types,defaults]of [
 });
 
 test("triangle native query table admits typed-list records without struct interface invention",()=>{
- assert.deepEqual([...mappedInterfaces(Tr2Sprite2dTriangle)],[ExposureRoot, Tr2Sprite2dTriangle]);assert.deepEqual([...mappedInterfaces(Tr2UpscalingTechniqueInfo)],[]);
+ assert.deepEqual([...exposedInterfaces(Tr2Sprite2dTriangle)],[ExposureRoot, Tr2Sprite2dTriangle]);assert.deepEqual([...exposedInterfaces(Tr2UpscalingTechniqueInfo)],[]);
  const list=new BlueList(Tr2Sprite2dTriangle),triangle=new Tr2Sprite2dTriangle();assert.equal(list.Append(triangle),true);assert.equal(list.Append({index0:0,index1:1,index2:2}),false);assert.equal(list[0],triangle);
 });
 

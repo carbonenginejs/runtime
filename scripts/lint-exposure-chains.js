@@ -5,9 +5,9 @@
 // WHY. Readers, writers, the Copier, getValues/setValues and the graph compile
 // walk the exposure chain, as Carbon's FindEntry, writer and Copier walk
 // ClassInfo::mParentClassInfo. Nothing walks `extends` for exposure. A class
-// with no chain of its own answers with its nearest ancestor's
-// (`exposureChainTo`), so a missing declaration skips a level silently: the
-// rows of the class it extends stop being read.
+// with no chain of its own has no exposure parent (its record's
+// `parentClassInfo` is null), so a missing declaration skips a level silently:
+// the rows of the class it extends stop being read.
 //
 // WHAT FAILS, per registered class:
 // - ours (meta.define) with a registered JS ancestor: no chain of its own, or a
@@ -175,7 +175,6 @@ export async function check(carbon)
     const { getRegisteredClassName } = await load("global/blueexposure/className.js");
     const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
     const { getClassRegistrations } = await load("global/blueexposure/registry.js");
-    const { exposureChainTo, hasOwnInterfaceTable, ownMappedInterfaces } = await load("blue/compose/interface.js");
 
     const tagged = carbonTaggedClasses();
     const findings = failedImports.map(line => `import failed: ${line}`);
@@ -188,7 +187,7 @@ export async function check(carbon)
         const name = getRegisteredClassName(type);
         const info = ClassInfo.getData(type);
         if (info.interface) continue;
-        const own = hasOwnInterfaceTable(type) ? exposureChainTo(type) : null;
+        const own = info.parentClassInfo === null ? null : info.parentClassInfo.ctor;
         const ownName = own ? getRegisteredClassName(own) : null;
         if (info.blue)
         {
@@ -206,7 +205,7 @@ export async function check(carbon)
         const parentName = getRegisteredClassName(parent);
         if (parentName === IROOT || ClassInfo.getData(parent).interface)
         {
-            if (!hasOwnInterfaceTable(type) || !ownMappedInterfaces(type).has(parent))
+            if (!info.interfaceTable.includes(parentName))
                 findings.push(`${name}: extends the interface ${parentName} and its bag's interfaces do not list it.`);
             continue;
         }

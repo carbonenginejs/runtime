@@ -8,7 +8,7 @@ import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js"
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataTransform as Transform } from "../../../npm/dist/sof/shared/EveSOFDataTransform.js";
 import { EveSofDataMeshInstance as Instance } from "../../../npm/dist/sof/shared/EveSofDataMeshInstance.js";
 import { EveSOFDataInstancedMesh } from "../../../npm/dist/sof/shared/EveSOFDataInstancedMesh.js";
@@ -68,7 +68,7 @@ test("SOF transform exposes its native self table while the packed instance rema
     const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), Class === Transform ? ExposureRoot.prototype : Object.prototype);
-    assert.deepEqual([...mappedInterfaces(Class)], Class === Transform ? [ExposureRoot, Transform] : []);
+    assert.deepEqual([...exposedInterfaces(Class)], Class === Transform ? [ExposureRoot, Transform] : []);
     assert.equal(CjsGraph.cast(record, Class), record);
     assert.equal(CjsGraph.cast(record, IInitialize), null); assert.equal(CjsGraph.cast(record, INotify), null);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state", "Update", "Initialize", "OnModified"])

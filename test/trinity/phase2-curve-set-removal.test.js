@@ -11,7 +11,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -65,10 +65,10 @@ test("curve-set and range have native bases and exact exposure without model con
   const set = new TriCurveSet(), range = new Tr2CurveSetRange();
   assert.equal(Object.getPrototypeOf(TriCurveSet.prototype), IInitialize.prototype);
   assert.equal(Object.getPrototypeOf(Tr2CurveSetRange.prototype), ExposureRoot.prototype);
-  assert.deepEqual([...mappedInterfaces(TriCurveSet)], [ExposureRoot, TriCurveSet, IInitialize, ITr2Updateable]);
-  assert.deepEqual([...mappedInterfaces(Tr2CurveSetRange)], [ExposureRoot, Tr2CurveSetRange]);
+  assert.deepEqual([...exposedInterfaces(TriCurveSet)], [ExposureRoot, TriCurveSet, IInitialize, ITr2Updateable]);
+  assert.deepEqual([...exposedInterfaces(Tr2CurveSetRange)], [ExposureRoot, Tr2CurveSetRange]);
   assert.equal(CjsGraph.cast(set, ISimTimeRebaseNotify), set);
-  assert.equal(mappedInterfaces(TriCurveSet).has(ISimTimeRebaseNotify), false);
+  assert.equal(exposedInterfaces(TriCurveSet).has(ISimTimeRebaseNotify), false);
   for (const value of [set, range])
     for (const name of ["SetValues", "GetValues", "Traverse", "GetResources", "OnEvent"])
       assert.equal(value[name], undefined, name);
@@ -248,8 +248,8 @@ test("Copier clones shared plain ranges and typed lists with class-owned runtime
 
 test("real TriValueBinding exposes native admission and copies through a model-free set", () =>
 {
-  assert.deepEqual([...mappedInterfaces(TriValueBinding)], [ExposureRoot, TriValueBinding, ITr2ValueBinding, INotify]);
-  assert.equal(mappedInterfaces(TriValueBinding).has(IInitialize), false);
+  assert.deepEqual([...exposedInterfaces(TriValueBinding)], [ExposureRoot, TriValueBinding, ITr2ValueBinding, INotify]);
+  assert.equal(exposedInterfaces(TriValueBinding).has(IInitialize), false);
   const set = new TriCurveSet(), binding = new TriValueBinding();
   const source = new Tr2CurveSetRange(), destination = new Tr2CurveSetRange();
   source.startTime = 4;

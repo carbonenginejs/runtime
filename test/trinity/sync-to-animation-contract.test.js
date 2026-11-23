@@ -6,7 +6,7 @@ import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -78,7 +78,7 @@ function Observe(t, object, method)
 
 test("Sync exposes exactly its concrete and finalizer query identities in native order", () =>
 {
-  assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, ITr2StateMachineStateFinalizer]);
+  assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2StateMachineStateFinalizer]);
 });
 
 test("Sync is model-free with nominal finalizer composition, native empty defaults and its authored mask", () =>
@@ -113,11 +113,11 @@ test("Sync retains exact exposure and composition in a fresh process", () =>
     ...process.execArgv, "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
       import { CjsGraph } from ${JSON.stringify(moduleURL("global/graph/CjsGraph.js"))};
-      import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
+      import { exposedInterfaces } from ${JSON.stringify(new URL("../support/exposedInterfaces.js", import.meta.url).href)};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
       import { ITr2StateMachineStateFinalizer } from ${JSON.stringify(moduleURL("trinity/controllers/state/ITr2StateMachineStateFinalizer.js"))};
       const { Tr2SyncToAnimation } = await import(${JSON.stringify(moduleURL("trinity/controllers/Tr2SyncToAnimation.js"))});
-      assert.deepEqual([...mappedInterfaces(Tr2SyncToAnimation)], [IRoot, Tr2SyncToAnimation, ITr2StateMachineStateFinalizer]);
+      assert.deepEqual([...exposedInterfaces(Tr2SyncToAnimation)], [IRoot, Tr2SyncToAnimation, ITr2StateMachineStateFinalizer]);
       const finalizer = new Tr2SyncToAnimation();
       assert.equal(Object.getPrototypeOf(Tr2SyncToAnimation.prototype), IRoot.prototype);
       assert.equal("GetValues" in finalizer, false);

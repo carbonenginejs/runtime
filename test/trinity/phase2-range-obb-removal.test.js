@@ -6,7 +6,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Range } from "../../npm/dist/trinity/utilities/Range.js";
 import { Obb } from "../../npm/dist/trinity/utilities/Obb.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -18,7 +18,7 @@ test(`${Type.name} has only supported native queries and no model services`, () 
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), Type === Range ? ExposureRoot.prototype : Object.prototype);
   assert.equal("GetValues" in value, false);
-  assert.deepEqual([...mappedInterfaces(Type)], interfaces.length ? [ExposureRoot, ...interfaces] : []);
+  assert.deepEqual([...exposedInterfaces(Type)], interfaces.length ? [ExposureRoot, ...interfaces] : []);
   assert.equal(Type.from, undefined);
   for (const name of ["GetValues", "SetValues", "UpdateValues", "Initialize", "Dispose"])
     assert.equal(value[name], undefined);

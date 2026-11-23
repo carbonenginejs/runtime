@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { blue, BlueList, IListNotify, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2MeshBase, Tr2Mesh, Tr2InstancedMesh, Tr2MeshArea } from "../../npm/dist/trinity/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 
@@ -53,7 +53,7 @@ test("real Crisis mesh retains native area ownership and shared particle initial
   assert.equal(mesh.AddArea(-1, area), false);
   assert.equal("SetValues" in mesh, false);
   assert.equal(CjsGraph.cast(mesh, IListNotify), mesh);
-  assert.deepEqual(mappedInterfaces(Tr2MeshBase), new Set([ExposureRoot, Tr2MeshBase]));
-  assert.deepEqual(mappedInterfaces(Tr2Mesh), new Set([ExposureRoot, Tr2Mesh, IInitialize, INotify, Tr2MeshBase]));
-  assert.deepEqual(mappedInterfaces(Tr2InstancedMesh), new Set([ExposureRoot, Tr2InstancedMesh, Tr2Mesh, IInitialize, INotify, Tr2MeshBase]));
+  assert.deepEqual(exposedInterfaces(Tr2MeshBase), new Set([ExposureRoot, Tr2MeshBase]));
+  assert.deepEqual(exposedInterfaces(Tr2Mesh), new Set([ExposureRoot, Tr2Mesh, IInitialize, INotify, Tr2MeshBase]));
+  assert.deepEqual(exposedInterfaces(Tr2InstancedMesh), new Set([ExposureRoot, Tr2InstancedMesh, Tr2Mesh, IInitialize, INotify, Tr2MeshBase]));
 });

@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction } from "../../npm/dist/blue/index.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -33,7 +33,7 @@ for (const [name,Class,Base,table] of cases)
         const instance = blue.classes.CreateInstanceFromName(name);
         assert.equal(instance.constructor,Class);
         assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
-        assert.deepEqual([...mappedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
+        assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
         assert.equal(CjsGraph.cast(instance,Base),instance);
         assert.equal(instance.Reset,ITriFunction.prototype.Reset);
         assert.equal(instance.Reset(),undefined);

@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { blue, DictReader, DictWriter, Copier, INotify, IInitialize, ICustomPersist } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
@@ -24,7 +24,7 @@ for (const [Type, values, extra] of [
   const instance = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
   assert.equal("GetValues" in instance, false);
-  assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...extra]);
+  assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...extra]);
   assert.equal(Type.from, undefined);
   for (const key of ["SetValues", "UpdateValues", "GetValues", "Dispose"])
     assert.equal(instance[key], undefined);

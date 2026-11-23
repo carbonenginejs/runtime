@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { EveEntity } from "../../npm/dist/trinity/eve/EveEntity.js";
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { EveChildInstanceContainer } from "../../npm/dist/trinity/eve/child/EveChildInstanceContainer.js";
@@ -12,8 +12,8 @@ test("instance containers expose their native EveEntity interface without mappin
   // EveChildInstanceContainer_Blue.cpp:21; native EveChildTransform has no entity exposure.
   const container = new EveChildInstanceContainer();
   const transform = new EveChildTransform();
-  assert.equal(mappedInterfaces(container.constructor).has(EveEntity), true);
-  assert.equal(mappedInterfaces(transform.constructor).has(EveEntity), false);
+  assert.equal(exposedInterfaces(container.constructor).has(EveEntity), true);
+  assert.equal(exposedInterfaces(transform.constructor).has(EveEntity), false);
 });
 
 test("shader options reach the real source child when no instances exist", t =>

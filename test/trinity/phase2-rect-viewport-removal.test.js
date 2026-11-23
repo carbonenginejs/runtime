@@ -6,7 +6,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { TriRect } from "../../npm/dist/trinity/core/view/TriRect.js";
 import { TriViewport, Vec3TransformByViewport } from "../../npm/dist/trinity/core/view/TriViewport.js";
 import { TriStepSetViewport } from "../../npm/dist/trinity/renderJob/step/TriStepSetViewport.js";
@@ -20,7 +20,7 @@ for (const [Type, className, values, query] of [
   const instance = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
   assert.equal("GetValues" in instance, false);
-  assert.deepEqual([...mappedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
+  assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
   assert.equal(Type.from, undefined);
   for (const key of ["GetValues", "SetValues", "UpdateValues", "Dispose"]) assert.equal(instance[key], undefined);
   const fields = memberRows(Type);
@@ -67,7 +67,7 @@ test("rectangle exposed optional-argument adapters preserve untouched edges", ()
   assert.equal(rect.bottom, 90);
   rect.__init__();
   assert.deepEqual([rect.left, rect.top, rect.right, rect.bottom], [0, 0, 0, 0]);
-  assert.equal(mappedInterfaces(TriRect).has(TriRect), true);
+  assert.equal(exposedInterfaces(TriRect).has(TriRect), true);
 });
 
 test("viewport adapters retain defaults, signed window coordinates and unguarded division", () =>

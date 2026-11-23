@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, INotify, IInitialize } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -43,7 +43,7 @@ test("camera key constructs without model state and implements the native five-m
 
 test("camera key maps itself first, then exactly the native interfaces, without a parent query chain", () =>
 {
-  assert.deepEqual([...mappedInterfaces(Tr2CameraFollowCurveKey)], [ExposureRoot, Tr2CameraFollowCurveKey, ITr2FollowCurveKey, INotify, IInitialize]);
+  assert.deepEqual([...exposedInterfaces(Tr2CameraFollowCurveKey)], [ExposureRoot, Tr2CameraFollowCurveKey, ITr2FollowCurveKey, INotify, IInitialize]);
   const key = new Tr2CameraFollowCurveKey();
   for (const Interface of [ITr2FollowCurveKey, INotify, IInitialize]) assert.equal(CjsGraph.cast(key, Interface), key);
 });

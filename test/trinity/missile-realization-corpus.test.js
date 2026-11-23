@@ -13,7 +13,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -204,9 +204,9 @@ test("real shared emitters obey missile Initialize and Start while generic emitt
   assert.deepEqual(emitters.map(emitter => emitter.IsEnabled()), [true, true]);
   missile.Start(new Float32Array([1, 2, 3]), 4);
   assert.deepEqual(emitters.map(emitter => emitter.IsEnabled()), [false, false]);
-  assert.ok(mappedInterfaces(missile.constructor).has(EveMissile));
-  assert.ok(mappedInterfaces(warhead.constructor).has(EveMissileWarhead));
-  assert.ok(mappedInterfaces(warhead.constructor).has(EveTransform));
+  assert.ok(exposedInterfaces(missile.constructor).has(EveMissile));
+  assert.ok(exposedInterfaces(warhead.constructor).has(EveMissileWarhead));
+  assert.ok(exposedInterfaces(warhead.constructor).has(EveTransform));
 });
 
 test("labelled real-warhead child composition uses native mapped EveTransform and shared-emitter filtering", {skip}, async t =>
@@ -216,12 +216,12 @@ test("labelled real-warhead child composition uses native mapped EveTransform an
   const ordinary = new EveTransform(), ordinaryEmitter = (await realMissile(t)).warheads[0].particleEmitters[0];
   ordinary.particleEmitters.push(ordinaryEmitter);
   parent.children.push(ordinary); // Labelled ordinary-owner composition qualifies the installed base declaration.
-  assert.equal(mappedInterfaces(ordinary.constructor).has(EveTransform), true);
+  assert.equal(exposedInterfaces(ordinary.constructor).has(EveTransform), true);
   const rejected = new EveRootTransform(), ignoredEmitter = (await realMissile(t)).warheads[0].particleEmitters[0];
   // RootTransform deliberately skips EveTransform's Blue exposure despite JS inheritance.
   rejected.particleEmitters.push(ignoredEmitter);
   parent.children.push(rejected);
-  assert.equal(mappedInterfaces(rejected.constructor).has(EveTransform), false);
+  assert.equal(exposedInterfaces(rejected.constructor).has(EveTransform), false);
   const ignoredEnable = t.mock.method(ignoredEmitter, "Enable");
   child.particleEmitters.push(new (class extends ITr2GenericEmitter
   {
@@ -726,9 +726,9 @@ test("real Svipul is the missile's mapped ITriTargetable and keeps Carbon's last
   // EveSpaceObject2_Blue.cpp:193, EveEffectRoot2_Blue.cpp:15, EveRootTransform_Blue.cpp:13 map ITriTargetable.
   for (const Type of [ship.constructor, EveSpaceObject2, EveEffectRoot2, EveRootTransform])
   {
-    assert.equal(mappedInterfaces(Type).has(ITriTargetable), true, getRegisteredClassName(Type));
+    assert.equal(exposedInterfaces(Type).has(ITriTargetable), true, getRegisteredClassName(Type));
   }
-  assert.equal(mappedInterfaces(EveTransform).has(ITriTargetable), false, "plain EveTransform is not targetable");
+  assert.equal(exposedInterfaces(EveTransform).has(ITriTargetable), false, "plain EveTransform is not targetable");
   const declaration = memberRows(EveMissile).find(member => member.name === "target");
   assert.equal(carbonTypeOfEntry(declaration).className, "ITriTargetable");
   assert.equal(getRegisteredConstructor(carbonTypeOfEntry(declaration).className), ITriTargetable, "the declared target type now resolves to a registered class");

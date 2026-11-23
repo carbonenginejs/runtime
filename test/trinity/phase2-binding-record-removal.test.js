@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
@@ -19,9 +19,9 @@ test("binding records expose exact native nominal bases and query order", () =>
   assert.equal(Object.getPrototypeOf(Tr2BindingVector3.prototype), ExposureRoot.prototype);
   assert.equal(Object.getPrototypeOf(Tr2PyValueBinding.prototype), INotify.prototype);
   assert.equal(Object.getPrototypeOf(Tr2ExternalParameter.prototype), IInitialize.prototype);
-  assert.deepEqual([...mappedInterfaces(Tr2BindingVector3)], [ExposureRoot, Tr2BindingVector3]);
-  assert.deepEqual([...mappedInterfaces(Tr2PyValueBinding)], [ExposureRoot, Tr2PyValueBinding, ITr2ValueBinding, INotify]);
-  assert.deepEqual([...mappedInterfaces(Tr2ExternalParameter)], [ExposureRoot, Tr2ExternalParameter, IInitialize, INotify]);
+  assert.deepEqual([...exposedInterfaces(Tr2BindingVector3)], [ExposureRoot, Tr2BindingVector3]);
+  assert.deepEqual([...exposedInterfaces(Tr2PyValueBinding)], [ExposureRoot, Tr2PyValueBinding, ITr2ValueBinding, INotify]);
+  assert.deepEqual([...exposedInterfaces(Tr2ExternalParameter)], [ExposureRoot, Tr2ExternalParameter, IInitialize, INotify]);
   assert.equal(CjsGraph.cast(new Tr2PyValueBinding(), IInitialize), null);
   for (const Type of [Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter])
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])

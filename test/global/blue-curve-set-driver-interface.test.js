@@ -11,8 +11,10 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { ICurveSetDriver as DirectDriver } from "../../src/blue/interfaces/ICurveSetDriver.js";
-import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -52,7 +54,7 @@ test("ICurveSetDriver composes without replacing the driver's numeric operation 
   assert.equal(Driver.prototype.GetCurveSetTime, implementation);
   assert.equal(CjsGraph.cast(driver, ICurveSetDriver), driver);
   assert.equal(driver.GetCurveSetTime(2 ** 32 + 0.5), 2 ** 32 + 0.75);
-  assert.equal(mappedInterfaces(Driver).has(ICurveSetDriver), false);
+  assert.equal(exposedInterfaces(Driver).has(ICurveSetDriver), false);
   assert.equal("Initialize" in driver, false);
   assert.equal("SetValues" in driver, false);
 });

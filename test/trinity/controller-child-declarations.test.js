@@ -8,7 +8,7 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { ISimTimeRebaseNotify } from "../../npm/dist/blue/interfaces/ISimTimeRebaseNotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -42,11 +42,11 @@ for (const { Type, mapped, nominal } of cases)
   test(`${Type.name} exposes the exact ordered native table independently of nominal composition`, () =>
   {
     const item = new Type();
-    assert.deepEqual([...mappedInterfaces(Type)], mapped.length ? [ExposureRoot, ...mapped] : []);
+    assert.deepEqual([...exposedInterfaces(Type)], mapped.length ? [ExposureRoot, ...mapped] : []);
     assert.equal("GetValues" in item, false);
     for (const Interface of nominal) assert.equal(CjsGraph.cast(item, Interface), item);
-    assert.equal(mappedInterfaces(Type).has(ISimTimeRebaseNotify), false);
-    if (Type !== Tr2ControllerFloatVariable) assert.equal(mappedInterfaces(Type).has(IInitialize), false);
+    assert.equal(exposedInterfaces(Type).has(ISimTimeRebaseNotify), false);
+    if (Type !== Tr2ControllerFloatVariable) assert.equal(exposedInterfaces(Type).has(IInitialize), false);
   });
 
   test(`${Type.name} enters its own unsubscribed BlueList while other children and ducks are rejected`, () =>
@@ -140,7 +140,7 @@ test("concrete child tables retain exact exposure in a fresh process", () =>
     "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
       import { meta } from ${JSON.stringify(moduleURL("blue/schema/index.js"))};
-      import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
+      import { exposedInterfaces } from ${JSON.stringify(new URL("../support/exposedInterfaces.js", import.meta.url).href)};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
       import { IInitialize } from ${JSON.stringify(moduleURL("blue/exposure/IInitialize.js"))};
       import { IListNotify } from ${JSON.stringify(moduleURL("blue/exposure/IListNotify.js"))};
@@ -154,7 +154,7 @@ test("concrete child tables retain exact exposure in a fresh process", () =>
         [Tr2ControllerEventHandler, [Tr2ControllerEventHandler, IListNotify]]
       ])
       {
-        assert.deepEqual([...mappedInterfaces(Type)], [IRoot, ...expected]);
+        assert.deepEqual([...exposedInterfaces(Type)], [IRoot, ...expected]);
         const item = new Type();
         assert.equal("GetValues" in item, false);
       }

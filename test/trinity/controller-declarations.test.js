@@ -6,7 +6,7 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -70,10 +70,10 @@ test("controller composes the native observer without replacing its own handler"
 test("controller exposes its exact supported own table without invented lifecycle interfaces", () =>
 {
   const expected = new Set([IRoot, Tr2Controller, ITr2Controller, ITr2ActionController, IListNotify]);
-  for (const Interface of mappedInterfaces(EveThrottleable)) expected.add(Interface);
-  assert.deepEqual([...mappedInterfaces(Tr2Controller)], [...expected]);
-  assert.equal(mappedInterfaces(Tr2Controller).has(IInitialize), false);
-  assert.equal(mappedInterfaces(Tr2Controller).has(INotify), false);
+  for (const Interface of exposedInterfaces(EveThrottleable)) expected.add(Interface);
+  assert.deepEqual([...exposedInterfaces(Tr2Controller)], [...expected]);
+  assert.equal(exposedInterfaces(Tr2Controller).has(IInitialize), false);
+  assert.equal(exposedInterfaces(Tr2Controller).has(INotify), false);
 });
 
 test("controller exposure follows its explicit EveThrottleable parent table", () =>
@@ -82,12 +82,12 @@ test("controller exposure follows its explicit EveThrottleable parent table", ()
   // then its parent's (blueexposure/BlueClasses.cpp:388-400). The parent's table is the one its bag declares.
   const record = ClassInfo.exposeToBlue(Tr2Controller);
   assert.equal(record.parentClassInfo, ClassInfo.exposeToBlue(EveThrottleable));
-  const parentTable = [...mappedInterfaces(EveThrottleable)];
+  const parentTable = [...exposedInterfaces(EveThrottleable)];
   assert.ok(parentTable.includes(EveThrottleable));
   const controller = new Tr2Controller();
   for (const Interface of parentTable)
   {
-    assert.equal(mappedInterfaces(Tr2Controller).has(Interface), true, Interface.name);
+    assert.equal(exposedInterfaces(Tr2Controller).has(Interface), true, Interface.name);
     assert.equal(CjsGraph.cast(controller, Interface), controller, Interface.name);
   }
 });

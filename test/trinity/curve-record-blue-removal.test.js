@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -41,7 +41,7 @@ test("record query tables match the three native exposures", () =>
 {
   for (const [Class, expected] of [[Tr2MatrixKey, [Tr2MatrixKey]], [TriEventKey, [TriEventKey]], [Tr2ScalarExprKey, [Tr2ScalarExprKey, IInitialize, INotify]]])
   {
-    assert.deepEqual([...mappedInterfaces(Class)], expected.length ? [ExposureRoot, ...expected] : []);
+    assert.deepEqual([...exposedInterfaces(Class)], expected.length ? [ExposureRoot, ...expected] : []);
     const key = new Class();
     for (const Interface of expected) assert.equal(CjsGraph.cast(key, Interface), key);
   }

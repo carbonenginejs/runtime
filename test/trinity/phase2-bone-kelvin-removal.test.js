@@ -6,7 +6,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { IInitialize, DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -22,7 +22,7 @@ test(`${className} has exact initialization exposure and no model services`, t =
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), IInitialize.prototype);
   assert.equal("GetValues" in value, false);
-  assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, IInitialize]);
+  assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, IInitialize]);
   assert.equal(Type.from, undefined);
   for (const key of ["GetValues", "SetValues", "UpdateValues", "Dispose"]) assert.equal(value[key], undefined);
   assert.equal(value.Initialize(), true);

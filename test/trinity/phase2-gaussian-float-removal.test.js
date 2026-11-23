@@ -4,7 +4,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { GaussianData } from "../../npm/dist/trinity/postProcess/GaussianData.js";
 import { Float4x3 } from "../../npm/dist/trinity/utilities/Float4x3.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -16,7 +16,7 @@ for (const Type of [GaussianData, Float4x3]) test(`${Type.name} is a plain typed
   const record = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype),Object.prototype);
   assert.equal("GetValues" in record, false);
-  assert.deepEqual([...mappedInterfaces(Type)],[]);
+  assert.deepEqual([...exposedInterfaces(Type)],[]);
   for (const name of ["GetValues","SetValues","UpdateValues","Initialize","Dispose"]) assert.equal(record[name],undefined);
   assert.equal(Type.from,undefined);
   for (const member of memberRows(Type))

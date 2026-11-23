@@ -8,7 +8,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -128,7 +128,7 @@ for (const { name, Type, nominal, query, modelFree = false } of cases)
   test(`${name} has its exact ordered query table and nominal native contracts`, () =>
   {
     const item = new Type();
-    assert.deepEqual([...mappedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
+    assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
     assert.equal(getRegisteredConstructor(name), Type);
     assert.equal(CjsGraph.cast(item, Type), item);
     assert.equal("GetValues" in item, false);
@@ -174,7 +174,7 @@ test("the action-interface list rejects nominal-only, duck, null and wrong-child
   const nominalOnly = new UnexposedControllerAction();
   assert.equal(CjsGraph.cast(nominalOnly, Tr2ActionCallback), nominalOnly);
   assert.equal(CjsGraph.cast(nominalOnly, ITr2ControllerAction), nominalOnly);
-  assert.deepEqual([...mappedInterfaces(UnexposedControllerAction)], [ExposureRoot, UnexposedControllerAction]);
+  assert.deepEqual([...exposedInterfaces(UnexposedControllerAction)], [ExposureRoot, UnexposedControllerAction]);
 
   const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
   const accepted = new Tr2ActionCallback();
@@ -193,7 +193,7 @@ test("PlayCurveSet is nominally updateable without exposing the updateable query
 {
   const item = new Tr2ActionPlayCurveSet();
   assert.equal(CjsGraph.cast(item, ITr2Updateable), item);
-  assert.equal(mappedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
+  assert.equal(exposedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
   const updates = new BlueList(ITr2Updateable, { className: null, listOps: 0 });
   const exposed = new Tr2ActionAnimateCurveSet();
   assert.equal(updates.Append(exposed), true);
@@ -338,14 +338,14 @@ test("all action tables have a null chain: a table on the JavaScript parent is n
   be.define({ name: "ControllerActionDeclarationsMappedParent", interfaces: [ ParentOnlyInterface ] })(MappedParent);
   class Child extends MappedParent {}
   be.define({ name: "ControllerActionDeclarationsChild", interfaces: [ ITr2ControllerAction ] })(Child);
-  assert.equal(mappedInterfaces(MappedParent).has(ParentOnlyInterface), true);
-  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, ITr2ControllerAction]);
+  assert.equal(exposedInterfaces(MappedParent).has(ParentOnlyInterface), true);
+  assert.deepEqual([...exposedInterfaces(Child)], [ExposureRoot, Child, ITr2ControllerAction]);
   assert.equal(CjsGraph.cast(new Child(), ParentOnlyInterface), null);
 
   for (const { name, Type, query } of cases)
   {
     assert.equal(ClassInfo.exposeToBlue(Type).parentClassInfo, null, name);
-    assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, ...query], name);
+    assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, ...query], name);
     assert.equal("GetValues" in new Type(), false, name);
   }
 });

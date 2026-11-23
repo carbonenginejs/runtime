@@ -8,7 +8,7 @@ import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js"
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize } from "../../../npm/dist/blue/index.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { GetResources } from "../../../npm/dist/blue/getResources.js";
@@ -32,7 +32,7 @@ test("light attachments retain self-only queries without model or lifecycle beha
   {
     const value = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
-    assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type]);
+    assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type]);
     assert.equal(CjsGraph.cast(value, Type), value);
     assert.equal(CjsGraph.cast(value, IInitialize), null);
     assert.equal(getRegisteredConstructor(getRegisteredClassName(Type)), Type);

@@ -5,7 +5,7 @@ import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BlueList, Copier, DictReader, IInitialize, INotify, IListNotify, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
@@ -44,9 +44,9 @@ test("three records have native bases without model conveniences or invented str
   assert.equal(Object.getPrototypeOf(Tr2ControllerReference.prototype), ITr2Controller.prototype);
   assert.equal(Object.getPrototypeOf(Tr2ControllerEventHandler.prototype), IListNotify.prototype);
   assert.equal(Object.getPrototypeOf(Tr2TimelineEntry.prototype), Object.prototype);
-  assert.deepEqual([...mappedInterfaces(Tr2ControllerReference)], [ExposureRoot, Tr2ControllerReference, IInitialize, INotify, ITr2Controller]);
-  assert.deepEqual([...mappedInterfaces(Tr2ControllerEventHandler)], [ExposureRoot, Tr2ControllerEventHandler, IListNotify]);
-  assert.deepEqual([...mappedInterfaces(Tr2TimelineEntry)], []);
+  assert.deepEqual([...exposedInterfaces(Tr2ControllerReference)], [ExposureRoot, Tr2ControllerReference, IInitialize, INotify, ITr2Controller]);
+  assert.deepEqual([...exposedInterfaces(Tr2ControllerEventHandler)], [ExposureRoot, Tr2ControllerEventHandler, IListNotify]);
+  assert.deepEqual([...exposedInterfaces(Tr2TimelineEntry)], []);
   for (const Type of [Tr2ControllerReference, Tr2ControllerEventHandler, Tr2TimelineEntry])
     for (const key of ["SetValues", "UpdateValues", "GetResources", "Traverse", "OnEvent"])
       assert.equal(key in new Type(), false, Type.name + "." + key);

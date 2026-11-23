@@ -12,9 +12,11 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { ICustomPersist as DirectPersist } from "../../src/blue/exposure/ICustomPersist.js";
-import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -31,7 +33,7 @@ test("ICustomPersist registers one identity with exactly its four native abstrac
   assert.equal(Object.getPrototypeOf(ICustomPersist.prototype), ExposureRoot.prototype);
   assert.deepEqual(memberRows(ICustomPersist), []);
   assert.deepEqual(propertyRows(ICustomPersist), []);
-  assert.deepEqual(Array.from(mappedInterfaces(ICustomPersist)), [ExposureRoot]);
+  assert.deepEqual(Array.from(exposedInterfaces(ICustomPersist)), [ExposureRoot]);
   for (const method of methods)
   {
     assert.equal(MarkerTag("ICustomPersist", method), "abstract");
@@ -58,7 +60,7 @@ test("ICustomPersist composition installs missing obligations without inventing 
   meta.define(MissingPersist, { name: "TestBlueCustomPersistMissing", inherit: [ ICustomPersist ] });
   const instance = new MissingPersist();
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
-  assert.equal(mappedInterfaces(MissingPersist).has(ICustomPersist), false);
+  assert.equal(exposedInterfaces(MissingPersist).has(ICustomPersist), false);
   for (const method of methods)
   {
     assert.equal(isAbstractMethod(MissingPersist.prototype[method]), true);
@@ -103,7 +105,7 @@ test("ICustomPersist preserves concrete methods and keeps nominal composition se
   const instance = new Persist();
   assert.deepEqual(methods.map(method => Persist.prototype[method]), originals);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
-  assert.deepEqual(Array.from(mappedInterfaces(Persist)), [ExposureRoot, Persist, ICustomPersist]);
+  assert.deepEqual(Array.from(exposedInterfaces(Persist)), [ExposureRoot, Persist, ICustomPersist]);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.deepEqual(calls, [], "nominal/query declarations must not invoke persistence callbacks");
 
@@ -137,7 +139,7 @@ test("matching persistence method names alone grant neither nominal nor query id
   meta.define(Decoy, { name: "TestBlueCustomPersistDecoy" });
   const instance = new Decoy();
   assert.equal(CjsGraph.cast(instance, ICustomPersist), null);
-  assert.equal(mappedInterfaces(Decoy).has(ICustomPersist), false);
+  assert.equal(exposedInterfaces(Decoy).has(ICustomPersist), false);
   assert.equal(calls, 0);
 });
 

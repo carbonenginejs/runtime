@@ -4,7 +4,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { Tr2SamplerOverrideData, Tr2SamplerOverride, Tr2Effect } from "../../npm/dist/trinity/index.js";
 import { Tr2SamplerStateAL } from "../../npm/dist/trinityal/index.js";
@@ -15,7 +15,7 @@ test("sampler records are plain native structs without query or model behavior",
   for (const Type of [Tr2SamplerOverrideData, Tr2SamplerOverride])
   {
     assert.equal(Object.getPrototypeOf(Type.prototype), Object.prototype);
-    assert.deepEqual([...mappedInterfaces(Type)], []);
+    assert.deepEqual([...exposedInterfaces(Type)], []);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Initialize", "Traverse", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
   }

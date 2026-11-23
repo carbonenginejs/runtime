@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { Tr2GpuSharedEmitter, Tr2GpuUniqueEmitter, ITr2GenericEmitter } from "../../npm/dist/trinity/index.js";
 
@@ -32,6 +32,6 @@ test("real pillar GPU emitter initializes and Setup hashes copied structs exactl
   assert.deepEqual(calls, ["hash", "id", "hash", "id"],
     "negative control: the old extra settle hashes and generates identity twice");
   assert.equal("SetValues" in emitter, false);
-  assert.deepEqual(mappedInterfaces(Tr2GpuSharedEmitter), new Set([ExposureRoot, Tr2GpuSharedEmitter, IInitialize, INotify, ITr2GenericEmitter]));
-  assert.deepEqual(mappedInterfaces(Tr2GpuUniqueEmitter), new Set([ExposureRoot, Tr2GpuUniqueEmitter, Tr2GpuSharedEmitter, IInitialize, INotify, ITr2GenericEmitter]));
+  assert.deepEqual(exposedInterfaces(Tr2GpuSharedEmitter), new Set([ExposureRoot, Tr2GpuSharedEmitter, IInitialize, INotify, ITr2GenericEmitter]));
+  assert.deepEqual(exposedInterfaces(Tr2GpuUniqueEmitter), new Set([ExposureRoot, Tr2GpuUniqueEmitter, Tr2GpuSharedEmitter, IInitialize, INotify, ITr2GenericEmitter]));
 });

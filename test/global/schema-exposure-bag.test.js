@@ -8,10 +8,12 @@ import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { name: "NONE", value: 0 }, { name: "ONE", value: 1 } ] });
@@ -47,7 +49,9 @@ const BODY = `
     ResolvePathW() {}`;
 
 const BAG = `
+  @be.interface("BagProbeInterface1")
   export class Interface1 {}
+  @be.interface("BagProbeInterface2")
   export class Interface2 {}
   @be.define("BagProbeParent")
   export class Parent {}
@@ -531,7 +535,7 @@ test("a bag registers its members, properties, methods and interfaces in Carbon'
     assert.deepEqual({ members: Object.fromEntries(Object.entries(members).map(([ key, value ]) => [ key, plain(value) ])),
         methods: Object.keys(methods).sort() }, PER_MEMBER_TYPE_INFO, "Blue's type information");
 
-    assert.deepEqual([ ...mappedInterfaces(BagProbeBag) ], [ IRoot, BagProbeBag, Interface1, Interface2, Parent ],
+    assert.deepEqual([ ...exposedInterfaces(BagProbeBag) ], [ IRoot, BagProbeBag, Interface1, Interface2, Parent ],
         "the interface table, in Carbon's order, then the chained parent's");
 
     assert.deepEqual(ClassInfo.exposeToBlue(BagProbeBag).memberTable.map(row => row.name), [

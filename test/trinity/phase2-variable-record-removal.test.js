@@ -6,7 +6,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize, IRoot } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
@@ -22,14 +22,14 @@ test("variable records remove model behavior and retain exact native base/query 
   assert.equal(Object.getPrototypeOf(TriVariable.prototype), ITr2EffectValue.prototype);
   for (const Type of [Tr2ExpressionTermInfo, TriFloat, TriVariable])
   {
-    assert.deepEqual([...mappedInterfaces(Type)], [IRoot, Type]);
+    assert.deepEqual([...exposedInterfaces(Type)], [IRoot, Type]);
     assert.equal(CjsGraph.cast(new Type(), IInitialize), null);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
   }
   const variable = new TriVariable();
   assert.equal(CjsGraph.cast(variable, ITr2EffectValue), variable);
-  assert.equal(mappedInterfaces(TriVariable).has(ITr2EffectValue), false);
+  assert.equal(exposedInterfaces(TriVariable).has(ITr2EffectValue), false);
 });
 
 test("canonical effect-value interface preserves native inert defaults and resource flags", () =>

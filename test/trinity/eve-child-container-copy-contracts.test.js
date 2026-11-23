@@ -4,7 +4,7 @@ import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
@@ -48,13 +48,13 @@ function Clone(t, source, destination = null)
 
 test("the shared child transform base remains outside IInitialize exposure", () =>
 {
-  assert.equal(mappedInterfaces(EveChildTransform).has(IInitialize), false);
+  assert.equal(exposedInterfaces(EveChildTransform).has(IInitialize), false);
 });
 
 test("child containers expose their native initializer", () =>
 {
   // EveChildContainer.h:38 and EveChildContainer_Blue.cpp:39.
-  assert.equal(mappedInterfaces(EveChildContainer).has(IInitialize), true);
+  assert.equal(exposedInterfaces(EveChildContainer).has(IInitialize), true);
 });
 
 test("concrete descendant interface tables retain their exact native exposure boundaries", () =>
@@ -62,8 +62,8 @@ test("concrete descendant interface tables retain their exact native exposure bo
   // These concrete Blue tables map EveChildContainer but do not map IInitialize
   // or chain the parent exposure table: EveChildExplosion_Blue.cpp:148 and
   // EveChildEffectPropagator_Blue.cpp:79 end with EXPOSURE_END.
-  assert.deepEqual(mappedInterfaces(EveChildExplosion), new Set([ExposureRoot, EveChildExplosion, EveChildContainer, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild]));
-  assert.deepEqual(mappedInterfaces(EveChildEffectPropagator), new Set([ExposureRoot, EveChildEffectPropagator, EveChildContainer, EveSpaceObjectChild, IEveSpaceObjectChild, INotify, EveEntity]));
+  assert.deepEqual(exposedInterfaces(EveChildExplosion), new Set([ExposureRoot, EveChildExplosion, EveChildContainer, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild]));
+  assert.deepEqual(exposedInterfaces(EveChildEffectPropagator), new Set([ExposureRoot, EveChildEffectPropagator, EveChildContainer, EveSpaceObjectChild, IEveSpaceObjectChild, INotify, EveEntity]));
 });
 
 test("copying an explosion does not dispatch inherited initialization or notification methods", t =>

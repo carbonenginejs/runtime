@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
@@ -30,7 +30,7 @@ test("the production sound emitter has only native stored members and constructo
   assert.deepEqual(rows.map(member => carbonTypeOfEntry(member).kind), [ "string", "wstring", "vec3", "quat", "float32" ]);
   assert.ok(rows.every(member => (member.flags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)) === (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)));
   assert.deepEqual(propertyRows(EveSOFDataHullSoundEmitter), []);
-  assert.deepEqual([...mappedInterfaces(EveSOFDataHullSoundEmitter)], [ExposureRoot, EveSOFDataHullSoundEmitter]);
+  assert.deepEqual([...exposedInterfaces(EveSOFDataHullSoundEmitter)], [ExposureRoot, EveSOFDataHullSoundEmitter]);
   assert.equal(emitter.name, "");
   assert.equal(emitter.prefix, "");
   assert.deepEqual(Array.from(emitter.position), [ 0, 0, 0 ]);

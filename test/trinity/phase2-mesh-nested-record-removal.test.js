@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
@@ -20,7 +20,7 @@ test("nested mesh records retain flattened identities without inheriting their e
   {
     assert.equal(Object.getPrototypeOf(Type.prototype), Object.prototype);
     assert.equal(getRegisteredConstructor(getRegisteredClassName(Type)), Type);
-    assert.deepEqual([...mappedInterfaces(Type)], []);
+    assert.deepEqual([...exposedInterfaces(Type)], []);
     assert.equal(CjsGraph.cast(new Type(), Owner), null);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Initialize", "Traverse", "GetResources"])
       assert.equal(method in new Type(), false, getRegisteredClassName(Type) + "." + method);

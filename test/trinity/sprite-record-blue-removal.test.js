@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
@@ -26,7 +26,7 @@ for(const [Class,fields,types,table]of [
  assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })),Class === Tr2Sprite2dClipRect ? [] : fields);
  // And no stray own field: apart from the graph's, the object holds its declared fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
- assert.deepEqual(fields.map(key=>fieldType(Class,key).kind),types);assert.deepEqual([...mappedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
+ assert.deepEqual(fields.map(key=>fieldType(Class,key).kind),types);assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
  for(const key of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])assert.equal(key in value,false);assert.equal("from" in Class,false);
 });
 

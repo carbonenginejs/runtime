@@ -8,7 +8,7 @@ import { classRows } from "../../support/classRows.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataMaterial as Material } from "../../../npm/dist/sof/shared/EveSOFDataMaterial.js";
 import { EveSOFDataArea as Area } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataParameter as Parameter } from "../../../npm/dist/sof/shared/EveSOFDataParameter.js";
@@ -49,7 +49,7 @@ test("SOF material and area containers expose native self-only tables without mo
   {
     const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor, Class); assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
-    assert.deepEqual([...mappedInterfaces(Class)], [ExposureRoot, Class]); assert.equal(CjsGraph.cast(record, Class), record);
+    assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]); assert.equal(CjsGraph.cast(record, Class), record);
     assert.equal(CjsGraph.cast(record, IInitialize), null); assert.equal(CjsGraph.cast(record, INotify), null);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
     assert.equal("from" in Class, false); assert.deepEqual(GetResources(record, []), []);

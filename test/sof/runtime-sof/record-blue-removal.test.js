@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, ICustomPersist, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericString as StringRecord } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
 import { EveSOFDataTexture as Texture } from "../../../npm/dist/sof/shared/EveSOFDataTexture.js";
 import { EveSOFDataDecalIndexBuffer as Indices } from "../../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
@@ -30,7 +30,7 @@ test("SOF records construct without model APIs and expose only their native quer
     assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
     for(const name of ["GetValues","SetValues","Copy","Clone","OnEvent","__state"])assert.equal(name in record,false);
     assert.equal("from" in Class,false);
-    assert.deepEqual([...mappedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
+    assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
     assert.equal(CjsGraph.cast(record,IInitialize),null);assert.equal(CjsGraph.cast(record,INotify),null);
     assert.deepEqual(GetResources(record, []),[]);
   }

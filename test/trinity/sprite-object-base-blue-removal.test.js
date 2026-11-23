@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { ITr2SpriteObject } from "../../npm/dist/trinity/sprite2d/ITr2SpriteObject.js";
@@ -54,7 +54,7 @@ test("native six-verb sprite interface stays abstract and model-free",()=>{
 
 test("base and real descendants lose inherited model machinery while retaining exact native contracts",()=>{
  assert.equal(Object.getPrototypeOf(Tr2SpriteObjectBase.prototype),ITr2SpriteObject.prototype);
- for(const Class of descendants){const value=new Class();for(const name of ["SetValues","GetValues","Clone","Traverse","GetResources","OnEvent"])assert.equal(name in value,false,Class.name+"."+name);assert.equal("from" in Class,false);assert.deepEqual([...mappedInterfaces(Class)],CARBON_TABLES.get(Class).length ? [ExposureRoot, ...CARBON_TABLES.get(Class)] : [],Class.name);assert.equal(CjsGraph.cast(value,ITr2SpriteObject),value);assert.equal(CjsGraph.cast(value,INotify),value);}
+ for(const Class of descendants){const value=new Class();for(const name of ["SetValues","GetValues","Clone","Traverse","GetResources","OnEvent"])assert.equal(name in value,false,Class.name+"."+name);assert.equal("from" in Class,false);assert.deepEqual([...exposedInterfaces(Class)],CARBON_TABLES.get(Class).length ? [ExposureRoot, ...CARBON_TABLES.get(Class)] : [],Class.name);assert.equal(CjsGraph.cast(value,ITr2SpriteObject),value);assert.equal(CjsGraph.cast(value,INotify),value);}
  const list=new BlueList(ITr2SpriteObject);assert.equal(list.Append(new Tr2Sprite2dRenderJob()),true);assert.equal(list.Append({SetDirty(){},GatherSprites(){}}),false);
 });
 

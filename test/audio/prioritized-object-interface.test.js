@@ -4,7 +4,7 @@ import test from "node:test";
 import { IPrioritizedObject } from "../../npm/dist/audio/trinity/audio/IPrioritizedObject.js";
 import { meta } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -24,7 +24,7 @@ test("IPrioritizedObject requires all eight native operations without adding mod
   assert.equal("SetValues" in instance, false);
   assert.equal("Initialize" in instance, false);
   assert.equal(getRegisteredConstructor("IPrioritizedObject"), null);
-  assert.equal(mappedInterfaces(IPrioritizedObject).size, 0);
+  assert.equal(exposedInterfaces(IPrioritizedObject).size, 0);
 });
 
 test("IPrioritizedObject composes inheritance without fabricating a Blue exposure map", () =>
@@ -47,7 +47,7 @@ test("IPrioritizedObject composes inheritance without fabricating a Blue exposur
   const object = new PrioritizedObject();
   assert.equal(PrioritizedObject.prototype.GetID, getID);
   assert.equal(CjsGraph.cast(object, IPrioritizedObject), object);
-  assert.equal(mappedInterfaces(PrioritizedObject).has(IPrioritizedObject), false);
+  assert.equal(exposedInterfaces(PrioritizedObject).has(IPrioritizedObject), false);
   assert.equal(object.GetID(), 7);
   object.SetDistanceSqFromListener(9);
   object.CalculateCullingWeight(20);

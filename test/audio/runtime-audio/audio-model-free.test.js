@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { BlueList, IInitialize, INotify, IListNotify, ITriFunction, ITriCurveLength } from "../../../npm/dist/blue/index.js";
 import { ITr2DebugRenderable } from "../../../npm/dist/global/interfaces/index.js";
 import { AudEventCurve, AudEmitter, AudGameObjResource, AudParameter, Tr2AudioStretchBase, Tr2AudioStretchAuto, ITr2Audio } from "../../../npm/dist/audio/index.js";
@@ -58,11 +58,11 @@ test("real chain stretch retains authored emitter routing and native initializat
   ]);
   assert.equal(stretch.FindEmitterByName("stretch_dest_sfx"), stretch.destinationEmitter);
   assert.equal(stretch.FindEmitterByName("missing"), null);
-  assert.equal(mappedInterfaces(stretch.constructor).has(IInitialize), false,
+  assert.equal(exposedInterfaces(stretch.constructor).has(IInitialize), false,
     "negative control: inherited Initialize alone does not expose the native interface");
   assert.equal("SetValues" in stretch, false);
-  assert.deepEqual(mappedInterfaces(Tr2AudioStretchAuto), new Set([ExposureRoot, Tr2AudioStretchAuto, Tr2AudioStretchBase, ITr2Audio]));
-  assert.deepEqual(mappedInterfaces(Tr2AudioStretchBase), new Set([ExposureRoot, Tr2AudioStretchBase, IInitialize, ITr2DebugRenderable, ITr2Audio]));
-  assert.deepEqual(mappedInterfaces(AudGameObjResource), new Set([ExposureRoot, IInitialize, IListNotify, INotify, AudGameObjResource]));
-  assert.deepEqual(mappedInterfaces(AudEventCurve), new Set([ExposureRoot, AudEventCurve, ITriFunction, IInitialize, ITriCurveLength]));
+  assert.deepEqual(exposedInterfaces(Tr2AudioStretchAuto), new Set([ExposureRoot, Tr2AudioStretchAuto, Tr2AudioStretchBase, ITr2Audio]));
+  assert.deepEqual(exposedInterfaces(Tr2AudioStretchBase), new Set([ExposureRoot, Tr2AudioStretchBase, IInitialize, ITr2DebugRenderable, ITr2Audio]));
+  assert.deepEqual(exposedInterfaces(AudGameObjResource), new Set([ExposureRoot, IInitialize, IListNotify, INotify, AudGameObjResource]));
+  assert.deepEqual(exposedInterfaces(AudEventCurve), new Set([ExposureRoot, AudEventCurve, ITriFunction, IInitialize, ITriCurveLength]));
 });

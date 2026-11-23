@@ -4,7 +4,7 @@ import test from "node:test";
 import { IWorldPosition } from "../../npm/dist/trinity/core/IWorldPosition.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2BoundingBox } from "../../npm/dist/global/interfaces/ITr2BoundingBox.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
@@ -39,7 +39,7 @@ function AssertMeshCopy(copy, source)
 
 test("transform exposure distinguishes Root from ordinary transforms and inherited Warhead completion", () =>
 {
-  const ordinary = mappedInterfaces(EveTransform);
+  const ordinary = exposedInterfaces(EveTransform);
   for (const Interface of [ EveTransform, IEveTransform, IEveSpaceObject2, IWorldPosition, IInitialize, ITr2BoundingBox ])
   {
     assert.equal(ordinary.has(Interface), true);
@@ -47,14 +47,14 @@ test("transform exposure distinguishes Root from ordinary transforms and inherit
 
   // Warhead's own concrete table is a separate class-owned declaration. This
   // prerequisite only checks the inherited EveTransform and IInitialize route.
-  const warhead = mappedInterfaces(EveMissileWarhead);
+  const warhead = exposedInterfaces(EveMissileWarhead);
   assert.equal(warhead.has(EveTransform), true);
   assert.equal(warhead.has(IInitialize), true);
 
   // EveRootTransform_Blue.cpp chains directly to Tr2Transform, bypassing the
   // EveTransform exposure table while retaining ordinary C++/JS inheritance.
   const root = new EveRootTransform();
-  const rootInterfaces = mappedInterfaces(EveRootTransform);
+  const rootInterfaces = exposedInterfaces(EveRootTransform);
   for (const Interface of [ EveRootTransform, IEveSpaceObject2, IWorldPosition, ITr2BoundingBox ])
   {
     assert.equal(rootInterfaces.has(Interface), true);

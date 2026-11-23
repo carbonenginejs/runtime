@@ -5,7 +5,7 @@ import test from "node:test";
 import * as schema from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import "../../npm/dist/trinity/index.js";
 
 test("the deleted model class, state, brand and registration cannot leak through the built package", () =>
@@ -104,6 +104,6 @@ test("native notification exposure survives removal of the implicit model callba
   {
     const Constructor = getRegisteredConstructor(name);
     assert.ok(Constructor, name);
-    assert.deepEqual([...mappedInterfaces(Constructor)].map(Type => getRegisteredClassName(Type)), expected.length ? ["IRoot", ...expected] : [], name);
+    assert.deepEqual([...exposedInterfaces(Constructor)].map(Type => getRegisteredClassName(Type)), expected.length ? ["IRoot", ...expected] : [], name);
   }
 });

@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { DictReader, IInitialize, INotify, IListNotify, ICopierCustomAssignment } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2Effect, Tr2Material, TriTextureParameter, Tr2Matrix4Parameter, Tr2Vector4Parameter, Tr2TextureReference } from "../../npm/dist/trinity/index.js";
 
 const host = JSON.parse(readFileSync(new URL("../support/crisisParticleHost.json", import.meta.url), "utf8"));
@@ -43,11 +43,11 @@ test("real Crisis shader records hydrate and retain detached storage without the
     }
     else assert.equal(parameter.resourcePath, values.resourcePath);
   }
-  assert.equal(mappedInterfaces(Tr2Vector4Parameter).has(IInitialize), true);
-  assert.equal(mappedInterfaces(Tr2Matrix4Parameter).has(IInitialize), false,
+  assert.equal(exposedInterfaces(Tr2Vector4Parameter).has(IInitialize), true);
+  assert.equal(exposedInterfaces(Tr2Matrix4Parameter).has(IInitialize), false,
     "Negative control: a same-named method does not grant a native initialization interface");
-  assert.equal(mappedInterfaces(TriTextureParameter).has(INotify), true);
-  assert.equal(mappedInterfaces(TriTextureParameter).has(ICopierCustomAssignment), true);
+  assert.equal(exposedInterfaces(TriTextureParameter).has(INotify), true);
+  assert.equal(exposedInterfaces(TriTextureParameter).has(ICopierCustomAssignment), true);
 });
 
 test("real authored texture assignment only forwards providers for dynamic resources", () =>
@@ -75,8 +75,8 @@ test("real Crisis material hydration retains subscribed lists and native resourc
   assert.equal(effect.parameters.length, 1);
   assert.equal(effect.resources.length, 3);
   assert.equal("GetValues" in effect, false);
-  assert.deepEqual(mappedInterfaces(Tr2Material), new Set([ExposureRoot, Tr2Material]));
-  assert.deepEqual(mappedInterfaces(Tr2Effect), new Set([ExposureRoot, Tr2Effect, Tr2Material, IInitialize, INotify, IListNotify]));
+  assert.deepEqual(exposedInterfaces(Tr2Material), new Set([ExposureRoot, Tr2Material]));
+  assert.deepEqual(exposedInterfaces(Tr2Effect), new Set([ExposureRoot, Tr2Effect, Tr2Material, IInitialize, INotify, IListNotify]));
   const parameters = effect.parameters, resources = effect.resources;
   for (const list of [parameters, resources])
   {

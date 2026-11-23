@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { CjsSchema, be, meta, type } from "../../src/blue/schema/index.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { blue } from "../../src/blue/index.js";
-import { mappedInterfaces, exposureChainTo } from "../../src/blue/compose/interface.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 /**
@@ -61,8 +60,8 @@ test("meta.define with carbon records provenance and nothing else", () =>
   // Registration is class access for both, with the same flags; neither is exposed.
   assert.strictEqual(getRegisteredConstructor("DefineCarbonPorted"), Ported);
   assert.equal(blue.classes.GetClassRegistration("DefineCarbonPorted").flags, blue.classes.GetClassRegistration("DefineCarbonPlain").flags);
-  assert.equal(mappedInterfaces(Ported).size, 0);
-  assert.equal(exposureChainTo(Ported), null);
+  assert.deepEqual(ClassInfo.getData(Ported).interfaceTable, []);
+  assert.equal(ClassInfo.getData(Ported).parentClassInfo, null);
 
   // GetTypeInfo differs only in the class name.
   const [ portedClass, ...portedRest ] = blue.classes.GetTypeInfo(new Ported());

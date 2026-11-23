@@ -8,7 +8,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriQuaternionFunction, ITriScalarFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { ITriDuration } from "../../npm/dist/trinity/curves/ITriDuration.js";
@@ -33,7 +33,7 @@ for(const [Class,Base,table] of [
 ])test(getRegisteredClassName(Class)+" native base and exact exposure",()=>{
  const instance=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
  assert.equal(instance.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
- assert.deepEqual([...mappedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
+ assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
  for(const method of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])assert.equal(method in instance,false);
  assert.equal("from" in Class,false);assert.equal(instance.Reset,ITriFunction.prototype.Reset);
  const list=new BlueList(ITriFunction);assert.equal(list.Append(instance),true);

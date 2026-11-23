@@ -18,8 +18,10 @@ import { IBlueEventListener as DirectListener } from "../../src/blue/interfaces/
 import { IBluePlacementObserver as DirectObserver } from "../../src/blue/interfaces/IBluePlacementObserver.js";
 import { IBlueMultiPlacementObserver as DirectMultiObserver } from "../../src/blue/interfaces/IBlueMultiPlacementObserver.js";
 import { PositionDescription as DirectPosition } from "../../src/blue/interfaces/PositionDescription.js";
-import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -41,7 +43,7 @@ test("Blue observer interfaces register one identity and only their native abstr
     assert.deepEqual(propertyRows(Type), []);
     assert.deepEqual(Object.getOwnPropertyNames(Type.prototype), ["constructor", method]);
     assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
-    assert.deepEqual(Array.from(mappedInterfaces(Type)), [ExposureRoot]);
+    assert.deepEqual(Array.from(exposedInterfaces(Type)), [ExposureRoot]);
   }
 });
 
@@ -111,7 +113,7 @@ test("multi-placement composition preserves the caller's ordered records without
   assert.equal(second.pos_y, -5);
   assert.equal(CjsGraph.cast(observer, IBlueMultiPlacementObserver), observer);
   assert.equal(CjsGraph.cast({ UpdatePlacements() {} }, IBlueMultiPlacementObserver), null);
-  assert.deepEqual(mappedInterfaces(MultiObserver), new Set([ExposureRoot, MultiObserver, IBlueMultiPlacementObserver]));
+  assert.deepEqual(exposedInterfaces(MultiObserver), new Set([ExposureRoot, MultiObserver, IBlueMultiPlacementObserver]));
 });
 
 test("Blue observer composition retains concrete calls and requires explicit query exposure", () =>
@@ -152,7 +154,7 @@ test("Blue observer composition retains concrete calls and requires explicit que
   assert.equal(calls[1][3], position);
   assert.deepEqual(Array.from(position), [12, -3, 4]);
 
-  assert.deepEqual(mappedInterfaces(Observer), new Set([ExposureRoot, Observer, IBlueEventListener, IBluePlacementObserver]));
+  assert.deepEqual(exposedInterfaces(Observer), new Set([ExposureRoot, Observer, IBlueEventListener, IBluePlacementObserver]));
   assert.equal("Initialize" in observer, false);
   assert.equal("SetValues" in observer, false);
 });

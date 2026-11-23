@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js"
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataParameter as Parameter } from "../../../npm/dist/sof/shared/EveSOFDataParameter.js";
 import { EveSOFDataParameterBool as Bool } from "../../../npm/dist/sof/shared/EveSOFDataParameterBool.js";
 import { EveSOFDataParameterInt as Int } from "../../../npm/dist/sof/shared/EveSOFDataParameterInt.js";
@@ -56,7 +56,7 @@ test("plain SOF bases and all typed parameters retain exact native self and base
     const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     const typed = Class !== Parameter && Class !== AreaMaterial;
     assert.equal(Object.getPrototypeOf(Class.prototype), typed ? Parameter.prototype : ExposureRoot.prototype);
-    assert.deepEqual([...mappedInterfaces(Class)], typed ? [ExposureRoot, Class, Parameter] : [ExposureRoot, Class]);
+    assert.deepEqual([...exposedInterfaces(Class)], typed ? [ExposureRoot, Class, Parameter] : [ExposureRoot, Class]);
     assert.equal(CjsGraph.cast(record, Class), record);
     if (typed) assert.equal(CjsGraph.cast(record, Parameter), record);
     assert.equal(CjsGraph.cast(record, IInitialize), null); assert.equal(CjsGraph.cast(record, INotify), null);

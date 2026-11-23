@@ -6,7 +6,7 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
@@ -75,7 +75,7 @@ function ObserveNotifications(transition, source)
 test("model-free Transition retains its exact query contract and native stored-member/property declarations", () =>
 {
   const transition = new Type();
-  assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, INotify]);
+  assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, INotify]);
   assert.equal(CjsGraph.cast(transition, INotify), transition);
   assert.equal("GetValues" in transition, false);
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);

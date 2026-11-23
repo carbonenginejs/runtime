@@ -11,7 +11,7 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -35,7 +35,7 @@ test("native driver bases and mappings require no model or values instance machi
         assert.equal(Object.getPrototypeOf(AudioCurveSetDriver.prototype), ICurveSetDriver.prototype);
         assert.equal(CjsGraph.cast(driver, ICurveSetDriver), driver);
         assert.equal(CjsGraph.cast(driver, IInitialize), driver);
-        assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
+        assert.deepEqual([...exposedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
         assert.equal(getRegisteredConstructor("AudioCurveSetDriver"), AudioCurveSetDriver);
         assert.equal(AudioCurveSetDriver.from, undefined);
         for (const member of ["__state", "GetValues", "SetValues", "UpdateValues", "Traverse"])
@@ -252,6 +252,6 @@ test("native exposure ends at the driver instead of traversing the primary base 
     // AudioCurveSetDriver_Blue.cpp:12-57 has no EXPOSURE_CHAINTO: QueryInterface reads its own table only
     // (blueexposure/BlueClasses.cpp:388-400), whatever its JavaScript parent's table holds.
     assert.equal(ClassInfo.exposeToBlue(AudioCurveSetDriver).parentClassInfo, null);
-    assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
+    assert.deepEqual([...exposedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
     assert.equal(CjsGraph.cast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);
 });

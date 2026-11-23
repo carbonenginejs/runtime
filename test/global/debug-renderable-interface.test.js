@@ -18,8 +18,10 @@ import { ITr2DebugRenderable as DirectDebugRenderable } from "../../src/global/i
 import { ITr2DebugRenderer2 as DirectDebugRenderer } from "../../src/global/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../src/global/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../src/global/interfaces/Tr2DebugObjectReference.js";
-import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -39,7 +41,7 @@ test("ITr2DebugRenderable has one registered identity and its two native abstrac
     "constructor", "GetDebugOptions", "RenderDebugInfo"
   ]);
   assert.equal(Object.getPrototypeOf(ITr2DebugRenderable.prototype), ExposureRoot.prototype);
-  assert.deepEqual(Array.from(mappedInterfaces(ITr2DebugRenderable)), [ExposureRoot]);
+  assert.deepEqual(Array.from(exposedInterfaces(ITr2DebugRenderable)), [ExposureRoot]);
 });
 
 test("ITr2DebugRenderable requires both concrete debug operations", () =>
@@ -88,7 +90,7 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   assert.equal(calls[1], options);
   assert.equal(calls[2], renderer);
 
-  assert.deepEqual(mappedInterfaces(DebugRenderable), new Set([ExposureRoot, DebugRenderable, ITr2DebugRenderable]));
+  assert.deepEqual(exposedInterfaces(DebugRenderable), new Set([ExposureRoot, DebugRenderable, ITr2DebugRenderable]));
   assert.equal("Initialize" in renderable, false);
   assert.equal("SetValues" in renderable, false);
 });
@@ -154,7 +156,7 @@ test("ITr2DebugRenderer2 declares every unique native operation as an abstract o
   assert.equal(Object.getPrototypeOf(ITr2DebugRenderer2.prototype), ExposureRoot.prototype);
   assert.deepEqual(memberRows(ITr2DebugRenderer2), []);
   assert.deepEqual(propertyRows(ITr2DebugRenderer2), []);
-  assert.deepEqual(Array.from(mappedInterfaces(ITr2DebugRenderer2)), [ExposureRoot]);
+  assert.deepEqual(Array.from(exposedInterfaces(ITr2DebugRenderer2)), [ExposureRoot]);
   class MissingRenderer extends ITr2DebugRenderer2 {}
   for (const renderer of [new ITr2DebugRenderer2(), new MissingRenderer()])
   {
@@ -213,7 +215,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   assert.equal(calls[0][1], owner);
   assert.equal(calls[4][2], color);
   assert.equal(CjsGraph.cast(renderer, ITr2DebugRenderer2), renderer);
-  assert.deepEqual(mappedInterfaces(Renderer), new Set([ExposureRoot, Renderer, ITr2DebugRenderer2]));
+  assert.deepEqual(exposedInterfaces(Renderer), new Set([ExposureRoot, Renderer, ITr2DebugRenderer2]));
   assert.throws(() => renderer.DrawAxis(owner, mat4.create(), 0), /TestSharedDebugRendererQueries does not implement ITr2DebugRenderer2\.DrawAxis\(owner, transform, effect\)/u);
   assert.equal("GetRawRoot" in renderer, false);
 });

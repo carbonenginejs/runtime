@@ -6,7 +6,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier, ITriFunction, ITriQuaternionFunction } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { TriTorque } from "../../npm/dist/trinity/core/animation/TriTorque.js";
 import { TriRigidOrientation } from "../../npm/dist/trinity/core/animation/TriRigidOrientation.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
@@ -21,7 +21,7 @@ for (const [Type, Base, interfaces] of [
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), Base.prototype);
   assert.equal("GetValues" in value, false);
-  assert.deepEqual([...mappedInterfaces(Type)], interfaces.length ? [ExposureRoot, ...interfaces] : []);
+  assert.deepEqual([...exposedInterfaces(Type)], interfaces.length ? [ExposureRoot, ...interfaces] : []);
   assert.equal(Type.from, undefined);
   for (const name of ["GetValues", "SetValues", "UpdateValues", "Initialize", "Dispose"])
     assert.equal(value[name], undefined);

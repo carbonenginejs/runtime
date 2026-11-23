@@ -4,7 +4,7 @@ import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { type, meta, be } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
@@ -18,13 +18,13 @@ test("native lifecycle mappings belong to space objects and boosters and reach d
   // EveSpaceObject2_Blue.cpp:190,196; EveBoosterSet2_Blue.cpp:35-36.
   for (const Constructor of [ EveSpaceObject2, EveMobile, EveShip2, EveBoosterSet2 ])
   {
-    assert.ok(mappedInterfaces(Constructor).has(IInitialize), `${getRegisteredClassName(Constructor)} maps IInitialize`);
-    assert.ok(mappedInterfaces(Constructor).has(INotify), `${getRegisteredClassName(Constructor)} maps INotify`);
+    assert.ok(exposedInterfaces(Constructor).has(IInitialize), `${getRegisteredClassName(Constructor)} maps IInitialize`);
+    assert.ok(exposedInterfaces(Constructor).has(INotify), `${getRegisteredClassName(Constructor)} maps INotify`);
   }
-  assert.ok(mappedInterfaces(EveSpaceObject2).has(ITr2ShLightingReceiver));
-  assert.ok(mappedInterfaces(EveSpaceObject2).has(ITr2SecondaryLightSource));
-  assert.equal(mappedInterfaces(EveEntity).has(IInitialize), false, "mapping must not leak to the common entity base");
-  assert.equal(mappedInterfaces(EveEntity).has(INotify), false);
+  assert.ok(exposedInterfaces(EveSpaceObject2).has(ITr2ShLightingReceiver));
+  assert.ok(exposedInterfaces(EveSpaceObject2).has(ITr2SecondaryLightSource));
+  assert.equal(exposedInterfaces(EveEntity).has(IInitialize), false, "mapping must not leak to the common entity base");
+  assert.equal(exposedInterfaces(EveEntity).has(INotify), false);
 });
 
 test("canonical Black initializes the real booster before its ship and suppresses member notifications", t =>

@@ -8,7 +8,7 @@ import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericShader as Shader } from "../../../npm/dist/sof/generic/EveSOFDataGenericShader.js";
 import { EveSOFDataGenericDecalShader as Decal } from "../../../npm/dist/sof/generic/EveSOFDataGenericDecalShader.js";
 import { EveSOFDataGenericString } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
@@ -46,7 +46,7 @@ test("shader records retain exact native tables, exposure order, flags and indep
     const a = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class)), b = new Class();
     assert.equal(a.constructor, Class); assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in a, false);
-    assert.equal("from" in Class, false); assert.deepEqual([...mappedInterfaces(Class)], [ExposureRoot, Class]);
+    assert.equal("from" in Class, false); assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
     assert.equal(CjsGraph.cast(a, Class), a); assert.equal(CjsGraph.cast(a, IInitialize), null); assert.equal(CjsGraph.cast(a, INotify), null);
     assert.deepEqual(GetResources(a, []), []);
     assert.deepEqual(memberRows(Class).map(field => field.name), names);

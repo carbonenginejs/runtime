@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -21,7 +21,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("local observer has its native base, exact query and live mute declaration",()=>{
- const observer=new TriObserverLocal();assert.equal(Object.getPrototypeOf(TriObserverLocal.prototype),ITriObserverLocal.prototype);assert.deepEqual([...mappedInterfaces(TriObserverLocal)],[ExposureRoot, TriObserverLocal, ITriObserverLocal]);
+ const observer=new TriObserverLocal();assert.equal(Object.getPrototypeOf(TriObserverLocal.prototype),ITriObserverLocal.prototype);assert.deepEqual([...exposedInterfaces(TriObserverLocal)],[ExposureRoot, TriObserverLocal, ITriObserverLocal]);
  assert.deepEqual(memberRows(TriObserverLocal).map(field=>field.name),["name","position","front","observer"]);assert.deepEqual(propertyRows(TriObserverLocal).map(field=>field.name),["mute"]);assert.equal(propertyRows(TriObserverLocal)[0].role,"property");
  for(const method of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(method in observer,false);
  const list=new BlueList(ITriObserverLocal);assert.equal(list.Append(observer),true);assert.equal(list.Append({GetObserver(){},SetObserver(){}}),false);
@@ -60,7 +60,7 @@ test("observer dictionary hydration and copying preserve value storage without s
 });
 
 test("morph record retains exact native identity and persistent-only declarations",()=>{
- const value=blue.classes.CreateInstanceFromName("Tr2SerializedMorphAnimation");assert.equal(Object.getPrototypeOf(Tr2SerializedMorphAnimation.prototype),ExposureRoot.prototype);assert.deepEqual([...mappedInterfaces(Tr2SerializedMorphAnimation)],[ExposureRoot, Tr2SerializedMorphAnimation]);assert.deepEqual([value.name,value.weight],["",0]);
+ const value=blue.classes.CreateInstanceFromName("Tr2SerializedMorphAnimation");assert.equal(Object.getPrototypeOf(Tr2SerializedMorphAnimation.prototype),ExposureRoot.prototype);assert.deepEqual([...exposedInterfaces(Tr2SerializedMorphAnimation)],[ExposureRoot, Tr2SerializedMorphAnimation]);assert.deepEqual([value.name,value.weight],["",0]);
  assert.deepEqual(rowsOf(Tr2SerializedMorphAnimation).map(field=>field.name),["name","weight"]);
  for(const key of ["name","weight"])assert.equal(((fieldRow(Tr2SerializedMorphAnimation,key).flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY),true);
  for(const name of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(name in value,false);

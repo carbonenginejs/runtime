@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { Tr2Sprite2dVertexBase } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dVertexBase.js";
@@ -25,7 +25,7 @@ for(const Class of [Tr2Sprite2dVertexBase,Tr2Sprite2dVertex,Tr2Sprite2dD3DVertex
 });
 
 test("plain base has no native query and preserves its existing declaration adapter",()=>{
- assert.deepEqual([...mappedInterfaces(Tr2Sprite2dVertexBase)],[]);const fields=rowsOf(Tr2Sprite2dVertexBase);assert.deepEqual(fields.map(field=>field.name),["position","color","texCoord"]);assert.deepEqual(fields.map(field=>carbonTypeOfEntry(field).kind),["vec3","color","array"]);
+ assert.deepEqual([...exposedInterfaces(Tr2Sprite2dVertexBase)],[]);const fields=rowsOf(Tr2Sprite2dVertexBase);assert.deepEqual(fields.map(field=>field.name),["position","color","texCoord"]);assert.deepEqual(fields.map(field=>carbonTypeOfEntry(field).kind),["vec3","color","array"]);
  assert.equal(((fieldRow(Tr2Sprite2dVertexBase,"position").flags & EDITFLAGS.PERSIST) !== 0),true);
 });
 

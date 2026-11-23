@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -14,7 +14,7 @@ const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 test("controller float variable declares its native lifecycle interfaces", () =>
 {
-  const interfaces = mappedInterfaces(Tr2ControllerFloatVariable);
+  const interfaces = exposedInterfaces(Tr2ControllerFloatVariable);
   assert.ok(interfaces.has(IInitialize));
   assert.ok(interfaces.has(INotify));
   assert.equal(fieldType(Tr2ControllerFloatVariable, "value").kind, "float32");

@@ -4,7 +4,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
@@ -27,7 +27,7 @@ for(const [Class,components,Base,interfaces] of cases)
     {
         const curve=blue.classes.CreateInstanceFromName(name);
         assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
-        assert.deepEqual([...mappedInterfaces(Class)],[ExposureRoot, Class, ...interfaces]);
+        assert.deepEqual([...exposedInterfaces(Class)],[ExposureRoot, Class, ...interfaces]);
         for(const Interface of interfaces) assert.equal(CjsGraph.cast(curve,Interface),curve);
         if(Class===Tr2CurveVector2) assert.equal(CjsGraph.cast(curve,ITriVectorFunction),null);
         assert.equal(curve.Reset,ITriFunction.prototype.Reset);

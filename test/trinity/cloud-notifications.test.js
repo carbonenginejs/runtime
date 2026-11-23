@@ -5,12 +5,12 @@ import { EveChildCloud2, Tr2Effect, EveComponentRegistry, Tr2TextureReference } 
 import { EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js";
 
 import { INotify, NotifyModified } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 
 test("cloud effect notifications bind independent native lightmap providers and reset the dirty cursor", t =>
 {
   const cloud = new EveChildCloud2(), other = new EveChildCloud2();
-  assert.ok(mappedInterfaces(EveChildCloud2).has(INotify));
+  assert.ok(exposedInterfaces(EveChildCloud2).has(INotify));
   assert.equal(CjsGraph.cast(cloud.lightmap, Tr2TextureReference), cloud.lightmap);
   assert.notEqual(cloud.lightmap, other.lightmap);
   const effect = new Tr2Effect(), reflection = new Tr2Effect();

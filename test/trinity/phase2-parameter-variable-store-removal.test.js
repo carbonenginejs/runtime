@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueResMan, Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { Tr2MaterialParameterStore, Tr2VariableStore, TriVariable } from "../../npm/dist/trinity/core/index.js";
 import { TriVariableParameter } from "../../npm/dist/trinity/shader/parameter/TriVariableParameter.js";
@@ -23,9 +23,9 @@ test("store classes retain exact native nominal and query contracts", () =>
   const material = new Tr2MaterialParameterStore(), variable = new Tr2VariableStore();
   assert.equal(Object.getPrototypeOf(Tr2MaterialParameterStore.prototype), IInitialize.prototype);
   assert.equal(CjsGraph.cast(material, INotify), material);
-  assert.deepEqual([...mappedInterfaces(Tr2MaterialParameterStore)], [ExposureRoot, Tr2MaterialParameterStore, INotify, IInitialize]);
+  assert.deepEqual([...exposedInterfaces(Tr2MaterialParameterStore)], [ExposureRoot, Tr2MaterialParameterStore, INotify, IInitialize]);
   assert.equal(Object.getPrototypeOf(Tr2VariableStore.prototype), Object.prototype);
-  assert.deepEqual([...mappedInterfaces(Tr2VariableStore)], [ExposureRoot, Tr2VariableStore]);
+  assert.deepEqual([...exposedInterfaces(Tr2VariableStore)], [ExposureRoot, Tr2VariableStore]);
   assert.equal(CjsGraph.cast(variable, IInitialize), null);
   assert.equal(CjsGraph.cast(variable, INotify), null);
   for (const store of [material, variable])

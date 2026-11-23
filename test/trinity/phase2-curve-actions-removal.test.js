@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2ActionPlayCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlayCurveSet.js";
@@ -24,7 +24,7 @@ for (const [Type, values, interfaces] of [
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
     assert.equal("GetValues" in instance, false);
     assert.equal(CjsGraph.cast(instance, ITr2ControllerAction), instance);
-    assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...interfaces]);
+    assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...interfaces]);
     assert.equal(Type.from, undefined);
     for (const method of ["Initialize", "SetValues", "GetValues", "UpdateValues", "Dispose"])
       assert.equal(instance[method], undefined, method);
@@ -46,7 +46,7 @@ test("PlayCurveSet retains nominal updateability without adding a native query e
 {
   const action = new Tr2ActionPlayCurveSet();
   assert.equal(CjsGraph.cast(action, ITr2Updateable), action);
-  assert.equal(mappedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
+  assert.equal(exposedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
   assert.equal(new BlueList(ITr2Updateable, { className: null, listOps: 0 }).Append(action), false);
   assert.doesNotThrow(() => action.Link({}));
   assert.doesNotThrow(() => action.Unlink());

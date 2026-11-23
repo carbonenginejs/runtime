@@ -5,7 +5,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2ControllerFloatVariable, Tr2ControllerExpression, Tr2BindingPoint, Tr2Controller, Tr2StateMachine } from "../../npm/dist/trinity/controllers/index.js";
@@ -14,11 +14,11 @@ const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 test("float variable is a native Blue class while expression and binding are plain helpers", () =>
 {
   assert.equal(Object.getPrototypeOf(Tr2ControllerFloatVariable.prototype), IInitialize.prototype);
-  assert.deepEqual([...mappedInterfaces(Tr2ControllerFloatVariable)], [ExposureRoot, Tr2ControllerFloatVariable, IInitialize, INotify]);
+  assert.deepEqual([...exposedInterfaces(Tr2ControllerFloatVariable)], [ExposureRoot, Tr2ControllerFloatVariable, IInitialize, INotify]);
   for (const Type of [Tr2ControllerExpression, Tr2BindingPoint])
   {
     assert.equal(Object.getPrototypeOf(Type.prototype), Object.prototype);
-    assert.deepEqual([...mappedInterfaces(Type)], []);
+    assert.deepEqual([...exposedInterfaces(Type)], []);
   }
   for (const Type of [Tr2ControllerFloatVariable, Tr2ControllerExpression, Tr2BindingPoint])
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])

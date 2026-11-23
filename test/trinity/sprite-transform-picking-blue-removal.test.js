@@ -10,7 +10,7 @@ import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.
 import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
-import { exposureChainTo, mappedInterfaces, ownMappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2Sprite2dPickingMask } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dPickingMask.js";
 import { Tr2Sprite2dTransform } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dTransform.js";
 import { Tr2Sprite2dContainerBase } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dContainerBase.js";
@@ -28,7 +28,7 @@ test("PickingMask is an independent native IRoot record with only its own query"
  assert.equal(Object.getPrototypeOf(Tr2Sprite2dPickingMask.prototype),ExposureRoot.prototype);
  for(const name of ["SetValues","GetValues","Clone","Traverse","GetResources","OnEvent"])assert.equal(name in mask,false);
  assert.equal("from" in Tr2Sprite2dPickingMask,false);
- assert.deepEqual([...mappedInterfaces(Tr2Sprite2dPickingMask)],[ExposureRoot, Tr2Sprite2dPickingMask]);
+ assert.deepEqual([...exposedInterfaces(Tr2Sprite2dPickingMask)],[ExposureRoot, Tr2Sprite2dPickingMask]);
  assert.equal(mask.maskPath,"");assert.equal(mask.mask,null);assert.equal(mask.channel,3);
  for(const name of ["threshold","leftEdge","topEdge","rightEdge","bottomEdge"])assert.equal(mask[name],0);
 });
@@ -69,8 +69,8 @@ test("actual sprite PickPoint consumes the preserved nine-slice mask and strict 
 
 test("Transform retains its native base, ordered notifications and IRoot plus itself in its local exposure",()=>{
  assert.equal(Object.getPrototypeOf(Tr2Sprite2dTransform.prototype),Tr2Sprite2dContainerBase.prototype);
- assert.deepEqual([...ownMappedInterfaces(Tr2Sprite2dTransform)],[ExposureRoot, Tr2Sprite2dTransform]);assert.equal(exposureChainTo(Tr2Sprite2dTransform),Tr2Sprite2dContainerBase);
- assert.deepEqual([...mappedInterfaces(Tr2Sprite2dTransform)],[...new Set([ExposureRoot, Tr2Sprite2dTransform, ...mappedInterfaces(Tr2Sprite2dContainerBase)])]);
+ assert.deepEqual(ClassInfo.getData(Tr2Sprite2dTransform).interfaceTable,["IRoot","Tr2Sprite2dTransform"]);assert.equal(ClassInfo.getData(Tr2Sprite2dTransform).parentClassInfo.ctor,Tr2Sprite2dContainerBase);
+ assert.deepEqual([...exposedInterfaces(Tr2Sprite2dTransform)],[...new Set([ExposureRoot, Tr2Sprite2dTransform, ...exposedInterfaces(Tr2Sprite2dContainerBase)])]);
  const names=["rotationCenter","rotation","scalingCenter","scalingRotation","scale"];
  const own=rowsOf(Tr2Sprite2dTransform).filter(f=>names.includes(f.name));assert.deepEqual(own.map(f=>f.name),names);
  for(const field of own){assert.equal(((field.flags & EDITFLAGS.NOTIFY) !== 0),true);assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0),true);assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0),true);}

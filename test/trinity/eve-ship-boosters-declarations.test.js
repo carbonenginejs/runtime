@@ -6,7 +6,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { EveBoosterSet2, EveComponentRegistry, EveComponentType, EveShip2, TriDevice, trinity, Tr2Renderer } from "../../npm/dist/trinity/index.js";
@@ -39,8 +39,8 @@ test("EveShip2 preserves distinct native stored and live booster declarations", 
   assert.equal(Object.getOwnPropertyDescriptor(ship, "_boosters").value, null);
   assert.equal(ship.boosters, null);
   assert.equal(ship.GetBoosters(), null);
-  assert.ok(mappedInterfaces(EveShip2).has(IInitialize));
-  assert.ok(mappedInterfaces(EveShip2).has(INotify));
+  assert.ok(exposedInterfaces(EveShip2).has(IInitialize));
+  assert.ok(exposedInterfaces(EveShip2).has(INotify));
 });
 
 test("dictionary reads and writes use boosters backing storage and its exposed name", t =>

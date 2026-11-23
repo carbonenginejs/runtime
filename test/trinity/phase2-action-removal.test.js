@@ -10,7 +10,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { Tr2ActionCallback } from "../../npm/dist/trinity/controllers/action/Tr2ActionCallback.js";
 import { Tr2ActionSetAudioEmitterPrefix } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAudioEmitterPrefix.js";
@@ -38,7 +38,7 @@ for (const [Type, values] of cases)
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
     assert.equal("GetValues" in action, false);
     assert.equal(CjsGraph.cast(action, ITr2ControllerAction), action);
-    assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction]);
+    assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction]);
     assert.equal(Type.from, undefined);
     for (const name of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
       assert.equal(action[name], undefined, name);

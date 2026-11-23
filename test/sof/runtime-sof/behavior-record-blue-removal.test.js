@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js"
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericSwarm as Swarm } from "../../../npm/dist/sof/generic/EveSOFDataGenericSwarm.js";
 import { EveSOFDataGenericVariant as Variant } from "../../../npm/dist/sof/generic/EveSOFDataGenericVariant.js";
 import { EveSOFDataGenericDamage as Damage } from "../../../npm/dist/sof/generic/EveSOFDataGenericDamage.js";
@@ -60,7 +60,7 @@ test("SOF behavior records construct without model APIs and expose self-only nat
     assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     for (const name of ["GetValues", "SetValues", "Copy", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
     assert.equal("from" in Class, false);
-    assert.deepEqual([...mappedInterfaces(Class)], [ExposureRoot, Class]);
+    assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
     assert.equal(CjsGraph.cast(record, Class), record);
     assert.equal(CjsGraph.cast(record, IInitialize), null);
     assert.equal(CjsGraph.cast(record, INotify), null);

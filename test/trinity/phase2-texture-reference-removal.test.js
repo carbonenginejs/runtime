@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, INotify, IInitialize } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
@@ -33,7 +33,7 @@ test("texture reference has exact nominal provider and native self-provider quer
   const reference = new Tr2TextureReference();
   assert.equal(Object.getPrototypeOf(Tr2TextureReference.prototype), ITr2TextureProvider.prototype);
   assert.equal(CjsGraph.cast(reference, ITr2TextureProvider), reference);
-  assert.deepEqual([...mappedInterfaces(Tr2TextureReference)], [ExposureRoot, Tr2TextureReference, ITr2TextureProvider]);
+  assert.deepEqual([...exposedInterfaces(Tr2TextureReference)], [ExposureRoot, Tr2TextureReference, ITr2TextureProvider]);
   assert.equal(CjsGraph.cast(reference, INotify), null);
   assert.equal(CjsGraph.cast(reference, IInitialize), null);
   for (const name of ["SetValues", "UpdateValues", "OnEvent", "GetResources", "Traverse", "Initialize"])
@@ -43,7 +43,7 @@ test("texture reference has exact nominal provider and native self-provider quer
 test("provider prerequisite declares only its two native abstract methods", () =>
 {
   assert.deepEqual(Object.getOwnPropertyNames(ITr2TextureProvider.prototype), ["constructor", "GetTexture", "OnTextureChange"]);
-  assert.deepEqual([...mappedInterfaces(ITr2TextureProvider)], [ExposureRoot]);
+  assert.deepEqual([...exposedInterfaces(ITr2TextureProvider)], [ExposureRoot]);
   assert.throws(() => new ITr2TextureProvider().GetTexture(), /must be implemented/);
   assert.throws(() => new ITr2TextureProvider().OnTextureChange(() => {}), /must be implemented/);
 });

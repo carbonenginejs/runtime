@@ -5,14 +5,14 @@ import * as trinity from "../../npm/dist/trinity/index.js";
 import * as audio from "../../npm/dist/audio/index.js";
 import { IRoot, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { ITr2BoundingBox } from "../../npm/dist/global/interfaces/index.js";
-import { hasOwnInterfaceTable, mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 const X = { ...audio, ...trinity };
 
 /**
  * Carbon's own exposure block per class: the MAP_INTERFACE lines after the class's own entry, and the
- * EXPOSURE_CHAINTO parent (null for EXPOSURE_END). A resolved table starts with the class, then those
- * entries in order, then the parent's table, which itself starts with the parent.
+ * EXPOSURE_CHAINTO parent (null for EXPOSURE_END). The record's table is IRoot, the class, then those entries in
+ * order (BlueExposureMacrosPython.h:39-42); its exposure parent is the chained class.
  */
 const BLOCKS = [
     // EveSmartLightAttributeModifier*_Blue.cpp
@@ -61,13 +61,9 @@ for (const [ name, mapped, chainTo, cite ] of BLOCKS)
     {
         const Class = X[name];
         assert.ok(Class, `${name} is exported`);
-        assert.ok(hasOwnInterfaceTable(Class), `${name} has its own table, not its JS parent's`);
-
-        const table = [ ...mappedInterfaces(Class) ];
-        const own = [ IRoot, Class, ...mapped.map(resolve) ];
-        assert.deepEqual(table.slice(0, own.length), own, `${name}: own entries in Carbon's order`);
-
-        if (chainTo === null) assert.equal(table.length, own.length, `${name}: EXPOSURE_END, nothing chained`);
-        else assert.equal(table[own.length], X[chainTo], `${name}: chains to ${chainTo}`);
+        const info = ClassInfo.getData(Class);
+        const own = [ IRoot, Class, ...mapped.map(resolve) ].map(entry => ClassInfo.getData(entry).classId);
+        assert.deepEqual(info.interfaceTable, own, `${name}: its own table, in Carbon's order`);
+        assert.equal(info.parentClassInfo?.classId ?? null, chainTo, chainTo === null ? `${name}: EXPOSURE_END, nothing chained` : `${name}: chains to ${chainTo}`);
     });
 }

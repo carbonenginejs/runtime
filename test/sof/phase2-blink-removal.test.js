@@ -6,7 +6,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, DictWriter, Copier, blue } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { EveSOFDataBlink } from "../../npm/dist/sof/shared/EveSOFDataBlink.js";
 import { EveSOFDataBlinkType } from "../../npm/dist/sof/shared/EveSOFDataBlinkType.js";
 import { EveSOFDataHull } from "../../npm/dist/sof/hull/EveSOFDataHull.js";
@@ -20,7 +20,7 @@ test(`${Type.name} is an IRoot-shaped record with only its native self query`, (
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
   assert.equal("GetValues" in value, false);
-  assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type]);
+  assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type]);
   assert.equal(Type.from, undefined);
   for (const method of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
     assert.equal(value[method], undefined);

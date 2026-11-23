@@ -13,7 +13,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
@@ -110,7 +110,7 @@ test("a machine owns an independent subscribed BlueList admitting the real state
   assert.equal(Tr2StateMachine.from, undefined);
   assert.notEqual(machine.states, other.states);
   assert.equal(Array.isArray(machine.states), true);
-  assert.deepEqual([...mappedInterfaces(Tr2StateMachineState)], [ExposureRoot, Tr2StateMachineState, IListNotify, INotify]);
+  assert.deepEqual([...exposedInterfaces(Tr2StateMachineState)], [ExposureRoot, Tr2StateMachineState, IListNotify, INotify]);
   assert.equal("GetValues" in state, false);
   assert.equal(CjsGraph.cast(state, IListNotify), state);
   assert.equal(CjsGraph.cast(state, INotify), state);

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
@@ -30,7 +30,7 @@ for (const [name, Class, Base, table] of [
         const instance = blue.classes.CreateInstanceFromName(name);
         assert.equal(instance.constructor, Class);
         assert.equal(Object.getPrototypeOf(Class.prototype), Base.prototype);
-        assert.deepEqual([...mappedInterfaces(Class)], table.length ? [ExposureRoot, ...table] : []);
+        assert.deepEqual([...exposedInterfaces(Class)], table.length ? [ExposureRoot, ...table] : []);
         for (const method of ["SetValues", "GetValues", "OnEvent", "Clone", "Traverse", "GetResources"])
             assert.equal(method in instance, false);
         assert.equal("from" in Class, false);

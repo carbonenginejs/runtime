@@ -25,7 +25,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictWriter } from "../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
@@ -769,7 +769,7 @@ test("TriProjection keeps explicit exposure order and its cached transform adapt
     ["CustomProjection", "MAP_METHOD_AND_WRAP"]
   ]);
   assert.deepEqual(info.memberTable.map(row => [row.name, row.role]), [["transform", "member"]]);
-  assert.deepEqual([...mappedInterfaces(TriProjection)], [ExposureRoot, TriProjection]);
+  assert.deepEqual([...exposedInterfaces(TriProjection)], [ExposureRoot, TriProjection]);
   const field = fieldRow(TriProjection, "transform");
   assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
   assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);

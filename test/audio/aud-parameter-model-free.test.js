@@ -13,7 +13,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
@@ -43,7 +43,7 @@ test("AudParameter has exactly its native INotify base and exposure without mode
 {
   const parameter = new AudParameter();
   assert.strictEqual(Object.getPrototypeOf(AudParameter.prototype), INotify.prototype);
-  assert.deepEqual([...mappedInterfaces(AudParameter)], [ExposureRoot, AudParameter, INotify]);
+  assert.deepEqual([...exposedInterfaces(AudParameter)], [ExposureRoot, AudParameter, INotify]);
   assert.strictEqual(CjsGraph.cast(parameter, INotify), parameter);
   assert.strictEqual(CjsGraph.cast(parameter, AudParameter), parameter);
   assert.equal(CjsGraph.cast(parameter, IInitialize), null);

@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { blue, IInitialize, INotify } from "../../../npm/dist/blue/index.js";
 import { StubResMan } from "../../support/stubResMan.js";
 import { Tr2Model, Tr2SkinnedModel, Tr2InteriorLightSource, ITr2InteriorLight, ITr2InteriorCullable } from "../../../npm/dist/character/index.js";
@@ -27,7 +27,7 @@ test("real Aura lights retain derived bounds and nominal interior contracts", ()
     assert.notDeepEqual(Array.from(control._boundsMin), expectedMin,
       "negative control: the authored positions do not update bounds without lifecycle calls");
   }
-  assert.deepEqual(mappedInterfaces(Tr2InteriorLightSource), new Set([ExposureRoot, Tr2InteriorLightSource, IInitialize, INotify, ITr2InteriorLight]));
+  assert.deepEqual(exposedInterfaces(Tr2InteriorLightSource), new Set([ExposureRoot, Tr2InteriorLightSource, IInitialize, INotify, ITr2InteriorLight]));
 });
 
 test("real character model retains typed meshes without a model transport base", (t) =>
@@ -46,6 +46,6 @@ test("real character model retains typed meshes without a model transport base",
   assert.ok(model.meshes.every(mesh => mesh instanceof Tr2Mesh));
   assert.equal("SetValues" in model, false);
   assert.equal("GetValues" in model, false);
-  assert.deepEqual(mappedInterfaces(Tr2Model), new Set([ExposureRoot, Tr2Model]));
-  assert.deepEqual(mappedInterfaces(Tr2SkinnedModel), new Set([ExposureRoot, Tr2SkinnedModel, IInitialize, INotify, Tr2Model]));
+  assert.deepEqual(exposedInterfaces(Tr2Model), new Set([ExposureRoot, Tr2Model]));
+  assert.deepEqual(exposedInterfaces(Tr2SkinnedModel), new Set([ExposureRoot, Tr2SkinnedModel, IInitialize, INotify, Tr2Model]));
 });

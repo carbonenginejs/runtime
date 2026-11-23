@@ -12,7 +12,7 @@ import { EveSOFData, EveSOFDataGeneric, EveSOFDataHullDecalSetItem } from "../..
 import { Tr2DynamicEmitter, ITr2GenericEmitter, EveThrottleable, Tr2Effect, Tr2Controller, Tr2TimelineController } from "../../npm/dist/trinity/index.js";
 import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { clientResources } from "../support/clientResources.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
@@ -130,11 +130,11 @@ test("mapped initialization suppresses construction notifications while later ed
 test("dynamic emitters and throttle owners expose only their native lifecycle identities", (t) =>
 {
   WithStubResMan(t);
-  assert.deepEqual(mappedInterfaces(Tr2DynamicEmitter), new Set([ExposureRoot, Tr2DynamicEmitter, ITr2GenericEmitter, INotify, IInitialize]));
-  assert.deepEqual(mappedInterfaces(EveThrottleable), new Set([ExposureRoot, EveThrottleable]));
+  assert.deepEqual(exposedInterfaces(Tr2DynamicEmitter), new Set([ExposureRoot, Tr2DynamicEmitter, ITr2GenericEmitter, INotify, IInitialize]));
+  assert.deepEqual(exposedInterfaces(EveThrottleable), new Set([ExposureRoot, EveThrottleable]));
   for (const Type of [Tr2Controller, Tr2TimelineController])
   {
-    assert.equal(mappedInterfaces(Type).has(IInitialize), false);
+    assert.equal(exposedInterfaces(Type).has(IInitialize), false);
     const value = CjsGraph.from(getRegisteredClassName(Type), {});
     assert.equal("SetValues" in value, false);
   }

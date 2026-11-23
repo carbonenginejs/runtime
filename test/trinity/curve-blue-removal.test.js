@@ -18,7 +18,7 @@ import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveSca
 import { Tr2CurveQuaternionKey } from "../../npm/dist/trinity/curves/key/Tr2CurveQuaternionKey.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
@@ -62,7 +62,7 @@ test("removed curves expose exact native interfaces and inherit the function res
         [Tr2CurveQuaternion,[Tr2CurveQuaternion,ITriQuaternionFunction,ITriFunction,ITriCurveLength]]
     ])
     {
-        assert.deepEqual([...mappedInterfaces(Class)],interfaces.length ? [ExposureRoot, ...interfaces] : []);
+        assert.deepEqual([...exposedInterfaces(Class)],interfaces.length ? [ExposureRoot, ...interfaces] : []);
         const curve=new Class();
         for(const Interface of interfaces) assert.equal(CjsGraph.cast(curve,Interface),curve);
         assert.equal(curve.Reset,ITriFunction.prototype.Reset);
@@ -72,8 +72,8 @@ test("removed curves expose exact native interfaces and inherit the function res
         set.PlayFrom(1);
         assert.equal(set.scaledTime,1);
     }
-    assert.deepEqual([...mappedInterfaces(Tr2CurveScalarKey)],[]);
-    assert.deepEqual([...mappedInterfaces(Tr2CurveQuaternionKey)],[]);
+    assert.deepEqual([...exposedInterfaces(Tr2CurveScalarKey)],[]);
+    assert.deepEqual([...exposedInterfaces(Tr2CurveQuaternionKey)],[]);
 });
 
 test("Blue dictionary and Copier transport scalar key records without a model base", () =>

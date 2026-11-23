@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { Tr2Light, Tr2PointLight, Tr2SpotLight, Tr2TexturedPointLight, Tr2FactionLight, IEveInheritPropertiesOwner } from "../../npm/dist/trinity/index.js";
 
@@ -22,8 +22,8 @@ test("real chain point light reads into its embedded LightData and carries no va
   // unknown attribute (IRootReader.cpp:57-69).
   assert.throws(() => CjsGraph.from("Tr2PointLight", { lightData: { radius: values.radius } }), /Unknown graph member: Tr2PointLight.lightData/);
   assert.throws(() => new DictReader({ liveLists: true }).ReadInto(new Tr2PointLight(), { lightData: { radius: values.radius } }, null), /lightData/);
-  assert.deepEqual(mappedInterfaces(Tr2Light), new Set([ExposureRoot, Tr2Light]));
+  assert.deepEqual(exposedInterfaces(Tr2Light), new Set([ExposureRoot, Tr2Light]));
   for (const Type of [Tr2PointLight, Tr2SpotLight, Tr2TexturedPointLight])
-    assert.deepEqual(mappedInterfaces(Type), new Set([ExposureRoot, Type, Tr2Light, IInitialize, INotify]));
-  assert.deepEqual(mappedInterfaces(Tr2FactionLight), new Set([ExposureRoot, Tr2FactionLight, IEveInheritPropertiesOwner, Tr2Light, IInitialize, INotify]));
+    assert.deepEqual(exposedInterfaces(Type), new Set([ExposureRoot, Type, Tr2Light, IInitialize, INotify]));
+  assert.deepEqual(exposedInterfaces(Tr2FactionLight), new Set([ExposureRoot, Tr2FactionLight, IEveInheritPropertiesOwner, Tr2Light, IInitialize, INotify]));
 });

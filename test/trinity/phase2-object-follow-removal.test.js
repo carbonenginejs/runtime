@@ -7,7 +7,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BlueList, DictReader, DictWriter, Copier, IInitialize, INotify } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { IWorldPosition } from "../../npm/dist/trinity/core/IWorldPosition.js";
 import { ITr2FollowCurveKey } from "../../npm/dist/trinity/curves/ITr2FollowCurveKey.js";
@@ -47,8 +47,8 @@ test("ObjectFollow exposes only native contracts and separates authored from run
   const key = new Tr2ObjectFollowCurveKey();
   assert.equal(Object.getPrototypeOf(Tr2ObjectFollowCurveKey.prototype), ITr2FollowCurveKey.prototype);
   assert.equal("GetValues" in key, false);
-  assert.deepEqual([...mappedInterfaces(Tr2ObjectFollowCurveKey)], [ExposureRoot, Tr2ObjectFollowCurveKey, ITr2FollowCurveKey, INotify, IInitialize]);
-  assert.equal(mappedInterfaces(Tr2ObjectFollowCurveKey).has(Tr2ObjectFollowCurveKey), true);
+  assert.deepEqual([...exposedInterfaces(Tr2ObjectFollowCurveKey)], [ExposureRoot, Tr2ObjectFollowCurveKey, ITr2FollowCurveKey, INotify, IInitialize]);
+  assert.equal(exposedInterfaces(Tr2ObjectFollowCurveKey).has(Tr2ObjectFollowCurveKey), true);
   assert.equal(Tr2ObjectFollowCurveKey.from, undefined);
   for (const name of ["SetValues", "GetValues", "UpdateValues", "Dispose"]) assert.equal(key[name], undefined);
   const fields = memberRows(Tr2ObjectFollowCurveKey);
@@ -79,10 +79,10 @@ test("ObjectFollow exposes only native contracts and separates authored from run
 
 test("real world-position owners map the contract while RootTransform bypasses EveTransform exposure", () =>
 {
-  assert.deepEqual([...mappedInterfaces(EveSpaceObject2)].map(Type => getRegisteredClassName(Type)), ["IRoot", "EveSpaceObject2", "EveEntity", "IEveShadowCaster", "IInitialize", "ITr2Pickable", "ITr2BoundingBox", "ITriTargetable", "IWorldPosition", "ITr2ShLightingReceiver", "INotify", "ITr2SecondaryLightSource", "ITr2ImpostorSource", "ITr2CurveSetOwner", "IEveEffectChildrenOwner", "IShaderConfigurer", "ITr2SoundEmitterOwner", "ITr2ControllerOwner", "ITr2GrannyAnimationOwner", "IEveInheritPropertiesOwner", "IEveSpaceObjectDecalOwner", "ITr2LightOwner", "IEveSpaceObjectAttachmentOwner"]);
+  assert.deepEqual([...exposedInterfaces(EveSpaceObject2)].map(Type => getRegisteredClassName(Type)), ["IRoot", "EveSpaceObject2", "EveEntity", "IEveShadowCaster", "IInitialize", "ITr2Pickable", "ITr2BoundingBox", "ITriTargetable", "IWorldPosition", "ITr2ShLightingReceiver", "INotify", "ITr2SecondaryLightSource", "ITr2ImpostorSource", "ITr2CurveSetOwner", "IEveEffectChildrenOwner", "IShaderConfigurer", "ITr2SoundEmitterOwner", "ITr2ControllerOwner", "ITr2GrannyAnimationOwner", "IEveInheritPropertiesOwner", "IEveSpaceObjectDecalOwner", "ITr2LightOwner", "IEveSpaceObjectAttachmentOwner"]);
   for (const Type of [EveSpaceObject2, EveTransform, EveRootTransform])
   {
-    assert.equal(mappedInterfaces(Type).has(IWorldPosition), true);
+    assert.equal(exposedInterfaces(Type).has(IWorldPosition), true);
     const owner = new Type(), key = new Tr2ObjectFollowCurveKey(), out = vec3.create();
     if (Type === EveSpaceObject2)
     {
@@ -102,8 +102,8 @@ test("real world-position owners map the contract while RootTransform bypasses E
     Near(out, [10, 22, 30]);
     Near(key.rotatedLeftTangent, [0, 1, 0]);
   }
-  assert.equal(mappedInterfaces(EveTransform).has(EveTransform), true);
-  assert.equal(mappedInterfaces(EveRootTransform).has(EveTransform), false);
+  assert.equal(exposedInterfaces(EveTransform).has(EveTransform), true);
+  assert.equal(exposedInterfaces(EveRootTransform).has(EveTransform), false);
 });
 
 test("locator cache selects the first locator and adds offset before normalized rotation", () =>

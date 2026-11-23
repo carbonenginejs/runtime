@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, ITriQuaternionFunction, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { CjsBlue, BlueClasses } from "../../npm/dist/blue/index.js";
@@ -47,7 +47,7 @@ test("query tables follow native exposure, including RandomAxis's omitted IIniti
   ];
   for (const [Class, table] of tables)
   {
-    assert.deepEqual([...mappedInterfaces(Class)], table.length ? [ExposureRoot, ...table] : []);
+    assert.deepEqual([...exposedInterfaces(Class)], table.length ? [ExposureRoot, ...table] : []);
     const curve = new Class();
     for (const Interface of table) assert.equal(CjsGraph.cast(curve, Interface), curve);
     assert.equal(CjsGraph.cast(curve, IInitialize), Class === Tr2CurveRandomAxisRotation ? curve : null,

@@ -7,7 +7,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { meta, be, type } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
@@ -70,7 +70,7 @@ const classes = { [itemName]: Item, [ownerName]: Owner };
 function AssertOwned(owner)
 {
   assert.equal(owner.items, owner.initialItems);
-  assert.equal(mappedInterfaces(owner.items.constructor).has(IList), true);
+  assert.equal(exposedInterfaces(owner.items.constructor).has(IList), true);
   const info = Info(owner.items);
   assert.equal(info.iid, Item);
   assert.equal(info.clsid, itemName);

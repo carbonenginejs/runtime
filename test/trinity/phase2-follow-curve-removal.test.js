@@ -6,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { BlueList, DictReader, DictWriter, Copier, ITriFunction, ITriVectorFunction, IListNotify } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { ITr2FollowCurveKey } from "../../npm/dist/trinity/curves/ITr2FollowCurveKey.js";
 import { Tr2FollowCurve } from "../../npm/dist/trinity/curves/curve/Tr2FollowCurve.js";
@@ -30,7 +30,7 @@ test("Follow uses exact vector query exposure and nominal list observer without 
   const curve = new Tr2FollowCurve();
   assert.equal("GetValues" in curve, false);
   assert.equal(CjsGraph.cast(curve, IListNotify), curve);
-  assert.deepEqual([...mappedInterfaces(Tr2FollowCurve)], [ExposureRoot, Tr2FollowCurve, ITriVectorFunction, ITriFunction]);
+  assert.deepEqual([...exposedInterfaces(Tr2FollowCurve)], [ExposureRoot, Tr2FollowCurve, ITriVectorFunction, ITriFunction]);
   assert.equal(Tr2FollowCurve.from, undefined);
   for (const method of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
     assert.equal(curve[method], undefined);

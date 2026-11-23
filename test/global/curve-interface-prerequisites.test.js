@@ -22,9 +22,11 @@ import { ITriColorFunction as DirectColor } from "../../src/blue/interfaces/ITri
 import { ITriCurveLength as DirectLength } from "../../src/blue/interfaces/ITriCurveLength.js";
 import { ITriDuration } from "../../src/trinity/curves/ITriDuration.js";
 import { ITr2ValueBinding } from "../../src/trinity/curves/ITr2ValueBinding.js";
-import { mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -88,7 +90,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     assert.equal(Object.getPrototypeOf(Contract.prototype), base ? base.prototype : ExposureRoot.prototype);
     assert.deepEqual(memberRows(Contract), []);
     assert.deepEqual(propertyRows(Contract), []);
-    assert.deepEqual(Array.from(mappedInterfaces(Contract)), [ExposureRoot]);
+    assert.deepEqual(Array.from(exposedInterfaces(Contract)), [ExposureRoot]);
     for (const method of required)
     {
       assert.equal(isAbstractMethod(Contract.prototype[method]), true, `${name}.${method}`);
@@ -110,7 +112,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     const composed = new Composed();
     assert.equal(CjsGraph.cast(composed, Contract), composed);
     if (base) assert.equal(CjsGraph.cast(composed, base), composed);
-    assert.deepEqual(Array.from(mappedInterfaces(Composed)), []);
+    assert.deepEqual(Array.from(exposedInterfaces(Composed)), []);
     for (const instance of [ new Contract(), new Derived(), composed ])
     {
       for (const method of required)
@@ -179,11 +181,11 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     const instance = new Consumer();
     for (const method of methods) assert.equal(instance[method], Operations.prototype[method]);
     assert.equal(CjsGraph.cast(instance, Contract), instance);
-    assert.deepEqual(Array.from(mappedInterfaces(Consumer)), [ExposureRoot, Consumer, Contract]);
+    assert.deepEqual(Array.from(exposedInterfaces(Consumer)), [ExposureRoot, Consumer, Contract]);
     if (base)
     {
       assert.equal(CjsGraph.cast(instance, base), instance);
-      assert.equal(mappedInterfaces(Consumer).has(base), false);
+      assert.equal(exposedInterfaces(Consumer).has(base), false);
     }
     assert.deepEqual(calls, []);
 
@@ -232,7 +234,7 @@ test("curve method names alone grant no nominal or query identities", () =>
   meta.define(Decoy, { name: "TestCurvePrerequisiteDecoy" });
   const decoy = new Decoy();
   for (const { Contract } of contracts) assert.equal(CjsGraph.cast(decoy, Contract), null);
-  assert.deepEqual(Array.from(mappedInterfaces(Decoy)), []);
+  assert.deepEqual(Array.from(exposedInterfaces(Decoy)), []);
 });
 
 test("curve interfaces import inertly without pulling domain consumers or model infrastructure", () =>

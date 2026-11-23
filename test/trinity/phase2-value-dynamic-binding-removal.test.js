@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, Copier, DictReader, IInitialize, INotify, ISimTimeRebaseNotify } from "../../npm/dist/blue/index.js";
 import { TriValueBinding, Tr2DynamicBinding, Tr2FloatParameter } from "../../npm/dist/trinity/index.js";
 import { ITr2ValueBinding, TriCurveSet, Tr2CurveSetRange } from "../../npm/dist/trinity/curves/index.js";
@@ -21,11 +21,11 @@ test("value and dynamic bindings retain exact native bases and query policies", 
     for (const name of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
       assert.equal(name in new Type(), false, Type.name + "." + name);
   }
-  assert.deepEqual([...mappedInterfaces(TriValueBinding)], [ExposureRoot, TriValueBinding, ITr2ValueBinding, INotify]);
-  assert.deepEqual([...mappedInterfaces(Tr2DynamicBinding)], [ExposureRoot, Tr2DynamicBinding, INotify]);
+  assert.deepEqual([...exposedInterfaces(TriValueBinding)], [ExposureRoot, TriValueBinding, ITr2ValueBinding, INotify]);
+  assert.deepEqual([...exposedInterfaces(Tr2DynamicBinding)], [ExposureRoot, Tr2DynamicBinding, INotify]);
   const dynamic = new Tr2DynamicBinding();
   assert.equal(CjsGraph.cast(dynamic, ISimTimeRebaseNotify), dynamic);
-  assert.equal(mappedInterfaces(Tr2DynamicBinding).has(ISimTimeRebaseNotify), false);
+  assert.equal(exposedInterfaces(Tr2DynamicBinding).has(ISimTimeRebaseNotify), false);
 });
 
 test("value binding declarations distinguish persisted storage from live properties", () =>

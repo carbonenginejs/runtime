@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, ITriFunction, ITriScalarFunction, ITriColorFunction, ITriVectorFunction, IInitialize } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -36,7 +36,7 @@ test("exact native query maps retain vector's color-first function branch", () =
 {
   for (const [Class, expected] of [[Scalar,[Scalar,ITriFunction,ITriScalarFunction,IInitialize]], [Vector,[Vector,ITriColorFunction,ITriVectorFunction,ITriFunction,IInitialize]]])
   {
-    assert.deepEqual([...mappedInterfaces(Class)], expected.length ? [ExposureRoot, ...expected] : []);
+    assert.deepEqual([...exposedInterfaces(Class)], expected.length ? [ExposureRoot, ...expected] : []);
     const value = new Class();
     for (const Interface of expected) assert.equal(CjsGraph.cast(value, Interface), value);
   }

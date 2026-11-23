@@ -5,7 +5,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { BlueList, DictReader, DictWriter, Copier, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2ScalarExprKeyCurve } from "../../npm/dist/trinity/curves/curve/Tr2ScalarExprKeyCurve.js";
 import { Tr2ScalarExprKey } from "../../npm/dist/trinity/curves/key/Tr2ScalarExprKey.js";
 import { Tr2CurveInterpolation } from "../../npm/dist/trinity/curves/enums.js";
@@ -20,7 +20,7 @@ test("Scalar expression key curve declares its exact native interfaces and store
   assert.equal(Tr2ScalarExprKeyCurve.from, undefined);
   for (const key of ["SetValues", "GetValues", "UpdateValues", "Dispose"])
     assert.equal(curve[key], undefined);
-  assert.deepEqual([...mappedInterfaces(Tr2ScalarExprKeyCurve)], [ExposureRoot, Tr2ScalarExprKeyCurve, ITriFunction, IInitialize, ITriCurveLength]);
+  assert.deepEqual([...exposedInterfaces(Tr2ScalarExprKeyCurve)], [ExposureRoot, Tr2ScalarExprKeyCurve, ITriFunction, IInitialize, ITriCurveLength]);
   assert.deepEqual(memberRows(Tr2ScalarExprKeyCurve).map(field => field.name),
     ["name", "cycle", "reversed", "timeOffset", "timeScale", "currentValue", "interpolation", "keys"]);
   assert.equal(curve.length, 0);
