@@ -961,6 +961,29 @@ test("an intrinsic with a scalar first argument and a vector after it splats the
     assert.deepEqual(await draw(source), [2, 2.5, 11, 18]);
 });
 
+// fxc splats a scalar argument of reflect, refract and faceforward as it does for lerp: reflect(s, v) is
+// reflect((s, s, s), v).
+test("reflect, refract and faceforward with a scalar argument splat it to the vectors' shape", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            float s = p.x + 1.5;
+            float3 n = float3(p.y - 0.25, p.y, p.y + 0.25);
+            float3 m = float3(p.y - 0.5, p.y - 0.25, p.y - 0.25);
+            float3 r = reflect(s, n);
+            float3 q = refract(s, m, 0.5);
+            float3 f = faceforward(s, n, n);
+            return float4(r.yz, q.y, f.x);
+        }`));
+    assert.match(source, /reflect\(vec3<f32>\(s\), n\)/u);
+    assert.match(source, /refract\(vec3<f32>\(s\), m, 0\.5\)/u);
+    assert.match(source, /faceForward\(vec3<f32>\(s\), n, n\)/u);
+    // s is 2, n (0.25, 0.5, 0.75) and m (0, 0.25, 0.25). reflect: (2, 2, 2) - 2 * 3 * n = (0.5, -1, -2.5).
+    // refract: dot is 1, so k = 1 - 0.25 * (1 - 1) = 1 and q = 0.5 * (2, 2, 2) - (0.5 + 1) * m = (1, 0.625, 0.625).
+    // faceforward: dot(n, n) > 0, so -(2, 2, 2).
+    assert.deepEqual(await draw(source), [-1, -2.5, 0.625, -2]);
+});
+
 // D3D computes smoothstep as t = saturate((x - a) / (b - a)); t * t * (3 - 2t). Native WGSL smoothstep is undefined
 // unless a < b. With equal edges the D3D division gives an infinity, or NaN at x == a, which saturates to 1 where
 // x > a and to 0 elsewhere (Dawn's D3D12 backend returns the same for the native call).

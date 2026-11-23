@@ -393,6 +393,22 @@ test("an intrinsic with a scalar first argument and a vector after it splats the
     assert.ok(!pixel.includes("(v).x"));
 });
 
+// fxc splats a scalar argument of reflect, refract and faceforward as it does for lerp.
+test("reflect, refract and faceforward with a scalar argument splat it in GLSL", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            float s = p.x;
+            float3 v = p.yzw;
+            float3 r = reflect(s, v) + refract(s, v, 0.5) + faceforward(v, s, v);
+            return float4(r, 1);
+        }`);
+
+    assert.ok(pixel.includes("reflect(vec3(s), v)"));
+    assert.ok(pixel.includes("refract(vec3(s), v, 0.5)"));
+    assert.ok(pixel.includes("faceforward(v, vec3(s), v)"));
+});
+
 // GLSL ES 3.00 leaves native smoothstep undefined unless a < b; D3D computes the formula for any edges.
 test("smoothstep prints D3D's formula in GLSL, with equal edges selecting the step", () =>
 {

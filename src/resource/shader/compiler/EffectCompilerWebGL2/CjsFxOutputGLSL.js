@@ -1836,12 +1836,19 @@ export class CjsFxOutputGLSL
             case "dot":
             case "cross":
             case "normalize":
+            {
+                // Arguments take the argument shape, not the (scalar) result's.
+                const shape = withComponent(typeOf(args[0]), T.OP_FLOAT);
+                return `${name}(${args.map(arg => this._coerced(arg, shape)).join(", ")})`;
+            }
             case "reflect":
             case "refract":
             case "faceforward":
             {
-                // Arguments take the argument shape, not the (scalar) result's.
-                const shape = withComponent(typeOf(args[0]), T.OP_FLOAT);
+                // The result's shape, CommonArgDim's as the strict typing pass
+                // corrects it (CE-251): fxc splats a scalar argument, so
+                // reflect(s, v) reflects (s, s, s). refract's index stays scalar.
+                const shape = withComponent(type, T.OP_FLOAT);
                 const converted = args.map((arg, i) => this._coerced(arg, name === "refract" && i === 2 ? scalarOf(shape) : shape));
                 return `${name}(${converted.join(", ")})`;
             }
