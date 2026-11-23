@@ -42,9 +42,12 @@ export function isWebgl2OnlyEffect(effect)
     return effect.replace(/^\//u, "").startsWith("specialfx/gpuparticles/");
 }
 
-/** The trees written, each from its compiler; `required` fails the build when an effect does not compile. */
+/**
+ * The trees written, each from its compiler; `required` fails the build when an effect does not compile.
+ * Each names its PLATFORM, which Carbon's System.fxh refuses to compile without.
+ */
 const TARGETS = [
-    { tree: "effect.webgpu", required: true, defines: [], compilers: new Map([[Platform.PLATFORM_WEBGPU, session => new CjsFxEffectCompilerWebGPU(session)]]) },
+    { tree: "effect.webgpu", required: true, defines: [new Macro("PLATFORM", "webgpu")], compilers: new Map([[Platform.PLATFORM_WEBGPU, session => new CjsFxEffectCompilerWebGPU(session)]]) },
     { tree: "effect.webgl", required: false, defines: [new Macro("PLATFORM", "webgl2")], compilers: new Map([[Platform.PLATFORM_WEBGL2, session => new CjsFxEffectCompilerWebGL2(session)]]) }
 ];
 
