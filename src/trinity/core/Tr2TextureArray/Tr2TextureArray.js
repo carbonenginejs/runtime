@@ -90,7 +90,6 @@ export class Tr2TextureArray extends IRoot
     @type.enum("trinity.Tr2GpuUsage")
     gpuUsage = 16;
 
-
     #revision = 0;
 
     // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2TextureArray.h:36-38).

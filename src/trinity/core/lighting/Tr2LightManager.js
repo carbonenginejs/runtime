@@ -231,6 +231,28 @@ export class Tr2LightManager
   // Non-Carbon: bumped by ResolveLightData so the AL can skip re-uploads.
   _revision = 0;
 
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2LightManager.h:76).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Infrastructure lives until explicit teardown, never idle purge. */
+  _neverPurge = true;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
+
   // The light flag bits: Carbon's `static const uint16_t` members
   // (Tr2LightManager.h:100-105), and the one JS home of these values. A light's
   // `flags` member reports the AFFECTS_* pair through the Blue chooser
@@ -851,28 +873,6 @@ export class Tr2LightManager
   _lightBufferVariable = null;
 
   _indexBufferVariable = null;
-
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2LightManager.h:76).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
-
-  /** Infrastructure lives until explicit teardown, never idle purge. */
-  _neverPurge = true;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
 
   /**
    * Carbon's constructor half that makes this a device resource and

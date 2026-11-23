@@ -77,6 +77,28 @@ export class Tr2EffectRes extends BlueAsyncRes
   /** Readers for permutations translated after the load, by permutation index. */
   _permutationReaders = new Map();
 
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2EffectRes.h:27-30).
+  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // members (Tr2DeviceResource.h:22-62).
+
+  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
+  _neverPurge = false;
+
+  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
+  _state = Tr2DeviceResourceState.NONE;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  _stamp = 0;
+
+  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
+  _generation = 0;
+
+  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
+  _registeredGeneration = -1;
+
+  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
+  _retryAt = 0;
+
   /**
    * Carbon DoLoad (Tr2EffectRes.cpp:137-243). Keep the container reader for lazy
    * permutations; browser backend translation occurs before adopting the reader.
@@ -600,27 +622,6 @@ export class Tr2EffectRes extends BlueAsyncRes
   /** Opaque browser device allocations, supplied by Tr2DeviceResource. */
   __adapterResources = null;
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2EffectRes.h:27-30).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:22-62).
-
-  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
-  _neverPurge = false;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
 }
 
 /**
