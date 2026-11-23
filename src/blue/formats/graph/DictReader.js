@@ -56,7 +56,6 @@ import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getRegisteredClassName } from "../../../global/blueexposure/className.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { readerInterfaces } from "../../schema/hydration.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
 import { BLUELISTEVENT } from "#consts/blue";
@@ -1566,13 +1565,12 @@ export class DictReader extends IRootReaderBase
 
   /**
    * Completes an owned object at the reader's existing dependency-ordered completion point.
-   * @adapted DictReader.cpp:140-153 queries IInitialize; JavaScript retains mapped-identity validation before dispatch.
+   * @adapted DictReader.cpp:144-151 casts to IInitialize under m_doInitialize; the reader's `initialize: false` option
+   *   skips it too.
    */
   _FinalizeObject(instance)
   {
     if (!this._doInitialize || this._options.initialize === false) return;
-    // Preserve the old finalizer's validation timing without using its lifecycle flags or invoking it again.
-    readerInterfaces(instance.constructor);
     const initialize = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
     if (initialize) initialize.Initialize();
   }

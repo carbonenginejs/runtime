@@ -2,17 +2,7 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../global/blueexposure/ClassInfoCompile.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
 import { claimAbstractMethods } from "../../global/blueexposure/abstract.js";
-import { CJS_CLASS_NAME, getOwnClassName } from "../../global/blueexposure/className.js";
-import {
-    baseList,
-    carbonInheritDecorator,
-    carbonInterfaceDecorator,
-    carbonChainToDecorator,
-    cast,
-    exposureChainTo,
-    hasOwnInterfaceTable,
-    ownMappedInterfaces
-} from "../compose/interface.js";
+import { CJS_CLASS_NAME } from "../../global/blueexposure/className.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { getEnumName, type as typeVocabulary } from "../../global/blueexposure/type.js";
 import {
@@ -26,7 +16,7 @@ import {
     meta as metaVocabulary
 } from "../../global/blueexposure/meta.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
-import { ClassRegistrarNullFactory, getRegisteredConstructor } from "../exposure/classes/registry.js";
+import { ClassRegistrarNullFactory } from "../exposure/classes/registry.js";
 
 
 /**
@@ -111,20 +101,6 @@ export class CjsSchema
     }
 
     /**
-     * Carbon's `dynamic_cast`: returns the value when it implements the
-     * contract, otherwise null. See `compose/interface.js` for why this exists
-     * and what it deliberately does not do.
-     *
-     * @param {*} value
-     * @param {Function} Contract
-     * @returns {*} `value` or `null`.
-     */
-    static cast(value, Contract)
-    {
-        return cast(value, Contract);
-    }
-
-    /**
      * `meta.decorateMethod`, kept here for callers outside this package.
      *
      * @param {Function} Constructor The class owning the method.
@@ -176,15 +152,11 @@ export class CjsSchema
 
     /**
      * The meta vocabulary, global/blueexposure/meta.js (graph plan step 5d C12a), with what the schema still owns
-     * added to it: `define`, `interface`, `inherit`, `mapInterface` and `exposureChainTo`, whose bodies need compose (blue/compose/interface.js), which
-     * global/blueexposure may not import.
+     * added to it: `define` and `interface`.
      */
     static meta = Object.assign(metaVocabulary, {
         define: (bagOrConstructor, bag) => defineEntry(bagOrConstructor, bag),
-        interface: nameOrBag => exposureBagDecorator(asBag(nameOrBag), false, true),
-        inherit: (...Bases) => carbonInherit(...Bases),
-        mapInterface: (...Interfaces) => carbonInterfaceDecorator(Interfaces.flat(), true),
-        exposureChainTo: Parent => carbonChainToDecorator(Parent)
+        interface: nameOrBag => exposureBagDecorator(asBag(nameOrBag), false, true)
     });
 
     /**
@@ -235,8 +207,8 @@ function asBag(bag)
 
 /**
  * Makes a class's record, the first thing its define does: Carbon's ExposeToBlue builds the class's one
- * ClassInfo (BlueExposureMacrosPython.h:20-24), and the compose decorators, the registration and the graph's
- * definition then write into it. A record made before the define (graph plan step 5d, R14) throws here.
+ * ClassInfo (BlueExposureMacrosPython.h:20-24), and the define, the registration and the graph's definition then
+ * write into it. A record made before the define (graph plan step 5d, R14) throws here.
  *
  * @param {Function} Constructor The class being defined.
  * @param {{name: string}} bag Its normalized bag.
@@ -273,7 +245,7 @@ function assertContextFirstMethod(fn, methodName)
 }
 
 /**
- * The define's body, after the bag's compose installs: the class's record (`ClassInfo.define`), from its bag and its
+ * The define's body: the class's record (`ClassInfo.define`), from its bag, its relations as written, and its
  * own pending input (its decorators' facts, on its own metadata only: `context.metadata` in decorator syntax, the
  * class's own outside it), and its unused methods; then that input taken and closed, so a later declaration throws;
  * its name stamped; its abstract throwers; its registration and lifetime. A refused line or unused name throws before
@@ -282,37 +254,20 @@ function assertContextFirstMethod(fn, methodName)
  *
  * @param {Function} Constructor The class.
  * @param {object} definition Its normalized bag.
+ * @param {{inherit: Function[], interfaces: Function[], chainTo: (Function|undefined)}} relations The bag's relations.
  * @param {Array[]} members The bag's lines.
  * @param {object|undefined} context The class decorator's context, in decorator syntax.
  * @returns {void}
  * @throws {TypeError} When a line or a declaration is refused.
  */
-function defineClass(Constructor, definition, members, context)
+function defineClass(Constructor, definition, relations, members, context)
 {
     const metadata = context === undefined ? ClassInfo.metadataOf(Constructor) : context.metadata;
     const input = ClassInfo.getMetaData(metadata);
 
-    // The own MAP_INTERFACE table as compose holds it; the define puts IRoot first when compose, defined before IRoot
-    // registers, has not. A spelling alone is no IID: a mapped class is entered only as the class registered under its
-    // name, as MAP_INTERFACE takes the interface's own IID (BlueExposureMacros.h:171-175). The class itself is named by
-    // its bag: its name is stamped below, once its lines are accepted. Only the class's own table: one with none of its
-    // own (a meta.define with no interfaces and no chainTo) maps nothing and chains to nothing, whatever its JavaScript
-    // parent maps (agent-rules.md rule 8).
-    const ownTable = hasOwnInterfaceTable(Constructor);
-    const interfaces = [];
-    for (const Interface of ownTable ? ownMappedInterfaces(Constructor) : [])
-    {
-        if (Interface === Constructor) interfaces.push(definition.name);
-        else
-        {
-            const name = getOwnClassName(Interface);
-            if (name !== null && getRegisteredConstructor(name) === Interface) interfaces.push(name);
-        }
-    }
-
     try
     {
-        ClassInfo.define(Constructor, { ...definition, interfaces, chainTo: ownTable ? exposureChainTo(Constructor) : null, inherit: baseList(Constructor), members }, input);
+        ClassInfo.define(Constructor, { ...definition, ...relations, members }, input);
         if (definition.unused) installUnusedMethods(Constructor, definition);
     }
     catch (error)
@@ -326,7 +281,7 @@ function defineClass(Constructor, definition, members, context)
     // Non-enumerable and own-property, so it neither pollutes exported values nor is mistaken for an inherited name
     // further down the chain.
     Object.defineProperty(Constructor, CJS_CLASS_NAME, { value: definition.name, configurable: true });
-    // Before any consumer can copy them (`blue.inherit`), this class's own abstract throwers learn that it declares them.
+    // Before a class that lists this one in its `inherit` copies them, this class's own abstract throwers learn that it declares them.
     claimAbstractMethods(Constructor);
 
     // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1)
@@ -508,34 +463,17 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
     {
         if (context && context.kind !== "class") throw new TypeError("An exposure bag decorates a class.");
         if (typeof Constructor !== "function") throw new TypeError("CjsSchema type.define requires a class constructor.");
-        // The record first, so the chain, the interfaces and the bases below write into it (R14), once the definition is
-        // known to be valid: a refused definition leaves no record, and a refused line removes it (defineClass).
+        // The record first, once the definition is known to be valid: a refused definition leaves no record, and a
+        // refused relation or line removes it (defineClass).
         const normalized = normalizeClassDefinition(definition);
         openClassInfo(Constructor, normalized);
-        // As a stacked declaration applies them: the chain, the interfaces, the C++ bases, then the identity.
-        if (chainTo !== undefined) carbonChainToDecorator(chainTo)(Constructor, context);
-        if (interfaces?.length) carbonInterfaceDecorator(interfaces, true)(Constructor, context);
-        if (inherit?.length) carbonInherit(...inherit)(Constructor, context);
-        if (blue && !identityOnly) carbonInterfaceDecorator([])(Constructor, context);
-        defineClass(Constructor, normalized, members, context);
+        defineClass(Constructor, normalized, { inherit: inherit ?? [], interfaces: interfaces ?? [], chainTo }, members, context);
     };
 }
 
 /**
- * Carbon's C++ base list (`be.inherit`): the bases as separate arguments or one ordered array (`inherit([A, B])`).
- * A member installed from a base keeps what its function is: an abstract thrower stays one (isAbstractMethod).
- *
- * @param {...(Function|Function[])} Bases The bases.
- * @returns {Function} The class decorator.
- */
-function carbonInherit(...Bases)
-{
-    return carbonInheritDecorator(Bases.flat());
-}
-
-/**
- * Carbon's exposure vocabulary (`be`, from #be): the define bag, interface identities, C++ bases, the class's own
- * interface table and chain, Carbon's pure virtuals and contextual methods, each stamped as Carbon's.
+ * Carbon's exposure vocabulary (`be`, from #be): the define bag, interface identities, Carbon's pure virtuals and
+ * contextual methods, each stamped as Carbon's.
  *
  * @returns {object} The decorators and the row constants.
  */
@@ -546,10 +484,6 @@ function createExposureNamespace()
         ...exposureRowConstants(),
         define: nameOrBag => exposureBagDecorator(asBag(nameOrBag), true),
         interface: nameOrBag => exposureBagDecorator(asBag(nameOrBag), true, true),
-        inherit: (...Bases) => carbonInherit(...Bases),
-        // One MAP_INTERFACE line, or several as one ordered array (`mapInterface([A, B])`), registered in that order.
-        mapInterface: (...Interfaces) => carbonInterfaceDecorator(Interfaces.flat(), true),
-        exposureChainTo: Parent => carbonChainToDecorator(Parent),
         // A Carbon pure virtual: `meta.abstract` stamped as Carbon's method.
         abstract: abstractDecorator(),
         contextual: tiers => contextualDecorator(tiers)

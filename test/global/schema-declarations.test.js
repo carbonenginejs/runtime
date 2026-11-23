@@ -42,10 +42,16 @@ test("the public decorator surface has one namespace per vocabulary and preserve
         assert.equal(Object.hasOwn(meta, name), false, "removed generic decorator: meta." + name);
         assert.equal(Object.hasOwn(be, name), false, "removed Carbon decorator: be." + name);
     }
-    for (const name of ["define", "interface", "inherit", "mapInterface", "exposureChainTo", "abstract", "contextual"])
+    for (const name of ["define", "interface", "abstract", "contextual"])
         assert.equal(typeof be[name], "function", "Carbon declaration: " + name);
     for (const name of ["attribute", "method", "chainTo"])
         assert.equal(Object.hasOwn(be, name), false, "removed: be." + name + " (a bag row or field, or a @carbon tag)");
+    // A class's bases, interfaces and chain are its bag's inherit, interfaces and chainTo.
+    for (const name of ["inherit", "mapInterface", "exposureChainTo"])
+    {
+        assert.equal(Object.hasOwn(be, name), false, "removed: be." + name + " (the bag's relations)");
+        assert.equal(Object.hasOwn(meta, name), false, "removed: meta." + name + " (the bag's relations)");
+    }
     for (const name of ["edit", "impl", "lifecycle", "jessica", "compose", "custom"])
         assert.equal(Object.hasOwn(meta, name), false, "removed meta alias: " + name);
     for (const name of ["none", "enum"])
@@ -55,7 +61,7 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     for (const name of ["define", "hideInherited"])
         assert.equal(Object.hasOwn(type, name), false, "class declaration is flat: " + name);
     // The target class-origin vocabulary coexists with the legacy Blue stamps.
-    for (const name of ["interface", "inherit", "notUsed"]) assert.equal(typeof meta[name], "function");
+    for (const name of ["interface", "notUsed"]) assert.equal(typeof meta[name], "function");
     // Status-only markers are JSDoc tags (decorator-upgrade.md § 00, 2026-10-30).
     for (const name of ["implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs"]) assert.equal(Object.hasOwn(meta, name), false, "tag, not decorator: " + name);
     assert.equal(Object.hasOwn(meta, "ours"), false);

@@ -20,7 +20,7 @@ for (const [ source, rule ] of [
 for (const source of [
     'export class Widget {}\nexport { Widget as Gadget };\nexport * from "./other.js";',
     `${BE}@be.define("Widget")\nexport class Widget {}`,
-    `${BE}export class Widget {}\nbe.inherit(Base)(Widget);`,
+    `${BE}export class Widget {}\nbe.define({ name: "Widget", inherit: [ Base ] })(Widget);`,
     `${BE}const exposure = be.READ;`,
     `${BE}export { be };`
 ]) test(`module-exports lint accepts ${JSON.stringify(source)}`, () =>

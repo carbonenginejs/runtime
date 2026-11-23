@@ -557,45 +557,30 @@ test("the Copier and DictReader create through the class registry, so an abstrac
   assert.throws(() => new DictReader().CreateObject({ _type: "CopierAbstractClass", value: 2 }), /Failed to create an instance of CopierAbstractClass/);
 });
 
-for (const [ name, stamp, notify, expected ] of [
-  [ "INotify", "className", false, [] ],
-  [ "IInitialize", "className", true, [ "value" ] ],
-  [ "ICopierCustomAssignment", "className", false, [] ],
-  [ "IInitialize", CJS_CLASS_NAME, true, [ "value" ] ]
+// A class stamped with an interface's name is not that interface: MAP_INTERFACE takes the interface's own IID
+// (BlueExposureMacros.h:171-175), so the define refuses it and no copy meets it.
+for (const [ name, stamp ] of [
+  [ "INotify", "className" ],
+  [ "IInitialize", "className" ],
+  [ "ICopierCustomAssignment", "className" ],
+  [ "IInitialize", CJS_CLASS_NAME ]
 ])
 {
-  test(`an unregistered ${name} ${String(stamp)} mapping cannot authorize copy callbacks`, () =>
+  test(`an unregistered ${name} ${String(stamp)} stamp is refused at the define`, () =>
   {
     class UnregisteredContract {}
     Object.defineProperty(UnregisteredContract, stamp, { value: name });
-    class CopierUnregisteredMapping
-    {
-      value = 0;
-      calls = [];
-      OnModified(member) { this.calls.push(member); return true; }
-      Initialize() { this.calls.push("initialize"); return true; }
-      AssignTo(other) { other.calls.push("assign"); return true; }
-    }
-    meta.decorateField(CopierUnregisteredMapping, "value", type.int32);
-    be.define({ name: `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`, interfaces: notify ? [ UnregisteredContract, INotify ] : [ UnregisteredContract ], members: [
-    [ be.ATTR, "value", be.PERSIST ]
-  ] })(CopierUnregisteredMapping);
-
-    const source = Object.assign(new CopierUnregisteredMapping(), { value: 7 });
-    const dest = new CopierUnregisteredMapping();
-    assert.equal(blue.classes.CopyTo(source, dest), dest);
-    assert.equal(dest.value, 7);
-    assert.deepEqual(dest.calls, expected);
+    class CopierUnregisteredMapping {}
+    const className = `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`;
+    assert.throws(() => be.define({ name: className, interfaces: [ UnregisteredContract ] })(CopierUnregisteredMapping),
+      /interfaces\[0\] is not a class registered under its own name\./);
   });
 }
 
-test("an unnamed listed interface still rejects the copy", () =>
+test("an unnamed listed interface is refused at the define, so no copy meets one", () =>
 {
   class UnnamedContract {}
   class CopierUnnamedMapping {}
-  be.define({ name: "CopierUnnamedMapping", interfaces: [ UnnamedContract ] })(CopierUnnamedMapping);
-  assert.throws(() => new Copier().CopyTo(new CopierUnnamedMapping(), new CopierUnnamedMapping()), {
-    name: "TypeError",
-    message: "Copier interface mappings require a declared class identity."
-  });
+  assert.throws(() => be.define({ name: "CopierUnnamedMapping", interfaces: [ UnnamedContract ] })(CopierUnnamedMapping),
+    /CopierUnnamedMapping: interfaces\[0\] is not a class registered under its own name\./);
 });

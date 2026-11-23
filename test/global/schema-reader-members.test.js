@@ -59,7 +59,7 @@ test("method presence and native base composition do not imply mapped reader int
   assert.equal(target.value, 5);
 });
 
-test("reader interface mappings use stable identities across constructor copies", () => {
+test("a second class named INotify is not the registered INotify, so a define listing it is refused", () => {
   class OtherNotify {}
   meta.define(OtherNotify, { name: "INotify" });
   class Target {
@@ -67,10 +67,7 @@ test("reader interface mappings use stable identities across constructor copies"
     calls = [];
     OnModified(name) { this.calls.push(name); }
   }
-  meta.define(Target, { name: "ReaderMembersOtherNotifyTarget", interfaces: [ OtherNotify ] });
-  const target = new Target();
-  applyReaderMember(target, member("value", "int32", { exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }), 2);
-  assert.deepEqual(target.calls, ["value"]);
+  assert.throws(() => meta.define(Target, { name: "ReaderMembersOtherNotifyTarget", interfaces: [ OtherNotify ] }), /interfaces\[0\] is not a class registered under its own name\./);
 });
 
 test("indexed members select zero and preserve the other stored elements", () => {

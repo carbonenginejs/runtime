@@ -5,7 +5,6 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { carbonInterfaceDecorator } from "../../src/blue/compose/interface.js";
 
 for (const declarations of [ false, true ])
 {
@@ -58,7 +57,7 @@ for (const declarations of [ false, true ])
         expect([ [ "initialize", 7 ] ]);
     });
 
-    test(`DictReader (${mode}) validates unnamed mappings only when completing initialization`, () =>
+    test(`DictReader (${mode}) initializes once its members are read, and Initialize's throw reaches the caller`, () =>
     {
         let latest, calls = [];
         const failure = new Error("initialize failed");
@@ -73,35 +72,23 @@ for (const declarations of [ false, true ])
                 return true;
             }
         }
-        const define = (Ctor, variant, mapped = []) =>
+        const define = (Ctor, variant) =>
         {
             const name = `DictLifecycle${mode}${variant}`;
             meta.decorateField(Ctor, "value", type.int32);
-            be.define({ name, interfaces: [ ...mapped, IInitialize ], members: [
+            be.define({ name, interfaces: [ IInitialize ], members: [
                 [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
             ] })(Ctor);
             return name;
         };
-        class Invalid extends Host {}
-        class UnnamedTableless {}
-        const invalid = define(Invalid, "Invalid", [ UnnamedTableless ]);
-        assert.throws(() => read(invalid, 9), {
-            name: "TypeError",
-            message: "Reader interface mappings require a declared class identity."
-        });
-        assert.equal(latest.value, 9, "validation occurs after the member is populated");
-        assert.deepEqual(calls, [], "validation precedes Initialize");
-        assert.equal(read(invalid, 8, { initialize: false }).value, 8);
-        assert.equal(read(invalid, 8, {}, false).value, 8);
-        assert.deepEqual(calls, []);
-
         class Valid extends Host {}
-        class UnnamedTemplate {}
-        // Only compose gives a class its own table without a name: a define always names the class.
-        carbonInterfaceDecorator([])(UnnamedTemplate);
-        const valid = define(Valid, "Valid", [ UnnamedTemplate ]);
+        const valid = define(Valid, "Valid");
+        assert.equal(read(valid, 8, { initialize: false }).value, 8);
+        assert.equal(read(valid, 8, {}, false).value, 8);
+        assert.deepEqual(calls, []);
         assert.equal(read(valid, 7).value, 7);
         assert.throws(() => read(valid, 9), error => error === failure);
+        assert.equal(latest.value, 9, "Initialize follows the member");
         assert.deepEqual(calls, [ 7, 9 ]);
     });
 }

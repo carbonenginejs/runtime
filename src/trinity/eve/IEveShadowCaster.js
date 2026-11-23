@@ -5,8 +5,8 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // component type. Carbon makes three methods PURE VIRTUAL (the shadow-frustum
 // IsCastingShadow, GetShadowBatches, GetShadowPerObjectData) and gives the rest
 // defaulted bodies: the position/radius IsCastingShadow answers false, the two
-// raytracing hooks do nothing and IsShadowCastingDirty answers false. Composed
-// with blue.inherit, which installs only what a caster does not define.
+// raytracing hooks do nothing and IsShadowCastingDirty answers false. A caster's
+// bag lists it in `inherit`, whose define copies only what the caster does not define.
 
 import { meta } from "#schema";
 import { isVector3 } from "#utils/is";

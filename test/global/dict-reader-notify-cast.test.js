@@ -70,22 +70,12 @@ test("a null notify target stays null", () =>
   assert.deepEqual(object.calls, []);
 });
 
-test("an unregistered mapped INotify spelling does not authorize member notifications", () =>
+// A class that spells INotify or IInitialize is not that interface: the define refuses it, so no reader meets it.
+for (const name of [ "INotify", "IInitialize" ])
 {
-  class UnregisteredNotify { static className = "INotify"; }
-  const Impostor = Probe("NotifyCastUnregisteredNotify", [ UnregisteredNotify ]);
-  const object = new Impostor();
-  new DictReader().ReadInto(object, { speed: 2 }, object);
-  assert.equal(object.speed, 2);
-  assert.deepEqual(object.calls, []);
-});
-
-test("an unregistered mapped IInitialize spelling does not suppress a registered notifier", () =>
-{
-  class UnregisteredInitialize { static className = "IInitialize"; }
-  const Impostor = Probe("NotifyCastUnregisteredInitialize", [ INotify, UnregisteredInitialize ]);
-  const object = new Impostor();
-  new DictReader().ReadInto(object, { speed: 2 }, object);
-  assert.equal(object.speed, 2);
-  assert.deepEqual(object.calls, [ "speed" ]);
-});
+  test(`an unregistered ${name} spelling is refused at the define`, () =>
+  {
+    class Unregistered { static className = name; }
+    assert.throws(() => Probe(`NotifyCastUnregistered${name}`, [ Unregistered ]), /interfaces\[0\] is not a class registered under its own name\./);
+  });
+}

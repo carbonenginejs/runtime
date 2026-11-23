@@ -122,29 +122,23 @@ meta.decorateMethod(ScannerProbe, "Imperative", ${imperative});
   };
 }
 
-test("native-method CLI credits legacy and canonical inheritance and every renamed path equally", () =>
+test("native-method CLI credits the bag's inheritance and every renamed path", () =>
 {
-  const reports = [];
-  for (const carbon of [ "carbon", "meta.carbon", "meta.blue" ])
-  {
-    const probe = runScanner("scripts/trinity/lint-native-method-parity.js", nativeFixture({
-      inherit: `${carbon}.inherit(Owner)`,
-      renamed: `meta.renamed("FromDecorator")`,
-      definition: `meta.renamed("FromDefinition")`,
-      imperative: `meta.renamed("FromImperative")`
-    }));
-    expectStatus(probe, 0);
-    assert.match(probe.stdout, /1 ported classes checked, 0 with gaps, 0 missing methods/);
-    assert.doesNotMatch(probe.stdout, /skipping/i);
-    reports.push(probe.stdout);
-  }
-  assert.equal(reports[0], reports[1]);
+  const probe = runScanner("scripts/trinity/lint-native-method-parity.js", nativeFixture({
+    inherit: `be.define({ name: "ScannerProbe", inherit: [ Owner ] })`,
+    renamed: `meta.renamed("FromDecorator")`,
+    definition: `meta.renamed("FromDefinition")`,
+    imperative: `meta.renamed("FromImperative")`
+  }));
+  expectStatus(probe, 0);
+  assert.match(probe.stdout, /1 ported classes checked, 0 with gaps, 0 missing methods/);
+  assert.doesNotMatch(probe.stdout, /skipping/i);
 });
 
 test("native-method CLI rejects unrelated, computed and nonliteral declaration controls", () =>
 {
   const probe = runScanner("scripts/trinity/lint-native-method-parity.js", nativeFixture({
-    inherit: "(meta['carbon'].inherit(Owner))",
+    inherit: "(be['define']({ name: \"ScannerProbe\", inherit: [ Owner ] }))",
     renamed: "(meta.carbon['renamed'](\"FromDecorator\"))",
     definition: "meta.carbon.renamed(originalName)",
     imperative: "other.carbon.renamed(\"FromImperative\")"
@@ -429,16 +423,3 @@ test("enum parity CLI rejects wrong donors, unrelated calls and unprovable metad
   assert.match(probe.stderr, /no attributable vocabulary/);
 });
 
-test("native-method CLI resolves a schema import alias independently of the Blue service", () =>
-{
-  for (const module of ["#schema", "#blue"])
-  {
-    const files = nativeFixture({ inherit: "legacyBlue.inherit(Owner)",
-      renamed: 'meta.renamed("FromDecorator")', definition: 'meta.renamed("FromDefinition")',
-      imperative: 'meta.renamed("FromImperative")' });
-    files["src/trinity/ScannerProbe.js"] = `import { blue as legacyBlue } from '${module}';\n` + files["src/trinity/ScannerProbe.js"];
-    const probe = runScanner("scripts/trinity/lint-native-method-parity.js", files);
-    expectStatus(probe, module === "#schema" ? 0 : 1);
-    assert.match(probe.stdout, module === "#schema" ? /0 missing methods/ : /1 missing methods/);
-  }
-});

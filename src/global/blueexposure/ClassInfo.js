@@ -1,7 +1,7 @@
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { GraphMemberFlags } from "./graphTypes.js";
-import { registerClass } from "./registry.js";
+import { getRegisteredConstructor, registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
 import { getOwnClassName } from "./className.js";
@@ -743,8 +743,9 @@ export class ClassInfo
 
   /**
    * Builds a class's Blue facts from its bag and its own pending input (stage 1), into the record its define made: its
-   * own facts (`interface`, `blue`, `unused`, its settings), its interface table (IRoot, then the class, then each
-   * MAP_INTERFACE), its exposure parent, its C++ base list, its rows in its bag's order (each bag line one
+   * relations checked (`_checkRelations`), its own facts (`interface`, `blue`, `unused`, its settings), its
+   * interface table (IRoot, then the class, then each MAP_INTERFACE), its exposure parent, its C++ base list and their
+   * members (`inheritMembers`), its rows in its bag's order (each bag line one
    * `VarEntry.create__Member`, or a method of its method table), its typed members no row maps, its structure layout and
    * its members' editor facts. What depends on another class is built on the record's first lookup (`_build`), and the
    * record joins `unbuilt`.
@@ -755,17 +756,18 @@ export class ClassInfo
    * @adapted the macros are the bag's lines; each member's C++ type is its decorators' facts (the class's pending
    *   input), and the base list, typed members and layout C++ keeps in its types are ours.
    * @param {Function} Constructor The class.
-   * @param {{interfaces: string[], chainTo: (Function|null), inherit: Function[], members: Array[], interface?: boolean, blue?: boolean, unused?: (string[]|null)}} bag
-   *   The class's bag: its own MAP_INTERFACE names (IRoot put first when missing; empty for a class with no table), its
-   *   EXPOSURE_CHAINTO class or null, its C++ bases beside its JavaScript parent, its lines, and its own facts.
+   * @param {{interfaces: Function[], chainTo: (Function|undefined), inherit: Function[], members: Array[], interface?: boolean, blue?: boolean, unused?: (string[]|null)}} bag
+   *   The class's bag: its MAP_INTERFACE classes, its EXPOSURE_CHAINTO class (none for EXPOSURE_END), its C++ bases
+   *   beside its JavaScript parent, its lines, and its own facts.
    * @param {import("./ClassInfo.js").PendingInput|null} input The class's own pending input, taken from its metadata.
    * @returns {ClassInfo} The record.
-   * @throws {TypeError} For an undefined exposure parent, a refused line, an accessor with facts and no row, a refused
-   *   structure layout, or a `meta.ui` on a member with no row.
+   * @throws {TypeError} For a refused relation, an undefined exposure parent, a refused line, an accessor with facts and
+   *   no row, a refused structure layout, or a `meta.ui` on a member with no row.
    */
   static define(Constructor, bag, input)
   {
     const ci = ClassInfo.getData(Constructor);
+    ClassInfo._checkRelations(ci, bag);
     ci.exposed = true;
     ci.interface = bag.interface === true;
     ci.blue = bag.blue === true;
@@ -773,13 +775,19 @@ export class ClassInfo
     // A setting registers when its static initialises, which may follow the define; meta's setting adds a later one.
     ci.settings = getSettings().filter(entry => entry.owner === Constructor);
 
-    // EXPOSURE_BEGIN_IMP pushes IRoot, then the class (BlueExposureMacrosPython.h:31-42); MAP_INTERFACE follows.
-    ci.interfaceTable = bag.interfaces.slice();
-    if (ci.interfaceTable.length && ci.interfaceTable[0] !== "IRoot") ci.interfaceTable.unshift("IRoot");
-    ci.parentClassInfo = bag.chainTo === null ? null : ClassInfo.getData(bag.chainTo);
+    // EXPOSURE_BEGIN_IMP pushes IRoot, then the class (BlueExposureMacrosPython.h:39-42); each MAP_INTERFACE pushes its
+    // interface's IID, a repeat included (BlueExposureMacros.h:171-175). A class with no exposure block of its own (an
+    // interface, or ours with no interfaces and no chain) has no table.
+    const chainTo = bag.chainTo ?? null;
+    const hasTable = (bag.blue === true && bag.interface !== true) || bag.interfaces.length > 0 || chainTo !== null;
+    ci.interfaceTable = hasTable ? [ "IRoot", ci.classId ] : [];
+    for (const Interface of bag.interfaces) ci.interfaceTable.push(Interface === Constructor ? ci.classId : getOwnClassName(Interface));
+    ci.parentClassInfo = chainTo === null ? null : ClassInfo.getData(chainTo);
     // EXPOSURE_CHAINTO names a class that is already exposed (BlueExposureMacros.h:136-138).
-    if (bag.chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
+    if (chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
     ci.baseList = bag.inherit.slice();
+    // The bases' members before the rows, which find a method on the prototype.
+    ClassInfo.inheritMembers(Constructor, ci.baseList);
 
     // One row per MAP_* line, in the bag's order; two lines on one member are both kept, as both are in Carbon's. The
     // MAP_METHOD* lines fill the method table, a name once; the build appends the parent's (`_build`).
@@ -843,6 +851,66 @@ export class ClassInfo
     ClassInfo.unbuilt.add(ci);
     ClassInfo._revision++;
     return ci;
+  }
+
+  /**
+   * Refuses a relation of a class's bag that C++ would not compile, before the define writes anything: an `inherit` or
+   * `interfaces` entry, or a `chainTo`, that is not a class; a listed interface that is not the class registered
+   * under its own name, as MAP_INTERFACE takes the interface's own IID (`Get##_iface##IID()`,
+   * BlueExposureMacros.h:171-175); and a chain to the class itself.
+   *
+   * Carbon's compiler refuses these; nothing checks them at run time.
+   *
+   * @param {ClassInfo} ci The class's record.
+   * @param {{interfaces: Function[], chainTo: (Function|undefined), inherit: Function[]}} bag The class's bag.
+   * @returns {void}
+   * @throws {TypeError} For a refused relation.
+   */
+  static _checkRelations(ci, bag)
+  {
+    const isClass = value => typeof value === "function" && value.prototype !== undefined;
+    for (const key of [ "inherit", "interfaces" ])
+      for (let i = 0; i < bag[key].length; i++)
+        if (!isClass(bag[key][i])) throw new TypeError(`${ci.classId}: ${key}[${i}] is not a class.`);
+    if (bag.chainTo !== undefined && !isClass(bag.chainTo)) throw new TypeError(`${ci.classId}: chainTo is not a class.`);
+    if (bag.chainTo === ci.ctor) throw new TypeError(`${ci.classId}: chainTo names the class itself.`);
+
+    for (let i = 0; i < bag.interfaces.length; i++)
+    {
+      const Interface = bag.interfaces[i];
+      if (Interface === ci.ctor) continue;
+      const name = getOwnClassName(Interface);
+      if (name === null || getRegisteredConstructor(name) !== Interface)
+        throw new TypeError(`${ci.classId}: interfaces[${i}] is not a class registered under its own name.`);
+    }
+  }
+
+  /**
+   * Copies each C++ base's members onto the class's prototype, the bases in the bag's order, each base's own before
+   * its ancestors': a member the class already answers keeps its own, as C++ finds a name on the class before its
+   * bases, left to right. It runs no base constructor and copies no field: the class declares a second base's fields.
+   * A base's `_Destructor` and `OnDestruct` are not copied (source-style.md, Teardown hooks): the graph runs each
+   * level's `_Destructor`, and a second base's `OnDestruct` is not the class's.
+   *
+   * @adapted JavaScript has one `extends` slot; C++ gets the members from its base list.
+   * @param {Function} Constructor The class.
+   * @param {Function[]} bases Its C++ base list.
+   * @returns {void}
+   */
+  static inheritMembers(Constructor, bases)
+  {
+    const prototype = Constructor.prototype;
+    for (const Base of bases)
+    {
+      for (let source = Base.prototype; source !== null && source !== Object.prototype; source = Object.getPrototypeOf(source))
+      {
+        for (const name of Object.getOwnPropertyNames(source))
+        {
+          if (name === "_Destructor" || name === "OnDestruct" || name in prototype) continue;
+          Object.defineProperty(prototype, name, { ...Object.getOwnPropertyDescriptor(source, name), configurable: true });
+        }
+      }
+    }
   }
 
   /**

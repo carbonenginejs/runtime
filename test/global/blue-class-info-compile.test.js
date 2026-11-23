@@ -61,8 +61,7 @@ test("a chain or interface declared after the class's define is refused: the def
 
   const held = ClassInfo.exposeToBlue(LateChainChild);
   const notify = blue.classes.GetClassRegistration("INotify").type;
-  assert.throws(() => be.exposureChainTo(LateChainBase)(LateChainChild), /LateChainChild: its chainTo declared after the class's define/);
-  assert.throws(() => be.mapInterface(notify)(LateChainChild), /LateChainChild: its interface declared after the class's define/);
+  assert.throws(() => be.define({ name: "LateChainChild", interfaces: [ notify ], chainTo: LateChainBase })(LateChainChild), /LateChainChild is already registered/);
   assert.equal(ClassInfo.exposeToBlue(LateChainChild), held);
   assert.equal(held.parentClassInfo, null);
   assert.equal(held.interfaceTable.includes("INotify"), false);

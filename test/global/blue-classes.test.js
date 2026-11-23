@@ -18,7 +18,9 @@ test("QI requires the requested IID's own registration", () =>
   class Holder {}
   class Late {}
   meta.define(Contract, { name: "QIRegisteredContract" });
-  meta.define(Holder, { name: "QIRegisteredHolder", interfaces: [ Contract, Late ] });
+  // A listed class not registered under its own name does not compile as a MAP_INTERFACE line.
+  assert.throws(() => meta.define(Holder, { name: "QIRegisteredHolder", interfaces: [ Late ] }), /interfaces\[0\] is not a class registered under its own name\./);
+  meta.define(Holder, { name: "QIRegisteredHolder", interfaces: [ Contract ] });
   class InheritedName extends Contract {}
   class Spoof { static className = "QIRegisteredContract"; }
   const value = new Holder(), classes = new BlueClasses(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;

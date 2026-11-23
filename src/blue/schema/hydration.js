@@ -7,10 +7,7 @@
  * recursion, using the helpers below without values transport or editor state.
  */
 
-import { getRegisteredClassName } from "../compose/className.js";
-import { getRegisteredConstructor } from "../exposure/classes/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
 import { normalizeCarbonTypeDescriptor, typedArrayConstructor } from "./types/carbonTypes.js";
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
@@ -166,27 +163,16 @@ export function finalizeReaderObject(instance, { initialize = true } = {})
 }
 
 /**
- * Validates every mapped interface identity and returns the legacy lifecycle flags.
+ * The legacy lifecycle flags: whether the class's exposure table or chain names IInitialize and INotify. A class with
+ * no record maps neither.
  *
- * Table-bearing unnamed classes remain valid; a tableless unnamed mapping throws. DictReader retains this validation at completion but dispatches through the registered interface query.
- *
- * @param {Function} Constructor The class whose mapped interfaces are validated.
+ * @param {Function} Constructor The class.
  * @returns {{initialize: boolean, notify: boolean}} Flags used by legacy hydration callers.
  */
 export function readerInterfaces(Constructor)
 {
-    let initialize = false;
-    let notify = false;
-    for (const Interface of mappedInterfaces(Constructor))
-    {
-        const name = getRegisteredClassName(Interface);
-        // The self and chained-to entries carry their own tables; see Copier._mapsInterface.
-        if (!name && hasOwnInterfaceTable(Interface)) continue;
-        if (!name) throw new TypeError("Reader interface mappings require a declared class identity.");
-        if (name === "IInitialize") initialize = true;
-        if (name === "INotify") notify = true;
-    }
-    return { initialize, notify };
+    const interfaces = CjsGraph._findTypeInfo(Constructor)?.compiled.interfaces;
+    return { initialize: interfaces?.has("IInitialize") === true, notify: interfaces?.has("INotify") === true };
 }
 
 /**
@@ -248,12 +234,10 @@ function readerDataValue(target, key)
     return undefined;
 }
 
-/** Exact registered IList mapping, without importing Blue into schema initialization. */
+/** Whether a value's class maps IList; a value that is not a Blue object, such as an array, maps nothing. */
 export function isReaderIList(value)
 {
-    const Interface = getRegisteredConstructor("IList");
-    return value !== null && typeof value === "object" && Interface !== null
-        && mappedInterfaces(value.constructor).has(Interface);
+    return value !== null && typeof value === "object" && CjsGraph._findTypeInfo(value.constructor)?.compiled.interfaces.has("IList") === true;
 }
 
 /** Keeps decoded graph identities while adapting scalar and container storage. */

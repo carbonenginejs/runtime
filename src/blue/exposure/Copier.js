@@ -39,7 +39,6 @@
 // Carbon only then.
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { getRegisteredClassName } from "../compose/className.js";
 import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { carbonTypeOfEntry, cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
@@ -49,7 +48,6 @@ import { ICopier } from "./ICopier.js";
 import { IInitialize } from "./IInitialize.js";
 import { INotify } from "./INotify.js";
 import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
-import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
 import { exposure as be } from "#be";
 
 const { OverrideResult } = ICopier;
@@ -429,9 +427,11 @@ export class Copier extends ICopier
   }
 
   /**
-   * Queries interface facts while retaining ordered unnamed-mapping validation and template exceptions.
-   * @adapted Copier.cpp:140-146,197-198 casts registered callback interfaces; JavaScript checks their constructor ownership.
-   *   IList keeps mapped template admission so a withdrawn name cannot turn configured storage into plain-array replacement.
+   * Whether a class's exposure table or chain names an interface (its record's compiled interfaces), and, for a
+   * callback interface, whether that name is still registered to it.
+   * @adapted Copier.cpp:140-141,196-197 casts with BlueCastPtr; a raw Copier reads the record without the BlueClasses
+   *   service. IList keeps mapped template admission so a withdrawn name cannot turn configured storage into plain-array
+   *   replacement.
    * @param {Function} Constructor The class whose mappings are queried.
    * @param {string} name The interface name.
    * @param {Function|null} [Required=null] The callback interface that must own the registration.
@@ -439,21 +439,8 @@ export class Copier extends ICopier
    */
   static _mapsInterface(Constructor, name, Required = null)
   {
-    for (const Interface of mappedInterfaces(Constructor))
-    {
-      // Read from the name stamp, not the record: a contract that carries a name but has no record matches nothing,
-      // where a record lookup would find no identity and throw below.
-      const identity = getRegisteredClassName(Interface);
-      // A table always holds its own class (EXPOSURE_BEGIN), and a chain holds the
-      // classes it chains to. Those carry their own tables and may be unregistered
-      // templates such as BlueList; they cannot match an interface name, so only an
-      // unnamed LISTED interface is an error.
-      if (!identity && hasOwnInterfaceTable(Interface)) continue;
-      if (!identity) throw new TypeError("Copier interface mappings require a declared class identity.");
-      if (identity === name) return (Required === null || getRegisteredConstructor(name) === Required)
-        && CjsGraph._findTypeInfo(Constructor)?.compiled.interfaces.has(name) === true;
-    }
-    return false;
+    return (Required === null || getRegisteredConstructor(name) === Required)
+      && CjsGraph._findTypeInfo(Constructor)?.compiled.interfaces.has(name) === true;
   }
 
   /** Queries the declared native list contract without accepting array-shaped objects. */

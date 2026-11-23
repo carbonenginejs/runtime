@@ -181,8 +181,8 @@ function DeclaringClass(receiver, methodName, thrower)
     {
         if (Object.hasOwn(current, methodName) && Object.getOwnPropertyDescriptor(current, methodName).value === thrower)
         {
-            // The farthest holder wins: `blue.inherit` copies a thrower onto
-            // its consumers, and the copy is never the declaration.
+            // The farthest holder wins: a define copies a thrower onto the classes
+            // whose bag lists it in `inherit`, and the copy is never the declaration.
             found = isClass ? current : current.constructor;
         }
         current = Object.getPrototypeOf(current);
@@ -269,7 +269,7 @@ export function isAbstractMethod(value)
 /**
  * Records `Constructor` as the declaring class of every abstract thrower it
  * holds as its own and that has no declaring class yet. Registration calls it,
- * before any consumer can copy the throwers (`blue.inherit`).
+ * before a class whose bag lists it in `inherit` can copy the throwers.
  *
  * @param {Function} Constructor The class being registered.
  */

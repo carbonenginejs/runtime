@@ -12,10 +12,12 @@ import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { hasOwnInterfaceTable, mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { memberRows, methodRow, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -35,9 +37,9 @@ test("exposed definitions add self and IRoot; native and own interfaces do not c
     exposure.define("TargetExposed")(Exposed);
     exposure.interface("TargetInterface")(NativeInterface);
     meta.interface("OwnInterface")(OwnInterface);
-    assert.deepEqual([...mappedInterfaces(Exposed)], [IRoot, Exposed]);
-    assert.equal(hasOwnInterfaceTable(NativeInterface), false);
-    assert.equal(hasOwnInterfaceTable(OwnInterface), false);
+    assert.deepEqual([...exposedInterfaces(Exposed)], [IRoot, Exposed]);
+    assert.deepEqual(ClassInfo.getData(NativeInterface).interfaceTable, []);
+    assert.deepEqual(ClassInfo.getData(OwnInterface).interfaceTable, []);
     assert.equal(ClassInfo.exposeToBlue(NativeInterface).blue, true);
     assert.equal(ClassInfo.exposeToBlue(OwnInterface).blue, false);
     assert.equal(new BlueClasses().CreateInstance("TargetInterface"), null);
@@ -230,20 +232,21 @@ test("Stage-3 and functional interface lists keep their order after IRoot and th
     const exposureUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
     const source = `import { exposure } from ${JSON.stringify(exposureUrl)};
       export class First {} export class Second {}
+      exposure.interface("Goal4bOrderedFirst")(First); exposure.interface("Goal4bOrderedSecond")(Second);
       @exposure.define({ name: "Goal4bOrderedStage", interfaces: [ First, Second ] })
       export class Sample {}`;
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, {version: "2023-11"}]] }).code;
     const { Sample, First, Second } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-    assert.deepEqual([...mappedInterfaces(Sample)], [IRoot, Sample, First, Second]);
+    assert.deepEqual([...exposedInterfaces(Sample)], [IRoot, Sample, First, Second]);
 
     class Imperative {}
     exposure.define({ name: "Goal4bOrderedImperative", interfaces: [ First, Second ] })(Imperative);
-    assert.deepEqual([...mappedInterfaces(Imperative)], [IRoot, Imperative, First, Second]);
+    assert.deepEqual([...exposedInterfaces(Imperative)], [IRoot, Imperative, First, Second]);
 
     class Legacy {}
     meta.define({ name: "Goal4bOrderedLegacy", interfaces: [ First, Second ] })(Legacy);
-    assert.deepEqual([...mappedInterfaces(Legacy)], [IRoot, Legacy, First, Second]);
+    assert.deepEqual([...exposedInterfaces(Legacy)], [IRoot, Legacy, First, Second]);
     for (const Constructor of [Sample, Imperative, Legacy]) unregisterClass(getRegisteredClassName(Constructor));
 });
 
@@ -256,7 +259,7 @@ test("class donor comments leave registration, rows and factory policy unchanged
     assert.equal(getRegisteredConstructor("CommentDonorExplicit"), Sample);
     assert.equal(getRegisteredConstructor("NativeDonor"), null);
     for (const key of ["carbon", "donors", "modelledOn"]) assert.equal(Object.hasOwn(record, key), false);
-    assert.deepEqual([...mappedInterfaces(Sample)], [IRoot, Sample]);
+    assert.deepEqual([...exposedInterfaces(Sample)], [IRoot, Sample]);
     assert.equal(getClassRegistration("CommentDonorExplicit").createFn().constructor, Sample);
 });
 
@@ -288,7 +291,7 @@ test("Stage-3 donor comments coexist with exposure without registering donor ide
     const record = ClassInfo.exposeToBlue(Sample);
     for (const key of ["carbon", "donors", "modelledOn"]) assert.equal(Object.hasOwn(record, key), false);
     assert.equal(memberRows(Sample)[0].name, "value");
-    assert.deepEqual([...mappedInterfaces(Sample)], [IRoot, Sample]);
+    assert.deepEqual([...exposedInterfaces(Sample)], [IRoot, Sample]);
     assert.equal(new Sample().Run(), 2);
 });
 
@@ -360,5 +363,5 @@ test("standalone Stage-3 native identity still registers before its module is co
     assert.equal(getClassRegistrationRevision(), revision + 1);
     assert.equal(getRegisteredConstructor("StandaloneNativeDonor"), Sample);
     assert.equal(rowsOf(Sample)[0].name, "value");
-    assert.equal(hasOwnInterfaceTable(Sample), false);
+    assert.deepEqual(ClassInfo.getData(Sample).interfaceTable, []);
 });

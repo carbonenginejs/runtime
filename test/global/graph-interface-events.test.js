@@ -125,21 +125,13 @@ test("native interface inheritance alone cannot authorize initialization", () =>
     assert.deepEqual(CjsGraph.from(NativeOnly, { value: 7 }).events, []);
 });
 
-for (const spoofInitialize of [ false, true ])
+for (const name of [ "INotify", "IInitialize" ])
 {
-    test(`an unregistered interface spelling cannot ${spoofInitialize ? "suppress" : "authorize"} notifications`, () =>
+    test(`an unregistered ${name} spelling is refused at the define`, () =>
     {
-        class Spoof { static className = spoofInitialize ? "IInitialize" : "INotify"; }
-        class Observed
-        {
-            value = 0;
-            events = [];
-            Initialize() { this.events.push("initialize"); return true; }
-            OnModified(name) { this.events.push(name); return true; }
-        }
-        defineEvents(Observed, `GraphInterfaceSpoof${spoofInitialize}`, spoofInitialize ? [ Spoof, INotify ] : [ Spoof ]);
-        assert.deepEqual(CjsGraph.from(Observed, { value: 1 }).events, spoofInitialize ? [ "value" ] : []);
-        assert.deepEqual(CjsGraph.from(Observed, { value: 2 }, { initialize: false }).events, spoofInitialize ? [ "value" ] : []);
+        class Spoof { static className = name; }
+        class Observed { value = 0; }
+        assert.throws(() => defineEvents(Observed, `GraphInterfaceSpoof${name}`, [ Spoof ]), /interfaces\[0\] is not a class registered under its own name\./);
     });
 }
 

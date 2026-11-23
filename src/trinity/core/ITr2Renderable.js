@@ -7,7 +7,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
  *
  * `IsVisible` keeps Carbon's concrete default; the four batch, transparency,
  * sort-value and per-object-data methods throw on this root. Carbon's direct
- * providers take the interface through `@carbon.inherit(ITr2Renderable)`, so
+ * providers take the interface through the bag's `inherit`, so
  * their model ancestry is unchanged. The batch map, `CjsBatchManager` and the
  * `ReflectionRenderable` component registration call or validate this
  * interface directly rather than probing for methods.

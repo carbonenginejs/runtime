@@ -17,7 +17,7 @@ import { TriVariableContentType } from "./generated/trinityCore/enums.js";
 
 // IMPORTS NOTHING THAT REACHES THE DEVICE-RESOURCE CLASSES. Every class imports
 // `trinity`, and Tr2DeviceResource is applied while classes are being defined
-// (`@be.inherit`), so if this module's imports reached a class that inherits it,
+// (the bag's `inherit`), so if this module's imports reached a class that inherits it,
 // loading Tr2DeviceResource.js first would ask for it before it exists. The
 // device, the font manager and the renderer are therefore handed to
 // `Initialize` by the host's composition (CjsLibrary), which imports them;

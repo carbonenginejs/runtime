@@ -11,7 +11,7 @@
 //    of `be` is dead code that also makes the file look Blue-exposed. 65 were
 //    removed the same day. `be` is too short to grep for, so the check is
 //    Babel's scope analysis: the import binding must have a reference
-//    (decorator, call such as `be.inherit(X)(Cls)`, member access, re-export).
+//    (decorator, call such as `be.define(bag)(Cls)`, member access, re-export).
 //    A shadowing local does not count as a use of the import.
 import fs from "node:fs";
 import path from "node:path";

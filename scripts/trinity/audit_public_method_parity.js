@@ -501,7 +501,7 @@ function SelectSchemaClass(candidates, runtimeFamily)
 
 /** @param {object} record @param {Map} classes @param {Map} unresolvedBases */
 /**
- * The additional bases declared with `@carbon.inherit` or `@meta.carbon.inherit`.
+ * The bases a class's define bag lists in `inherit`.
  *
  * @param {object} declaration The class declaration node.
  * @param {Map<string,string>} imports Local name to imported name.
@@ -523,13 +523,6 @@ function ReadInheritedBases(declaration, imports)
       const inherit = bag.properties.find(property => property.key?.name === "inherit")?.value;
       for (const element of inherit?.type === "ArrayExpression" ? inherit.elements : [])
         if (element?.type === "Identifier") names.push(imports.get(element.name) ?? element.name);
-      continue;
-    }
-    if (!isCarbonDecorator(call, "inherit")) continue;
-    for (const argument of call.arguments)
-    {
-      if (argument?.type !== "Identifier") continue;
-      names.push(imports.get(argument.name) ?? argument.name);
     }
   }
   return names;

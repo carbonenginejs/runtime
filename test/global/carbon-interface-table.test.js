@@ -10,49 +10,39 @@ import { classRows } from "../support/classRows.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { carbonInterfaceDecorator, composedContracts, mappedInterfaces, ownMappedInterfaces } from "../../src/blue/compose/interface.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { applyReaderMember, finalizeReaderObject } from "../../src/blue/schema/hydration.js";
-import { exposure as be } from "../../src/blue/exposure/be.js";
+import { exposure as be } from "#be";
+
+const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
-test("the own table holds IRoot, the class, then explicit interfaces in Carbon order", () =>
+test("the own table holds IRoot, the class, then each MAP_INTERFACE line, repeats kept", () =>
 {
   class Mapped {}
   be.define({ name: "InterfaceTableMapped", interfaces: [ INotify, IInitialize ] })(Mapped);
-  assert.deepEqual([...mappedInterfaces(Mapped)], [ExposureRoot, Mapped, INotify, IInitialize]);
+  assert.deepEqual(ClassInfo.getData(Mapped).interfaceTable, [ "IRoot", "InterfaceTableMapped", "INotify", "IInitialize" ]);
+  assert.deepEqual([...exposedInterfaces(Mapped)], [ExposureRoot, Mapped, INotify, IInitialize]);
 
   class Bare {}
   be.define({ name: "InterfaceTableBare" })(Bare);
-  assert.deepEqual([...mappedInterfaces(Bare)], [ExposureRoot, Bare]);
+  assert.deepEqual(ClassInfo.getData(Bare).interfaceTable, [ "IRoot", "InterfaceTableBare" ]);
 
+  // EXPOSURE_BEGIN_IMP pushes IRoot and the class, and MAP_INTERFACE pushes unchecked (BlueExposureMacrosPython.h:39-42,
+  // BlueExposureMacros.h:171-175), as EveTurretSet_Blue.cpp:51-56 maps EveEntity twice.
   class Appended {}
-  be.define({ name: "InterfaceTableAppended", interfaces: [ IInitialize, INotify, IInitialize ] })(Appended);
-  assert.deepEqual([...mappedInterfaces(Appended)], [ExposureRoot, Appended, IInitialize, INotify], "later lines append; repeats collapse");
+  be.define({ name: "InterfaceTableAppended", interfaces: [ IInitialize, INotify, IInitialize, ExposureRoot ] })(Appended);
+  assert.deepEqual(ClassInfo.getData(Appended).interfaceTable,
+    [ "IRoot", "InterfaceTableAppended", "IInitialize", "INotify", "IInitialize", "IRoot" ]);
+  assert.deepEqual([...exposedInterfaces(Appended)], [ExposureRoot, Appended, IInitialize, INotify], "a query finds each once");
 
-  assert.deepEqual([...mappedInterfaces(null)], []);
-  assert.deepEqual([...ownMappedInterfaces(Bare)], [ExposureRoot, Bare]);
-  assert.deepEqual([...mappedInterfaces(ExposureRoot)], [ExposureRoot], "the root self-entry collapses to one identity");
-});
-
-test("tables declared before IRoot registration resolve its identity on later access", () =>
-{
-  const compose = new URL("../../src/blue/compose/interface.js", import.meta.url).href;
-  const root = new URL("../../src/blue/exposure/IRoot.js", import.meta.url).href;
-  execFileSync(process.execPath, ["--input-type=module", "--eval", `
-    import assert from "node:assert/strict";
-    import { carbonInterfaceDecorator, mappedInterfaces, ownMappedInterfaces } from ${JSON.stringify(compose)};
-    class Early {}
-    carbonInterfaceDecorator([])(Early);
-    assert.deepEqual([...ownMappedInterfaces(Early)], [Early]);
-    const { IRoot } = await import(${JSON.stringify(root)});
-    assert.deepEqual([...ownMappedInterfaces(Early)], [IRoot, Early]);
-    assert.deepEqual([...mappedInterfaces(Early)], [IRoot, Early]);
-    carbonInterfaceDecorator([IRoot])(Early);
-    assert.deepEqual([...ownMappedInterfaces(Early)], [IRoot, Early]);
-  `], { encoding: "utf8", timeout: 30000, windowsHide: true });
+  class Interface {}
+  be.interface("InterfaceTableInterface")(Interface);
+  assert.deepEqual(ClassInfo.getData(Interface).interfaceTable, [], "an interface has no table of its own");
 });
 
 test("without its own table a class answers with its JS parent's; its own table ends that", () =>
@@ -67,20 +57,19 @@ test("without its own table a class answers with its JS parent's; its own table 
   }
   be.define({ name: "InterfaceTableOwnTableParent", interfaces: [ IInitialize ] })(Parent);
   class Inheriting extends Parent {}
-  assert.deepEqual([...mappedInterfaces(Inheriting)], [ExposureRoot, Parent, IInitialize]);
+  assert.deepEqual([...exposedInterfaces(Inheriting)], [ExposureRoot, Parent, IInitialize]);
 
-  class Child extends Parent { static className = "OwnTableChild"; }
+  class Child extends Parent {}
   // Its define reads its base list into its record, which cast answers from.
   meta.define({ name: "OwnTableChild", interfaces: [ Parent ], inherit: [ AdditionalBase ] })(Child);
   const child = new Child();
-  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, Parent]);
-  assert.equal(mappedInterfaces(Child).has(IInitialize), false, "a listed class is one IID, not an exposure parent");
+  assert.deepEqual([...exposedInterfaces(Child)], [ExposureRoot, Child, Parent]);
+  assert.equal(exposedInterfaces(Child).has(IInitialize), false, "a listed class is one IID, not an exposure parent");
   assert.equal(child.Initialize(), true, "ordinary method inheritance remains intact");
   assert.equal(child.Ping(), "composed");
   assert.equal(CjsGraph.cast(child, Parent), child);
   assert.equal(CjsGraph.cast(child, AdditionalBase), child);
-  assert.deepEqual([...composedContracts(Child)], [AdditionalBase]);
-  assert.deepEqual([...mappedInterfaces(Parent)], [ExposureRoot, Parent, IInitialize]);
+  assert.deepEqual([...exposedInterfaces(Parent)], [ExposureRoot, Parent, IInitialize]);
 });
 
 test("chainTo resolves its named parent after the own entries, not the JS parent", () =>
@@ -91,14 +80,18 @@ test("chainTo resolves its named parent after the own entries, not the JS parent
   class JavaScriptBase {}
   class ExposureParent {}
   class Child extends JavaScriptBase {}
+  meta.interface("InterfaceTableJavaScriptInterface")(JavaScriptInterface);
+  meta.interface("InterfaceTableOwnInterface")(OwnInterface);
+  meta.interface("InterfaceTableLaterInterface")(LaterInterface);
   be.define({ name: "InterfaceTableJavaScriptBase", interfaces: [ JavaScriptInterface ] })(JavaScriptBase);
   be.define({ name: "InterfaceTableExposureParent", interfaces: [ IInitialize, LaterInterface ] })(ExposureParent);
   be.define({ name: "InterfaceTableChainedChild", interfaces: [ OwnInterface, OwnInterface ], chainTo: ExposureParent })(Child);
-  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Child, OwnInterface, ExposureParent, IInitialize, LaterInterface]);
-  mappedInterfaces(Child).add(JavaScriptInterface);
-  assert.equal(mappedInterfaces(Child).has(JavaScriptInterface), false, "the resolved set is a copy");
-  assert.deepEqual([...mappedInterfaces(ExposureParent)], [ExposureRoot, ExposureParent, IInitialize, LaterInterface]);
-  assert.deepEqual([...mappedInterfaces(JavaScriptBase)], [ExposureRoot, JavaScriptBase, JavaScriptInterface]);
+  assert.deepEqual(ClassInfo.getData(Child).interfaceTable,
+    [ "IRoot", "InterfaceTableChainedChild", "InterfaceTableOwnInterface", "InterfaceTableOwnInterface" ]);
+  assert.equal(ClassInfo.getData(Child).parentClassInfo, ClassInfo.getData(ExposureParent));
+  assert.deepEqual([...exposedInterfaces(Child)], [ExposureRoot, Child, OwnInterface, ExposureParent, IInitialize, LaterInterface]);
+  assert.deepEqual([...exposedInterfaces(ExposureParent)], [ExposureRoot, ExposureParent, IInitialize, LaterInterface]);
+  assert.deepEqual([...exposedInterfaces(JavaScriptBase)], [ExposureRoot, JavaScriptBase, JavaScriptInterface]);
 });
 
 test("Stage-3 and imperative declarations share the public Blue exposure facade", async () =>
@@ -119,73 +112,58 @@ test("Stage-3 and imperative declarations share the public Blue exposure facade"
   const { Decorated, Parent } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
   class Explicit {}
   be.define({ name: "InterfaceTableStageExplicit", interfaces: [ INotify ], chainTo: Parent })(Explicit);
-  assert.deepEqual([...mappedInterfaces(Decorated)], [ExposureRoot, Decorated, INotify, Parent]);
-  assert.deepEqual([...mappedInterfaces(Explicit)], [ExposureRoot, Explicit, INotify, Parent]);
+  assert.deepEqual([...exposedInterfaces(Decorated)], [ExposureRoot, Decorated, INotify, Parent]);
+  assert.deepEqual([...exposedInterfaces(Explicit)], [ExposureRoot, Explicit, INotify, Parent]);
 });
 
-test("declaring chainTo twice on one class throws and keeps the first chain", () =>
+test("a relation that does not compile in C++ is refused at the define, which keeps no record", () =>
 {
-  class First {}
-  class Second {}
-  class Target {}
-  be.mapInterface()(First);
-  be.exposureChainTo(First)(Target);
-  assert.throws(() => be.exposureChainTo(Second)(Target), /once per class/);
-  assert.deepEqual([...mappedInterfaces(Target)], [ExposureRoot, Target, First]);
-});
-
-test("invalid interfaces, parents and decorator targets are rejected", () =>
-{
-  for (const value of [null, {}, () => {}])
-  {
-    assert.throws(() => be.mapInterface(value), TypeError);
-    assert.throws(() => be.exposureChainTo(value), TypeError);
-  }
   class Parent {}
-  for (const decorate of [be.mapInterface(INotify), be.exposureChainTo(Parent)])
+  be.define({ name: "InterfaceTableRefusedParent" })(Parent);
+  class Unnamed {}
+  for (const [ bag, message ] of [
+    [ { interfaces: [ INotify, null ] }, /interfaces\[1\] is not a class\./ ],
+    [ { interfaces: [ {} ] }, /interfaces\[0\] is not a class\./ ],
+    [ { interfaces: [ () => {} ] }, /interfaces\[0\] is not a class\./ ],
+    [ { inherit: [ "Parent" ] }, /inherit\[0\] is not a class\./ ],
+    [ { chainTo: null }, /chainTo is not a class\./ ],
+    [ { chainTo: {} }, /chainTo is not a class\./ ],
+    [ { interfaces: [ Unnamed ] }, /interfaces\[0\] is not a class registered under its own name\./ ]
+  ])
   {
     class Target {}
-    for (const kind of ["field", "method", "getter", "setter", "accessor"])
-      assert.throws(() => decorate(Target, { kind }), /only supports classes/);
-    for (const value of [null, {}, () => {}])
-      assert.throws(() => decorate(value), /class constructor/);
+    assert.throws(() => be.define({ name: "InterfaceTableRefused", ...bag })(Target), message);
+    assert.equal(ClassInfo.getData(Target), null);
+    assert.equal(getRegisteredConstructor("InterfaceTableRefused"), null);
   }
+
+  class Target {}
+  for (const kind of [ "field", "method", "getter", "setter", "accessor" ])
+    assert.throws(() => be.define({ name: "InterfaceTableRefusedKind", chainTo: Parent })(Target, { kind }), /decorates a class/);
 });
 
-test("exposure cycles are rejected", () =>
+test("a chain to the class itself is refused at the define; a chain needs its parent defined first", () =>
 {
-  class Parent {}
-  class Child extends Parent {}
-  be.mapInterface(INotify)(Parent);
-  assert.throws(() => be.exposureChainTo(Parent)(Parent), /cycle/);
-  assert.throws(() => be.exposureChainTo(Child)(Parent), /cycle/,
-    "a child without its own table answers with the pending parent table");
-  assert.deepEqual([...mappedInterfaces(Parent)], [ExposureRoot, Parent, INotify]);
-  assert.deepEqual([...mappedInterfaces(Child)], [ExposureRoot, Parent, INotify]);
+  class Self {}
+  assert.throws(() => be.define({ name: "InterfaceTableSelfChain", chainTo: Self })(Self), /chainTo names the class itself\./);
+  assert.equal(ClassInfo.getData(Self), null);
 
-  class First {}
-  class Second {}
-  be.mapInterface(INotify)(Second);
-  be.mapInterface(IInitialize)(First);
-  be.exposureChainTo(Second)(First);
-  assert.throws(() => be.exposureChainTo(First)(Second), /cycle/);
-  assert.deepEqual([...mappedInterfaces(Second)], [ExposureRoot, Second, INotify]);
-  assert.deepEqual([...mappedInterfaces(First)], [ExposureRoot, First, IInitialize, Second, INotify]);
+  // EXPOSURE_CHAINTO names a class already exposed (BlueExposureMacros.h:136-138), so two classes cannot chain to each
+  // other.
+  class Later {}
+  class Early {}
+  assert.throws(() => be.define({ name: "InterfaceTableEarly", chainTo: Later })(Early), /its exposure parent is not defined/);
+  assert.equal(ClassInfo.getData(Early), null);
 });
 
-test("Copier throws on an unnamed listed interface and skips an unnamed class carrying its own table", () =>
+test("a listed interface is the class registered under its own name, so Copier and the readers query it", () =>
 {
-  class UnnamedInterface {}
-  class ListsUnnamed { value = 1; }
-  meta.define(ListsUnnamed, { name: "InterfaceTableListsUnnamed", interfaces: [ UnnamedInterface ] });
-  assert.throws(() => new Copier().CopyTo(new ListsUnnamed()), /declared class identity/);
-
-  class UnnamedTemplate {}
-  // Only compose gives a class its own table without a name: a define always names the class.
-  carbonInterfaceDecorator([])(UnnamedTemplate);
-  class ListsTemplate { value = 2; }
-  meta.define(ListsTemplate, { name: "InterfaceTableListsTemplate", interfaces: [ UnnamedTemplate ] });
-  assert.ok(new Copier().CopyTo(new ListsTemplate()));
+  class Named {}
+  meta.interface("InterfaceTableNamedListed")(Named);
+  class ListsNamed { value = 1; }
+  meta.define(ListsNamed, { name: "InterfaceTableListsNamed", interfaces: [ Named ] });
+  assert.ok(new Copier().CopyTo(new ListsNamed()));
+  assert.deepEqual(ClassInfo.getData(ListsNamed).interfaceTable, [ "IRoot", "InterfaceTableListsNamed", "InterfaceTableNamedListed" ]);
 });
 
 class InterfaceLifecycleParent
@@ -248,10 +226,8 @@ test("canonical reader completion honors the same table without changing member 
   assert.deepEqual(suppressed.calls, [], "mapped IInitialize still suppresses notify when initialization is disabled");
 });
 
-test("flat interface membership inherits an absent own table but stops at an explicit own table", async () =>
+test("flat interface membership inherits an absent own table but stops at an explicit own table", () =>
 {
-  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
-  const { carbonInterfaceDecorator } = await import("../../src/blue/compose/interface.js");
   class Contract {}
   class Parent {}
   class Inherited extends Parent {}
@@ -259,8 +235,7 @@ test("flat interface membership inherits an absent own table but stops at an exp
   meta.define({ name: "ClosureAbsentContract" })(Contract);
   meta.define({ name: "ClosureAbsentParent", interfaces: [ Contract ] })(Parent);
   meta.define({ name: "ClosureAbsentInherited" })(Inherited);
-  carbonInterfaceDecorator([])(Explicit);
-  meta.define({ name: "ClosureAbsentExplicit" })(Explicit);
+  be.define({ name: "ClosureAbsentExplicit" })(Explicit);
   const inherited = ClassInfo.ready(ClassInfo.getData(Inherited)), explicit = ClassInfo.ready(ClassInfo.getData(Explicit));
   assert.ok(inherited.compiled.interfaces.has("ClosureAbsentContract"));
   assert.ok(inherited.compiled.interfaces.has("ClosureAbsentParent"));
@@ -268,31 +243,22 @@ test("flat interface membership inherits an absent own table but stops at an exp
   assert.deepEqual([ ...explicit.compiled.interfaces ], [ "IRoot", "ClosureAbsentExplicit" ]);
 });
 
-test("schema compilation publishes names and closures before the values adapter loads", () =>
+test("the define publishes names and closures before the values adapter loads", () =>
 {
-  const schema = new URL("../../src/blue/schema/CjsSchema.js", import.meta.url).href;
+  const schema = new URL("../../src/blue/schema/index.js", import.meta.url).href;
   const classInfo = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
   execFileSync(process.execPath, [ "--input-type=module", "--eval", `
     import assert from "node:assert/strict";
-    import { CjsSchema } from ${JSON.stringify(schema)};
+    import { be } from ${JSON.stringify(schema)};
     import { ClassInfo } from ${JSON.stringify(classInfo)};
     class Interface {}
     class Early {}
-    CjsSchema.exposure.define("CompileEarlyInterface")(Interface);
-    CjsSchema.exposure.define({ name: "CompileEarlyReceiver", inherit: [Interface], interfaces: [Interface] })(Early);
+    be.define("CompileEarlyInterface")(Interface);
+    be.define({ name: "CompileEarlyReceiver", inherit: [Interface], interfaces: [Interface] })(Early);
     const info = ClassInfo.ready(ClassInfo.getData(Early));
     assert.equal(info.classId, "CompileEarlyReceiver");
     assert.ok(info.compiled.bases.includes(Interface));
     assert.ok(info.compiled.interfaces.has("CompileEarlyReceiver"));
     assert.ok(info.compiled.interfaces.has("CompileEarlyInterface"));
   ` ], { stdio: "pipe" });
-});
-
-test("a rejected exposure cycle leaves the class with no own table", async () =>
-{
-  const { carbonChainToDecorator, hasOwnInterfaceTable } = await import("../../src/blue/compose/interface.js");
-  class Parent { static className = "ClosureCycleParent"; }
-  class Child extends Parent {}
-  assert.throws(() => carbonChainToDecorator(Child)(Parent), /cycle/i);
-  assert.equal(hasOwnInterfaceTable(Parent), false);
 });

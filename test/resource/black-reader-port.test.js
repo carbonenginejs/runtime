@@ -559,30 +559,17 @@ test("explicitly untyped strong and weak edges still accept objects and null", (
     }
 });
 
-for (const [ name, notify, expected ] of [
-    [ "INotify", false, [] ], [ "IInitialize", true, [ "value" ] ], [ "IBlueObjectProxy", false, [] ]
-])
+// A class that spells an interface's name is not that interface: MAP_INTERFACE takes the interface's own IID
+// (BlueExposureMacros.h:171-175), so the define refuses it and no reader meets it.
+for (const name of [ "INotify", "IInitialize", "IBlueObjectProxy" ])
 {
-    test(`an unregistered ${name} spelling does not authorize reader behavior`, () =>
+    test(`an unregistered ${name} spelling is refused at the define`, () =>
     {
         class Unregistered { static className = name; }
-        class Host
-        {
-            value = 0;
-            calls = [];
-            Initialize() { this.calls.push("initialize"); return true; }
-            OnModified(member) { this.calls.push(member); return true; }
-        }
-        const className = `BlackPortSpoof${name}`;
-        meta.decorateField(Host, "value", type.uint32);
-        be.define({ name: className, interfaces: notify ? [ Unregistered, INotify ] : [ Unregistered ], members: [
-            [ be.ATTR, "value", be.READWRITE | be.PERSIST | be.NOTIFY ]
-        ] })(Host);
-
-        const f = new Fixture();
-        const root = read(f.Finish(f.Object(1, className, [ [ "value", u32(7) ] ])));
-        assert.equal(root.value, 7);
-        assert.deepEqual(root.calls, expected);
+        class Host {}
+        assert.throws(() => be.define({ name: `BlackPortSpoof${name}`, interfaces: [ Unregistered ] })(Host),
+            /interfaces\[0\] is not a class registered under its own name\./);
+        assert.equal(ClassInfo.getData(Host), null);
     });
 }
 
@@ -624,8 +611,8 @@ for (const Interface of [ IInitialize, INotify, IBlueObjectProxy, ICustomPersist
 
         class Unregistered { static className = name; }
         class Spoofed {}
-        be.define({ name: `BlackPortUnregistered${name}`, interfaces: [ Unregistered ] })(Spoofed);
-        assert.equal(queryInterface(new Spoofed(), Interface), null);
+        assert.throws(() => be.define({ name: `BlackPortUnregistered${name}`, interfaces: [ Unregistered ] })(Spoofed),
+            /interfaces\[0\] is not a class registered under its own name\./);
     });
 }
 

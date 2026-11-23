@@ -13,7 +13,6 @@ const SHARED_FORMAT_MODULES = new Set([
     "blue/exposure/IRoot.js",
     "global/blueexposure/ClassInfo.js",
     "global/blueexposure/registry.js",
-    "blue/compose/interface.js",
     "global/consts/blue.js",
     "global/consts/ccpLog.js",
     "resource/format/workerOptions.js",

@@ -309,18 +309,6 @@ async function ReadJavaScriptClasses(directory)
     }
 
     const defineRenamed = DefineTimeRenamed(ast.program.body);
-    const carbonImports = new Set();
-    for (const statement of ast.program.body)
-    {
-      if (statement.type !== "ImportDeclaration") continue;
-      // `blue` and `meta` from the schema module, and `exposure` (the `be` namespace) from #be, each carry an `inherit` that states Carbon's base list.
-      const schema = /^(?:#schema|@carbonenginejs\/runtime\/schema)$|\/schema(?:\/index)?\.js$/.test(statement.source.value);
-      const exposure = /^(?:#be|@carbonenginejs\/runtime\/be)$|\/be\.js$/.test(statement.source.value);
-      if (!schema && !exposure) continue;
-      for (const specifier of statement.specifiers)
-        if (specifier.type === "ImportSpecifier" && ((schema && [ "blue", "meta" ].includes(specifier.imported.name)) || (exposure && specifier.imported.name === "exposure")))
-          carbonImports.add(specifier.local.name);
-    }
     for (const statement of ast.program.body)
     {
       const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
@@ -384,9 +372,8 @@ async function ReadJavaScriptClasses(directory)
         if (renamed) methods.add(renamed);
       }
       const { baseClass, contracts } = SuperInfo(declaration.superClass);
-      // The mixin tower this used to read is gone: additional bases now arrive
-      // through `@carbon.inherit(A, B)`, which states the same Carbon fact.
-      contracts.push(...InheritedBases(declaration, carbonImports));
+      // Additional bases arrive through the define bag's `inherit`, Carbon's base list.
+      contracts.push(...InheritedBases(declaration));
       for (const original of defineRenamed.get(className) ?? []) methods.add(original);
       const record = { className, baseClass, contracts, methods, file: relativeFile, sources: SourceHeaders(ast), nestedIn: NestedCarbonOuter(declaration) };
       const existing = records.get(className);
@@ -469,8 +456,8 @@ function RenamedCallOriginal(expression)
   return argument?.type === "StringLiteral" ? argument.value : null;
 }
 
-/** Additional base names declared by legacy or canonical Carbon inherit. */
-function InheritedBases(declaration, carbonImports)
+/** The base names a class's define bag lists in `inherit`. */
+function InheritedBases(declaration)
 {
   const names = [];
   for (const decorator of declaration.decorators ?? [])
@@ -486,15 +473,6 @@ function InheritedBases(declaration, carbonImports)
       const inherit = bag.properties.find(property => property.key?.name === "inherit")?.value;
       for (const element of inherit?.type === "ArrayExpression" ? inherit.elements : [])
         if (element?.type === "Identifier") names.push(element.name);
-      continue;
-    }
-    const imported = callee?.type === "MemberExpression" && !callee.computed
-      && callee.property?.name === "inherit" && callee.object?.type === "Identifier"
-      && carbonImports.has(callee.object.name);
-    if (!imported && !isCarbonDecorator(call, "inherit")) continue;
-    for (const argument of call.arguments)
-    {
-      if (argument?.type === "Identifier") names.push(argument.name);
     }
   }
   return names;

@@ -142,8 +142,8 @@ export class EveSpaceSceneRenderDriver
   /**
    * Carbon's constructor (EveSpaceSceneRenderDriver.cpp:143-160) takes
    * Tr2DeviceResource as its second C++ base (h:27-29), whose constructor
-   * registers with the device (Tr2DeviceResource.cpp:10-13). `@be.inherit`
-   * has no constructor to run, so the registration is made here; Destruct
+   * registers with the device (Tr2DeviceResource.cpp:10-13). The bag's
+   * `inherit` runs no base constructor, so the registration is made here; Destruct
    * unregisters, where Carbon's base destructor would.
    */
   constructor()

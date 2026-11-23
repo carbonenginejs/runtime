@@ -10,9 +10,8 @@ import { fieldDecorator } from "./type.js";
 // The meta vocabulary (graph plan step 5d C12a): our general decorators and the exposure bag's row constants. A field
 // decorator passes its fact to ClassInfo as the member's pending input (`ClassInfo.setMetaData`), as `type` does. A
 // method decorator installs what it installs (an abstract or unused body) and records nothing: the method table is the
-// bag's METHOD rows. A class marker passes its fact to ClassInfo, as a field decorator does. `define`, `interface` and
-// `inherit` need compose (blue/compose/interface.js), which this layer may not import: the schema adds them to this
-// object when it loads.
+// bag's METHOD rows. A class marker passes its fact to ClassInfo, as a field decorator does. The schema adds `define`
+// and `interface` to this object when it loads.
 
 /**
  * Be::BlueStructureDataType storage used by native BlueStructureDefinition: each data type's value type, width and
@@ -449,7 +448,7 @@ function createStructNamespace()
  * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name or an
  * exposure bag, or, for a class without decorators, the constructor and its bag.
  *
- * The schema adds `define`, `interface`, `inherit`, `mapInterface` and `exposureChainTo` when it loads.
+ * The schema adds `define` and `interface` when it loads.
  */
 export const meta = {
     ...exposureConstants(),

@@ -35,7 +35,7 @@ function toUint32(value)
  * Tr2Sprite2dLayer renders its children into its own render target, then draws that target into
  * the parent as one sprite with the layer's colour, effect and blend mode (Tr2Sprite2dLayer.h:16-62).
  * It is a Tr2Sprite2dContainer, a Tr2DeviceResource and an ITr2Sprite2dTextureNotifyTarget. JS
- * has one base class, so the device resource comes through `@be.inherit`, and the layer
+ * has one base class, so the device resource comes through the bag's `inherit`, and the layer
  * registers with `trinity` on use (IsGood in GatherSprites), as the other device resources do.
  */
 @be.define({
