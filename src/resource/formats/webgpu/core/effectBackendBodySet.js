@@ -13,14 +13,9 @@ import { withoutUnboundUavs } from "./wgsl/wgslTypedViews.js";
 import { withEmulatedAddressing } from "./wgsl/emulatedAddressing.js";
 import { buildWgslSet } from "./wgsl/buildWgslSet.js";
 import { buildResourceTransformPlan } from "./wgsl/buildResourceTransformPlan.js";
-import { sha256Bytes, sha256Utf8 } from "../../../format/effect/sha256.js";
+import { sha256Bytes } from "../../../format/effect/sha256.js";
 import { selectEffectStages } from "./packageEffectSelection.js";
 import { compareUtf8 } from "../../../format/compareUtf8.js";
-import {
-    isParticleClearEffectCandidate,
-    particleClearEffectProofFor,
-    preflightParticleClearEffectProfile
-} from "./wgsl/lowerParticleClearComputePrograms.js";
 
 export const EFFECT_BACKEND_BODY_SET_FORMAT = "CJS_WGSL_BODY_SET";
 export const EFFECT_BACKEND_BODY_SET_VERSION = 1;
@@ -41,12 +36,7 @@ function passUnitSignature(pass)
             .map((stage) => ({
                 stageName: stage.stageName,
                 bytecode: stage.bytecodeDigest,
-                semanticBindings: stage.semanticBindings,
-                // An effect profile changes emission, so two otherwise identical
-                // passes must not share one unit when their proofs differ.
-                effectProfileProof: stage.effectProfileProof
-                    ? sha256Utf8(JSON.stringify(stage.effectProfileProof))
-                    : null
+                semanticBindings: stage.semanticBindings
             }))
             .sort((left, right) => compareUtf8(left.stageName, right.stageName))
     });
@@ -131,7 +121,7 @@ function resolveBody(reader, permutationIndex, source)
     };
 }
 
-function buildPassEntries(analysis, resolved, selection, effectProfileContext)
+function buildPassEntries(analysis, resolved, selection)
 {
     const selectedStages = selectEffectStages(analysis.stages, selection);
     const passes = new Map();
@@ -160,11 +150,7 @@ function buildPassEntries(analysis, resolved, selection, effectProfileContext)
             semanticBindings: analysis.stages.find((candidate) =>
                 candidate.techniqueName === stage.techniqueName
                 && candidate.passIndex === stage.passIndex
-                && candidate.stageName === stage.stageName)?.bindings || [],
-            effectProfileProof: particleClearEffectProofFor(
-                effectProfileContext,
-                stage.key
-            )
+                && candidate.stageName === stage.stageName)?.bindings || []
         });
     }
 
@@ -176,8 +162,7 @@ function translatePassUnit(pass, programForKey, source, bindingPolicy)
     const irEntries = pass.stages.map((stage) => ({
         key: stage.key,
         ir: withEmulatedAddressing(withoutUnboundUavs(programForKey(stage.bytecodeKey), stage.semanticBindings), stage.semanticBindings),
-        semanticBindings: stage.semanticBindings,
-        effectProfileProof: stage.effectProfileProof
+        semanticBindings: stage.semanticBindings
     }));
     const resourceTransformPlan = buildResourceTransformPlan(
         irEntries.map((entry) => ({
@@ -186,14 +171,11 @@ function translatePassUnit(pass, programForKey, source, bindingPolicy)
         })),
         { layoutKey: pass.passKey }
     );
-    const proof = irEntries.find((entry) => entry.effectProfileProof)
-        ?.effectProfileProof ?? null;
     const typedViews = Object.assign({}, ...irEntries.map((entry) => typedViewsFor(entry.semanticBindings)));
     const plan = buildWgslBindingPlan(
         irEntries.map((entry) => entry.ir),
         {
             ...(bindingPolicy ?? {}),
-            ...(proof ? { effectProfileProof: proof } : {}),
             ...(resourceTransformPlan ? { resourceTransformPlan } : {}),
             ...(Object.keys(typedViews).length ? { typedViews } : {}),
             semanticBindings: Object.fromEntries(irEntries.map((entry) => [ entry.ir.stage, entry.semanticBindings ]))
@@ -204,10 +186,7 @@ function translatePassUnit(pass, programForKey, source, bindingPolicy)
         key: entry.key,
         shader: buildWgsl(entry.ir, {
             bindingPlan: plan,
-            ...(resourceTransformPlan ? { resourceTransformPlan } : {}),
-            ...(entry.effectProfileProof
-                ? { effectProfileProof: entry.effectProfileProof }
-                : {})
+            ...(resourceTransformPlan ? { resourceTransformPlan } : {})
         })
     })));
 }
@@ -280,9 +259,7 @@ export function buildEffectBackendBodySet(reader, permutationGraph, options = {}
         {
             resolvedBody = resolveBody(reader, group.permutationIndex, source);
 
-            // One IR cache per body, so a stage shared by two passes lowers once
-            // and the effect-profile preflight can seed it exactly as the
-            // selected-body path does.
+            // One IR cache per body, so a stage shared by two passes lowers once.
             const programsByKey = new Map();
             programForKey = (key) =>
             {
@@ -300,29 +277,16 @@ export function buildEffectBackendBodySet(reader, permutationGraph, options = {}
                 return program;
             };
 
-            let effectProfileContext = null;
-
-            if (isParticleClearEffectCandidate(resolvedBody.resolved.effectDescription))
-            {
-                programForKey("Main.pass0.compute");
-                programForKey("Main.pass1.compute");
-                effectProfileContext = preflightParticleClearEffectProfile(
-                    resolvedBody.resolved.effectDescription,
-                    programsByKey
-                );
-            }
-
             passes = buildPassEntries(
                 resolvedBody.analysis,
                 resolvedBody.resolved,
-                selection,
-                effectProfileContext
+                selection
             );
         }
         catch (error)
         {
-            // Stage selection and profile preflight fail closed per body: an
-            // unsupported stage kind in one body must not fail the package.
+            // Stage selection fails closed per body: an unsupported stage kind
+            // in one body must not fail the package.
             bodies.push({
                 bodyKey: graphBody.key,
                 representativePermutationIndex: group.permutationIndex,

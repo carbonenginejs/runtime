@@ -426,9 +426,10 @@ function uavBufferLayout(program, binding, policy)
         return storageTextureLayout(program, binding, storageTexture, returns,
             policy.typedViews.get(`storage-resource:${bindingSpace(binding)}:${bindingRegister(binding)}`));
     }
-    // Typed buffer UAVs become `array<atomic<u32>>` (atomic i32 only for an
-    // effect-proven signed counter): WGSL requires atomic builtins for every
-    // access to an atomic element, so compute profiles store with atomicStore.
+    // Typed buffer UAVs become `array<atomic<u32>>`, or `array<atomic<i32>>`
+    // for a signed counter (an R32_SINT typed view or a policy identity): WGSL
+    // requires atomic builtins for every access to an atomic element, so plain
+    // stores become atomicStore.
     // The engine binds raw 4-byte words; no DXGI view conversion is reproduced.
     const identity = `storage-resource:${bindingSpace(binding)}:${bindingRegister(binding)}`;
     const viewFormat = viewFormatFor(program, policy, identity);
@@ -451,7 +452,7 @@ function uavBufferLayout(program, binding, policy)
         throw new Error(
             `WGSL storage resource ${binding.id} shape is not supported; `
             + (signedAtomic
-                ? "the exact profile requires a uniform sint typed buffer UAV"
+                ? "a signed counter requires a uniform sint typed buffer UAV"
                 : "only typed uint buffer UAVs are supported")
             + ` (dimension ${binding.resourceDimension}, returns ${JSON.stringify(returns)}, view ${viewFormat ?? "none"})`
         );
@@ -779,7 +780,7 @@ function transformBindings(bindings, plan, stage)
 }
 
 /**
- * The layout policy: `signedAtomicI32Identities` (exact profiles only) and
+ * The layout policy: `signedAtomicI32Identities` (particle emit's profile) and
  * `typedViews`, D3D identity to bound view format. Either may be
  * absent; nothing else is accepted.
  */

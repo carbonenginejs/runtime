@@ -5,6 +5,7 @@ import { relative, resolve } from "node:path";
 import { readEffectAnalysis } from "../../../../src/resource/formats/webgpu/core/effectAnalysis.js";
 import { CjsDxbcFormat as CjsFormatDxbc } from "../../../../src/resource/formats/dxbc/index.js";
 import { CjsWebgpuFormat as CjsFormatWebgpu } from "../../../../src/resource/formats/webgpu/index.js";
+import { typedViewsFor } from "../../../../src/resource/formats/hlsl/core/carbonTypedViews.js";
 
 const summaryOnly = process.argv.includes("--summary");
 const [ dx11Argument, dx12Argument, ...requestedPaths ] = process.argv.slice(2).filter((argument) => argument !== "--summary");
@@ -58,6 +59,7 @@ async function qualifyEffect(path)
 {
     const bytes = await readFile(path);
     const resolved = readEffectAnalysis(bytes, { source: path });
+    const manifestStages = resolved.bindingManifest.stages;
     return stageRecords(resolved).map(({ key, bytes: bytecode }) =>
     {
         try
@@ -68,10 +70,15 @@ async function qualifyEffect(path)
                 decodeInstructions: true
             });
             const ir = CjsFormatWebgpu.buildShaderIr(decoded, { source: `${path}#${key}` });
+            // The stage is planned with its typed views, as packageEffect plans a pass.
+            const typedViews = typedViewsFor(manifestStages.find((stage) =>
+                `${stage.techniqueName}.pass${stage.passIndex}.${stage.stageName}` === key)?.bindings);
             let wgsl;
             try
             {
-                const shader = CjsFormatWebgpu.buildWgsl(ir);
+                const shader = Object.keys(typedViews).length
+                    ? CjsFormatWebgpu.buildWgsl(ir, { bindingPlan: CjsFormatWebgpu.buildWgslBindingPlan([ ir ], { typedViews }) })
+                    : CjsFormatWebgpu.buildWgsl(ir);
                 wgsl = { status: "emitted", bytes: new TextEncoder().encode(shader.code).length };
             }
             catch (error)

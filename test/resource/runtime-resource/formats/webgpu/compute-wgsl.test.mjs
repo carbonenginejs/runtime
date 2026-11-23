@@ -11,10 +11,6 @@ import {
     lowerParticleEmitComputeProgram
 } from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerParticleEmitComputeProgram.js";
 import {
-    particleClearEffectProofFor,
-    preflightParticleClearEffectProfile
-} from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerParticleClearComputePrograms.js";
-import {
     particleEmitSemanticDigest,
     sha256Utf8
 } from "../../../../../src/resource/formats/webgpu/core/wgsl/particleEmitSemanticDigest.js";
@@ -5009,127 +5005,58 @@ function particleIr(minorVersion, role)
     );
 }
 
-function particleEffectDescription()
-{
-    const stage = (stageName, uavs) => ({
-        exists: true,
-        stageType: stageName === "compute" ? 2 : 0,
-        resources: new Map(),
-        uavs: new Map(uavs.map((entry) => [
-            entry.registerIndex,
-            {
-                name: entry.name,
-                type: entry.type,
-                arrayElements: entry.arrayElements
-            }
-        ]))
-    });
-    return {
-        techniques: [ {
-            name: "Main",
-            passes: [
-                {
-                    stageInputs: [ stage("compute", [
-                        {
-                            registerIndex: 0,
-                            name: "ParticleCounters",
-                            type: 10,
-                            arrayElements: 1
-                        }
-                    ]) ]
-                },
-                {
-                    stageInputs: [ stage("compute", [
-                        {
-                            registerIndex: 0,
-                            name: "DeadBuffer",
-                            type: 11,
-                            arrayElements: 1
-                        },
-                        {
-                            registerIndex: 1,
-                            name: "ParticleCounters",
-                            type: 10,
-                            arrayElements: 1
-                        },
-                        {
-                            registerIndex: 2,
-                            name: "ParticleBuffer",
-                            type: 11,
-                            arrayElements: 1
-                        }
-                    ]) ]
-                }
-            ]
-        } ]
-    };
-}
+// ParticleCounters is Tr2GpuParticleSystem's R32_SINT buffer (carbonTypedViews);
+// packageEffect passes it to the plan as each pass's typed view.
+const PARTICLE_COUNTER_VIEWS = {
+    reset: { "storage-resource:0:0": "R32_SINT" },
+    clear: { "storage-resource:0:1": "R32_SINT" }
+};
 
-test("particle clear effect proof keeps reset effect-only; both passes lower through the general compute path", () =>
+test("particle Reset and Clear plans refuse the signed counter without its typed view, and type it atomic i32 with it", () =>
+{
+    for (const minorVersion of [ 0, 1 ])
+    {
+        for (const [ role, identity ] of [ [ "reset", "storage-resource:0:0" ], [ "clear", "storage-resource:0:1" ] ])
+        {
+            const program = particleIr(minorVersion, role);
+            assert.throws(
+                () => CjsWebgpuFormat.buildWgslBindingPlan([ program ]),
+                /only typed uint buffer UAVs are supported/u,
+                `${role} SM5.${minorVersion} plan without typed views`
+            );
+            assert.throws(
+                () => CjsWebgpuFormat.buildWgsl(program),
+                /only typed uint buffer UAVs are supported/u,
+                `${role} SM5.${minorVersion} without a plan`
+            );
+
+            const plan = CjsWebgpuFormat.buildWgslBindingPlan([ program ], { typedViews: PARTICLE_COUNTER_VIEWS[role] });
+            assert.equal(plan.bindings.find((binding) => binding.identity === identity).type, "array<atomic<i32>>");
+            const register = identity.split(":")[2];
+            assert.match(
+                CjsWebgpuFormat.buildWgsl(program, { bindingPlan: plan }).code,
+                new RegExp(`var<storage, read_write> u${register}: array<atomic<i32>>;`, "u")
+            );
+        }
+    }
+});
+
+test("particle Reset and Clear lower through the general compute path", () =>
 {
     for (const minorVersion of [ 0, 1 ])
     {
         const reset = particleIr(minorVersion, "reset");
         const clear = particleIr(minorVersion, "clear");
-        // Without the effect's proof the binding plan does not claim the reset
-        // shape (computelightlists' Clear shares it); the general path then
-        // refuses a signed UAV no typed-view table vouches for.
-        assert.throws(
-            () => CjsWebgpuFormat.buildWgsl(reset),
-            /only typed uint buffer UAVs are supported/u
-        );
-        assert.throws(
-            () => CjsWebgpuFormat.buildWgslBindingPlan([ reset ]),
-            /only typed uint buffer UAVs are supported/u
-        );
-        // The clear proves its signed counter through its returned atomic, so
-        // its plan needs no proof; without a plan the general path refuses it.
-        assert.equal(
-            CjsWebgpuFormat.buildWgslBindingPlan([ clear ]).bindings
-                .find((binding) => binding.identity === "storage-resource:0:1").type,
-            "array<atomic<i32>>"
-        );
-        assert.throws(
-            () => CjsWebgpuFormat.buildWgsl(clear),
-            /only typed uint buffer UAVs are supported/u
-        );
-        assert.throws(
-            () => CjsWebgpuFormat.buildWgslBindingPlan([ reset ], { effectProfileProof: {} }),
-            /whole-effect R32_SINT companion proof/u,
-            "a forged proof is still refused by the particle profile"
-        );
-
-        const context = preflightParticleClearEffectProfile(
-            particleEffectDescription(),
-            new Map([
-                [ "Main.pass0.compute", reset ],
-                [ "Main.pass1.compute", clear ]
-            ])
-        );
-        const resetProof = particleClearEffectProofFor(
-            context,
-            "Main.pass0.compute"
-        );
-        const clearProof = particleClearEffectProofFor(
-            context,
-            "Main.pass1.compute"
-        );
         const resetPlan = CjsWebgpuFormat.buildWgslBindingPlan(
             [ reset ],
-            { effectProfileProof: resetProof }
+            { typedViews: PARTICLE_COUNTER_VIEWS.reset }
         );
         const clearPlan = CjsWebgpuFormat.buildWgslBindingPlan(
             [ clear ],
-            { effectProfileProof: clearProof }
+            { typedViews: PARTICLE_COUNTER_VIEWS.clear }
         );
-        const resetCode = CjsWebgpuFormat.buildWgsl(reset, {
-            bindingPlan: resetPlan,
-            effectProfileProof: resetProof
-        }).code;
-        const clearCode = CjsWebgpuFormat.buildWgsl(clear, {
-            bindingPlan: clearPlan,
-            effectProfileProof: clearProof
-        }).code;
+        const resetCode = CjsWebgpuFormat.buildWgsl(reset, { bindingPlan: resetPlan }).code;
+        const clearCode = CjsWebgpuFormat.buildWgsl(clear, { bindingPlan: clearPlan }).code;
 
         // Pinned 2026-11-23 as the baseline for consolidating the exact compute profiles.
         // Reset and Clear have no profile: these pin the general path's WGSL.
@@ -5159,204 +5086,6 @@ test("particle clear effect proof keeps reset effect-only; both passes lower thr
                 < clearCode.indexOf("atomicAdd(&u1[")
         );
     }
-});
-
-test("particle clear proof is opaque, program-bound, and reflection-bound", () =>
-{
-    const reset = particleIr(0, "reset");
-    const clear = particleIr(0, "clear");
-    const description = particleEffectDescription();
-    const context = preflightParticleClearEffectProfile(
-        description,
-        new Map([
-            [ "Main.pass0.compute", reset ],
-            [ "Main.pass1.compute", clear ]
-        ])
-    );
-    const proof = particleClearEffectProofFor(
-        context,
-        "Main.pass0.compute"
-    );
-    // The proof decides only the binding plan; the general lowerer ignores it,
-    // so a forged proof without a plan is refused as an unproven signed UAV.
-    assert.throws(
-        () => CjsWebgpuFormat.buildWgsl(reset, { effectProfileProof: {} }),
-        /only typed uint buffer UAVs are supported/u
-    );
-    assert.throws(
-        () => CjsWebgpuFormat.buildWgslBindingPlan([ reset ], { effectProfileProof: {} }),
-        /whole-effect R32_SINT companion proof/u
-    );
-    const clonedProgram = particleIr(0, "reset");
-    assert.throws(
-        () => CjsWebgpuFormat.buildWgslBindingPlan(
-            [ clonedProgram ],
-            { effectProfileProof: proof }
-        ),
-        /whole-effect R32_SINT companion proof/u
-    );
-    const otherReset = particleIr(1, "reset");
-    const otherClear = particleIr(1, "clear");
-    const otherContext = preflightParticleClearEffectProfile(
-        particleEffectDescription(),
-        new Map([
-            [ "Main.pass0.compute", otherReset ],
-            [ "Main.pass1.compute", otherClear ]
-        ])
-    );
-    const otherProof = particleClearEffectProofFor(
-        otherContext,
-        "Main.pass0.compute"
-    );
-    assert.throws(
-        () => CjsWebgpuFormat.buildWgslBindingPlan(
-            [ otherReset ],
-            { effectProfileProof: proof }
-        ),
-        /whole-effect R32_SINT companion proof/u
-    );
-    assert.throws(
-        () => CjsWebgpuFormat.buildWgslBindingPlan(
-            [ reset ],
-            { effectProfileProof: otherProof }
-        ),
-        /whole-effect R32_SINT companion proof/u
-    );
-    assert.throws(
-        () => preflightParticleClearEffectProfile(
-            description,
-            new Map([
-                [ "Main.pass0.compute", clear ],
-                [ "Main.pass1.compute", reset ]
-            ])
-        ),
-        /particle counter reset requires the exact declaration and body family/u
-    );
-
-    const renamed = particleEffectDescription();
-    renamed.techniques[0].passes[0].stageInputs[0].uavs.get(0).name
-        = "OtherCounters";
-    assert.equal(
-        preflightParticleClearEffectProfile(
-            renamed,
-            new Map([
-                [ "Main.pass0.compute", reset ],
-                [ "Main.pass1.compute", clear ]
-            ])
-        ),
-        null
-    );
-
-    const badAtomic = structuredClone(clear);
-    badAtomic.instructions[8].operands[3].immediateValues[0].uint32 = 2;
-    assert.throws(
-        () => preflightParticleClearEffectProfile(
-            description,
-            new Map([
-                [ "Main.pass0.compute", reset ],
-                [ "Main.pass1.compute", badAtomic ]
-            ])
-        ),
-        /exact operand shape/u
-    );
-});
-
-test("particle clear exact validators reject schedule, range, and guard-coarsening drifts", () =>
-{
-    const clear = particleIr(1, "clear");
-    const mutations = [
-        (program) =>
-        {
-            program.instructions[5].operands[1]
-                .immediateValues[0].uint32 = 23;
-        },
-        (program) =>
-        {
-            program.declarations[3].data.bindingRange.rangeId = 0;
-        },
-        (program) =>
-        {
-            program.instructions[9].operands[0].registerIndex = 2;
-            program.instructions[9].operands[0].indices[0].values[0] = 2;
-        },
-        (program) =>
-        {
-            program.declarations[4].data.structureStride = 28;
-        },
-        (program) =>
-        {
-            program.declarations[6].data.tempCount = 3;
-        },
-        (program) =>
-        {
-            program.declarations[7].data.threadGroupX = 8;
-        },
-        (program) =>
-        {
-            program.declarations[5].data.operandTypeName
-                = "input_thread_id_in_group";
-        },
-        (program) =>
-        {
-            program.declarations[3].data.returnType.token = 0;
-        },
-        (program) =>
-        {
-            program.declarations[2].operands[0].token = 0;
-        },
-        (program) =>
-        {
-            program.instructions[8].operands[1].modifierName = "neg";
-        },
-        (program) =>
-        {
-            program.instructions[20].operands[3].minPrecisionName
-                = "uint_16";
-        },
-        (program) =>
-        {
-            program.instructions[18].tailTokens = [ 1 ];
-        },
-        (program) =>
-        {
-            program.instructions[12].testBoolean = "nonzero";
-        },
-        (program) =>
-        {
-            program.controlFlow.edgeCount += 1;
-        },
-        (program) =>
-        {
-            program.instructions[16].typeInfo.resultType = "int32";
-        }
-    ];
-    // The clear's validators run where they still decide behaviour: the binding
-    // plan, which marks its counter signed only for the exact program.
-    for (const mutate of mutations)
-    {
-        const changed = structuredClone(clear);
-        mutate(changed);
-        assert.throws(
-            () => CjsWebgpuFormat.buildWgslBindingPlan([ changed ]),
-            /WGSL particle/u
-        );
-    }
-
-    const reset = particleIr(0, "reset");
-    const description = particleEffectDescription();
-    const changedReset = structuredClone(reset);
-    changedReset.instructions[0].operands[2]
-        .immediateValues[3].uint32 = 1;
-    assert.throws(
-        () => preflightParticleClearEffectProfile(
-            description,
-            new Map([
-                [ "Main.pass0.compute", changedReset ],
-                [ "Main.pass1.compute", particleIr(0, "clear") ]
-            ])
-        ),
-        /exact operand shape/u
-    );
 });
 
 test("particle clear block and tail loops cover each u32 index below practical counts once", () =>

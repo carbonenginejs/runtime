@@ -73,21 +73,20 @@ test("effect matrix retains independent compute thread-group metadata", () =>
     });
 });
 
-test("effect matrix pass cache separates companion-authorized particle reset", () =>
+test("effect matrix pass cache separates passes whose typed views differ", () =>
 {
     const stages = [ { stageName: "compute", digest: "same-reset-bytes" } ];
-    const standalone = buildEffectPassVariantSeed(
+    const untyped = buildEffectPassVariantSeed(
         "Main.pass0",
         stages
     );
-    const authorized = buildEffectPassVariantSeed(
+    const typed = buildEffectPassVariantSeed(
         "Main.pass0",
         stages,
-        "particle-clear-r32sint-v1"
+        "views-hash"
     );
-    assert.notEqual(standalone, authorized);
-    assert.match(standalone, /effectContext:none$/u);
-    assert.match(authorized, /effectContext:particle-clear-r32sint-v1$/u);
+    assert.equal(untyped, "Main.pass0|compute:same-reset-bytes");
+    assert.equal(typed, "Main.pass0|compute:same-reset-bytes|typedViews:views-hash");
 });
 
 test("effect matrix rejects axes that cannot map names and values uniquely", () =>

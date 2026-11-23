@@ -1076,8 +1076,6 @@ function lowerScalarWordComputeProgram(program, options = {})
 export function lowerComputeProgram(program, options = {})
 {
     validateExactComputeEnvelope(program, "WGSL compute");
-    // Particle clear's reset and clear passes lower generally. Their whole-effect
-    // proof only marks the counter UAV signed, through the binding plan.
     if (isParticleEmitComputeCandidate(program))
     {
         return lowerParticleEmitComputeProgram(program, options);

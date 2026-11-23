@@ -31,11 +31,6 @@ import {
 import { sha256Bytes } from "../../../format/effect/sha256.js";
 import { resolveWriteVersion } from "../../../format/carbonEffect/carbonEffectRecords.js";
 import {
-    isParticleClearEffectCandidate,
-    particleClearEffectProofFor,
-    preflightParticleClearEffectProfile
-} from "./wgsl/lowerParticleClearComputePrograms.js";
-import {
     buildWgslSelectionMetadata,
     normalizeEffectPermutation,
     selectEffectStages,
@@ -170,16 +165,6 @@ export function buildEffectPackage(input, options = {})
         programsByKey.set(key, program);
         return program;
     };
-    let effectProfileContext = null;
-    if (isParticleClearEffectCandidate(resolved.effectDescription))
-    {
-        programForKey("Main.pass0.compute");
-        programForKey("Main.pass1.compute");
-        effectProfileContext = preflightParticleClearEffectProfile(
-            resolved.effectDescription,
-            programsByKey
-        );
-    }
     const irEntries = selectedStages.map((stage) => ({
         key: stage.key,
         passKey: `${stage.techniqueName}.pass${stage.passIndex}`,
@@ -187,11 +172,7 @@ export function buildEffectPackage(input, options = {})
         semanticBindings: analysis.stages.find((candidate) =>
             candidate.techniqueName === stage.techniqueName
             && candidate.passIndex === stage.passIndex
-            && candidate.stageName === stage.stageName)?.bindings || [],
-        effectProfileProof: particleClearEffectProofFor(
-            effectProfileContext,
-            stage.key
-        )
+            && candidate.stageName === stage.stageName)?.bindings || []
     }));
     for (const entry of irEntries)
     {
@@ -221,8 +202,6 @@ export function buildEffectPackage(input, options = {})
     ]));
     const plans = new Map(Array.from(programsByPass, ([ key, entries ]) =>
     {
-        const proof = entries.find((entry) => entry.effectProfileProof)
-            ?.effectProfileProof ?? null;
         const resourceTransformPlan = resourceTransformPlans.get(key);
         const typedViews = Object.assign({}, ...entries.map((entry) => typedViewsFor(entry.semanticBindings)));
         return [
@@ -231,7 +210,6 @@ export function buildEffectPackage(input, options = {})
                 entries.map((entry) => entry.ir),
                 {
                     ...(options.bindingPolicy ?? {}),
-                    ...(proof ? { effectProfileProof: proof } : {}),
                     ...(resourceTransformPlan ? { resourceTransformPlan } : {}),
                     ...(Object.keys(typedViews).length ? { typedViews } : {}),
                     semanticBindings: Object.fromEntries(entries.map((entry) => [ entry.ir.stage, entry.semanticBindings ]))
@@ -245,9 +223,6 @@ export function buildEffectPackage(input, options = {})
             bindingPlan: plans.get(entry.passKey),
             ...(resourceTransformPlans.get(entry.passKey)
                 ? { resourceTransformPlan: resourceTransformPlans.get(entry.passKey) }
-                : {}),
-            ...(entry.effectProfileProof
-                ? { effectProfileProof: entry.effectProfileProof }
                 : {})
         })
     }));

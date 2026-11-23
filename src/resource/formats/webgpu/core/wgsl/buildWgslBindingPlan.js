@@ -2,9 +2,6 @@ import { lowerBindingLayout } from "./lowerBindingLayout.js";
 import { normalizeResourceTransformPlan } from "./buildResourceTransformPlan.js";
 import { compareUtf8 } from "../../../../format/compareUtf8.js";
 import {
-    particleClearSignedAtomicLayoutPolicy
-} from "./lowerParticleClearComputePrograms.js";
-import {
     particleEmitSignedAtomicLayoutPolicy
 } from "./lowerParticleEmitComputeProgram.js";
 
@@ -62,7 +59,6 @@ function fingerprint(binding)
  * @param {object} [options] Explicit pass-level identity policy.
  * @param {string[]} [options.sharedIdentities] D3D identities confirmed by
  * pass metadata/CjsLibrary to represent one resource across stages.
- * @param {object|null} [options.effectProfileProof] Opaque exact-effect proof.
  * @param {Object<string, string>} [options.typedViews] D3D identity to
  * bound view format for typed buffers (`typedViewsFor`).
  * @param {Object<string, object[]>} [options.semanticBindings] Authored bindings
@@ -108,10 +104,7 @@ export function buildWgslBindingPlan(programs, options = {})
             throw new Error(`BuildWgslBindingPlan contains multiple ${stage} programs for one pass`);
         }
         programStages.add(stage);
-        const profilePolicy = particleClearSignedAtomicLayoutPolicy(
-            program,
-            options.effectProfileProof ?? null
-        ) ?? particleEmitSignedAtomicLayoutPolicy(program);
+        const profilePolicy = particleEmitSignedAtomicLayoutPolicy(program);
         const layoutPolicy = options.typedViews
             ? { ...(profilePolicy ?? {}), typedViews: options.typedViews }
             : profilePolicy;

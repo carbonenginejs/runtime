@@ -8,12 +8,8 @@ import { CjsCarbonEffectFormat as CjsFormatHlsl } from "../../../../src/resource
 import { CjsDxbcFormat as CjsFormatDxbc } from "../../../../src/resource/formats/dxbc/index.js";
 import { CjsWebgpuFormat as CjsFormatWebgpu } from "../../../../src/resource/formats/webgpu/index.js";
 import { buildResourceTransformPlan } from "../../../../src/resource/formats/webgpu/core/wgsl/buildResourceTransformPlan.js";
-import {
-    isParticleClearEffectCandidate,
-    particleClearEffectProofClass,
-    particleClearEffectProofFor,
-    preflightParticleClearEffectProfile
-} from "../../../../src/resource/formats/webgpu/core/wgsl/lowerParticleClearComputePrograms.js";
+import { buildEffectBindingManifest } from "../../../../src/resource/format/effect/effectBindingManifest.js";
+import { typedViewsFor } from "../../../../src/resource/formats/hlsl/core/carbonTypedViews.js";
 import {
     enumerateEffectPermutations,
     inspectEffectOffsets,
@@ -82,7 +78,7 @@ function normalizeAxes(effect)
     });
 }
 
-function qualifyStage(bytecode, source)
+function qualifyStage(bytecode, source, typedViews)
 {
     let ir;
     try
@@ -101,7 +97,10 @@ function qualifyStage(bytecode, source)
 
     try
     {
-        const independentShader = CjsFormatWebgpu.buildWgsl(ir);
+        // A standalone stage is planned with its typed views, as packageEffect plans a pass.
+        const independentShader = Object.keys(typedViews).length
+            ? CjsFormatWebgpu.buildWgsl(ir, { bindingPlan: CjsFormatWebgpu.buildWgslBindingPlan([ ir ], { typedViews }) })
+            : CjsFormatWebgpu.buildWgsl(ir);
         return {
             frontEnd: "qualified",
             stage: ir.stage,
@@ -152,7 +151,7 @@ export function classifyEffectPassTopology(stageNames)
 function qualifyPass(
     passKey,
     stages,
-    effectProfileProof = null,
+    typedViews,
     resourceTransformPlan = null
 )
 {
@@ -177,8 +176,8 @@ function qualifyPass(
         bindingPlan = CjsFormatWebgpu.buildWgslBindingPlan(
             stages.map((stage) => stage.qualification.ir),
             {
-                ...(effectProfileProof ? { effectProfileProof } : {}),
-                ...(resourceTransformPlan ? { resourceTransformPlan } : {})
+                ...(resourceTransformPlan ? { resourceTransformPlan } : {}),
+                ...(Object.keys(typedViews).length ? { typedViews } : {})
             }
         );
     }
@@ -194,8 +193,7 @@ function qualifyPass(
             key: `${passKey}.${stage.stageName}`,
             shader: CjsFormatWebgpu.buildWgsl(stage.qualification.ir, {
                 bindingPlan,
-                ...(resourceTransformPlan ? { resourceTransformPlan } : {}),
-                ...(effectProfileProof ? { effectProfileProof } : {})
+                ...(resourceTransformPlan ? { resourceTransformPlan } : {})
             })
         }));
     }
@@ -218,64 +216,38 @@ function qualifyPass(
     }
 }
 
-function cachedStageVariant(stageVariants, bytecode, source)
+function cachedStageVariant(stageVariants, bytecode, source, typedViews)
 {
     const digest = hashBytes(bytecode);
-    if (!stageVariants.has(digest))
+    // The typed views change the stage's plan, so they are part of its identity.
+    const variantKey = Object.keys(typedViews).length ? `${digest}|${JSON.stringify(typedViews)}` : digest;
+    if (!stageVariants.has(variantKey))
     {
-        stageVariants.set(digest, {
+        stageVariants.set(variantKey, {
             digest,
             keys: new Set(),
             keyOccurrences: new Map(),
             occurrences: 0,
-            qualification: qualifyStage(bytecode, source)
+            qualification: qualifyStage(bytecode, source, typedViews)
         });
     }
-    return stageVariants.get(digest);
-}
-
-function preflightEffectProfile(description, sourcePath, stageVariants)
-{
-    if (!isParticleClearEffectCandidate(description)) return null;
-    const programs = new Map();
-    for (const [ passIndex, key ] of [
-        [ 0, "Main.pass0.compute" ],
-        [ 1, "Main.pass1.compute" ]
-    ])
-    {
-        const stage = description.techniques[0].passes[passIndex]
-            .stageInputs.filter(Boolean)
-            .find((entry) =>
-                entry.exists
-                && shaderStageName(entry.stageType) === "compute");
-        const qualification = cachedStageVariant(
-            stageVariants,
-            stage.sourceProgram.bytes,
-            `${sourcePath}#${key}`
-        ).qualification;
-        if (qualification.frontEnd !== "qualified")
-        {
-            throw new Error(qualification.reason);
-        }
-        programs.set(key, qualification.ir);
-    }
-    return preflightParticleClearEffectProfile(description, programs);
+    return stageVariants.get(variantKey);
 }
 
 /**
- * Builds the pass cache seed. Effect proof class is semantic input because an
- * otherwise identical pass-0 shader is unsupported outside its companion
- * particle-clear effect.
+ * Builds the pass cache seed from every input of the pass's plan: the stage
+ * digests, the typed views and the resource transforms.
  *
  * @param {string} passKey Canonical pass key.
  * @param {object[]} stages Active stage/digest records.
- * @param {string|null} [effectContextClass] Branded effect-proof cache class.
+ * @param {string|null} [typedViewsFingerprint] Hash of the pass's typed views.
+ * @param {string|null} [resourceTransformFingerprint] Hash of the pass's resource-transform plan.
  * @returns {string} Deterministic variant seed.
  */
 export function buildEffectPassVariantSeed(
     passKey,
     stages,
-    effectContextClass = null,
+    typedViewsFingerprint = null,
     resourceTransformFingerprint = null
 )
 {
@@ -284,16 +256,18 @@ export function buildEffectPassVariantSeed(
         || stages.some((stage) =>
             typeof stage?.stageName !== "string"
             || typeof stage?.digest !== "string")
-        || (effectContextClass !== null
-            && typeof effectContextClass !== "string")
+        || (typedViewsFingerprint !== null
+            && typeof typedViewsFingerprint !== "string")
         || (resourceTransformFingerprint !== null
             && typeof resourceTransformFingerprint !== "string"))
     {
-        throw new TypeError("Effect matrix pass seed requires pass/stage/context strings");
+        throw new TypeError("Effect matrix pass seed requires pass/stage/fingerprint strings");
     }
     return `${passKey}|${stages.map((stage) =>
         `${stage.stageName}:${stage.digest}`).join("|")}`
-        + `|effectContext:${effectContextClass || "none"}`
+        + (typedViewsFingerprint
+            ? `|typedViews:${typedViewsFingerprint}`
+            : "")
         + (resourceTransformFingerprint
             ? `|resourceTransforms:${resourceTransformFingerprint}`
             : "");
@@ -474,7 +448,6 @@ function serializePassVariants(variants)
         occurrences: variant.occurrences,
         exampleBodyIndex: variant.exampleBodyIndex,
         exampleOptions: variant.exampleOptions,
-        effectContextClass: variant.effectContextClass || null,
         status: variant.result.status,
         phase: variant.result.phase,
         reason: variant.result.reason || null,
@@ -527,19 +500,11 @@ async function qualifyBackend(label, sourcePath)
         const topology = [];
         const bodyPasses = [];
         const bodyEmptyTechniques = [];
-        let effectProfileContext = null;
-        try
-        {
-            effectProfileContext = preflightEffectProfile(
-                description,
-                sourcePath,
-                stageVariants
-            );
-        }
-        catch
-        {
-            effectProfileContext = null;
-        }
+        // The stage bindings packageEffect reads its typed views from.
+        const manifest = buildEffectBindingManifest(description, {
+            version: effectHeader(effect).version,
+            effectName: sourcePath
+        });
         for (const technique of description?.techniques || [])
         {
             if (!Array.isArray(technique.passes) || !technique.passes.length)
@@ -567,10 +532,15 @@ async function qualifyBackend(label, sourcePath)
                         continue;
                     }
                     const digest = hashBytes(bytecode);
+                    const typedViews = typedViewsFor(manifest.stages.find((entry) =>
+                        entry.techniqueName === technique.name
+                        && entry.passIndex === passIndex
+                        && entry.stageName === stageName)?.bindings);
                     const variant = cachedStageVariant(
                         stageVariants,
                         bytecode,
-                        `${sourcePath}#${passKey}.${stageName}`
+                        `${sourcePath}#${passKey}.${stageName}`,
+                        typedViews
                     );
                     const stageKey = `${passKey}.${stageName}`;
                     variant.keys.add(stageKey);
@@ -580,17 +550,12 @@ async function qualifyBackend(label, sourcePath)
                         stageName,
                         digest,
                         qualification: variant.qualification,
-                        semanticBindings: semanticBindingsForStage(stage)
+                        semanticBindings: semanticBindingsForStage(stage),
+                        typedViews
                     });
                 }
                 topology.push(`${passKey}:${stages.map((stage) => stage.stageName).join("+")}`);
-                const effectProfileProof = particleClearEffectProofFor(
-                    effectProfileContext,
-                    `${passKey}.compute`
-                );
-                const proofClass = effectProfileProof
-                    ? particleClearEffectProofClass(effectProfileContext)
-                    : null;
+                const typedViews = Object.assign({}, ...stages.map((stage) => stage.typedViews));
                 const resourceTransformPlan = buildResourceTransformPlan(
                     stages.map((stage) => ({
                         ir: stage.qualification.ir,
@@ -604,7 +569,7 @@ async function qualifyBackend(label, sourcePath)
                 const variantSeed = buildEffectPassVariantSeed(
                     passKey,
                     stages,
-                    proofClass,
+                    Object.keys(typedViews).length ? hashText(JSON.stringify(typedViews)) : null,
                     resourceTransformFingerprint
                 );
                 const variantKey = variantSeed;
@@ -619,11 +584,10 @@ async function qualifyBackend(label, sourcePath)
                         occurrences: 0,
                         exampleBodyIndex: selection.bodyIndex,
                         exampleOptions: selection.options,
-                        effectContextClass: proofClass,
                         result: qualifyPass(
                             passKey,
                             stages,
-                            effectProfileProof,
+                            typedViews,
                             resourceTransformPlan
                         )
                     });
