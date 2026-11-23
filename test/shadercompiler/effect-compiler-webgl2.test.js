@@ -390,3 +390,18 @@ test("an intrinsic with a scalar first argument and a vector after it splats the
     assert.ok(pixel.includes("(step(vec3(0.5), v) + max(vec3(float(0)), v))"));
     assert.ok(!pixel.includes("(v).x"));
 });
+
+// GLSL ES 3.00 leaves native smoothstep undefined unless a < b; D3D computes the formula for any edges.
+test("smoothstep prints D3D's formula in GLSL, with equal edges selecting the step", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            float2 v = smoothstep(p.xy, p.zw, p.yx);
+            return float4(smoothstep(p.y, p.x, p.z), v, 1);
+        }`);
+
+    assert.ok(pixel.includes("float cjs_smoothstep_float(float a, float b, float x)\n{\n    float t = clamp((x - a) / (b - a), 0.0, 1.0);\n    t = (a == b ? (x > a ? 1.0 : 0.0) : t);\n    return t * t * (3.0 - 2.0 * t);\n}"));
+    assert.ok(pixel.includes("    t = mix(t, vec2(greaterThan(x, a)), equal(a, b));"));
+    assert.ok(pixel.includes("cjs_smoothstep_vec2(p.xy, p.zw, p.yx)"));
+    assert.ok(!/[^_]smoothstep\(/u.test(pixel));
+});

@@ -53,7 +53,7 @@ const INTRINSICS = new Map([
     ["ddy_coarse", "dFdy"], ["ddx_fine", "dFdx"], ["ddy_fine", "dFdy"], ["degrees", "degrees"], ["exp", "exp"],
     ["exp2", "exp2"], ["floor", "floor"], ["frac", "fract"], ["fwidth", "fwidth"], ["lerp", "mix"], ["log", "log"],
     ["log2", "log2"], ["max", "max"], ["min", "min"], ["pow", "pow"], ["radians", "radians"], ["round", "round"],
-    ["rsqrt", "inversesqrt"], ["sin", "sin"], ["sinh", "sinh"], ["smoothstep", "smoothstep"], ["sqrt", "sqrt"],
+    ["rsqrt", "inversesqrt"], ["sin", "sin"], ["sinh", "sinh"], ["sqrt", "sqrt"],
     ["step", "step"], ["tan", "tan"], ["tanh", "tanh"], ["trunc", "trunc"]
 ]);
 
@@ -1809,6 +1809,8 @@ export class CjsFxOutputGLSL
                 return this._bitCast(name, args[0]);
             case "f16tof32":
                 return this._f16tof32(args[0]);
+            case "smoothstep":
+                return this._smoothstep(args.map(sameAs), type);
             case "length":
             case "distance":
             case "dot":
@@ -1840,6 +1842,43 @@ export class CjsFxOutputGLSL
             throw new Error(`CjsFxOutputGLSL: intrinsic ${name} is not supported yet`);
         }
         return `${glsl}(${args.map(sameAs).join(", ")})`;
+    }
+
+    /**
+     * HLSL's `smoothstep(a, b, x)` as D3D computes it, `t = saturate((x - a) /
+     * (b - a)); t * t * (3 - 2 * t)`, as a generated helper, one a width, as
+     * in the WGSL printer. GLSL ES 3.00 leaves native `smoothstep` undefined
+     * unless `a < b`; Carbon's Metal prints the native call. Equal edges
+     * divide by zero, which D3D computes as an infinity (NaN at `x == a`) that
+     * saturates to 1 where `x > a` and to 0 elsewhere; GLSL ES leaves that
+     * division unspecified, so the helper selects the step for them.
+     *
+     * @adapted D3D's result for every edge order; native smoothstep leaves reversed and equal edges undefined
+     * @param {string[]} args a, b and x, converted to the result's type.
+     * @param {Type} type The result's type, a float scalar or vector.
+     * @returns {string} The call.
+     */
+    _smoothstep(args, type)
+    {
+        if (type.IsMatrix())
+        {
+            throw new Error("CjsFxOutputGLSL: smoothstep of a matrix is not supported yet");
+        }
+        const glsl = CjsFxGlslTypes.glslVector("float", type.width);
+        const name = `cjs_smoothstep_${glsl}`;
+        if (!this._helpers.has(name))
+        {
+            const step = type.width === 1 ? "(a == b ? (x > a ? 1.0 : 0.0) : t)" : `mix(t, ${glsl}(greaterThan(x, a)), equal(a, b))`;
+            this._helpers.set(name, [
+                `${glsl} ${name}(${glsl} a, ${glsl} b, ${glsl} x)`,
+                "{",
+                `    ${glsl} t = clamp((x - a) / (b - a), 0.0, 1.0);`,
+                `    t = ${step};`,
+                "    return t * t * (3.0 - 2.0 * t);",
+                "}"
+            ].join("\n"));
+        }
+        return `${name}(${args.join(", ")})`;
     }
 
     /**

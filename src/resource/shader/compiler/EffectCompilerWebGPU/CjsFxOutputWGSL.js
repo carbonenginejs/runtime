@@ -61,7 +61,7 @@ const INTRINSICS = new Map([
     ["ldexp", "ldexp"], ["length", "length"], ["lerp", "mix"], ["log", "log"], ["log2", "log2"], ["max", "max"],
     ["min", "min"], ["normalize", "normalize"], ["pow", "pow"], ["radians", "radians"], ["reflect", "reflect"],
     ["refract", "refract"], ["round", "round"], ["rsqrt", "inverseSqrt"], ["saturate", "saturate"], ["sign", "sign"],
-    ["sin", "sin"], ["sinh", "sinh"], ["smoothstep", "smoothstep"], ["sqrt", "sqrt"], ["step", "step"], ["tan", "tan"],
+    ["sin", "sin"], ["sinh", "sinh"], ["sqrt", "sqrt"], ["step", "step"], ["tan", "tan"],
     ["tanh", "tanh"], ["transpose", "transpose"], ["trunc", "trunc"], ["countbits", "countOneBits"],
     ["reversebits", "reverseBits"], ["firstbithigh", "firstLeadingBit"], ["firstbitlow", "firstTrailingBit"]
 ]);
@@ -1621,6 +1621,8 @@ export class CjsFxOutputWGSL
             }
             case "f16tof32":
                 return this._f16tof32(args[0]);
+            case "smoothstep":
+                return this._smoothstep(args.map(sameAs), type);
             default:
                 break;
         }
@@ -1630,6 +1632,46 @@ export class CjsFxOutputWGSL
             throw new Error(`CjsFxOutputWGSL: intrinsic ${name} is not supported yet`);
         }
         return `${wgsl}(${args.map(sameAs).join(", ")})`;
+    }
+
+    /**
+     * HLSL's `smoothstep(a, b, x)` as D3D computes it, `t = saturate((x - a) /
+     * (b - a)); t * t * (3 - 2 * t)`, as a generated helper, one a width.
+     * Native `smoothstep` in WGSL, GLSL ES and MSL is undefined unless
+     * `a < b`; Carbon's Metal prints the native call. Reversed edges follow
+     * from the formula. Equal edges divide by zero, which D3D computes as an
+     * infinity (NaN at `x == a`) that saturates to 1 where `x > a` and to 0
+     * elsewhere; WGSL leaves that division indeterminate, so the helper
+     * selects the step for them.
+     *
+     * @adapted D3D's result for every edge order; native smoothstep leaves reversed and equal edges undefined
+     * @param {string[]} args a, b and x, converted to the result's type.
+     * @param {Type} type The result's type, a float scalar or vector.
+     * @returns {string} The call.
+     */
+    _smoothstep(args, type)
+    {
+        if (type.IsMatrix())
+        {
+            throw new Error("CjsFxOutputWGSL: smoothstep of a matrix is not supported yet");
+        }
+        const width = type.width;
+        const name = `cjs_smoothstep_${width}`;
+        if (!this._helpers.has(name))
+        {
+            const wgsl = width === 1 ? "f32" : `vec${width}<f32>`;
+            const zero = width === 1 ? "0.0" : `${wgsl}(0.0)`;
+            const one = width === 1 ? "1.0" : `${wgsl}(1.0)`;
+            this._helpers.set(name, [
+                `fn ${name}(a : ${wgsl}, b : ${wgsl}, x : ${wgsl}) -> ${wgsl}`,
+                "{",
+                `    let t = select(saturate((x - a) / (b - a)), select(${zero}, ${one}, x > a), a == b);`,
+                "    return t * t * (3.0 - 2.0 * t);",
+                "}",
+                ""
+            ].join("\n"));
+        }
+        return `${name}(${args.join(", ")})`;
     }
 
     /**

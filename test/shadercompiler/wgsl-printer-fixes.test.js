@@ -957,3 +957,20 @@ test("an intrinsic with a scalar first argument and a vector after it splats the
     // s is 2 and v (1, 2, 3): lerp gives (1.5, 2, 2.5); b.y is 1 + 2 + 2 + 4 + 2, b.z 1 + 3 + 2 + 8 + 2.
     assert.deepEqual(await draw(source), [2, 2.5, 11, 16]);
 });
+
+// D3D computes smoothstep as t = saturate((x - a) / (b - a)); t * t * (3 - 2t). Native WGSL smoothstep is undefined
+// unless a < b. With equal edges the D3D division gives an infinity, or NaN at x == a, which saturates to 1 where
+// x > a and to 0 elsewhere (Dawn's D3D12 backend returns the same for the native call).
+test("smoothstep gives D3D's result for reversed and equal edges", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            float a = p.x;
+            float reversed = smoothstep(a + 0.4, a - 0.4, a - 0.2);
+            float2 v = smoothstep(float2(a, a), float2(a, 0.0), float2(a + 0.25, a - 0.25));
+            return float4(reversed, smoothstep(a, a, a + 0.25), smoothstep(a, a, a - 0.25) + smoothstep(a, a, p.y) * 2.0, v.x * 10.0 + v.y);
+        }`));
+    assert.doesNotMatch(source, /[^_]smoothstep\(/u);
+    // reversed: t = (-0.6) / (-0.8) = 0.75, so 0.5625 * 1.5; v.y: t = (-0.25) / (-0.5) = 0.5.
+    assert.deepEqual(await draw(source), [0.84375, 1, 0, 10.5]);
+});
