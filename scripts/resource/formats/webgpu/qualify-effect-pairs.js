@@ -65,7 +65,7 @@ async function qualifyEffect(path)
         try
         {
             const decoded = CjsFormatDxbc.read(bytecode, {
-                emit: CjsFormatDxbc.OUTPUT_RAW,
+                emit: "raw",
                 source: `${path}#${key}`,
                 decodeInstructions: true
             });

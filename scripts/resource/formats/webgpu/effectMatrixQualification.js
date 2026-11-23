@@ -84,7 +84,7 @@ function qualifyStage(bytecode, source, typedViews)
     try
     {
         const decoded = CjsFormatDxbc.read(bytecode, {
-            emit: CjsFormatDxbc.OUTPUT_RAW,
+            emit: "raw",
             source,
             decodeInstructions: true
         });
@@ -458,7 +458,7 @@ function serializePassVariants(variants)
 async function qualifyBackend(label, sourcePath)
 {
     const bytes = await readFile(sourcePath);
-    const effect = CjsFormatHlsl.read(bytes, { emit: CjsFormatHlsl.OUTPUT_RAW, source: sourcePath });
+    const effect = CjsFormatHlsl.read(bytes, { emit: "raw", source: sourcePath });
     const axes = normalizeAxes(effect);
     const selections = enumerateEffectPermutations(axes);
     const offsets = Array.isArray(effectHeader(effect).records) ? effectHeader(effect).records : [];
@@ -475,7 +475,7 @@ async function qualifyBackend(label, sourcePath)
         let description;
         try
         {
-            description = CjsCarbonEffectFormat.readDescription(effect, selection.bodyIndex);
+            description = CjsFormatHlsl.readDescription(effect, selection.bodyIndex);
             if (!description || !Array.isArray(description.techniques) || !description.techniques.length)
             {
                 throw new Error("resolved body has no effect techniques");
