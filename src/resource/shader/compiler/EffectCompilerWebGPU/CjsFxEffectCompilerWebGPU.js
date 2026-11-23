@@ -26,7 +26,7 @@ import { ParserState } from "../ParserState/ParserState.js";
 import { PreprocessorDefine } from "../ParserState/PreprocessorDefine.js";
 import { SortProgramNodes, MarkUsedSymbols } from "../ParserUtils/parserUtils.js";
 import { TransferSRGBToTexturesDX11, ConvertTextureFunctionsDX11, MergeSamplers } from "../TextureFunctionConversionDX11/index.js";
-import { TypeConversionStrict } from "./typeConversionStrict.js";
+import { TypeConversionStrict, TypeCommonArgDimCalls } from "./typeConversionStrict.js";
 import { Constant } from "../EffectData/Constant.js";
 import { Annotation } from "../EffectData/Annotation.js";
 import { ParameterAnnotation } from "../EffectData/ParameterAnnotation.js";
@@ -142,6 +142,8 @@ export class CjsFxEffectCompilerWebGPU
         SortProgramNodes(root);
 
         ReplaceFloatModulo(state);
+        // Its fmod calls are typed by Carbon's CommonArgDim (CE-251).
+        TypeCommonArgDimCalls(state);
 
         TransferSRGBToTexturesDX11(state);
         ConvertTextureFunctionsDX11(state);

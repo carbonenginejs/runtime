@@ -125,6 +125,48 @@ export function TypeConversionStrict(state)
 }
 
 /**
+ * Gives every `CommonArgDim` intrinsic call HLSL's shape again
+ * (CommonArgDimType), for the calls a pass creates after TypeConversionStrict.
+ * ReplaceFloatModulo turns `s % v` into `fmod( s, v )` and types the call
+ * through `CommonArgDim` (CE-251), so `float % float3` came out a float.
+ * The `%` it replaces was already typed by GetCommonType with the same shape
+ * HLSL gives `fmod`, so the expressions above the call keep their types.
+ * Calls the strict pass typed are unchanged.
+ *
+ * @param {import("../ParserState/ParserState.js").ParserState} state The parse.
+ */
+export function TypeCommonArgDimCalls(state)
+{
+    TypeCommonArgDimCallsIn(state.GetTree());
+}
+
+/**
+ * TypeCommonArgDimCalls for a subtree, its arguments before each call, so a
+ * call nested in another's argument is typed first.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The subtree.
+ */
+function TypeCommonArgDimCallsIn(node)
+{
+    for (const child of node.GetChildren())
+    {
+        if (child !== null)
+        {
+            TypeCommonArgDimCallsIn(child);
+        }
+    }
+
+    if (node.GetNodeType() === N.NT_FUNCTION_CALL)
+    {
+        const type = CommonArgDimType(node, null);
+        if (type !== null)
+        {
+            node.SetType(type);
+        }
+    }
+}
+
+/**
  * Empties every scope below the global one that a top-level node's nodes are
  * in, or that encloses one of them, keeping its full list in `declared`.
  *

@@ -949,13 +949,16 @@ test("an intrinsic with a scalar first argument and a vector after it splats the
             float s = p.x + 1.5;
             float3 v = float3(p.y + 0.5, p.y + 1.5, p.y + 2.5);
             float3 a = lerp(s, v, 0.5);
-            float3 b = step(1.0, v) + max(1, v) + clamp(1.0, v, 2.0) + pow(2.0, v) + min(s, v);
+            float3 b = step(1.0, v) + max(1, v) + clamp(1.0, v, 2.0) + pow(2.0, v) + min(s, v) + s % v;
             return float4(a.yz, b.yz);
         }`));
     assert.match(source, /mix\(vec3<f32>\(s\), v, vec3<f32>\(0\.5\)\)/u);
+    // ReplaceFloatModulo makes s % v an fmod call after the strict typing pass, which types it again.
+    assert.match(source, /\(vec3<f32>\(s\) % v\)/u);
     assert.doesNotMatch(source, /\(v\)\.x/u);
-    // s is 2 and v (1, 2, 3): lerp gives (1.5, 2, 2.5); b.y is 1 + 2 + 2 + 4 + 2, b.z 1 + 3 + 2 + 8 + 2.
-    assert.deepEqual(await draw(source), [2, 2.5, 11, 16]);
+    // s is 2 and v (1, 2, 3): lerp gives (1.5, 2, 2.5); s % v is (0, 0, 2), so b.y is 1 + 2 + 2 + 4 + 2 + 0 and b.z
+    // 1 + 3 + 2 + 8 + 2 + 2.
+    assert.deepEqual(await draw(source), [2, 2.5, 11, 18]);
 });
 
 // D3D computes smoothstep as t = saturate((x - a) / (b - a)); t * t * (3 - 2t). Native WGSL smoothstep is undefined

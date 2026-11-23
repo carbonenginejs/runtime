@@ -383,11 +383,13 @@ test("an intrinsic with a scalar first argument and a vector after it splats the
             float3 v = p.yzw;
             float3 a = lerp(s, v, 0.5);
             float3 b = step(0.5, v) + max(0, v);
-            return float4(a + b, 1);
+            float3 c = s % v;
+            return float4(a + b + c, 1);
         }`);
 
     assert.ok(pixel.includes("vec3 a = mix(vec3(s), v, vec3(0.5));"));
     assert.ok(pixel.includes("(step(vec3(0.5), v) + max(vec3(float(0)), v))"));
+    assert.ok(pixel.includes("vec3 c = cjs_fmod_vec3(vec3(s), v);"));
     assert.ok(!pixel.includes("(v).x"));
 });
 
