@@ -29,18 +29,6 @@ import {
     isParticleEmitComputeCandidate,
     lowerParticleEmitComputeProgram
 } from "./lowerParticleEmitComputeProgram.js";
-import {
-    isSortStepComputeProfile,
-    lowerSortStepComputeProgram
-} from "./lowerSortStepComputeProgram.js";
-import {
-    isSortComputeProfile,
-    lowerSortComputeProgram
-} from "./lowerSortComputeProgram.js";
-import {
-    isSortInnerComputeProfile,
-    lowerSortInnerComputeProgram
-} from "./lowerSortInnerComputeProgram.js";
 
 const COMPONENTS = Object.freeze([ "x", "y", "z", "w" ]);
 const DECLARATION_OPCODES = [
@@ -1118,18 +1106,6 @@ export function lowerComputeProgram(program, options = {})
     if (isMergeHistogramsComputeProfile(program))
     {
         return lowerMergeHistogramsComputeProgram(program, options);
-    }
-    if (isSortComputeProfile(program))
-    {
-        return lowerSortComputeProgram(program, options);
-    }
-    if (isSortInnerComputeProfile(program))
-    {
-        return lowerSortInnerComputeProgram(program, options);
-    }
-    if (isSortStepComputeProfile(program))
-    {
-        return lowerSortStepComputeProgram(program, options);
     }
     if (isSkinVerticesComputeProfile(program))
     {

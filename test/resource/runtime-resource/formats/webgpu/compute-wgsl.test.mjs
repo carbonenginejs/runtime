@@ -6,8 +6,6 @@ import { readFileSync } from "node:fs";
 import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/index.js";
 import { readEffectAnalysis } from "../../../../../src/resource/formats/webgpu/core/effectAnalysis.js";
 import { lowerComputeProgram } from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerComputeProgram.js";
-import { isSortComputeProfile } from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerSortComputeProgram.js";
-import { isSortInnerComputeProfile } from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerSortInnerComputeProgram.js";
 import {
     isParticleEmitComputeCandidate,
     lowerParticleEmitComputeProgram
@@ -3065,7 +3063,7 @@ test("merge-histograms CPU property oracle preserves uint atomic sums and comple
     }
 });
 
-test("compute lowering emits equivalent exact SM5.0 and finite SM5.1 chunk-sort profiles", () =>
+test("chunk-sort lowers through the general compute path, identically for SM5.0 and finite SM5.1", () =>
 {
     const lowered = [ 0, 1 ].map((minorVersion) =>
     {
@@ -3074,7 +3072,8 @@ test("compute lowering emits equivalent exact SM5.0 and finite SM5.1 chunk-sort 
         assert.deepEqual(typed.threadGroupSize, [ 256, 1, 1 ]);
         assert.deepEqual(typed.builtinInputs, [
             { builtin: "workgroup_id", name: "workgroup_id", type: "vec3<u32>" },
-            { builtin: "local_invocation_id", name: "local_invocation_id", type: "vec3<u32>" }
+            { builtin: "local_invocation_id", name: "local_invocation_id", type: "vec3<u32>" },
+            { builtin: "local_invocation_index", name: "local_invocation_index", type: "u32" }
         ]);
         assert.deepEqual(typed.workgroupVariables, [
             { name: "g0", elementType: "u32", elementCount: 1024 }
@@ -3090,41 +3089,19 @@ test("compute lowering emits equivalent exact SM5.0 and finite SM5.1 chunk-sort 
             { symbol: "u0", type: "array<u32>", stride: 8, bufferType: "storage", minBindingSize: 8 }
         ]);
 
-        const serialized = JSON.stringify(typed.statements);
-        assert.equal((serialized.match(/"kind":"return"/gu) || []).length, 1);
-        assert.doesNotMatch(serialized, /"instructionIndex":(?:1|2|3),/u);
-        assert.match(serialized, /"name":"merge_width"/u);
-        assert.match(serialized, /"name":"merge_done"/u);
-        assert.match(serialized, /"name":"half_width"/u);
-        assert.match(serialized, /"name":"stride"/u);
-        assert.match(serialized, /"name":"stride_done"/u);
-        const outerLoop = typed.statements.find((statement) => statement.kind === "loop");
-        const innerLoop = outerLoop?.statements.find((statement) => statement.kind === "loop");
-        assert.ok(outerLoop && innerLoop);
-        assert.doesNotMatch(JSON.stringify(outerLoop), /r1\.y/u);
-        assert.doesNotMatch(JSON.stringify(innerLoop), /r1\.w/u);
-        assert.deepEqual(outerLoop.statements.find((statement) =>
-            statement.instructionIndex === 25)?.condition, { code: "merge_done", type: "bool" });
-        assert.deepEqual(innerLoop.statements.find((statement) =>
-            statement.instructionIndex === 30)?.condition, { code: "stride_done", type: "bool" });
-        assert.match(serialized, /select\(r3\.x, r2\.w, r2\.z != 0u\)/u);
-        assert.match(serialized, /bitcast<i32>\(half_width\) == bitcast<i32>\(stride\)/u);
-        assert.match(serialized, /select\(0u, 0xffffffffu, local_invocation_id\.x < r0\.x\)/u);
-        assert.equal((serialized.match(/workgroupBarrier\(\)/gu) || []).length, 2);
-        assert.equal((serialized.match(/select\(0u, u0\[/gu) || []).length, 4);
-        assert.equal((serialized.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
-
         const shader = CjsWebgpuFormat.buildWgsl(ir);
         assert.match(shader.code, /var<workgroup> g0: array<u32, 1024>;/u);
-        assert.match(shader.code, /var merge_width: u32 = 0x00000002u;/u);
-        assert.match(shader.code, /let merge_done: bool = 0x00000200u < merge_width;/u);
-        assert.match(shader.code, /let half_width: u32 = \(merge_width >> 0x00000001u\);/u);
-        assert.match(shader.code, /var stride: u32 = half_width;/u);
-        assert.match(shader.code,
-            /let stride_done: bool = bitcast<i32>\(0x00000000u\) >= bitcast<i32>\(stride\);/u);
-        assert.doesNotMatch(shader.code, /if \(r0\.x == 0u\)/u);
+        // The DXBC's N == 0 return stays ahead of the barriers; N is a read-only storage load.
+        assert.ok(shader.code.indexOf("return;") < shader.code.indexOf("workgroupBarrier();"));
+        // One barrier after the shared-memory fill, one per merge stage inside the nested loops.
         assert.equal((shader.code.match(/workgroupBarrier\(\);/gu) || []).length, 2);
-        assert.ok(!shader.sourceMap.some((entry) => [ 1, 2, 3 ].includes(entry.instructionIndex)));
+        assert.equal((shader.code.match(/^\s*loop$/gmu) || []).length, 2);
+        // Keys compare as f32; every u0 load and store is guarded by the record count.
+        assert.match(shader.code, /value\d+_y < bitcast<f32>\(value\d+_w\)/u);
+        assert.equal((shader.code.match(/select\(0u, u0\[/gu) || []).length, 4);
+        assert.equal((shader.code.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
+        // Group-shared records stay inside g0's 512 records.
+        assert.match(shader.code, /if \(store_index\d+ < 512u\)/u);
         assert.ok(shader.sourceMap.some((entry) => entry.instructionIndex === 42));
         return { typed, shader };
     });
@@ -3145,110 +3122,6 @@ test("compute lowering emits equivalent exact SM5.0 and finite SM5.1 chunk-sort 
     });
     assert.deepEqual(comparable(lowered[0]), comparable(lowered[1]));
     assert.equal(lowered[0].shader.code, lowered[1].shader.code);
-});
-
-test("chunk-sort compute profile fails closed on declarations, body, barriers, ranges, and replay metadata", () =>
-{
-    const mutate = (minorVersion, callback) =>
-    {
-        const ir = structuredClone(sortComputeIr(minorVersion));
-        callback(ir);
-        return ir;
-    };
-
-    for (const [ callback, pattern ] of [
-        [ (ir) => { ir.declarations[8].data.threadGroupX = 255; }, /dcl_thread_group 256,1,1/u ],
-        [ (ir) => { ir.declarations[7].data.structureStride = 4; }, /g0 with stride 8 and 512 records/u ],
-        [ (ir) => { ir.declarations[7].data.structureCount = 511; }, /g0 with stride 8 and 512 records/u ],
-        [ (ir) => { ir.declarations[7].tailTokens = [ 0xdecafbad ]; }, /must not contain trailing payload words/u ],
-        [ (ir) => { ir.declarations[3].data.operandType = 34; }, /input_thread_id_in_group_flattened/u ],
-        [ (ir) => { ir.declarations[6].data.tempCount = 5; }, /exactly four temps/u ]
-    ])
-    {
-        assert.throws(() => lowerComputeProgram(mutate(0, callback)), pattern);
-    }
-
-    for (const callback of [
-        (ir) => { ir.instructions[6].operands[1].modifierName = "none"; },
-        (ir) => { ir.instructions[6].operands[1].modifierName = "abs"; },
-        (ir) => { ir.instructions[33].operands[1].modifierName = "none"; },
-        (ir) => { ir.instructions[38].operands[2].modifierName = "none"; },
-        (ir) => { ir.instructions[38].operands[2].minPrecisionName = "float_16"; },
-        (ir) => { ir.instructions[1].testBoolean = "nonzero"; },
-        (ir) => { ir.instructions[10].testBoolean = "zero"; },
-        (ir) => { ir.instructions[24].operands[1].immediateValues[0].uint32 = 511; },
-        (ir) => { ir.instructions[35].opcodeName = "ine"; },
-        (ir) => { ir.instructions[42].operands[2].swizzle = "x"; },
-        (ir) => { ir.instructions[60].operands[0].mask = "x"; }
-    ])
-    {
-        assert.throws(() => lowerComputeProgram(mutate(0, callback)),
-            /exact bounded body opcode, operand, and modifier sequence|inconsistent envelope metadata/u);
-    }
-
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[21].syncFlags = 1;
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[54].syncFlagNames.reverse();
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[54].tailTokens = [ 0xabad1dea ];
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[0].extensions[0].token += 1;
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[46].extensions = sortLoadExtensions("structured");
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.declarations[1].data.bindingRange.upperBound = 1;
-    })), /finite SM5\.1 range/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.instructions[18].operands[3].resourceReference.rangeId = 1;
-    })), /invalid SM5\.1 resource reference/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.instructions[46].operands[3].resourceReference = {
-            bindingModel: "sm5.1-range"
-        };
-    })), /unexpected resource reference metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[35].typeInfo.rule = "integer";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.controlFlow.regions[4].endInstruction -= 1;
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.values[0].writeMask = "xy";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        const read = ir.instructions.find((instruction) =>
-            instruction.dataflow?.reads?.some((entry) => entry.refs?.length));
-        read.dataflow.reads[0].refs[0].valueId = "value-does-not-exist";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-
-    const siblingBody = structuredClone(sortComputeIr(0));
-    siblingBody.instructions.push({
-        ...structuredClone(siblingBody.instructions.at(-1)),
-        index: siblingBody.instructions.length,
-        dxbcOffset: siblingBody.instructions.at(-1).dxbcOffset + 1
-    });
-    // The exact profile does not claim the damaged program. The general path
-    // lowers it or refuses it on its own terms: since it gained structured-UAV
-    // loads and stores (particle update), a trailing duplicate ret lowers.
-    assert.equal(isSortComputeProfile(siblingBody), false);
 });
 
 test("chunk-sort compute validates exact binding plans and finite raw ranges", () =>
@@ -3296,9 +3169,9 @@ test("chunk-sort compute validates exact binding plans and finite raw ranges", (
     assert.throws(() => lowerComputeProgram(wrongRange), /array or unbounded range/u);
 });
 
-test("compute lowering emits equivalent bounded SM5.0 and finite SM5.1 sort-inner profiles", () =>
+test("sort-inner lowers through the general compute path, identically for SM5.0 and finite SM5.1", () =>
 {
-    const typedPrograms = [ 0, 1 ].map((minorVersion) =>
+    const lowered = [ 0, 1 ].map((minorVersion) =>
     {
         const ir = sortInnerIr(minorVersion);
         const typed = lowerComputeProgram(ir);
@@ -3306,7 +3179,8 @@ test("compute lowering emits equivalent bounded SM5.0 and finite SM5.1 sort-inne
         assert.deepEqual(typed.threadGroupSize, [ 256, 1, 1 ]);
         assert.deepEqual(typed.builtinInputs, [
             { builtin: "workgroup_id", name: "workgroup_id", type: "vec3<u32>" },
-            { builtin: "local_invocation_id", name: "local_invocation_id", type: "vec3<u32>" }
+            { builtin: "local_invocation_id", name: "local_invocation_id", type: "vec3<u32>" },
+            { builtin: "local_invocation_index", name: "local_invocation_index", type: "u32" }
         ]);
         assert.deepEqual(typed.workgroupVariables, [
             { name: "g0", elementType: "u32", elementCount: 1024 }
@@ -3322,44 +3196,27 @@ test("compute lowering emits equivalent bounded SM5.0 and finite SM5.1 sort-inne
             { symbol: "u0", type: "array<u32>", stride: 8, bufferType: "storage", minBindingSize: 8 }
         ]);
 
-        const serialized = JSON.stringify(typed.statements);
-        assert.match(serialized, /0u - r0\.y/u);
-        assert.match(serialized, /0u - r1\.x/u);
-        assert.match(serialized, /bitcast<i32>\(r0\.z\) < bitcast<i32>\(r0\.x\)/u);
-        assert.match(serialized, /bitcast<f32>\(r2\.y\) < bitcast<f32>\(r1\.w\)/u);
-        assert.match(serialized, /"kind":"loop"/u);
-        assert.match(serialized, /"name":"stride"/u);
-        assert.match(serialized, /"name":"stride_done"/u);
-        const loopStatement = typed.statements.find((statement) => statement.kind === "loop");
-        assert.ok(loopStatement);
-        assert.doesNotMatch(JSON.stringify(loopStatement), /r0\.w/u);
-        const loopBreak = loopStatement.statements.find((statement) =>
-            statement.instructionIndex === 25);
-        assert.equal(loopBreak?.kind, "if");
-        assert.deepEqual(loopBreak.condition, { code: "stride_done", type: "bool" });
-        assert.doesNotMatch(JSON.stringify(loopBreak.condition), /r1\.x/u);
-        assert.equal((serialized.match(/workgroupBarrier\(\)/gu) || []).length, 2);
-        assert.equal((serialized.match(/select\(0u, u0\[/gu) || []).length, 4);
-        assert.equal((serialized.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
-
         const shader = CjsWebgpuFormat.buildWgsl(ir);
         assert.match(shader.code, /var<workgroup> g0: array<u32, 1024>;/u);
         assert.match(shader.code,
-            /fn main\(@builtin\(workgroup_id\) workgroup_id: vec3<u32>, @builtin\(local_invocation_id\) local_invocation_id: vec3<u32>\)/u);
+            /fn main\(@builtin\(workgroup_id\) workgroup_id: vec3<u32>, @builtin\(local_invocation_id\) local_invocation_id: vec3<u32>, @builtin\(local_invocation_index\) local_invocation_index: u32\)/u);
         assert.match(shader.code, /@compute @workgroup_size\(256, 1, 1\)/u);
-        assert.match(shader.code, /var stride: u32 = 0x00000100u;/u);
-        assert.match(shader.code,
-            /let stride_done: bool = bitcast<i32>\(0x00000000u\) >= bitcast<i32>\(stride\);/u);
-        assert.match(shader.code, /if \(stride_done\)/u);
-        assert.match(shader.code, /loop\n\s+\{/u);
-        assert.match(shader.code, /stride = bitcast<u32>\(bitcast<i32>\(stride\) >> 0x00000001u\);/u);
+        // One barrier after the shared-memory fill, one per stride inside the loop.
         assert.equal((shader.code.match(/workgroupBarrier\(\);/gu) || []).length, 2);
+        assert.equal((shader.code.match(/^\s*loop$/gmu) || []).length, 1);
+        // The outer guard compares signed; keys compare as f32.
+        assert.match(shader.code, /bitcast<i32>\(value\d+\) < bitcast<i32>\(value\d+\)/u);
+        assert.match(shader.code, /value\d+_y < bitcast<f32>\(value\d+_w\)/u);
+        // Every u0 load and store is guarded by the record count.
+        assert.equal((shader.code.match(/select\(0u, u0\[/gu) || []).length, 4);
+        assert.equal((shader.code.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
+        assert.match(shader.code, /if \(store_index\d+ < 512u\)/u);
         assert.ok(shader.sourceMap.some((entry) => entry.instructionIndex === 39));
         assert.ok(shader.sourceMap.some((entry) => entry.instructionIndex === 50));
-        return typed;
+        return { typed, shader };
     });
 
-    const comparable = (typed) => ({
+    const comparable = ({ typed }) => ({
         builtinInputs: typed.builtinInputs,
         threadGroupSize: typed.threadGroupSize,
         workgroupVariables: typed.workgroupVariables,
@@ -3373,107 +3230,8 @@ test("compute lowering emits equivalent bounded SM5.0 and finite SM5.1 sort-inne
         })),
         statements: typed.statements
     });
-    assert.deepEqual(comparable(typedPrograms[0]), comparable(typedPrograms[1]));
-});
-
-test("sort-inner compute profile fails closed on declarations, body, barriers, ranges, and replay metadata", () =>
-{
-    const mutate = (minorVersion, callback) =>
-    {
-        const ir = structuredClone(sortInnerIr(minorVersion));
-        callback(ir);
-        return ir;
-    };
-
-    for (const [ callback, pattern ] of [
-        [ (ir) => { ir.declarations[8].data.threadGroupX = 255; }, /dcl_thread_group 256,1,1/u ],
-        [ (ir) => { ir.declarations[7].data.structureStride = 4; }, /g0 with stride 8 and 512 records/u ],
-        [ (ir) => { ir.declarations[7].data.structureCount = 511; }, /g0 with stride 8 and 512 records/u ],
-        [ (ir) => { ir.declarations[7].tailTokens = [ 0xdecafbad ]; }, /must not contain trailing payload words/u ],
-        [ (ir) => { ir.declarations[3].data.operandType = 34; }, /input_thread_id_in_group_flattened/u ],
-        [ (ir) => { ir.declarations[6].data.tempCount = 4; }, /exactly three temps/u ]
-    ])
-    {
-        assert.throws(() => lowerComputeProgram(mutate(0, callback)), pattern);
-    }
-
-    for (const callback of [
-        (ir) => { ir.instructions[2].operands[1].modifierName = "none"; },
-        (ir) => { ir.instructions[2].operands[1].modifierName = "abs"; },
-        (ir) => { ir.instructions[28].operands[1].modifierName = "none"; },
-        (ir) => { ir.instructions[28].operands[1].modifierName = "abs"; },
-        (ir) => { ir.instructions[28].operands[1].minPrecisionName = "float_16"; },
-        (ir) => { ir.instructions[0].operands[1].immediateValues[3].uint32 = 4; },
-        (ir) => { ir.instructions[35].operands[3].swizzle = "xyxy"; },
-        (ir) => { ir.instructions[39].operands[0].mask = "x"; },
-        (ir) => { ir.instructions[37].opcodeName = "ult"; }
-    ])
-    {
-        assert.throws(() => lowerComputeProgram(mutate(0, callback)),
-            /exact bounded body opcode, operand, and modifier sequence/u);
-    }
-
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[21].syncFlags = 1;
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[43].syncFlagNames.reverse();
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[43].tailTokens = [ 0xabad1dea ];
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[10].extensions[0].token += 1;
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[35].extensions = sortLoadExtensions("structured");
-    })), /inconsistent envelope metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.declarations[1].data.bindingRange.upperBound = 1;
-    })), /finite SM5\.1 range/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.instructions[17].operands[3].resourceReference.rangeId = 1;
-    })), /invalid SM5\.1 resource reference/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.instructions[35].operands[3].resourceReference = {
-            bindingModel: "sm5.1-range"
-        };
-    })), /unexpected resource reference metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[37].typeInfo.rule = "integer";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.controlFlow.regions[3].endInstruction -= 1;
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.values.find((value) => value.id === "value123").writeMask = "x";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[24].dataflow.reads[0].refs[0].valueId = "value166";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-
-    const siblingBody = structuredClone(sortInnerIr(0));
-    siblingBody.instructions.push({
-        ...structuredClone(siblingBody.instructions.at(-1)),
-        index: siblingBody.instructions.length,
-        dxbcOffset: siblingBody.instructions.at(-1).dxbcOffset + 1
-    });
-    // The exact profile does not claim the damaged program. The general path
-    // lowers it or refuses it on its own terms: since it gained structured-UAV
-    // loads and stores (particle update), a trailing duplicate ret lowers.
-    assert.equal(isSortInnerComputeProfile(siblingBody), false);
+    assert.deepEqual(comparable(lowered[0]), comparable(lowered[1]));
+    assert.equal(lowered[0].shader.code, lowered[1].shader.code);
 });
 
 test("sort-inner compute validates exact binding plans and finite raw ranges", () =>
@@ -3521,9 +3279,9 @@ test("sort-inner compute validates exact binding plans and finite raw ranges", (
     assert.throws(() => lowerComputeProgram(wrongRange), /array or unbounded range/u);
 });
 
-test("compute lowering emits equivalent bounded SM5.0 and finite SM5.1 sort-step profiles", () =>
+test("sort-step lowers through the general compute path, identically for SM5.0 and finite SM5.1", () =>
 {
-    const typedPrograms = [ 0, 1 ].map((minorVersion) =>
+    const lowered = [ 0, 1 ].map((minorVersion) =>
     {
         const ir = sortStepIr(minorVersion);
         const typed = lowerComputeProgram(ir);
@@ -3545,127 +3303,38 @@ test("compute lowering emits equivalent bounded SM5.0 and finite SM5.1 sort-step
             { symbol: "u0", type: "array<u32>", stride: 8, bufferType: "storage", minBindingSize: 8 }
         ]);
 
-        const serialized = JSON.stringify(typed.statements);
-        assert.match(serialized, /0u - r0\.z/u);
-        assert.match(serialized, /bitcast<f32>\(r1\.y\) < bitcast<f32>\(r0\.z\)/u);
-        assert.match(serialized,
-            /select\(0u, t0\[min\(0x00000003u, arrayLength\(&t0\) - 1u\)\], 0x00000003u < arrayLength\(&t0\)\)/u);
-        assert.equal((serialized.match(/select\(0u, u0\[/gu) || []).length, 4);
-        assert.equal((serialized.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
-
         const shader = CjsWebgpuFormat.buildWgsl(ir);
         assert.match(shader.code,
             /fn main\(@builtin\(workgroup_id\) workgroup_id: vec3<u32>, @builtin\(local_invocation_id\) local_invocation_id: vec3<u32>\)/u);
         assert.match(shader.code, /@compute @workgroup_size\(256, 1, 1\)/u);
-        assert.match(shader.code, /if \(r0\.x < \(arrayLength\(&u0\) \/ 2u\)\)/u);
-        assert.match(shader.code, /u0\[\(\(r0\.x\) \* 2u\) \+ 0u\] = r1\.x/u);
+        // N is t0[3], read robustly; keys compare as f32.
+        assert.match(shader.code,
+            /select\(vec4<u32>\(\), vec4<u32>\(t0\[min\(0x00000003u, arrayLength\(&t0\) - 1u\)\], 0u, 0u, 1u\), 0x00000003u < arrayLength\(&t0\)\)\.x/u);
+        assert.match(shader.code, /let value\d+_z: f32 = bitcast<f32>\(select\(0u, u0\[/u);
+        assert.match(shader.code, /value\d+_y < value\d+_z/u);
+        // Every u0 load and store is guarded by the record count.
+        assert.equal((shader.code.match(/select\(0u, u0\[/gu) || []).length, 4);
+        assert.equal((shader.code.match(/< \(arrayLength\(&u0\) \/ 2u\)/gu) || []).length, 6);
         assert.ok(shader.sourceMap.some((entry) => entry.dxbcOffset === 177));
-        return typed;
+        return { typed, shader };
     });
 
-    assert.deepEqual(typedPrograms[0].statements, typedPrograms[1].statements);
-    assert.deepEqual(typedPrograms[0].bindings.map((binding) => ({
+    const comparableBindings = ({ typed }) => typed.bindings.map((binding) => ({
         resourceKind: binding.resourceKind,
         generatedSymbol: binding.generatedSymbol,
         registerIndex: binding.registerIndex,
         type: binding.type,
         structureStride: binding.structureStride ?? null,
         buffer: binding.buffer
-    })), typedPrograms[1].bindings.map((binding) => ({
-        resourceKind: binding.resourceKind,
-        generatedSymbol: binding.generatedSymbol,
-        registerIndex: binding.registerIndex,
-        type: binding.type,
-        structureStride: binding.structureStride ?? null,
-        buffer: binding.buffer
-    })));
-});
-
-test("sort-step compute profile fails closed on declarations, modifiers, ranges, and replay metadata", () =>
-{
-    const mutate = (minorVersion, callback) =>
-    {
-        const ir = structuredClone(sortStepIr(minorVersion));
-        callback(ir);
-        return ir;
-    };
-
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.declarations[7].data.threadGroupX = 255;
-    })), /dcl_thread_group 256,1,1/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.declarations[4].operands[0].mask = "y";
-    })), /exactly input_thread_group_id\.x/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.declarations[3].data.structureStride = 4;
-    })), /stride-8 structured UAV/u);
-
-    for (const callback of [
-        (ir) => { ir.instructions[4].operands[1].modifierName = "none"; },
-        (ir) => { ir.instructions[4].operands[1].modifierName = "abs"; },
-        (ir) => { ir.instructions[4].operands[1].minPrecisionName = "float_16"; },
-        (ir) => { ir.instructions[1].operands[2].componentCount = 4; },
-        (ir) => { ir.instructions[0].operands[1].immediateValues[3].uint32 = 4; },
-        (ir) => { ir.instructions[11].operands[3].swizzle = "xyzw"; },
-        (ir) => { ir.instructions[15].operands[0].mask = "x"; },
-        (ir) => { ir.instructions[13].opcodeName = "uge"; }
-    ])
-    {
-        assert.throws(() => lowerComputeProgram(mutate(0, callback)),
-            /exact bounded body opcode, operand, and modifier sequence/u);
-    }
-
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[11].operands[3].indices[0].relative = {
-            typeName: "temp",
-            registerIndex: 1
-        };
-    })), /non-canonical index metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[11].extensions[0].structureStride = 4;
-    })), /inconsistent (?:envelope metadata|SM5\.0 resource-extension)/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.declarations[1].data.bindingRange.upperBound = 4;
-    })), /finite SM5\.1 range/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.instructions[11].operands[3].resourceReference.rangeId = 1;
-    })), /invalid SM5\.1 resource reference/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.instructions[1].operands[1].resourceReference = {
-            bindingModel: "sm5.1-range"
-        };
-    })), /unexpected resource reference metadata/u);
-    assert.throws(() => lowerComputeProgram(mutate(1, (ir) =>
-    {
-        ir.instructions[6].operands[2].resourceReference.vectorOffset.values[0] = 1;
-    })), /invalid SM5\.1 cb3 reference/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.instructions[13].typeInfo.rule = "integer";
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        const undefinedValue = ir.values.find((value) =>
-            value.origin === "undefined-register");
-        assert.ok(undefinedValue);
-        ir.instructions[3].dataflow.reads[0].refs[0].valueId = undefinedValue.id;
-    })), /CFG, SSA, or type metadata is inconsistent/u);
-    assert.throws(() => lowerComputeProgram(mutate(0, (ir) =>
-    {
-        ir.controlFlow.regions[0].endInstruction -= 1;
-    })), /CFG, SSA, or type metadata is inconsistent/u);
+    }));
+    assert.deepEqual(lowered[0].typed.statements, lowered[1].typed.statements);
+    assert.deepEqual(comparableBindings(lowered[0]), comparableBindings(lowered[1]));
+    assert.equal(lowered[0].shader.code, lowered[1].shader.code);
 });
 
 test("exact compute profiles reject noncanonical tails and binding provenance", () =>
 {
+    // SortStep has no profile: its entries prove the envelope still guards the general path.
     const profiles = [
         [ "SortStep SM5.0", () => sortStepIr(0) ],
         [ "SortStep SM5.1", () => sortStepIr(1) ],
@@ -3727,7 +3396,6 @@ test("exact compute profiles reject noncanonical tails and binding provenance", 
 test("older exact SM5.0 compute profiles reject inconsistent numeric extension mirrors", () =>
 {
     const profiles = [
-        [ "SortStep SM5.0", () => sortStepIr(0) ],
         [ "SkinVertices", () => skinVerticesIr() ],
         [
             "SetDrawParameters",
@@ -3869,18 +3537,17 @@ test("scalar-word profiles reject inconsistent declaration and binding return-ty
 
 test("canonical exact compute profiles preserve genuine baseline WGSL hashes", () =>
 {
-    // SortStep and SkinVertices re-baselined 2026-09-26: their multi-lane
-    // register writes (`r0.xy = vec2<u32>(...)`) are not legal WGSL ("cannot
-    // assign to value of type swizzle", seen on the GPU) and now emit per lane.
-    // The two profiles without such writes kept their hashes.
+    // SkinVertices re-baselined 2026-09-26: its multi-lane register writes
+    // (`r0.xy = vec2<u32>(...)`) are not legal WGSL ("cannot assign to value of
+    // type swizzle", seen on the GPU) and now emit per lane.
     const profiles = [
-        [ "SortStep SM5.0", sortStepIr(0), "733b8d22a1a33c0accf27740e4785a3fd808086d9c0774a6d977524663b019f0" ],
-        [ "SortStep SM5.1", sortStepIr(1), "733b8d22a1a33c0accf27740e4785a3fd808086d9c0774a6d977524663b019f0" ],
         [ "SkinVertices", skinVerticesIr(), "5fe867f13429c999af26860e995e73084f01c062638cf23bca013bc28070d20d" ],
         // Pinned 2026-11-23 as the baseline for consolidating the exact compute profiles.
+        // Sort, SortInner and SortStep have no profile: these pin the general path's WGSL.
         ...[ 0, 1 ].flatMap((minor) => [
-            [ `Sort SM5.${minor}`, sortComputeIr(minor), "8e1e3e23d19c05cbe8d8e9ba4d618e8a3e1847deae751a6d7aeb07f89db0c88e" ],
-            [ `SortInner SM5.${minor}`, sortInnerIr(minor), "805317dc49e2579f1550f7800cb4da96942055fcc7b9e20ffeb4e17e4324e25e" ],
+            [ `Sort SM5.${minor} (general path)`, sortComputeIr(minor), "4b036ffbb538918b0c3cf9cb66c47114ec31f464d5005f51450983eaa9408399" ],
+            [ `SortInner SM5.${minor} (general path)`, sortInnerIr(minor), "38f88339986ddb9546bdc98e831e19d02f8d159505e770ad1266548f9fd33f40" ],
+            [ `SortStep SM5.${minor} (general path)`, sortStepIr(minor), "a0b798104b8efea967c788ded7eee969eb5680647675fc35eecb8ed42f04d2b8" ],
             [ `CreateHistograms SM5.${minor}`, createHistogramsIr(minor), "164ebc952646cfe51f993a3237dd8e8d971adcfdbc1a9c88f68f6884c853c3ed" ],
             [ `MergeHistograms SM5.${minor}`, mergeHistogramsIr(minor), "ffee9d1f4abcdfa512072a5041ee5999c2357f993991f6fe6a86446a2eadc380" ]
         ]),
