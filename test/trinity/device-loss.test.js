@@ -109,7 +109,9 @@ test("a lost device is released, notified, replaced over ticks and prepared agai
   const events = [];
   const resource = {
     PrepareResources: () => events.push("prepare"),
-    ReleaseResources: storage => events.push([ "release", storage ])
+    ReleaseResources: storage => events.push([ "release", storage ]),
+    // Tr2DeviceResource's fields, which every registered resource declares.
+    _neverPurge: false, _state: 0, _stamp: 0, _generation: 0, _registeredGeneration: -1, _retryAt: 0
   };
   TriDevice.RegisterResource(resource, Infinity);
 

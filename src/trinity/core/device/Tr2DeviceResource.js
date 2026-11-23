@@ -4,8 +4,9 @@
 // Carbon's base for objects that own device resources. TriDevice owns the
 // registry and prepares registered resources on its tick. IsGood renews use
 // without preparing; idle scene content is purged, while explicitly flagged
-// infrastructure survives until teardown. Secondary bases use @be.inherit,
-// which installs methods without running this constructor or copying fields.
+// infrastructure survives until teardown. A class that takes this as a second
+// C++ base lists it in its bag's inherit, which installs the methods without
+// running this constructor, and declares this class's fields itself.
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
@@ -57,7 +58,7 @@ export class Tr2DeviceResource
   {
     this._state = Tr2DeviceResourceState.NONE;
     // CPU-only deep imports can be destroyed before a device class is loaded.
-    if (this._registeredGeneration === undefined || this._registeredGeneration < 0) return;
+    if (this._registeredGeneration < 0) return;
     getRegisteredConstructor("TriDevice").UnregisterResource(this);
   }
 
@@ -145,9 +146,7 @@ export class Tr2DeviceResource
   }
 
   /**
-   * `NONE` or `PREPARED` (`Tr2DeviceResourceState`). Installed
-   * classes take it on first use (`@be.inherit` copies methods, not fields), so
-   * an undefined state reads as `NONE`.
+   * `NONE` or `PREPARED` (`Tr2DeviceResourceState`).
    *
    * @type {number}
    */

@@ -16,8 +16,11 @@ function setup(t) {
   t.after(() => { TriDevice._resourcesRegistered = oldResources; TriDevice._registeredGenerations = oldGenerations; });
   return { device, at: seconds => { now = (1000 + seconds) * SECOND; TriDevice.activeTime = now; } };
 }
+// A second-base device resource: Tr2DeviceResource's methods without its constructor, and its fields declared.
 function resource(result = true) {
-  const r = Object.create(Tr2DeviceResource.prototype);
+  const r = Object.assign(Object.create(Tr2DeviceResource.prototype), {
+    _neverPurge: false, _state: 0, _stamp: 0, _generation: 0, _registeredGeneration: -1, _retryAt: 0
+  });
   r.prepares = 0; r.releases = 0;
   r._OnPrepareResources = () => { r.prepares++; return result; };
   r.ReleaseResources = () => { r.releases++; };

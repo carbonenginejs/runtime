@@ -181,7 +181,9 @@ test("the device resource registry is prepared and released with the device", ()
   const events = [];
   const resource = {
     PrepareResources: () => events.push("prepare"),
-    ReleaseResources: (storage) => events.push([ "release", storage ])
+    ReleaseResources: (storage) => events.push([ "release", storage ]),
+    // Tr2DeviceResource's fields, which every registered resource declares.
+    _neverPurge: false, _state: 0, _stamp: 0, _generation: 0, _registeredGeneration: -1, _retryAt: 0
   };
 
   TriDevice.RegisterResource(resource, Infinity);
@@ -246,7 +248,11 @@ test("Update advances playing curve sets and drops the finished ones", () =>
 
 test("device registry snapshots cannot mutate membership and retain their original contents", () =>
 {
-  const resource = { PrepareResources() {}, ReleaseResources() {} };
+  const resource = {
+    PrepareResources() {}, ReleaseResources() {},
+    // Tr2DeviceResource's fields, which every registered resource declares.
+    _neverPurge: false, _state: 0, _stamp: 0, _generation: 0, _registeredGeneration: -1, _retryAt: 0
+  };
   TriDevice.RegisterResource(resource, Infinity);
   try
   {

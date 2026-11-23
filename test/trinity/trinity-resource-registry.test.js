@@ -32,7 +32,11 @@ afterEach(() => {
  */
 function resource(name)
 {
-  return { name, releases: 0, ReleaseResources() { this.releases++; } };
+  return {
+    name, releases: 0, ReleaseResources() { this.releases++; },
+    // Tr2DeviceResource's fields, which every registered resource declares.
+    _neverPurge: false, _state: 0, _stamp: 0, _generation: 0, _registeredGeneration: -1, _retryAt: 0
+  };
 }
 
 /**

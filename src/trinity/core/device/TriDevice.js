@@ -836,7 +836,7 @@ export class TriDevice extends IRoot
       const index = this._resourcePrepareCursor % resources.length;
       this._resourcePrepareCursor = index + 1;
       const resource = resources[index], generation = generations[index];
-      if ((resource._generation | 0) !== generation || CjsGraph.isDestructed(resource) ||
+      if (resource._generation !== generation || CjsGraph.isDestructed(resource) ||
           resource._state === Tr2DeviceResourceState.PREPARED || now < resource._retryAt) continue;
       attempts++;
       let prepared = false;
@@ -846,7 +846,7 @@ export class TriDevice extends IRoot
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Device resource preparation failed: %s", error.message);
       }
       // A callback may destroy or unregister itself. Never resurrect it here.
-      if ((resource._generation | 0) !== generation || CjsGraph.isDestructed(resource)) continue;
+      if (resource._generation !== generation || CjsGraph.isDestructed(resource)) continue;
       resource._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
       resource._retryAt = prepared ? 0 : now + PREPARE_RETRY_SECONDS * TICKS_PER_SECOND;
     }
@@ -885,12 +885,9 @@ export class TriDevice extends IRoot
   static RegisterResource(resource)
   {
     if (CjsGraph.isDestructed(resource)) return;
-    // An installed class takes the fields on first use (`@be.inherit` copies methods).
-    const generation = resource._generation | 0;
+    const generation = resource._generation;
     if (resource._registeredGeneration === generation) return;
-    resource._generation = generation;
     resource._registeredGeneration = generation;
-    if (resource._stamp === undefined) resource._stamp = TriDevice.activeTime;
     TriDevice._resourcesRegistered.push(resource);
     TriDevice._registeredGenerations.push(generation);
   }
@@ -911,7 +908,7 @@ export class TriDevice extends IRoot
   static UnregisterResource(resource)
   {
     resource._state = Tr2DeviceResourceState.NONE;
-    resource._generation = (resource._generation | 0) + 1;
+    resource._generation++;
   }
 
   /**
@@ -935,7 +932,7 @@ export class TriDevice extends IRoot
     let write = 0;
     for (let i = 0; i < resources.length; i++)
     {
-      if ((resources[i]._generation | 0) !== generations[i]) continue;
+      if (resources[i]._generation !== generations[i]) continue;
       resources[write] = resources[i];
       generations[write++] = generations[i];
       listed.push(resources[i]);

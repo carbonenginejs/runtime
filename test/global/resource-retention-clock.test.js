@@ -56,7 +56,10 @@ test("manager and device retention share active time, survive suspension, and st
   t.mock.method(device, "HandleRenderTick", () => {});
   os.RegisterForTicks(manager);
   os.RegisterForTicks(device);
-  const gpu = Object.create(Tr2DeviceResource.prototype);
+  // A second-base device resource: Tr2DeviceResource's methods without its constructor, and its fields declared.
+  const gpu = Object.assign(Object.create(Tr2DeviceResource.prototype), {
+    _neverPurge: false, _state: 0, _stamp: 0, _generation: 0, _registeredGeneration: -1, _retryAt: 0
+  });
   let releases = 0;
   gpu._OnPrepareResources = () => true;
   gpu.ReleaseResources = () => { releases++; };
