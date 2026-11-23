@@ -959,14 +959,45 @@ export class CjsFxOutputGLSL
         // printed as that assignment. Shifts keep their compound form, as
         // `_operand` converts the amount to uint and the target keeps its type.
         const common = new Type();
+        if (operator === "%" && Type.getCommonType(targetType, rightType, common) && CjsFxGlslTypes.glslScalar(common.builtInType) === "float")
+        {
+            return `${pad}${left} = ${this._floatModuloAssignment(target, right, common)};`;
+        }
         if (operator !== "<<" && operator !== ">>" && Type.getCommonType(targetType, rightType, common) && common.builtInType !== targetType.builtInType)
         {
             const leftText = targetType.IsScalar() && (rightType.IsVector() || rightType.IsMatrix()) ? this._coerced(target, scalarOf(common)) : this._coerced(target, common);
             const rightText = rightType.IsScalar() && (targetType.IsVector() || targetType.IsMatrix()) ? this._coerced(right, scalarOf(common)) : this._coerced(right, common);
-            const value = operator === "%" && CjsFxGlslTypes.glslScalar(common.builtInType) === "float" ? this._fmod(leftText, rightText, common) : `(${leftText} ${operator} ${rightText})`;
-            return `${pad}${left} = ${this._convert(value, common, targetType)};`;
+            return `${pad}${left} = ${this._convert(`(${leftText} ${operator} ${rightText})`, common, targetType)};`;
         }
         return `${pad}${left} ${operator}= ${this._operand(node.GetChild(1), targetType, operator)};`;
+    }
+
+    /**
+     * The value of a float `a %= b`, `fmod(a, b)` converted to a's type.
+     * GLSL ES 3.00 takes `%` on integers only. ReplaceFloatModulo makes a
+     * float `%` an `fmod` call but leaves `%=` (EffectCompilerMetal.cpp:96
+     * matches only OP_PERCENT), so the printer rewrites it here, both operands
+     * splatted to their common type as `fmod` takes them. `a` is printed
+     * twice, so a target with side effects is refused.
+     *
+     * @adapted GLSL ES has no float %=; Carbon's ReplaceFloatModulo leaves the compound form
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} right The divisor.
+     * @param {Type} common The operands' common type, a float scalar or vector.
+     * @returns {string} The value.
+     */
+    _floatModuloAssignment(target, right, common)
+    {
+        if (common.IsMatrix())
+        {
+            throw new Error("CjsFxOutputGLSL: a float %= of a matrix is not supported yet");
+        }
+        if (hasSideEffects(target))
+        {
+            throw new Error("CjsFxOutputGLSL: a float %= to a target with side effects is not supported yet");
+        }
+        const value = this._fmod(this._coerced(target, common), this._coerced(right, common), common);
+        return this._convert(value, common, typeOf(target));
     }
 
     /**
@@ -2155,6 +2186,33 @@ function interpolationOf(member)
     }
     const integer = CjsFxGlslTypes.glslScalar(member.type.builtInType) !== "float";
     return integer || member.interpolationModifier === T.OP_NOINTERPOLATION ? "flat " : "";
+}
+
+/**
+ * Whether evaluating an expression can change state: it holds a call, an
+ * increment or decrement, or an assignment. Any call counts, as the printer
+ * cannot tell a pure one.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+ * @returns {boolean} Whether evaluating it twice could differ from once.
+ */
+function hasSideEffects(node)
+{
+    const type = node.GetNodeType();
+    const token = node.GetToken() ? node.GetToken().type : 0;
+    if (type === N.NT_FUNCTION_CALL || token === T.OP_INC_OP || token === T.OP_DEC_OP
+        || (type === N.NT_EXPRESSION && ASSIGNMENT.has(token)))
+    {
+        return true;
+    }
+    for (const child of node.GetChildren())
+    {
+        if (child !== null && hasSideEffects(child))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**

@@ -409,6 +409,36 @@ test("reflect, refract and faceforward with a scalar argument splat it in GLSL",
     assert.ok(pixel.includes("faceforward(v, vec3(s), v)"));
 });
 
+// GLSL ES 3.00 takes % on integers only, and ReplaceFloatModulo rewrites a float % but not %=.
+test("a float %= prints as an fmod assignment in GLSL, refusing a target with side effects", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            float x = p.x;
+            float3 y = p.xyz;
+            float3 v = p.yzw;
+            int i = int(p.y);
+            int k = int(p.z);
+            x %= v;
+            y %= x;
+            y.xz %= v.xy;
+            i %= 2.5;
+            k %= 3;
+            return float4(x, y.x, i, k);
+        }`);
+
+    assert.ok(pixel.includes("x = (cjs_fmod_vec3(vec3(x), v)).x;"));
+    assert.ok(pixel.includes("y = cjs_fmod_vec3(y, vec3(x));"));
+    assert.ok(pixel.includes("y.xz = cjs_fmod_vec2(y.xz, v.xy);"));
+    assert.ok(pixel.includes("i = int(cjs_fmod_float(float(i), 2.5));"));
+    assert.ok(pixel.includes("k %= 3;"));
+    assert.ok(!/\s%= [^3]/u.test(pixel));
+
+    assert.throws(() => compilePixelGlsl(`int F(int i) { return i + 1; }
+        float4 ps(float4 p : SV_Position) : SV_Target { float a[2] = { p.x, p.y }; a[F(int(p.z))] %= 2.0; return a[0]; }`),
+        /float %= to a target with side effects is not supported yet/u);
+});
+
 // fxc gives the arguments of dot and distance the smallest non-scalar argument's shape: dot(s, v) is a dp3 of s.xxx
 // and v, and dot(float4, float3) a dp3.
 test("dot and distance splat a scalar argument and truncate to the smallest vector in GLSL", () =>

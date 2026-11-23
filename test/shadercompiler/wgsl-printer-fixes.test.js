@@ -966,6 +966,25 @@ test("an intrinsic with a scalar first argument and a vector after it splats the
     assert.deepEqual(await draw(source), [2, 2.5, 26, 33]);
 });
 
+// ReplaceFloatModulo rewrites a float % but not %=; WGSL's float %= is HLSL's fmod, the result taking the dividend's sign.
+test("a float %= keeps HLSL's fmod values, the dividend's sign included", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            float x = p.x - 6.0;
+            float3 y = float3(p.x + 6.5, p.y - 7.5, 4.5);
+            float z = p.x + 4.5;
+            float3 v = float3(p.y + 2.5, 1.0, 1.0);
+            x %= 2.0;
+            y %= 4.0;
+            z %= v;
+            return float4(x, y.yz, z);
+        }`));
+    assert.match(source, /z %= \(v\)\.x;/u);
+    // -5.5 % 2 is -1.5; (7, -7, 4.5) % 4 is (3, -3, 0.5); fxc truncates v to v.x, so 5 % 3 is 2.
+    assert.deepEqual(await draw(source), [-1.5, -3, 0.5, 2]);
+});
+
 // fxc splats a scalar argument of reflect, refract and faceforward as it does for lerp: reflect(s, v) is
 // reflect((s, s, s), v).
 test("reflect, refract and faceforward with a scalar argument splat it to the vectors' shape", async () =>
