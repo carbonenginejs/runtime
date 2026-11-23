@@ -56,9 +56,10 @@ reader is usually a `CjsFsd64SchemaReader` subclass whose static
 JSON-compatible data with wide identifiers as lossless decimal strings; the
 default output keeps the readers' `Map` representation.
 
-This module ships no per-table schemas. The per-table FSD schemas were
-removed on 2026-10-12 until their provenance can be confirmed; the format
-reads nothing without a caller-supplied schema, and fails with
+No per-table schemas ship. Only a table published in the SDE gets a reader,
+with field names from the SDE's published fields; a table the SDE does not
+publish gets none, however its layout could be worked out. So a file reads
+nothing without a caller-supplied schema, and fails with
 `CJS_FSD_READER_REQUIRED` or `CJS_FSD_READER_NOT_FOUND`.
 
 This module owns byte validation, declarative layouts, schema decoding and
