@@ -221,7 +221,7 @@ function validateBinding(program, binding, context)
 }
 
 /**
- * Validates the raw framing shared by exact compute profiles.
+ * Validates the raw framing of every compute program: tail tokens, ranges, handles and binding strides.
  *
  * The decoder is the sole canonical producer of this metadata. Lowering rejects
  * foreign or tampered envelopes instead of normalizing them.

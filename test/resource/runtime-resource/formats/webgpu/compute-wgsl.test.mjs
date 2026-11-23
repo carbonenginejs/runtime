@@ -4360,7 +4360,7 @@ test("SkinVertices compute validates exact binding plans and structured binding 
     };
     assert.throws(() => lowerComputeProgram(typedMetadata), /unexpected typed-resource metadata/u);
 
-    // The u0 binding record's stride must be its dcl_uav_structured stride (4).
+    // The u0 binding record's stride must be its dcl_unordered_access_view_structured stride (4).
     const wrongStride = structuredClone(ir);
     wrongStride.bindings.find((binding) =>
         binding.id === "storage-resource:space0:range0").structureStride = 8;
