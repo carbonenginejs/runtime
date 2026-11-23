@@ -150,7 +150,7 @@ function normalizeClassDefinition(definition)
         if (Object.hasOwn(result, key) && typeof result[key] !== "boolean")
             throw new TypeError(`A define's ${key} must be a boolean when provided.`);
     }
-    // A class family and a source class were inventions; nothing reads them.
+    // Nothing reads a class family or a source class.
     if (Object.hasOwn(result, "sourceClass")) throw new TypeError("Class sourceClass is retired; remove it from the define options.");
     if (Object.hasOwn(result, "family")) throw new TypeError("Class family is retired; remove it from the define options.");
     // A class's purpose is prose: it lives in the class JSDoc.

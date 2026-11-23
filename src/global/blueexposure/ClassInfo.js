@@ -859,8 +859,6 @@ export class ClassInfo
    * under its own name, as MAP_INTERFACE takes the interface's own IID (`Get##_iface##IID()`,
    * BlueExposureMacros.h:171-175); and a chain to the class itself.
    *
-   * Carbon's compiler refuses these; nothing checks them at run time.
-   *
    * @param {ClassInfo} ci The class's record.
    * @param {{interfaces: Function[], chainTo: (Function|undefined), inherit: Function[]}} bag The class's bag.
    * @returns {void}

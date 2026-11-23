@@ -380,7 +380,7 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
       const localBase = GetSuperClassName(declaration.superClass);
       const baseClass = localBase ? imports.get(localBase) ?? localBase : null;
       // Carbon declares several bases; JavaScript spends its one `extends` slot
-      // on the model, so the rest arrive through `@carbon.inherit`. They are
+      // on the model, so the rest are the bag's `inherit`. They are
       // bases, so they carry members, and an audit that reads only `extends`
       // reports every one of those members missing.
       const inherits = ReadInheritedBases(declaration, imports);
@@ -619,7 +619,7 @@ function CollectMethods(record, classes, unresolvedBases)
   const visited = new Set([record.className]);
 
   // Declared bases first: their members are installed if-absent, so the class's
-  // own always win, exactly as `carbon.inherit` resolves them.
+  // own always win, exactly as `ClassInfo.inheritMembers` resolves them.
   for (const name of record.inherits ?? [])
   {
     if (visited.has(name)) continue;
