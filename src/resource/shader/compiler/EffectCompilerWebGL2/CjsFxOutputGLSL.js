@@ -36,7 +36,7 @@ import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
     ASSIGNMENT, BINARY, COMPARISONS, integerLiteralBits, integerLiteralDigits, isReferenceParam, literal, nodeName,
-    normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, typeOf, withComponent
+    normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, subArrayCount, subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -1406,14 +1406,17 @@ export class CjsFxOutputGLSL
                 }
                 const element = type.Copy();
                 element.arrayDimensions = 0;
-                const stride = CjsFxHlslPacking.place(element, 0).stride;
+                // A multi-dimensional array packs flat, its last index fastest
+                // (float4 a[2][3]: a[i][j] at register i * 3 + j), so an index
+                // steps over the whole sub-array it selects.
+                const stride = CjsFxHlslPacking.place(element, 0).stride * subArrayCount(type);
                 const index = step.GetChild(1);
                 const indexText = this._coerced(index, withComponent(scalarOf(typeOf(index)), T.OP_INT));
                 const scaled = `(${indexText}) * ${stride / CjsFxHlslPacking.registerBytes}`;
                 dynamicIndex = dynamicIndex === null ? scaled : `${dynamicIndex} + ${scaled}`;
-                type = element;
+                type = subArrayOf(type);
                 // An element of a struct array: its members follow from its own layout.
-                layout = element.IsStruct() ? CjsFxHlslPacking.structLayout(element.symbol) : null;
+                layout = type.arrayDimensions === 0 && type.IsStruct() ? CjsFxHlslPacking.structLayout(type.symbol) : null;
                 consumed++;
                 continue;
             }

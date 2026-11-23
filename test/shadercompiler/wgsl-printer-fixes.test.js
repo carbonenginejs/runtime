@@ -1052,3 +1052,23 @@ test("a write to a matrix row is refused rather than printed as a constructor", 
     assert.throws(() => compile(`float3x4 A; float4 ps(float4 p:SV_Position):SV_Target { float3x4 m = A; m[1] = p; return m[1]; }`),
         /write to a matrix row .* not supported yet/u);
 });
+
+test("constant arrays at a dynamic index: two dimensions, a struct member at a nonzero lane, nested struct arrays", async () =>
+{
+    const source = pixel(compile(`struct L { float3 a; float b; };
+        struct N { L inner[2]; float4 c; };
+        cbuffer C:register(b0) { float4 head; float4 arr[2][3]; float s[2][2]; L lights[3]; N nested[2]; };
+        float4 ps(float4 p:SV_Position):SV_Target
+        {
+            int i = int(p.x) + 1;
+            int j = int(p.y) + 2;
+            return float4(arr[i][j].y, s[i][1], lights[i].b, nested[i].inner[1].b + nested[1].c.z * 1000.0);
+        }`));
+    // Registers: head 0, arr 1-6 (a[i][j] at 1 + 3i + j), s 7-10, lights 11-13, nested 14-19 (three registers each).
+    assert.match(source, /cb0\[1 \+ \(i\) \* 3 \+ \(j\) \* 1\]/u);
+    const data = new Float32Array(20 * 4);
+    data.forEach((_, k) => { data[k] = k; });
+    // Each float is its own index: arr[1][2].y is register 6 lane 1, s[1][1] register 10, lights[1].b register 12
+    // lane 3, nested[1].inner[1].b register 18 lane 3 and nested[1].c.z register 19 lane 2.
+    assert.deepEqual(await drawWithConstants(source, data), [25, 40, 51, 75 + 78 * 1000]);
+});

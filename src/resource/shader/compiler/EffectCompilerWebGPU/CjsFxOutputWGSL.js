@@ -1259,14 +1259,17 @@ export class CjsFxOutputWGSL
                 }
                 const element = type.Copy();
                 element.arrayDimensions = 0;
-                const stride = CjsFxHlslPacking.place(element, 0).stride;
+                // A multi-dimensional array packs flat, its last index fastest
+                // (float4 a[2][3]: a[i][j] at register i * 3 + j), so an index
+                // steps over the whole sub-array it selects.
+                const stride = CjsFxHlslPacking.place(element, 0).stride * subArrayCount(type);
                 const index = step.GetChild(1);
                 const intType = withComponent(scalarOf(typeOf(index)), T.OP_INT);
                 const indexText = this._coerced(index, intType);
                 dynamicIndex = dynamicIndex === null ? `(${indexText}) * ${stride / CjsFxHlslPacking.registerBytes}` : `${dynamicIndex} + (${indexText}) * ${stride / CjsFxHlslPacking.registerBytes}`;
-                type = element;
+                type = subArrayOf(type);
                 // An element of a struct array: its members follow from its own layout.
-                layout = element.IsStruct() ? CjsFxHlslPacking.structLayout(element.symbol) : null;
+                layout = type.arrayDimensions === 0 && type.IsStruct() ? CjsFxHlslPacking.structLayout(type.symbol) : null;
                 consumed++;
                 continue;
             }
@@ -2206,6 +2209,40 @@ export function withComponent(type, builtInType)
     const copy = type.Copy();
     copy.builtInType = builtInType;
     return copy;
+}
+
+/**
+ * The number of elements one index of an array steps over: the product of
+ * its sizes after the first (3 for `float4 a[2][3]`, 1 for one dimension).
+ *
+ * @param {Type} type An array type.
+ * @returns {number} The element count.
+ */
+export function subArrayCount(type)
+{
+    let count = 1;
+    for (let i = 1; i < type.arrayDimensions; ++i)
+    {
+        count *= type.arraySizes[i];
+    }
+    return count;
+}
+
+/**
+ * The type of one index into an array: its first dimension dropped. Carbon's
+ * `Type::GetIndexedType` lowers `arrayDimensions` but leaves `arraySizes` in
+ * place (Type.cpp:619-626), so its `float4 a[2][3]` element keeps the size 2;
+ * this shifts the sizes, as a packing offset needs them.
+ *
+ * @param {Type} type An array type.
+ * @returns {Type} The sub-array, or the element type for the last dimension.
+ */
+export function subArrayOf(type)
+{
+    const sub = type.Copy();
+    sub.arrayDimensions--;
+    sub.arraySizes.copyWithin(0, 1);
+    return sub;
 }
 
 /**

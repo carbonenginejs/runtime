@@ -421,3 +421,23 @@ test("a non-square matrix row is as wide as the matrix has columns in GLSL, and 
     assert.throws(() => compilePixelGlsl(`float3x4 A; float4 ps(float4 p : SV_Position) : SV_Target { float3x4 m = A; m[1] = p; return m[1]; }`),
         /write to a matrix row .* not supported yet/u);
 });
+
+test("constant arrays at a dynamic index in GLSL: two dimensions, a struct member at a nonzero lane, nested struct arrays", () =>
+{
+    const pixel = compilePixelGlsl(`struct L { float3 a; float b; };
+        struct N { L inner[2]; float4 c; };
+        cbuffer C : register(b0) { float4 head; float4 arr[2][3]; float s[2][2]; L lights[3]; N nested[2]; };
+        float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            int i = int(p.x) + 1;
+            int j = int(p.y) + 2;
+            return float4(arr[i][j].y, s[i][1], lights[i].b, nested[i].inner[1].b + nested[1].c.z);
+        }`);
+
+    // Registers: head 0, arr 1-6 (a[i][j] at 1 + 3i + j), s 7-10, lights 11-13, nested 14-19 (three registers each).
+    assert.ok(pixel.includes("ps_cb0[1 + (i) * 3 + (j) * 1].y"));
+    assert.ok(pixel.includes("ps_cb0[7 + (i) * 2 + (1) * 1].x"));
+    assert.ok(pixel.includes("ps_cb0[11 + (i) * 1].w"));
+    assert.ok(pixel.includes("ps_cb0[14 + (i) * 3 + (1) * 1].w"));
+    assert.ok(pixel.includes("ps_cb0[16 + (1) * 3].z"));
+});
