@@ -9,7 +9,12 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarModifier} CjsAvatarModifier
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarOptionFolder} CjsAvatarOptionFolder
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarBodyCarrier} CjsAvatarBodyCarrier
- * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarCoverData} CjsAvatarCoverData
+ */
+
+/**
+ * One item's covers: the category paths it covers (each a part type's `partCategory`), and whether it is exempt from
+ * another item's cover.
+ * @typedef {{ covers: string[], except: boolean }} CjsAvatarCoverData
  */
 
 /**
@@ -34,10 +39,9 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  *   part type or the body piece's path, the carrier's path and the share (`carrierCopied`, `carrierReplaced`).
  * @property {string} browCarrier The foundation's brow carrier's part folder below the root
  *   (`CjsAvatarDataMgr.GetBrowCarrierData`), which a drawn part's occludes can name (`foundationShown`).
- * @property {Map<string, CjsAvatarCoverData>} covers The covers of each part's option, by part type name, for every
- *   option whose `.type` the catalogue's cover items list (`CjsAvatarDataMgr.GetCoverData`): the categories it covers
- *   and whether it is exempt from another's cover (`coveredParts`). A part without an entry covers nothing and is not
- *   exempt.
+ * @property {Map<string, CjsAvatarCoverData>} covers The covers of each part's option, by part type name: the
+ *   categories it covers and whether it is exempt from another's cover (`coveredParts`). A part without an entry
+ *   covers nothing and is not exempt. The factory gives none today: nothing it reads holds an item's covers.
  */
 
 /**

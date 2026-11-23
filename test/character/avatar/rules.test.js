@@ -252,8 +252,6 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
     // A-V29: jacketmilf02 depends on bottomouter/blank, which replaces no part.
     const jacket = await Wear("female", [ [ "outer/jacketmilf02" ], [ "bottomouter/pantsmilf01" ] ]);
     assert.ok(jacket.state.resolved.get("outer").dependants.includes("bottomouter/blank"));
-    // It brings its own bottom (bottomouter/blank, and it occludes bottominner), so its cover takes the trousers off.
-    assert.ok(!jacket.parts.includes("bottomOuter") && !jacket.suppressed.includes("bottomOuter"), "the jacket covers the trousers");
 
     // A-V30: the shown carriers are fitting items: the default's legs ask for their drape shapes.
     const bare = await Wear("female", []);

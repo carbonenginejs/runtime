@@ -86,8 +86,6 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "defaults", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaultVariation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "coverItemsFile", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "coverLocationsFile", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverExcept", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshDependants", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyCarriers", meta.READWRITE | meta.PERSIST ],
@@ -342,25 +340,10 @@ export class CjsAvatarDataGeneric
     exclusiveParts = [];
 
     /**
-     * The static data file of the wearable items (`character_resources`): per item, by its `.type` path below its sex's
-     * root, the categories it covers and whether it is exempt from another item's cover (`CjsAvatarDataMgr.LoadCoverData`;
-     * `CjsAvatarRules.coveredParts`), read through resMan.
-     */
-    @type.path
-    coverItemsFile = "";
-
-    /**
-     * The static data file that names each category id the cover items file holds (`character_modifierlocations`): an
-     * id's part folder, which is a part type's `partCategory` (`CjsAvatarDataMgr.LoadCoverData`), read through resMan.
-     */
-    @type.path
-    coverLocationsFile = "";
-
-    /**
      * The categories whose items' cover data applies nothing, as category paths (a part type's `partCategory`): an
      * item of a part type in one of them covers nothing and is not exempt from another's cover
      * (`CjsAvatarRules.coveredParts`). Empty, every item's covers apply. The shipped list names the body
-     * augmentations: their cover columns name `outer`, but neither their metadata nor a jacket's occludes the other,
+     * augmentations: they were seen to cover `outer`, but neither their metadata nor a jacket's occludes the other,
      * and a shipped NPC recipe wears both.
      */
     @type.string.array()

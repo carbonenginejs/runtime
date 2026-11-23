@@ -1585,9 +1585,9 @@ export class CjsAvatarFactory
      * the generic, every part type's rules in the catalogue's order, where each option is, the decoded metadata of
      * every folder the rules read that the catalogue holds, the sex's body carriers, the definition's kept recipe
      * entries that are utility shapes (`GetRecipeShapeData`), how much each part's model copies each nude carrier's
-     * (`_GetMeshCopies`), the foundation's brow carrier's folder (`GetBrowCarrierData`), and the covers of each
-     * option whose `.type` the catalogue's cover items list (`GetCoverData`). The records are the catalogue's own,
-     * which the rules read and never change.
+     * (`_GetMeshCopies`), and the foundation's brow carrier's folder (`GetBrowCarrierData`). The records are the
+     * catalogue's own, which the rules read and never change. The covers are empty: the static data that held each
+     * item's covers is not read, as only tables the SDE publishes get a reader.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {CjsAvatarRulesData}
      * @throws {Error} For a body carrier's metadata entry no rule reads (`GetBodyCarrierData`).
@@ -1608,13 +1608,9 @@ export class CjsAvatarFactory
             if (this._dataMgr.HasPartData(name)) metadata.set(name, this._dataMgr.GetPartMetadataData(name));
         }
         const carriers = this._dataMgr.GetBodyCarrierData(definition.sex);
-        const covers = new Map();
-        for (const [ name, where ] of options)
-        {
-            if (where !== null && this._dataMgr.HasCoverData(where.type)) covers.set(name, this._dataMgr.GetCoverData(where.type));
-        }
         return {
-            generic, partTypes, options, metadata, carriers, covers,
+            generic, partTypes, options, metadata, carriers,
+            covers: new Map(),
             recipeShapes: this._dataMgr.GetRecipeShapeData(definition.modifiers),
             copies: this._GetMeshCopies(options, carriers, root).filter(copy => copy.share !== null),
             browCarrier: this._dataMgr.GetBrowCarrierData(this._GetFoundation(definition)).part
@@ -1705,8 +1701,7 @@ export class CjsAvatarFactory
      * option names, and each chosen option's part folder (`GetOptionFolderData`); then the folders each part's palettes
      * are read from (`LoadPartPaletteData`); then what the paper doll rules read (`_GetRuleFolders`, then
      * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`) and the archetype's sculpt limits
-     * (`LoadSculptLimitData`); then the sex's eyelash folder; then the items' covers (`LoadCoverData`). The models
-     * follow (`LoadModels`).
+     * (`LoadSculptLimitData`); then the sex's eyelash folder. The models follow (`LoadModels`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.
@@ -1758,7 +1753,6 @@ export class CjsAvatarFactory
 
         const lashes = this._dataMgr.GetEyelashData(definition.sex);
         if (!await this._dataMgr.LoadPartData([ lashes.partName ])) loaded = false;
-        if (!await this._dataMgr.LoadCoverData()) loaded = false;
         return loaded;
     }
 
