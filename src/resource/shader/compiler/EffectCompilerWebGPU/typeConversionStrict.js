@@ -17,7 +17,10 @@
 //   shape (IntrinsicTypes.h:236-248), so `lerp(float, float3, float)` and
 //   `step(0.5, float3)` are floats. HLSL splats the scalar: both are float3.
 //   The parser itself still refuses a swizzle past the scalar, as Carbon's
-//   does (`lerp(s, v, t).y` is an invalid subscript).
+//   does (`lerp(s, v, t).y` is an invalid subscript);
+// - a matrix row `m[i]` is as wide as the matrix's row count
+//   (Type.cpp:675-685), so a `float3x4` row is a float3. HLSL gives it the
+//   column count: a float4. The parser still refuses `A[2].w`.
 // Carbon's output never shows these differences: its DX11 and DX12 compilers hand the
 // printed text to fxc and dxc, which type it as HLSL does, and its Metal
 // output is C++, which types a `u` suffix and a shift as HLSL does. WGSL and GLSL convert
@@ -27,7 +30,8 @@
 //
 // The pass changes types and call symbols only. A literal HLSL types uint
 // becomes uint; each shift takes its left operand's type; a `CommonArgDim`
-// intrinsic takes its smallest non-scalar argument's shape; every expression
+// intrinsic takes its smallest non-scalar argument's shape; a matrix row
+// takes the column count; every expression
 // above a changed node is typed again by the parser's own rules
 // (Type.getCommonType, ComputeMemberType, Type.GetIndexedType,
 // Type.GetMethodType); and a call whose argument types changed is resolved
@@ -301,6 +305,10 @@ function ExpressionType(node, childChanged)
             return Type.getCommonType(node.GetChild(1).GetType(), node.GetChild(2).GetType(), type) ? type : null;
         }
         case N.NT_POSTFIX_EXPRESSION:
+            if (IsMatrixRow(node))
+            {
+                return MatrixRowType(node);
+            }
             return childChanged ? PostfixType(node) : null;
         case N.NT_FUNCTION_CALL:
             return CommonArgDimType(node, childChanged ? CallType(node) : null);
@@ -373,6 +381,42 @@ function PostfixType(node)
         default:
             return null;
     }
+}
+
+/**
+ * Whether a postfix expression reads a row of a matrix, `m[i]`, rather than
+ * an element of an array of matrices.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_POSTFIX_EXPRESSION`.
+ * @returns {boolean} True for `m[i]` with `m` a matrix.
+ */
+function IsMatrixRow(node)
+{
+    if (node.GetToken().type !== T.OP_LEFT_BRACKET)
+    {
+        return false;
+    }
+    const object = node.GetChild(0).GetType();
+    return object.IsMatrix() && object.arrayDimensions === 0;
+}
+
+/**
+ * HLSL's type of a matrix row, `m[i]`: a vector as wide as the matrix has
+ * columns. Carbon's Type holds a matrix's rows in `width` and its columns in
+ * `height` (HLSLScanner.re:830-834), and `Type::GetIndexedType` keeps
+ * `width` (Type.cpp:675-685), so a `float3x4` row is typed `float3`; HLSL
+ * makes it `float4`. Square matrices agree. Applied to every row read, as
+ * the parser's type is wrong whether or not the matrix's type changed.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `m[i]` `NT_POSTFIX_EXPRESSION`.
+ * @returns {Type} The type.
+ */
+function MatrixRowType(node)
+{
+    const type = node.GetChild(0).GetType().Copy();
+    type.width = type.height;
+    type.height = 1;
+    return type;
 }
 
 /**

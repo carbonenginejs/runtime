@@ -974,3 +974,81 @@ test("smoothstep gives D3D's result for reversed and equal edges", async () =>
     // reversed: t = (-0.6) / (-0.8) = 0.75, so 0.5625 * 1.5; v.y: t = (-0.25) / (-0.5) = 0.5.
     assert.deepEqual(await draw(source), [0.84375, 1, 0, 10.5]);
 });
+
+/**
+ * Packs an HLSL matrix into constant registers by its majorness: a column_major matrix fills one register per column,
+ * a row_major one one register per row.
+ *
+ * @param {Float32Array} data The buffer's floats.
+ * @param {number} register The first register.
+ * @param {number} rows The HLSL row count.
+ * @param {number} columns The HLSL column count.
+ * @param {boolean} rowMajor Whether the matrix is row_major.
+ * @param {(row: number, column: number) => number} value Element `[row][column]`.
+ * @returns {number} The register after the matrix.
+ */
+function packMatrix(data, register, rows, columns, rowMajor, value)
+{
+    for (let row = 0; row < rows; ++row)
+    {
+        for (let column = 0; column < columns; ++column)
+        {
+            data[(register + (rowMajor ? row : column)) * 4 + (rowMajor ? column : row)] = value(row, column);
+        }
+    }
+    return register + (rowMajor ? rows : columns);
+}
+
+/**
+ * Draws a pixel shader reading constant buffer b0.
+ *
+ * @param {string} source The pixel WGSL.
+ * @param {Float32Array} data The buffer's contents.
+ * @returns {Promise<number[]>} The pixel.
+ */
+async function drawWithConstants(source, data)
+{
+    const device = await getDevice();
+    const buffer = device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    try
+    {
+        device.queue.writeBuffer(buffer, 0, data);
+        return await draw(source, [{ binding: 0, resource: { buffer } }]);
+    }
+    finally
+    {
+        buffer.destroy();
+    }
+}
+
+for (const majorness of ["column_major", "row_major"])
+{
+    test(`a ${majorness} float4x4 constant is read by HLSL rows`, async () =>
+    {
+        const source = pixel(compile(`cbuffer C:register(b0) { ${majorness} float4x4 M; };
+            float4 ps(float4 p:SV_Position):SV_Target { int i = int(p.x) + 1; return float4(M[i].x, M[1].w, M[2].w, M[3][i]); }`));
+        const data = new Float32Array(16);
+        packMatrix(data, 0, 4, 4, majorness === "row_major", (row, column) => row * 4 + column + 1);
+        // M[r][c] is 4r + c + 1: M[1] is (5, 6, 7, 8), M[2].w 12 and M[3][1] 14.
+        assert.deepEqual(await drawWithConstants(source, data), [5, 8, 12, 14]);
+    });
+
+    test(`a ${majorness} non-square matrix row is as wide as the matrix has columns`, async () =>
+    {
+        const source = pixel(compile(`cbuffer C:register(b0) { ${majorness} float3x4 A; ${majorness} float4x3 B; };
+            float4 ps(float4 p:SV_Position):SV_Target { float4 a = A[2]; float3 b = B[1]; return float4(a.x, a.w, b.z, dot(B[1], float3(1, 1, 1))); }`));
+        const data = new Float32Array(32);
+        const rowMajor = majorness === "row_major";
+        const next = packMatrix(data, 0, 3, 4, rowMajor, (row, column) => 10 * row + column);
+        packMatrix(data, next, 4, 3, rowMajor, (row, column) => 100 + 10 * row + column);
+        // A[2] is (20, 21, 22, 23); B[1] is (110, 111, 112). The parser still refuses A[2].w, typing the row by
+        // Carbon's GetIndexedType before the strict pass runs.
+        assert.deepEqual(await drawWithConstants(source, data), [20, 23, 112, 333]);
+    });
+}
+
+test("a write to a matrix row is refused rather than printed as a constructor", () =>
+{
+    assert.throws(() => compile(`float3x4 A; float4 ps(float4 p:SV_Position):SV_Target { float3x4 m = A; m[1] = p; return m[1]; }`),
+        /write to a matrix row .* not supported yet/u);
+});

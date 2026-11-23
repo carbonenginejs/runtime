@@ -405,3 +405,19 @@ test("smoothstep prints D3D's formula in GLSL, with equal edges selecting the st
     assert.ok(pixel.includes("cjs_smoothstep_vec2(p.xy, p.zw, p.yx)"));
     assert.ok(!/[^_]smoothstep\(/u.test(pixel));
 });
+
+test("a non-square matrix row is as wide as the matrix has columns in GLSL, and a row write is refused", () =>
+{
+    const pixel = compilePixelGlsl(`float3x4 A; float4x3 B;
+        float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            float4 a = A[2];
+            return a + dot(B[1], p.xyz);
+        }`);
+
+    // HLSL float3x4 is stored as GLSL mat4x3 holding HLSL's columns; a row is a column of its transpose.
+    assert.ok(pixel.includes("vec4 a = transpose(mat4x3(ps_cb0[0].xyz, ps_cb0[1].xyz, ps_cb0[2].xyz, ps_cb0[3].xyz))[2];"));
+    assert.ok(pixel.includes("dot(transpose(mat3x4(ps_cb0[4], ps_cb0[5], ps_cb0[6]))[1], p.xyz)"));
+    assert.throws(() => compilePixelGlsl(`float3x4 A; float4 ps(float4 p : SV_Position) : SV_Target { float3x4 m = A; m[1] = p; return m[1]; }`),
+        /write to a matrix row .* not supported yet/u);
+});

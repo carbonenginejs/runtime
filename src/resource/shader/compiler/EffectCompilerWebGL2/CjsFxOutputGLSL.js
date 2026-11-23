@@ -1715,12 +1715,22 @@ export class CjsFxOutputGLSL
         const args = node.GetChildren();
         if (symbol === null)
         {
-            // PatchMatrixRows' read of a row, m[x] as matrixRow(m, x): the printed
+            // PatchMatrixRows' read of a row, m[x] as matrixRow(m, x), which
+            // Carbon's Metal prelude defines (MSLInclude.h:193-211): the printed
             // matrix holds HLSL's columns as its columns, so a row is a column of
-            // its transpose.
-            if (node.GetToken().stringValue.ToString() === "matrixRow")
+            // its transpose. The strict typing pass types the row by the
+            // matrix's column count, as HLSL does.
+            const callName = node.GetToken().stringValue.ToString();
+            if (callName === "matrixRow")
             {
                 return `transpose(${this._expression(args[0])})[${this._coerced(args[1], withComponent(scalarOf(typeOf(args[1])), T.OP_INT))}]`;
+            }
+            // PatchMatrixRows' write to a row, m[x] = v as MatrixRow<height>LH<<width>>(m, x),
+            // the prelude's reference to a row (MSLInclude.h:214-307): the row is
+            // spread across the printed matrix's columns, which one lvalue cannot name.
+            if (callName.startsWith("MatrixRow"))
+            {
+                throw new Error("CjsFxOutputGLSL: a write to a matrix row (m[i] = v) is not supported yet");
             }
             // A type constructor: float4(a, b), float3x3(...).
             const type = typeOf(node);
