@@ -7,7 +7,7 @@ import { compileLibrary } from "../../scripts/shadercompiler/compile-library.mjs
 import { CjsCarbonEffectReader } from "../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { readGlslBackendBlock } from "../../src/resource/formats/webgl/core/glslBackendBlock.js";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
-import { Platform } from "../../src/resource/shader/compiler/platforms.js";
+import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/platforms.js";
 import { Macro } from "../../src/resource/shader/compiler/Macro.js";
 import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/EffectCompilerWebGL2/index.js";
 
@@ -145,7 +145,7 @@ function compilePixelGlsl(source)
     const { bytes, messages } = CompileEffectFile("/probe.fx", {
         read: () => `${source}\ntechnique Main { pass P { PixelShader = compile ps_5_0 ps(); } }`,
         compilers: new Map([ [ Platform.PLATFORM_WEBGL2, factory ] ]),
-        defines: [ new Macro("PLATFORM", "webgl2") ]
+        defines: [ new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGL2)) ]
     });
     assert.deepEqual(messages, []);
     assert.ok(bytes);
@@ -325,7 +325,7 @@ function compilePixelPass(source)
     const { bytes, messages } = CompileEffectFile("/probe.fx", {
         read: () => `${source}\ntechnique Main { pass P { PixelShader = compile ps_5_0 ps(); } }`,
         compilers: new Map([ [ Platform.PLATFORM_WEBGL2, session => new CjsFxEffectCompilerWebGL2(session) ] ]),
-        defines: [ new Macro("PLATFORM", "webgl2") ]
+        defines: [ new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGL2)) ]
     });
     assert.ok(bytes, messages.join("\n"));
     const pass = new CjsCarbonEffectReader(new Uint8Array(bytes), { source: "/probe.fx" }).readDescription(0).techniques[0].passes[0];

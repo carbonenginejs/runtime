@@ -21,7 +21,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, existsSy
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
-import { Platform } from "../../src/resource/shader/compiler/platforms.js";
+import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/platforms.js";
 import { Macro } from "../../src/resource/shader/compiler/Macro.js";
 import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/EffectCompilerWebGPU/index.js";
 import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/EffectCompilerWebGL2/index.js";
@@ -44,11 +44,12 @@ export function isWebgl2OnlyEffect(effect)
 
 /**
  * The trees written, each from its compiler; `required` fails the build when an effect does not compile.
- * Each names its PLATFORM, which Carbon's System.fxh refuses to compile without.
+ * Each defines PLATFORM as Carbon's compiler does, the platform's number as text (`GetPlatformIdString`);
+ * Carbon's System.fxh refuses to compile without one.
  */
 const TARGETS = [
-    { tree: "effect.webgpu", required: true, defines: [new Macro("PLATFORM", "webgpu")], compilers: new Map([[Platform.PLATFORM_WEBGPU, session => new CjsFxEffectCompilerWebGPU(session)]]) },
-    { tree: "effect.webgl", required: false, defines: [new Macro("PLATFORM", "webgl2")], compilers: new Map([[Platform.PLATFORM_WEBGL2, session => new CjsFxEffectCompilerWebGL2(session)]]) }
+    { tree: "effect.webgpu", required: true, defines: [new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGPU))], compilers: new Map([[Platform.PLATFORM_WEBGPU, session => new CjsFxEffectCompilerWebGPU(session)]]) },
+    { tree: "effect.webgl", required: false, defines: [new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGL2))], compilers: new Map([[Platform.PLATFORM_WEBGL2, session => new CjsFxEffectCompilerWebGL2(session)]]) }
 ];
 
 /**

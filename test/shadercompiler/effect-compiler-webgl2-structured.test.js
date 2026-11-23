@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
-import { Platform } from "../../src/resource/shader/compiler/platforms.js";
+import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/platforms.js";
 import { Macro } from "../../src/resource/shader/compiler/Macro.js";
 import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/EffectCompilerWebGL2/index.js";
 import { CjsCarbonEffectReader } from "../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
@@ -56,7 +56,7 @@ function build(source)
     return CompileEffectFile("/fixture.fx", {
         read: path => path === "/fixture.fx" ? source : null,
         compilers: new Map([ [ Platform.PLATFORM_WEBGL2, session => new CjsFxEffectCompilerWebGL2(session) ] ]),
-        defines: [ new Macro("PLATFORM", "webgl2") ]
+        defines: [ new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGL2)) ]
     });
 }
 

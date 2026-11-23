@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { readBackendBlock } from "../../src/resource/format/index.js";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
-import { Platform } from "../../src/resource/shader/compiler/platforms.js";
+import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/platforms.js";
 import { Macro } from "../../src/resource/shader/compiler/Macro.js";
 import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../src/resource/shader/compiler/EffectCompilerWebGPU/index.js";
 import { LIBRARY_ROOT } from "../../scripts/shadercompiler/cbuffer-headers.mjs";
@@ -42,7 +42,7 @@ function compile(path, files = {})
         };
     };
     // PLATFORM as compile-library.mjs defines it: Carbon's System.fxh refuses to compile without one.
-    const { bytes, messages } = CompileEffectFile(path, { read, compilers: new Map([[Platform.PLATFORM_WEBGPU, factory]]), defines: [new Macro("PLATFORM", "webgpu")] });
+    const { bytes, messages } = CompileEffectFile(path, { read, compilers: new Map([[Platform.PLATFORM_WEBGPU, factory]]), defines: [new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGPU))] });
     return { bytes, messages, results };
 }
 
