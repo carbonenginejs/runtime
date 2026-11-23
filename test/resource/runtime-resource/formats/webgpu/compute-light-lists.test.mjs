@@ -44,20 +44,17 @@ test("computelightlists' Clear lowers through the general path, its counter sign
 // Each shipped GPU particle effect's whole translation (every body's WGSL and
 // status) at one client build, as [ source hash, translation hash ]. A
 // different client build changes the source hash, and that file is skipped
-// rather than compared. A null translation hash is a stale pin: clear, sort,
-// sortinner and sortstep now lower through the general path, so their pinned
-// translations no longer hold. They skip until the table is re-pinned against
-// the current client build.
+// rather than compared. Pinned against client build 3724492.
 const PARTICLE_TRANSLATIONS = {
-    clear: [ "e0a7e2a90292ef6ffd03841f09b9b1b9696ac105a8ca8a0a909ac09f1a66c72a", null ],
-    emit: [ "6770a70528960f093219dc0394403fee4443fd4d0badaacb3931f19c021f4330", "73fda04b85f8b05449ba627f17a3596cbf8c6762c8f25e35e3bfa26fecedb939" ],
-    quads: [ "311e39c3338bb2cf28d76f0109da7c9bad1226b081bfdc8f8a9610f33bd8a99b", "c00f0118809af8a8e677072b8e76e43595ec845c8db854c8c0b1fef5431e753c" ],
-    setdrawparameters: [ "5a1a667b10e349c941450b2044dec138e4ebb407af14912d7bc0bfb9babf049b", "c8ea51e67c404f67215c4aa4ef73b52d67c3793e09587411052be04c84c03a1a" ],
-    setsortargs: [ "1a6d81b88ae606956c9a158617ddebdc0498a87595679ff527ce7c51fb9a1889", "7d4b5c5eeb1d753072abc593a491691081055f7518bec67923160d507305d723" ],
-    sort: [ "2ffb9a0dada893bc202e0d872fea03678d129520dff238da83e3f915e133a5d3", null ],
-    sortinner: [ "00b9883107cda2aad862f16e7be3c3a976d31a15b5927d82ac5069461f76dbd4", null ],
-    sortstep: [ "3a52e7db2c1aa3ba6627b344ed127454d2a65139e0ae0b92ed76ede6b901b627", null ],
-    update: [ "35e44678611caa0fc7e3eb595d2f2f5a0ab4c693a59920fe018ddb7c9c3dbb33", "3706871ef21e23c2f9b840637cc1b3ccd2699509e8df7bd51f426b6908a5a507" ]
+    clear: [ "ee0fc6e52394ad7782b7e97125979d638ae563abf563db22962ab6ad5f3080d2", "2ae70084bddd0a1c8c5ec3465c73cb7f7bebdf309e186da05d0ba2f454653ba7" ],
+    emit: [ "a836efd86724b198dd9bd7fdae1b305d78304731aef5327faabc4a7f10433a7a", "83d63950aca3b99f49c80c7cdbaf649eca37f8e55485bee289c9ae0955487829" ],
+    quads: [ "0e73c43fe0c3378df386655e626d5bbb4647b9c02b9cdc138d7f0e6d8999a3ad", "4e6c088168d2b66101ee8a61a1c7f9e067cbec233fbf74d2fbc23ceab15fd925" ],
+    setdrawparameters: [ "71355cc79dbfd1ff80aebc706da569e5fd5cce414762997446dbec974f9f3477", "c8ea51e67c404f67215c4aa4ef73b52d67c3793e09587411052be04c84c03a1a" ],
+    setsortargs: [ "c4305a4bcde69dbc412e953b1c26e7932ea1e716441014066202ac0cdd4c17bd", "7d4b5c5eeb1d753072abc593a491691081055f7518bec67923160d507305d723" ],
+    sort: [ "ee283a7b3ccdd00911f36dce0bf160be3f274f5b44601359b3f2263849bacceb", "8d8f084ab5397bd1f752d26a8f8a9cd79d0ab021e09bde5f626d00baefefad49" ],
+    sortinner: [ "43fde8ff6263e2b926ae9e54237b35b19efa708b3de9b2c6ab88a1d5414b2c65", "023ab82d917b0f1bd87aa9fe90a8283e7aa11f781a94976b3694df383f4f9b06" ],
+    sortstep: [ "5069847d993a27f027834bb83660a92fbc5b9cb209ebbaac5f7996b29691e108", "519daf2f040729de6c382e2856f2adba9a18811898dd19bee3f23dcb37d419c7" ],
+    update: [ "3077a4843d176bb2182188240691b1eb5a5d3767375fb05591824230bfbed861", "3706871ef21e23c2f9b840637cc1b3ccd2699509e8df7bd51f426b6908a5a507" ]
 };
 
 test("the shipped GPU particle effects translate byte-identically", { skip }, async t =>
@@ -66,11 +63,6 @@ test("the shipped GPU particle effects translate byte-identically", { skip }, as
     {
         await t.test(name, async st =>
         {
-            if (translationHash === null)
-            {
-                st.skip("a stale pin: re-pin against the current client build");
-                return;
-            }
             const path = `${PARTICLES}${name}.sm_depth`;
             const bytes = await client.Read(path);
             if (sha256(bytes) !== sourceHash)
