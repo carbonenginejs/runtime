@@ -1686,6 +1686,8 @@ export class CjsFxOutputWGSL
      * `x == a`) that saturates to 1 where `x > a` and to 0 elsewhere; WGSL
      * leaves that division indeterminate, so the helper selects the step for
      * them.
+     * Cost: every call pays the equal-edge step, two compares and up to two selects, even where native would agree.
+     * Plausible, unverified: with a NaN or infinite operand it may differ from D3D, whose saturate makes NaN 0.
      *
      * @adapted D3D's result for every edge order; native smoothstep leaves reversed and equal edges undefined
      * @param {string[]} args a, b and x, converted to the result's type.
