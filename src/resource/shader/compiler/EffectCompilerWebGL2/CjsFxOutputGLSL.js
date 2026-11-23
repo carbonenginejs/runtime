@@ -35,8 +35,9 @@ import { Type } from "../Type.js";
 import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
-    ASSIGNMENT, BINARY, COMPARISONS, integerLiteralBits, integerLiteralDigits, isMatrixRowRead, isReferenceParam, literal, nodeName,
-    normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, subArrayCount, subArrayOf, typeOf, withComponent
+    ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowRead, isReferenceParam,
+    literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, structMemberTypes, subArrayCount, subArrayOf, typeOf,
+    withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -1834,9 +1835,13 @@ export class CjsFxOutputGLSL
                 return this._f16tof32(args[0]);
             case "smoothstep":
                 return this._smoothstep(args.map(sameAs), type);
-            case "length":
             case "distance":
             case "dot":
+            {
+                const shape = commonArgDimShape(args);
+                return `${name}(${args.map(arg => this._coerced(arg, shape)).join(", ")})`;
+            }
+            case "length":
             case "cross":
             case "normalize":
             {

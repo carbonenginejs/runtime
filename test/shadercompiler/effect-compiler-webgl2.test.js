@@ -409,6 +409,24 @@ test("reflect, refract and faceforward with a scalar argument splat it in GLSL",
     assert.ok(pixel.includes("faceforward(v, vec3(s), v)"));
 });
 
+// fxc gives the arguments of dot and distance the smallest non-scalar argument's shape: dot(s, v) is a dp3 of s.xxx
+// and v, and dot(float4, float3) a dp3.
+test("dot and distance splat a scalar argument and truncate to the smallest vector in GLSL", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            float s = p.x;
+            float3 v = p.yzw;
+            return float4(dot(s, v), distance(s, v), dot(p, v), distance(v, s));
+        }`);
+
+    assert.ok(pixel.includes("dot(vec3(s), v)"));
+    assert.ok(pixel.includes("distance(vec3(s), v)"));
+    assert.ok(pixel.includes("dot((p).xyz, v)"));
+    assert.ok(pixel.includes("distance(v, vec3(s))"));
+    assert.ok(!pixel.includes("(v).x"));
+});
+
 // GLSL ES 3.00 leaves native smoothstep undefined unless a < b; D3D computes the formula for any edges.
 test("smoothstep prints D3D's formula in GLSL, with equal edges selecting the step", () =>
 {

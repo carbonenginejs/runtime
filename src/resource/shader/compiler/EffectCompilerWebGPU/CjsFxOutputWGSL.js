@@ -1622,9 +1622,19 @@ export class CjsFxOutputWGSL
                 // Carbon's table types asfloat and asint of a scalar as two wide (ParserState.cpp:50), and readers truncate them.
                 return width === 1 && name !== "asuint" ? `vec2<${target}>(${cast})` : cast;
             }
-            case "length":
             case "distance":
             case "dot":
+            {
+                const shape = commonArgDimShape(args);
+                const converted = args.map(arg => this._coerced(arg, shape));
+                if (name === "dot" && shape.width === 1)
+                {
+                    // WGSL's dot takes vectors only; fxc multiplies two scalars.
+                    return `(${converted[0]} * ${converted[1]})`;
+                }
+                return `${INTRINSICS.get(name)}(${converted.join(", ")})`;
+            }
+            case "length":
             case "cross":
             case "normalize":
             {
@@ -2211,6 +2221,37 @@ export function shapeOf(type)
 {
     const shape = scalarOf(type);
     shape.width = type.width;
+    return shape;
+}
+
+/**
+ * The float shape HLSL gives the arguments of `dot` and `distance`: the
+ * smallest non-scalar argument's width, each scalar splatted to it. fxc
+ * compiles `dot(s, v)` with a float3 `v` to `dp3` of `s.xxx` and `v`,
+ * and `dot(float4, float3)` to a `dp3`. Carbon types both arguments
+ * `CommonArgDim` (ParserState.cpp:75-76), which keeps a scalar argument 0
+ * (IntrinsicTypes.h:236-248, Carbon known defect CE-251), and records only
+ * the scalar result (`DimIs<1, 1>`), so the strict typing pass cannot give
+ * the printers this shape.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The arguments.
+ * @returns {Type} A float scalar or vector.
+ */
+export function commonArgDimShape(args)
+{
+    let width = 1;
+    for (const arg of args)
+    {
+        const argWidth = typeOf(arg).width;
+        if (argWidth > 1)
+        {
+            width = width === 1 ? argWidth : Math.min(width, argWidth);
+        }
+    }
+
+    const shape = new Type();
+    shape.FromTokenType(T.OP_FLOAT);
+    shape.width = width;
     return shape;
 }
 
