@@ -94,6 +94,18 @@ for (const prefix of [ "", "skinned_", "unpacked_", "unpackedskinned_" ])
     });
 }
 
+test("the pixel stage is lowered against the pixel limit, not the vertex limit", { skip: client.skip ?? false }, async () =>
+{
+    const bytes = await client.Read(`${QUAD}/quadheatdetailv5.sm_depth`);
+
+    // These quad vertex stages sample no textures, so only the pixel side can show the split.
+    const smallVertex = pixelStage(bytes, "quadheatdetailv5", { textureUnitBudget: { vertex: 4, pixel: 32 } });
+    assert.deepEqual([ smallVertex.units, smallVertex.merges, smallVertex.profile ], [ 18, [], "kept" ]);
+
+    const largeVertex = pixelStage(bytes, "quadheatdetailv5", { textureUnitBudget: { vertex: 32, pixel: 16 } });
+    assert.deepEqual([ largeVertex.units, largeVertex.merges, largeVertex.profile ], [ 16, [ "detail-map-array" ], "dropped" ]);
+});
+
 test("the texture-unit budget takes one number or the device's per-stage limits", () =>
 {
     const bytes = new Uint8Array(4);
