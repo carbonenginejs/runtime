@@ -56,8 +56,7 @@ const CAPABILITY_NAMES = Object.freeze(Object.fromEntries(
 //
 // (Its later `EffectProfiles` table and its `effect.dx11` / `effect.webgl2`
 // entries are NOT prior art: `git log -S` puts them in commits that added our
-// own Carbon container work to ccpwgl. Do not cite them as corroboration.
-// Authority: docs/documentation-rules.md, Independent corroboration.)
+// own Carbon container work to ccpwgl. Do not cite them as corroboration.)
 //
 // So the backend supplies the DEFAULT and configuration wins, which is also
 // where the engine-backends plan puts it: runtime core owns configuration, and

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import v8 from "node:v8";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -80,11 +81,22 @@ async function writeEntries() {
   await fs.writeFile(distEntry, entryText("dist"), "utf8");
 }
 
+// Package `#` imports resolve into the bundle, as in rollup.config.mjs, so the source graph holds one copy of each
+// class: a class reached both by a relative path and by a `#` import would otherwise load twice, and the define
+// refuses an interface that is not the class registered under its name.
+const sourceRequire = createRequire(path.join(root, "package.json"));
+const packageImports = {
+  name: "proof-package-imports",
+  resolveId(source) {
+    return source.startsWith("#") ? sourceRequire.resolve(source) : null;
+  }
+};
+
 async function buildSourceBundle() {
   const bundle = await rollup({
     input: sourceEntry,
-    external: id => id.startsWith("#"),
     plugins: [
+      packageImports,
       json({ compact: true }),
       babel({
         babelHelpers: "bundled",
@@ -96,7 +108,7 @@ async function buildSourceBundle() {
     ]
   });
 
-  await bundle.write({ file: sourceBundle, format: "esm", sourcemap: false });
+  await bundle.write({ file: sourceBundle, format: "esm", sourcemap: false, inlineDynamicImports: true });
   await bundle.close();
 }
 
