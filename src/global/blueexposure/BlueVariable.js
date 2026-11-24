@@ -885,6 +885,73 @@ export class BlueVariable
     return value ?? null;
   }
 
+  // ---- Ours: containers of values.
+
+  /**
+   * Ours: a list of values (`VALUES`, and a `STD_VECTOR` of values) from an array, each element through the item row's
+   * variable; a null element stays null. The member's array is refilled in place, or made when it holds none.
+   *
+   * Carbon exposes no container of values (BlueTypeTraits.h:376-389).
+   *
+   * @param {object} entry The row; its `item` row converts each element.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The value.
+   * @returns {boolean} False for a value that is not an array, or an element the item refuses.
+   */
+  static convertFromValues__values(entry, holder, key, value)
+  {
+    if (!Array.isArray(value)) return false;
+    const item = entry.item, list = holder[key] ?? []; // alloc: a member holding no array gets one.
+    // An element given back in another place of its own list is copied first, so no write overwrites it.
+    for (let i = 0; i < value.length; i++)
+    {
+      const element = value[i];
+      if (ArrayBuffer.isView(element) && element !== list[i] && list.includes(element))
+      {
+        value = value.slice(); // alloc: only for an element moved within its own list.
+        value[i] = element.slice(); // alloc: as above.
+      }
+    }
+    for (let i = 0; i < value.length; i++)
+    {
+      if (i >= list.length || value[i] === null) list[i] = null;
+      if (value[i] !== null && !item.variable.ConvertFromValues(item, list, i, value[i])) return false;
+    }
+    list.length = value.length;
+    holder[key] = list;
+    return true;
+  }
+
+  /**
+   * Ours: a map of values (`VALUESMAP`) from a plain object or a Map, each entry through the item row's variable; a null
+   * entry stays null. The member's Map is refilled in the source's order, or made when it holds none.
+   *
+   * Carbon exposes no container of values (BlueTypeTraits.h:376-389).
+   *
+   * @param {object} entry The row; its `item` row converts each entry.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The value.
+   * @returns {boolean} False for a value that is not an object or a Map, or an entry the item refuses.
+   */
+  static convertFromValues__VALUESMAP(entry, holder, key, value)
+  {
+    if (value === null || typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value)) return false;
+    const item = entry.item, map = holder[key] ?? new Map(); // alloc: a member holding no Map gets one.
+    const entries = value instanceof Map ? Array.from(value) : Object.entries(value), slot = { value: null }, written = []; // alloc: the new order.
+    for (const [ name, element ] of entries)
+    {
+      slot.value = element === null ? null : map.get(name) ?? null;
+      if (element !== null && !item.variable.ConvertFromValues(item, slot, "value", element)) return false;
+      written.push(name, slot.value);
+    }
+    map.clear();
+    for (let i = 0; i < written.length; i += 2) map.set(written[i], written[i + 1]);
+    holder[key] = map;
+    return true;
+  }
+
   /** Whether an object has an interface by name (QueryInterface); every object has IRoot, and a row with no IID takes any. */
   static _hasInterface(object, iid)
   {
@@ -978,9 +1045,12 @@ export class BlueVariable
     // Ours: typed arrays Carbon has no VARTYPE for, compared and converted as INTARRAY.
     for (const type of [ VARTYPE.INT8ARRAY, VARTYPE.UINT8ARRAY, VARTYPE.UINT8CLAMPEDARRAY, VARTYPE.INT16ARRAY, VARTYPE.UINT16ARRAY, VARTYPE.UINT32ARRAY ])
       table.set(type, floatArray(B.areEqual__INTARRAY));
-    // Ours: containers of values and the opaque struct keep the defaults until their handlers go (graph plan step 9).
-    for (const type of [ VARTYPE.STD_VECTOR, VARTYPE.RAWSTRUCT, VARTYPE.VALUES, VARTYPE.VALUESMAP ])
-      table.set(type, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
+    // Ours: containers of values read from values (DictReader); they keep the default comparison, output and copy until
+    // their graph handlers go (graph plan step 8). The opaque struct keeps the defaults.
+    table.set(VARTYPE.STD_VECTOR, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy));
+    table.set(VARTYPE.VALUES, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy));
+    table.set(VARTYPE.VALUESMAP, B._define(B.areEqual, B.convertFromValues__VALUESMAP, B.convertToValues, B.copy));
+    table.set(VARTYPE.RAWSTRUCT, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     return table;
   }
 

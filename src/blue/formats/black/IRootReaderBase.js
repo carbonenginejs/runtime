@@ -1,19 +1,17 @@
 // Source: blue/src/IRootReader.h
 // Source: blue/src/IRootReader.cpp
 //
-// The half of Blue's persistence every stream reader shares. HandleAttribute
-// finds a member of an object and calls the handler for the member's VARTYPE.
-// The handler reads one typed value through the Read functions a subclass
-// provides, and writes it. BlackReader supplies those functions from bytes.
-//
-// BESIDE, NOT LIVE. `blue/format/IRootReaderBase.js` is shaped for values: it
-// has one value in hand and a switch on kind, and DictReader and YamlReader
-// stand on it. This is Carbon's stream shape. It replaces that class for the
-// stream readers when step 7 of the Blue plan passes its gate.
+// The half of Blue's persistence every reader shares. HandleAttribute finds a
+// member of an object and calls the handler for the member's VARTYPE. The
+// handler reads one typed value through the Read functions a subclass provides,
+// and writes it. BlackReader supplies those functions from bytes, YamlReader
+// from YAML events and DictReader from a values bag.
 //
 // WHERE A VALUE GOES. Carbon's handler takes a `Be::Var*`, the address of the
 // member. JavaScript has no addresses, so a handler takes a holder and a key
-// instead. That is the only change to the handler's job.
+// instead. That is the only change to the handler's job. A handler also hands
+// its entry to the Read function, as Carbon's handler holds it: BlackReader and
+// YamlReader ignore it, and DictReader converts through the row's BlueVariable.
 //
 // WHAT A MEMBER IS. Carbon casts the destination to choose list, dict or
 // structure list (IRootReader.cpp:161-188). Ours mostly can too, but a member
@@ -204,9 +202,11 @@ export class IRootReaderBase
         else
         {
             const handler = this._propertyHandlers[entry.type];
+            // A VARTYPE only values carry has no handler in Carbon's table (IRootReader.cpp:92-99): a reader with no
+            // ReadVariable refuses it here, as Carbon's does.
+            const variable = handler === prototype.HandlePropertyVariable || (entry.type === VARTYPE.STD_VECTOR && entry.edgeKind === null);
 
-            // A ported std::vector of values has no Blue form (ours: VARTYPE.STD_VECTOR holds objects or values).
-            if (handler === null || handler === undefined || (entry.type === VARTYPE.STD_VECTOR && entry.edgeKind === null))
+            if (handler === null || handler === undefined || (variable && this.ReadVariable === prototype.ReadVariable))
             {
                 throw new IRootReaderException(`Invalid attribute type: ${attributeName}`);
             }
@@ -229,6 +229,21 @@ export class IRootReaderBase
     }
 
     /**
+     * Whether a reference member may hold the object read: Carbon's QueryInterface against the row's `mIID`
+     * (IRootReader.cpp:203-207, 226-231), through the canonical compiled interface table.
+     *
+     * Ours: Carbon calls QueryInterface in the handler; a method lets DictReader admit our classes.
+     *
+     * @param {object} obj The object read.
+     * @param {object} entry The member's compiled entry.
+     * @returns {boolean} True when the member may hold it.
+     */
+    IsAccepted(obj, entry)
+    {
+        return isAccepted(obj, entry);
+    }
+
+    /**
      * Reads a signed 32-bit member.
      *
      * @adapted a holder and key stand in for `Be::Var*`
@@ -238,7 +253,7 @@ export class IRootReaderBase
      */
     HandlePropertyLong(holder, key, entry)
     {
-        holder[key] = this.ReadValue__Int32();
+        holder[key] = this.ReadValue__Int32(entry);
     }
 
     /**
@@ -251,7 +266,7 @@ export class IRootReaderBase
      */
     HandlePropertyULong(holder, key, entry)
     {
-        holder[key] = this.ReadValue__UInt32();
+        holder[key] = this.ReadValue__UInt32(entry);
     }
 
     /**
@@ -265,7 +280,7 @@ export class IRootReaderBase
      */
     HandlePropertyByte(holder, key, entry)
     {
-        holder[key] = entry.signed ? this.ReadValue__Int8() : this.ReadValue__UInt8();
+        holder[key] = entry.signed ? this.ReadValue__Int8(entry) : this.ReadValue__UInt8(entry);
     }
 
     /**
@@ -279,7 +294,7 @@ export class IRootReaderBase
      */
     HandlePropertyShort(holder, key, entry)
     {
-        holder[key] = entry.signed ? this.ReadValue__Int16() : this.ReadValue__UInt16();
+        holder[key] = entry.signed ? this.ReadValue__Int16(entry) : this.ReadValue__UInt16(entry);
     }
 
     /**
@@ -292,7 +307,7 @@ export class IRootReaderBase
      */
     HandlePropertyFloat(holder, key, entry)
     {
-        const value = this.ReadValue__Float();
+        const value = this.ReadValue__Float(entry);
         holder[key] = value - value === 0 ? value : this._ReplaceNonFinite(entry.name);
     }
 
@@ -309,7 +324,7 @@ export class IRootReaderBase
     HandlePropertyFloatArray(holder, key, entry)
     {
         const value = holder[key];
-        this.ReadFloatArray(value, entry.length);
+        this.ReadFloatArray(value, entry.length, entry);
         this._ReplaceNonFiniteElements(value, entry.length, entry.name);
         if (entry.isProperty) holder[key] = value;
     }
@@ -324,7 +339,7 @@ export class IRootReaderBase
      */
     HandlePropertyDouble(holder, key, entry)
     {
-        const value = this.ReadValue__Double();
+        const value = this.ReadValue__Double(entry);
         holder[key] = value - value === 0 ? value : this._ReplaceNonFinite(entry.name);
     }
 
@@ -338,7 +353,7 @@ export class IRootReaderBase
      */
     HandlePropertyBool(holder, key, entry)
     {
-        holder[key] = this.ReadValue__Bool();
+        holder[key] = this.ReadValue__Bool(entry);
     }
 
     /**
@@ -370,7 +385,7 @@ export class IRootReaderBase
                 this.ReadArray(holder, key, entry);
                 return;
             }
-            this.ReadList(value);
+            this.ReadList(value, entry);
         }
         else if (entry.iid === "IBlueDict")
         {
@@ -401,9 +416,8 @@ export class IRootReaderBase
     }
 
     /**
-     * Reads a ported std::vector of objects, a member Carbon does not expose, so only a reader told to read our rows
-     * reaches it. A vector of values has no Blue form: the attribute dispatch refuses it as an invalid attribute
-     * type before this is called.
+     * Reads a ported std::vector, a member Carbon does not expose, so only a reader told to read our rows reaches it:
+     * a vector of objects as a list, a vector of values as one value (`ReadVariable`).
      *
      * VARTYPE.STD_VECTOR is ours.
      *
@@ -413,7 +427,23 @@ export class IRootReaderBase
      */
     HandlePropertyStdVector(holder, key, entry)
     {
-        this.ReadArray(holder, key, entry);
+        if (entry.edgeKind === null) this.ReadVariable(holder, key, entry);
+        else this.ReadArray(holder, key, entry);
+    }
+
+    /**
+     * Reads a member of a VARTYPE Carbon's readers have no handler for: DOUBLEARRAY, INTARRAY and ours (the typed
+     * arrays, the value containers, PYOBJECTPTR). Only values carry them, on our rows.
+     *
+     * Ours: Carbon's table holds no handler for these (IRootReader.cpp:22-43), so its HandleAttribute throws.
+     *
+     * @param {object} holder The object or array holding the member.
+     * @param {string|number} key The member's place in the holder.
+     * @param {object} entry The member's compiled entry.
+     */
+    HandlePropertyVariable(holder, key, entry)
+    {
+        this.ReadVariable(holder, key, entry);
     }
 
     /**
@@ -427,9 +457,9 @@ export class IRootReaderBase
      */
     HandlePropertyIRootPtr(holder, key, entry)
     {
-        const obj = this.ReadIRootClass();
+        const obj = this.ReadIRootClass(holder, key, entry);
 
-        if (obj !== null && !isAccepted(obj, entry))
+        if (obj !== null && !this.IsAccepted(obj, entry))
         {
             throw new IRootReaderException("Incorrect type for member");
         }
@@ -448,9 +478,9 @@ export class IRootReaderBase
      */
     HandlePropertyIRootWeakRef(holder, key, entry)
     {
-        const obj = this.ReadIRootClass();
+        const obj = this.ReadIRootClass(holder, key, entry);
 
-        if (obj !== null && !isAccepted(obj, entry))
+        if (obj !== null && !this.IsAccepted(obj, entry))
         {
             throw new IRootReaderException("Incorrect type for member");
         }
@@ -468,7 +498,7 @@ export class IRootReaderBase
      */
     HandlePropertyCString(holder, key, entry)
     {
-        holder[key] = this.ReadString();
+        holder[key] = this.ReadString(entry);
     }
 
     /**
@@ -481,7 +511,7 @@ export class IRootReaderBase
      */
     HandlePropertyStdString(holder, key, entry)
     {
-        holder[key] = this.ReadString();
+        holder[key] = this.ReadString(entry);
     }
 
     /**
@@ -494,7 +524,7 @@ export class IRootReaderBase
      */
     HandlePropertyStdWString(holder, key, entry)
     {
-        holder[key] = this.ReadWString();
+        holder[key] = this.ReadWString(entry);
     }
 
     /**
@@ -507,7 +537,7 @@ export class IRootReaderBase
      */
     HandlePropertyWCString(holder, key, entry)
     {
-        holder[key] = this.ReadWString();
+        holder[key] = this.ReadWString(entry);
     }
 
     /**
@@ -520,7 +550,7 @@ export class IRootReaderBase
      */
     HandlePropertyInt64(holder, key, entry)
     {
-        holder[key] = storedInt64(this.ReadValue__Int64());
+        holder[key] = storedInt64(this.ReadValue__Int64(entry));
     }
 
     /**
@@ -533,7 +563,7 @@ export class IRootReaderBase
      */
     HandlePropertyUInt64(holder, key, entry)
     {
-        holder[key] = storedInt64(this.ReadValue__UInt64());
+        holder[key] = storedInt64(this.ReadValue__UInt64(entry));
     }
 
     /**
@@ -558,7 +588,7 @@ export class IRootReaderBase
      */
     HandlePropertySharedString(holder, key, entry)
     {
-        holder[key] = this.ReadString();
+        holder[key] = this.ReadString(entry);
     }
 
     /**
@@ -571,7 +601,7 @@ export class IRootReaderBase
      */
     HandlePropertySharedStringW(holder, key, entry)
     {
-        holder[key] = this.ReadWString();
+        holder[key] = this.ReadWString(entry);
     }
 
     /**
@@ -588,44 +618,122 @@ export class IRootReaderBase
         return (ClassInfo.allowsImposters(this.allowedOrigins) ? type.entriesWithOurs : type.entries).get(name) ?? null;
     }
 
-    /** @abstract @returns {bigint} `ReadValue( int64_t& )`. */
-    ReadValue__Int64() {}
+    /**
+     * `ReadValue( int64_t& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {bigint} The value.
+     */
+    ReadValue__Int64(entry) {}
 
-    /** @abstract @returns {bigint} `ReadValue( uint64_t& )`. */
-    ReadValue__UInt64() {}
+    /**
+     * `ReadValue( uint64_t& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {bigint} The value.
+     */
+    ReadValue__UInt64(entry) {}
 
-    /** @abstract @returns {number} `ReadValue( uint32_t& )`. */
-    ReadValue__UInt32() {}
+    /**
+     * `ReadValue( uint32_t& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__UInt32(entry) {}
 
-    /** @abstract @returns {number} `ReadValue( int32_t& )`. */
-    ReadValue__Int32() {}
+    /**
+     * `ReadValue( int32_t& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__Int32(entry) {}
 
-    /** @abstract @returns {number} `ReadValue( uint16_t& )`. */
-    ReadValue__UInt16() {}
+    /**
+     * `ReadValue( uint16_t& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__UInt16(entry) {}
 
-    /** @abstract @returns {number} A uint16 read as signed: Carbon's member type gives the sign. */
-    ReadValue__Int16() {}
+    /**
+     * A uint16 read as signed: Carbon's member type gives the sign.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__Int16(entry) {}
 
-    /** @abstract @returns {number} `ReadValue( uint8_t& )`. */
-    ReadValue__UInt8() {}
+    /**
+     * `ReadValue( uint8_t& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__UInt8(entry) {}
 
-    /** @abstract @returns {number} A uint8 read as signed: Carbon's member type gives the sign. */
-    ReadValue__Int8() {}
+    /**
+     * A uint8 read as signed: Carbon's member type gives the sign.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__Int8(entry) {}
 
-    /** @abstract @returns {boolean} `ReadValue( bool& )`. */
-    ReadValue__Bool() {}
+    /**
+     * `ReadValue( bool& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {boolean} The value.
+     */
+    ReadValue__Bool(entry) {}
 
-    /** @abstract @returns {number} `ReadValue( float& )`. */
-    ReadValue__Float() {}
+    /**
+     * `ReadValue( float& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__Float(entry) {}
 
-    /** @abstract @returns {number} `ReadValue( double& )`. */
-    ReadValue__Double() {}
+    /**
+     * `ReadValue( double& )`.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {number} The value.
+     */
+    ReadValue__Double(entry) {}
 
-    /** @abstract @returns {string} The next string. */
-    ReadString() {}
+    /**
+     * The next string.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {string} The value.
+     */
+    ReadString(entry) {}
 
-    /** @abstract @returns {string} The next wide string. */
-    ReadWString() {}
+    /**
+     * The next wide string.
+     *
+     * @abstract
+     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @returns {string} The value.
+     */
+    ReadWString(entry) {}
 
     /**
      * @abstract
@@ -638,14 +746,16 @@ export class IRootReaderBase
      * @abstract
      * @param {Float32Array} value The array to fill.
      * @param {number} count Number of floats.
+     * @param {object} entry The member's compiled entry.
      */
-    ReadFloatArray(value, count) {}
+    ReadFloatArray(value, count, entry) {}
 
     /**
      * @abstract
      * @param {object} list The object as IList.
+     * @param {object} entry The member's compiled entry.
      */
-    ReadList(list) {}
+    ReadList(list, entry) {}
 
     /**
      * A member holding a plain array instead of an IList.
@@ -702,9 +812,28 @@ export class IRootReaderBase
 
     /**
      * @abstract
+     * @param {object} holder Where the object goes: DictReader binds a forward reference there.
+     * @param {string|number} key The object's place in the holder.
+     * @param {object} entry The member's compiled entry.
      * @returns {object|null} The next object.
      */
-    ReadIRootClass() {}
+    ReadIRootClass(holder, key, entry) {}
+
+    /**
+     * A member whose VARTYPE Carbon's readers have no handler for (`HandlePropertyVariable`). A stream reader has no
+     * form for one, so it refuses it as Carbon's HandleAttribute does (IRootReader.cpp:92-99); DictReader reads it.
+     *
+     * Ours: see `HandlePropertyVariable`.
+     *
+     * @param {object} holder The object or array holding the member.
+     * @param {string|number} key The member's place in the holder.
+     * @param {object} entry The member's compiled entry.
+     * @throws {IRootReaderException} Always.
+     */
+    ReadVariable(holder, key, entry)
+    {
+        throw new IRootReaderException(`Invalid attribute type: ${entry.name}`);
+    }
 }
 
 const handlers = IRootReaderBase.propertyHandlers;
@@ -732,3 +861,9 @@ handlers[VARTYPE.SHORT] = prototype.HandlePropertyShort;
 handlers[VARTYPE.SHAREDSTRING] = prototype.HandlePropertySharedString;
 handlers[VARTYPE.SHAREDSTRINGW] = prototype.HandlePropertySharedStringW;
 handlers[VARTYPE.STD_VECTOR] = prototype.HandlePropertyStdVector;
+// Ours: the VARTYPEs only values carry (HandlePropertyVariable).
+for (const type of [ VARTYPE.PYOBJECTPTR, VARTYPE.DOUBLEARRAY, VARTYPE.INTARRAY, VARTYPE.INT8ARRAY, VARTYPE.UINT8ARRAY,
+    VARTYPE.UINT8CLAMPEDARRAY, VARTYPE.INT16ARRAY, VARTYPE.UINT16ARRAY, VARTYPE.UINT32ARRAY, VARTYPE.VALUES, VARTYPE.VALUESMAP ])
+{
+    handlers[type] = prototype.HandlePropertyVariable;
+}
