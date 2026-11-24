@@ -219,48 +219,18 @@ test("a real owner uses the base layer for an empty mask and permits an absent n
   assert.equal(layerCalls[3].result, null);
 });
 
-test("Blue dictionary reads and writes preserve the model-free finalizer and authored mask", () =>
-{
-  const finalizer = new Type();
-  new DictReader({ declarations: true }).ReadInto(finalizer, { mask: "body" });
-  assert.ok(finalizer instanceof Type);
-  assert.equal(finalizer.constructor, Type);
-  assert.equal(finalizer.mask, "body");
-  assert.equal(new DictWriter().WriteObject(finalizer, {}).mask, "body");
-  assert.equal(new DictWriter().WriteObject(finalizer, {}, { persistOnly: true }).mask, "body");
-  assert.deepEqual([...new DictReader({ declarations: true }).ReadInto(finalizer, { mask: "upper" })], ["mask"]);
-  assert.equal(finalizer.mask, "upper");
-  assert.equal(new DictWriter().WriteObject(finalizer, {}).mask, "upper");
-  const restored = new Type();
-  new DictReader({ declarations: true }).ReadInto(restored, new DictWriter().WriteObject(finalizer, {}, { persistOnly: true }));
-  assert.equal(restored.constructor, Type);
-  assert.notEqual(restored, finalizer);
-  assert.equal(restored.mask, "upper");
-});
-
 test("DictReader creates a registered Sync finalizer without an inherited values factory", () =>
 {
   assert.equal(Type.from, undefined);
-  const declared = new DictReader({ declarations: true }).CreateObject({ mask: "declared-mask" }, Type);
+  const declared = new DictReader().CreateObject({ mask: "declared-mask" }, Type);
   assert.equal(declared.constructor, Type);
   assert.equal(declared.mask, "declared-mask");
   assert.equal("GetValues" in declared, false);
-  const named = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2SyncToAnimation", mask: "named-mask" });
+  const named = new DictReader().CreateObject({ _type: "Tr2SyncToAnimation", mask: "named-mask" });
   assert.equal(named.constructor, Type);
   assert.notEqual(named, declared);
   assert.equal(named.mask, "named-mask");
   assert.equal(CjsGraph.cast(named, ITr2StateMachineStateFinalizer), named);
-});
-
-test("DictReader writes a mask into an existing finalizer without replacing it", () =>
-{
-  const finalizer = new Type();
-  finalizer.mask = "old";
-  const changed = new DictReader({ declarations: true }).ReadInto(finalizer, { _type: "Tr2SyncToAnimation", mask: "read" });
-  assert.deepEqual([...changed], ["mask"]);
-  assert.equal(finalizer.constructor, Type);
-  assert.equal(finalizer.mask, "read");
-  assert.equal(new DictWriter().WriteObject(finalizer, {}, { persistOnly: true }).mask, "read");
 });
 
 test("Copier preserves masks through existing and freshly constructed concrete finalizers", () =>
@@ -282,7 +252,7 @@ test("Copier preserves masks through existing and freshly constructed concrete f
 test("State scalar-reference transports retain a real Sync finalizer and its mask without claiming admission", () =>
 {
   const source = new Tr2StateMachineState();
-  new DictReader({ declarations: true }).ReadInto(source, {
+  new DictReader().ReadIRoot(source, {
     name: "source", finalizer: { _type: "Tr2SyncToAnimation", mask: "nested-mask" }
   });
   assert.equal(source.finalizer.constructor, Type);
@@ -290,7 +260,7 @@ test("State scalar-reference transports retain a real Sync finalizer and its mas
   assert.equal(new DictWriter().WriteObject(source, {}, { persistOnly: true }).finalizer.mask, "nested-mask");
   const live = new Type();
   live.mask = "live-mask";
-  new DictReader({ declarations: true }).ReadInto(source, { finalizer: live });
+  new DictReader().ReadIRoot(source, { finalizer: live });
   assert.equal(source.finalizer, live, "the retained scalar object-reference path borrows the live value");
   const destination = State("destination");
   assert.equal(new Copier().CopyTo(source, destination), destination);

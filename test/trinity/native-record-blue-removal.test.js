@@ -35,18 +35,18 @@ test("triangle native query table admits typed-list records without struct inter
 });
 
 test("triangle declared readers, persistent writer and copier preserve indices",()=>{
- const source={_type:"Tr2Sprite2dTriangle",index0:4,index1:5,index2:65535};const triangle=new DictReader({declarations:true}).CreateObject(source);
+ const source={_type:"Tr2Sprite2dTriangle",index0:4,index1:5,index2:65535};const triangle=DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).CreateObject(source);
  assert.equal(triangle.constructor,Tr2Sprite2dTriangle);assert.deepEqual([triangle.index0,triangle.index1,triangle.index2],[4,5,65535]);
  const written=new DictWriter().WriteObject(triangle,{}, {persistOnly:true});assert.deepEqual([written.index0,written.index1,written.index2],[4,5,65535]);
  const target=new Tr2Sprite2dTriangle();assert.equal(blue.classes.CopyTo(triangle,target),target);assert.deepEqual([target.index0,target.index1,target.index2],[4,5,65535]);
 });
 
 test("upscaling struct uses dictionary values while native persistence copy skips its unflagged fields",()=>{
- const source={_type:"Tr2UpscalingTechniqueInfo",technique:2,supportedSettings:7,framegeneration:true};const value=new DictReader({declarations:true}).CreateObject(source);
+ const source={_type:"Tr2UpscalingTechniqueInfo",technique:2,supportedSettings:7,framegeneration:true};const value=DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).CreateObject(source);
  assert.equal(value.constructor,Tr2UpscalingTechniqueInfo);assert.deepEqual([value.technique,value.supportedSettings,value.framegeneration],[2,7,true]);
  const target=new Tr2UpscalingTechniqueInfo();blue.classes.CopyTo(value,target);assert.deepEqual([target.technique,target.supportedSettings,target.framegeneration],[0,0,false]);
  const written=new DictWriter().WriteObject(value, {});assert.deepEqual([written.technique,written.supportedSettings,written.framegeneration],[2,7,true]);
- new DictReader({declarations:true}).ReadInto(target,written);assert.deepEqual([target.technique,target.supportedSettings,target.framegeneration],[2,7,true]);
+ DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(target, written);assert.deepEqual([target.technique,target.supportedSettings,target.framegeneration],[2,7,true]);
  const persisted=new DictWriter().WriteObject(value,{}, {persistOnly:true});for(const field of ["technique","supportedSettings","framegeneration"])assert.equal(Object.hasOwn(persisted,field),false);
  assert.equal(Object.hasOwn(written,"framegen"),false);assert.equal(Tr2UpscalingTechniqueInfo.UpscalingTechnique.NONE,0);
 });

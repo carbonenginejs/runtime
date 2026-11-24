@@ -67,7 +67,7 @@ test("matrix read and copy use independent buffers and actual bone-curve keys", 
   assert.notEqual(source.value, other.value);
   const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 3,4,5,1];
   const storage = source.value;
-  new DictReader({declarations:true}).ReadInto(source, {time:2, value:matrix});
+  new DictReader().ReadIRoot(source, {time:2, value:matrix});
   assert.equal(source.value, storage);
   const copy = new Copier().CloneTo(source);
   assert.equal(copy.constructor, Tr2MatrixKey);
@@ -90,7 +90,7 @@ test("declared expression creation initializes once after storage writes without
   const notify = Tr2ScalarExprKey.prototype.OnModified;
   t.mock.method(Tr2ScalarExprKey.prototype, "Initialize", function() {initializations++; return initialize.call(this);});
   t.mock.method(Tr2ScalarExprKey.prototype, "OnModified", function(name) {notifications++; return notify.call(this, name);});
-  const key = new DictReader({declarations:true}).CreateObject({
+  const key = new DictReader().CreateObject({
     _type:"Tr2ScalarExprKey", value:2, valueExpression:"value + input1", input1:5, randomMin:7, randomMax:7,
   });
   assert.equal(key.randomConstant, 7);
@@ -130,7 +130,7 @@ test("real scalar-expression owner calls restored UpdateValues in predecessor or
 
 test("event read and Copier separate wide event text from runtime callables", () =>
 {
-  const source = new DictReader({declarations:true}).CreateObject({_type:"TriEventKey",time:1,value:"発射🚀"});
+  const source = new DictReader().CreateObject({_type:"TriEventKey",time:1,value:"発射🚀"});
   const dest = new TriEventKey(), callable = () => {}, args = [1];
   source.callable = () => {}; source.callableArgs = [2];
   dest.callable = callable; dest.callableArgs = args;

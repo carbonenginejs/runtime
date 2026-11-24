@@ -34,7 +34,7 @@ for (const [Type, values, extra] of cases)
     assert.equal(Type.from, undefined);
     for (const name of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
       assert.equal(instance[name], undefined, name);
-    const created = new DictReader({ declarations: true }).CreateObject({ _type: getRegisteredClassName(Type), ...values });
+    const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
     assert.notEqual(clone, created);
@@ -108,7 +108,7 @@ for (const Type of [Tr2ActionAnimateValue, Tr2ActionAnimateCurveSet])
     // Both write on every update; Tr2BindingPoint::SetValue writes and notifies even when equal (cpp:310-360).
     const retainedWrites = [2, 2];
     assert.deepEqual(output, retainedWrites);
-    new DictReader({ declarations: true }).ReadInto(action, { value: "7" });
+    new DictReader().ReadIRoot(action, { value: "7" });
     action.Update(0, 130000000);
     assert.deepEqual(output, [...retainedWrites, 7]);
     action.RebaseSimTime(10000000);
@@ -134,10 +134,10 @@ for (const Type of [Tr2ActionAnimateValue, Tr2ActionAnimateCurveSet])
     assert.doesNotThrow(() => action.Update(0, 2));
     assert.deepEqual(output, [3]);
     assert.equal(action._runtime.lastTime, 2);
-    new DictReader({ declarations: true }).ReadInto(action, { value: "(-1)^0.5" });
+    new DictReader().ReadIRoot(action, { value: "(-1)^0.5" });
     action.Update(0, 3);
     assert.ok(Number.isNaN(output.at(-1)));
-    new DictReader({ declarations: true }).ReadInto(action, { value: "2" });
+    new DictReader().ReadIRoot(action, { value: "2" });
     const failure = new Error("target failure");
     setWrite(() => { throw failure; });
     assert.throws(() => action.Update(0, 4), error => error === failure);
@@ -159,7 +159,7 @@ test("External preserves destination cache until notified and excludes its weak 
   assert.equal(action.destinationIsValid, true);
   assert.equal(action.destination, first);
   roots = [["CHILD", second]];
-  new DictReader({ declarations: true }).ReadInto(action, { value: 2 });
+  new DictReader().ReadIRoot(action, { value: 2 });
   assert.equal(action.destination, first);
   action.startControllers = true;
   action.sourceVariable = "input";
@@ -169,7 +169,7 @@ test("External preserves destination cache until notified and excludes its weak 
   assert.ok(clone instanceof Tr2ActionSetExternalControllerVariable);
   assert.equal(clone.destination, null);
   assert.equal(clone.destinationIsValid, false);
-  new DictReader({ declarations: true }).ReadInto(action, { destinationOwner: "child" });
+  new DictReader().ReadIRoot(action, { destinationOwner: "child" });
   assert.equal(action.destination, second, "NOTIFY must run even when authored name is equal");
   assert.equal(fieldType(Tr2ActionSetExternalControllerVariable, "destination").kind, "rootWeak");
   assert.throws(() => { action.destinationIsValid = false; }, TypeError);

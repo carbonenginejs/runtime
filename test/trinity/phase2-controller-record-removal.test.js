@@ -83,7 +83,7 @@ test("declared reference initialization loads once and replays pending owner int
   let resolve;
   blue.resMan = { LoadObject(path) { paths.push(path); return new Promise(done => { resolve = done; }); } };
   t.after(() => { blue.resMan = previous; });
-  const reference = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2ControllerReference", path: "res:/record.black" });
+  const reference = new DictReader().CreateObject({ _type: "Tr2ControllerReference", path: "res:/record.black" });
   assert.equal(initialized, 1);
   assert.equal(notified, 0, "mapped Initialize suppresses per-member notifications during construction");
   assert.deepEqual(paths, ["res:/record.black"]);
@@ -186,7 +186,7 @@ test("real controller event dispatch starts all actions before stopping any", ()
 
 test("handler construction and copy preserve list identity shared actions and observer", () =>
 {
-  const source = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2ControllerEventHandler", name: "copied", actions: [{ _type: "Phase2RecordAction", name: "shared" }] });
+  const source = new DictReader().CreateObject({ _type: "Tr2ControllerEventHandler", name: "copied", actions: [{ _type: "Phase2RecordAction", name: "shared" }] });
   assert.equal(Object.getPrototypeOf(source.actions), BlueList.prototype);
   source.actions.Append(source.actions.GetAt(0));
   const copy = new Copier().CopyTo(source);

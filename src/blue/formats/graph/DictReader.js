@@ -1,1922 +1,1062 @@
 // Source: blue/src/DictReader.h
 // Source: blue/src/DictReader.cpp
-// Source: blue/src/YamlReader.cpp (anchors: ExtractAnchorFromMappingStart, ReadIRootClass)
-// Source: blue/src/BlackReader.cpp (Initialize after an object's members, :395-404)
-import { exposure as be } from "#be";
+// Source: blue/src/DictReader_Blue.cpp
 //
-// Blue's dictionary reader: builds objects from, and reads values into
-// objects from, a plain dictionary - the values bag every `SetValues` and
-// `from` takes.
+// Carbon's DictReader on Carbon's reader base (IRootReaderBase, formats/black): it reads a values bag as Carbon's
+// reads a Python dict. The base finds each member and calls the handler for its VARTYPE; the Read functions here take
+// the bag's value and convert it through the row's BlueVariable, whose ConvertFromValues stands for the
+// BlueExtractArgument calls Carbon's ReadValue makes. `CjsGraph.from` is to become CreateObject (graph plan step 6b).
 //
-// OUR SPELLING OF BLUE'S DOCUMENT. Carbon's dictionary names its class under
-// `type`, and YAML marks shared objects with anchors and aliases. Our bag
-// spells these `_type`, `_id` and `{ _ref }` (the interchange's reserved
-// metadata keys). They
-// are read exactly where Carbon reads the originals.
-//
-// WHAT FOLLOWS CARBON:
-// - keys are the SOURCE's, walked in order (`ReadMembers`, DictReader.cpp:157-201);
-// - an object pointer member takes an anchored object, or a new one of the
-//   class the bag names (or the member declares) - `ReadIRootClass`;
-// - an embedded (struct) member is read into the object it already holds;
-// - mapped IInitialize suppresses member notifications; otherwise mapped
-//   INotify receives OnModified(member) for NOTIFY members (DictReader.cpp:163-169; IRootReader.cpp:115-118).
-//
-// WHAT DOES NOT, declared (see the research page `blue-values-engine.md`):
-// - a key naming no member the class exposes is skipped with one warning, as
-//   YamlReader does (YamlReader.cpp:1368-1377). Carbon's DictReader lets the
-//   InvalidAttributeException fail the read (DictReader.cpp:26-41). A wrong type
-//   for an exposed member still throws, as Carbon's readers do.
-// - completion waits until shared references resolve, then initializes newly
-//   created dependencies before their parents (rather than during recursion).
-// - `_id` registers BEFORE the object's members are read, and a `{ _ref }` to
-//   an id not yet read resolves when the outermost read ends. Carbon registers
-//   an anchor after the object is read (YamlReader.cpp:1034-1037) and throws
-//   on a cycle (DictReader.cpp:399-410); our interchange contract and clone's
-//   topology rule need cycles, self-references and forward references.
-// - A class with its own `from` builds through it: that static is the class's
-//   factory here, as `BeClasses->CreateInstance` is Carbon's, and several
-//   classes normalize their values in it.
-// - `from` knows its class, so a root `_type` is optional.
-//
-// DECLARED OPERATIONS. `declarations: true` selects exact Blue registration
-// factories and canonical member population, without class values helpers.
-// Each public operation owns fresh anchors. After references resolve, mapped
-// IInitialize runs once on its factory results, dependencies first. Existing
-// roots, embedded storage and supplied live objects remain borrowed.
-import { CARBON_TYPE, carbonTypeOfEntry, coerceCarbonValuesInto, normalizeCarbonTypeDescriptor, normalizeCarbonValue } from "../../schema/types/index.js";
-import { GraphMemberFlags } from "../../../global/blueexposure/graphTypes.js";
-import { IRoot } from "../../exposure/IRoot.js";
-import { IRootReaderBase } from "../../format/IRootReaderBase.js";
-import { IRootReaderException } from "../../format/IRootReaderException.js";
-import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
-import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { createInstance, getClassRegistration, getRegisteredConstructor, BeClasses } from "../../../global/blueexposure/registry.js";
-import { BlueClasses } from "../../exposure/BlueClasses.js";
+// OURS, each registered in non-carbon-extensions.md and marked where it is done:
+// - the bag spells Carbon's `type` as `_type`, and an object's identity as `_id` and `{ _ref }` (§ "The values doors");
+// - a `_ref` may come before its `_id`, and a read may hold a cycle; Initialize, OnModified and a list's LOADFINISHED
+//   run once every reference is bound, in the order Carbon calls them (§ "Forward references, cycles and deferred
+//   Initialize");
+// - `_type` may be left out where the class is known: the caller's, the member's declared one, or the object read
+//   into (§ "The class fromValues and an optional root _type");
+// - the values forms Carbon's dict has no form for: a dict member as an object of name to value, a structure list as
+//   an array of record bags, a live object where a bag would describe one, and our VARTYPEs.
+import { exposure as be } from "../../../global/blueexposure/be.js";
+import { meta } from "../../../global/blueexposure/meta.js";
+import { type, isPlainObject } from "../../../global/blueexposure/type.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { getRegisteredClassName } from "../../../global/blueexposure/className.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
+import { EDITFLAGS, BLUELISTEVENT } from "../../../global/consts/blue.js";
+import { IRoot } from "../../exposure/IRoot.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
-import { BLUELISTEVENT } from "#consts/blue";
-import { IList } from "../../exposure/IList.js";
-import { IListNotify } from "../../exposure/IListNotify.js";
+import { BeClasses } from "../../exposure/classes/registry.js";
+import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
+import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
+import { IRootReaderException } from "../../format/IRootReaderException.js";
+import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
+import { IRootReaderBase } from "../black/IRootReaderBase.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 
-/** Keys the reader consumes itself rather than as members (Carbon's `type`, plus the anchor keys). */
-const RESERVED_KEYS = new Set([ "_type", "_id", "_ref" ]);
+/** A queued Initialize. */
+const INITIALIZE = 0;
 
-/** Pending list population by destination, so a later read can supersede it across readers. */
-const PENDING_LIST_READS = new WeakMap();
+/** A queued OnModified. */
+const ON_MODIFIED = 1;
+
+/** A queued LOADFINISHED. */
+const LOAD_FINISHED = 2;
 
 /**
- * `DictReader` - reads plain dictionaries into Blue objects.
+ * Builds Blue objects from values bags, and reads a bag into an object.
+ *
+ * Carbon: DictReader (blue/src/DictReader.h:20-116)
  */
 export class DictReader extends IRootReaderBase
 {
+  /** Registered name; `constructor.name` does not survive minification. */
+  static className = "DictReader";
+
   /**
-   * m_doInitialize: whether the reader initializes newly allocated objects.
+   * `m_doInitialize`: whether objects read are initialized (DictReader.cpp:15).
    *
-   * @carbon
+   * @type {boolean}
    */
   _doInitialize = true;
 
   /**
-   * m_currentSource: the value being read.
+   * `m_persistedAttributesOnly`: whether a key finds only PERSIST members (DictReader.cpp:16).
+   *
+   * @type {boolean}
+   */
+  _persistedAttributesOnly = true;
+
+  /**
+   * `m_contextStack`: the names read from the root down, for error messages. Carbon pushes to its front; ours pushes
+   * to the end.
+   *
+   * @type {string[]}
+   * @carbon
+   */
+  _contextStack = [];
+
+  /**
+   * `m_currentSource`: the value being read.
    *
    * @carbon
    */
   _currentSource = null;
 
   /**
-   * m_contextStack: member names from the root, for error messages.
+   * `m_anchorClassMap`: the objects read, by their `_id`. Carbon keys it by the Python source object; ours by the
+   * bag's `_id`, the identity values carry (graph plan § 2.7). A caller may pass its own (`idMap`).
    *
+   * @type {Map<*, object>}
    * @carbon
    */
-  _contextStack = [];
+  _anchorClassMap = new Map();
 
   /**
-   * m_anchorClassMap: `_id` to object for the outermost read, with the
-   * `{ _ref }`s waiting for an id not yet read. A caller building several
-   * objects as one graph passes its own through `options.importContext`.
+   * The rows a key finds: Carbon's and ours, as values carry both (ClassInfo.valuesOrigins).
+   *
+   * @type {string[]}
    */
-  _anchors = null;
-
-  /** Whether this read created `_anchors` and so resolves its waiting references. */
-  _ownsAnchors = false;
-
-  /** Options passed to a class's own `from` when it builds a child. */
-  _options = {};
-
-  /** Pending populations for this reader's IList references and completion. */
-  _pendingListReads = null;
-
-  /** Optional values-service population policy, separate from native reader notifications. */
-  _populate = null;
-
-  /** Instances allocated by the current declared operation, in allocation order. */
-  _created = null;
-
-  /** Selected live properties populated by this operation, for dependency ordering. */
-  _readFields = null;
-
-  /** Set entries whose deferred references must be filled before initialization. */
-  _afterReferences = null;
-
-  /** Existing ordinary-array edits published after new dependencies initialize. */
-  _listEdits = [];
-
-  /** Per-call metadata-key matching plans; never retained on the edited graph. */
-  _listPatches = null;
+  allowedOrigins = ClassInfo.valuesOrigins;
 
   /**
-   * @param {object} [options] `importContext` to share an anchor table across
-   *   legacy reads; anything else is passed to a class's own `from`.
-   * @param {boolean} [options.declarations=false] Use isolated declaration-driven construction.
-   * @param {boolean} [options.liveLists=false] A Values edit: see _ReadLiveList.
-   * @param {boolean} [options.initialize=true] Initialize owned declared objects after references resolve.
-   * @param {Function|null} [populate=null] Optional values-service population policy.
+   * Ours: the references waiting for an `_id` not read yet, four slots each: holder, key, the member's row to check
+   * the object against (null for an item of a list or a dict) and the id.
+   *
+   * @type {Array<*>}
    */
-  constructor(options = {}, populate = null)
+  _pending = [];
+
+  /**
+   * Ours: the lists whose items wait on a reference, three slots each: the list, its items and its notify.
+   *
+   * @type {Array<*>}
+   */
+  _listFills = [];
+
+  /**
+   * Ours: the calls Carbon makes during its read, in its order, made once references are bound; three slots each:
+   * the kind, the target and the argument.
+   *
+   * @type {Array<*>}
+   */
+  _completions = [];
+
+  /**
+   * The holder a value is converted into before the base writes it.
+   *
+   * @type {{value: *}}
+   */
+  static _scratch = { value: null };
+
+  /**
+   * A reader set from an options bag, the readable form of Carbon's switches (graph plan § 2.7): `skipInitialize`
+   * clears `doInitialize`, and `persistedAttributesOnly: false` clears that switch. Ours: `allowedOrigins`, and
+   * `idMap`, a Map of id to object this read binds `_ref`s to and adds its `_id`s to.
+   *
+   * @param {{skipInitialize?: boolean, persistedAttributesOnly?: boolean, allowedOrigins?: string[], idMap?: Map<*, object>}} options The bag.
+   * @returns {DictReader} The reader.
+   */
+  static convertOptionsToCarbon(options)
   {
-    super();
-    if (options.declarations === true && options.importContext != null)
-    {
-      throw new TypeError("Declared dictionary reads cannot share a legacy importContext.");
-    }
-    this._options = options;
-    this._populate = populate;
-    this._anchors = options.importContext ?? CreateAnchorTable();
-    this._ownsAnchors = !options.importContext;
+    const reader = new DictReader();
+    reader._doInitialize = options.skipInitialize !== true;
+    reader._persistedAttributesOnly = options.persistedAttributesOnly !== false;
+    if (options.allowedOrigins !== undefined) reader.allowedOrigins = options.allowedOrigins;
+    if (options.idMap !== undefined) reader._anchorClassMap = options.idMap;
+    return reader;
   }
 
   /**
-   * Builds an object from a dictionary (`CreateObject`, DictReader.cpp:23-42).
+   * Builds the object a bag describes.
    *
-   * @adapted
-   * @param {object} source A values bag.
-   * @param {Function|null} [Constructor] The class to build when the bag names none.
+   * @adapted the class may come from the caller when the bag names none; Initialize and notification run once every
+   *   reference is bound (`_Finish`)
+   * @param {*} source The bag.
+   * @param {Function|string|null} [Declared=null] The class to build when the bag has no `_type`.
    * @returns {object} The new object.
+   * @throws {IRootReaderException} When the bag does not describe one.
+   * @carbon
    */
-  CreateObject(source, Constructor = null)
+  CreateObject(source, Declared = null)
   {
-    this._BeginDeclaredOperation();
-    this._contextStack.push("CreateObject");
-    this._currentSource = source;
     try
     {
-      const instance = this._CreateObjectInternal(Constructor);
+      this._contextStack.push("CreateObject");
+      this._currentSource = source;
+
+      const instance = this.CreateObjectInternal(Declared);
       this._Finish();
+
       return instance;
     }
-    catch (error)
-    {
-      this._CancelPendingListReads();
-      throw error;
-    }
     finally
     {
-      this._CleanupAfterCreate();
+      this.CleanupAfterCreate();
     }
   }
 
   /**
-   * Reads a dictionary into an existing object: `ReadIRoot` for an object the
-   * caller already holds, without the `Initialize` a reader gives an object it
-   * built. `SetValues` is this.
+   * Creates the object the current source describes and reads its members.
    *
-   * Adapted: Carbon reads into an existing object only as an embedded member;
-   * `SetValues` does it at the root, so the root's `_type` may name the class
-   * or a base, `_id` registers the object, and the changed members come back.
-   *
-   * @param {object} instance The object.
-   * @param {object} source A values bag.
-   * @param {object|null} notify The INotify told of NOTIFY members, or null.
-   * @param {Function|null} [onWrite=null] Optional successful root-write observer.
-   * @returns {Set<string>} The members whose values changed.
-   */
-  ReadInto(instance, source, notify, onWrite = null)
-  {
-    this._BeginDeclaredOperation();
-    this._currentSource = source;
-    try
-    {
-      if (this._options.lists !== undefined && !["replace", "patch"].includes(this._options.lists))
-      {
-        throw new TypeError("Values lists must be 'replace' or 'patch'.");
-      }
-      if (this._options.lists === "patch") this._currentSource = source = this._PrepareListPatches(instance, source);
-      if (this._options.declarations === true && !DictReader._IsPlainObject(source)) this._ThrowError("Expected a dictionary");
-      if (this._options.declarations === true && DictReader._IsReference(source)) this._ThrowError("ReadInto requires member values, not a root _ref");
-      if (typeof source._type === "string" && !CjsGraph.isType(instance, source._type))
-      {
-        this._ThrowError(`Values with _type "${source._type}" cannot apply to a ${getRegisteredClassName(instance.constructor) ?? "value"}`);
-      }
-      if (source._id !== undefined && source._id !== null) this._anchors.register(source._id, instance);
-
-      // Carbon (DictReader.cpp:163-169): the object is told only through a BlueCastPtr to INotify, and not at all
-      // when it is IInitialize. A caller's notify target goes through the same cast; no target means none.
-      const target = this._options.declarations === true ? instance : notify;
-      const changed = this.ReadMembers(instance, target ? this._DeclaredNotify(target) : null, onWrite);
-      this._Finish();
-      return changed;
-    }
-    catch (error)
-    {
-      this._CancelPendingListReads();
-      throw error;
-    }
-    finally
-    {
-      this._listPatches = null;
-      this._CleanupAfterCreate();
-    }
-  }
-
-  /**
-   * Builds the object the current source describes (`CreateObjectInternal`,
-   * :34-90): the class the bag names, else the declared one; members read, then
-   * `Initialize`.
-   *
-   * @adapted JavaScript static from overrides precede registered factories; bags without _type retain the declared constructor fallback.
+   * @adapted the class is the bag's `_type`, else `Declared`; the bag's `_id` names the object before its members are
+   *   read, so a member may refer back to it; Initialize is queued (`_Finish`)
+   * @param {Function|string|null} Declared The class when the bag names none.
+   * @returns {object} The object.
    * @carbon
    */
-  _CreateObjectInternal(Declared)
+  CreateObjectInternal(Declared)
   {
     const source = this._currentSource;
-    if (this._options.declarations === true)
+    if (!isPlainObject(source))
     {
-      if (this.IsObjectSource()) return source;
-      if (!DictReader._IsPlainObject(source)) this._ThrowError("Expected a dictionary");
-      if (DictReader._IsReference(source)) this._ThrowError(`Unresolved root _ref ${JSON.stringify(source._ref)}`);
-      const registration = this._ResolveRegistration(source._type, Declared);
-      this._contextStack[this._contextStack.length - 1] += `(${registration.name})`;
-      const instance = registration.createFn();
-      if (!instance || typeof instance !== "object" || typeof instance.then === "function")
-      {
-        this._ThrowError(`Factory '${registration.name}' must return a synchronous object`);
-      }
-      this._created.add(instance);
-      if (source._id !== undefined && source._id !== null) this._anchors.register(source._id, instance);
-      try
-      {
-        this.ReadMembers(instance, this._DeclaredNotify(instance));
-      }
-      catch (error)
-      {
-        this._ReleaseUnassigned(instance);
-        throw error;
-      }
-      return instance;
-    }
-    if (!DictReader._IsPlainObject(source)) this._ThrowError("Expected a dictionary");
-    if (DictReader._IsReference(source)) this._ThrowError(`Unresolved root _ref ${JSON.stringify(source._ref)}`);
-
-    const typeName = source._type;
-    const Constructor = this._ResolveClass(typeName, Declared);
-    this._contextStack[this._contextStack.length - 1] += `(${getRegisteredClassName(Constructor)})`;
-
-    // A class's own `from` is its factory; it reads through a reader sharing
-    // this one's anchors.
-    if (typeof Constructor.from === "function")
-    {
-      return Constructor.from(source, { ...this._options, importContext: this._anchors });
+      this.ThrowError("Expected a dictionary");
     }
 
-    // Carbon resolves the dictionary's type before creating through that exact registration (DictReader.cpp:50-81).
-    // The JavaScript constructor-only fallback retains its first-live factory when the bag names no type.
-    let instance;
-    if (typeof typeName === "string") instance = createInstance(typeName);
-    else
+    const typeName = source._type ?? DictReader._ClassName(Declared);
+    if (typeName === null)
     {
-      const { createFn } = ClassInfo.getData(Constructor);
-      instance = createFn ? createFn() : null;
+      this.ThrowError("Dictionary must have a 'type' item");
     }
-    if (!instance) this._ThrowError(`Failed to create an instance of ${getRegisteredClassName(Constructor) || source._type || "an unregistered class"}`);
-    // Shared references resolve before each created object receives its mapped
-    // native Initialize, dependencies first. Borrowed/default objects are not owned.
-    this._anchors.registerCreated(instance, () =>
+    if (typeof typeName !== "string")
     {
-      this._FinalizeObject(instance);
-    });
-    if (source._id !== undefined && source._id !== null) this._anchors.register(source._id, instance);
+      this.ThrowError("'type' must be a string");
+    }
 
-    const notify = this._DeclaredNotify(instance);
-    const options = notify ? this._options : { ...this._options, notify: false };
-    try
+    const clsid = BeClasses.FindClsid(typeName);
+    if (clsid === null)
     {
-      if (typeof instance.SetValues === "function")
-      {
-        instance.SetValues(source, { ...options, importContext: this._anchors });
-      }
-      else if (this._populate)
-      {
-        const writes = [];
-        this.ReadMembers(instance, null, (field, changed) => writes.push([field, changed]));
-        const complete = () => this._populate(instance, options, recordWrite =>
-        {
-          for (const [field, changed] of writes) recordWrite(field, changed);
-        });
-        if (this._anchors.hasListEdits()) this._anchors.deferValuesCompletion(complete);
-        else complete();
-      }
-      else this.ReadMembers(instance, notify);
+      // 'type' not found
+      this.ThrowError(`Type '${typeName}' not found in the Blue class registry`);
     }
-    catch (error)
+
+    // Add more detailed info for context, to help with error reporting
+    this._contextStack[this._contextStack.length - 1] += `(${typeName})`;
+
+    const instance = BeClasses.CreateInstance(clsid);
+    // Carbon's CreateInstance cannot refuse a registered class; ours refuses an abstract one with null.
+    if (instance === null)
     {
-      this._ReleaseUnassigned(instance);
-      throw error;
+      this.ThrowError(`Failed to create an instance of ${typeName}`);
+    }
+    if (source._id !== undefined) this._anchorClassMap.set(source._id, instance);
+
+    this.ReadMembers(instance);
+
+    if (this._doInitialize)
+    {
+      // Call Initialize, if IInitialize is provided
+      const init = IRootReaderBase._QueryInterface(instance, IInitialize);
+      if (init !== null) this._completions.push(INITIALIZE, init, null);
     }
 
     return instance;
   }
 
   /**
-   * Releases an object whose population threw before anything held it.
+   * Reads the current source into an embedded object. A caller holding an object reads a bag into it by passing the
+   * bag: the read then runs as CreateObject's does, and ends when it returns.
    *
-   * @adapted Carbon populates a new object through a local smart pointer
-   *   (`CreateObjectInternal`, DictReader.cpp:45-97), so a thrown read unwinds
-   *   that pointer and runs the destructor. JavaScript has no final-release
-   *   destructor, so the reader calls the object's own `Destruct` before
-   *   rethrowing; members it already filled, notify targets included, go with
-   *   it. A class without `Destruct` owns nothing to release.
-   * @param {object} instance The object the failed read constructed.
-   */
-  _ReleaseUnassigned(instance)
-  {
-    if (instance.Destruct) instance.Destruct();
-  }
-
-  /**
-   * Reads one member, first checking a plain value against the member's declared type, as
-   * Carbon's DictReader::ReadValue overloads do (blue/src/DictReader.cpp:228-390): a value that does not convert
-   * fails the read with Carbon's message.
-   * @implemented
-   * @param {object} instance Destination object.
-   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The member's row.
-   * @param {object|null} [notification=null] Declared-read notification retained with a deferred assignment.
-   * @returns {boolean} Whether the member changed.
-   */
-  _ReadMember(instance, field, notification = null)
-  {
-    if (!this.IsReferenceSource() && !this.IsTypedSource() && !this.IsObjectSource())
-    {
-      const mismatch = DictReader._TypeMismatch(this._currentSource, carbonTypeOfEntry(field));
-      if (mismatch !== null) this._ThrowError(mismatch);
-    }
-    return super._ReadMember(instance, field, notification);
-  }
-
-  /**
-   * Carbon's DictReader message for a plain value its member's type cannot hold
-   * (blue/src/DictReader.cpp:228-390), or null when it can. Only plain values are checked: a
-   * dictionary, an alias or an object is read by its own path.
-   *
-   * Carbon has no message for a string member, whose ReadString answers null (:345-353). A null value is not checked: values bags carry null for an unset member, and it is written as before.
-   *
-   * @param {*} value The source value.
-   * @param {object} type The member's type descriptor.
-   * @returns {string|null} The message, or null.
-   */
-  static _TypeMismatch(value, type)
-  {
-    if (value === undefined || value === null || DictReader._IsPlainObject(value)) return null;
-    const descriptor = normalizeCarbonTypeDescriptor(type);
-    switch (descriptor.kind)
-    {
-      case CARBON_TYPE.BOOLEAN:
-        return typeof value === "boolean" ? null : "Expected a bool";
-      case CARBON_TYPE.FLOAT32:
-        return typeof value === "number" ? null : "Expected a float";
-      case CARBON_TYPE.FLOAT64:
-        return typeof value === "number" ? null : "Expected a double";
-      case CARBON_TYPE.INT8:
-      case CARBON_TYPE.UINT8:
-      case CARBON_TYPE.INT16:
-      case CARBON_TYPE.UINT16:
-      case CARBON_TYPE.INT32:
-      case CARBON_TYPE.UINT32:
-        return Number.isInteger(value) ? null : "Expected an int";
-      case CARBON_TYPE.INT64:
-      case CARBON_TYPE.UINT64:
-        // A magnitude JSON cannot hold travels as a BigInt or its decimal string.
-        return Number.isInteger(value) || typeof value === "bigint" || (typeof value === "string" && /^\s*-?\d+\s*$/u.test(value))
-          ? null : "Expected an int";
-      case CARBON_TYPE.STRING:
-      case CARBON_TYPE.WSTRING:
-      case CARBON_TYPE.PATH:
-      case CARBON_TYPE.WPATH:
-      case CARBON_TYPE.EXPRESSION:
-        return typeof value === "string" ? null : "Expected a string";
-      case CARBON_TYPE.VECTOR2:
-      case CARBON_TYPE.VECTOR3:
-      case CARBON_TYPE.VECTOR4:
-      case CARBON_TYPE.COLOR:
-      case CARBON_TYPE.QUATERNION:
-      case CARBON_TYPE.MATRIX3:
-      case CARBON_TYPE.MATRIX4:
-        if (!Array.isArray(value) && !ArrayBuffer.isView(value)) return "Expected a list or a tuple";
-        if (value.length !== descriptor.length)
-          return `List/tuple does not match float array - expected ${descriptor.length} floats, got ${value.length}`;
-        for (let i = 0; i < value.length; i++) if (typeof value[i] !== "number") return "Expected a float";
-        return null;
-      default:
-        return null;
-    }
-  }
-
-  /**
-   * Reads every key of the current source into the object (`ReadMembers`,
-   * :147-186), skipping the reserved keys.
-   *
-   * @adapted
+   * @adapted the bag's `_type` may be left out, as the object names its class; its `_id` names the object;
+   *   Initialize is queued (`_Finish`). Carbon reaches ReadIRoot only from a member; ours also from a caller (graph plan
+   *   step 6b: the character object builder, the SOF updater)
    * @param {object} instance The object.
-   * @param {object|null} notify The INotify to tell, or null.
-   * @param {Function|null} [onWrite=null] Optional successful-write observer.
-   * @returns {Set<string>} The members whose values changed.
+   * @param {*} [source] The bag, from a caller outside the reader.
    * @carbon
    */
-  ReadMembers(instance, notify, onWrite = null)
+  ReadIRoot(instance, source)
   {
-    const source = this._currentSource;
-    const changed = new Set();
-
-    for (const name of Object.keys(source))
+    if (source !== undefined)
     {
-      if (RESERVED_KEYS.has(name)) continue;
-      if (name === BLUE_OBJECT_METADATA_KEY)
+      try
       {
-        this.ReadMetadata(instance, source[name]);
+        this._contextStack.push("ReadIRoot");
+        this._currentSource = source;
+        this.ReadIRoot(instance);
+        this._Finish();
+      }
+      finally
+      {
+        this.CleanupAfterCreate();
+      }
+      return;
+    }
+
+    const current = this._currentSource;
+    if (!isPlainObject(current))
+    {
+      this.ThrowError("Expected a dictionary");
+    }
+
+    if (current._type !== undefined)
+    {
+      const typeName = current._type;
+      if (typeof typeName !== "string")
+      {
+        this.ThrowError("'type' must be a string");
+      }
+      if (BeClasses.FindClsid(typeName) === null)
+      {
+        // 'type' not found
+        this.ThrowError(`Type '${typeName}' not found in the Blue class registry`);
+      }
+
+      // Add more detailed info for context, to help with error reporting
+      this._contextStack[this._contextStack.length - 1] += `(${typeName})`;
+
+      // assert that the types match:
+      const have = ClassInfo.exposeToBlue(instance.constructor).classId;
+      if (typeName !== have)
+      {
+        this.ThrowError(`Expected type '${have}' but got object of type '${typeName}'`);
+      }
+    }
+    if (current._id !== undefined) this._anchorClassMap.set(current._id, instance);
+
+    this.ReadMembers(instance);
+
+    if (this._doInitialize)
+    {
+      // Call Initialize, if IInitialize is provided
+      const init = IRootReaderBase._QueryInterface(instance, IInitialize);
+      if (init !== null) this._completions.push(INITIALIZE, init, null);
+    }
+  }
+
+  /**
+   * Reads each key of the current source into a member of the object, in the bag's order.
+   *
+   * @adapted `_id` is skipped with Carbon's `type`; OnModified is queued (`_Finish`); a class that holds values that
+   *   are not members (`ownValues`, Tr2RuntimeInstanceData) takes the bag's other keys through SetOwnValues
+   * @param {object} instance The object.
+   * @carbon
+   */
+  ReadMembers(instance)
+  {
+    // instance->ClassType(), as BlackReader.CreateObject explains.
+    const definition = ClassInfo.exposeToBlue(instance.constructor);
+
+    const init = IRootReaderBase._QueryInterface(instance, IInitialize);
+    // If IInitialize is provided, don't do individual notifications
+    const notify = init === null ? IRootReaderBase._QueryInterface(instance, INotify) : null;
+    const queued = notify === null ? null : { OnModified: name => this._completions.push(ON_MODIFIED, notify, name) }; // alloc: one per notified object.
+    const ownValues = instance.constructor.ownValues === true;
+
+    const sourceDict = this._currentSource;
+    for (const name of Object.keys(sourceDict))
+    {
+      if (name === "_type" || name === "_id")
+      {
+        // Skip over the 'type' - that was used to construct the instance
         continue;
       }
 
-      // Runtime-only declarations still claim their exposed names/aliases,
-      // but even reading an incoming getter would transport resource state.
-      const field = this.FindEntry(name, instance.constructor);
-      // An attribute the class does not expose fails the read: HandleAttribute throws Carbon's
-      // InvalidAttributeException for the missing entry (IRootReader.cpp:57-69).
-      if (!field) this.HandleAttribute(name, instance, notify);
-      if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
-
-      this._currentSource = source[name];
-      this._contextStack.push(name);
-      const recordWrite = didChange =>
+      if (name === BLUE_OBJECT_METADATA_KEY)
       {
-        if (didChange) changed.add(name);
-        if (onWrite && field && IRootReaderBase.isWritableEntry(field)) onWrite(field, didChange);
-      };
-      // Structure aliases copy by value after their source records are filled.
-      // Report the settled comparison, not a guessed change for a forward ref.
-      if (field && carbonTypeOfEntry(field).kind === "structList" && IRootReaderBase.isWritableEntry(field))
-        this.ReadStructureList(instance, field, notify, recordWrite);
-      else recordWrite(this.HandleAttribute(name, instance, notify));
-      if (field && IRootReaderBase.isWritableEntry(field)) this._anchors.recordRead(instance, field);
-      if (this._options.declarations === true && field && IRootReaderBase.isWritableEntry(field))
-      {
-        let fields = this._readFields.get(instance);
-        if (!fields) this._readFields.set(instance, fields = new Set());
-        fields.add(field);
+        this.ReadMetadata(instance, sourceDict[name]);
       }
-      this._contextStack.pop();
+      else if (!ownValues || this.FindEntry(name, definition) !== null)
+      {
+        this._currentSource = sourceDict[name];
+        this._contextStack.push(name);
+
+        this.HandleAttribute(name, instance, definition, queued);
+        this._contextStack.pop();
+      }
     }
 
-    this._currentSource = source;
-    return changed;
+    this._currentSource = sourceDict;
+    if (ownValues) instance.SetOwnValues(sourceDict);
   }
 
   /**
-   * Reads dictionary structure records using this operation's anchor table.
+   * Reads a bag's metadata, string keys to string values, into the metadata store.
    *
-   * @adapted our _id/_ref values can name a packed Carbon struct by its fields.
-   *   Resolve those fields before initialization, copying into distinct retained
-   *   slots rather than turning BlueStructureList storage into object pointers.
-   * @param {object} instance List owner.
-   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The struct-list row.
-   * @param {object|null} [notify=null] Native member notification target.
-   * @param {Function|null} [onRead=null] Receives the settled changed result.
-   * @returns {boolean} Immediate changes; deferred changes reach onRead at finalization.
-   * @carbon
-   */
-  ReadStructureList(instance, field, notify = null, onRead = null)
-  {
-    const source = this._currentSource;
-    const current = IRootReaderBase.readDictionaryValue(instance, field);
-    if (current) this._anchors.cancelListRead(current);
-    if (source === current)
-    {
-      if (notify && field.notify) notify.OnModified(field.name);
-      if (onRead) onRead(false);
-      return false;
-    }
-    const records = source ?? [];
-    if (!Array.isArray(records)) this._ThrowError(`Struct list ${field.name} requires an array`);
-    const className = field.structClass;
-    const Item = getRegisteredConstructor(className);
-    if (!Item) this._ThrowError(`Struct list ${field.name}: class ${className} is not registered`);
-    const list = Array.isArray(current) ? current : [];
-    const anchors = this._anchors;
-    // Carbon appends a read's rows to whatever the list holds (DictReader.cpp:533-654), so a created object keeps
-    // its constructor's rows first (quirk, reproduced: CE-240). A set into a live object writes them by position.
-    const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
-    const start = created ? list.length : 0;
-    let changed = list !== current || (created ? records.length > 0 : list.length !== records.length);
-    const next = created ? list.slice() : [], aliases = []; // alloc: the rows, rebuilt in place below.
-    const readRecord = (item, values) =>
-    {
-      if (values._type !== undefined && !CjsGraph.isType(item, values._type))
-        this._ThrowError(`Struct list ${field.name} requires ${className}, not ${String(values._type)}`);
-      const previous = this._currentSource;
-      this._currentSource = values;
-      try { if (this.ReadMembers(item, null).size) changed = true; }
-      finally { this._currentSource = previous; }
-    };
-    for (let index = 0; index < records.length; index++)
-    {
-      const record = records[index];
-      if (!record || typeof record !== "object" || Array.isArray(record) || ArrayBuffer.isView(record))
-        this._ThrowError(`Struct list ${field.name}[${index}] requires a record`);
-      const reuse = !created && CjsGraph.isType(list[start + index], className);
-      const item = reuse ? list[start + index] : new Item();
-      if (!reuse) changed = true;
-      next.push(item);
-      if (DictReader._IsReference(record)) aliases.push({ id: record._ref, item });
-      else
-      {
-        const liveType = getRegisteredClassName(record.constructor);
-        if (liveType && !CjsGraph.isType(record, className))
-          this._ThrowError(`Struct list ${field.name} requires ${className}, not ${liveType}`);
-        // Flat (refs: false): this export is read into the document being read,
-        // whose anchor table its own _id/_ref numbering would collide with.
-        const values = liveType ? CjsGraph.get(record, { full: true, persistOnly: false, refs: false }) : record;
-        if (values._id !== undefined && values._id !== null) anchors.register(values._id, item);
-        readRecord(item, values);
-      }
-    }
-    list.length = 0;
-    for (const item of next) list.push(item);
-    if (list !== current) IRootReaderBase.writeDictionaryValue(instance, field, list);
-    const complete = () =>
-    {
-      if (notify && field.notify) notify.OnModified(field.name);
-      if (onRead) onRead(changed);
-    };
-    if (!aliases.length) complete();
-    else
-    {
-      let active = true, remaining = aliases.length;
-      // A marker keeps nested values notifications behind reference resolution.
-      // Actual population happens in finalize, BEFORE owner initialization.
-      const cancel = () =>
-      {
-        active = false;
-        if (PENDING_LIST_READS.get(list) === edit) PENDING_LIST_READS.delete(list);
-      };
-      const edit = { cancel, finish: cancel };
-      PENDING_LIST_READS.set(list, edit);
-      this._listEdits.push(edit);
-      if (this._options.declarations !== true) anchors.deferListEdit(edit);
-      for (const { id, item } of aliases) anchors.defer(id, resolved =>
-      {
-        if (!active) return;
-        if (!CjsGraph.isType(resolved, className))
-          this._ThrowError(`Struct list ${field.name}: _ref ${JSON.stringify(id)} requires ${className}`);
-        // Flat (refs: false): this export is read into the document being read,
-        // whose anchor table its own _id/_ref numbering would collide with.
-        const values = anchors._graphOperation
-          ? CjsGraph.getEmbeddedValues(resolved, { ...anchors._graphOperation, allowedOrigins: this._options.allowedOrigins ?? ClassInfo.valuesOrigins })
-          : CjsGraph.get(resolved, { full: true, persistOnly: false, refs: false });
-        delete values._id;
-        readRecord(item, values);
-        if (--remaining === 0) complete();
-      }, item);
-    }
-    return changed;
-  }
-
-  /**
-   * Reads an object's metadata dictionary into `BeObjectMetadata`
-   * (`ReadMetadata`, :188-213): string keys to string values.
-   *
-   * @adapted
+   * @adapted every JavaScript object can be weakly held, so no IWeakObject is asked for
    * @param {object} owner The object.
-   * @param {object} metadata The dictionary.
+   * @param {*} metadata The metadata bag.
    * @carbon
    */
   ReadMetadata(owner, metadata)
   {
-    if (!DictReader._IsPlainObject(metadata)) this._ThrowError("Expected a dictionary");
-
-    for (const [ key, value ] of Object.entries(metadata))
+    if (!isPlainObject(metadata))
     {
-      if (typeof value !== "string") this._ThrowError("Expected strings in metadata");
+      this.ThrowError("Expected a dictionary");
+    }
+
+    for (const key of Object.keys(metadata))
+    {
+      const value = metadata[key];
+      if (typeof value !== "string")
+      {
+        this.ThrowError("Expected strings in metadata");
+      }
       BeObjectMetadata.Set(owner, key, value);
     }
   }
 
-  /** Whether the current source is a live object of a registered class; a list, a BlueList included, reads as a list. */
-  IsObjectSource()
+  /**
+   * The current source as the row's type holds it: the row's ConvertFromValues, which refuses what Carbon's
+   * BlueExtractArgument refuses.
+   *
+   * @param {object} entry The member's row.
+   * @param {string} message The error for a value the row refuses.
+   * @returns {*} The value.
+   */
+  _ReadVariable(entry, message)
   {
-    const source = this._currentSource;
-    return source !== null && typeof source === "object" && !DictReader._IsPlainObject(source) && !Array.isArray(source)
-      && getRegisteredClassName(source.constructor) !== null;
-  }
-
-  /** Whether the current source is a bag naming its class. */
-  IsTypedSource()
-  {
-    return DictReader._IsPlainObject(this._currentSource) && typeof this._currentSource._type === "string";
-  }
-
-  /** Whether the current source is a `{ _ref }` alias. */
-  IsReferenceSource()
-  {
-    return DictReader._IsReference(this._currentSource);
+    const scratch = DictReader._scratch;
+    scratch.value = null;
+    if (!entry.variable.ConvertFromValues(entry, scratch, "value", this._currentSource))
+    {
+      this.ThrowError(message);
+    }
+    const value = scratch.value;
+    scratch.value = null;
+    return value;
   }
 
   /**
-   * `ReadValue`: the current source value, as the member's kind normalizes it.
-   *
-   * @adapted
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {number|bigint} The value.
    * @carbon
    */
-  ReadValue()
+  ReadValue__UInt64(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {number|bigint} The value.
+   * @carbon
+   */
+  ReadValue__Int64(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__Int32(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__UInt32(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * Quirk, not reproduced: Carbon's uint16 extraction keeps the low 8 bits (`result = (uint8_t)tmpResult`,
+   * BlueExtractArgument.cpp:382-400), so a SHORT member read from a dict loses its high byte; ours keeps 16 bits, as
+   * `from` did before this reader. It waits on a CE number and cppctamber's call.
+   *
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__UInt16(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * Carbon extracts an int and casts it (DictReader.cpp:300-308).
+   *
+   * @adapted through the row's variable (`_ReadVariable`), which casts to the row's width
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__Int16(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * @adapted through the row's variable (`_ReadVariable`), which casts to the row's width where Carbon refuses a
+   *   value above 255 (BlueExtractArgument.cpp:361-380)
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__UInt8(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * Carbon extracts an int and casts it (DictReader.cpp:310-318).
+   *
+   * @adapted through the row's variable (`_ReadVariable`), which casts to the row's width
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__Int8(entry) { return this._ReadVariable(entry, "Expected an int"); }
+
+  /**
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__Float(entry) { return this._ReadVariable(entry, "Expected a float"); }
+
+  /**
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {number} The value.
+   * @carbon
+   */
+  ReadValue__Double(entry) { return this._ReadVariable(entry, "Expected a double"); }
+
+  /**
+   * @adapted through the row's variable (`_ReadVariable`)
+   * @param {object} entry The member's row.
+   * @returns {boolean} The value.
+   * @carbon
+   */
+  ReadValue__Bool(entry) { return this._ReadVariable(entry, "Expected a bool"); }
+
+  /**
+   * The current source as a string, or null when it is not one: Carbon clears the error and returns nullptr
+   * (DictReader.cpp:346-355).
+   *
+   * @adapted a string goes through the row's variable, which cuts it at a NUL as `strdup` does and applies the row's
+   *   own check
+   * @param {object} entry The member's row.
+   * @returns {string|null} The string.
+   * @carbon
+   */
+  ReadString(entry)
   {
-    return this._currentSource;
+    if (typeof this._currentSource !== "string") return null;
+    return this._ReadVariable(entry, "Expected a string");
   }
 
   /**
-   * Whether a value's plain records hold an alias or a `_type` bag anywhere
-   * below its top level. Carbon's typed members cannot nest objects in a
-   * value; ours can (a raw struct's records, `Tr2EffectPassParameters.stageInput`),
-   * and the writer anchors every object it reaches.
+   * As ReadString: JavaScript strings are already wide.
+   *
+   * @adapted see ReadString
+   * @param {object} entry The member's row.
+   * @returns {string|null} The string.
+   * @carbon
    */
-  HasNestedObjects(value)
+  ReadWString(entry)
   {
-    if (Array.isArray(value)) return value.some(item => DictReader._IsObjectItem(item) || this.HasNestedObjects(item));
-    if (!DictReader._IsPlainObject(value)) return false;
-    for (const key in value)
+    return this.ReadString(entry);
+  }
+
+  /**
+   * Fills a float array member from a sequence of exactly its count.
+   *
+   * @adapted the elements go through the row's variable, which writes the member's storage in place
+   * @param {Float32Array} values The member's array.
+   * @param {number} numValues The member's count.
+   * @param {object} entry The member's row.
+   * @carbon
+   */
+  ReadFloatArray(values, numValues, entry)
+  {
+    const source = this._currentSource;
+    if (!Array.isArray(source) && !ArrayBuffer.isView(source))
     {
-      const item = value[key];
-      if (item && typeof item === "object" && (DictReader._IsObjectItem(item) || this.HasNestedObjects(item))) return true;
+      this.ThrowError("Expected a list or a tuple");
+    }
+
+    const numEntries = source.length;
+
+    if (numEntries !== numValues)
+    {
+      this.ThrowError(`List/tuple does not match float array - expected ${numValues} floats, got ${numEntries}`);
+    }
+
+    const scratch = DictReader._scratch;
+    scratch.value = values;
+    if (!entry.variable.ConvertFromValues(entry, scratch, "value", source))
+    {
+      this.ThrowError("Expected a float");
+    }
+    scratch.value = null;
+  }
+
+  /**
+   * The object the current source names: one read before under its `_id`, or a new one.
+   *
+   * @adapted the anchor is the bag's `_ref`, and one not read yet waits in `_pending` for `_Finish`, where Carbon
+   *   throws "Circular reference found" (:410); null is no object and a live object is held as it is, as
+   *   ConvertFromPython<IROOTPTR> takes both (BlueVariable.cpp:352-401); a bag with no `_type` is of the row's declared
+   *   class
+   * @param {object} holder Where the object goes.
+   * @param {string|number} key The object's place in the holder.
+   * @param {object} entry The member's row.
+   * @returns {object|null} The object, or null.
+   * @carbon
+   */
+  ReadIRootClass(holder, key, entry)
+  {
+    const source = this._currentSource;
+    if (source === null) return null;
+    if (typeof source !== "object" || Array.isArray(source) || ArrayBuffer.isView(source))
+    {
+      this.ThrowError("Expected a dictionary");
+    }
+    if (!isPlainObject(source)) return source;
+
+    if (source._ref !== undefined)
+    {
+      const obj = this._anchorClassMap.get(source._ref);
+      if (obj !== undefined) return obj;
+
+      // An item of a list or a dict is not checked against the row, as ReadList appends what it reads.
+      this._pending.push(holder, key, Array.isArray(holder) || holder instanceof Map ? null : entry, source._ref);
+      return null;
+    }
+
+    const declared = entry.edgeType;
+    return this.CreateObjectInternal(declared === null || declared.length === 0 ? null : declared[0]);
+  }
+
+  /**
+   * Reads a list of objects into an IList: emptied, filled with its notify off, then told LOADFINISHED.
+   *
+   * @adapted LOADFINISHED is queued (`_Finish`), and a list holding a reference not read yet is filled there
+   * @param {object} list The member as IList.
+   * @param {object} entry The member's row.
+   * @carbon
+   */
+  ReadList(list, entry)
+  {
+    if (!Array.isArray(this._currentSource))
+    {
+      this.ThrowError("Expected a list");
+    }
+
+    const sourceList = this._currentSource;
+
+    list.Remove(-1);
+
+    const info = {};
+    list.GetInfo(info);
+    list.SetNotify(null);
+
+    const waiting = this._pending.length;
+    const items = this._ReadItems(sourceList, entry);
+
+    this._currentSource = sourceList;
+
+    if (this._pending.length !== waiting)
+    {
+      this._listFills.push(list, items, info.notify);
+      return;
+    }
+    this._FillList(list, items, info.notify);
+  }
+
+  /**
+   * Appends a list's items, gives it back its notify and queues LOADFINISHED: the end of ReadList.
+   *
+   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:460-477).
+   *
+   * @param {object} list The list.
+   * @param {Array<object|null>} items The items read.
+   * @param {object|null} notify Its notify.
+   */
+  _FillList(list, items, notify)
+  {
+    for (let i = 0; i < items.length; i++)
+    {
+      if (items[i] !== null) list.Append(items[i]);
+    }
+
+    list.SetNotify(notify);
+    if (notify)
+    {
+      this._completions.push(LOAD_FINISHED, notify, list);
+    }
+  }
+
+  /**
+   * Reads each entry of a source list as an object, with its context. An entry waiting on a reference keeps its
+   * place as null.
+   *
+   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:445-467).
+   *
+   * @param {Array<*>} sourceList The source.
+   * @param {object} entry The member's row.
+   * @returns {Array<object|null>} The objects.
+   */
+  _ReadItems(sourceList, entry)
+  {
+    const ctx = this._contextStack.pop();
+    const items = new Array(sourceList.length); // alloc: the items read.
+
+    for (let i = 0; i < sourceList.length; i++)
+    {
+      this._contextStack.push(`${ctx} [${i}]`);
+
+      this._currentSource = sourceList[i];
+      items[i] = this.ReadIRootClass(items, i, entry);
+
+      this._contextStack.pop();
+    }
+
+    this._contextStack.push(ctx);
+    return items;
+  }
+
+  /**
+   * Reads a list member that holds a plain array, or a ported std::vector of objects: replaced with the objects
+   * read. A null item is dropped, as ReadList drops one, unless the row keeps nulls.
+   *
+   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477). Carbon's list members are all IList.
+   *
+   * @param {object} holder The object holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's row.
+   */
+  ReadArray(holder, key, entry)
+  {
+    const sourceList = this._currentSource;
+    if (!Array.isArray(sourceList))
+    {
+      this.ThrowError("Expected a list");
+    }
+
+    const current = holder[key];
+    const result = current === null || current === undefined ? [] : current; // alloc: a member holding no array gets one.
+    result.length = 0;
+
+    const ctx = this._contextStack.pop();
+    for (let i = 0; i < sourceList.length; i++)
+    {
+      this._contextStack.push(`${ctx} [${i}]`);
+
+      const waiting = this._pending.length;
+      this._currentSource = sourceList[i];
+      const p = this.ReadIRootClass(result, result.length, entry);
+      if (p !== null || entry.keepsNulls || this._pending.length !== waiting) result.push(p);
+
+      this._contextStack.pop();
+    }
+    this._contextStack.push(ctx);
+
+    this._currentSource = sourceList;
+    if (entry.isProperty || result !== current) holder[key] = result;
+  }
+
+  /**
+   * Values carry no set: a member declared as one refuses them.
+   *
+   * @notImplemented Carbon has no set member
+   * @param {object} holder The object holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's row.
+   */
+  ReadSet(holder, key, entry)
+  {
+    this.ThrowError(`Unsupported declared member type 'set' for ${entry.name}`);
+  }
+
+  /**
+   * Reads a dict of objects into the member's Map. Old entries stay, as Carbon's do, and a null is skipped.
+   *
+   * @adapted values carry a dict as an object of name to value, or a Map, where Carbon's dict reader takes a list of
+   *   alternating keys and values (:484-485); the member's dictionary is a JavaScript Map, made when it holds none
+   * @param {object} holder The object holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's row.
+   * @carbon
+   */
+  ReadDict(holder, key, entry)
+  {
+    const sourceList = this._currentSource;
+    if (!isPlainObject(sourceList) && !(sourceList instanceof Map))
+    {
+      this.ThrowError("Expected a dict");
+    }
+
+    const current = holder[key];
+    const dict = current === null || current === undefined ? new Map() : current; // alloc: a member holding no Map gets one.
+    const entries = sourceList instanceof Map ? Array.from(sourceList) : Object.entries(sourceList); // alloc: the pairs.
+
+    const ctx = this._contextStack.pop();
+    for (let i = 0; i < entries.length; i++)
+    {
+      const name = entries[i][0];
+      this._contextStack.push(`${ctx} ['${name}' - ${i * 2}]`);
+
+      this._currentSource = entries[i][1];
+      const p = this.ReadIRootClass(dict, name, entry);
+      if (p !== null)
+      {
+        dict.set(name, p);
+      }
+
+      this._contextStack.pop();
+    }
+    this._contextStack.push(ctx);
+
+    this._currentSource = sourceList;
+    if (entry.isProperty || dict !== current) holder[key] = dict;
+  }
+
+  /**
+   * Appends a record to a structure list for each record bag. Quirk, reproduced (CE-240): Carbon's DictReader appends
+   * to what the list holds; its BlackReader replaces it.
+   *
+   * @adapted values carry the records as an array of bags by field name, where Carbon's dict holds `items`, each a
+   *   list of member values (:548-582); each record is an instance of the item class, each field read by its handler
+   * @param {object} holder The object holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's row.
+   * @carbon
+   */
+  ReadStructureList(holder, key, entry)
+  {
+    const items = this._currentSource;
+    if (!Array.isArray(items))
+    {
+      this.ThrowError("Expected a list");
+    }
+
+    const { fields, Item } = entry.structure;
+    const current = holder[key];
+    const list = Array.isArray(current) ? current : []; // alloc: a member holding no records gets an array.
+    const handlers = this._propertyHandlers;
+
+    for (let i = 0; i < items.length; i++)
+    {
+      const itemObj = items[i];
+      if (!isPlainObject(itemObj))
+      {
+        this.ThrowError("Expected a dict");
+      }
+
+      const record = new Item();
+      for (const name of Object.keys(itemObj))
+      {
+        if (name === "_type" || name === "_id") continue;
+
+        const field = DictReader._FindField(fields, name);
+        if (field === null)
+        {
+          throw new InvalidAttributeException(`Invalid attribute: ${name}`);
+        }
+
+        this._currentSource = itemObj[name];
+        if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
+        else handlers[field.type].call(this, record, field.key, field);
+      }
+      list.push(record);
+    }
+
+    this._currentSource = items;
+    if (entry.isProperty || list !== current) holder[key] = list;
+  }
+
+  /**
+   * A structure's field by name, or null.
+   *
+   * @param {object[]} fields The layout's fields.
+   * @param {string} name The name.
+   * @returns {object|null} The field.
+   */
+  static _FindField(fields, name)
+  {
+    for (let i = 0; i < fields.length; i++)
+    {
+      if (fields[i].name === name) return fields[i];
+    }
+    return null;
+  }
+
+  /**
+   * A math member's array, from a flat sequence of its elements.
+   *
+   * Carbon's member is a TriMatrix or similar object, which its dict holds as a nested dict
+   *
+   * @param {Float32Array} value The member's array.
+   * @param {object} entry The member's row.
+   */
+  ReadWrapper(value, entry)
+  {
+    this.ReadFloatArray(value, getWrapperLayout(entry.iid).elements.length, entry);
+  }
+
+  /**
+   * A member of one of the VARTYPEs only values carry, through the row's variable.
+   *
+   * Ours: see IRootReaderBase.HandlePropertyVariable
+   *
+   * @param {object} holder The object holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's row.
+   */
+  ReadVariable(holder, key, entry)
+  {
+    if (!entry.variable.ConvertFromValues(entry, holder, key, this._currentSource))
+    {
+      this.ThrowError(`Invalid value for ${entry.name}`);
+    }
+  }
+
+  /**
+   * Whether a reference member may hold the object read: Carbon's QueryInterface, as the base asks it, or for a
+   * class that maps no interface its bases (`CjsGraph.cast`).
+   *
+   * Ours: values carry our classes too (`meta.define`), which map no interface, so only their bases say what they are.
+   *
+   * @param {object} obj The object read.
+   * @param {object} entry The member's row.
+   * @returns {boolean} True when the member may hold it.
+   */
+  IsAccepted(obj, entry)
+  {
+    if (super.IsAccepted(obj, entry)) return true;
+    if (ClassInfo.exposeToBlue(obj.constructor).compiled.interfaces.size !== 0) return false;
+
+    const iids = entry.iids;
+    for (let i = 0; i < iids.length; i++)
+    {
+      if (CjsGraph.cast(obj, iids[i]) !== null) return true;
     }
     return false;
   }
 
   /**
-   * A value with objects in its records, rebuilt with each alias resolved (or
-   * filled at the end of the read) and each `_type` bag built - registering
-   * its `_id` - as a list item is. Live objects are kept.
-   */
-  ReadNestedObjects(value)
-  {
-    if (Array.isArray(value))
-    {
-      const list = new Array(value.length);
-      for (let i = 0; i < value.length; i++) list[i] = this._ReadNestedItem(value[i], list, i);
-      return list;
-    }
-    const record = {};
-    for (const key of Object.keys(value)) record[key] = this._ReadNestedItem(value[key], record, key);
-    return record;
-  }
-
-  /** One slot of a nested value: an alias, a `_type` bag, a record to descend, or a value. */
-  _ReadNestedItem(item, container, key)
-  {
-    if (DictReader._IsReference(item))
-    {
-      const resolved = this._anchors.byId.get(item._ref);
-      if (resolved !== undefined) return resolved;
-      this._anchors.defer(item._ref, object => { container[key] = object; });
-      return null;
-    }
-    if (DictReader._IsPlainObject(item) && typeof item._type === "string")
-    {
-      const saved = this._currentSource;
-      this._currentSource = item;
-      try
-      {
-        return this.ReadIRootClass(null, null);
-      }
-      finally
-      {
-        this._currentSource = saved;
-      }
-    }
-    if ((Array.isArray(item) || DictReader._IsPlainObject(item)) && this.HasNestedObjects(item)) return this.ReadNestedObjects(item);
-    return item;
-  }
-
-  /**
-   * An object pointer member (`HandlePropertyIRootPtr`, IRootReader.cpp:190-214):
-   * null, an anchored object, a live object assigned as a reference, or a new
-   * object from a dictionary.
-   *
-   * @adapted
-   * @param {object} instance Destination object.
-   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The reference member's row.
-   * @param {object|null} [notification=null] Mapped declared-read notification to send after a deferred write.
-   * @returns {boolean} Whether the member changed.
-   */
-  ReadIRootPtr(instance, field, notification = null)
-  {
-    const source = this._currentSource;
-    const current = IRootReaderBase.readDictionaryValue(instance, field);
-
-    if (source === null || source === undefined)
-    {
-      IRootReaderBase.writeDictionaryValue(instance, field, null);
-      return current !== null && current !== undefined;
-    }
-    if (DictReader._IsReference(source))
-    {
-      const resolved = this._anchors.byId.get(source._ref);
-      if (resolved === undefined)
-      {
-        if (notification) notification.deferred = true;
-        this._anchors.defer(source._ref, object =>
-        {
-          IRootReaderBase.writeDictionaryValue(instance, field, object);
-          // JavaScript forward aliases postpone the write; the native
-          // write-then-NOTIFY order therefore belongs to this callback.
-          if (notification) notification.target.OnModified(field.name);
-        });
-        return true;
-      }
-      IRootReaderBase.writeDictionaryValue(instance, field, resolved);
-      return resolved !== current;
-    }
-    // A non-plain object in an object member is a reference to it (values
-    // transport ruling 3, 2026-09-14): the declared type decides, not the value.
-    if (typeof source === "object" && !DictReader._IsPlainObject(source) && !Array.isArray(source) && !ArrayBuffer.isView(source))
-    {
-      IRootReaderBase.writeDictionaryValue(instance, field, source);
-      return source !== current;
-    }
-
-    // A scalar or list is not an object (IRootReader.cpp:200-205).
-    if (!DictReader._IsPlainObject(source)) this._ThrowError("Incorrect type for member");
-
-    // Editor values patch: the enclosing matched object owns this single slot.
-    // Its declared object can receive values without a second provenance ID.
-    if (this._options.reuseObjects === true && current
-      && (source._type === undefined || CjsGraph.isType(current, source._type)))
-    {
-      return CjsGraph.set(current, source, { ...this._options, importContext: this._anchors }) !== false;
-    }
-
-    const created = this.ReadIRootClass(field);
-    IRootReaderBase.writeDictionaryValue(instance, field, created);
-    return true;
-  }
-
-  /**
-   * An embedded object member read into the object it holds (`ReadIRoot`,
-   * :92-145). A live object of the member's class is copied by its values.
-   *
-   * @adapted
-   * @returns {boolean} Whether the member changed.
-   * @carbon
-   */
-  ReadIRoot(current, field)
-  {
-    let source = this._currentSource;
-    if (source === null || source === undefined) return false;
-    // An embedded slot retains its own identity. Declared reads do not support
-    // alias-based copying into that storage, whether the alias is known or not.
-    if (this._options.declarations === true && DictReader._IsReference(source))
-    {
-      this._ThrowError(`Embedded member '${field.name}' does not support _ref aliases`);
-    }
-
-    if (!DictReader._IsPlainObject(source))
-    {
-      if (typeof source !== "object" || Array.isArray(source) || ArrayBuffer.isView(source))
-      {
-        this._ThrowError(`${field.name} requires an object value for struct ${carbonTypeOfEntry(field).className ?? ""}`);
-      }
-      if (this._options.declarations === true)
-      {
-        const values = {};
-        const metadata = BeObjectMetadata.GetMetadata(source);
-        if (metadata) values[BLUE_OBJECT_METADATA_KEY] = { ...metadata };
-        for (const entry of IRootReaderBase.getEntries(source.constructor).entries)
-        {
-          if (!IRootReaderBase.isExportedEntry(entry)) continue;
-          values[entry.name] = IRootReaderBase.readDictionaryValue(source, entry);
-        }
-        source = values;
-      }
-      // Flat (refs: false): this export is read into the document being read,
-      // whose anchor table its own _id/_ref numbering would collide with.
-      else source = CjsGraph.get(source, { full: true, persistOnly: false, refs: false });
-    }
-    if (typeof source._type === "string" && !CjsGraph.isType(current, source._type))
-    {
-      this._ThrowError(`Expected type '${getRegisteredClassName(current.constructor)}' but got object of type '${source._type}'`);
-    }
-
-    // The embedded object reads through its own SetValues when it has one,
-    // sharing this read's anchors.
-    if (this._options.declarations !== true && typeof current.SetValues === "function")
-    {
-      const result = current.SetValues(source, { ...this._options, notify: this._options.notify !== false && this._DeclaredNotify(current) !== null, importContext: this._anchors });
-      return result instanceof Set ? result.size > 0 : result === true;
-    }
-
-    const saved = this._currentSource;
-    this._currentSource = source;
-    try
-    {
-      if (this._options.declarations === true && source._id !== undefined && source._id !== null) this._anchors.register(source._id, current);
-      const notify = this._DeclaredNotify(current);
-      return this.ReadMembers(current, notify).size > 0;
-    }
-    finally { this._currentSource = saved; }
-  }
-
-  /**
-   * Builds the object the current source describes for a member or list item
-   * (`ReadIRootClass`, :329-352).
-   *
-   * @adapted
-   * @param {object|null} field The member, whose declared class is the fallback.
-   * @param {string|null} [itemClassName] A list's declared item class.
-   * @returns {object} The new object.
-   * @carbon
-   */
-  ReadIRootClass(field, itemClassName = null)
-  {
-    const declared = itemClassName ?? (field ? carbonTypeOfEntry(field).className ?? null : null);
-    if (this._options.declarations === true) return this._CreateObjectInternal(declared);
-    const Declared = declared ? getRegisteredConstructor(declared) : null;
-    return this._CreateObjectInternal(Declared);
-  }
-
-  /**
-   * A list member (`ReadList`, DictReader.cpp:428-476). A list of objects builds each item as
-   * `ReadIRootClass` does; a list of values is read by value.
-   *
-   * Mapped IList destinations use their operations and observer. Ordinary JS
-   * arrays on existing mapped IListNotify owners use live-edit unload/insert
-   * callbacks after references and new dependencies are ready. Construction
-   * retains raw population followed by Initialize. Null entries remain valid.
-   *
-   * @adapted
-   * @returns {boolean} Whether the list changed.
-   * @carbon
-   */
-  ReadList(instance, field)
-  {
-    const source = this._currentSource;
-    const current = IRootReaderBase.readDictionaryValue(instance, field);
-
-    if (current) this._anchors.cancelListRead(current);
-    const patch = this._listPatches?.get(field.name);
-    if (patch) return this._ReadListPatch(instance, field, current, patch);
-    // Equality is a no-op check, not positional identity for changed items.
-    // Changed nested lists still use their ordinary values replacement contract.
-    if (this._options.reuseObjects === true && DictReader._MatchesListValues(current, source)) return false;
-
-    if (current && typeof current === "object"
-      && BeClasses.QueryThisInterface(current, IList, current.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
-    {
-      const live = this._options.liveLists === true && Array.isArray(source) && BeClasses.QueryThisInterface(instance, IListNotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null
-        && !(this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance));
-      if (!live) return this._ReadIList(current, field, source);
-
-      const type = carbonTypeOfEntry(field).itemType;
-      return this._ReadLiveList(instance, field, current, source, typeof type === "string" || typeof type === "function" ? type : type?.className ?? null);
-    }
-
-    if (source === null || source === undefined)
-    {
-      const next = normalizeCarbonValue(source, carbonTypeOfEntry(field));
-      const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
-      const itemType = carbonTypeOfEntry(field).itemType;
-      const itemClassName = typeof itemType === "string" || typeof itemType === "function" ? itemType : itemType?.className ?? null;
-      const holdsObjects = (itemClassName && getRegisteredConstructor(itemClassName))
-        || (Array.isArray(current) && current.some(DictReader._IsObjectItem));
-      if (holdsObjects && Array.isArray(current) && !created && BeClasses.QueryThisInterface(instance, IListNotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
-      {
-        this._ReadLiveList(instance, field, current, [], null, next);
-        return current !== next;
-      }
-      IRootReaderBase.writeDictionaryValue(instance, field, next);
-      return current !== IRootReaderBase.readDictionaryValue(instance, field);
-    }
-    if (!Array.isArray(source)) this._ThrowError("Expected a list");
-
-    const type = carbonTypeOfEntry(field);
-    const itemType = type.itemType;
-    const itemClassName = typeof itemType === "string" || typeof itemType === "function" ? itemType : itemType?.className ?? null;
-    // A list typed by an interface nothing registers (`ITr2ValueBinding`) still
-    // holds objects when its items say so: an alias, a `_type` bag, or a live
-    // object, which the value path would clone into a plain one.
-    const holdsObjects = (this._options.declarations === true && typeof itemClassName === "function")
-      || (itemClassName && getRegisteredConstructor(itemClassName)) || source.some(DictReader._IsObjectItem)
-      || (source.length === 0 && Array.isArray(current) && current.some(DictReader._IsObjectItem));
-
-    if (!holdsObjects)
-    {
-      const values = IRootReaderBase.omitRuntimeValues(source, type);
-      // Each element into the storage the member holds, as Carbon fills each FLOATARRAY row (DictReader.cpp:370-393);
-      // a property takes its value through its setter.
-      const filled = field.role === "member" ? coerceCarbonValuesInto(current, values, type) : null;
-      if (filled !== null) return filled;
-      const next = normalizeCarbonValue(values, type);
-      IRootReaderBase.writeDictionaryValue(instance, field, next);
-      return !IRootReaderBase.areEquivalent(current, next);
-    }
-
-    const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
-    if (Array.isArray(current) && !created
-      && BeClasses.QueryThisInterface(instance, IListNotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
-    {
-      return this._ReadLiveList(instance, field, current, source, itemClassName);
-    }
-
-    // Refilled in place, as Remove( -1 ) then Append; the old items are kept
-    // aside only to report whether anything changed.
-    const inPlace = Array.isArray(current) && current !== source;
-    const list = inPlace ? current : [];
-    const before = inPlace ? current.slice() : current;
-    list.length = source.length;
-
-    const parent = this._contextStack.pop() ?? field.name;
-    for (let i = 0; i < source.length; i++)
-    {
-      this._contextStack.push(`${parent} [${i}]`);
-      list[i] = this._ReadListItem(source[i], itemClassName, list, i);
-      this._contextStack.pop();
-    }
-    this._contextStack.push(parent);
-    this._currentSource = source;
-
-    if (!inPlace) IRootReaderBase.writeDictionaryValue(instance, field, list);
-    return !IRootReaderBase.areEquivalent(before, list);
-  }
-
-  /**
-   * A dictionary member (`ReadDict`, DictReader.cpp:480-531): each value an anchored object,
-   * a live object, or a new one built as `ReadIRootClass` builds it, assigned under its key.
-   *
-   * @adapted reads our values format (a dictionary or Map, not Carbon's flat key/value list) into a new Map;
-   *   Carbon assigns into the dict the member holds, this replaces the map, as the value read did. A value
-   *   without `_type` builds the map's declared class, as a list item does. A null value leaves its key out, as
-   *   Carbon's Black and Yaml ReadDict do (BlackReader.cpp:523-527, YamlReader.cpp:1441-1445); Carbon's
-   *   DictReader throws on one (CreateObjectInternal, DictReader.cpp:45-50), and our values writer writes null
-   *   for an empty value. Declared reads keep their own path.
-   * @param {object} instance The owner.
-   * @param {object} field The map declaration.
-   * @returns {boolean|undefined} Whether the member changed, or undefined when the map's values declare no
-   *   registered class, so the value read keeps it.
-   * @carbon
-   */
-  ReadDict(instance, field)
-  {
-    const source = this._currentSource;
-    if (this._options.declarations === true || !(source instanceof Map || DictReader._IsPlainObject(source))) return undefined;
-    const valueType = carbonTypeOfEntry(field).valueType;
-    const valueClassName = typeof valueType === "string" || typeof valueType === "function" ? valueType : valueType?.className ?? null;
-    const Declared = typeof valueClassName === "function" ? valueClassName : valueClassName ? getRegisteredConstructor(valueClassName) : null;
-    if (!Declared) return undefined;
-    // An interface or abstract value class cannot be built for a value that names no `_type`; the value read keeps
-    // such a map as it was.
-    if ((ClassInfo.getData(Declared)?.flags & BlueClasses.Flags.DISABLE_PYTHON_CONSTRUCTION) !== 0) return undefined;
-    const className = getRegisteredClassName(Declared);
-
-    const dict = new Map();
-    const entries = source instanceof Map ? Array.from(source) : Object.entries(source);
-    const parent = this._contextStack.pop() ?? field.name;
-    for (let i = 0; i < entries.length; i++)
-    {
-      const [ key, item ] = entries[i];
-      // A null leaves its key out, as Carbon's Black and Yaml ReadDict add only a value they read (`if( p )`).
-      if (item === null || item === undefined) continue;
-      this._contextStack.push(`${parent} ['${key}' - ${i}]`);
-      let value = item;
-      if (DictReader._IsReference(item))
-      {
-        value = this._anchors.byId.get(item._ref);
-        if (value === undefined)
-        {
-          this._anchors.defer(item._ref, object => { dict.set(key, object); });
-          value = null;
-        }
-      }
-      else if (DictReader._IsPlainObject(item))
-      {
-        this._currentSource = item;
-        value = this.ReadIRootClass(null, className);
-      }
-      dict.set(key, value);
-      this._contextStack.pop();
-    }
-    this._contextStack.push(parent);
-    this._currentSource = source;
-
-    IRootReaderBase.writeDictionaryValue(instance, field, dict);
-    return true;
-  }
-
-  /**
-   * Editor extension: preflight all keys in explicitly selected root lists
-   * before any writes or lifecycle work. The class supplies scope separately
-   * from values. Missing keys and repeats are errors, never positional matches.
-   * @param {object} instance Existing owner.
-   * @param {object} source Desired values.
-   * @returns {object} Only the selected root lists and root type/anchor.
-   */
-  _PrepareListPatches(instance, source)
-  {
-    const keys = this._options.listPatchKeys;
-    if (!keys || this._options.declarations === true) throw new TypeError("This values operation has no list patch scope.");
-    if (!DictReader._IsPlainObject(source) || DictReader._IsReference(source)) throw new TypeError("List patches require a values dictionary.");
-    const selected = {};
-    if (Object.hasOwn(source, "_type")) selected._type = source._type;
-    if (Object.hasOwn(source, "_id")) selected._id = source._id;
-    this._listPatches = new Map();
-    for (const [name, key] of Object.entries(keys))
-    {
-      if (!Object.hasOwn(source, name)) continue;
-      const field = this.FindEntry(name, instance.constructor);
-      const current = field && IRootReaderBase.readDictionaryValue(instance, field);
-      const itemType = field ? carbonTypeOfEntry(field).itemType : undefined;
-      const itemClass = typeof itemType === "string" ? itemType : itemType?.className;
-      const desired = source[name];
-      if (!Array.isArray(current) || !Array.isArray(desired)) throw new TypeError(`Patch '${name}' requires arrays.`);
-      const existing = new Map(), incoming = new Set();
-      for (const item of current)
-      {
-        const id = BeObjectMetadata.Get(item, key);
-        if (typeof id !== "string" || !id.length || existing.has(id)) throw new TypeError(`Patch '${name}' has a missing or ambiguous existing ${key}.`);
-        if (!CjsGraph.isType(item, itemClass)) throw new TypeError(`Patch '${name}' has an incompatible existing item.`);
-        existing.set(id, item);
-      }
-      for (const item of desired)
-      {
-        if (!DictReader._IsPlainObject(item) || DictReader._IsReference(item)) throw new TypeError(`Patch '${name}' requires item values, not references.`);
-        const id = DictReader._GetValuesMetadata(item, key);
-        if (typeof id !== "string" || !id.length || incoming.has(id)) throw new TypeError(`Patch '${name}' has a missing or duplicated incoming ${key}.`);
-        incoming.add(id);
-        if (item._type !== undefined && ((item._type !== itemClass && !CjsGraph.isType(getRegisteredConstructor(item._type)?.prototype, itemClass))
-          || (existing.has(id) && !CjsGraph.isType(existing.get(id), item._type))))
-        {
-          throw new TypeError(`Patch '${name}' has an incompatible item type.`);
-        }
-      }
-      this._listPatches.set(field.name, { existing, desired, key });
-      selected[name] = desired;
-    }
-    return selected;
-  }
-
-  /**
-   * Updates matches through the graph's set and appends additions through
-   * the live list reader. Existing order and unmatched items stay intact;
-   * a partial list never grants deletion or subtree replacement authority.
-   * @param {object} instance List owner.
-   * @param {object} field List declaration.
-   * @param {Array} current Existing storage.
-   * @param {object} patch Preflighted owner-local matching plan.
-   * @returns {boolean} Whether object data changed.
-   */
-  _ReadListPatch(instance, field, current, patch)
-  {
-    let changed = false;
-    const additions = [];
-    for (const values of patch.desired)
-    {
-      const target = patch.existing.get(DictReader._GetValuesMetadata(values, patch.key));
-      if (!target) { additions.push(values); continue; }
-      if (CjsGraph.set(target, values, {
-        ...this._options, lists: "replace", listPatchKeys: undefined, reuseObjects: true, importContext: this._anchors
-      }) !== false) changed = true;
-    }
-    if (additions.length)
-    {
-      const staged = current.slice();
-      for (const values of additions) staged.push(values);
-      const itemType = carbonTypeOfEntry(field).itemType;
-      const itemClassName = typeof itemType === "string" ? itemType : itemType?.className ?? null;
-      const options = this._options;
-      this._options = { ...options, lists: "replace", listPatchKeys: undefined, useClassSetter: true };
-      try { this._ReadLiveList(instance, field, current, staged, itemClassName); }
-      finally { this._options = options; }
-      changed = true;
-    }
-    return changed;
-  }
-
-  /**
-   * Stages an object list, then edits a live owner's list item by item.
-   *
-   * Carbon's ReadList mutes inserts and ends with LOADFINISHED, which these handlers ignore, so a live edit would leave children unlinked. Registered in non-carbon-extensions.md; retires with DictReader at cutover. Callback failures propagate without promising rollback of domain effects.
-   */
-  _ReadLiveList(instance, field, list, source, itemClassName, replacement = list)
-  {
-    this._anchors.cancelListRead(list);
-    const staged = new Array(source.length);
-    const parent = this._contextStack.pop() ?? field.name;
-    try
-    {
-      for (let i = 0; i < source.length; i++)
-      {
-        this._contextStack.push(`${parent} [${i}]`);
-        try { staged[i] = this._ReadListItem(source[i], itemClassName, staged, i); }
-        finally { this._contextStack.pop(); }
-      }
-    }
-    finally
-    {
-      this._contextStack.push(parent);
-      this._currentSource = source;
-    }
-    let active = true;
-    const edit = {
-      cancel()
-      {
-        active = false;
-        if (PENDING_LIST_READS.get(list) === edit) PENDING_LIST_READS.delete(list);
-      },
-      finish()
-      {
-        if (!active) return;
-        try
-        {
-          if (replacement === list && list.length === staged.length && list.every((item, index) => item === staged[index])) return;
-          if (BeClasses.QueryThisInterface(list, IList, list.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
-          {
-            list.Remove(-1);
-            for (const item of staged)
-            {
-              if (item != null) list.Append(item);
-              if (!active) return;
-            }
-            return;
-          }
-          if (list.length) instance.OnListModified(BLUELISTEVENT.BELIST_UNLOADSTART, 0, 0, null, list);
-          if (!active) return;
-          list.length = 0;
-          for (const item of staged)
-          {
-            list.push(item);
-            if (item != null) instance.OnListModified(BLUELISTEVENT.BELIST_INSERTED, list.length, 0, item, list);
-            if (!active) return;
-          }
-          if (replacement !== list) IRootReaderBase.writeDictionaryValue(instance, field, replacement);
-        }
-        finally { edit.cancel(); }
-      }
-    };
-    PENDING_LIST_READS.set(list, edit);
-    this._listEdits.push(edit);
-    if (this._options.declarations !== true) this._anchors.deferListEdit(edit);
-    return source.some(item => DictReader._IsReference(item) && !this._anchors.byId.has(item._ref))
-      || !IRootReaderBase.areEquivalent(list, staged);
-  }
-
-  /**
-   * Populates an existing mapped IList (DictReader.cpp:428-476).
-   * Remove precedes observer capture/muting; Append rejection is ignored; every
-   * successful load, including an empty one, sends one LOADFINISHED.
-   *
-   * @adapted deferred references stage outside the typed list and append in
-   *   source order. Observer restoration in finally is JS operation cleanup for
-   *   this deferred path, not native exception parity or a rollback guarantee.
-   *   Deferred loads owned by this reader complete after anchor finalization;
-   *   externally owned contexts complete when this list's references settle.
-   *   A new population cancels the pending population of that exact destination,
-   *   including one started by another reader sharing an import context.
-   *   Failures at this reader's boundaries cancel its pending list writes. A
-   *   caller-owned importContext failure outside this reader is not observable;
-   *   its owner retains responsibility for abandoning that external operation.
-   * @param {IList} list Existing configured destination.
-   * @param {object} field Selected list declaration.
-   * @param {*} source Incoming array.
-   * @returns {boolean} Whether contents changed, conservatively true for deferred references.
-   */
-  _ReadIList(list, field, source)
-  {
-    if (!Array.isArray(source)) this._ThrowError("Expected a list");
-    // Native dictionary input is separate from list storage; preserve that
-    // separation when the JS caller supplies this very list as its values.
-    const input = source === list ? Array.from(source) : source;
-    this._anchors.cancelListRead(list);
-    const before = [];
-    for (let i = 0; i < list.GetSize(); i++) before.push(list.GetAt(i));
-    list.Remove(-1);
-    const info = {};
-    list.GetInfo(info);
-    list.SetNotify(null);
-
-    const itemType = carbonTypeOfEntry(field).itemType;
-    const itemClassName = typeof itemType === "string" ? itemType : itemType?.className ?? null;
-    const slots = new Array(input.length);
-    const ready = new Array(input.length).fill(false);
-    const pendingIds = new Set();
-    let active = true, reading = true, cursor = 0;
-    const cancel = () =>
-    {
-      active = false;
-      this._pendingListReads.delete(pendingRead);
-      if (PENDING_LIST_READS.get(list) === pendingRead) PENDING_LIST_READS.delete(list);
-    };
-    const flush = () =>
-    {
-      while (cursor < slots.length && ready[cursor])
-      {
-        const item = slots[cursor++];
-        if (item) list.Append(item);
-      }
-    };
-    const finish = () =>
-    {
-      if (!active || reading || cursor !== slots.length) return;
-      cancel();
-      if (info.notify) info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
-    };
-    const pendingRead = { cancel, finish };
-    PENDING_LIST_READS.set(list, pendingRead);
-    (this._pendingListReads ??= new Set()).add(pendingRead);
-    const complete = () =>
-    {
-      if (!pendingIds.size || !this._ownsAnchors) finish();
-    };
-
-    const parent = this._contextStack.pop() ?? field.name;
-    try
-    {
-      for (let i = 0; i < slots.length; i++)
-      {
-        this._contextStack.push(`${parent} [${i}]`);
-        try
-        {
-          const item = input[i];
-          if (DictReader._IsReference(item) && this._anchors.byId.get(item._ref) === undefined)
-          {
-            pendingIds.add(item._ref);
-            this._anchors.defer(item._ref, object =>
-            {
-              if (!active) return;
-              // Called by reference finalization, never while merely registering
-              // a forward id. Do not partly refill an unresolved deferred batch.
-              for (const id of pendingIds)
-              {
-                if (this._anchors.byId.get(id) === undefined)
-                {
-                  cancel();
-                  return;
-                }
-              }
-              slots[i] = object;
-              ready[i] = true;
-              list.SetNotify(null);
-              try
-              {
-                flush();
-              }
-              catch (error)
-              {
-                cancel();
-                throw error;
-              }
-              finally
-              {
-                list.SetNotify(info.notify);
-              }
-              complete();
-            });
-          }
-          else
-          {
-            if (item === null || typeof item !== "object" || Array.isArray(item) || ArrayBuffer.isView(item))
-              this._ThrowError("Expected a dictionary or live object");
-            slots[i] = this._ReadListItem(item, itemClassName, null, i);
-            ready[i] = true;
-          }
-          flush();
-        }
-        finally
-        {
-          this._contextStack.pop();
-        }
-      }
-    }
-    catch (error)
-    {
-      cancel();
-      throw error;
-    }
-    finally
-    {
-      reading = false;
-      this._contextStack.push(parent);
-      this._currentSource = source;
-      list.SetNotify(info.notify);
-    }
-    complete();
-    const after = [];
-    for (let i = 0; i < list.GetSize(); i++) after.push(list.GetAt(i));
-    return pendingIds.size > 0 || !IRootReaderBase.areEquivalent(before, after);
-  }
-
-  /**
-   * Nested declared reference collections share this operation's factories and anchors.
-   * @param {object} instance Destination object.
-   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The collection member's row.
-   * @returns {boolean|undefined} Changed result, or undefined for a value collection.
-   */
-  _ReadDeclaredCollection(instance, field)
-  {
-    const type = carbonTypeOfEntry(field);
-    if (!this._HasDeclaredReferences(type)) return undefined;
-    // Keep direct object lists on their established in-place ReadList path.
-    if (["list", "array"].includes(type.kind) && !["list", "array", "map", "set"].includes(type.itemType?.kind)) return undefined;
-    const source = this._currentSource;
-    const current = IRootReaderBase.readDictionaryValue(instance, field);
-    if (source === null || source === undefined)
-    {
-      IRootReaderBase.writeDictionaryValue(instance, field, normalizeCarbonValue(source, type));
-      return current !== IRootReaderBase.readDictionaryValue(instance, field);
-    }
-    const value = this._ReadDeclaredValue(source, type, value => IRootReaderBase.writeDictionaryValue(instance, field, value), current);
-    IRootReaderBase.writeDictionaryValue(instance, field, value);
-    return true;
-  }
-
-  /** Whether a declared collection ultimately contains registered/reference objects. */
-  _HasDeclaredReferences(type)
-  {
-    if (["list", "array", "map", "set"].includes(type?.kind))
-    {
-      return this._HasDeclaredReferences(type.kind === "map" ? type.valueType : type.itemType);
-    }
-    return type?.kind === "rootRef" || typeof type === "function"
-      || (typeof type === "string" && !!getRegisteredConstructor(type));
-  }
-
-  /** Reads only supported declared collection shapes; opaque values keep existing coercion. */
-  _ReadDeclaredValue(source, type, assign, current = null)
-  {
-    if (source === null || source === undefined) return source;
-    const kind = type?.kind;
-    if (kind === "map")
-    {
-      if (!(source instanceof Map) && !DictReader._IsPlainObject(source)) this._ThrowError("Expected a map or dictionary");
-      const result = new Map();
-      const entries = source instanceof Map ? source.entries() : Object.entries(source);
-      for (const [key, item] of entries)
-      {
-        result.set(key, this._ReadDeclaredValue(item, type.valueType, value => result.set(key, value)));
-      }
-      return result;
-    }
-    if (["list", "array", "set"].includes(kind))
-    {
-      if (!Array.isArray(source) && !(kind === "set" && source instanceof Set)) this._ThrowError("Expected a list or declared set");
-      const values = Array.isArray(current) && current !== source ? current : [];
-      const items = Array.isArray(source) ? source : Array.from(source);
-      values.length = items.length;
-      for (let index = 0; index < items.length; index++)
-      {
-        values[index] = this._ReadDeclaredValue(items[index], type.itemType, value => { values[index] = value; });
-      }
-      if (kind !== "set") return values;
-      const result = new Set(values);
-      this._afterReferences.push(() => { result.clear(); for (const item of values) result.add(item); });
-      return result;
-    }
-    if (!this._HasDeclaredReferences(type)) return normalizeCarbonValue(source, type);
-    if (DictReader._IsReference(source))
-    {
-      if (this._anchors.byId.has(source._ref)) return this._anchors.byId.get(source._ref);
-      this._anchors.defer(source._ref, assign);
-      return null;
-    }
-    if (!DictReader._IsPlainObject(source)) return source;
-    const declared = typeof type === "function" || typeof type === "string" ? type : type.className;
-    const saved = this._currentSource;
-    try
-    {
-      this._currentSource = source;
-      return this._CreateObjectInternal(declared);
-    }
-    finally { this._currentSource = saved; }
-  }
-
-  /** One list item: null, an anchored object, a live object, or a new one. */
-  _ReadListItem(item, itemClassName, list, index)
-  {
-    if (item === null || item === undefined) return item;
-    if (DictReader._IsReference(item))
-    {
-      const resolved = this._anchors.byId.get(item._ref);
-      if (resolved !== undefined) return resolved;
-      this._anchors.defer(item._ref, object => { list[index] = object; });
-      return null;
-    }
-    if (!DictReader._IsPlainObject(item)) return item;
-
-    this._currentSource = item;
-    return this.ReadIRootClass(null, itemClassName);
-  }
-
-  /** The class a dictionary names, else the declared one; throws when there is neither. */
-  _ResolveClass(typeName, Declared)
-  {
-    if (typeof typeName === "string")
-    {
-      const Named = getRegisteredConstructor(typeName);
-      if (!Named) this._ThrowError(`Type '${typeName}' not found in the Blue class registry`);
-      return Named;
-    }
-    if (typeof Declared === "function") return Declared;
-    this._ThrowError("Dictionary must have a '_type' item");
-  }
-
-  /**
-   * Custom JS completion: resolve deferred references before completing owned
-   * list populations, and cancel pending list writes when finalization fails.
-   */
-  _Finish()
-  {
-    try
-    {
-      if (this._ownsAnchors)
-      {
-        this._anchors.finalize();
-        if (this._pendingListReads)
-        {
-          for (const pending of this._pendingListReads) pending.finish();
-        }
-        if (this._options.declarations !== true) this._anchors.initializeCreated(this._options);
-      }
-      if (this._options.declarations === true)
-      {
-        for (const finish of this._afterReferences) finish();
-        if (!this._doInitialize || this._options.initialize === false)
-        {
-          for (const edit of this._listEdits) edit.finish();
-          return;
-        }
-        // Only selected stored edges and live properties actually populated by
-        // this operation participate. Borrowed nodes may lead to new dependencies
-        // but are never initialized. Cycles are once-only, not a readiness solver.
-        const visited = new Set();
-        const visit = instance =>
-        {
-          if (!instance || typeof instance !== "object" || visited.has(instance)) return;
-          visited.add(instance);
-          for (const field of IRootReaderBase.getEntries(instance.constructor).entries)
-          {
-            if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
-            if (field.role === "property" && !this._WasRead(instance, field)) continue;
-            // Values input accepts typed objects even in scalar-declared slots.
-            // Actual stored values determine dependencies; primitive/buffer values
-            // are cheap no-ops, without widening access to unrelated live getters.
-            visitValue(IRootReaderBase.readDictionaryValue(instance, field));
-          }
-          if (this._created.has(instance)) this._FinalizeObject(instance);
-        };
-        const containers = new Set();
-        const visitValue = value =>
-        {
-          if (!value || typeof value !== "object" || ArrayBuffer.isView(value)) return;
-          if (BeClasses.QueryThisInterface(value, IList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
-          {
-            if (containers.has(value)) return;
-            containers.add(value);
-            for (let i = 0; i < value.GetSize(); i++) visitValue(value.GetAt(i));
-            return;
-          }
-          if (getRegisteredClassName(value.constructor)) { visit(value); return; }
-          if (containers.has(value)) return;
-          containers.add(value);
-          if (value instanceof Map || value instanceof Set)
-          {
-            for (const item of value.values()) visitValue(item);
-          }
-          else
-          {
-            for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(value)))
-            {
-              if (Object.hasOwn(descriptor, "value")) visitValue(descriptor.value);
-            }
-          }
-        };
-        for (const instance of this._created) visit(instance);
-        for (const edit of this._listEdits) edit.finish();
-      }
-    }
-    catch (error)
-    {
-      this._CancelPendingListReads();
-      throw error;
-    }
-  }
-
-  /** Cancels this reader's list loads and the shared context's staged live edits after failure. */
-  _CancelPendingListReads()
-  {
-    this._anchors.cancelListEdits();
-    for (const edit of this._listEdits) edit.cancel();
-    if (!this._pendingListReads) return;
-    for (const pending of this._pendingListReads) pending.cancel();
-  }
-
-  /** Starts an isolated declared operation; legacy shared contexts stay unchanged. */
-  _BeginDeclaredOperation()
-  {
-    if (this._options.declarations !== true) return;
-    if (this._created) throw new TypeError("A declared dictionary operation is already active.");
-    this._anchors = CreateAnchorTable();
-    this._ownsAnchors = true;
-    this._created = new Set();
-    this._readFields = new Map();
-    this._afterReferences = [];
-    this._currentSource = null;
-    this._contextStack.length = 0;
-  }
-
-  /** Exact named registration wins, including aliases with their own factory. */
-  _ResolveRegistration(typeName, Declared)
-  {
-    const requested = typeof typeName === "string" ? typeName : typeof Declared === "string" ? Declared
-      : typeof Declared === "function" ? getRegisteredClassName(Declared) : null;
-    const registration = getClassRegistration(requested);
-    if (!registration) this._ThrowError(`Type '${requested ?? "<missing>"}' not found in the Blue class registry`);
-    if (typeof typeName !== "string" && typeof Declared === "function" && registration.type !== Declared)
-    {
-      this._ThrowError(`Canonical registration '${requested}' does not identify the supplied constructor`);
-    }
-    return registration;
-  }
-
-  /**
-   * Selects member notification through the registered interfaces.
-   * @adapted DictReader.cpp:162-169 uses BlueCastPtr; JavaScript returns the queried object or null.
-   */
-  _DeclaredNotify(instance)
-  {
-    if (BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)) return null;
-    return BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
-  }
-
-  /**
-   * Completes an owned object at the reader's existing dependency-ordered completion point.
-   * @adapted DictReader.cpp:144-151 casts to IInitialize under m_doInitialize; the reader's `initialize: false` option
-   *   skips it too.
-   */
-  _FinalizeObject(instance)
-  {
-    if (!this._doInitialize || this._options.initialize === false) return;
-    const initialize = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
-    if (initialize) initialize.Initialize();
-  }
-
-  /** Whether this operation read a member's row into the instance; a row is the one object every table lists. */
-  _WasRead(instance, field)
-  {
-    return this._readFields.get(instance)?.has(field) === true;
-  }
-
-  /**
-   * `CleanupAfterCreate` (:600-605).
-   *
-   * @adapted
-   * @carbon
-   */
-  _CleanupAfterCreate()
-  {
-    this._listEdits = [];
-    this._contextStack.length = 0;
-    this._currentSource = null;
-    if (this._ownsAnchors) this._anchors = CreateAnchorTable();
-    if (this._options.declarations === true)
-    {
-      this._anchors = null;
-      this._created = null;
-      this._readFields = null;
-      this._afterReferences = null;
-    }
-  }
-
-  /**
-   * A dictionary carries no binary blocks (DictReader.cpp:719-722).
+   * Refuses a binary block: a dict has none.
    *
    * @implemented
+   * @param {object} instance The object as ICustomPersist.
+   * @param {string} propertyName The block's member name.
+   * @carbon
+   */
+  ReadBinaryBlock(instance, propertyName)
+  {
+    this.ThrowError("DictReader does not support binary blocks");
+  }
+
+  /**
+   * Throws an IRootReaderException with the context of the read, root first, before the message.
+   *
+   * @implemented
+   * @param {string} msg The message.
    * @throws {IRootReaderException} Always.
    * @carbon
    */
-  ReadBinaryBlock(_instance, _propertyName)
+  ThrowError(msg)
   {
-    this._ThrowError("DictReader does not support binary blocks");
+    let finalMsg = "";
+
+    for (let i = 0; i < this._contextStack.length; i++)
+    {
+      finalMsg += "\t";
+      finalMsg += this._contextStack[i];
+      finalMsg += "\n";
+    }
+
+    finalMsg += msg;
+
+    throw new IRootReaderException(finalMsg);
   }
 
   /**
-   * `ThrowError` (:584-598): the message, prefixed with the member path.
+   * Ends a read, whether it returned or threw.
    *
-   * @adapted
+   * @adapted the anchor table is replaced, not cleared, as a caller's (`idMap`) is its own; the waiting references,
+   *   list fills and queued calls go with it
    * @carbon
    */
-  _ThrowError(message)
+  CleanupAfterCreate()
   {
-    const path = this._contextStack.map(entry => `\t${entry}\n`).join("");
-    throw new IRootReaderException(`${path}${message}`);
+    this._anchorClassMap = new Map(); // alloc: one table per read.
+    this._contextStack.length = 0;
+    this._currentSource = null;
+    this._pending.length = 0;
+    this._listFills.length = 0;
+    this._completions.length = 0;
   }
 
   /**
-   * Read-only equality for a supplied nested list. Positions only prove the
-   * whole list unchanged; they never identify changed objects. Anchors use the
-   * normal reader path so equality cannot discard their topology operations.
-   */
-  static _MatchesListValues(current, source)
-  {
-    return Array.isArray(current) && Array.isArray(source) && current.length === source.length
-      && source.every((value, index) => DictReader._MatchesObjectValues(current[index], value));
-  }
-
-  /** Compares declared incoming values without constructing or mutating live objects. */
-  static _MatchesObjectValues(current, source)
-  {
-    if (Object.is(current, source)) return true;
-    if (typeof current === "number" && typeof source === "number") return IRootReaderBase.areEquivalent(current, source);
-    if (Array.isArray(current) && Array.isArray(source)) return DictReader._MatchesListValues(current, source);
-    if (ArrayBuffer.isView(current) || ArrayBuffer.isView(source)) return IRootReaderBase.areEquivalent(current, source);
-    if (!current || !DictReader._IsPlainObject(source) || typeof current !== "object") return false;
-    if (Object.hasOwn(source, "_id") || Object.hasOwn(source, "_ref")) return false;
-    if (getRegisteredClassName(current.constructor))
-    {
-      if (source._type !== undefined && !CjsGraph.isType(current, source._type)) return false;
-      const declarations = IRootReaderBase.getEntries(current.constructor);
-      for (const name of Object.keys(source))
-      {
-        if (name === "_type") continue;
-        if (name === BLUE_OBJECT_METADATA_KEY)
-        {
-          if (!DictReader._MatchesObjectValues(BeObjectMetadata.GetMetadata(current), source[name])) return false;
-          continue;
-        }
-        const field = declarations.byName.get(name);
-        if (!field) return false;
-        if (!IRootReaderBase.isWritableEntry(field)) continue;
-        const value = IRootReaderBase.readDictionaryValue(current, field);
-        const type = carbonTypeOfEntry(field);
-        const kind = type.kind;
-        if (["rootRef", "root", "list", "array", "structList"].includes(kind))
-        {
-          if (!DictReader._MatchesObjectValues(value, source[name])) return false;
-        }
-        else if (!DictReader._MatchesObjectValues(value, normalizeCarbonValue(source[name], type))) return false;
-      }
-      return true;
-    }
-    if (!DictReader._IsPlainObject(current)) return false;
-    const keys = Object.keys(source);
-    return keys.length === Object.keys(current).length
-      && keys.every(key => Object.hasOwn(current, key) && DictReader._MatchesObjectValues(current[key], source[key]));
-  }
-
-  /** Whether a value is a `{ _ref }` alias. */
-  static _IsReference(value)
-  {
-    return DictReader._IsPlainObject(value) && value._ref !== undefined;
-  }
-
-  /** Whether a list item is an object: an alias, a `_type` bag, or a live object of a registered class. */
-  static _IsObjectItem(item)
-  {
-    if (DictReader._IsPlainObject(item)) return item._ref !== undefined || typeof item._type === "string";
-    return item !== null && typeof item === "object" && getRegisteredClassName(item.constructor) !== null;
-  }
-
-  /**
-   * One key of a values bag's `__bluemetadata__` dictionary, or null. A bag is
-   * data, not an owner: its metadata is the dictionary it carries, which only
-   * becomes an owner's table in `BeObjectMetadata` once it is read
-   * (`ReadMetadata`).
+   * Finds the member a key names: a PERSIST member, or, with `persistedAttributesOnly` off, also a WRITE member with
+   * no getter.
    *
-   * @param {object} values A values bag.
-   * @param {string} key The metadata key.
-   * @returns {string|null} The value, or null when absent.
+   * @adapted the persisted lookup is the base's, built once per class; the other walks the class's member tables up
+   *   its chain as Carbon does, among the rows `allowedOrigins` allows
+   * @param {string} name The key.
+   * @param {object} type The object's class.
+   * @returns {object|null} The member's row, or null.
+   * @carbon
    */
-  static _GetValuesMetadata(values, key)
+  FindEntry(name, type)
   {
-    const metadata = Object.hasOwn(values, BLUE_OBJECT_METADATA_KEY) ? values[BLUE_OBJECT_METADATA_KEY] : null;
-    return metadata && Object.hasOwn(metadata, key) ? metadata[key] : null;
+    if (this._persistedAttributesOnly) return super.FindEntry(name, type);
+
+    const imposters = ClassInfo.allowsImposters(this.allowedOrigins);
+    // Loop over all entries - this double loop covers chaining
+    for (let info = type; info !== null; info = info.parentClassInfo)
+    {
+      for (const entry of info.memberTable)
+      {
+        if (entry.name !== name || (!imposters && entry.origin !== ClassInfo.Origin.BLUE)) continue;
+        const flags = entry.editFlags | entry.flags;
+        if ((flags & EDITFLAGS.PERSIST) || ((flags & EDITFLAGS.WRITE) && entry.getProperty === null)) return entry;
+      }
+    }
+
+    return null;
   }
 
   /**
-   * Whether a value is a plain dictionary: null-prototype, or with any realm's
-   * `Object.prototype`. An editor window hands values to a runtime in another
-   * realm (Graphene's renderer iframe), and its literals are still dictionaries.
+   * Ours: binds the references that waited, fills the lists that waited on them, then makes the calls Carbon makes
+   * during its read, in its order.
+   *
+   * Carbon binds each reference as it reads it, and calls Initialize, OnModified and LOADFINISHED as it goes
+   * (non-carbon-extensions.md, "Forward references, cycles and deferred Initialize").
    */
-  static _IsPlainObject(value)
+  _Finish()
   {
-    if (!value || typeof value !== "object") return false;
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype === Object.prototype || prototype === null) return true;
-    // Another realm's Object.prototype is the root of its chain; a class
-    // instance's prototype never is.
-    return Object.getPrototypeOf(prototype) === null && Object.prototype.toString.call(value) === "[object Object]";
+    const pending = this._pending;
+    for (let i = 0; i < pending.length; i += 4)
+    {
+      const holder = pending[i], key = pending[i + 1], entry = pending[i + 2], id = pending[i + 3];
+      const obj = this._anchorClassMap.get(id);
+      if (obj === undefined)
+      {
+        this.ThrowError(`Reference to _id '${id}' that is not defined`);
+      }
+      if (entry !== null && !this.IsAccepted(obj, entry))
+      {
+        throw new IRootReaderException("Incorrect type for member");
+      }
+
+      if (holder instanceof Map) holder.set(key, obj);
+      else holder[key] = obj;
+    }
+
+    const fills = this._listFills;
+    for (let i = 0; i < fills.length; i += 3)
+    {
+      this._FillList(fills[i], fills[i + 1], fills[i + 2]);
+    }
+
+    const completions = this._completions;
+    for (let i = 0; i < completions.length; i += 3)
+    {
+      const target = completions[i + 1];
+      switch (completions[i])
+      {
+        case INITIALIZE:
+          target.Initialize();
+          break;
+        case ON_MODIFIED:
+          target.OnModified(completions[i + 2]);
+          break;
+        default:
+          target.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, completions[i + 2]);
+      }
+    }
+  }
+
+  /**
+   * The registered name of a class given as a constructor or a name, or null.
+   *
+   * @param {Function|string|null} Declared The class.
+   * @returns {string|null} Its name.
+   */
+  static _ClassName(Declared)
+  {
+    if (Declared === null) return null;
+    return typeof Declared === "string" ? Declared : ClassInfo.exposeToBlue(Declared).classId;
   }
 }
 
-/**
- * Tracks allocations and references for one dictionary operation. Completion
- * belongs to the allocating factory; borrowed objects are never completed.
- * Forward references resolve before dependency-first, once-only completion.
- */
-export function CreateAnchorTable()
-{
-  const byId = new Map();
-  const pending = [];
-  const created = new Map();
-  const readProperties = new Map();
-  const listEdits = [];
-  const valuesCompletions = [];
-  return {
-    byId,
-    isCreated(instance)
-    {
-      return created.has(instance);
-    },
-    deferListEdit(edit)
-    {
-      listEdits.push(edit);
-    },
-    cancelListRead(list)
-    {
-      PENDING_LIST_READS.get(list)?.cancel();
-      const pending = this._graphOperation?.pending;
-      for (let index = (pending?.length ?? 0) - 1; index >= 0; index--)
-      {
-        if (pending[index].list !== list) continue;
-        pending[index].fill = null;
-        pending.splice(index, 1);
-      }
-      for (const edit of this._graphOperation?.listEdits ?? []) if (edit.list === list) edit.cancel?.();
-      for (const edit of listEdits) if (edit.list === list) edit.cancel?.();
-    },
-    hasListEdits()
-    {
-      return listEdits.length !== 0 || (this._graphOperation?.listEdits.length ?? 0) !== 0;
-    },
-    deferValuesCompletion(complete)
-    {
-      valuesCompletions.push(complete);
-    },
-    cancelListEdits()
-    {
-      for (const edit of listEdits) edit.cancel();
-      listEdits.length = 0;
-      valuesCompletions.length = 0;
-      pending.length = 0;
-      created.clear();
-      readProperties.clear();
-      if (this._graphOperation)
-      {
-        this._graphOperation.pending.length = 0;
-        this._graphOperation.listEdits.length = 0;
-        this._graphOperation.completions.clear();
-        this._graphOperation = null;
-      }
-    },
-    registerCreated(instance, complete)
-    {
-      if (!created.has(instance)) created.set(instance, complete);
-    },
-    recordRead(instance, field)
-    {
-      if (field.role !== "property") return;
-      let fields = readProperties.get(instance);
-      if (!fields) readProperties.set(instance, fields = new Set());
-      fields.add(field.name);
-    },
-    register(id, instance)
-    {
-      const existing = byId.get(id);
-      if (existing === instance) return;
-      if (existing !== undefined) throw new IRootReaderException(`Duplicate _id ${JSON.stringify(id)} in imported values.`);
-      byId.set(id, instance);
-    },
-    defer(id, assign, fill = null)
-    {
-      pending.push({ id, assign, fill, type: [] });
-    },
-    finalize()
-    {
-      try
-      {
-        const operation = this._graphOperation;
-        const unresolved = new Set();
-        for (const entry of pending)
-        {
-          const instance = byId.get(entry.id);
-          if (instance === undefined) unresolved.add(entry.id);
-          else if (operation && entry.fill !== null) operation.pending.push(entry);
-          else entry.assign(instance);
-        }
-        pending.length = 0;
-        if (unresolved.size)
-          throw new IRootReaderException(`Unresolved _ref ids: ${Array.from(unresolved, id => JSON.stringify(id)).join(", ")}. Every { _ref } must match a { _id } in the same import operation.`);
-
-        if (operation)
-        {
-          // Both readers' embedded copies use the same dependency ordering.
-          CjsGraph._resolveReferences(operation);
-          // Creation-list loads precede initialization; live edits wait for dependencies.
-          for (const entry of operation.completions.values()) CjsGraph._settleCompletion(entry, operation);
-          for (const edit of operation.listEdits)
-          {
-            const read = edit.readOptions ?? operation;
-            edit.finish = () =>
-            {
-              if (!edit.cancelled) CjsGraph._replaceList(edit.owner, edit.list, edit.items, read);
-            };
-            if (edit.creating) edit.finish();
-            else this.deferListEdit(edit);
-          }
-          operation.pending.length = 0;
-          operation.listEdits.length = 0;
-        }
-      }
-      catch (error)
-      {
-        this.cancelListEdits();
-        throw error;
-      }
-    },
-    initializeCreated(options = {})
-    {
-      const visited = new Set();
-      const containers = new Set();
-      const visit = instance =>
-      {
-        if (visited.has(instance)) return;
-        visited.add(instance);
-        const fields = IRootReaderBase.getEntries(instance.constructor).entries;
-        for (let index = fields.length - 1; index >= 0; index--)
-        {
-          const field = fields[index];
-          if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
-          if (field.role === "property" && !readProperties.get(instance)?.has(field.name)) continue;
-          visitValue(IRootReaderBase.readDictionaryValue(instance, field));
-        }
-        if (created.has(instance)) created.get(instance)(options);
-      };
-      const visitValue = value =>
-      {
-        if (!value || typeof value !== "object" || ArrayBuffer.isView(value)) return;
-        if (BeClasses.QueryThisInterface(value, IList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
-        {
-          if (containers.has(value)) return;
-          containers.add(value);
-          for (let i = value.GetSize() - 1; i >= 0; i--) visitValue(value.GetAt(i));
-          return;
-        }
-        if (getRegisteredClassName(value.constructor)) { visit(value); return; }
-        if (containers.has(value)) return;
-        containers.add(value);
-        if (value instanceof Map || value instanceof Set)
-        {
-          for (const item of value.values()) visitValue(item);
-        }
-        else
-        {
-          const descriptors = Object.values(Object.getOwnPropertyDescriptors(value));
-          for (let i = descriptors.length - 1; i >= 0; i--)
-          {
-            if (Object.hasOwn(descriptors[i], "value")) visitValue(descriptors[i].value);
-          }
-        }
-      };
-      try
-      {
-        const instances = Array.from(created.keys());
-        for (let i = instances.length - 1; i >= 0; i--) visit(instances[i]);
-        for (const edit of listEdits) edit.finish();
-        const operation = this._graphOperation;
-        if (operation) for (const entry of operation.completions.values()) CjsGraph._complete(entry, operation);
-        for (const complete of valuesCompletions) complete();
-      }
-      finally
-      {
-        created.clear();
-        readProperties.clear();
-        this.cancelListEdits();
-      }
-    }
-  };
-}
-
-
+// Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).
+meta.decorateField(DictReader, "_doInitialize", type.boolean);
+meta.decorateField(DictReader, "_persistedAttributesOnly", type.boolean);
+// IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
 be.define({
   name: "DictReader",
   // DictReader.h:20-22: the C++ base list, in Carbon's order.
   inherit: [ IRoot, IRootReaderBase ],
   members: [
+    [ be.ATTR, "doInitialize", be.READWRITE, "_doInitialize" ],
+    [ be.ATTR, "persistedAttributesOnly", be.READWRITE, "_persistedAttributesOnly" ],
     [ be.METHOD, "CreateObject" ]
   ]
 })(DictReader);

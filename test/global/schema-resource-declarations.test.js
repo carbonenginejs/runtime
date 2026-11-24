@@ -36,42 +36,6 @@ test("resource decorator preserves the canonical rootRef fact", () => {
 });
 
 // A property's flags are derived from its accessors and persisted (decision 2026-10-18).
-for (const persisted of [false, true]) {
-  test(`resource exclusions precede property flags, persisted ${persisted}`, () => {
-    class Owner { path = "path"; get cache() { return poison(); } set cache(_) { poison(); } }
-    meta.decorateField(Owner, "cache", type.resource("Resource"));
-    meta.decorateField(Owner, "path", type.string);
-    meta.define(Owner, { name: name(), members: [
-      [ persisted ? be.PROP_PERSISTED : be.PROP, "cache" ]
-    ] });
-    const target = new Owner();
-    for (const options of [{}, { persistOnly: true }, { roundTrip: true }, { defaults: true }]) {
-      assert.equal(Object.hasOwn(write(target, options), "cache"), false);
-      assert.equal(Object.hasOwn(CjsGraph.get(target, { full: true, persistOnly: false, ...options }), "cache"), false);
-    }
-    assert.equal(new DictReader().ReadInto(target, incoming("cache")).size, 0);
-    assert.equal(CjsGraph.set(target, incoming("cache")), false);
-    assert.equal(Object.hasOwn(defaults(Owner), "cache"), false);
-  });
-}
-
-test("selected resource claims its exposed name before reading input", () => {
-  class Base { old = 1; }
-  meta.decorateField(Base, "old", type.int32);
-  meta.define(Base, { name: name(), members: [ [ be.ATTR, "cache", be.PERSIST, "old" ] ] });
-  class Owner extends Base { cache = null; real = 2; }
-  meta.decorateField(Owner, "cache", type.resource());
-  meta.decorateField(Owner, "real", type.int32);
-  meta.define(Owner, { name: name(), members: [ [ be.ATTR, "cache", be.PERSIST ] ] });
-  const target = new Owner();
-  const values = incoming("cache");
-  values.real = 3;
-  new DictReader().ReadInto(target, values);
-  assert.equal(target.real, 3);
-  assert.equal(target.old, 1);
-  assert.deepEqual(write(target), { real: 3 });
-});
-
 test("defaults never snapshot a Stage-3 resource field's payload", () => {
   const metadata = Object.create(null);
   type.resource("Resource")(undefined, { kind: "field", name: "cache", metadata, addInitializer() {} });
@@ -90,28 +54,6 @@ test("defaults never snapshot mapped Stage-3 resource storage", () => {
   assert.deepEqual(defaults(Owner), { _type: getRegisteredClassName(Owner) });
 });
 
-test("derived ordinary type replaces resource marker while a row mapping the inherited member retains it", () => {
-  // The edges name a registered class: GetResources walks the declared graph and throws on an unknown one.
-  class Base { cache = null; }
-  meta.decorateField(Base, "cache", type.resource("BlueAsyncRes"));
-  meta.define(Base, { name: name() });
-  class Ordinary extends Base {}
-  meta.decorateField(Ordinary, "cache", type.rootRef("BlueAsyncRes"));
-  meta.define(Ordinary, { name: name() });
-  assert.equal(runtimeOnly(rowsOf(Ordinary).find(field => field.name === "cache")), false);
-  class StillResource extends Base {}
-  meta.define(StillResource, { name: name(), inherit: [ Base ], members: [ [ meta.ATTR, "cache", meta.PERSIST ] ] });
-  assert.equal(runtimeOnly(memberRows(StillResource)[0]), true);
-  assert.equal(new DictReader().ReadInto(new StillResource(), incoming("cache")).size, 0);
-  const resource = new StillResource();
-  Object.defineProperty(resource, "cache", { get: poison });
-  assert.equal(Object.hasOwn(write(resource), "cache"), false);
-  assert.equal(Object.hasOwn(defaults(StillResource), "cache"), false);
-  const traversed = new StillResource();
-  traversed.cache = new BlueAsyncRes();
-  assert.deepEqual(GetResources(traversed, []), [traversed.cache]);
-});
-
 // The explicit-declaration and indexed-slot parts went with the define tables (classinfo 5e P3): a row's facts are its
 // member's own declaration, so nothing is merged from a base to cross.
 test("a property row on the class's own accessor does not take a base field's resource marker", () => {
@@ -124,63 +66,9 @@ test("a property row on the class's own accessor does not take a base field's re
   assert.equal(runtimeOnly(memberRows(Base)[0]), true);
 });
 
-test("dictionary collection routes filter nested resource state", () => {
-  class Child { authored = 1; get cache() { return poison(); } }
-  meta.decorateField(Child, "authored", type.int32);
-  meta.decorateField(Child, "cache", type.resource("Resource"));
-  meta.define(Child, { name: name(), members: [ [ meta.PROP_RO, "cache" ] ] });
-  const child = new Child();
-  Object.defineProperty(child, "cache", { enumerable: true, get: poison });
-  class Parent { map = new Map([["child", child]]); set = new Set([child]); raw = { nested: new Map([["child", child]]) }; }
-  meta.decorateField(Parent, "map", type.map({ kind: "rootRef", className: Child }));
-  meta.decorateField(Parent, "set", type.set({ kind: "rootRef", className: Child }));
-  meta.decorateField(Parent, "raw", type.rawStruct("Raw"));
-  meta.define(Parent, { name: name() });
-  const target = new Parent();
-  const values = write(target);
-  assert.equal(values.map.child.authored, 1);
-  // The set and the raw struct hold the same child, so each is a reference to it.
-  assert.deepEqual(values.set[0], { _ref: values.map.child._id });
-  assert.deepEqual(values.raw.nested.child, { _ref: values.map.child._id });
-  assert.equal(JSON.stringify(values).includes("cache"), false);
-  const plain = Object.assign(incoming("cache"), { authored: 2 });
-  new DictReader().ReadInto(target, { map: { child: plain }, set: [plain] });
-  assert.equal(Object.hasOwn(target.map.get("child"), "cache"), false);
-  assert.equal(Object.hasOwn([...target.set][0], "cache"), false);
-});
-
 test("unary export callbacks keep ordinary values", () => {
   assert.deepEqual([{ x: 1 }, { x: 2 }].map(exportCarbonValue), [{ x: 1 }, { x: 2 }]);
 });
-
-for (const kind of ["list", "array"]) {
-  test(`dictionary ${kind} retains child type for plain values resource omission`, () => {
-    class Child { authored = 1; cache = null; }
-    meta.decorateField(Child, "authored", type.int32);
-    meta.decorateField(Child, "cache", type.resource("Resource"));
-    meta.define(Child, { name: name() });
-    class Parent { items = []; pointer = null; }
-    meta.decorateField(Parent, "items", type[kind]({ kind: "rootRef", className: Child }));
-    meta.decorateField(Parent, "pointer", type.rootRef(Child));
-    meta.define(Parent, { name: name() });
-    const plain = Object.assign(incoming("cache"), { authored: 2 });
-    const target = new Parent();
-    target.items = [plain];
-    target.pointer = plain;
-    const exported = write(target);
-    assert.deepEqual(exported.items, [{ authored: 2 }]);
-    assert.deepEqual(exported.pointer, {}, "plain rootRef retains existing fieldless-object writer behavior");
-    new DictReader().ReadInto(target, { items: [plain] });
-    // The row names the item class (VarEntry.edgeType), so each plain item builds a Child; its resource is never read.
-    assert.ok(target.items[0] instanceof Child);
-    assert.equal(target.items[0].authored, 2);
-    assert.equal(target.items[0].cache, null);
-    const child = new Child();
-    target.items = [child, child];
-    const shared = write(target, { refs: true });
-    assert.equal(shared.items[1]._ref, shared.items[0]._id);
-  });
-}
 
 // resourceHandlerMode is read from the class: RESOURCE is the load's result,
 // OBJECT carries a LoadObject read, and a class without it is a plain child.

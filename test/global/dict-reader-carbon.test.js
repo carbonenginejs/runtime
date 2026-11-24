@@ -1,0 +1,122 @@
+// Carbon's DictReader (blue/src/DictReader.cpp) on the reader base: the cases its source decides, one per test.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { type, be, meta } from "../../src/blue/schema/index.js";
+import "../../src/blue/index.js";
+import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
+import { INotify } from "../../src/blue/exposure/INotify.js";
+import { IRootReaderException } from "../../src/blue/format/IRootReaderException.js";
+import { InvalidAttributeException } from "../../src/blue/format/InvalidAttributeException.js";
+import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
+
+const calls = [];
+
+class DictCarbonChild
+{
+  value = 0;
+  Initialize() { calls.push([ "Initialize", "child", this.value ]); return true; }
+}
+meta.decorateField(DictCarbonChild, "value", type.int32);
+be.define({ name: "DictCarbonChild", interfaces: [ IInitialize ], members: [
+  [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+] })(DictCarbonChild);
+
+class DictCarbonOwner
+{
+  count = 0;
+  scale = 1;
+  label = "";
+  hidden = 0;
+  child = null;
+  other = null;
+  OnModified(name) { calls.push([ "OnModified", name, this.count ]); return true; }
+}
+meta.decorateField(DictCarbonOwner, "count", type.int32);
+meta.decorateField(DictCarbonOwner, "scale", type.float32);
+meta.decorateField(DictCarbonOwner, "label", type.string);
+meta.decorateField(DictCarbonOwner, "hidden", type.int32);
+meta.decorateField(DictCarbonOwner, "child", type.object.ref("DictCarbonChild"));
+meta.decorateField(DictCarbonOwner, "other", type.object.ref("DictCarbonOwner"));
+be.define({ name: "DictCarbonOwner", interfaces: [ INotify ], members: [
+  [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
+  [ be.ATTR, "scale", be.READWRITE | be.PERSIST ],
+  [ be.ATTR, "label", be.READWRITE | be.PERSIST | be.NOTIFY ],
+  [ be.ATTR, "hidden", be.READWRITE ],
+  [ be.ATTR, "child", be.READWRITE | be.PERSIST ],
+  [ be.ATTR, "other", be.READWRITE | be.PERSIST ]
+] })(DictCarbonOwner);
+
+test("CreateObject builds the class the bag names and reads each member (DictReader.cpp:45-97, 157-201)", () =>
+{
+  const owner = new DictCarbonOwner();
+  const made = new DictReader().CreateObject({ _type: "DictCarbonOwner", count: 3, scale: 0.5, label: "a" });
+  assert.equal(made.constructor, DictCarbonOwner);
+  assert.deepEqual([ made.count, made.scale, made.label ], [ 3, 0.5, "a" ]);
+  assert.notEqual(made, owner);
+});
+
+test("a bag with no type and no declared class fails, as does an unknown type (:52-69)", () =>
+{
+  assert.throws(() => new DictReader().CreateObject({ count: 1 }), /Dictionary must have a 'type' item/u);
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonNoSuchClass" }), /not found in the Blue class registry/u);
+  assert.throws(() => new DictReader().CreateObject([]), /Expected a dictionary/u);
+  assert.equal(new DictReader().CreateObject({ count: 2 }, DictCarbonOwner).count, 2, "ours: the caller's class");
+});
+
+test("a key finds a PERSIST member only, unless persistedAttributesOnly is off (:687-717)", () =>
+{
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", hidden: 4 }), InvalidAttributeException);
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", nothing: 4 }), /Invalid attribute: nothing/u);
+  const reader = DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false });
+  assert.equal(reader.CreateObject({ _type: "DictCarbonOwner", hidden: 4 }).hidden, 4);
+});
+
+test("a value the member's type refuses fails with the read's context (:228-298, 656-678)", () =>
+{
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", count: "x" }), error =>
+    error instanceof IRootReaderException && /CreateObject\(DictCarbonOwner\)\n\tcount\nExpected an int$/u.test(error.message));
+  assert.equal(new DictReader().CreateObject({ _type: "DictCarbonOwner", label: 7 }).label, null, "ReadString returns nullptr for a non-string (:346-355)");
+});
+
+test("OnModified per NOTIFY member in the bag's order; IInitialize gets Initialize and no OnModified (:85-94, 163-169; IRootReader.cpp:115-118)", () =>
+{
+  calls.length = 0;
+  new DictReader().CreateObject({ _type: "DictCarbonOwner", label: "b", scale: 2, count: 5, child: { value: 8 } });
+  assert.deepEqual(calls, [ [ "OnModified", "label", 5 ], [ "OnModified", "count", 5 ], [ "Initialize", "child", 8 ] ]);
+
+  calls.length = 0;
+  DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject({ _type: "DictCarbonOwner", child: { value: 1 } });
+  assert.deepEqual(calls, [], "doInitialize off");
+});
+
+test("a pointer member's bag without a type is the member's declared class; null clears it (:395-426)", () =>
+{
+  const made = new DictReader().CreateObject({ _type: "DictCarbonOwner", child: { value: 6 }, other: null });
+  assert.equal(made.child.constructor, DictCarbonChild);
+  assert.equal(made.child.value, 6);
+  assert.equal(made.other, null);
+});
+
+test("_id and _ref share one object, and a cycle reads (ours, for Carbon's anchor map :395-426)", () =>
+{
+  const made = new DictReader().CreateObject({ _type: "DictCarbonOwner", _id: "root", other: { _ref: "root" } });
+  assert.equal(made.other, made);
+});
+
+test("an unbound _ref fails the read", () =>
+{
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", other: { _ref: "missing" } }), /Reference to _id 'missing'/u);
+});
+
+test("ReadIRoot reads a bag into the object it is given, and refuses another class's bag (:99-155)", () =>
+{
+  const owner = new DictCarbonOwner();
+  DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(owner, { count: 9 });
+  assert.equal(owner.count, 9);
+  assert.throws(() => new DictReader().ReadIRoot(owner, { _type: "DictCarbonChild" }), /Expected type 'DictCarbonOwner' but got object of type 'DictCarbonChild'/u);
+});
+
+test("metadata holds strings only (:203-226)", () =>
+{
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", __bluemetadata__: { a: 1 } }), /Expected strings in metadata/u);
+});

@@ -43,36 +43,6 @@ test("EveShip2 preserves distinct native stored and live booster declarations", 
   assert.ok(exposedInterfaces(EveShip2).has(INotify));
 });
 
-test("dictionary reads and writes use boosters backing storage and its exposed name", t =>
-{
-  guardDeviceCreation(t);
-  const ship = new EveShip2();
-  const first = new EveBoosterSet2();
-  first.staticTrailLength = 31;
-  ship._boosters = first;
-  Object.defineProperty(ship, "boosters", {
-    configurable: true,
-    get() { assert.fail("dictionary persistence must not call the live getter"); },
-    set(_) { assert.fail("dictionary persistence must not call the live setter"); }
-  });
-  for (const options of [ {}, { persistOnly: true } ])
-  {
-    const values = new DictWriter().WriteObject(ship, {}, options);
-    assert.equal(values.boosters.staticTrailLength, 31);
-    assert.equal(Object.hasOwn(values, "_boosters"), false);
-    assert.equal(Object.keys(values).filter(name => name === "boosters").length, 1);
-  }
-  const second = new EveBoosterSet2();
-  // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
-  const read = values => new DictReader({ strict: true }).ReadInto(ship, values, null);
-  assert.deepEqual([ ...read({ boosters: second }) ], [ "boosters" ]);
-  assert.equal(ship._boosters, second);
-  assert.deepEqual([ ...read({ boosters: null }) ], [ "boosters" ]);
-  assert.equal(ship._boosters, null);
-  assert.equal(read({ boosters: null }).size, 0);
-  assert.throws(() => read({ _boosters: second }), /Invalid attribute/u);
-});
-
 test("retained model construction reads a real booster through the stored declaration", t =>
 {
   guardDeviceCreation(t);

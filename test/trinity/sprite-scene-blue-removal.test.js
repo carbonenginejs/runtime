@@ -71,13 +71,13 @@ test("required updateable and curve calls fail rather than skip malformed object
 });
 
 test("declared persisted hydration preserves aliases and actual owner scene identity",()=>{
- const scene=new DictReader({declarations:true}).CreateObject({_type:"Tr2Sprite2dScene",name:"ui",translation:[1,2,3],displayX:7,children:[{_type:"Tr2Sprite2dRenderJob"}],curveSets:[]});assert.equal(scene.displayX,7);assert.deepEqual([...scene.translation],[7,2,3]);assert.equal(scene.children[0].constructor,Tr2Sprite2dRenderJob);
- scene.displayY=9;const data=new DictWriter().WriteObject(scene,{}, {persistOnly:true,forceTypeTags:true});assert.equal(data.displayX,7);assert.equal(data.displayY,9);assert.equal("maxSpriteCount" in data,false);const copy=new DictReader({declarations:true}).CreateObject({...data,_type:"Tr2Sprite2dScene"});assert.equal(copy.name,"ui");assert.equal(copy.displayX,7);assert.equal(copy.displayY,9);
+ const scene=new DictReader().CreateObject({_type:"Tr2Sprite2dScene",name:"ui",translation:[1,2,3],displayX:7,children:[{_type:"Tr2Sprite2dRenderJob"}],curveSets:[]});assert.equal(scene.displayX,7);assert.deepEqual([...scene.translation],[7,2,3]);assert.equal(scene.children[0].constructor,Tr2Sprite2dRenderJob);
+ scene.displayY=9;const data=new DictWriter().WriteObject(scene,{}, {persistOnly:true,forceTypeTags:true});assert.equal(data.displayX,7);assert.equal(data.displayY,9);assert.equal("maxSpriteCount" in data,false);const copy=new DictReader().CreateObject({...data,_type:"Tr2Sprite2dScene"});assert.equal(copy.name,"ui");assert.equal(copy.displayX,7);assert.equal(copy.displayY,9);
  const owner=new Tr2RenderNodeSprite2dScene();owner.scene=copy;assert.equal(owner.Validate([[32,32]],[],0,0),true);
 });
 
 test("resource invalidation clamps the native sprite limit and an invalid context does not render",()=>{
- const scene=new Tr2Sprite2dScene();assert.equal(scene.OnModified("name"),true);assert.doesNotThrow(()=>new DictReader({declarations:true}).ReadInto(scene,{maxSpriteCount:20000}));assert.equal(scene.maxSpriteCount,16383);assert.equal(scene.OnModified("maxSpriteCount"),true);
+ const scene=new Tr2Sprite2dScene();assert.equal(scene.OnModified("name"),true);assert.doesNotThrow(()=>DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(scene, {maxSpriteCount:20000}));assert.equal(scene.maxSpriteCount,16383);assert.equal(scene.OnModified("maxSpriteCount"),true);
  assert.equal(scene.RenderDebugInfo(context),undefined);const step=new TriStepRenderScene();step.scene=scene;assert.doesNotThrow(()=>scene.Render({IsValid:()=>false}));assert.equal(scene.PickObject(0,0),null);
 });
 

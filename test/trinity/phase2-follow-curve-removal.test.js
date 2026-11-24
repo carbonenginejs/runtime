@@ -69,7 +69,7 @@ test("reader and copier preserve owned list observer, shared key aliases and aut
 {
   // Camera framing is separately verified; observe list population without ambient renderer work.
   t.mock.method(Tr2CameraFollowCurveKey.prototype, "Initialize", () => true);
-  const curve = new DictReader({ declarations: true }).CreateObject({
+  const curve = new DictReader().CreateObject({
     _type: "Tr2FollowCurve", name: "follow", keys: [
       { _ref: "late" }, { _type: "Tr2CameraFollowCurveKey", _id: "late", time: 3 },
       { _type: "Tr2CameraFollowCurveKey", time: 1 }
@@ -88,7 +88,7 @@ test("reader and copier preserve owned list observer, shared key aliases and aut
   const written = new DictWriter().WriteObject(copy, {}, { persistOnly: true });
   assert.equal(written.name, "follow");
   assert.equal(Object.hasOwn(written, "currentValue"), false);
-  new DictReader({ declarations: true }).ReadInto(copy, { keys: [] });
+  new DictReader().ReadIRoot(copy, { keys: [] });
   assert.equal(copy.keys, storage);
   assert.equal(storage.length, 0);
   assert.equal(Info(storage).notify, copy);

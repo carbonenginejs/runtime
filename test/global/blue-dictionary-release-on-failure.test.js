@@ -45,7 +45,7 @@ for (const declarations of [true, false])
 {
   test(`a child whose population throws is released before the error leaves (declarations: ${declarations})`, () => {
     const { Parent, targets, released } = defineGraph();
-    const reader = new DictReader({ declarations });
+    const reader = new DictReader();
     // The child's `target` registers itself, then `nested` fails: a scalar
     // is not an object (IRootReader.cpp:229).
     assert.throws(() => reader.CreateObject({ child: { target: {}, nested: 7 } }, Parent), /Incorrect type for member/);
@@ -59,7 +59,7 @@ for (const declarations of [true, false])
 
 test("a successful read releases nothing", () => {
   const { Parent, targets, released } = defineGraph();
-  const parent = new DictReader({ declarations: true }).CreateObject({ child: { target: {} } }, Parent);
+  const parent = new DictReader().CreateObject({ child: { target: {} } }, Parent);
   assert.ok(parent.child.target);
   assert.equal(targets.size, 1);
   assert.equal(released.length, 0);

@@ -37,11 +37,11 @@ for(const [name,Class,Base,table] of [
 
 test("event factory hydration initializes owned typed keys while borrowed reads remain explicit",()=>{
     const source={_type:"TriEventCurve",name:"events",keys:[{_type:"TriEventKey",time:2,value:"終"},{_type:"TriEventKey",time:1,value:"始"}]};
-    const curve=new DictReader({declarations:true}).CreateObject(source);
+    const curve=new DictReader().CreateObject(source);
     assert.equal(curve.Length(),2);assert.equal(curve.keys[0].value,"始");assert.equal(curve.keys[1].value,"終");
     assert.equal(curve.keys[0].constructor,TriEventKey);assert.equal(curve.keys.Append({time:9}),false);
     const borrowed=new TriEventCurve(),keys=borrowed.keys;
-    new DictReader({declarations:true}).ReadInto(borrowed,source);
+    DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(borrowed, source);
     assert.equal(borrowed.keys,keys);assert.equal(borrowed.length,0);assert.equal(keys[0].time,2);
     assert.equal(borrowed.Initialize(),true);assert.equal(borrowed.keys,keys);assert.equal(keys[0].time,1);
     borrowed.AddKey(3,"後");assert.equal(borrowed.keys,keys);
@@ -117,7 +117,7 @@ test("combiner length queries exact native exposure and requires advertised meth
 
 test("combiner dictionary and Copier retain owned lists and persisted child topology",()=>{
     const combiner=new Tr2CurveCombiner(),list=combiner.curves;
-    new DictReader({declarations:true}).ReadInto(combiner,{name:"sum",curves:[{_type:"Tr2CurveVector3",name:"first"},{_type:"Tr2CurveVector3",name:"second"}]});
+    new DictReader().ReadIRoot(combiner, {name:"sum",curves:[{_type:"Tr2CurveVector3",name:"first"},{_type:"Tr2CurveVector3",name:"second"}]});
     assert.equal(combiner.curves,list);assert.equal(list.length,2);assert.equal(list[0].name,"first");assert.equal(list[1].name,"second");
     const children=[];blue.EnumerateChildren(combiner,child=>children.push(child));assert.equal(children[0],list[0]);assert.equal(children[1],list[1]);
     const copy=new Tr2CurveCombiner(),copyList=copy.curves;blue.classes.CopyTo(combiner,copy);

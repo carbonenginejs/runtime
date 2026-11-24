@@ -103,8 +103,8 @@ test("values, reading and YAML writing match ref", () =>
 
   const source = { target: { _type: "RefWeakLeaf", value: 9 } };
   const [ ownedInto, unownedInto ] = [ new OwnedHolder(), new UnownedHolder() ];
-  new DictReader().ReadInto(ownedInto, source);
-  new DictReader().ReadInto(unownedInto, source);
+  new DictReader().ReadIRoot(ownedInto, source);
+  new DictReader().ReadIRoot(unownedInto, source);
 
   assert.ok(unownedInto.target instanceof RefWeakLeaf);
   assert.equal(unownedInto.target.value, ownedInto.target.value);

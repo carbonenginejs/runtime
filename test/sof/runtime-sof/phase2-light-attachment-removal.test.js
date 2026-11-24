@@ -65,7 +65,7 @@ test("light attachment declarations preserve native order types flags and defaul
 
 function read(type, fields)
 {
-  return new DictReader({ declarations: true }).CreateObject({ _type: type, ...fields });
+  return new DictReader().CreateObject({ _type: type, ...fields });
 }
 
 test("declared parent references and lists construct and traverse typed light records", () =>

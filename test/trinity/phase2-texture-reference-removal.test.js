@@ -124,7 +124,7 @@ test("a texture reference yields no Blue resources and copies no texture or list
   assert.equal(copy.GetTexture().IsValid(), false);
   assert.equal(copy.onTextureChange.constructor, Tr2Event);
   assert.deepEqual(copy.onTextureChange.listeners, []);
-  const read = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2TextureReference" });
+  const read = new DictReader().CreateObject({ _type: "Tr2TextureReference" });
   assert.equal(read.constructor, Tr2TextureReference);
   assert.equal(read.GetTexture().IsValid(), false);
   assert.throws(() => read.Save("unused"), /not implemented/);

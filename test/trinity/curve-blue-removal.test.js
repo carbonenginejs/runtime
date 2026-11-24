@@ -76,26 +76,6 @@ test("removed curves expose exact native interfaces and inherit the function res
     assert.deepEqual([...exposedInterfaces(Tr2CurveQuaternionKey)],[]);
 });
 
-test("Blue dictionary and Copier transport scalar key records without a model base", () =>
-{
-    const curve = new Tr2CurveScalar();
-    const changed = new DictReader().ReadInto(curve,{name:"scalar",timeOffset:2,timeScale:0.5});
-    assert.deepEqual([...changed],["name","timeOffset","timeScale"]);
-    curve.AddKey(0,2,1); curve.AddKey(2,6,1);
-    const copy = new Copier().CloneTo(curve);
-    assert.equal(copy.constructor,Tr2CurveScalar);
-    assert.notEqual(copy.keys,curve.keys);
-    assert.notEqual(copy.keys[0],curve.keys[0]);
-    assert.equal(copy.GetValue(1.5),4);
-    copy.keys[0].value=99;
-    assert.equal(curve.keys[0].value,2);
-    const key = new Tr2CurveScalarKey();
-    new DictReader().ReadInto(key,{time:3,value:5,id:21});
-    const keyCopy=blue.classes.CloneTo(key, null);
-    assert.equal(keyCopy.constructor,Tr2CurveScalarKey);
-    assert.deepEqual([keyCopy.time,keyCopy.value,keyCopy.id],[3,5,21]);
-});
-
 test("quaternion and constant copying retains authored buffers without aliasing source storage", () =>
 {
     const curve=new Tr2CurveQuaternion();
@@ -106,13 +86,13 @@ test("quaternion and constant copying retains authored buffers without aliasing 
     assert.ok(Math.abs(out[2]-Math.SQRT1_2)<1e-6);
     assert.notEqual(copy.keys[0].value,curve.keys[0].value);
     const key=new Tr2CurveQuaternionKey();
-    new DictReader().ReadInto(key,{time:2,value:[0,0,1,0]});
+    new DictReader().ReadIRoot(key, {time:2,value:[0,0,1,0]});
     const keyCopy=blue.classes.CloneTo(key, null);
     assert.equal(keyCopy.constructor,Tr2CurveQuaternionKey);
     assert.notEqual(keyCopy.value,key.value);
     assert.deepEqual(Array.from(keyCopy.value),[0,0,1,0]);
     const constant=new Tr2CurveConstant();
-    new DictReader().ReadInto(constant,{name:"fixed",value:[2,3,4,5]});
+    new DictReader().ReadIRoot(constant, {name:"fixed",value:[2,3,4,5]});
     const constantCopy=blue.classes.CloneTo(constant, null);
     assert.notEqual(constantCopy.value,constant.value);
     assert.equal(constantCopy.Update(8),2);
@@ -143,7 +123,7 @@ test("constant declarations expose the same native storage in native order", () 
     ]);
     assert.equal(fields[1].flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     const curve=new Tr2CurveConstant();
-    new DictReader().ReadInto(curve,{value:[4,3,2,1]});
+    new DictReader().ReadIRoot(curve, {value:[4,3,2,1]});
     assert.deepEqual(Array.from(curve.value),[4,3,2,1]);
 });
 

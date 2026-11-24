@@ -156,7 +156,7 @@ test("Blue roundtrip and clone retain shader helper behavior and detached declar
   for (const record of Object.values(records()))
   {
     const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
-    const roundtrip = new DictReader({declarations: true}).CreateObject(values);
+    const roundtrip = new DictReader().CreateObject(values);
     const clone = new Copier().CloneTo(record);
     for (const copy of [roundtrip, clone])
     {

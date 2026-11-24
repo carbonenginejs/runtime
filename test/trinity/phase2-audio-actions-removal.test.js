@@ -30,7 +30,7 @@ for (const [Type, values, extra] of [
     assert.equal(Type.from, undefined);
     for (const key of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
       assert.equal(instance[key], undefined);
-    const created = new DictReader({ declarations: true }).CreateObject({ _type: getRegisteredClassName(Type), ...values });
+    const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
     const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
@@ -105,7 +105,7 @@ test("BindRTPC retains expressions and cached targets, with Blue notification an
   action.value = "7";
   assert.equal(action.isExpressionValid, true);
   action.Update(0, 120000000);
-  new DictReader({ declarations: true }).ReadInto(action, { value: "7" });
+  new DictReader().ReadIRoot(action, { value: "7" });
   action.Update(0, 130000000);
   assert.deepEqual(writes, [["推力", 2], ["推力", 2], ["推力", 7]]);
   assert.equal(action.RebaseSimTime, ITr2ControllerAction.prototype.RebaseSimTime);
@@ -137,7 +137,7 @@ test("BindRTPC evaluates without an emitter and separates evaluation failure fro
   controller.GetFloatVariableByName = () => { throw new Error("evaluation"); };
   assert.doesNotThrow(() => action.Update(0, 3));
   assert.equal(writes.length, 2);
-  new DictReader({ declarations: true }).ReadInto(action, { value: "2" });
+  new DictReader().ReadIRoot(action, { value: "2" });
   action._emitter = {};
   assert.throws(() => action.Update(0, 4), TypeError);
   const failure = new Error("target");

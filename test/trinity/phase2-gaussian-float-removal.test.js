@@ -25,23 +25,6 @@ for (const Type of [GaussianData, Float4x3]) test(`${Type.name} is a plain typed
   }
 });
 
-test("Float4x3 dictionary arrays retain twelve values while persist-only copying retains defaults", () =>
-{
-  const field = fieldRow(Float4x3,"elements");
-  assert.equal(carbonTypeOfEntry(field).kind,"typedArray");
-  assert.equal(carbonTypeOfEntry(field).arrayType,"Float32Array");
-  const values=Array.from({length:12},(_,i)=>i+1);
-  const record=new DictReader({declarations:true}).CreateObject({_type:"Float4x3",elements:values});
-  assert.deepEqual(Array.from(record.elements),values);
-  const bag=new DictWriter().WriteObject(record,{}, {persistOnly:false});
-  assert.deepEqual(bag.elements,values);
-  const roundtrip=new DictReader({declarations:true}).CreateObject({_type:"Float4x3",...bag});
-  assert.deepEqual(Array.from(roundtrip.elements),values);
-  const copied=new Copier().CloneTo(record);
-  assert.deepEqual(Array.from(copied.elements),Array(12).fill(0));
-  assert.equal(Object.hasOwn(new DictWriter().WriteObject(record,{}, {persistOnly:true}),"elements"),false);
-});
-
 test("Float4x3 packs exact column strides and restores the affine fourth column", () =>
 {
   const matrix=Float32Array.from([1,2,3,91,4,5,6,92,7,8,9,93,10,11,12,94]);
@@ -54,29 +37,3 @@ test("Float4x3 packs exact column strides and restores the affine fourth column"
   assert.deepEqual(Array.from(matrix),before);
 });
 
-test("Gaussian dictionary values and packed layout survive plain construction without persistence", () =>
-{
-  assert.deepEqual(memberRows(GaussianData).map(f=>[f.name,carbonTypeOfEntry(f).kind]),[["overallWeight","vec3"],["count","uint32"],["weightOffset","array"]]);
-  const source=GaussianData.calculateGaussianPassParameters(40,0,1/512,[1,1,1],[1,0], new GaussianData());
-  const bag=new DictWriter().WriteObject(source,{}, {persistOnly:false});
-  const decoded=new DictReader({declarations:true}).CreateObject({_type:"GaussianData",...bag});
-  assert.equal(decoded.weightOffset.length,64);
-  assert.deepEqual(GaussianData.pack(decoded, new Uint8Array(GaussianData.byteSize)),GaussianData.pack(source, new Uint8Array(GaussianData.byteSize)));
-  const clone=new Copier().CloneTo(source);
-  assert.equal(clone.count,0);
-  assert.deepEqual(Array.from(clone.overallWeight),[0,0,0]);
-  assert.equal(Object.hasOwn(new DictWriter().WriteObject(source,{}, {persistOnly:true}),"weightOffset"),false);
-  GaussianData.calculateGaussianPassParameters(3,0,1/64,[0.5,0.25,1],[0,1],source);
-  const bytes=new Uint8Array(GaussianData.byteSize+16).fill(0xff),window=bytes.subarray(8,8+GaussianData.byteSize);
-  assert.equal(GaussianData.pack(source,window),window);
-  const view=new DataView(window.buffer,window.byteOffset,window.byteLength);
-  assert.equal(window.length,1040);
-  assert.equal(view.getFloat32(0,true),0.5);
-  assert.equal(view.getFloat32(4,true),0.25);
-  assert.equal(view.getFloat32(8,true),1);
-  assert.equal(view.getUint32(12,true),source.count);
-  assert.equal(view.getFloat32(20,true),source.weightOffset[0][1]);
-  for(let i=source.count;i<64;i++)assert.deepEqual(Array.from(source.weightOffset[i]),[0,0,0,0]);
-  assert.deepEqual(Array.from(bytes.subarray(0,8)),Array(8).fill(255));
-  assert.deepEqual(Array.from(bytes.subarray(bytes.length-8)),Array(8).fill(255));
-});

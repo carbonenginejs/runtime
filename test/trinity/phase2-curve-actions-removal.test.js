@@ -106,7 +106,7 @@ test("SetValue Blue member notifications recompile linked expressions and leave 
   action.Link(controller);
   assert.equal(action.isExpressionValid, true);
   assert.equal(action.isBindingValid, true);
-  new DictReader().ReadInto(action, { value: "7" }, action);
+  new DictReader().ReadIRoot(action, { value: "7" });
   action.Start(controller);
   assert.equal(destination.value, 7);
   // Copy authored fields into the live action; the mapped notification

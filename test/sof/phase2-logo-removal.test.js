@@ -54,7 +54,7 @@ test("native fields and enum identity retain null slots and persistence", () =>
 
 test("actual Faction parent hydrates shared logo children and copies their named textures", () =>
 {
-  const faction = new DictReader({ declarations: true }).CreateObject({
+  const faction = new DictReader().CreateObject({
     _type: "EveSOFDataFaction", name: "authored-logo-owner", logoSet: {
       _type: "EveSOFDataLogoSet", Primary: { _ref: "logo" }, Secondary: {
         _type: "EveSOFDataLogo", _id: "logo", textures: [{
@@ -81,7 +81,7 @@ test("actual Faction parent hydrates shared logo children and copies their named
   const bag = new DictWriter().WriteObject(faction, {}, { persistOnly: true, refs: true });
   // Exported keys are the slot names; empty slots are not written.
   assert.deepEqual(Object.keys(bag.logoSet).filter(key => !key.startsWith("_")), [ "Primary", "Secondary" ]);
-  const restored = new DictReader({ declarations: true }).CreateObject({ _type: "EveSOFDataFaction", ...bag });
+  const restored = new DictReader().CreateObject({ _type: "EveSOFDataFaction", ...bag });
   assert.equal(restored.logoSet.logos[0], restored.logoSet.logos[1]);
   assert.equal(restored.logoSet.logos[2], null);
   assert.deepEqual(restored.logoSet.logos[0].AssignTextures({}), { LogoMap: "res:/test/logo.dds" });
@@ -89,7 +89,7 @@ test("actual Faction parent hydrates shared logo children and copies their named
 
 test("custom composition preserves reusable outputs and empty-base-slot behavior", () =>
 {
-  const reader = new DictReader({ declarations: true });
+  const reader = new DictReader();
   const make = path => reader.CreateObject({ _type: "EveSOFDataLogo", textures: [{
     _type: "EveSOFDataTexture", name: "LogoMap", resFilePath: path
   }] });

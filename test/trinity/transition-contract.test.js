@@ -160,13 +160,13 @@ test("the READ-only property has no assignment route and dictionary input refuse
   });
   transition.OnModified = () => { notifications++; throw new Error("READ-only input must not notify"); };
   // MAP_PROPERTY_READONLY is not PERSIST, so DictReader::FindEntry never matches it (DictReader.cpp:706).
-  assert.throws(() => new DictReader({ declarations: true, strict: true }).ReadInto(transition, { isConditionValid: false }, transition), /Invalid attribute/);
+  assert.throws(() => new DictReader().ReadIRoot(transition, { isConditionValid: false }), /Invalid attribute/);
   assert.equal(destinationReads, 0);
   assert.equal(notifications, 0);
   assert.equal(transition.condition, "1");
   assert.equal(transition._program, null);
-  assert.throws(() => new DictReader({ declarations: true, strict: true }).CreateObject({ name: "from", condition: "1", isConditionValid: false }, Type), /Invalid attribute/);
-  const created = new DictReader({ declarations: true }).CreateObject({ name: "from", condition: "1" }, Type);
+  assert.throws(() => new DictReader().CreateObject({ name: "from", condition: "1", isConditionValid: false }, Type), /Invalid attribute/);
+  const created = new DictReader().CreateObject({ name: "from", condition: "1" }, Type);
   assert.equal(created.name, "from");
   assert.equal(created.isConditionValid, true);
   assert.equal(Object.hasOwn(created, "isConditionValid"), false);
@@ -262,29 +262,6 @@ test("linked Copier notifies name before condition and leaves destination, sourc
   assert.equal(transition.CanActivate(1n), false);
   assert.equal(edited.GetSource(), null);
   assert.equal(edited._program, null);
-});
-
-test("explicit DictReader notifications preserve input order independently of declaration order", t =>
-{
-  const { source, first, second, transition } = LinkedTransition(t);
-  const calls = ObserveNotifications(transition, source);
-  // ReadInto receives its notification target explicitly and walks input keys.
-  const changed = new DictReader({ declarations: true }).ReadInto(transition, { condition: "beta > 0", name: "second" }, transition);
-  assert.deepEqual([...changed], ["condition", "name"]);
-  assert.deepEqual(calls.map(call => call.name), ["condition", "name"]);
-  for (const call of calls)
-  {
-    assert.equal(call.receiver, transition);
-    assert.equal(call.source, source);
-  }
-  assert.equal(calls[0].destination, first);
-  assert.equal(calls[0].programSource, "beta > 0");
-  assert.equal(calls[0].mask, 2n);
-  assert.equal(calls[1].destination, second);
-  assert.equal(calls[1].programSource, "beta > 0");
-  assert.equal(calls[1].mask, 2n);
-  assert.equal(transition.GetDestination(), second);
-  assert.equal(transition.GetSource(), source);
 });
 
 test("metadata distinguishes custom JS helpers from renamed native UpdateDestination", () =>

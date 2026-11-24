@@ -53,9 +53,9 @@ test("native audio cast controls mute/event dispatch and actual container propag
 });
 
 test("observer dictionary hydration and copying preserve value storage without serializing mute",()=>{
- const observer=new DictReader({declarations:true}).CreateObject({_type:"TriObserverLocal",name:"locator",position:[1,2,3],front:[1,0,0]});observer.mute=true;assert.equal(observer.mute,true);
+ const observer=new DictReader().CreateObject({_type:"TriObserverLocal",name:"locator",position:[1,2,3],front:[1,0,0]});observer.mute=true;assert.equal(observer.mute,true);
  // MAP_PROPERTY mute is not PERSIST, so DictReader::FindEntry never matches it (DictReader.cpp:706).
- assert.throws(()=>new DictReader({declarations:true,strict:true}).CreateObject({_type:"TriObserverLocal",mute:true}),/Invalid attribute/);
+ assert.throws(()=>new DictReader().CreateObject({_type:"TriObserverLocal",mute:true}),/Invalid attribute/);
  const copy=new TriObserverLocal();blue.classes.CopyTo(observer,copy);assert.equal(copy.name,"locator");assert.deepEqual([...copy.position],[1,2,3]);assert.equal(copy.mute,false);const written=new DictWriter().WriteObject(observer,{}, {persistOnly:true});assert.equal(Object.hasOwn(written,"mute"),false);
 });
 
@@ -68,7 +68,7 @@ test("morph record retains exact native identity and persistent-only declaration
 });
 
 test("morph record declared hydration, persistence and copy preserve values",()=>{
- const value=new DictReader({declarations:true}).CreateObject({_type:"Tr2SerializedMorphAnimation",name:"Smile",weight:0.75});assert.equal(value.constructor,Tr2SerializedMorphAnimation);
+ const value=new DictReader().CreateObject({_type:"Tr2SerializedMorphAnimation",name:"Smile",weight:0.75});assert.equal(value.constructor,Tr2SerializedMorphAnimation);
  const copy=new Tr2SerializedMorphAnimation();blue.classes.CopyTo(value,copy);assert.deepEqual([copy.name,copy.weight],["Smile",0.75]);assert.deepEqual(new DictWriter().WriteObject(value,{}, {persistOnly:true}),{name:"Smile",weight:0.75});
 });
 

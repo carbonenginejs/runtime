@@ -80,12 +80,12 @@ test("AudParameter binds to its owning object and backend RTPC/switch state rema
     const first = system.CreateEmitter({ name: "first", position: [ 0, 0, 0 ] });
     const second = system.CreateEmitter({ name: "second", position: [ 1, 0, 0 ] });
     const parameter = new AudParameter();
-    new DictReader().ReadInto(parameter, { name: "speed", value: 2 }, parameter);
+    DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(parameter, { name: "speed", value: 2 });
     first.parameters.Insert(-1, parameter);
     assert.equal(applied.length, 0, "binding does not push the existing value");
-    new DictReader().ReadInto(parameter, { name: "renamed" }, parameter);
+    DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(parameter, { name: "renamed" });
     assert.equal(applied.length, 0, "name-only changes do not push");
-    new DictReader().ReadInto(parameter, { value: 3 }, parameter);
+    DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(parameter, { value: 3 });
     assert.equal(applied.length, 1);
     assert.equal(applied[0].gameObjID, first.ID);
     assert.deepEqual(logged, [

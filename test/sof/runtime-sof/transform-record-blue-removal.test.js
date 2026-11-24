@@ -130,7 +130,7 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
   {
     const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
     for (const field of memberRows(record.constructor)) assert.ok(Object.hasOwn(values, field.name), field.name);
-    for (const copy of [new DictReader({declarations: true}).CreateObject(values), new Copier().CloneTo(record)])
+    for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(record)])
     {
       assert.equal(copy.constructor, record.constructor); assert.equal(copy.boneIndex, record.boneIndex);
       for (const name of ["rotation", "scaling", record.constructor === Transform ? "position" : "translation"])

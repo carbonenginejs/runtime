@@ -102,7 +102,7 @@ export class CjsCharacterObjectBuilder
             {
                 throw new TypeError(`${identified.className} requires a plain values object.`);
             }
-            new DictReader({ liveLists: true }).ReadInto(object, normalizeCharacterYamlValues(Constructor, values, sourceLists), null);
+            DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(object, normalizeCharacterYamlValues(Constructor, values, sourceLists));
         }
         // The file shape it was read from travels with the record (CjsCharacterRecord._pdpType).
         if (identified.pdpType) object._pdpType = identified.pdpType;
@@ -349,7 +349,7 @@ function ReadTypeRecords(value, sourceLists, memo = new Map())
     const values = Object.fromEntries(Object.entries(value)
         .filter(([ key ]) => key !== "type")
         .map(([ key, child ]) => [ key, ReadTypeRecords(child, sourceLists, memo) ]));
-    if (Constructor) new DictReader({ liveLists: true }).ReadInto(result, normalizeCharacterYamlValues(Constructor, values, sourceLists), null);
+    if (Constructor) DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(result, normalizeCharacterYamlValues(Constructor, values, sourceLists));
     else Object.assign(result, values);
     return result;
 }

@@ -11,8 +11,8 @@ for (const declarations of [ false, true ])
     const mode = declarations ? "declared" : "default";
     const read = (name, value, options = {}, doInitialize = true) =>
     {
-        const reader = new DictReader({ declarations, strict: true, ...options });
-        reader._doInitialize = doInitialize;
+        const reader = DictReader.convertOptionsToCarbon({ skipInitialize: options.initialize === false });
+        if (!doInitialize) reader._doInitialize = false;
         return reader.CreateObject({ _type: name, value });
     };
 

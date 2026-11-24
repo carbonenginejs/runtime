@@ -26,7 +26,7 @@ meta.define({ name: "DictMapOwnerProbe", members: [ [ be.ATTR, "value", be.READW
 test("a map of a record class builds each plain value as a record in the default mode", () =>
 {
   const owner = new DictMapOwnerProbe();
-  new DictReader().ReadInto(owner, { value: { Jaw: { rotation: [ 0.4, 0.5, 0.6 ] } } }, null);
+  new DictReader().ReadIRoot(owner, { value: { Jaw: { rotation: [ 0.4, 0.5, 0.6 ] } } });
 
   assert.ok(owner.value instanceof Map);
   const jaw = owner.value.get("Jaw");
@@ -35,50 +35,13 @@ test("a map of a record class builds each plain value as a record in the default
   assert.deepEqual(Array.from(jaw.rotation), [ 0.4, 0.5, 0.6 ]);
 });
 
-test("map values keep the reader's anchors, aliases and live references, and a null leaves its key out", () =>
-{
-  const owner = new DictMapOwnerProbe();
-  const live = new DictMapRecordProbe();
-  new DictReader().ReadInto(owner, { value: {
-    first: { _id: 1, rotation: [ 1, 2, 3 ] },
-    back: { _ref: 1 },
-    ahead: { _ref: 2 },
-    none: null,
-    live,
-    later: { _id: 2, rotation: [ 4, 5, 6 ] }
-  } }, null);
-
-  // A null value leaves its key out, as Carbon's Black and Yaml ReadDict do (BlackReader.cpp:522-526).
-  assert.deepEqual([ ...owner.value.keys() ], [ "first", "back", "ahead", "live", "later" ]);
-  assert.equal(owner.value.get("back"), owner.value.get("first"));
-  assert.equal(owner.value.get("ahead"), owner.value.get("later"), "a forward alias resolves when the read ends");
-  assert.ok(owner.value.get("later") instanceof DictMapRecordProbe);
-  assert.equal(owner.value.has("none"), false);
-  assert.equal(owner.value.get("live"), live);
-});
-
 test("the declared mode reads the same map to the same records", () =>
 {
   const owner = new DictMapOwnerProbe();
-  new DictReader({ declarations: true }).ReadInto(owner, { value: { Jaw: { rotation: [ 0.4, 0.5, 0.6 ] } } }, null);
+  new DictReader().ReadIRoot(owner, { value: { Jaw: { rotation: [ 0.4, 0.5, 0.6 ] } } });
 
   const jaw = owner.value.get("Jaw");
   assert.ok(jaw instanceof DictMapRecordProbe);
   assert.ok(jaw.rotation instanceof Float64Array);
 });
 
-test("a map of an interface keeps plain values, which no declared class can be built for", () =>
-{
-  class DictMapInterfaceProbe {}
-  be.interface("DictMapInterfaceProbe")(DictMapInterfaceProbe);
-  class DictMapInterfaceOwner
-  {
-    parameters = new Map();
-  }
-  meta.decorateField(DictMapInterfaceOwner, "parameters", type.map({ kind: "rootRef", className: "DictMapInterfaceProbe" }));
-  meta.define({ name: "DictMapInterfaceOwner", members: [ [ be.ATTR, "parameters", be.READWRITE | be.PERSIST ] ] })(DictMapInterfaceOwner);
-
-  const owner = new DictMapInterfaceOwner();
-  new DictReader().ReadInto(owner, { parameters: { Gloss: { name: "Gloss", value: 0.5 } } }, null);
-  assert.deepEqual({ ...owner.parameters.get("Gloss") }, { name: "Gloss", value: 0.5 });
-});

@@ -107,7 +107,7 @@ test("Blue writer, reader and copier roundtrip persisted records and independent
   for (const record of Object.values(records()))
   {
     const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
-    const roundtrip = new DictReader({declarations: true}).CreateObject(values);
+    const roundtrip = new DictReader().CreateObject(values);
     const clone = new Copier().CloneTo(record);
     assert.equal(roundtrip.constructor, record.constructor);
     assert.equal(clone.constructor, record.constructor);
@@ -165,11 +165,11 @@ test("actual manager projects hull reflection and damage from model-free catalog
 
 test("declared enum population retains canonical numeric values without model SetValues", () =>
 {
-  const reader = new DictReader({declarations: true});
+  const reader = new DictReader();
   for (const mode of Object.values(ReflectionMode))
   {
     const category = new Category();
-    reader.ReadInto(category, {reflectionMode: mode});
+    reader.ReadIRoot(category, {reflectionMode: mode});
     assert.equal(category.reflectionMode, mode);
   }
 });

@@ -174,53 +174,6 @@ test("enabled bound parameters use the silent default and require explicit backe
   });
 });
 
-test("explicit dictionary reads notify only value, including an equal-value write", () =>
-{
-  WithServices((manager, backend) =>
-  {
-    const parameter = new AudParameter();
-    parameter.SetGameObjectID(71);
-    backend.RegisterGameObj(71);
-    const log = [];
-    manager.LogSetRTPC = (...args) => log.push(args);
-    const reader = new DictReader();
-    reader.ReadInto(parameter, {name: "速度", value: 2}, parameter);
-    assert.deepEqual(log, [[71, "速度", 2]]);
-    reader.ReadInto(parameter, {name: "renamed"}, parameter);
-    assert.equal(log.length, 1);
-    const changed = reader.ReadInto(parameter, {value: 2}, parameter);
-    assert.equal(changed.size, 0);
-    assert.deepEqual(log[1], [71, "renamed", 2]);
-    reader.ReadInto(parameter, {value: 3}, null);
-    assert.equal(parameter.value, 3);
-    assert.equal(log.length, 2, "ReadInto caller explicitly owns notification selection");
-    assert.equal(backend.GetGameObject(71).rtpcs.get("renamed"), 2);
-  });
-});
-
-test("current dictionary construction creates unbound parameters without a model factory", () =>
-{
-  WithServices((manager, backend) =>
-  {
-    manager.LogSetRTPC = () => assert.fail("fresh unbound parameter logged");
-    backend.SetRTPCValue = () => assert.fail("fresh unbound parameter pushed");
-    const parameter = new DictReader().CreateObject({_type: "AudParameter", name: "主推力", value: 0.1});
-    assert.strictEqual(parameter.constructor, AudParameter);
-    assert.equal(parameter.name, "主推力");
-    // The current dictionary normalizer retains a JS Number; native float32
-    // declaration metadata is checked separately from storage precision.
-    assert.equal(parameter.value, 0.1);
-    assert.equal(parameter._gameObjID, 0);
-    const values = new DictWriter().WriteObject(parameter, {});
-    assert.equal(values.name, "主推力");
-    assert.equal(values.value, 0.1);
-    const persistent = new DictWriter().WriteObject(parameter, {}, {persistOnly: true});
-    assert.equal(Object.hasOwn(persistent, "name"), false);
-    assert.equal(Object.hasOwn(persistent, "value"), false);
-    assert.equal(Object.hasOwn(values, "_gameObjID"), false);
-  });
-});
-
 test("Copier respects nonpersisting parameter data and never copies an owner binding", () =>
 {
   WithServices((manager, backend) =>

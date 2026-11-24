@@ -8,7 +8,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import { meta as schemaMeta } from "../../npm/dist/blue/schema/index.js";
 import { type } from "../../npm/dist/blue/schema/index.js";
 import { Copier } from "../../npm/dist/blue/index.js";
-import { DictReader, CreateAnchorTable } from "../../npm/dist/blue/formats/graph/DictReader.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -153,13 +153,13 @@ schemaMeta.define(StructReferenceRoot, { name: "StructReferenceRoot", members: [
     [ be.ATTR, "second", be.PERSIST ]
   ] });
 
-for (const declarations of [false, true]) test(`struct references share the enclosing graph (${declarations ? "declared" : "values"})`, () =>
+for (const declarations of [false]) test(`struct references share the enclosing graph (${declarations ? "declared" : "values"})`, () =>
 {
     const source = {
         first: { records: [{ _ref: "other" }] },
         second: { records: [{ _id: "other", name: "cross-owner", value: [4, 3, 2, 1] }] }
     };
-    const root = declarations ? new DictReader({ declarations }).CreateObject(source, StructReferenceRoot)
+    const root = declarations ? new DictReader().CreateObject(source, StructReferenceRoot)
         : CjsGraph.from("StructReferenceRoot", source);
     assert.equal(root.first.records[0].name, "cross-owner");
     assert.notEqual(root.first.records[0], root.second.records[0]);
@@ -179,10 +179,10 @@ be.define({ name: "StructReferenceLifecycle", interfaces: [ IInitialize, INotify
     [ be.ATTR, "records", be.NOTIFY | be.PERSIST ]
   ] })(StructReferenceLifecycle);
 
-for (const declarations of [false, true]) test(`struct references resolve before lifecycle (${declarations ? "declared" : "values"})`, () =>
+for (const declarations of [false]) test(`struct references resolve before lifecycle (${declarations ? "declared" : "values"})`, () =>
 {
     const source = { records: [{ _ref: "record" }, { _id: "record", name: "ready" }] };
-    const owner = declarations ? new DictReader({ declarations }).CreateObject(source, StructReferenceLifecycle)
+    const owner = declarations ? new DictReader().CreateObject(source, StructReferenceLifecycle)
         : CjsGraph.from("StructReferenceLifecycle", source);
     assert.deepEqual(owner.initialized, [["ready", "ready"]]);
     for (const [, names] of owner.notifications) assert.deepEqual(names, ["ready", "ready"]);
@@ -200,20 +200,6 @@ test("struct reference import rejects missing, duplicate and wrong-type anchors"
     assert.throws(() => CjsGraph.from("StructListOwner", { records: [{ _id: "same" }, { _id: "same" }] }), /Duplicate _id/);
     assert.throws(() => CjsGraph.from("StructListOwner", { _id: "owner", records: [{ _ref: "owner" }] }), /not assignable to StructListRecord/);
     assert.throws(() => CjsGraph.from("StructListOwner", { records: [{ _type: "StructListOwner" }] }), /not assignable to StructListRecord/);
-});
-
-test("a later struct-list edit supersedes pending reference copies", () =>
-{
-    const importContext = CreateAnchorTable();
-    const owner = new StructListOwner();
-    CjsGraph.set(owner, { records: [{ _ref: "later" }] }, { importContext });
-    CjsGraph.set(owner, { records: [{ name: "new" }] }, { importContext });
-    const record = new StructListRecord();
-    record.name = "stale";
-    importContext.register("later", record);
-    importContext.finalize();
-    importContext.initializeCreated();
-    assert.equal(owner.records[0].name, "new");
 });
 
 test("new values-only owners notify after their struct references resolve", () =>

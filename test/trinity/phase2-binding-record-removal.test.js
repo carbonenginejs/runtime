@@ -52,7 +52,7 @@ test("binding declarations preserve native order and Python endpoints do not per
 
 test("declared reader and Copier preserve independent vector storage", () =>
 {
-  const vector = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2BindingVector3", value: [2, 4, 6] });
+  const vector = new DictReader().CreateObject({ _type: "Tr2BindingVector3", value: [2, 4, 6] });
   const copy = new Copier().CopyTo(vector);
   assert.deepEqual(Array.from(copy.value), [2, 4, 6]);
   assert.notEqual(copy.value, vector.value);
@@ -105,7 +105,7 @@ test("Python binding copy retains authored names while omitting live object endp
 
 test("external declared reader and Copier resolve each copied destination graph", () =>
 {
-  const external = new DictReader({ declarations: true }).CreateObject({
+  const external = new DictReader().CreateObject({
     _type: "Tr2ExternalParameter", name: "position", destinationAttribute: "value.y",
     destinationObject: { _type: "Tr2BindingVector3", value: [1, 2, 3] }
   });

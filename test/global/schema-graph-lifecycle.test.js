@@ -420,7 +420,7 @@ test("initialize: false builds without Initialize alike through the graph and Di
 
   // Carbon (BlueResMan.cpp:780, DictReader.cpp:85-94, 163-169): no Initialize, and an IInitialize class is not told per member.
   const graphOff = run(() => CjsGraph.from(InitRoot, values, { initialize: false }));
-  const readerOff = run(() => new DictReader({ initialize: false }).CreateObject(values, InitRoot));
+  const readerOff = run(() => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, InitRoot));
   assert.deepEqual(graphOff, { calls: [], value: 3 });
   assert.deepEqual(readerOff, graphOff);
 
@@ -451,7 +451,7 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
 
   // DictReader.cpp:163-169: an IInitialize class gets no per-member notification, Initialize or not.
   assert.deepEqual(run(() => CjsGraph.from(HeldRoot, values, { initialize: false })), { calls: [], value: 4 });
-  assert.deepEqual(run(() => new DictReader({ initialize: false }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
+  assert.deepEqual(run(() => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
 });
 
 test("review: an aliased embedded target merges its bag and deferred fill once", () =>

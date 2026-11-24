@@ -213,7 +213,7 @@ test("useSimTimeRebase is recorded without reaching the refusing OS; disposal cl
 
 test("declared construction initializes only after list population and preserves typed containers", () =>
 {
-  const set = new DictReader({ declarations: true }).CreateObject({
+  const set = new DictReader().CreateObject({
     _type: "TriCurveSet", name: "read", curves: [{ _type: "Phase2CurveSetSampleFunction", name: "child" }],
     bindings: [{ _type: "Phase2CurveSetSampleBinding" }],
     ranges: [{ _type: "Tr2CurveSetRange", name: "part", startTime: 2, endTime: 4, looped: true }]
@@ -328,7 +328,7 @@ for (const route of ["declared dictionary", "canonical Black runtime", "default 
     t.after(() => { blue.resMan = previous; });
     assert.equal(getRegisteredConstructor("EveMeshOverlayEffect"), EveMeshOverlayEffect);
     const overlay = route === "declared dictionary"
-      ? new DictReader({ declarations: true }).CreateObject(CjsBlackFormat.readPayload(bytes).object)
+      ? new DictReader().CreateObject(CjsBlackFormat.readPayload(bytes).object)
       : CjsBlackFormat.read(bytes, { emit: "runtime" }).root;
     const set = overlay.curveSet;
     assert.equal(set.curves.GetSize(), 2);

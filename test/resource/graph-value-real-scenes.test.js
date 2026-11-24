@@ -36,7 +36,7 @@ const fixtures = [
 const persistOnly = { persistOnly: true };
 const quiet = { notify: false, markDirty: false, reuseObjects: true, persistOnly: true };
 // The old values path for these options: Blue's dictionary reader with live lists, telling no one.
-const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
+const readQuiet = (target, values) => new DictReader().ReadIRoot(target, values);
 
 /** Actual persistent declaration rows, kept outside the independent graph package. */
 function persisted(ctor)
@@ -148,7 +148,7 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
     const tagged = DistGraph.get(scene, { full: true, persistOnly: false, ...persistOnly, typeTags: true });
     assert.deepEqual(CjsGraph.get(scene, { allowedOrigins: ClassInfo.typedOrigins, typeTags: true }), tagged);
     const built = CjsGraph.from(null, tagged, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
-    const old = new DictReader({ initialize: false }).CreateObject(tagged, EveSpaceScene);
+    const old = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(tagged, EveSpaceScene);
     assert.equal(assertSameGraph(built, scene), 11);
     assert.equal(assertSameGraph(built, old), 11);
 

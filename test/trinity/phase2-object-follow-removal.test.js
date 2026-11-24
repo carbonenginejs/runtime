@@ -65,7 +65,7 @@ test("ObjectFollow exposes only native contracts and separates authored from run
   const keys = new BlueList(ITr2FollowCurveKey, { className: null, listOps: 0 });
   assert.equal(keys.Append(key), true);
   assert.equal(keys.Append({ GetValue() {} }), false);
-  const created = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2ObjectFollowCurveKey", name: "follow", time: 2, offset: [1, 2, 3] });
+  const created = new DictReader().CreateObject({ _type: "Tr2ObjectFollowCurveKey", name: "follow", time: 2, offset: [1, 2, 3] });
   assert.equal(created.object, null);
   const copy = new Copier().CloneTo(created);
   assert.equal(copy.object, null);

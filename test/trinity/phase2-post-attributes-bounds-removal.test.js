@@ -26,35 +26,6 @@ test(`${Type.name} has supported native queries and no model services`, () =>
   for (const method of ["GetValues", "SetValues", "UpdateValues", "Dispose", "Initialize"]) assert.equal(value[method], undefined);
 });
 
-test("post-process pairs expose native RW persistence while runtime state stays unpersisted", () =>
-{
-  const fields = memberRows(Tr2PostProcessAttributes);
-  const names = ["priority", "intensity", ...Tr2PostProcessAttributes.AttributeNames.flatMap(name=>[name+"Enabled",name])];
-  assert.equal(names.length, 114);
-  assert.deepEqual(fields.map(f=>f.name), names);
-  for (const field of fields)
-  {
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true, field.name);
-    assert.equal(!!((field.flags & EDITFLAGS.WRITE) !== 0), field.name !== "intensity", field.name);
-    assert.equal(!!((field.flags & EDITFLAGS.PERSIST) !== 0), field.name !== "intensity", field.name);
-    assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
-  }
-  const value = new DictReader({declarations:true}).CreateObject({_type:"Tr2PostProcessAttributes",bloomBrightnessEnabled:true,bloomBrightness:4,colorGain:[1,2,3],intensity:0.5});
-  value.prioritizedLuts.add("runtime");
-  value.depthOfFieldForegroundBlurNeeded = true;
-  const copy = new Copier().CloneTo(value);
-  assert.equal(copy.bloomBrightnessEnabled, true);
-  assert.equal(copy.bloomBrightness, 4);
-  assert.notEqual(copy.colorGain,value.colorGain);
-  assert.deepEqual(Array.from(copy.colorGain),[1,2,3]);
-  assert.equal(copy.intensity,0);
-  assert.equal(copy.prioritizedLuts.size,0);
-  assert.equal(copy.depthOfFieldForegroundBlurNeeded,false);
-  const persisted = new DictWriter().WriteObject(value,{}, {persistOnly:true});
-  for (const name of ["intensity","prioritizedLuts","depthOfFieldForegroundBlurNeeded"]) assert.equal(Object.hasOwn(persisted,name),false);
-  assert.equal(persisted.bloomBrightness,4);
-});
-
 test("plain attributes retain actual volume ownership and graph extraction/blending", () =>
 {
   const owner = new EveChildPostProcessVolume();
@@ -75,30 +46,3 @@ test("plain attributes retain actual volume ownership and graph extraction/blend
   assert.equal(clone.postProcessAttributes.bloomBrightness,4);
 });
 
-test("material struct dictionary transport is distinct from persist-only copying", () =>
-{
-  const fields = memberRows(Tr2MaterialBoundsAdjustment);
-  assert.deepEqual(fields.map(f=>f.name),["maxLocalScale","maxLocalDisplacement","rotatesVertices"]);
-  assert.deepEqual(fields.map(f=>carbonTypeOfEntry(f).kind),["float32","float32","boolean"]);
-  for (const field of fields)
-  {
-    assert.notEqual(((field.flags & EDITFLAGS.READ) !== 0),true); assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0),true); assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0),true);
-  }
-  const value = new DictReader({declarations:true}).CreateObject({_type:"Tr2MaterialBoundsAdjustment",maxLocalScale:2,maxLocalDisplacement:3,rotatesVertices:true});
-  const bag = new DictWriter().WriteObject(value,{}, {persistOnly:false});
-  assert.deepEqual([bag.maxLocalScale,bag.maxLocalDisplacement,bag.rotatesVertices],[2,3,true]);
-  const roundtrip = new DictReader({declarations:true}).CreateObject({_type:"Tr2MaterialBoundsAdjustment",...bag});
-  assert.equal(roundtrip.rotatesVertices,true);
-  const copy = new Copier().CloneTo(value);
-  assert.deepEqual([copy.maxLocalScale,copy.maxLocalDisplacement,copy.rotatesVertices],[1,0,false]);
-  const persisted = new DictWriter().WriteObject(value,{}, {persistOnly:true});
-  for (const field of fields) assert.equal(Object.hasOwn(persisted,field.name),false);
-  const mesh = new Tr2MeshBase();
-  assert.equal(mesh.SetMaterialBoundsAdjustment(value),true);
-  assert.deepEqual(mesh.GetMaterialBoundsAdjustment(),{maxLocalScale:2,maxLocalDisplacement:3,rotatesVertices:true});
-  value.rotatesVertices = false;
-  const box=box3.fromValues(10,0,0,12,1,1),out=box3.create();
-  assert.equal(value.AdjustBounds(box,out),out);
-  assert.deepEqual(Array.from(out),[17,-3,-3,27,5,5]);
-  assert.deepEqual(Array.from(box),[10,0,0,12,1,1]);
-});

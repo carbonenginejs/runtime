@@ -238,7 +238,7 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
         const key = staticName === "Tr2Lod" ? "TR2_LOD_UNSPECIFIED" : "REFLECT_HIGH";
         if (name === "EveSOFDataGenericHullCategory")
         {
-            new DictReader({ declarations: true }).ReadInto(instance, { [member]: services.enums.GetEnum(identity)[key] });
+            new DictReader().ReadIRoot(instance, { [member]: services.enums.GetEnum(identity)[key] });
         }
         else
         {

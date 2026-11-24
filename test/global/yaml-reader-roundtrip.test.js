@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
-import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
+import { IRootWriter } from "../../npm/dist/blue/format/IRootWriter.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import "../../npm/dist/trinity/index.js";
@@ -59,10 +59,10 @@ function compareGraphs(before, after)
     {
       ++result.objects;
       if (className !== getRegisteredClassName(right.constructor)) changed(path, "class");
-      for (const field of IRootReaderBase.getEntries(left.constructor).entries)
+      for (const field of IRootWriter.getEntries(left.constructor).entries)
       {
-        if (!IRootReaderBase.isExportedEntry(field, { persistOnly: true })) continue;
-        visit(IRootReaderBase.readDictionaryValue(left, field), IRootReaderBase.readDictionaryValue(right, field), className + "." + field.name);
+        if (!IRootWriter.isExportedEntry(field, { persistOnly: true })) continue;
+        visit(IRootWriter.readDictionaryValue(left, field), IRootWriter.readDictionaryValue(right, field), className + "." + field.name);
       }
       return;
     }

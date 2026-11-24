@@ -115,7 +115,7 @@ test("transition activation requires linking and name edits refresh the destinat
   controller.stateMachines = [machine];
   controller.Link({});
   assert.equal(transition.GetDestination(), first);
-  new DictReader({ declarations: true }).ReadInto(transition, { name: "second" }, transition);
+  new DictReader().ReadIRoot(transition, { name: "second" });
   assert.equal(transition.GetDestination(), second);
   transition.Unlink();
   assert.equal(transition.CanActivate(), false);

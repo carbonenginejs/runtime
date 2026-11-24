@@ -50,7 +50,7 @@ for(const [Class,components,Base,interfaces] of cases)
         components.forEach(key=>source[key]={name:"scalar"});
         const curve=new Class();
         const original=components.map(key=>curve[key]);
-        new DictReader().ReadInto(curve,source);
+        new DictReader().ReadIRoot(curve, source);
         components.forEach((key,index)=>assert.equal(curve[key],original[index]));
         components.forEach(key=>assert.equal(curve[key].name,"scalar"));
         for(const key of components)

@@ -5,7 +5,8 @@
 // Each .black file (shaders excluded) is read by BlackReader with no Initialize; then, each as a hash or "threw ...":
 //   yaml        YamlWriter text                      red         YamlReader of that text, written again
 //   dict        DictWriter bag (typeTags)            dictP       DictWriter persisted bag
-//   back        the old DictReader of the dict bag into a new object, written as YAML
+//   back        DictReader (no Initialize) of the persisted bag, the members Carbon's FindEntry finds, into a new
+//               object, written as YAML
 //   copy        Copier.CopyTo(root, null), as YAML   clone       CjsGraph.clone(root), as YAML
 //   values      CjsGraph.get(root)                   valuesP     CjsGraph.get(root, { persistOnly: false })
 //   valuesFull  CjsGraph.get(root, { full: true })   fromValues  CjsGraph.from(null, values), as YAML
@@ -152,8 +153,9 @@ for (let index = shard; index < wanted.length; index += shards)
   column(record, "yaml", () => { text = new YamlWriter().WriteObjectToString(root); return hash(text); });
   if (text !== null && !big) column(record, "red", () => yamlOf(new YamlReader().CreateObjectFromString(text)));
   column(record, "dict", () => { bag = new DictWriter().WriteObject(root, {}, { typeTags: true }); return hash(json(bag)); });
-  column(record, "dictP", () => hash(json(new DictWriter().WriteObject(root, {}, { persistOnly: true, typeTags: true }))));
-  if (bag !== null && !big) column(record, "back", () => yamlOf(new DictReader({ initialize: false }).CreateObject(bag, root.constructor)));
+  let bagP = null;
+  column(record, "dictP", () => { bagP = new DictWriter().WriteObject(root, {}, { persistOnly: true, typeTags: true }); return hash(json(bagP)); });
+  if (bagP !== null && !big) column(record, "back", () => yamlOf(DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(bagP, root.constructor)));
   if (!big) column(record, "copy", () => yamlOf(new Copier().CopyTo(root, null)));
   if (!big) column(record, "clone", () => yamlOf(CjsGraph.clone(root, { initialize: false })));
   column(record, "values", () => { values = CjsGraph.get(root, { typeTags: true }); return hash(json(values)); });

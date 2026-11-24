@@ -5,7 +5,7 @@ import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/reg
 import "../../npm/dist/trinity/index.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
+import { IRootWriter } from "../../npm/dist/blue/format/IRootWriter.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 // decorator-upgrade.md § 000a: a class declared with an exposure bag writes, copies and lists its members in Carbon's order.
@@ -13,7 +13,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 /** The class's own transported members, in the order the writers visit them. */
 function ownOrder(Class)
 {
-    return IRootReaderBase.getEntries(Class).entries.filter(entry => entry.owner?.ctor === Class).map(entry => entry.name);
+    return IRootWriter.getEntries(Class).entries.filter(entry => entry.owner?.ctor === Class).map(entry => entry.name);
 }
 
 test("EveShip2 writes its members in EveShip2_Blue.cpp's order", () =>

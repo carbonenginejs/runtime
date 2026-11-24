@@ -136,7 +136,7 @@ test("an array whose item names its object type holds any object that way, in bo
 test("values build each embedded item as an instance of its class", () =>
 {
   const owner = new ObjectArrayOwner();
-  new DictReader().ReadInto(owner, { embedded: [ { _type: "ObjectArrayItem", value: 4 }, { _type: "ObjectArrayItem", value: 5 } ] }, null);
+  new DictReader().ReadIRoot(owner, { embedded: [ { _type: "ObjectArrayItem", value: 4 }, { _type: "ObjectArrayItem", value: 5 } ] });
   assert.equal(owner.embedded.length, 2);
   assert.ok(owner.embedded.every(item => item instanceof ObjectArrayItem));
   assert.deepEqual(owner.embedded.map(item => item.value), [ 4, 5 ]);
@@ -145,7 +145,7 @@ test("values build each embedded item as an instance of its class", () =>
 test("values build an embedded item that names no class as the declared item class", () =>
 {
   const owner = new ObjectArrayOwner();
-  new DictReader().ReadInto(owner, { embedded: [ { value: 6 } ] }, null);
+  new DictReader().ReadIRoot(owner, { embedded: [ { value: 6 } ] });
   assert.equal(owner.embedded.length, 1);
   assert.ok(owner.embedded[0] instanceof ObjectArrayItem);
   assert.equal(owner.embedded[0].value, 6);
@@ -253,7 +253,7 @@ test("DictReader and the Copier write a vector of values into the element storag
   owner.colors = [ new Float32Array([ 1, 2, 3, 4 ]), new Float32Array([ 5, 6, 7, 8 ]) ];
   const held = owner.colors.slice();
 
-  new DictReader().ReadInto(owner, { colors: [ [ 0.5, 0.5, 0.5, 1 ], [ 5, 6, 7, 8 ] ] }, null);
+  new DictReader().ReadIRoot(owner, { colors: [ [ 0.5, 0.5, 0.5, 1 ], [ 5, 6, 7, 8 ] ] });
   assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "DictReader: no new typed array");
   assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
 
@@ -263,7 +263,7 @@ test("DictReader and the Copier write a vector of values into the element storag
   assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "Copier: no new typed array");
   assert.deepEqual(owner.colors.map(color => Array.from(color)), [ [ 9, 9, 9, 9 ], [ 8, 8, 8, 8 ] ]);
 
-  new DictReader().ReadInto(owner, { colors: [ [ 1, 1, 1, 1 ] ] }, null);
+  new DictReader().ReadIRoot(owner, { colors: [ [ 1, 1, 1, 1 ] ] });
   assert.deepEqual(owner.colors.map(color => Array.from(color)), [ [ 1, 1, 1, 1 ] ], "another length is assigned");
 });
 
@@ -277,11 +277,11 @@ test("a vector of values that starts empty gets typed elements, which later read
     [ meta.ATTR, "tints", be.PERSIST ]
   ] });
   const owner = new StartsEmpty();
-  new DictReader().ReadInto(owner, { colors: [ [ 1, 2, 3, 4 ] ], tints: [ [ 1, 1, 1, 1 ] ] }, null);
+  new DictReader().ReadIRoot(owner, { colors: [ [ 1, 2, 3, 4 ] ], tints: [ [ 1, 1, 1, 1 ] ] });
   assert.ok(owner.colors[0] instanceof Float32Array && owner.tints[0] instanceof Float32Array, "the first read stores typed storage");
 
   const held = [ owner.colors[0], owner.tints[0] ];
-  new DictReader().ReadInto(owner, { colors: [ [ 5, 6, 7, 8 ] ], tints: [ [ 0, 0, 0, 1 ] ] }, null);
+  new DictReader().ReadIRoot(owner, { colors: [ [ 5, 6, 7, 8 ] ], tints: [ [ 0, 0, 0, 1 ] ] });
   assert.deepEqual([ owner.colors[0] === held[0], owner.tints[0] === held[1] ], [ true, true ], "later reads fill it");
   const source = Object.assign(new StartsEmpty(), { colors: [ new Float32Array([ 9, 9, 9, 9 ]) ], tints: [ new Float32Array([ 2, 2, 2, 2 ]) ] });
   blue.classes.CopyTo(source, owner);
@@ -294,7 +294,7 @@ test("a vector of values given its own elements in another order keeps every val
   const owner = new ObjectArrayValuesOwner();
   const reorder = () => [ owner.colors[1], owner.colors[0] ];
   owner.colors = [ new Float32Array([ 1, 1, 1, 1 ]), new Float32Array([ 2, 2, 2, 2 ]) ];
-  new DictReader().ReadInto(owner, { colors: reorder() }, null);
+  new DictReader().ReadIRoot(owner, { colors: reorder() });
   assert.deepEqual(owner.colors.map(color => color[0]), [ 2, 1 ], "DictReader");
   CjsGraph.set(owner, { colors: reorder() });
   assert.deepEqual(owner.colors.map(color => color[0]), [ 1, 2 ], "the graph");

@@ -308,26 +308,6 @@ test("Copier runs the concrete Python Initialize after copying fields, never the
   assert.deepEqual([...source.state], [3, 5, 8]);
 });
 
-test("DictReader ReadInto retains its explicit notification seam with the real SetValue method", t =>
-{
-  const controller = new Tr2Controller();
-  const action = new Tr2ActionSetValue();
-  action.delayBinding = true;
-  action.value = "2";
-  action.Link(controller);
-  t.after(() => action.Unlink());
-  assert.equal(action.GetValue(), 2);
-  const notifications = observeMethod(t, action, "OnModified");
-
-  // ReadInto receives its notify target explicitly; it does not select a root
-  // INotify or IInitialize implementation from these new query declarations.
-  const changed = new DictReader().ReadInto(action, { value: "11" }, action);
-  assert.deepEqual([...changed], ["value"]);
-  assert.deepEqual(notifications.map(call => call.args), [["value"]]);
-  assert.equal(notifications[0].receiver, action);
-  assert.equal(action.GetValue(), 11);
-});
-
 test("all action tables have a null chain: a table on the JavaScript parent is not reached", () =>
 {
   // Each action's _Blue.cpp has no EXPOSURE_CHAINTO, so QueryInterface reads its own table only

@@ -230,7 +230,7 @@ test("DictReader reads existing child identities into subscribed lists without c
   const old = Variable("old", 1), incoming = Variable("new", 6);
   list.Append(old);
   events.length = 0;
-  new DictReader().ReadInto(controller, { variables: [incoming, incoming] });
+  new DictReader().ReadIRoot(controller, { variables: [incoming, incoming] });
   assert.equal(controller.variables, list);
   assert.deepEqual(Array.from(list), [incoming, incoming]);
   assert.equal(Info(list).notify, controller);

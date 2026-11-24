@@ -66,7 +66,7 @@ test("color length uses declared duration/length interfaces and required methods
 
 for(const [Class,field,Child]of [[TriVectorSequencer,"functions",Tr2CurveVector3],[TriColorSequencer,"functions",Tr2CurveColor],[Tr2CurveEulerRotationExpression,"inputs",Tr2CurveScalar]])test(getRegisteredClassName(Class)+" declared hydration and copy retain typed list identity",()=>{
  const curve=new Class(),list=curve[field];assert.equal(list instanceof BlueList,true);assert.equal(list.Append({}),false);
- new DictReader({declarations:true}).ReadInto(curve,{[field]:[{_type:getRegisteredClassName(Child),name:"child"}]});assert.equal(curve[field],list);assert.equal(list[0].constructor,Child);
+ new DictReader().ReadIRoot(curve, {[field]:[{_type:getRegisteredClassName(Child),name:"child"}]});assert.equal(curve[field],list);assert.equal(list[0].constructor,Child);
  const copy=new Class(),copyList=copy[field];blue.classes.CopyTo(curve,copy);assert.equal(copy[field],copyList);assert.notEqual(copyList[0],list[0]);assert.equal(copyList[0].name,"child");
  assert.equal(new DictWriter().WriteObject(curve,{}, {persistOnly:true})[field][0].name,"child");
  if(Class!==Tr2CurveEulerRotationExpression){assert.equal(fieldType(Class,"name").kind,"wstring");assert.equal(fieldType(Class,"start").kind,"int64");}
@@ -86,10 +86,10 @@ test("Euler stored hydration bypasses live setter then factory Initialize compil
  const original=Tr2CurveEulerRotationExpression.prototype.SetExpressionYaw;let liveCalls=0;
  Tr2CurveEulerRotationExpression.prototype.SetExpressionYaw=function(value){liveCalls++;return original.call(this,value);};
  try{
-  const curve=new Tr2CurveEulerRotationExpression();new DictReader({declarations:true,initialize:false}).ReadInto(curve,{expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
+  const curve=new Tr2CurveEulerRotationExpression();DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(curve, {expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
   assert.equal(liveCalls,0);assert.equal(curve.expressionYaw,"0.25");assert.deepEqual(curve._programs,[null,null,null]);
   curve.expressionYaw="1";assert.equal(liveCalls,1);
-  const factory=new DictReader({declarations:true}).CreateObject({_type:"Tr2CurveEulerRotationExpression",expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
+  const factory=new DictReader().CreateObject({_type:"Tr2CurveEulerRotationExpression",expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
   assert.ok(factory._programs.every(program=>program.IsValid()));assert.deepEqual(factory._programs.map(program=>program.source),["0.25","0.5","0.75"]);
   const saved=new DictWriter().WriteObject(factory,{}, {persistOnly:true});assert.equal(saved.expressionYaw,"0.25");assert.equal(Object.hasOwn(saved,"_expressionYaw"),false);
  }finally{Tr2CurveEulerRotationExpression.prototype.SetExpressionYaw=original;}

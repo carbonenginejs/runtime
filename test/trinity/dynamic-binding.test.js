@@ -116,9 +116,9 @@ test("Tr2DynamicBinding only relinks for Carbon NOTIFY fields", () =>
   binding.Link();
   const first = binding.binding;
 
-  new DictReader({ declarations: true }).ReadInto(binding, { name: "renamed", bindingDelay: 500 });
+  new DictReader().ReadIRoot(binding, { name: "renamed", bindingDelay: 500 });
   assert.equal(binding.binding, first);
-  new DictReader({ declarations: true }).ReadInto(binding, { scale: 2 });
+  new DictReader().ReadIRoot(binding, { scale: 2 });
   assert.notEqual(binding.binding, first);
 });
 

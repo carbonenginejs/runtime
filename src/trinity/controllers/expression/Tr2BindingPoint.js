@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Controllers/Tr2BindingPoint.h
 // Source: trinity/trinity/Controllers/Tr2BindingPoint.cpp
-import { IRootReaderBase } from "../../../blue/format/IRootReaderBase.js";
+import { beMapMemberOffset } from "../../../global/blueexposure/blueUtil.js";
 import { blue, BlueClasses, IList, INotify } from "#blue";
 import { meta, CARBON_TYPE, carbonTypeOfEntry, getCarbonTypeDefinition, normalizeCarbonTypeDescriptor, type } from "#schema";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
@@ -172,15 +172,15 @@ export class Tr2BindingPoint
     const kind = Tr2BindingPoint._Kind(this._entry);
     if (kind === CARBON_TYPE.BOOLEAN)
     {
-      IRootReaderBase.writeDictionaryValue(this._destinationObject, this._entry, float !== 0);
+      this._entry.variable.ConvertFromValues(this._entry, beMapMemberOffset(this._destinationObject, this._entry), this._entry.slot, float !== 0);
     }
     else if (SCALAR_KINDS.has(kind))
     {
-      IRootReaderBase.writeDictionaryValue(this._destinationObject, this._entry, float);
+      this._entry.variable.ConvertFromValues(this._entry, beMapMemberOffset(this._destinationObject, this._entry), this._entry.slot, float);
     }
     else
     {
-      const components = IRootReaderBase.readDictionaryValue(this._destinationObject, this._entry);
+      const components = beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot];
       if (this._entryOffset === -1)
       {
         for (let i = 0; i < this._arraySize; i++) components[i] = float;
@@ -204,7 +204,7 @@ export class Tr2BindingPoint
   {
     if (!this.IsValid()) return null;
     const kind = Tr2BindingPoint._Kind(this._entry);
-    const value = IRootReaderBase.readDictionaryValue(this._destinationObject, this._entry);
+    const value = beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot];
     if (kind === CARBON_TYPE.BOOLEAN) return value ? 1 : 0;
     if (SCALAR_KINDS.has(kind)) return Math.fround(value);
     return Math.fround(value[Math.max(this._entryOffset, 0)]);
@@ -368,7 +368,7 @@ export class Tr2BindingPoint
   {
     const entry = Tr2BindingPoint._FindEntry(object, name);
     if (!entry || !OBJECT_KINDS.has(Tr2BindingPoint._Kind(entry))) return null;
-    return IRootReaderBase.readDictionaryValue(object, entry) ?? null;
+    return beMapMemberOffset(object, entry)[entry.slot] ?? null;
   }
 
   /** Carbon GetStringAttribute (cpp:52-76). */
@@ -376,7 +376,7 @@ export class Tr2BindingPoint
   {
     const entry = Tr2BindingPoint._FindEntry(object, name);
     if (!entry || !STRING_KINDS.has(Tr2BindingPoint._Kind(entry))) return null;
-    return IRootReaderBase.readDictionaryValue(object, entry);
+    return beMapMemberOffset(object, entry)[entry.slot];
   }
 
   /**

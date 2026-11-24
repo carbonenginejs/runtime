@@ -77,13 +77,12 @@ async function probe()
         assert.equal(object.audioEmitter.constructor, root.AudEmitter);
     }
     // The observer/emitter values shape emitted by SOF; no asset loading needed.
-    const observer = new root.DictReader({ declarations: true }).CreateObject({
+    const observer = root.DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).CreateObject({
         _type: "TriObserverLocal",
         name: "engine",
         position: [ 1, 2, 3 ],
         observer: {
-            _type: "AudEmitter", name: "engine", eventPrefix: "ship_",
-            position: [ 1, 2, 3 ], scalingFactor: 2.5,
+            _type: "AudEmitter", name: "engine", eventPrefix: "ship_", scalingFactor: 2.5,
         },
     });
     assert.equal(observer.constructor, root.TriObserverLocal);

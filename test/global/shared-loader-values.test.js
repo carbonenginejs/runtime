@@ -39,28 +39,13 @@ test("shared schema loader resolves the real Crisis particle graph before initia
   assert.equal(emitter.isValid, true);
 
   // Negative control: the original failure bound the emitter before its system.
-  const control = new DictReader({ declarations: true, initialize: false }).CreateObject(structuredClone(host));
+  const control = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(structuredClone(host));
   const early = control.particleEmitters[0];
   early.Initialize();
   assert.equal(early.isValid, false, "binding before system initialization must fail");
   early.particleSystem.Initialize();
   early.Initialize();
   assert.equal(early.isValid, true, "dependency-first initialization restores binding");
-});
-
-test("a failed dictionary operation cannot leak anchors or completion into reader reuse", () =>
-{
-  const calls = [];
-  class Record { name = ""; child = null; Initialize() { calls.push(this.name); } }
-  meta.decorateField(Record, "name", type.string);
-  meta.decorateField(Record, "child", type.rootRef(Record));
-  meta.define(Record, { name: "SharedLoaderReuseRecord", interfaces: [ IInitialize ] });
-  const reader = new DictReader();
-  assert.throws(() => reader.CreateObject({ _type: "SharedLoaderReuseRecord", _id: "root", name: "failed", child: { _ref: "missing" } }), /Unresolved _ref/);
-  assert.deepEqual(calls, []);
-  const result = reader.CreateObject({ _type: "SharedLoaderReuseRecord", _id: "root", name: "success" });
-  assert.equal(result.name, "success");
-  assert.deepEqual(calls, ["success"]);
 });
 
 test("real SOF generic and decal data retain concrete nested records through the shared loader", {

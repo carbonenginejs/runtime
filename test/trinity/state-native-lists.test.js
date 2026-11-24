@@ -592,31 +592,6 @@ test("Start and Stop run their actions immediately with the controller current a
   assert.equal(state.GetStateMachine(), null);
 });
 
-test("DictReader populates owned READ containers with shared live children and restores their observers", () =>
-{
-  const state = State(), actions = state.actions, transitions = state.transitions;
-  const oldAction = new Tr2ActionCallback(), oldTransition = new Tr2StateMachineTransition();
-  actions.Append(oldAction);
-  transitions.Append(oldTransition);
-  const action = new Tr2ActionCallback(), transition = new Tr2StateMachineTransition();
-  action.callbackName = "live-action";
-  transition.name = "live-transition";
-  const events = Observe(state);
-  const changed = new DictReader({ declarations: true }).ReadInto(state, {
-    actions: [action, action], transitions: [transition, transition], name: "live"
-  });
-  AssertOwned(state, actions, transitions);
-  assert.deepEqual(new Set(changed), new Set(["actions", "transitions", "name"]));
-  assert.deepEqual(Array.from(actions), [action, action]);
-  assert.deepEqual(Array.from(transitions), [transition, transition]);
-  assert.equal(transition.GetSource(), null, "bulk completion does not synthesize per-child Link");
-  assert.deepEqual(events.map(entry => entry.event), [
-    BELIST_UNLOADSTART, BELIST_LOADFINISHED, BELIST_UNLOADSTART, BELIST_LOADFINISHED
-  ]);
-  assert.deepEqual(events.map(entry => entry.items), [[oldAction], [action, action], [oldTransition], [transition, transition]]);
-  for (const event of events) assert.equal(event.notify, state);
-});
-
 test("Blue dictionary construction and population preserve configured storage and duplicate authored references in each list", () =>
 {
   function Values(label)
@@ -627,7 +602,7 @@ test("Blue dictionary construction and population preserve configured storage an
       transitions: [{ _ref: "transition" }, { _type: "Tr2StateMachineTransition", _id: "transition", name: label, condition: "1" }]
     };
   }
-  const state = new DictReader({ declarations: true }).CreateObject(Values("first"), Tr2StateMachineState);
+  const state = new DictReader().CreateObject(Values("first"), Tr2StateMachineState);
   const actions = state.actions, transitions = state.transitions;
   AssertOwned(state, actions, transitions);
   assert.equal(actions.length, 2);
@@ -645,7 +620,7 @@ test("Blue dictionary construction and population preserve configured storage an
       item => list === actions ? item.childName : [item.name, item.condition]) });
     return notify.call(this, event, key, key2, value, list);
   };
-  new DictReader({ declarations: true }).ReadInto(state, Values("second"), state);
+  new DictReader().ReadIRoot(state, Values("second"));
   AssertOwned(state, actions, transitions);
   assert.equal(actions[0], actions[1]);
   assert.equal(transitions[0], transitions[1]);
@@ -795,23 +770,6 @@ test("mapped Transition INotify makes Copier recompile the real linked condition
   assert.equal(transition.CanActivate(1n), false);
   assert.equal(edited.GetSource(), null);
   assert.equal(edited._program, null);
-});
-
-test("DictReader retains explicit Transition notifications with real linked recompilation and destination lookup", t =>
-{
-  const { source, second, transition } = TransitionGraph(t);
-  const oldProgram = transition._program, calls = [];
-  Spy(transition, "OnModified", calls);
-  // The existing ReadInto API takes its notify target explicitly; this does not
-  // claim automatic root lifecycle selection or new reader dispatch.
-  const changed = new DictReader({ declarations: true }).ReadInto(transition, { condition: "beta > 0", name: "second" }, transition);
-  assert.deepEqual([...changed], ["condition", "name"]);
-  assert.deepEqual(calls, [["OnModified", "condition"], ["OnModified", "name"]]);
-  assert.notEqual(transition._program, oldProgram);
-  assert.equal(source._transitionVariableMask, 2n);
-  assert.equal(transition.GetDestination(), second);
-  assert.equal(transition.GetSource(), source);
-  assert.equal(transition.CanActivate(2n), true);
 });
 
 test("model-free State labels native GetNextState and retained custom helpers", () =>

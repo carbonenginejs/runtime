@@ -100,11 +100,11 @@ test("live seed writes always reseed while explicit Initialize retains its nonze
   close(curve.preRotation, expected);
   curve.SetSeed(-1);
   assert.equal(curve.GetSeed(), 0xffffffff);
-  new DictReader({ declarations: true }).ReadInto(curve, { seed: 0 });
+  new DictReader().ReadIRoot(curve, { seed: 0 });
   curve.preRotation.fill(0);
   assert.equal(curve.Initialize(), true);
   assert.deepEqual(Array.from(curve.preRotation), [0, 0, 0, 0]);
-  new DictReader({ declarations: true }).ReadInto(curve, { seed: 123 });
+  new DictReader().ReadIRoot(curve, { seed: 123 });
   assert.equal(curve.Initialize(), true);
   close(curve.preRotation, expected);
 });
@@ -114,7 +114,7 @@ test("declared seed reads bypass live setters and do not infer initialization fr
   // An unseeded curve seeds from the clock (Tr2CurveRandomAxisRotation.cpp:131).
   t.mock.method(blue.os, "GetActualTime", () => 1234);
   const constructorState = new Tr2CurveRandomAxisRotation();
-  const reader = new DictReader({ declarations: true });
+  const reader = new DictReader();
   const created = reader.CreateObject({ _type: "Tr2CurveRandomAxisRotation", seed: 123 });
   assert.equal(created.GetSeed(), 123);
   assert.deepEqual(created.preRotation, constructorState.preRotation);
@@ -123,7 +123,7 @@ test("declared seed reads bypass live setters and do not infer initialization fr
   const curve = new Tr2CurveRandomAxisRotation();
   curve.preRotation.set([1, 2, 3, 4]);
   curve.currentValue.set([5, 6, 7, 8]);
-  reader.ReadInto(curve, { seed: 123, period: 4, name: "stored" });
+  reader.ReadIRoot(curve, { seed: 123, period: 4, name: "stored" });
   assert.equal(curve.GetSeed(), 123);
   assert.equal(curve.period, 4);
   assert.equal(curve.name, "stored");
@@ -145,7 +145,7 @@ test("Copier preserves destination runtime rotations while copying persisted see
 
 test("Euler graph creation, cloning and traversal retain real scalar component ownership", () =>
 {
-  const curve = new DictReader({ declarations: true }).CreateObject({
+  const curve = new DictReader().CreateObject({
     _type: "Tr2CurveEulerRotation", yaw: { _type: "Tr2CurveScalar", name: "yaw", timeScale: 2 },
   });
   assert.equal(curve.yaw.constructor, Tr2CurveScalar);

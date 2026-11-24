@@ -56,7 +56,7 @@ test("vector lerp declarations preserve native order, signed enum, and persisten
     assert.deepEqual(fields.map(field => field.name), ["name", "initialValue", "startInterpolation", "curve", "curveStartTime", "currentValue"]);
     assert.equal(fieldType(Tr2CurveVector3Lerp, "startInterpolation").kind, "int32");
     const curve = new Tr2CurveVector3Lerp();
-    new DictReader({declarations:true, initialize:false}).ReadInto(curve, {name:"blend", initialValue:[1,2,3], startInterpolation:1, curveStartTime:4});
+    DictReader.convertOptionsToCarbon({ skipInitialize: true, persistedAttributesOnly: false }).ReadIRoot(curve, {name:"blend", initialValue:[1,2,3], startInterpolation:1, curveStartTime:4});
     assert.equal(curve.name, "blend");
     assert.deepEqual([...curve.initialValue], [1,2,3]);
     const persisted = new DictWriter().WriteObject(curve, {}, {persistOnly:true});
@@ -197,7 +197,7 @@ test("fader dictionary reads exposed state while Copier and persistence omit tra
     const fader = new Tr2ScalarFader();
     fader.StartFade(true, 8);
     fader.fadeTime = 0.75;
-    new DictReader({declarations:true, initialize:false}).ReadInto(fader, {value:0.25, fading:-0.5});
+    DictReader.convertOptionsToCarbon({ skipInitialize: true, persistedAttributesOnly: false }).ReadIRoot(fader, {value:0.25, fading:-0.5});
     assert.equal(fader.value, 0.25);
     assert.equal(fader.fading, -0.5);
     const destination = new Tr2ScalarFader();

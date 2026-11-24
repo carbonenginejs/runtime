@@ -590,9 +590,8 @@ test("an index row on a float vector member reads as its float component", async
     const radius = Class => memberRows(Class).find(member => member.name === "radius");
     assert.deepEqual(comparable(radius(BagProbeSphere)), PER_MEMBER_SPHERE_RADIUS, "as the per-member decorator registered it");
     assert.deepEqual([ radius(BagProbeSphere).key, radius(BagProbeSphere).index, carbonTypeOfEntry(radius(BagProbeSphere)).kind ], [ "sphere", 3, "float32" ]);
-    const { IRootReaderBase } = await import("../../src/blue/format/IRootReaderBase.js");
-    const readDictionaryValue = IRootReaderBase.readDictionaryValue;
-    assert.equal(readDictionaryValue(new BagProbeSphere(), radius(BagProbeSphere)), 4);
+    const { beMapMemberOffset } = await import("../../src/global/blueexposure/blueUtil.js");
+    assert.equal(beMapMemberOffset(new BagProbeSphere(), radius(BagProbeSphere))[radius(BagProbeSphere).slot], 4);
 });
 
 test("a bag row on an inherited member takes the base's type and the subclass's own flags", async () =>

@@ -98,7 +98,7 @@ test(`${getRegisteredClassName(Class)} reads each slot name back to its index`, 
   const className = getRegisteredClassName(Class);
   for (const [ name, index ] of Object.entries(names))
   {
-    const viaReader = new DictReader({ declarations: true }).CreateObject({ _type: className, [name]: bag() });
+    const viaReader = new DictReader().CreateObject({ _type: className, [name]: bag() });
     const viaValues = new Class();
     CjsGraph.set(viaValues, { [name]: bag() });
     for (const instance of [ viaReader, viaValues ])

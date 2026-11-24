@@ -51,7 +51,7 @@ test("all native fields retain ordered RW persistence and four independent defau
 
 test("Race owner hydration and copying preserve shared shapes and manager projection", () =>
 {
-  const race = new DictReader({ declarations: true }).CreateObject({
+  const race = new DictReader().CreateObject({
     _type: "EveSOFDataRace", name: "authored-booster-race", booster: {
       _type: "EveSOFDataBooster", warpHalpColor: [1, 2, 3, 4], gradient0ResPath: "res:/test/gradient.dds",
       shape0: { _ref: "shared" }, shape1: { _type: "EveSOFDataBoosterShape", _id: "shared", noiseFunction: 2, noiseSpeed: 3, noiseAmplitureStart: [4, 5, 6, 7] }, warpShape0: null
@@ -81,7 +81,7 @@ test("Race owner hydration and copying preserve shared shapes and manager projec
   assert.deepEqual(Array.from(projected.warpShape0.color), [0, 0, 0, 0]);
   assert.notEqual(projected.shape0.noiseAmplitureStart, copy.booster.shape0.noiseAmplitureStart);
   const bag = new DictWriter().WriteObject(copy, {}, { persistOnly: true, refs: true });
-  const restored = new DictReader({ declarations: true }).CreateObject({ _type: "EveSOFDataRace", ...bag });
+  const restored = new DictReader().CreateObject({ _type: "EveSOFDataRace", ...bag });
   assert.equal(restored.booster.shape0, restored.booster.shape1);
   assert.equal(restored.booster.warpShape0, null);
 });

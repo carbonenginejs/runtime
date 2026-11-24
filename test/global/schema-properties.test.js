@@ -110,13 +110,13 @@ test("values read and write a persisted property through its accessors and skip 
   assert.ok(!probe.calls.includes("GetScale") && !probe.calls.includes("GetCount"));
 
   const fresh = new PropertyProbe();
-  new DictReader().ReadInto(fresh, { target: { _type: "SchemaPropertyLeaf", value: 9 } });
+  new DictReader().ReadIRoot(fresh, { target: { _type: "SchemaPropertyLeaf", value: 9 } });
   assert.equal(fresh._target.value, 9);
   assert.ok(fresh.calls.includes("SetTarget"));
 
   // DictReader::FindEntry matches a property only on PERSIST (DictReader.cpp:706).
-  assert.throws(() => new DictReader({ strict: true }).ReadInto(fresh, { scale: 2 }), /Invalid attribute/);
-  assert.throws(() => new DictReader({ strict: true }).ReadInto(fresh, { itemCount: 2 }), /Invalid attribute/);
+  assert.throws(() => new DictReader().ReadIRoot(fresh, { scale: 2 }), /Invalid attribute/);
+  assert.throws(() => new DictReader().ReadIRoot(fresh, { itemCount: 2 }), /Invalid attribute/);
   assert.equal(fresh._scale, 1);
 });
 
@@ -206,7 +206,7 @@ test("an attribute over an accessor path keeps its flags and is read and written
   owner.highDetailModel.value = 2;
   assert.deepEqual(new DictWriter().WriteObject(owner, {}, { persistOnly: true }), { highDetailModel: { value: 2 } });
   const read = new AttributeOwner();
-  new DictReader().ReadInto(read, { highDetailModel: { _type: "SchemaPropertyLeaf", value: 3 } }, read);
+  new DictReader().ReadIRoot(read, { highDetailModel: { _type: "SchemaPropertyLeaf", value: 3 } });
   assert.equal(read.lod.highDetailProxy.value, 3);
   assert.deepEqual(read.modified, [ "highDetailModel" ]);
 

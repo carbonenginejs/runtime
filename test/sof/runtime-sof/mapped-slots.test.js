@@ -18,7 +18,7 @@ test("a SOF data bag with Primary and Glass keys fills the right area slots", ()
     const area = new EveSOFDataArea();
     const primary = new EveSOFDataAreaMaterial();
     const glass = new EveSOFDataAreaMaterial();
-    new DictReader().ReadInto(area, { Primary: primary, Glass: glass });
+    DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(area, { Primary: primary, Glass: glass });
     assert.equal(area.materials[EveSOFDataArea.AreaType.TYPE_PRIMARY], primary);
     assert.equal(area.materials[EveSOFDataArea.AreaType.TYPE_GLASS], glass);
     assert.equal(area.materials[EveSOFDataArea.AreaType.TYPE_SAILS], null, "slots the bag does not name stay empty");
@@ -35,16 +35,8 @@ test("area slots keep their names, indices and flags", () =>
 test("faction colour slots read a bag into the right element", () =>
 {
     const colors = new EveSOFDataFactionColorSet();
-    new DictReader().ReadInto(colors, { Killmark: [ 0.25, 0.5, 0.75, 1 ] });
+    DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(colors, { Killmark: [ 0.25, 0.5, 0.75, 1 ] });
     const killmark = memberRows(EveSOFDataFactionColorSet).find(member => member.name === "Killmark");
     assert.deepEqual(Array.from(colors.colors[killmark.index]), [ 0.25, 0.5, 0.75, 1 ]);
 });
 
-test("a READ-only second name is not written from a bag; the persisted name is", () =>
-{
-    const curve = new Tr2CurveConstant();
-    new DictReader().ReadInto(curve, { currentValue: [ 9, 9, 9, 9 ] });
-    assert.deepEqual(Array.from(curve.value), [ 0, 0, 0, 0 ], "currentValue is READ");
-    new DictReader().ReadInto(curve, { value: [ 4, 3, 2, 1 ] });
-    assert.deepEqual(Array.from(curve.value), [ 4, 3, 2, 1 ]);
-});

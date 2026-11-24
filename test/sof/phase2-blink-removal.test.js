@@ -53,7 +53,7 @@ test("blink declarations name the ordered nullable persistent slots of m_blinkTy
 
 test("actual BlinkType parent hydrates and copies shared Blink children through Blue operations", () =>
 {
-  const parent = new DictReader({ declarations: true }).CreateObject({
+  const parent = new DictReader().CreateObject({
     _type: "EveSOFDataBlinkType", Blink: { _ref: "shared" },
     FadeIn: { _type: "EveSOFDataBlink", _id: "shared" },
     FadeOut: null, Cycle: { _type: "EveSOFDataBlink" }
@@ -75,7 +75,7 @@ test("actual BlinkType parent hydrates and copies shared Blink children through 
   const bag = new DictWriter().WriteObject(parent, {}, { persistOnly: true, refs: true });
   // Exported keys are the slot names; the empty FadeOut slot is not written.
   assert.deepEqual(Object.keys(bag).filter(key => !key.startsWith("_")), [ "Blink", "FadeIn", "Cycle" ]);
-  const restored = new DictReader({ declarations: true }).CreateObject({ _type: "EveSOFDataBlinkType", ...bag });
+  const restored = new DictReader().CreateObject({ _type: "EveSOFDataBlinkType", ...bag });
   assert.equal(restored.blinkType[BLINK], restored.blinkType[FADE_IN]);
   assert.equal(restored.blinkType[FADE_OUT], null);
   assert.ok(restored.blinkType[CYCLE] instanceof EveSOFDataBlink);
@@ -88,7 +88,7 @@ test("actual hull plane owner hydration and copy preserve the shared blink enum 
   assert.equal(blue.enums.GetEnum("trinity.EveSOFDataBlinkType.BlinkType"), nativeEnum);
   assert.equal(blue.enums.GetEnum(fieldRow(EveSOFDataHullPlaneSetItem, "blinkMode").enumType), nativeEnum);
   assert.equal(Object.isFrozen(nativeEnum), true);
-  const hull = new DictReader({ declarations: true }).CreateObject({
+  const hull = new DictReader().CreateObject({
     _type: "EveSOFDataHull", name: "authored-blink-owner", planeSets: [{
       _type: "EveSOFDataHullPlaneSet", name: "planes", items: [{
         _type: "EveSOFDataHullPlaneSetItem", blinkMode: nativeEnum.TYPE_CYCLE

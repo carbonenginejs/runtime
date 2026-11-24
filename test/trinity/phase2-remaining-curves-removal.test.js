@@ -27,7 +27,7 @@ for (const [Type, values, query] of [
   for (const key of ["SetValues", "GetValues", "UpdateValues", "Dispose"])
     assert.equal(instance[key], undefined);
   assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
-  const created = new DictReader({ declarations: true }).CreateObject({ _type: getRegisteredClassName(Type), ...values });
+  const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
@@ -41,7 +41,7 @@ test("Perlin canonical N roundtrips through n storage while phase and cache rema
 {
   assert.deepEqual(memberRows(TriPerlinCurve).map(field => field.name),
     ["name", "value", "offset", "scale", "alpha", "speed", "beta", "N"]);
-  const curve = new DictReader({ declarations: true }).CreateObject({ _type: "TriPerlinCurve", N: 5 });
+  const curve = new DictReader().CreateObject({ _type: "TriPerlinCurve", N: 5 });
   assert.equal(curve.n, 5);
   curve.value = 123;
   assert.equal(curve.Update(-1), 123);

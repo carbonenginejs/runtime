@@ -79,7 +79,7 @@ function measure(rows)
   const events = { skipEvents: true };
   const quiet = { notify: false, markDirty: false, reuseObjects: true };
   // The old values path for these options: Blue's dictionary reader with live lists, telling no one.
-  const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
+  const readQuiet = (target, values) => new DictReader().ReadIRoot(target, values);
   const reader = { initialize: false };
   const passes = [
     [ "get", row => CjsGraph.get(row.root, { full: true, persistOnly: true, typeTags: true }), row => CjsGraph.get(row.root, options) ],
@@ -167,7 +167,7 @@ test("graph operations match the old path on a sample of real content", {
 
     if (process.env.CJS_GRAPH_VALUE_BENCH)
     {
-      rows.push({ root, values, newTarget: built, oldTarget: new DictReader({ initialize: false }).CreateObject(values, root.constructor) });
+      rows.push({ root, values, newTarget: built, oldTarget: DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, root.constructor) });
     }
   }
 

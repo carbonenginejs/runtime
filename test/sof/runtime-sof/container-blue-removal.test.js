@@ -112,7 +112,7 @@ test("Blue copy and persisted roundtrip preserve material parameter types and ar
   for (const record of Object.values(records()))
   {
     const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
-    for (const copy of [new DictReader({declarations: true}).CreateObject(values), new Copier().CloneTo(record)])
+    for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(record)])
     {
       assert.equal(copy.constructor, record.constructor);
       if (record.constructor === Material)

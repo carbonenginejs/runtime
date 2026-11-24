@@ -28,7 +28,7 @@ for (const [Type, values, extra] of [
   assert.equal(Type.from, undefined);
   for (const key of ["SetValues", "UpdateValues", "GetValues", "Dispose"])
     assert.equal(instance[key], undefined);
-  const created = new DictReader({ declarations: true }).CreateObject({ _type: getRegisteredClassName(Type), ...values });
+  const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
@@ -91,10 +91,10 @@ test("Python state is a binary block: DictReader refuses it, SetBufferAndSize lo
 {
   const calls = [];
   HostFactory(t, (_module, _class, action) => ({ OnLoad: bytes => calls.push([action, bytes]) }));
-  assert.throws(() => new DictReader({ declarations: true }).CreateObject({
+  assert.throws(() => new DictReader().CreateObject({
     _type: "Tr2ActionPython", module: "m", className: "c", state: Uint8Array.of(1, 2)
   }), /DictReader does not support binary blocks/);
-  const action = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2ActionPython", module: "m", className: "c" });
+  const action = new DictReader().CreateObject({ _type: "Tr2ActionPython", module: "m", className: "c" });
   assert.equal(calls.length, 0, "empty state skips OnLoad");
   action.SetBufferAndSize("state", action.AllocateReadBuffer("state", 2).fill(1), 2);
   assert.equal(calls.length, 1);

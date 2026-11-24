@@ -114,7 +114,7 @@ test("a double vector read from plain data is a Float64Array of the exact double
   ] })(DoubleVectorRead);
 
   const object = new DoubleVectorRead();
-  new DictReader().ReadInto(object, { position: [ 0.1, 0.2, 0.3 ], size: [ 640, 480 ] }, null);
+  new DictReader().ReadIRoot(object, { position: [ 0.1, 0.2, 0.3 ], size: [ 640, 480 ] });
   assert.ok(object.position instanceof Float64Array);
   assert.deepEqual(Array.from(object.position), [ 0.1, 0.2, 0.3 ]);
   assert.ok(object.size instanceof Float64Array);

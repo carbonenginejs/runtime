@@ -67,7 +67,7 @@ test("dynamic declarations keep weak members and live validity properties in nat
 
 test("declared value-binding graph copies shared endpoint identity and rebuilds its plan", () =>
 {
-  const binding = new DictReader({ declarations: true }).CreateObject({
+  const binding = new DictReader().CreateObject({
     _type: "TriValueBinding", name: "shared",
     sourceObject: { _type: "Tr2CurveSetRange", _id: "endpoint", startTime: 4, endTime: 0 }, sourceAttribute: "startTime",
     destinationObject: { _ref: "endpoint" }, destinationAttribute: "endTime", scale: 3

@@ -28,7 +28,7 @@ for (const [Type, values, extra] of [
     assert.equal(Type.from, undefined);
     for (const key of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
       assert.equal(instance[key], undefined);
-    const created = new DictReader({ declarations: true }).CreateObject({ _type: getRegisteredClassName(Type), ...values });
+    const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
     const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });

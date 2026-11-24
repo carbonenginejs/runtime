@@ -17,14 +17,15 @@
 // default comparison.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { IRootReaderBase } from "./IRootReaderBase.js";
-import { VARTYPE } from "../../global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { GraphMemberFlags } from "../../global/blueexposure/graphTypes.js";
+import { isPlainObject } from "../../global/blueexposure/type.js";
 import { exposure as be } from "#be";
 import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { carbonTypeOfEntry, exportCarbonValue } from "../schema/types/index.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
-import { BeClasses, createInstance } from "../../global/blueexposure/registry.js";
+import { BeClasses, createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { BeObjectMetadata } from "../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../interfaces/IBlueObjectMetadata.js";
@@ -34,6 +35,15 @@ const OBJECT_KINDS = new Set([ "rootRef" ]);
 
 /** Kinds written as a list (BlueList). */
 const LIST_KINDS = new Set([ "list", "array" ]);
+
+/** Kinds holding several values, where a `_type` bag is an item rather than the member. */
+const CONTAINER_KINDS = new Set([ "list", "array", "map", "set" ]);
+
+/** `getEntries` for a class with no compiled rows. */
+const NO_ENTRIES = { entries: [], byName: new Map() };
+
+/** `getEntries` per compile: a recompile replaces `ClassInfo.compiled`, so the table goes with it. */
+const VALUES_ENTRIES = new WeakMap();
 
 /**
  * `IRootWriter` - writes an object's members through a writer's primitives.
@@ -61,8 +71,8 @@ export class IRootWriter extends IRoot
    *
    * @adapted JavaScript fields replace native member storage. Blue's own rows only (Carbon's walk, PERSIST rows of
    *   origin BLUE as BlueMemberIterator::IsInteresting takes them, BlueMemberIterator.cpp:151-175) when
-   *   `options.allowedOrigins` leaves out BLUE_IMPOSTER; otherwise the values rows (`IRootReaderBase.getEntries`),
-   *   less what `IRootReaderBase.isExportedEntry` leaves out. A name is written once, from its nearest row.
+   *   `options.allowedOrigins` leaves out BLUE_IMPOSTER; otherwise the values rows (`IRootWriter.getEntries`),
+   *   less what `IRootWriter.isExportedEntry` leaves out. A name is written once, from its nearest row.
    * @param {object} instance The object.
    * @param {object} options `persistOnly`, `allowedOrigins`, and what the writer reads.
    * @carbon
@@ -80,10 +90,10 @@ export class IRootWriter extends IRoot
     // walks them; ours (`meta.mapAttribute`, BLUE_IMPOSTER) and a READ row our values path persists are not.
     const entries = options.allowedOrigins !== undefined && !ClassInfo.allowsImposters(options.allowedOrigins)
       ? CjsGraph._findTypeInfo(instance.constructor)?.entries.values() ?? []
-      : IRootReaderBase.getEntries(instance.constructor).entries;
+      : IRootWriter.getEntries(instance.constructor).entries;
     for (const entry of entries)
     {
-      if (!IRootReaderBase.isExportedEntry(entry, options)) continue;
+      if (!IRootWriter.isExportedEntry(entry, options)) continue;
 
       if (entry.type === VARTYPE.BINARYBLOCK)
       {
@@ -96,14 +106,14 @@ export class IRootWriter extends IRoot
 
       const type = carbonTypeOfEntry(entry);
       const kind = type.kind;
-      const value = IRootReaderBase.readDictionaryValue(instance, entry);
-      if (defaults && IRootWriter._EqualDefault(value, IRootReaderBase.readDictionaryValue(defaults, entry), type)) continue;
+      const value = IRootWriter.readDictionaryValue(instance, entry);
+      if (defaults && IRootWriter._EqualDefault(value, IRootWriter.readDictionaryValue(defaults, entry), type)) continue;
       // An empty slot of a type-indexed array (an area's m_materials[type]) is
       // not written; reading leaves it null. The slot names stay the only keys.
       if (entry.index >= 0 && value === null) continue;
       this.WriteMemberName(entry.name);
 
-      const readOnly = !IRootReaderBase.isWritableEntry(entry);
+      const readOnly = !IRootWriter.isWritableEntry(entry);
       if (readOnly) this.BeginReadOnlyMember();
       try
       {
@@ -115,7 +125,7 @@ export class IRootWriter extends IRoot
         }
         else if (kind === "root")
         {
-          this.WriteIRoot__Reference(value, defaults ? IRootReaderBase.readDictionaryValue(defaults, entry) : null, DeclaredClassName(entry));
+          this.WriteIRoot__Reference(value, defaults ? IRootWriter.readDictionaryValue(defaults, entry) : null, DeclaredClassName(entry));
         }
         else if (OBJECT_KINDS.has(kind) || kind === "rootWeak" || IRootWriter._IsObject(value))
         {
@@ -244,7 +254,7 @@ export class IRootWriter extends IRoot
    */
   WriteNestedValue(value, type = null)
   {
-    value = IRootReaderBase.omitRuntimeValues(value, type);
+    value = IRootWriter.omitRuntimeValues(value, type);
     if (value instanceof Map)
     {
       this.WriteRecordBegin();
@@ -414,6 +424,244 @@ export class IRootWriter extends IRoot
     if (Array.isArray(value) && Array.isArray(other)) return value.length === 0 && other.length === 0;
     if (value instanceof Map && other instanceof Map) return value.size === 0 && other.size === 0;
     return false;
+  }
+
+  // ---- Ours: the values rows the writer walks, moved here with step 6b of the graph plan from the values-shaped
+  // reader base it shared with the old DictReader. They go with this class at step 8.
+
+  /**
+   * The rows the values path reads and writes, by name: the class's compiled rows along its exposure chain
+   * (`ClassInfo.compiled.members`, Carbon's, ours and the unexposed ones the graph holds), the nearest row of a
+   * name first. The walk FindEntry makes (IRootReader.cpp:309-318),
+   * kept once per compile.
+   *
+   * Carbon walks the member tables on every lookup and keeps no table by name.
+   *
+   * @param {Function} Constructor The instance's class; one with no record of its own reads its nearest ancestor's.
+   * @returns {{entries: import("../../global/blueexposure/VarEntry.js").VarEntry[], byName: Map<string, import("../../global/blueexposure/VarEntry.js").VarEntry>}} The rows in order, and by name.
+   */
+  static getEntries(Constructor)
+  {
+    const info = CjsGraph._findTypeInfo(Constructor);
+    const compiled = info?.compiled ?? null;
+    if (compiled === null) return NO_ENTRIES;
+    let view = VALUES_ENTRIES.get(compiled);
+    if (view !== undefined) return view;
+
+    const entries = [], byName = new Map();
+    for (const entry of compiled.members)
+    {
+      if (byName.has(entry.name)) continue;
+      byName.set(entry.name, entry);
+      entries.push(entry);
+    }
+    view = { entries, byName };
+    VALUES_ENTRIES.set(compiled, view);
+    return view;
+  }
+
+  /**
+   * Removes the runtime-only members (`type.resource`) from plain values, down through nested values a member
+   * declares to hold objects: what a read or write must not carry. A value with nothing to remove is returned as it
+   * is; otherwise a copy, never the source changed. A key is found as `getEntries` finds it, by exposed name, else by
+   * the storage key of a row with no index.
+   *
+   * Ours: Carbon's members are all persisted by their flags; a runtime-only member is the values interchange's.
+   *
+   * @param {*} value Incoming value.
+   * @param {*} type The member's type descriptor (`carbonTypeOfEntry`), or a class.
+   * @returns {*} The value, or a copy with the runtime-only members left out.
+   */
+  static omitRuntimeValues(value, type)
+  {
+    const kind = type?.kind;
+    const declared = IRootWriter._declaredClass(type);
+    if (!declared && !CONTAINER_KINDS.has(kind)) return value;
+    if (CONTAINER_KINDS.has(kind) && (Array.isArray(value) || value instanceof Set))
+    {
+      let changed = false;
+      const items = Array.from(value, item =>
+      {
+        const next = IRootWriter.omitRuntimeValues(item, type.itemType);
+        changed ||= next !== item;
+        return next;
+      });
+      return changed ? value instanceof Set ? new Set(items) : items : value;
+    }
+    if (kind === "map" && value instanceof Map)
+    {
+      let changed = false;
+      const items = Array.from(value, ([ key, item ]) =>
+      {
+        const next = IRootWriter.omitRuntimeValues(item, type.valueType);
+        changed ||= next !== item;
+        return [ key, next ];
+      });
+      return changed ? new Map(items) : value;
+    }
+    if (!isPlainObject(value)) return value;
+    // An opaque source-shaped carrier is a reference (cloneCarbonValue).
+    if (typeof value._sourceClassName === "string") return value;
+
+    const Constructor = (typeof value._type === "string" && getRegisteredConstructor(value._type)) || declared;
+    let descriptors = null;
+    for (const key of Object.keys(value))
+    {
+      const row = IRootWriter._valuesEntry(Constructor, key);
+      if (row !== null && (row.flags & GraphMemberFlags.RUNTIMEONLY) !== 0)
+      {
+        descriptors ||= Object.getOwnPropertyDescriptors(value);
+        delete descriptors[key];
+        continue;
+      }
+      const childType = row !== null ? carbonTypeOfEntry(row) : kind === "map" ? type.valueType : null;
+      if (!IRootWriter._holdsRuntimeValues(childType, new Set())) continue;
+      const item = value[key];
+      const next = IRootWriter.omitRuntimeValues(item, childType);
+      if (next === item) continue;
+      descriptors ||= Object.getOwnPropertyDescriptors(value);
+      descriptors[key] = { value: next, writable: true, enumerable: true, configurable: true };
+    }
+    return descriptors ? Object.create(Object.getPrototypeOf(value), descriptors) : value;
+  }
+
+  /**
+   * The row a values key names on a class: `getEntries`' by exposed name, else the row with that storage key and no
+   * index. Null for a class with no record, or no such row.
+   *
+   * @param {Function|null|undefined} Constructor The class.
+   * @param {string} key The values key.
+   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry|null} The row.
+   */
+  static _valuesEntry(Constructor, key)
+  {
+    if (typeof Constructor !== "function") return null;
+    const { entries, byName } = IRootWriter.getEntries(Constructor);
+    const named = byName.get(key);
+    if (named !== undefined) return named;
+    for (const entry of entries) if (entry.key === key && entry.index === -1) return entry;
+    return null;
+  }
+
+  /**
+   * Whether values of a type may hold a runtime-only member: a container's items, or a class with such a row, or a
+   * row holding one, along its values rows.
+   *
+   * @param {*} type A type descriptor, or a class.
+   * @param {Set<Function>} seen The classes already asked, for a cycle.
+   * @returns {boolean} Whether they may.
+   */
+  static _holdsRuntimeValues(type, seen)
+  {
+    if (CONTAINER_KINDS.has(type?.kind)) return IRootWriter._holdsRuntimeValues(type.valueType ?? type.itemType, seen);
+    const Constructor = IRootWriter._declaredClass(type);
+    if (!Constructor || seen.has(Constructor)) return false;
+    seen.add(Constructor);
+    for (const row of IRootWriter.getEntries(Constructor).entries)
+    {
+      if ((row.flags & GraphMemberFlags.RUNTIMEONLY) !== 0 || IRootWriter._holdsRuntimeValues(carbonTypeOfEntry(row), seen)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The class a type descriptor holds: a class, a registered name, or an object type's class.
+   *
+   * @param {*} type The type.
+   * @returns {Function|null} The class, or null.
+   */
+  static _declaredClass(type)
+  {
+    if (typeof type === "function") return type;
+    const className = typeof type === "string" ? type
+      : type !== null && typeof type === "object" && (type.kind === "rootRef" || type.kind === "root") ? type.className ?? null : null;
+    return typeof className === "function" ? className : className ? getRegisteredConstructor(className) : null;
+  }
+
+  /**
+   * Whether a row accepts an incoming value, read from the row's merged flags (`VarEntry.flags`, Carbon's EDITFLAGS
+   * with ours): WRITE, PERSIST or RPERSIST, or no READ flag. A runtime-only row takes nothing.
+   *
+   * Carbon: DictReader::FindEntry takes PERSIST, or WRITE without a getter (blue/src/DictReader.cpp:707).
+   *
+   * @adapted RPERSIST and a row with no access flags also take a value.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @returns {boolean} True when writable.
+   */
+  static isWritableEntry(entry)
+  {
+    const flags = entry.flags;
+    if ((flags & GraphMemberFlags.RUNTIMEONLY) !== 0) return false;
+    return (flags & (EDITFLAGS.WRITE | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST)) !== 0 || (flags & EDITFLAGS.READ) === 0;
+  }
+
+  /**
+   * Whether an export writes a row under the given options, read from the row's merged flags. PERSIST selects
+   * persisted output (`persistOnly`), and a round trip leaves out what a read skips.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {object} [options] Export options: `persistOnly`, `roundTrip`.
+   * @returns {boolean} Whether the row belongs in the exported values.
+   */
+  static isExportedEntry(entry, options = {})
+  {
+    if ((entry.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) return false;
+    if (options.roundTrip && !IRootWriter.isWritableEntry(entry)) return false;
+    return !options.persistOnly || (entry.flags & EDITFLAGS.PERSIST) !== 0;
+  }
+
+  /**
+   * Reads a member's stored key/index data, or runs the accessor of a member read through one (`role` "property").
+   * @param {object} instance Dictionary target.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
+   * @returns {*} Current value.
+   */
+  static readDictionaryValue(instance, entry)
+  {
+      const { target, key } = IRootWriter._dictionaryTarget(instance, entry);
+      return entry.role === "property" ? target[key] : IRootWriter._dataValue(target, key);
+  }
+
+  /** Resolves an existing indexed slot (a row's `index`, -1 for the whole member) without inventing storage or invoking stored accessors. */
+  static _dictionaryTarget(instance, entry)
+  {
+      let target = instance;
+      let key = entry.key;
+      if (entry.index >= 0)
+      {
+          const value = entry.role === "property" ? target[key] : IRootWriter._dataValue(target, key);
+          if (!Number.isInteger(entry.index))
+          {
+              throw new TypeError(`Dictionary member ${entry.name} has an invalid storage index.`);
+          }
+          if (!Array.isArray(value) && !(ArrayBuffer.isView(value) && !(value instanceof DataView)))
+          {
+              throw new TypeError(`Dictionary member ${entry.name} requires existing indexed storage.`);
+          }
+          if (entry.index >= value.length)
+          {
+              throw new RangeError(`Dictionary member ${entry.name} exceeds its indexed storage length.`);
+          }
+          target = value;
+          key = entry.index;
+      }
+      return { target, key };
+  }
+
+  /** Stored-member reads inspect data descriptors; only the property role runs accessors. */
+  static _dataValue(target, key)
+  {
+      for (let current = target; current !== null; current = Object.getPrototypeOf(current))
+      {
+          const descriptor = Object.getOwnPropertyDescriptor(current, key);
+          if (!descriptor) continue;
+          if (!Object.hasOwn(descriptor, "value"))
+          {
+              throw new TypeError(`Dictionary storage ${String(key)} is an accessor; declare its backing key.`);
+          }
+          return descriptor.value;
+      }
+      return undefined;
   }
 }
 

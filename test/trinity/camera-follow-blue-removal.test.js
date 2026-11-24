@@ -78,7 +78,7 @@ test("declared reader initializes the completed key once without field notificat
   const initialize = Tr2CameraFollowCurveKey.prototype.Initialize;
   t.mock.method(Tr2CameraFollowCurveKey.prototype, "Initialize", function() {initialized++; assert.equal(this.name, "framing"); return initialize.call(this);});
   t.mock.method(Tr2CameraFollowCurveKey.prototype, "OnModified", () => {notified++; return true;});
-  const key = new DictReader({declarations:true}).CreateObject({_type:"Tr2CameraFollowCurveKey", name:"framing", time:2, angleZero:0, offset:[1,2,3], fovMultiplication:2});
+  const key = new DictReader().CreateObject({_type:"Tr2CameraFollowCurveKey", name:"framing", time:2, angleZero:0, offset:[1,2,3], fovMultiplication:2});
   assert.equal(initialized, 1);
   assert.equal(notified, 0);
   assert.equal(key.fovMultiplication, 2, "reader initialization suppresses the notified field's clamp");

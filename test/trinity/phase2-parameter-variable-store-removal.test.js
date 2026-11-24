@@ -55,7 +55,7 @@ test("declared material initialization loads once instead of per-member notifica
   const parent = new Tr2MaterialParameterStore();
   blue.resMan = { LoadObject(path) { paths.push(path); return Promise.resolve(parent); } };
   t.after(() => { blue.resMan = previous; });
-  const store = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2MaterialParameterStore", name: "child", parentPath: "res:/parent.red" });
+  const store = new DictReader().CreateObject({ _type: "Tr2MaterialParameterStore", name: "child", parentPath: "res:/parent.red" });
   await settle();
   assert.equal(initialized, 1);
   assert.equal(notified, 0);
@@ -114,7 +114,7 @@ test("real manager builder hydrates independent material parents through shared 
   manager.RegisterObjectBuilder("storefixture", bytes =>
   {
     const dictionary = JSON.parse(new TextDecoder().decode(bytes));
-    return { CreateObject() { builds++; return new DictReader({ declarations: true }).CreateObject(dictionary); } };
+    return { CreateObject() { builds++; return new DictReader().CreateObject(dictionary); } };
   });
   blue.resMan = manager;
   const first = new Tr2MaterialParameterStore(), second = new Tr2MaterialParameterStore();
@@ -125,7 +125,7 @@ test("real manager builder hydrates independent material parents through shared 
   assert.equal(first.FindParameter("Glow").value, 2);
   first.parameters.set("Glow", null);
   assert.equal(first.FindParameter("Glow"), null, "local null shadows inherited value");
-  first.parameters.set("Glow", new DictReader({ declarations: true }).CreateObject({ _type: "Tr2FloatParameter", name: "Glow", value: 3 }));
+  first.parameters.set("Glow", new DictReader().CreateObject({ _type: "Tr2FloatParameter", name: "Glow", value: 3 }));
   const area = new Tr2MaterialArea();
   area.material = first;
   const copy = new Copier().CopyTo(area);

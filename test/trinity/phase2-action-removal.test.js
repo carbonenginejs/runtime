@@ -54,7 +54,7 @@ for (const [Type, values] of cases)
     assert.ok(clone instanceof Type);
     assert.notEqual(clone, action);
     for (const [key, value] of Object.entries(values)) assert.equal(clone[key], value);
-    new DictReader().ReadInto(clone, values);
+    new DictReader().ReadIRoot(clone, values);
     const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     assert.equal(Object.hasOwn(written, "finalScalingFactor"), false);

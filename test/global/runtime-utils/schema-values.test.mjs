@@ -82,7 +82,3 @@ test("ordinary schema edits use Graph validation without legacy dirty state", ()
   assert.throws(() => CjsGraph.set(variable, { unknown: true }), /Unknown graph member/);
 });
 
-test("legacy list modes retain reader validation", () =>
-{
-  assert.throws(() => new DictReader({ lists: "invalid" }).ReadInto(new Tr2ControllerFloatVariable(), { name: "x" }, null), /lists/);
-});

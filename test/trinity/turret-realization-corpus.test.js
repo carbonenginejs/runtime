@@ -706,7 +706,7 @@ async function stateAssets(t)
 {
   const loaded = await pulseStateAssets(t), { set, effect } = loaded;
   const source = new EveChildContainer(), controller = new Tr2Controller();
-  controller.variables.push(...["TurretState", "FiringDelay"].map(name => new DictReader({ declarations: true }).CreateObject({ _type: "Tr2ControllerFloatVariable", name, defaultValue: -7 })));
+  controller.variables.push(...["TurretState", "FiringDelay"].map(name => new DictReader().CreateObject({ _type: "Tr2ControllerFloatVariable", name, defaultValue: -7 })));
   source.AddController(controller);
   set.ambientEffect = source;
   const generated = set.GetAmbientEffectOrGeneratedEffect();

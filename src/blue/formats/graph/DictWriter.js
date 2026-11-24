@@ -23,7 +23,6 @@
 //   written at every reference, reads back as independent copies, and a cycle
 //   never ends. A flat copy of a large shared graph can be gigabytes (the
 //   mdeha01 hangar passed 12 GB).
-import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { meta } from "#schema";
 import { getRegisteredClassName } from "../../../global/blueexposure/className.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
@@ -194,7 +193,7 @@ export class DictWriter extends IRootWriter
     Object.assign(out, this._ObjectHeader(instance, declaredClassName, options, "_type"));
 
     // A class with no rows that writes its own values (a custom format) is asked for them.
-    const { entries } = IRootReaderBase.getEntries(instance.constructor);
+    const { entries } = IRootWriter.getEntries(instance.constructor);
     if (!entries.length && typeof instance.GetValues === "function")
     {
       Object.assign(out, instance.GetValues(options), out);

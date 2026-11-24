@@ -50,26 +50,6 @@ test("Range exposes native readonly property order without persisting runtime ca
     assert.equal(Object.hasOwn(persisted, name), false);
 });
 
-test("Obb retains unflagged dictionary vectors and independent buffers without persistence", () =>
-{
-  const fields = memberRows(Obb);
-  assert.deepEqual(fields.map(f => [f.name, carbonTypeOfEntry(f).kind]), ["x", "y", "z", "center", "sizes"].map(n => [n, "vec3"]));
-  for (const field of fields)
-    for (const flag of ["read", "write", "persist", "notify"]) assert.notEqual(((field.flags & EDITFLAGS[flag.toUpperCase()]) !== 0), true);
-  const value = new DictReader({ declarations: true }).CreateObject({
-    _type: "Obb", x: [0, 2, 0], y: [-3, 0, 0], z: [0, 0, 4], center: [7, 22, 34], sizes: [2, 3, 4]
-  });
-  assert.deepEqual(Array.from(value.GetPoint(0)), [-2, 26, 50]);
-  const bag = new DictWriter().WriteObject(value, {}, { persistOnly: false });
-  const decoded = new DictReader({ declarations: true }).CreateObject({ _type: "Obb", ...bag });
-  assert.deepEqual(Array.from(decoded.GetPoint(7)), [16, 18, 18]);
-  assert.notEqual(decoded.center, value.center);
-  const copied = new Copier().CloneTo(value);
-  for (const name of ["x", "y", "z", "center", "sizes"])
-    assert.deepEqual(Array.from(copied[name]), [0, 0, 0]);
-  for (const invalid of [-1, 8, 0.5, NaN]) assert.throws(() => value.GetPoint(invalid), RangeError);
-});
-
 test("Obb preserves rotated nonuniform affine bounds and documented projective adapters", () =>
 {
   const box = new Obb();

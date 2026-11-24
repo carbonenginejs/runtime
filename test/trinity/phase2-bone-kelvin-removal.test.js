@@ -28,7 +28,7 @@ test(`${className} has exact initialization exposure and no model services`, t =
   assert.equal(value.Initialize(), true);
   let initialized = 0;
   t.mock.method(Type.prototype, "Initialize", () => { initialized++; return true; });
-  const decoded = new DictReader({declarations: true}).CreateObject({_type: className});
+  const decoded = new DictReader().CreateObject({_type: className});
   const copy = new Copier().CloneTo(decoded);
   assert.ok(copy instanceof Type);
   assert.equal(initialized, 2);
@@ -99,7 +99,7 @@ test("Kelvin authored member order roundtrips while existing RGB adapters are re
     assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true); assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true); assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
     assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
   }
-  const value = new DictReader({declarations:true}).CreateObject({_type:"Tr2KelvinColor",temperature:5000,tint:0.25,whiteBalance:3});
+  const value = new DictReader().CreateObject({_type:"Tr2KelvinColor",temperature:5000,tint:0.25,whiteBalance:3});
   const copy = new Copier().CloneTo(value), written = new DictWriter().WriteObject(copy, {}, {persistOnly:true});
   assert.deepEqual([written.temperature,written.tint,written.whiteBalance], [5000,0.25,3]);
   const out = new Float32Array(4);

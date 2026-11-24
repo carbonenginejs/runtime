@@ -29,13 +29,6 @@ test("plain base has no native query and preserves its existing declaration adap
  assert.equal(((fieldRow(Tr2Sprite2dVertexBase,"position").flags & EDITFLAGS.PERSIST) !== 0),true);
 });
 
-test("D3D derived vertex dictionary transport retains base and derived typed values",()=>{
- const vertex=new Tr2Sprite2dD3DVertex(),position=vertex.position,color=vertex.color;new DictReader({declarations:true}).ReadInto(vertex,{position:[1,2,3],color:[0,0.5,1,1],glowBrightness:2,transformIndex:3,outlineColor:[1,0,0,1]});assert.equal(vertex.position,position);assert.equal(vertex.color,color);assert.deepEqual([...vertex.position],[1,2,3]);assert.deepEqual([...vertex.color],[0,0.5,1,1]);assert.equal(vertex.glowBrightness,2);assert.equal(vertex.transformIndex,3);
- vertex.texCoord[0].set([0.25,0.5]);vertex.texCoord[1].set([0.75,1]);vertex.clipRect=Tr2Sprite2dClipRect.create__AllFields(1,2,30,40);
- const written=new DictWriter().WriteObject(vertex, {});assert.deepEqual(written.position,[1,2,3]);assert.deepEqual(written.texCoord,[[0.25,0.5],[0.75,1]]);assert.equal(written.clipRect.right,30);assert.deepEqual(written.outlineColor,[1,0,0,1]);
- const copy=new Tr2Sprite2dD3DVertex();blue.classes.CopyTo(vertex,copy);assert.deepEqual([...copy.position],[1,2,3]);assert.notEqual(copy.position,vertex.position);assert.deepEqual([...copy.color],[1,1,1,1],"existing unflagged base color is not persisted");
-});
-
 test("actual polygon consumer retains authored vertices and texture-coordinate methods",()=>{
  const polygon=new Tr2Sprite2dPolygon();polygon.AppendVertices([[1,2],[3,4]],[[1,0,0],[0,1,0],[10,20,1]],[1,0,0,1],[[0,0],[1,1]]);const vertex=polygon.vertices[0],position=vertex.position;assert.equal(vertex.constructor,Tr2Sprite2dVertex);assert.deepEqual([...position],[11,22,1]);/* Carbon positionTransform: third column is z, w = 1. */assert.deepEqual([...vertex.color],[1,0,0,1]);
  vertex.SetTexCoord(1,[0.5,0.75]);const uv=vertex.GetTexCoord(1);assert.deepEqual([...uv],[0.5,0.75]);uv[0]=9;assert.equal(vertex.texCoord[1][0],0.5);assert.throws(()=>vertex.SetTexCoord(2,[0,0]),RangeError);

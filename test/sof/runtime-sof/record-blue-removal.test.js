@@ -67,15 +67,15 @@ test("the values door reads all three model-free record declarations", () =>
 
 test("declared reader refuses the index binary block, and the Blue Copier never copies it", () =>
 {
-  assert.throws(()=>new DictReader({declarations:true}).CreateObject({_type:"EveSOFDataDecalIndexBuffer",indexBuffer:[0,70000,4294967295]}),/DictReader does not support binary blocks/);
-  const source=new DictReader({declarations:true}).CreateObject({_type:"EveSOFDataDecalIndexBuffer"});
+  assert.throws(()=>new DictReader().CreateObject({_type:"EveSOFDataDecalIndexBuffer",indexBuffer:[0,70000,4294967295]}),/DictReader does not support binary blocks/);
+  const source=new DictReader().CreateObject({_type:"EveSOFDataDecalIndexBuffer"});
   for(const index of [0,70000,4294967295])source.AddIndex(index);
   // BINARYBLOCK's member size is 0, so Copier.cpp:173-176 always skips it.
   const copy=new Copier().CloneTo(source);
   assert.equal(copy.constructor,Indices);assert.notEqual(copy.indexBuffer,source.indexBuffer);
   assert.deepEqual(copy.GetIndices(),[]);
   copy.AddIndex(9);assert.equal(source.indexBuffer.length,3);
-  const texture=new DictReader({declarations:true}).CreateObject({_type:"EveSOFDataTexture",name:"A",resFilePath:"res:/a.dds"});
+  const texture=new DictReader().CreateObject({_type:"EveSOFDataTexture",name:"A",resFilePath:"res:/a.dds"});
   assert.deepEqual(new Copier().CloneTo(texture).Assign(),{A:"res:/a.dds"});
 });
 

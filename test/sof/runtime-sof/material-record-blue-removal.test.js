@@ -104,7 +104,7 @@ test("Blue roundtrip and copier retain concrete typed payloads and independent b
   {
     const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
     if (record.constructor !== AreaMaterial) assert.deepEqual(Object.keys(values).sort(), ["_type", "name", "value"]);
-    for (const copy of [new DictReader({declarations: true}).CreateObject(values), new Copier().CloneTo(record)])
+    for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(record)])
     {
       assert.equal(copy.constructor, record.constructor); assert.deepEqual(copy.Assign(), record.Assign());
       if (ArrayBuffer.isView(record.value)) assert.notEqual(copy.value, record.value);

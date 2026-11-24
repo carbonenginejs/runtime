@@ -36,6 +36,6 @@ test("the value row writes a scalar to values and to red text and reads back", (
   const restored = new YamlReader().CreateObjectFromString(text);
   assert.equal(restored.GetValue(), 0.75);
 
-  const again = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2FloatParameter", name: "Glow", value: 3 });
+  const again = new DictReader().CreateObject({ _type: "Tr2FloatParameter", name: "Glow", value: 3 });
   assert.equal(again.GetValue(), 3);
 });

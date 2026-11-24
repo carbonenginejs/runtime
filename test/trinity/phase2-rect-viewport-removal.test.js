@@ -41,14 +41,14 @@ for (const [Type, className, values, query] of [
   assert.deepEqual(info.memberTable.map(row => row.name), Object.keys(values));
   assert.deepEqual(own.map(row => [row.key, row.macro, row.numOptional === 0 ? undefined : row.numOptional]), methods);
   const reversedValues = Object.fromEntries(Object.entries(values).reverse());
-  const created = new DictReader({declarations: true}).CreateObject({_type: className, ...reversedValues});
+  const created = new DictReader().CreateObject({_type: className, ...reversedValues});
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   assert.notEqual(clone, created);
   const written = new DictWriter().WriteObject(clone, {}, {persistOnly: true, forceTypeTags: true});
   assert.equal(written._type, className);
   assert.deepEqual(Object.keys(written).filter(key => Object.hasOwn(values, key)), Object.keys(values));
-  const restored = new DictReader({declarations: true}).CreateObject(written);
+  const restored = new DictReader().CreateObject(written);
   for (const [key, value] of Object.entries(values))
   {
     assert.equal(written[key], value);

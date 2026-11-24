@@ -1370,7 +1370,7 @@ test("Tr2ActionSetValue leaves destination unchanged on failed eval", () =>
   action.Link(controller);
   action.Start(controller);
   assertEquals(destination.time, 5);
-  new DictReader().ReadInto(action, { value: "0" }, action);
+  new DictReader().ReadIRoot(action, { value: "0" });
   action.Start(controller);
   assertEquals(destination.time, 0);
   action.Unlink();
@@ -1483,10 +1483,10 @@ test("Tr2ActionSetExternalControllerVariable only relinks destination owner edit
   roots = [["Child", secondDestination], ["Backup", secondDestination]];
 
   // A value-only settle keeps the cached link even though the roots moved.
-  new DictReader().ReadInto(action, { value: 4 }, action);
+  new DictReader().ReadIRoot(action, { value: 4 });
   assertEquals(action.destination, firstDestination);
   // Changing the owner name relinks against the current roots.
-  new DictReader().ReadInto(action, { destinationOwner: "backup" }, action);
+  new DictReader().ReadIRoot(action, { destinationOwner: "backup" });
   assertEquals(action.destination, secondDestination);
   assertEquals(methodRow(Tr2ActionSetExternalControllerVariable, "LinkToDestinationOwner"), null);
 });
@@ -1917,7 +1917,7 @@ test("controller actions match Carbon reset and attenuation edge cases", () =>
   assert(external.IsDestinationValid());
   external.Start(externalController);
   assertEquals(order.join(","), "start,target:7");
-  new DictReader().ReadInto(external, { destinationOwner: "" }, external);
+  new DictReader().ReadIRoot(external, { destinationOwner: "" });
   assert(!external.IsDestinationValid());
 });
 function makeAction(name, events, expectedController)

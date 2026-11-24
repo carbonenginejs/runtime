@@ -336,66 +336,9 @@ test("OnModified links a nonmember start state only when the machine is linked a
   assert.deepEqual(calls, []);
 });
 
-test("declared forward startState assignment precedes its linked notification", t =>
-{
-  const machine = new Tr2StateMachine(), oldState = State("old");
-  machine.states.Append(oldState);
-  machine.startState = oldState;
-  Linked(t, machine);
-  const list = machine.states, calls = [], original = machine.OnModified;
-  machine.OnModified = function(name)
-  {
-    calls.push({ name, state: this.startState });
-    return original.call(this, name);
-  };
-  const changed = new DictReader({ declarations: true }).ReadInto(machine, {
-    startState: { _ref: "next" },
-    states: [{ _type: "Tr2StateMachineState", _id: "next", name: "next" }]
-  }, machine);
-  AssertOwned(machine, list);
-  assert.equal(machine.startState, list[0]);
-  assert.notEqual(machine.startState, oldState);
-  assert.equal(machine.startState.GetName(), "next");
-  assert.equal(machine.startState.GetStateMachine(), machine);
-  assert.equal(machine.startState._isActive, false, "relinking does not auto-start the incoming state");
-  assert.equal(machine.currentState, null);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].name, "startState");
-  assert.equal(calls[0].state, machine.startState);
-  assert.equal(changed.has("startState"), true);
-});
-
-test("DictReader preserves owned storage, shared live states and the read-only current reference", t =>
-{
-  const machine = new Tr2StateMachine(), old = State("old"), incoming = State("incoming");
-  const list = machine.states;
-  list.Append(old);
-  machine.currentState = old;
-  const events = Observe(machine);
-  // READ-only currentState is selected by the dictionary view but skipped by its writable-member filter.
-  new DictReader({ declarations: true }).ReadInto(machine, { states: [incoming, incoming], startState: incoming, currentState: incoming });
-  AssertOwned(machine, list);
-  assert.deepEqual(Array.from(list), [incoming, incoming]);
-  assert.equal(machine.startState, incoming);
-  assert.equal(machine.currentState, old);
-  assert.equal(incoming.GetStateMachine(), null);
-  assert.deepEqual(events.map(entry => entry.event), [BELIST_UNLOADSTART, BELIST_LOADFINISHED]);
-  assert.deepEqual(events[0].items, [old]);
-  assert.deepEqual(events[1].items, [incoming, incoming]);
-  for (const event of events)
-  {
-    assert.equal(event.list, list);
-    assert.equal(event.notify, machine);
-  }
-  machine.Stop();
-  Linked(t, machine);
-  machine.Start();
-  assert.equal(machine.currentState, incoming);
-});
-
 test("Blue dictionary construction and population retain configured list ownership and shared authored start references", t =>
 {
-  const machine = new DictReader({ declarations: true }).CreateObject({
+  const machine = new DictReader().CreateObject({
     states: [{ _type: "Tr2StateMachineState", _id: "state", name: "initial" }, { _ref: "state" }],
     startState: { _ref: "state" }
   }, Tr2StateMachine);
@@ -406,10 +349,10 @@ test("Blue dictionary construction and population retain configured list ownersh
   assert.equal(machine.startState, list[0]);
   assert.equal(machine.currentState, null);
   const events = Observe(machine);
-  new DictReader({ declarations: true }).ReadInto(machine, {
+  new DictReader().ReadIRoot(machine, {
     states: [{ _type: "Tr2StateMachineState", _id: "replacement", name: "replacement" }, { _ref: "replacement" }],
     startState: { _ref: "replacement" }
-  }, machine);
+  });
   AssertOwned(machine, list);
   assert.equal(list.length, 2);
   assert.equal(list[0].GetName(), "replacement");

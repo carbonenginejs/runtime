@@ -60,7 +60,7 @@ test("native Initialize changes value silently while equal SetValue writes publi
 
 test("declared reader and Copier initialize authored defaults without copying destination ownership", () =>
 {
-  const source = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2ControllerFloatVariable", name: "speed", defaultValue: 4 });
+  const source = new DictReader().CreateObject({ _type: "Tr2ControllerFloatVariable", name: "speed", defaultValue: 4 });
   assert.equal(source.value, 4);
   const old = new Float32Array(1), dirty = { value: 0n };
   source.SetDestinationBuffer(old);

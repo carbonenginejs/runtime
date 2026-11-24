@@ -4,17 +4,26 @@ import { NotifyModified } from "../blue/compose/modified.js";
 import { meta } from "#schema";
 import { getRegisteredClassName } from "../global/blueexposure/className.js";
 import { carbonTypeOfEntry, normalizeCarbonValue } from "../blue/schema/types/index.js";
-import { getRegisteredConstructor } from "../global/blueexposure/registry.js";
-import { IRootReaderBase } from "../blue/format/IRootReaderBase.js";
+import { BeClasses, getRegisteredConstructor } from "../global/blueexposure/registry.js";
+import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { TriBatchType } from "#consts/graphics";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataHullDecalSetItem } from "./hull/EveSOFDataHullDecalSetItem.js";
-import { BeObjectMetadata } from "#blue";
+import { BeObjectMetadata, BlueClasses, IInitialize, INotify } from "#blue";
 import { addChild, removeChild } from "../blue/children.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
+
+/**
+ * How the updater reads leaves onto a live object: no Initialize, and Carbon's DictReader with
+ * `persistedAttributesOnly` off (DictReader.cpp:705-708), as the SOF writes members a file does not persist.
+ */
+const LEAF_READING = { skipInitialize: true, persistedAttributesOnly: false };
+
+/** A reader with `LEAF_READING`, asked only for rows (`FindEntry`). */
+const LEAF_READER = DictReader.convertOptionsToCarbon(LEAF_READING);
 
 /**
  * Updates mesh materials, inserts and compatible SOF6 faction appearance.
@@ -147,18 +156,18 @@ export class CjsSOFUpdater
   CreateUpdateRequest(before, after)
   {
     const args = (dna, command) => dna.GetDnaCommandArgs(command);
-    const changed = command => !IRootReaderBase.areEquivalent(args(before, command), args(after, command));
+    const changed = command => !areEquivalent(args(before, command), args(after, command));
     const previousPattern = args(before, EveSOFDNA.DnaCommand.CMD_PATTERN);
     const nextPattern = args(after, EveSOFDNA.DnaCommand.CMD_PATTERN);
     const update = {
       dna: after,
-      hull: !IRootReaderBase.areEquivalent(before.hullNames, after.hullNames),
+      hull: !areEquivalent(before.hullNames, after.hullNames),
       faction: before.GetFactionName() !== after.GetFactionName(),
       race: before.GetRaceName() !== after.GetRaceName(),
       materials: changed(EveSOFDNA.DnaCommand.CMD_MATERIAL),
       respathinsert: changed(EveSOFDNA.DnaCommand.CMD_RESPATHINSERT),
       pattern: (previousPattern?.[0] ?? null) !== (nextPattern?.[0] ?? null),
-      patternMaterials: !IRootReaderBase.areEquivalent(previousPattern?.slice(1) ?? null, nextPattern?.slice(1) ?? null),
+      patternMaterials: !areEquivalent(previousPattern?.slice(1) ?? null, nextPattern?.slice(1) ?? null),
       refresh: false
     };
     // Equal DNA is still a request to resolve current data, not proof that
@@ -270,7 +279,7 @@ export class CjsSOFUpdater
       const next = normalizeCarbonValue(value, carbonTypeOfEntry(field));
       let fields = targets.get(live);
       if (!fields) { fields = new Map(); targets.set(live, fields); }
-      if (fields.has(key) && !IRootReaderBase.areEquivalent(fields.get(key), next)) return false;
+      if (fields.has(key) && !field.variable.AreEqual(field, fields.get(key), next)) return false;
       fields.set(key, next);
       return true;
     };
@@ -290,7 +299,7 @@ export class CjsSOFUpdater
       {
         if (!Object.hasOwn(value, key)) continue;
         const field = FindEntry(live.constructor, key);
-        if (!field || !IRootReaderBase.areEquivalent(live[key], normalizeCarbonValue(value[key], carbonTypeOfEntry(field)))) return false;
+        if (!field || !field.variable.AreEqual(field, live[key], normalizeCarbonValue(value[key], carbonTypeOfEntry(field)))) return false;
       }
       return true;
     };
@@ -348,7 +357,10 @@ export class CjsSOFUpdater
     {
       const values = {};
       for (const [key, value] of fields)
-        if (!IRootReaderBase.areEquivalent(target[key], value)) values[key] = value;
+      {
+        const field = FindEntry(target.constructor, key);
+        if (!field.variable.AreEqual(field, target[key], value)) values[key] = value;
+      }
       if (!Object.keys(values).length) continue;
       plan.changes.push({ object: target, type: getRegisteredClassName(target.constructor), values });
       if (owners.has(target)) plan.rebuild.add(owners.get(target));
@@ -356,7 +368,7 @@ export class CjsSOFUpdater
     if (!CjsGraph.isType(object.inheritProperties, "EveChildInheritProperties")) return false;
     const current = object.inheritProperties.GetProperties();
     const colors = current.map((value, index) => Float32Array.from(update.dna.GetColorSet()[index] ?? [0, 0, 0, 0]));
-    if (!IRootReaderBase.areEquivalent(current, colors))
+    if (!areEquivalent(current, colors))
       plan.changes.push({ object, type: getRegisteredClassName(object.constructor), values: { inheritProperties: colors }, inheritColors: true });
     return true;
   }
@@ -490,7 +502,7 @@ export class CjsSOFUpdater
       {
         const field = FindEntry(live.constructor, name);
         const next = normalizeCarbonValue(boosters[name], carbonTypeOfEntry(field));
-        if (!IRootReaderBase.areEquivalent(live[name], next)) values[name] = next;
+        if (!field.variable.AreEqual(field, live[name], next)) values[name] = next;
       }
       if (!collect(live.effect, boosters.effect) || !collect(live.effectFar, boosters.effectFar)) return null;
       if (Boolean(live.trails) !== Boolean(boosters.trails)) return null;
@@ -1030,7 +1042,7 @@ export class CjsSOFUpdater
         const field = FindEntry(live.constructor, key);
         if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(carbonTypeOfEntry(field).kind)) return false;
         const next = normalizeCarbonValue(value, carbonTypeOfEntry(field));
-        if (!IRootReaderBase.areEquivalent(live[key], next)) patch[key] = next;
+        if (!field.variable.AreEqual(field, live[key], next)) patch[key] = next;
         continue;
       }
       if (type === "Tr2Effect" && (key === "options" || key === "samplerOverrides"))
@@ -1327,10 +1339,10 @@ export class CjsSOFUpdater
   }
 
   /**
-   * Reads changed leaf fields onto their owner through Blue's dict reader, then tells the owner once of the NOTIFY
-   * members that changed (`NotifyModified`: dirty, then its OnModified where it has one). 44 classes with NOTIFY
-   * members implement no OnModified (Tr2MeshArea, EveSpriteSet, the parameter classes), so the owner is not passed to
-   * the reader as its notify target.
+   * Reads changed leaf fields onto their owner through Blue's dict reader (`ReadIRoot`, `LEAF_READING`). The
+   * reader tells an owner that maps INotify, and not IInitialize, of each NOTIFY member it reads (DictReader.cpp:157-169);
+   * any other owner is told here (`NotifyModified`: dirty, then its OnModified where it has one), as 44 classes with
+   * NOTIFY members map no INotify (Tr2MeshArea, EveSpriteSet, the parameter classes).
    *
    * Ours: the values write this replaces did the same through the values module.
    *
@@ -1340,11 +1352,20 @@ export class CjsSOFUpdater
    */
   static readLeaves(object, values)
   {
+    DictReader.convertOptionsToCarbon(LEAF_READING).ReadIRoot(object, values);
+
+    const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
+    const told = BeClasses.QueryThisInterface(object, IInitialize, object.constructor, silent) === null
+      && BeClasses.QueryThisInterface(object, INotify, object.constructor, silent) !== null;
+    if (told) return;
+
     const notified = [];
-    new DictReader({ liveLists: true }).ReadInto(object, values, null, (field, didChange) =>
+    for (const name of Object.keys(values))
     {
-      if (didChange && field.notify) notified.push(field.name);
-    });
+      // The metadata a patch carries (__bluemetadata__) is read without a row.
+      const field = FindEntry(object.constructor, name);
+      if (field !== null && field.notify) notified.push(name);
+    }
     if (notified.length) NotifyModified(object, notified);
   }
 
@@ -1403,10 +1424,10 @@ export class CjsSOFUpdater
 }
 
 /**
- * The row the values reader finds for a name (`FindEntry`, IRootReader.cpp:304-321): the class's rows along its
- * exposure chain, the nearest row of a name first (`IRootReaderBase.getEntries`). The patch is written through that
- * reader, so a name it would refuse has no row here. The row's type descriptor for the coerce functions is
- * `carbonTypeOfEntry`, bridge B2 of graph plan step 5d.
+ * The row the leaf reader finds for a name (`DictReader.FindEntry`, DictReader.cpp:687-717, with `LEAF_READING`): a
+ * PERSIST row, or a WRITE row with no getter, Carbon's or ours, along the class's exposure chain. The patch is written
+ * through that reader, so a name it would refuse has no row here. The row's type descriptor for the coerce
+ * functions is `carbonTypeOfEntry`, bridge B2 of graph plan step 5d.
  *
  * @param {Function} Constructor The live object's class.
  * @param {string} name The member's name.
@@ -1414,5 +1435,26 @@ export class CjsSOFUpdater
  */
 function FindEntry(Constructor, name)
 {
-  return IRootReaderBase.getEntries(Constructor).byName.get(name) ?? null;
+  return LEAF_READER.FindEntry(name, ClassInfo.exposeToBlue(Constructor));
+}
+
+/**
+ * Whether two values with no row are the same: DNA arguments, hull names and a colour set, element by element for
+ * arrays. Numbers compare within a relative 1e-6; NaN equals NaN, as Object.is has it.
+ *
+ * Ours: the SOF compares its own DNA and data, which have no Blue row and so no BlueVariable.
+ *
+ * @param {*} a A value.
+ * @param {*} b A value.
+ * @returns {boolean} Whether they are the same.
+ */
+function areEquivalent(a, b)
+{
+  if (Object.is(a, b)) return true;
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 0.000001 * Math.max(1.0, Math.abs(a), Math.abs(b));
+
+  const arrays = (ArrayBuffer.isView(a) && ArrayBuffer.isView(b) && a.constructor === b.constructor) || (Array.isArray(a) && Array.isArray(b));
+  if (!arrays || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!areEquivalent(a[i], b[i])) return false;
+  return true;
 }

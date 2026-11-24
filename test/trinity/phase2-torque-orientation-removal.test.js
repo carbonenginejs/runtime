@@ -44,7 +44,7 @@ test("native declaration order and flags preserve torque graph copying without c
       assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
     }
   }
-  const value = new DictReader({ declarations: true }).CreateObject({
+  const value = new DictReader().CreateObject({
     _type: "TriRigidOrientation", name: "authored", I: 2, drag: 3, start: 123,
     states: [{ _type: "TriTorque", _id: "shared", time: 2, torque: [1, 2, 3] }, { _ref: "shared" }]
   });

@@ -50,7 +50,7 @@ test("curve owns typed READ key storage and key edits preserve admission and ord
 
 test("declared hydration resolves ref-first keys and copy retains configured destination storage", () =>
 {
-  const curve = new DictReader({ declarations: true }).CreateObject({
+  const curve = new DictReader().CreateObject({
     _type: "Tr2ScalarExprKeyCurve", name: "authored", keys: [
       { _ref: "shared" }, { _type: "Tr2ScalarExprKey", _id: "shared", time: 2, value: 7 }
     ]
@@ -69,7 +69,7 @@ test("declared hydration resolves ref-first keys and copy retains configured des
   assert.equal(Object.hasOwn(written, "length"), false);
   assert.equal(Object.hasOwn(written, "currentValue"), false);
   const keyList = curve.keys;
-  new DictReader({ declarations: true }).ReadInto(curve, { keys: [] });
+  new DictReader().ReadIRoot(curve, { keys: [] });
   assert.equal(curve.keys, keyList);
   assert.equal(keyList.length, 0);
 });

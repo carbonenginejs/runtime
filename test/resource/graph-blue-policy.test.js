@@ -15,7 +15,7 @@ await ImportAllDistModules();
 const create = name => new (blue.classes.Get(name))();
 const quiet = { notify: false, markDirty: false, reuseObjects: true };
 // The old values path for these options: Blue's dictionary reader with live lists, telling no one.
-const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
+const readQuiet = (target, values) => new DictReader().ReadIRoot(target, values);
 
 test("Blue-only graph values exclude the mesh area's values-only depth-generation setting", () =>
 {
@@ -408,49 +408,3 @@ test("Graph construction retains instance-data layout and rows", () =>
   assert.deepEqual(copy.GetOwnValues(), source.GetOwnValues());
 });
 
-test("instance-data construction packs rows without initialization or device publication", async t =>
-{
-  const { CreateAnchorTable } = await import("../../npm/dist/blue/formats/graph/DictReader.js");
-  const Constructor = blue.classes.Get("Tr2RuntimeInstanceData");
-  const source = new Constructor();
-  source.SetTransformInstances([ [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1 ] ]);
-  const values = CjsGraph.get(source, { typeTags: true });
-  assert.equal(Constructor.prototype.Initialize, undefined);
-  assert.equal(CjsGraph.getClassInfo(Constructor).compiled.interfaces.has("IInitialize"), false);
-  t.mock.method(Constructor.prototype, "UpdateData", () => assert.fail("construction must not publish"));
-  t.mock.method(Constructor.prototype, "PrepareResources", () => assert.fail("construction must not prepare resources"));
-  const quiet = Constructor.from(values, { initialize: false });
-  assert.deepEqual(quiet.GetOwnValues(), source.GetOwnValues());
-  assert.equal(quiet.__state, undefined);
-  const normal = CjsGraph.from("Tr2RuntimeInstanceData", values);
-  class Holder { data = null; }
-  meta.decorateField(Holder, "data", type.object.ref(Constructor));
-  meta.define({
-    name: "GraphInstanceDataHolder",
-    members: [
-      [ meta.ATTR, "data", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Holder);
-  const nested = CjsGraph.from(Holder, { data: values }, { allowedOrigins: ClassInfo.typedOrigins }).data;
-  const importContext = CreateAnchorTable(), allocated = [];
-  const register = importContext.registerCreated;
-  importContext.registerCreated = (object, complete) => { allocated.push(object); register(object, complete); };
-  const particleSystem = create("Tr2ParticleSystem");
-  const shared = Constructor.from({ ...values, _id: "instance-data", particleSystem: { _ref: "particles" } }, { importContext });
-  assert.equal(importContext.byId.get("instance-data"), shared);
-  importContext.register("particles", particleSystem);
-  assert.deepEqual(allocated, [shared]);
-  importContext.finalize();
-  importContext.initializeCreated();
-  assert.equal(shared.particleSystem, particleSystem);
-  assert.equal(shared.__state, undefined);
-  for (const instance of [quiet, normal, nested, shared])
-  {
-    assert.deepEqual(instance.GetOwnValues(), source.GetOwnValues());
-    assert.deepEqual(instance.GetData(), source.GetData());
-    assert.equal(instance.count, 1);
-    assert.equal(instance.dirty, true);
-    assert.equal(instance.dataRevision, 0);
-    assert.equal(instance._allocation, null);
-  }
-});

@@ -112,7 +112,7 @@ test("declared readers bypass live setters until initialization sees all persist
       assert.equal(inInitialize,true,"reader writes backing members before calling the initializer");
       setterCalls++; return setter.apply(this,args);
     });
-    const curve = new DictReader({declarations:true}).CreateObject({_type:type,...expressions,input1:9,name:"loaded"});
+    const curve = new DictReader().CreateObject({_type:type,...expressions,input1:9,name:"loaded"});
     assert.equal(count,1); assert.equal(setterCalls,Object.keys(expressions).length);
     assert.equal(Class===Scalar?curve.GetValue(0):curve.GetValue(0,new Float32Array(3))[0],10);
   }

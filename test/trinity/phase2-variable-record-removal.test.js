@@ -81,7 +81,7 @@ test("lowercamel term factories retain argument isolation and native categories"
 
 test("declared reader populates term metadata without inventing persisted arguments", () =>
 {
-  const term = new DictReader({ declarations: true }).CreateObject({ _type: "Tr2ExpressionTermInfo", name: "Sample", category: "Math", type: 1, description: "Help" });
+  const term = DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).CreateObject({ _type: "Tr2ExpressionTermInfo", name: "Sample", category: "Math", type: 1, description: "Help" });
   assert.equal(term.name, "Sample");
   assert.equal(term.type, 1);
   assert.deepEqual(term.GetArguments(), []);
@@ -93,7 +93,7 @@ test("declared reader populates term metadata without inventing persisted argume
 
 test("float reader and Copier keep scalar storage independent", () =>
 {
-  const source = new DictReader({ declarations: true }).CreateObject({ _type: "TriFloat", value: 12 });
+  const source = DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).CreateObject({ _type: "TriFloat", value: 12 });
   const copy = new Copier().CopyTo(source);
   assert.equal(CjsGraph.cast(copy, TriFloat), copy);
   assert.equal(copy.value, 12);

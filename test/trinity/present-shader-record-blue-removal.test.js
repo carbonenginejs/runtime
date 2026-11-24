@@ -29,7 +29,7 @@ test("presentation record inherits native AL storage with concrete UI defaults a
 });
 
 test("presentation dictionary aliases share AL dimensions and remain nonpersistent",()=>{
- const value=new Tr2PresentParameters(),mode=value.mode;new DictReader({declarations:true}).ReadInto(value,{backBufferWidth:800,backBufferHeight:600,windowed:true,software:true});assert.equal(value.mode,mode);assert.deepEqual([mode.width,mode.height],[800,600]);
+ const value=new Tr2PresentParameters(),mode=value.mode;DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(value, {backBufferWidth:800,backBufferHeight:600,windowed:true,software:true});assert.equal(value.mode,mode);assert.deepEqual([mode.width,mode.height],[800,600]);
  mode.width=1024;assert.equal(value.backBufferWidth,1024);const written=new DictWriter().WriteObject(value, {});assert.deepEqual([written.backBufferWidth,written.backBufferHeight,written.windowed,written.software],[1024,600,true,true]);
  const persisted=new DictWriter().WriteObject(value,{}, {persistOnly:true});for(const field of ["backBufferWidth","backBufferHeight","windowed","software"])assert.equal(Object.hasOwn(persisted,field),false);
 });
@@ -51,7 +51,7 @@ test("authored shader option persistence and SOF hydration remain available",()=
  const option=new Tr2ShaderOption();CjsGraph.set(option, {name:"QUALITY",value:"高"});
  const serialized=new DictWriter().WriteObject(option,{}, {persistOnly:true});assert.deepEqual(serialized,{name:"QUALITY",value:"高"});
  const copy=new Tr2ShaderOption();blue.classes.CopyTo(option,copy);assert.deepEqual([copy.name,copy.value],["QUALITY","高"]);
- const hydrated=new DictReader({declarations:true}).CreateObject({_type:"Tr2ShaderOption",...serialized});assert.equal(hydrated.constructor,Tr2ShaderOption);assert.equal(hydrated.value,"高");
+ const hydrated=DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).CreateObject({_type:"Tr2ShaderOption",...serialized});assert.equal(hydrated.constructor,Tr2ShaderOption);assert.equal(hydrated.value,"高");
 });
 
 test("actual effect options create, update, query and remove the model-free option",()=>{

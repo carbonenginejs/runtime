@@ -67,19 +67,6 @@ test("impostor record keeps independent mutable vectors for each instance and di
   assert.notEqual(copy.viewDir, first.viewDir);
 });
 
-test("declared reader uses the existing nested record names and unsigned fields", () =>
-{
-  const reader = new DictReader({ declarations: true });
-  const instance = reader.CreateObject({ _type: "ITr2InstanceDataInstanceData", offset: 0xffffffff, stride: 16, count: 5 });
-  assert.equal(instance.constructor, ITr2InstanceDataInstanceData);
-  assert.equal(instance.offset, 0xffffffff);
-  assert.equal(instance.stride, 16);
-  const hash = reader.CreateObject({ _type: "ITr2ImpostorSourceImpostorHash", viewDir: [1, 0, 0], upDir: [0, 1, 0] });
-  assert.equal(hash.constructor, ITr2ImpostorSourceImpostorHash);
-  assert.deepEqual(Array.from(hash.viewDir), [1, 0, 0]);
-  assert.deepEqual(Array.from(hash.upDir), [0, 1, 0]);
-});
-
 test("runtime instance-data owner reuses its plain borrowed record after CPU publication", () =>
 {
   const owner = new Tr2RuntimeInstanceData();
