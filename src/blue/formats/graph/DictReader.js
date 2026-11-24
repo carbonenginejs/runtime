@@ -988,8 +988,11 @@ export class DictReader extends IRoot
    * Finds the member a key names: a PERSIST member, or, with `persistedAttributesOnly` off, also a WRITE member with
    * no getter.
    *
-   * @adapted the persisted lookup is the base's, built once per class; the other walks the class's member tables up
-   *   its chain as Carbon does, among the rows `allowedOrigins` allows
+   * Carbon: DictReader::FindEntry (blue/src/DictReader.cpp:687-717), one loop over the class's member tables up its
+   * chain for both modes.
+   *
+   * @adapted among the rows `allowedOrigins` allows (ours; non-carbon-extensions.md); `offs` is not needed, as a
+   *   row reads its member by key
    * @param {string} name The key.
    * @param {object} type The object's class.
    * @returns {object|null} The member's row, or null.
@@ -997,8 +1000,6 @@ export class DictReader extends IRoot
    */
   FindEntry(name, type)
   {
-    if (this._persistedAttributesOnly) return IRootReaderBase.prototype.FindEntry.call(this, name, type);
-
     const imposters = ClassInfo.allowsImposters(this.allowedOrigins);
     // Loop over all entries - this double loop covers chaining
     for (let info = type; info !== null; info = info.parentClassInfo)
@@ -1007,7 +1008,14 @@ export class DictReader extends IRoot
       {
         if (entry.name !== name || (!imposters && entry.origin !== ClassInfo.Origin.BLUE)) continue;
         const flags = entry.editFlags | entry.flags;
-        if ((flags & EDITFLAGS.PERSIST) || ((flags & EDITFLAGS.WRITE) && entry.getProperty === null)) return entry;
+        if (this._persistedAttributesOnly)
+        {
+          if (flags & EDITFLAGS.PERSIST) return entry;
+        }
+        else if ((flags & EDITFLAGS.PERSIST) || ((flags & EDITFLAGS.WRITE) && entry.getProperty === null))
+        {
+          return entry;
+        }
       }
     }
 
