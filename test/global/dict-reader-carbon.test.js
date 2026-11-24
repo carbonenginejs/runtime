@@ -1,6 +1,7 @@
 // Carbon's DictReader (blue/src/DictReader.cpp) on the reader base: the cases its source decides, one per test.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fieldDecorator } from "../../src/global/blueexposure/type.js";
 import { type, be, meta } from "../../src/blue/schema/index.js";
 import "../../src/blue/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -187,4 +188,42 @@ test("a SCRIPTCALLBACK member has no handler, so the read fails (IRootReader.cpp
 {
   const reader = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true });
   assert.throws(() => reader.CreateObject({ _type: "DictCarbonRecords", callback: () => {} }), /Invalid attribute type: callback/u);
+});
+
+class DictCarbonStrings
+{
+  text = "";
+  wide = "";
+  shared = "";
+  sharedWide = "";
+  path = "";
+}
+meta.decorateField(DictCarbonStrings, "text", type.string);
+meta.decorateField(DictCarbonStrings, "wide", type.wstring);
+meta.decorateField(DictCarbonStrings, "shared", fieldDecorator("type", { kind: "sharedString" }));
+meta.decorateField(DictCarbonStrings, "sharedWide", fieldDecorator("type", { kind: "sharedStringW" }));
+meta.decorateField(DictCarbonStrings, "path", type.path);
+be.define({ name: "DictCarbonStrings", members: [
+  [ be.ATTR, "text", be.READWRITE | be.PERSIST ],
+  [ be.ATTR, "wide", be.READWRITE | be.PERSIST ],
+  [ be.ATTR, "shared", be.READWRITE | be.PERSIST ],
+  [ be.ATTR, "sharedWide", be.READWRITE | be.PERSIST ],
+  [ be.ATTR, "path", be.READWRITE | be.PERSIST ]
+] })(DictCarbonStrings);
+
+test("dictionary STDSTRING and SHAREDSTRING lose embedded NUL suffixes (CE-258)", () =>
+{
+  const made = new DictReader().CreateObject({
+    _type: "DictCarbonStrings", text: "a\0tail", shared: "b\0tail"
+  });
+  assert.deepEqual([ made.text, made.shared ], [ "a", "b" ]);
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonStrings", path: "valid\0tail" }), /Expected a string/u);
+});
+
+test("wide dictionary strings retain current behavior pending donor NUL handling", () =>
+{
+  const made = new DictReader().CreateObject({
+    _type: "DictCarbonStrings", wide: "α\0tail", sharedWide: "b\0tail"
+  });
+  assert.deepEqual([ made.wide, made.sharedWide ], [ "α\0tail", "b\0tail" ], "retained behavior, not Carbon parity");
 });

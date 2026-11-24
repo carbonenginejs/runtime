@@ -74,3 +74,36 @@ test("SetShaderOption forwards from socket to plug to every object (cpp:263-270,
   socket.SetShaderOption("A", "B");
   assert.deepEqual(seen, [ [ "A", "B" ] ]);
 });
+
+test("plug mutations register before insertion and unregister before removal (EveChildPlug.cpp:435-461)", () =>
+{
+  const plug = new EveChildPlug();
+  const registry = { Register(entity) { entity.registry = this; } };
+  plug.Register(registry);
+  const calls = [];
+  const child = new EveChildRef();
+  child.Register = value => calls.push([ "Register", value, plug.objects.FindKey(child) ]);
+  child.UnRegister = value => calls.push([ "UnRegister", value, plug.objects.FindKey(child) ]);
+
+  plug.AddToEffectChildrenList(child);
+  assert.deepEqual([ ...plug.objects ], [ child ]);
+  assert.deepEqual(calls, [ [ "Register", registry, -1 ] ]);
+  plug.RemoveFromEffectChildrenList(child);
+  assert.deepEqual([ ...plug.objects ], []);
+  assert.deepEqual(calls, [ [ "Register", registry, -1 ], [ "UnRegister", registry, 0 ] ]);
+
+  plug.RemoveFromEffectChildrenList(child);
+  assert.equal(calls.length, 2, "an absent child is not unregistered");
+});
+
+test("an unregistered plug changes its list without registry calls", () =>
+{
+  const plug = new EveChildPlug();
+  const child = new EveChildRef();
+  child.Register = () => assert.fail("unregistered plug registered a child");
+  child.UnRegister = () => assert.fail("unregistered plug unregistered a child");
+  plug.AddToEffectChildrenList(child);
+  assert.deepEqual([ ...plug.objects ], [ child ]);
+  plug.RemoveFromEffectChildrenList(child);
+  assert.deepEqual([ ...plug.objects ], []);
+});

@@ -299,23 +299,17 @@ export class EveEffectRoot2 extends EveEntity
   }
 
   /**
-   * Appends a controller to `controllers`. Ours: Carbon's EveEffectRoot2 has no AddController and its callers append
-   * to the list. The link and the variable replay are OnListModified's INSERTED arm (EveEffectRoot2.cpp:94-102).
+   * Carbon EveEffectRoot2 inherits ITr2ControllerOwner's empty AddController (ITr2ControllerOwner.h:33).
+   *
+   * @implemented
+   * @delegates ITr2ControllerOwner#AddController
+   * @param {ITr2Controller} controller The controller passed to the inherited no-op.
+   * @returns {void}
+   * @carbon
    */
   AddController(controller)
   {
-    this.controllers.Append(controller);
-    return controller;
-  }
-
-  /**
-   * Removes a controller from `controllers`, if it is there. Ours: Carbon's EveEffectRoot2 has no RemoveController.
-   * The unlink is OnListModified's REMOVED arm (EveEffectRoot2.cpp:104-109).
-   */
-  RemoveController(controller)
-  {
-    const index = this.controllers.FindKey(controller);
-    if (index >= 0) this.controllers.Remove(index);
+    ITr2ControllerOwner.prototype.AddController.call(this, controller);
   }
 
   /**

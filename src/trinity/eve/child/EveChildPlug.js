@@ -207,33 +207,43 @@ export class EveChildPlug extends EveChildTransform
   }
 
   /**
-   * Appends one plugged child. The registration and the variable replay are the
-   * INSERTED arm's, reached through the list's notify.
+   * Carbon EveChildPlug::AddToEffectChildrenList (cpp:435-445): registers the entity before appending it.
    *
-   * @adapted OnListModified's `objects` arm replays the controller variables onto the child, where Carbon's Plug
-   *   never replays them (EveChildPlug.cpp:76-107, 435-445); the registration is left to that arm, where Carbon
-   *   also registers the child here before the Append
+   * @implemented
+   * @param {EveSpaceObjectChild} child The child to append.
+   * @returns {void}
    * @carbon
    */
-
   AddToEffectChildrenList(child)
   {
+    if (this.IsInRegistry())
+    {
+      const entity = CjsGraph.cast(child, EveEntity);
+      if (entity) entity.Register(this.GetComponentRegistry());
+    }
     this.objects.Append(child);
-    return child;
   }
 
   /**
-   * Removes one plugged child; the unregistration is the REMOVED arm's.
+   * Carbon EveChildPlug::RemoveFromEffectChildrenList (cpp:447-461): unregisters the stored entity before removal.
    *
-   * @adapted the unregistration is left to OnListModified's REMOVED arm, where Carbon also unregisters the child here
-   *   before the Remove (EveChildPlug.cpp:447-461)
+   * @implemented
+   * @param {EveSpaceObjectChild} child The child to remove, if present.
+   * @returns {void}
    * @carbon
    */
-
   RemoveFromEffectChildrenList(child)
   {
     const index = this.objects.FindKey(child);
-    if (index >= 0) this.objects.Remove(index);
+    if (index >= 0)
+    {
+      if (this.IsInRegistry())
+      {
+        const entity = CjsGraph.cast(this.objects[index], EveEntity);
+        if (entity) entity.UnRegister(this.GetComponentRegistry());
+      }
+      this.objects.Remove(index);
+    }
   }
 
   /**

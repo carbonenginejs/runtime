@@ -523,7 +523,10 @@ export class DictReader extends IRoot
   }
 
   /**
-   * As ReadString: JavaScript strings are already wide.
+   * Reads through the wide row's variable, retaining the current JavaScript string behavior.
+   * Not implemented: Carbon's PyUnicode_AsWideCharString(source, NULL) rejects embedded NUL in Python 3.12
+   * (DictReader.cpp:357-368), unlike ReadString's UTF8 path. The STDWSTRING handler leaves its prior value
+   * on that null result (IRootReader.cpp:260-268); this path currently keeps the input string instead.
    *
    * @adapted a value that is not a string fails the read, as in ReadString (graph plan § 2.7), where Carbon returns
    *   nullptr (DictReader.cpp:357-368) and its STDWSTRING handler then skips the member (IRootReader.cpp:260-268)

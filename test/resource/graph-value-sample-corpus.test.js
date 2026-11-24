@@ -80,14 +80,13 @@ function measure(rows)
   const quiet = { notify: false, markDirty: false, reuseObjects: true };
   // The old values path for these options: Blue's dictionary reader with live lists, telling no one.
   const readQuiet = (target, values) => new DictReader().ReadIRoot(target, values);
-  const reader = { initialize: false };
   const passes = [
     [ "get", row => CjsGraph.get(row.root, { full: true, persistOnly: true, typeTags: true }), row => CjsGraph.get(row.root, options) ],
     [ "set unchanged", row => readQuiet(row.oldTarget, row.values), row => CjsGraph.set(row.newTarget, row.values, events) ]
   ];
 
   // A scene stays alive through TriDevice.RegisterResource, so from runs once per pass, not in a loop.
-  passes.push([ "from", row => new DictReader(reader).CreateObject(row.values, row.root.constructor), row => CjsGraph.from(null, row.values, events) ]);
+  passes.push([ "from", row => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(row.values, row.root.constructor), row => CjsGraph.from(null, row.values, events) ]);
 
   const result = [];
   for (const [ name, previous, next ] of passes)

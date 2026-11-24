@@ -200,15 +200,14 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
     const scene = read(name, hash);
     const values = DistGraph.get(scene, { full: true, persistOnly: false, ...persistOnly, typeTags: true });
     const options = { typeTags: true };
-    const quietReader = { initialize: false };
-    const newTarget = CjsGraph.from(null, values, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }), oldTarget = new DictReader(quietReader).CreateObject(values, EveSpaceScene);
+    const newTarget = CjsGraph.from(null, values, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }), oldTarget = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, EveSpaceScene);
     let flip = false;
     const change = {};
 
     const rows = measure([
       [ "get", () => DistGraph.get(scene, { full: true, persistOnly: false, ...persistOnly, typeTags: true }), () => CjsGraph.get(scene, { allowedOrigins: ClassInfo.typedOrigins, ...options }) ],
       // The effect subtree, 10 of the 11 objects: each EveSpaceScene stays alive through TriDevice.RegisterResource.
-      [ "from", () => new DictReader(quietReader).CreateObject(values.backgroundEffect, Tr2Effect), () => CjsGraph.from(Tr2Effect, values.backgroundEffect, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }) ],
+      [ "from", () => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values.backgroundEffect, Tr2Effect), () => CjsGraph.from(Tr2Effect, values.backgroundEffect, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }) ],
       [ "set unchanged", () => readQuiet(oldTarget, values), () => CjsGraph.set(newTarget, values, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }) ],
       [ "set one changed member",
         () => { change.fogStart = (flip = !flip) ? 1 : 2; return readQuiet(oldTarget, change); },

@@ -499,19 +499,32 @@ export class BlueVariable
   }
 
   /**
-   * Carbon: ConvertFromPython<STDSTRING> (blueexposure/BlueVariable.cpp:887-891), BlueExtractString
-   * (BlueExtractArgument.cpp:18-32): a str, kept whole; and STDWSTRING, SHAREDSTRING, SHAREDSTRINGW likewise.
+   * Carbon: ordinary STDSTRING/STDWSTRING assignment keeps the whole string (BlueExtractArgument.cpp:18-52).
+   * With `options.extractArgument`, only STDSTRING/SHAREDSTRING reproduce dictionary NUL truncation
+   * (DictReader.cpp:346-355; IRootReader.cpp:253-258, 290-295; CE-258).
+   * Not implemented: ordinary shared-string pooling truncates at NUL (BlueVariable.cpp:1020-1027, 1055-1063;
+   * BlueSharedString.h:140-144), but this converter retains its existing whole-string assignment.
+   * Not implemented: wide dictionary NUL handling. DictReader.cpp:357-368 passes NULL size to Python 3.12's
+   * PyUnicode_AsWideCharString, which rejects embedded NUL; IRootReader.cpp:260-268 then leaves STDWSTRING
+   * unchanged. SHAREDSTRINGW's null path (:297-301) also needs resolution against BlueSharedString.h's
+   * char-pointer constructor (:33, 133-137). Wide dictionary assignment retains its existing whole string.
    *
    * @adapted A row of ours may carry a check (`path`, `wpath`: no control characters), which a refused value fails.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value The value.
+   * @param {{extractArgument?: boolean}} [options] `extractArgument` for Carbon's dictionary path.
    * @returns {boolean} False for a value that is not a string, or that the row's check refuses.
    */
-  static convertFromValues__STDSTRING(entry, holder, key, value)
+  static convertFromValues__STDSTRING(entry, holder, key, value, options = {})
   {
     if (typeof value !== "string" || (entry.check !== null && !entry.check(value))) return false;
+    if (options.extractArgument === true && (entry.type === VARTYPE.STDSTRING || entry.type === VARTYPE.SHAREDSTRING))
+    {
+      const end = value.indexOf("\0");
+      if (end >= 0) value = value.slice(0, end);
+    }
     holder[key] = value;
     return true;
   }

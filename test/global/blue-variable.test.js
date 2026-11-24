@@ -7,8 +7,8 @@ import { memberFacts } from "../../src/global/blueexposure/type.js";
 
 // Each row holds its type's BlueVariable, which the graph's value operations use for every leaf value (CjsGraph.value*).
 // A3 took Carbon's extraction where the deleted leaf handlers differed: BOOL takes any int (BlueExtractArgument.cpp:54-66),
-// BYTE and SHORT cast with no range check (BlueVariable.cpp:945-953, 974-982), a shared string keeps a NUL
-// (BlueVariable.cpp:1020-1027), and a script object compares by identity.
+// BYTE and SHORT cast with no range check (BlueVariable.cpp:945-953, 974-982), and a script object compares by identity.
+// Shared-string NUL preservation is retained current behavior; Carbon's pool truncation is not implemented.
 
 /** The row a typed field of a type makes. */
 const row = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });
@@ -77,3 +77,48 @@ test("a pointer copy fails on a null source and clears the destination (BlueVari
   assert.ok(dst.value === copy, "the destination holds the copy");
 });
 
+
+test("dictionary STDSTRING and SHAREDSTRING truncate at NUL (CE-258)", () =>
+{
+  for (const kind of [ "string", "sharedString" ])
+  {
+    const entry = row(kind);
+    for (const value of [ "plain", "α\0suffix", "\0suffix" ])
+    {
+      const ordinary = { value: "old" }, dictionary = { value: "old" };
+      assert.equal(entry.variable.ConvertFromValues(entry, ordinary, "value", value), true, kind);
+      assert.equal(ordinary.value, value, `${kind}: retained ordinary assignment preserves NUL`);
+      assert.equal(entry.variable.ConvertFromValues(entry, dictionary, "value", value, { extractArgument: true }), true, kind);
+      assert.equal(dictionary.value, value.split("\0")[0], `${kind}: dictionary truncates at NUL`);
+    }
+    const holder = { value: "unchanged" };
+    assert.equal(entry.variable.ConvertFromValues(entry, holder, "value", 7, { extractArgument: true }), false, kind);
+    assert.equal(holder.value, "unchanged");
+  }
+  for (const kind of [ "path", "wpath" ])
+  {
+    const entry = row(kind), holder = { value: "unchanged" };
+    for (const options of [ {}, { extractArgument: true } ])
+    {
+      assert.equal(entry.variable.ConvertFromValues(entry, holder, "value", "valid\0suffix", options), false, kind);
+      assert.equal(holder.value, "unchanged", "path checks still see the full input");
+    }
+  }
+});
+
+test("wide dictionary and ordinary string assignment retain current behavior, without claiming shared/wide dictionary parity", () =>
+{
+  const value = "α\0suffix";
+  for (const kind of [ "string", "wstring", "sharedString", "sharedStringW" ])
+  {
+    const entry = row(kind), holder = { value: "old" };
+    assert.equal(entry.variable.ConvertFromValues(entry, holder, "value", value), true, kind);
+    assert.equal(holder.value, value, `${kind}: retained ordinary assignment`);
+  }
+  for (const kind of [ "wstring", "sharedStringW" ])
+  {
+    const entry = row(kind), holder = { value: "old" };
+    assert.equal(entry.variable.ConvertFromValues(entry, holder, "value", value, { extractArgument: true }), true, kind);
+    assert.equal(holder.value, value, `${kind}: retained dictionary behavior, donor NUL handling not implemented`);
+  }
+});

@@ -124,21 +124,13 @@ test("registry edges: children register when the root is registered; lights togg
   assert.equal(registryCalls.length, 0);
 });
 
-// The tests above drive OnListModified directly, which proves the hook's logic
-// and nothing about whether anything reaches it. In Carbon the LIST reaches it:
-// m_controllers.SetNotify(this) (EveEffectRoot2.cpp:42) means every insertion
-// and removal notifies the owner. A JavaScript array has no notify slot, so the
-// owner drives it through the managed child mutation instead - and until
-// 2026-09-17 AddController/RemoveController did the link and unlink inline and
-// the hook was unreachable from them.
-
-test("AddController and RemoveController reach the hook rather than working around it", () =>
+test("controller list mutations reach the notification hook", () =>
 {
   const root = new EveEffectRoot2();
   root.SetControllerVariable("Speed", 0.5);
   const controller = makeController();
 
-  assert.equal(root.AddController(controller), controller);
+  root.controllers.Append(controller);
   assert.deepEqual([ ...root.controllers ], [ controller ]);
   assert.deepEqual(controller.calls, [
     [ "Link", root ],
@@ -146,12 +138,18 @@ test("AddController and RemoveController reach the hook rather than working arou
   ], "the INSERTED arm did not run");
 
   controller.calls.length = 0;
-  root.RemoveController(controller);
+  root.controllers.Remove(root.controllers.FindKey(controller));
   assert.deepEqual([ ...root.controllers ], []);
   assert.deepEqual(controller.calls, [ [ "Unlink" ] ], "the REMOVED arm did not run");
 
-  // Negative control: removing something absent notifies nobody.
-  const stranger = makeController();
-  root.RemoveController(stranger);
-  assert.deepEqual(stranger.calls, []);
+});
+
+test("EveEffectRoot2 inherits the empty AddController and has no RemoveController (ITr2ControllerOwner.h:33)", () =>
+{
+  const root = new EveEffectRoot2();
+  const controller = makeController();
+  assert.equal(root.AddController(controller), undefined);
+  assert.deepEqual([ ...root.controllers ], []);
+  assert.deepEqual(controller.calls, []);
+  assert.equal(root.RemoveController, undefined);
 });
