@@ -292,3 +292,27 @@ test("deferred rows compare after a later owner's source is written", () =>
     assert.equal(root.first.records[0].name, "new");
     assert.equal(CjsGraph.set(root, source), false);
 });
+
+// DictReader reads a structure list's fields from the list's BlueStructureDefinition (DictReader.cpp:559-652): a field
+// needs no row (Tr2TimelineEntry has none) and no PERSIST (Tr2UpscalingTechniqueInfo's rows are READWRITE).
+test("DictReader reads Tr2TimelineController entries, whose fields have no rows", () =>
+{
+    const timeline = new DictReader().CreateObject({ _type: "Tr2TimelineController", entries: [ { startTime: 1, endTime: 2, trackID: 3 } ] });
+    assert.deepEqual(timeline.entries.map(entry => [ entry.startTime, entry.endTime, entry.trackID ]), [ [ 1, 2, 3 ] ]);
+});
+
+class StructListTechniques
+{
+    techniques = [];
+}
+meta.decorateField(StructListTechniques, "techniques", type.structList("Tr2UpscalingTechniqueInfo"));
+be.define({ name: "StructListTechniques", members: [
+    [ be.ATTR, "techniques", be.PERSIST ]
+  ] })(StructListTechniques);
+
+test("DictReader reads Tr2UpscalingTechniqueInfo records in the default persisted-only mode", () =>
+{
+    const owner = new DictReader().CreateObject({ _type: "StructListTechniques", techniques: [ { technique: 2, supportedSettings: 7, framegeneration: true } ] });
+    const [ info ] = owner.techniques;
+    assert.deepEqual([ info.technique, info.supportedSettings, info.framegeneration ], [ 2, 7, true ]);
+});

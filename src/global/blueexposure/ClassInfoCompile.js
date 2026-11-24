@@ -173,7 +173,9 @@ export class ClassInfoCompile
       return {
         name: field.name, key: row.key, index: row.index, type: type.type, notify: false, isProperty: false,
         signed: type.signed, length: type.length, iids: [], iid: type.iid, collection: type.collection, keepsNulls: false,
-        structure: null, offset: field.offset, dataType: field.dataType, typeName
+        structure: null, offset: field.offset, dataType: field.dataType, typeName,
+        // The row's value conversion, for a reader of values (DictReader).
+        variable: row.variable, bits: row.bits, ctor: row.ctor, check: row.check
       };
     });
     return { size: info.structureSize, boundaries, Item, fields };

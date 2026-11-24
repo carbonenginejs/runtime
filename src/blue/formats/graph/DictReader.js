@@ -30,6 +30,7 @@ import { BeClasses } from "../../exposure/classes/registry.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
+import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 
 /** A queued Initialize. */
@@ -509,27 +510,23 @@ export class DictReader extends IRoot
   /**
    * The current source as a string.
    *
-   * @adapted a value that is not a string fails the read, as values fail on a mistyped attribute (graph plan § 2.7):
-   *   Carbon returns nullptr (DictReader.cpp:346-355) and its handler then copies from it, which is undefined behaviour
-   *   (IRootReader.cpp:250-258). A string goes through the row's variable, which cuts it at a NUL as `strdup` does
-   *   and applies the row's own check
+   * @adapted a value that is not a string fails the read in the row's values handler, as values fail on a mistyped
+   *   attribute (graph plan § 2.7), where Carbon returns nullptr (DictReader.cpp:346-355); a string is cut at a NUL
+   *   as `strdup` does and passes the row's own check
    * @param {object} entry The member's row.
    * @returns {string} The string.
    * @carbon
    */
   ReadString(entry)
   {
-    if (typeof this._currentSource !== "string")
-    {
-      this.ThrowError("Expected a string");
-    }
     return this._ReadVariable(entry, "Expected a string");
   }
 
   /**
    * As ReadString: JavaScript strings are already wide.
    *
-   * @adapted see ReadString
+   * @adapted a value that is not a string fails the read, as in ReadString (graph plan § 2.7), where Carbon returns
+   *   nullptr (DictReader.cpp:357-368) and its STDWSTRING handler then skips the member (IRootReader.cpp:260-268)
    * @param {object} entry The member's row.
    * @returns {string} The string.
    * @carbon
@@ -795,9 +792,9 @@ export class DictReader extends IRoot
    * Appends a record to a structure list for each record bag. Quirk, reproduced (CE-240): Carbon's DictReader appends
    * to what the list holds; its BlackReader replaces it.
    *
-   * @adapted values carry the records as an array of bags by the item class's members, where Carbon's dict holds
-   *   `items`, each a list of member values (:548-582); each record is an instance of the item class, read as an object's
-   *   members (ReadMembers), so a field is found and converted through its row
+   * @adapted values carry the records as an array of bags by field name, where Carbon's dict holds `items`, each a
+   *   list of member values (:548-582); each record is an instance of the item class, each field of the list's
+   *   structure definition read by its handler, as Carbon reads each `memberDef` (:559-652)
    * @param {object} holder The object holding the member.
    * @param {string|number} key The member's place in the holder.
    * @param {object} entry The member's row.
@@ -811,11 +808,11 @@ export class DictReader extends IRoot
       this.ThrowError("Expected a list");
     }
 
-    const { Item } = entry.structure;
+    const { fields, Item } = entry.structure;
     const current = holder[key];
     const list = Array.isArray(current) ? current : []; // alloc: a member holding no records gets an array.
+    const handlers = this._propertyHandlers;
 
-    const ctx = this._contextStack.pop();
     for (let i = 0; i < items.length; i++)
     {
       const itemObj = items[i];
@@ -824,23 +821,48 @@ export class DictReader extends IRoot
         this.ThrowError("Expected a dict");
       }
 
-      this._contextStack.push(`${ctx} [${i}]`);
       const record = new Item();
-      this._currentSource = itemObj;
-      this.ReadMembers(record);
+      for (const name of Object.keys(itemObj))
+      {
+        if (name === "_type" || name === "_id") continue;
+
+        const field = DictReader._FindField(fields, name);
+        if (field === null)
+        {
+          throw new InvalidAttributeException(`Invalid attribute: ${name}`);
+        }
+
+        this._currentSource = itemObj[name];
+        if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
+        else handlers[field.type].call(this, record, field.key, field);
+      }
       list.push(record);
-      this._contextStack.pop();
     }
-    this._contextStack.push(ctx);
 
     this._currentSource = items;
     if (entry.isProperty || list !== current) holder[key] = list;
   }
 
   /**
+   * A structure's field by name, or null.
+   *
+   * @param {object[]} fields The layout's fields.
+   * @param {string} name The name.
+   * @returns {object|null} The field.
+   */
+  static _FindField(fields, name)
+  {
+    for (let i = 0; i < fields.length; i++)
+    {
+      if (fields[i].name === name) return fields[i];
+    }
+    return null;
+  }
+
+  /**
    * `ReadFloat16( uint16_t& )` (DictReader.cpp:336-344).
    *
-   * @notImplemented a structure-list field is read by its row's handler, and its value converted by the row's
+   * @notImplemented a structure-list field is read by the handler of its type, and its value converted by its
    *   variable: one conversion per type (graph plan § 2.4, 2026-11-20)
    * @throws {IRootReaderException} Always.
    * @carbon

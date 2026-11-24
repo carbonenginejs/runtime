@@ -140,3 +140,51 @@ test("the dict path extracts as BlueExtractArgument does: a uint8 refuses 256, a
   const made = new DictReader().CreateObject({ _type: "DictCarbonSmall", small: 255, word: 300 });
   assert.deepEqual([ made.small, made.word ], [ 255, 44 ], "Bug (BlueExtractArgument.cpp:382-400; CE-257)");
 });
+
+// A record laid out by meta.struct alone, with no row (as Tr2TimelineEntry), and one whose row lacks PERSIST (as
+// Tr2UpscalingTechniqueInfo): Carbon reads each field from the list's BlueStructureDefinition (:559-652).
+class DictCarbonEntry
+{
+  startTime = 0;
+  trackID = 0;
+}
+meta.decorateField(DictCarbonEntry, "startTime", meta.struct.FLOAT32_1(0));
+meta.decorateField(DictCarbonEntry, "trackID", meta.struct.UINT32_1(4));
+meta.struct.define({ size: 8 })(DictCarbonEntry);
+meta.define(DictCarbonEntry, { name: "DictCarbonEntry" });
+
+class DictCarbonInfo
+{
+  technique = 0;
+}
+meta.decorateField(DictCarbonInfo, "technique", meta.struct.UINT32_1(0));
+meta.struct.define({ size: 4 })(DictCarbonInfo);
+meta.define(DictCarbonInfo, { name: "DictCarbonInfo", members: [ [ meta.ATTR, "technique", meta.READWRITE ] ] });
+
+class DictCarbonRecords
+{
+  entries = [];
+  infos = [];
+  callback = null;
+}
+meta.decorateField(DictCarbonRecords, "entries", type.structList("DictCarbonEntry"));
+meta.decorateField(DictCarbonRecords, "infos", type.structList("DictCarbonInfo"));
+meta.decorateField(DictCarbonRecords, "callback", type.scriptCallback);
+be.define({ name: "DictCarbonRecords", members: [
+  [ be.ATTR, "entries", be.PERSIST ],
+  [ be.ATTR, "infos", be.PERSIST ],
+  [ be.ATTR, "callback", be.READWRITE ]
+] })(DictCarbonRecords);
+
+test("a structure list reads each field from the list's structure definition, with no row and no PERSIST test (:559-652)", () =>
+{
+  const made = new DictReader().CreateObject({ _type: "DictCarbonRecords", entries: [ { startTime: 1.5, trackID: 3 } ], infos: [ { technique: 2 } ] });
+  assert.deepEqual([ made.entries[0].startTime, made.entries[0].trackID, made.infos[0].technique ], [ 1.5, 3, 2 ]);
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonRecords", entries: [ { endTime: 1 } ] }), /Invalid attribute: endTime/u);
+});
+
+test("a SCRIPTCALLBACK member has no handler, so the read fails (IRootReader.cpp:22-43, 90-98)", () =>
+{
+  const reader = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true });
+  assert.throws(() => reader.CreateObject({ _type: "DictCarbonRecords", callback: () => {} }), /Invalid attribute type: callback/u);
+});
