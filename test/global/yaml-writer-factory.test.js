@@ -18,15 +18,15 @@ test("writer defaults come from the factory registered for the instance's class 
         Initialize() { initialized++; return true; }
     }
     let factory = () => Object.assign(new Source(), { value: 7 });
+    meta.decorateField(Source, "value", type.int32);
+    be.define({ name, skipRegistration: true, interfaces: [ IInitialize ], members: [
+        [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+    ] })(Source);
     assert.equal(ClassInfo.registerClassInfo({ name, type: Source, createFn()
     {
         factoryCalls++;
         return factory();
     } }), true);
-    meta.decorateField(Source, "value", type.int32);
-    be.define({ name, interfaces: [ IInitialize ], members: [
-        [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
-    ] })(Source);
     const source = new Source(), writer = new YamlWriter();
     const write = value => writer.WriteObjectToString(value);
     const all = `type: ${name}\nvalue: 1\n`;

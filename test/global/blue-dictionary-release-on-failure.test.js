@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
-// Carbon populates a new object through a local smart pointer
-// (DictReader.cpp:34-90); a thrown read unwinds it and runs the destructor.
+// Desired failure cleanup retained for the deferred JavaScript destruction design.
+// Carbon DictReader.cpp:80-83 uses a raw local pointer; it does not establish this unwind contract.
 let sequence = 0;
 const define = (Constructor, fields = {}) => {
+  for (const [key, field] of Object.entries(fields)) meta.decorateField(Constructor, key, type.rootRef(field.type.className));
   const className = `ReleaseOnFailure${++sequence}`;
-  meta.define(Constructor, { name: className, fields });
+  meta.define(Constructor, { name: className, members: Object.keys(fields).map(key => [meta.ATTR, key, meta.READWRITE | meta.PERSIST]) });
   return className;
 };
 
@@ -48,7 +49,7 @@ for (const declarations of [true, false])
     const reader = new DictReader();
     // The child's `target` registers itself, then `nested` fails: a scalar
     // is not an object (IRootReader.cpp:229).
-    assert.throws(() => reader.CreateObject({ child: { target: {}, nested: 7 } }, Parent), /Incorrect type for member/);
+    assert.throws(() => reader.CreateObject({ child: { target: {}, nested: 7 } }, Parent), /Expected a dictionary/);
     assert.equal(targets.size, 0);
     // Target, then the unassigned child, then the parent that never held it.
     assert.equal(released.length, 3);

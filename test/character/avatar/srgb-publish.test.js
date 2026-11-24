@@ -357,6 +357,7 @@ test("a full-colour copy's expansion binds the current sRGB copy, never the line
 test("RemoveCachedData releases a copy and puts its parameters back; the next update copies again", async t =>
 {
     const { context, jobs } = Setup(t);
+    blue.resMan.linkExpirySeconds = 1;
     const { doll, diffuse } = Doll();
     const colour = doll.GetTarget("colour");
 

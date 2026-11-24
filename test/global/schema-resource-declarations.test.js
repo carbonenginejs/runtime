@@ -9,6 +9,7 @@ import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
+import { CjsFormat } from "../../src/resource/format/CjsFormat.js";
 import { exportCarbonValue } from "../../src/blue/schema/types/carbonTypes.js";
 import { GetResources } from "../../src/blue/getResources.js";
 import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
@@ -106,6 +107,7 @@ test("a plain class is a child: walked through, never collected", () => {
 test("a CjsLoadingObject is never collected as a resource, and its LoadObject waiter gets the built payload", async t => {
   class Built { value = 0; static from(values) { return Object.assign(new Built(), values); } }
   class Format { static read() { return { value: 7 }; } }
+  CjsFormat.register(Format, "ResourceDeclarationFixtureFormat");
   const previous = blue.resMan;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([1]); } } });
   blue.resMan = resMan;

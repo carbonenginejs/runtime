@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 import { prepareResourceFixture, pendingResourceFixture, purgeResourceFixture, failResourceFixture } from "../../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -167,6 +168,7 @@ test("real object manager caches a builder while repeated placeable loads constr
   let reads = 0;
   blue.resMan = new BlueResMan({ source: { Read() { ++reads; return new Uint8Array([1]); } } });
   class Format { static read() { return { visualModel: { _type: "Tr2Model", name: "authored", meshes: [] }, nearFadeDistance: 81 }; } }
+  CjsFormat.register(Format, "InteriorPlaceableFixtureFormat");
   blue.resMan.RegisterExtension("placeable", CjsLoadingObject, { Format, Target: WodPlaceableRes });
   value.placeableResPath = "res:/fixture.placeable";
   const first = await value.LoadPlaceableRes();

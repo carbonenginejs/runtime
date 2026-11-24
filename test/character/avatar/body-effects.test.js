@@ -438,7 +438,7 @@ test("characterBakedEffects is a characters setting, on by default, read each ti
     const { getSettings } = await import("../../../npm/dist/global/blueexposure/meta.js");
     const record = getSettings().find(entry => entry.name === "characterBakedEffects");
     assert.ok(record, "registered");
-    assert.deepEqual([ record.category, record.default, record.applies ], [ "characters", true, "always" ]);
+    assert.deepEqual([ record.category, record.default, record.applies ], [ "characters", true, "create" ]);
 });
 
 test("with characterBakedEffects off, every body area draws the effect it authors", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>

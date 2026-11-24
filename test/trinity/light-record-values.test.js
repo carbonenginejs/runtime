@@ -56,7 +56,8 @@ test("real gc3_t1 SOF attachment lights retain authored values through their fac
       const light = Type.FromSOF(value);
       assert.equal(light.lightData.constructor, LightData);
       assert.equal(light.index, value.index ?? 0);
-      assert.equal(light.lightData.radius, value.lightData.radius ?? 1);
+      // LightData::radius is float storage (Tr2Light.h:34).
+      assert.equal(light.lightData.radius, Math.fround(value.lightData.radius ?? 1));
       assert.deepEqual(Array.from(light.lightData.position), Array.from(new Float32Array(value.lightData.position ?? [0, 0, 0])));
       assert.equal(light.lightProfilePath, value.lightProfilePath ?? value.lightData.texturePath ?? "");
       counts.set(value._type, (counts.get(value._type) ?? 0) + 1);
