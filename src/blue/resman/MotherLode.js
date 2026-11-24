@@ -1189,6 +1189,14 @@ export class MotherLode
     if (errors.length) throw new AggregateError(errors, "MotherLode " + operation + " cleanup failed.");
   }
 
+  /**
+   * Resolves the key, optional variant and options forms accepted by activity operations.
+   *
+   * @param {string} key Canonical key, or resource path when a variant is supplied.
+   * @param {*} [variantOrOptions] Variant value, or a non-array activity-options object.
+   * @param {object|null} [maybeOptions] Activity options used with the variant form.
+   * @returns {{resolvedKey: string, options: object}} Canonical key and normalized activity options.
+   */
   static _normalizeActivityArguments(key, variantOrOptions, maybeOptions)
   {
     if (variantOrOptions && typeof variantOrOptions === "object" && !Array.isArray(variantOrOptions))
@@ -1204,11 +1212,24 @@ export class MotherLode
     };
   }
 
+  /**
+   * Canonicalizes a lookup key with an optional variant.
+   *
+   * @param {string} key Canonical key, or resource path when a variant is supplied.
+   * @param {*} [variant] Variant converted to a string by getMotherLodeKey.
+   * @returns {string} Canonical resolved key.
+   */
   static _normalizeLookupKey(key, variant)
   {
     return variant === undefined ? MotherLode._normalizeResolvedKey(key) : getMotherLodeKey(key, variant);
   }
 
+  /**
+   * Splits and rebuilds a canonical path and variant key.
+   *
+   * @param {string} key Non-empty canonical key, optionally containing the null-byte variant separator.
+   * @returns {string} Key rebuilt from its normalized path and variant.
+   */
   static _normalizeResolvedKey(key)
   {
     if (typeof key !== "string" || !key)
@@ -1221,6 +1242,12 @@ export class MotherLode
       : getMotherLodeKey(key.slice(0, separator), key.slice(separator + 1));
   }
 
+  /**
+   * Normalizes a resource path and rejects an empty result.
+   *
+   * @param {string} path Resource path.
+   * @returns {string} Normalized non-empty resource path.
+   */
   static _normalizePath(path)
   {
     const normalizedPath = normalizeResourcePath(path);
@@ -1255,6 +1282,13 @@ export class MotherLode
     return IRoot.prototype.QueryInterface.call(resource, ICacheable, BEQI_SILENT);
   }
 
+  /**
+   * Accepts an options object or substitutes an empty object for absent options.
+   *
+   * @param {object|null|undefined} options Optional non-array options object.
+   * @param {string} operation Operation label used in validation errors.
+   * @returns {object} The original options object, or a new empty object.
+   */
   static _normalizeOptions(options, operation)
   {
     if (options === null || options === undefined) return {};
@@ -1354,6 +1388,12 @@ export class MotherLode
     if (MotherLode._CastResource(resource)) blueService.resMan._CleanupResource(resource);
   }
 
+  /**
+   * Requires a non-null object or function as the resource.
+   *
+   * @param {object|Function} resource Candidate non-null resource object or function.
+   * @returns {void}
+   */
   static _assertResource(resource)
   {
     if ((typeof resource !== "object" && typeof resource !== "function") || resource === null)
@@ -1443,6 +1483,11 @@ export class MotherLode
     };
   }
 
+  /**
+   * Creates the error for operations requiring an active manager.
+   *
+   * @returns {Error} Error with code CJS_MOTHERLODE_INACTIVE.
+   */
   static _motherLodeInactiveError()
   {
     const error = new Error("MotherLode is shut down. Call Startup() before inserting resources.");
@@ -1450,6 +1495,15 @@ export class MotherLode
     return error;
   }
 
+  /**
+   * Creates a cleanup failure carrying the operation, key, resource and cause.
+   *
+   * @param {string} operation Cleanup operation label.
+   * @param {string} key Canonical resource key.
+   * @param {object|Function} resource Resource whose cleanup failed.
+   * @param {*} cause Original cleanup failure.
+   * @returns {Error} Error with code CJS_MOTHERLODE_CLEANUP_FAILED, operation, key, resource and cause.
+   */
   static _motherLodeCleanupError(operation, key, resource, cause)
   {
     const error = new Error(`MotherLode ${operation} cleanup failed for ${key}.`, { cause });
@@ -1460,6 +1514,12 @@ export class MotherLode
     return error;
   }
 
+  /**
+   * Returns the part of a key before its variant delimiter.
+   *
+   * @param {string} key Canonical key, optionally containing a null-byte variant separator.
+   * @returns {string} Path portion before the first separator, or the whole key.
+   */
   static _getKeyPath(key)
   {
     const separator = key.indexOf("\u0000");

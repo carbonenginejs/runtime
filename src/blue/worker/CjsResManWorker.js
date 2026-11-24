@@ -178,6 +178,19 @@ export class CjsResManWorker
     };
   }
 
+  /**
+   * Fetches with cancellation through the supplied or global implementation and decodes the requested response type.
+   *
+   * @param {object} payload Worker fetch request.
+   * @param {string} payload.url Fetch URL.
+   * @param {RequestInit} [payload.options] Fetch options.
+   * @param {string} [payload.responseType="arraybuffer"] One of arraybuffer, blob, json or text.
+   * @param {string} [payload.path] Resource path attached to HTTP failure diagnostics.
+   * @param {object} context Fetch implementation and cancellation context.
+   * @param {Function} [context.fetch] Fetch-compatible implementation; defaults to globalThis.fetch.
+   * @param {AbortSignal} [context.signal] Signal overriding any signal in the fetch options.
+   * @returns {Promise<*>} ArrayBuffer, Blob, string, or the arbitrary value decoded by Response.json(), according to responseType.
+   */
   static async _fetchResource(payload, context)
   {
     if (!payload || typeof payload.url !== "string") {
@@ -220,6 +233,18 @@ export class CjsResManWorker
     }
   }
 
+  /**
+   * Imports the selected format and dispatches its native-data, static or instance read API, in that order.
+   *
+   * @param {object} payload Worker format request.
+   * @param {string} payload.module Module URL to import.
+   * @param {string} [payload.exportName="default"] Format constructor export.
+   * @param {*} payload.input Input passed to the selected reader.
+   * @param {object} [payload.options] Format construction and read options.
+   * @param {object|null} [payload.context] Reader context, defaulting to null.
+   * @param {boolean} [payload.nativeData] Whether to invoke the instance ReadDataAsync operation.
+   * @returns {Promise<*>} Resolved result of the selected format read operation.
+   */
   static async _readFormat(payload)
   {
     if (!payload || typeof payload.module !== "string" || payload.module === "") {

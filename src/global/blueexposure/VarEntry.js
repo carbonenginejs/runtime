@@ -407,6 +407,12 @@ export class VarEntry
     return this._chooserTable;
   }
 
+  /**
+   * Replaces chooser rows and clears deferred enum resolution.
+   *
+   * @param {Array<Array<*>>|null} rows Chooser rows.
+   * @returns {void}
+   */
   set chooserTable(rows)
   {
     this._chooserTable = rows;

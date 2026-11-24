@@ -78,6 +78,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onKeyDown");
     }
 
+    /**
+     * Assigns the onKeyDown callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onKeyDown(value)
     {
         this._setCallback("onKeyDown", value);
@@ -92,6 +98,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onKeyUp");
     }
 
+    /**
+     * Assigns the onKeyUp callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onKeyUp(value)
     {
         this._setCallback("onKeyUp", value);
@@ -106,6 +118,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onChar");
     }
 
+    /**
+     * Assigns the onChar callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onChar(value)
     {
         this._setCallback("onChar", value);
@@ -120,6 +138,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onMouseDown");
     }
 
+    /**
+     * Assigns the onMouseDown callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onMouseDown(value)
     {
         this._setCallback("onMouseDown", value);
@@ -134,6 +158,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onMouseUp");
     }
 
+    /**
+     * Assigns the onMouseUp callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onMouseUp(value)
     {
         this._setCallback("onMouseUp", value);
@@ -148,6 +178,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onMouseMove");
     }
 
+    /**
+     * Assigns the onMouseMove callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onMouseMove(value)
     {
         this._setCallback("onMouseMove", value);
@@ -162,6 +198,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onMouseWheel");
     }
 
+    /**
+     * Assigns the onMouseWheel callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onMouseWheel(value)
     {
         this._setCallback("onMouseWheel", value);
@@ -176,6 +218,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onClose");
     }
 
+    /**
+     * Assigns the onClose callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onClose(value)
     {
         this._setCallback("onClose", value);
@@ -190,6 +238,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onFocusChange");
     }
 
+    /**
+     * Assigns the onFocusChange callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onFocusChange(value)
     {
         this._setCallback("onFocusChange", value);
@@ -204,6 +258,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onWindowStateChange");
     }
 
+    /**
+     * Assigns the onWindowStateChange callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onWindowStateChange(value)
     {
         this._setCallback("onWindowStateChange", value);
@@ -218,6 +278,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onPointerCancel");
     }
 
+    /**
+     * Assigns the onPointerCancel callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onPointerCancel(value)
     {
         this._setCallback("onPointerCancel", value);
@@ -232,6 +298,12 @@ export class Tr2MainWindow
         return this._callbackValues.get("onCompositionStart");
     }
 
+    /**
+     * Assigns the onCompositionStart callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
     set onCompositionStart(value)
     {
         this._setCallback("onCompositionStart", value);

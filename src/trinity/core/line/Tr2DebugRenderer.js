@@ -323,6 +323,11 @@ export class Tr2DebugRenderer
    */
   _vertexBuffer = new Tr2RingVertexBuffer();
 
+  /**
+   * Creates the debug and picking effects and assigns their effect paths (Tr2DebugRenderer.cpp:139-145).
+   *
+   * @implemented
+   */
   constructor()
   {
     // cpp:139-145.

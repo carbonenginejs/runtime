@@ -658,6 +658,14 @@ export class YamlWriter extends IRootWriter
 
   _ReportError(message) { CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "%s", message); }
 
+  /**
+   * Formats fixed-point scalar text with one fractional digit retained, including signed zero and nonfinite values.
+   *
+   * @adapted RangeError replaces the native invalid-parameter abort when YamlWriter.cpp:185-193 exceeds its 64-byte buffer.
+   * @param {number} value Scalar to format.
+   * @param {number} digits Fractional precision.
+   * @returns {string} Scalar text.
+   */
   static _Fixed(value, digits)
   {
     if (!Number.isFinite(value)) return Number.isNaN(value) ? "nan" : value < 0 ? "-inf" : "inf";

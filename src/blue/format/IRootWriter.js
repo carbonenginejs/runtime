@@ -393,6 +393,12 @@ export class IRootWriter extends IRoot
     return false;
   }
 
+  /**
+   * Recognizes a non-array, non-view object with registered class information along its constructor chain.
+   *
+   * @param {*} value Candidate serializable object.
+   * @returns {boolean} Whether the value is a non-array, non-view object with registered type information.
+   */
   static _IsObject(value)
   {
     return value !== null && typeof value === "object" && !Array.isArray(value) && !ArrayBuffer.isView(value)

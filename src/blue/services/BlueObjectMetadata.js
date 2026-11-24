@@ -176,6 +176,12 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
     throw new Error("BlueObjectMetadata.CopyDeep is not implemented in CarbonEngineJS.");
   }
 
+  /**
+   * Returns a failed metadata result with the supplied message.
+   *
+   * @param {string} message Key-metadata failure description.
+   * @returns {{ok: false, message: string}} Failed key-metadata result.
+   */
   static _KeyError(message)
   {
   return { ok: false, message };

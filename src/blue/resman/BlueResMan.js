@@ -4288,6 +4288,16 @@ export class BlueResMan
     return normalized;
   }
 
+  /**
+   * Combines read options and normalized path context with the preparation stage, bytes, resource and manager.
+   *
+   * @param {BlueResMan} resMan Manager performing the read.
+   * @param {BlueAsyncRes} resource Resource supplying the source path.
+   * @param {*} bytes Source input passed to the loader.
+   * @param {object} options Read options carrying the associated source context.
+   * @param {string} stage Preparation stage label.
+   * @returns {{path: string, resFilePath: string, ext: string, fileName: string, url: string|null, stage: string, bytes: *, resource: BlueAsyncRes, resMan: BlueResMan}} Read options extended with normalized path and preparation fields.
+   */
   static _createPrepareContext(resMan, resource, bytes, options, stage)
   {
     return {
@@ -4462,6 +4472,12 @@ export class BlueResMan
     return new MotherLode({ now, cacheSize });
   }
 
+  /**
+   * Converts optional registration collections, classes or descriptors into an entry array.
+   *
+   * @param {Array<*>|Function|object|null|undefined} value Registration array, class, descriptor or keyed collection.
+   * @returns {Array<*>} Registration entries; supplied arrays are returned unchanged.
+   */
   static _normalizeRegistrationEntries(value)
   {
     if (value === null || value === undefined) return [];
@@ -4520,6 +4536,12 @@ export class BlueResMan
     ]);
   }
 
+  /**
+   * Wraps a handler class or accepts an extension registration object.
+   *
+   * @param {Function|object} registration Handler class or extension registration object.
+   * @returns {object} The original registration object, or an object containing Handler.
+   */
   static _normalizeExtensionRegistration(registration)
   {
     if (typeof registration === "function") return { Handler: registration };
@@ -4542,6 +4564,12 @@ export class BlueResMan
     return resource.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE;
   }
 
+  /**
+   * Converts a format class or list into route options, or accepts an options object.
+   *
+   * @param {Function|Array<*>|object|null|undefined} value Format class, ordered format list or route options.
+   * @returns {object} Original route options, a Format or Formats wrapper, or an empty object.
+   */
   static _normalizeExtensionRouteOptions(value)
   {
     if (typeof value === "function") return { Format: value };
@@ -4554,6 +4582,13 @@ export class BlueResMan
     return value;
   }
 
+  /**
+   * Pairs a format class with a snapshot of its defaults.
+   *
+   * @param {Function} Format Format class.
+   * @param {object} [defaults={}] Plain format defaults to snapshot.
+   * @returns {{Format: Function, defaults: object}} Descriptor with detached defaults.
+   */
   static _createFormatDescriptor(Format, defaults = {})
   {
     if (typeof Format !== "function")
@@ -4566,6 +4601,14 @@ export class BlueResMan
     };
   }
 
+  /**
+   * Resolves a format class or descriptor and its default overrides.
+   *
+   * @param {Function|object} entry Format class or descriptor containing Format or format.
+   * @param {object|undefined} defaults Fallback defaults when the entry supplies none.
+   * @param {string} label Extension route label used in validation errors.
+   * @returns {{Format: Function, defaults: object}} Format descriptor with detached defaults.
+   */
   static _createExtensionFormatDescriptor(entry, defaults, label)
   {
     if (typeof entry === "function") return BlueResMan._createFormatDescriptor(entry, defaults);
@@ -4580,6 +4623,13 @@ export class BlueResMan
     );
   }
 
+  /**
+   * Requires every non-final format in a route to provide an is support probe.
+   *
+   * @param {Array<{Format: Function}>} descriptors Ordered format descriptors.
+   * @param {string} ext Extension used in validation errors.
+   * @returns {void}
+   */
   static _validateOrderedExtensionFormats(descriptors, ext)
   {
     for (let index = 0; index < descriptors.length - 1; index++)
@@ -4594,6 +4644,13 @@ export class BlueResMan
     }
   }
 
+  /**
+   * Requires a constructor with from, fromYAML or registered class information.
+   *
+   * @param {Function} Target Candidate target class.
+   * @param {string} label Extension route label used in validation errors.
+   * @returns {void}
+   */
   static _assertExtensionTarget(Target, label)
   {
     if (typeof Target !== "function"
@@ -4606,6 +4663,14 @@ export class BlueResMan
     }
   }
 
+  /**
+   * Creates an extension-target failure with its resource path and optional cause.
+   *
+   * @param {*} resource Candidate resource used for a best-effort diagnostic path.
+   * @param {string} message Failure description.
+   * @param {*} [cause=null] Failure cause, attached when truthy.
+   * @returns {Error} Error with code CJS_RESOURCE_EXTENSION_TARGET_FAILED and the diagnostic path.
+   */
   static _createExtensionTargetError(resource, message, cause = null)
   {
     const path = BlueResMan._getResourceDiagnosticPath(resource);

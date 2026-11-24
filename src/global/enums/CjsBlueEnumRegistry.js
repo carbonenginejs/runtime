@@ -349,6 +349,12 @@ export class CjsBlueEnumRegistry
         return matches.map(member => member.name).join(" | ");
     }
 
+    /**
+     * Validates a signed or unsigned 32-bit integer spelling and returns its unsigned bit pattern.
+     *
+     * @param {number} value Signed or unsigned 32-bit integer.
+     * @returns {number} The same 32 bits represented as an unsigned integer.
+     */
     static _uint32(value)
     {
         // Python accepts signed int; JS additionally accepts its unsigned spelling.

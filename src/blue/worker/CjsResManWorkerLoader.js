@@ -496,6 +496,13 @@ export class CjsResManWorkerLoader
       reason?.message || reason?.type || String(reason));
   }
 
+  /**
+   * Creates a host Worker or throws when Worker is unavailable.
+   *
+   * @param {string|URL} url Worker script URL.
+   * @param {WorkerOptions} [options] Options passed to the host Worker constructor.
+   * @returns {Worker} Newly constructed worker.
+   */
   static _defaultWorkerFactory(url, options)
   {
     if (typeof Worker === "undefined") {
@@ -504,6 +511,12 @@ export class CjsResManWorkerLoader
     return new Worker(url, options);
   }
 
+  /**
+   * Normalizes an optional source-worker operation and its transfer list.
+   *
+   * @param {object|false|null|undefined} request Source worker request, or a value disabling worker dispatch.
+   * @returns {{operation: string, payload: *, signal: *, transfer: Array<*>}|null} Normalized request, or null when disabled.
+   */
   static _normalizeWorkerRequest(request)
   {
     if (request === null || request === undefined || request === false) return null;
@@ -521,6 +534,12 @@ export class CjsResManWorkerLoader
     };
   }
 
+  /**
+   * Resolves the worker module, export and outputs declared by a descriptor or format class.
+   *
+   * @param {object|null|undefined} descriptor Format descriptor with an optional worker declaration or Format class.
+   * @returns {{module: string, exportName: string, outputTypes: string[]|null, defaultOutput: string|undefined, transferInput: boolean}|null} Resolved declaration, or null when no usable module is declared.
+   */
   static _normalizeFormatWorkerDeclaration(descriptor)
   {
     const Format = descriptor?.Format;
@@ -544,6 +563,13 @@ export class CjsResManWorkerLoader
     };
   }
 
+  /**
+   * Checks the requested or default output against the declared worker outputs.
+   *
+   * @param {{outputTypes: string[]|null, defaultOutput: string|undefined}} declaration Normalized worker declaration.
+   * @param {object} formatOptions Format options whose emit value selects the output.
+   * @returns {boolean} Whether the declaration supports the selected output.
+   */
   static _isWorkerFormatOutputSupported(declaration, formatOptions)
   {
     if (!declaration.outputTypes) return true;
@@ -551,6 +577,12 @@ export class CjsResManWorkerLoader
     return output !== undefined && declaration.outputTypes.includes(String(output));
   }
 
+  /**
+   * Returns the supplied transfer array or an empty array and rejects other values.
+   *
+   * @param {Array<*>|null|undefined} value Supplied transfer list.
+   * @returns {Array<*>} The supplied array, or a new empty array; elements are not validated.
+   */
   static _normalizeTransferList(value)
   {
     if (value === null || value === undefined) return [];
@@ -560,6 +592,12 @@ export class CjsResManWorkerLoader
     return value;
   }
 
+  /**
+   * Returns the input buffer when the input spans its whole buffer, otherwise an empty array.
+   *
+   * @param {*} input Candidate buffer or buffer view.
+   * @returns {Array<ArrayBuffer|SharedArrayBuffer>} The input buffer or a full-span view's backing buffer, otherwise an empty array.
+   */
   static _getExclusiveInputTransferables(input)
   {
     if (input instanceof ArrayBuffer) return [ input ];
@@ -571,6 +609,13 @@ export class CjsResManWorkerLoader
     return [];
   }
 
+  /**
+   * Checks the supported primitive, array, plain-object, buffer and date subset, allowing shared references and cycles.
+   *
+   * @param {*} value Candidate worker value.
+   * @param {Set<object>} [seen=new Set()] Objects already visited during this traversal.
+   * @returns {boolean} Whether the value graph contains only supported cloneable values.
+   */
   static _canCloneWorkerValue(value, seen = new Set())
   {
     if (value === null || value === undefined) return true;
@@ -596,6 +641,12 @@ export class CjsResManWorkerLoader
     return Object.values(value).every(entry => CjsResManWorkerLoader._canCloneWorkerValue(entry, seen));
   }
 
+  /**
+   * Removes the pending request's abort listener when installed.
+   *
+   * @param {{signal: AbortSignal|object|null|undefined, onAbort: Function|null}} request Pending request and its abort listener.
+   * @returns {void}
+   */
   static _cleanupPendingRequest(request)
   {
     if (request.signal && request.onAbort
@@ -604,6 +655,12 @@ export class CjsResManWorkerLoader
     }
   }
 
+  /**
+   * Creates an error identifying an unavailable resource worker.
+   *
+   * @param {string} [message="Resource worker is unavailable."] Failure message.
+   * @returns {Error} Error named CjsResManWorkerUnavailableError with code CJS_RESOURCE_WORKER_UNAVAILABLE.
+   */
   static _createWorkerUnavailableError(message = "Resource worker is unavailable.")
   {
     const error = new Error(message);
@@ -612,6 +669,12 @@ export class CjsResManWorkerLoader
     return error;
   }
 
+  /**
+   * Preserves an Error reason or creates an AbortError with the ABORT_ERR code.
+   *
+   * @param {*} [reason] Original Error or value used as the abort message.
+   * @returns {Error} Original Error, or a new AbortError with code ABORT_ERR.
+   */
   static _createAbortError(reason)
   {
     if (reason instanceof Error) return reason;
@@ -621,6 +684,12 @@ export class CjsResManWorkerLoader
     return error;
   }
 
+  /**
+   * Preserves an Error or reconstructs the worker diagnostic fields on a new error.
+   *
+   * @param {*} value Original Error or serialized worker diagnostic.
+   * @returns {Error} Original Error, or an Error carrying the available worker diagnostic fields.
+   */
   static _normalizeWorkerError(value)
   {
     if (value instanceof Error) return value;

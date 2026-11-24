@@ -29,7 +29,7 @@ import { LifeTimeFormulas } from "./enums.js";
     [ be.ATTR, "crossFadeIntensity", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "activationValue", be.READ ],
     [ be.ATTR, "finalAttributeMultiplier", be.READ ],
-    // Not in public Carbon: EVE's own build exposes it, and its files persist it (crossFadeCurve below).
+    // Content compatibility extension, absent from public Carbon; see the no-op field below.
     [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
   ]
 })
@@ -68,11 +68,11 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
   crossFadeIntensity = 1;
 
   /**
-   * A 4-byte integer that shipped content persists on smart-light attribute modifiers (the AIR hangar's
-   * `airh2_fx_01a.black` stores 5). EVE's own Carbon build exposes it, so its files carry it, but public Carbon does
-   * not, here or upstream; it is a Carbon row so the black reader, which reads only Carbon's members, accepts it.
-   * Stored so the file reads; nothing uses it: Carbon's crossfade (`MapActivationValue`, `UpdateActivationStrength`)
-   * has no curve to choose, and what the value means is unknown.
+   * Stores a field present in smart-light content but absent from the public Carbon header and exposure block.
+   * Its meaning is unknown; this field has no effect on runtime crossfading.
+   *
+   * @adapted Persisted int32 compatibility field retained for content reads and writes; not Carbon parity.
+   * @type {number}
    */
   @type.int32
   crossFadeCurve = 0;
