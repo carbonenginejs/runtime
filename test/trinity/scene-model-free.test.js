@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue, BlueList, NotifyModified } from "../../npm/dist/blue/index.js";
-import { EveSpaceScene, EveEffectRoot2 } from "../../npm/dist/trinity/index.js";
+import { EveSpaceScene, EveEffectRoot2, EveChildContainer } from "../../npm/dist/trinity/index.js";
 import { ShadowQuality } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 const assets = JSON.parse(readFileSync(new URL("../support/sceneAssets.json", import.meta.url), "utf8"));
 
@@ -59,17 +59,23 @@ test("scene probe and shadow edits retain native property-specific branches", t 
 
 test("scene native lists notify once and removing an absent item never clears siblings", t =>
 {
-  const scene = new EveSpaceScene(), first = new EveEffectRoot2(), absent = new EveEffectRoot2();
+  const scene = new EveSpaceScene(), first = new EveEffectRoot2();
   const changed = t.mock.method(scene, "OnListModified");
   assert.ok(scene.objects instanceof BlueList);
   scene.objects.Append(first);
-  assert.equal(changed.mock.callCount(), 1);
-  assert.equal(scene.objects.FindKey(absent), -1);
-  assert.equal(scene.objects[0], first);
   assert.equal(changed.mock.callCount(), 1);
   scene.objects.Clear();
   assert.equal(changed.mock.callCount(), 2);
   assert.equal(scene.objects.length, 0);
   Array.prototype.push.call(scene.objects, first);
   assert.equal(changed.mock.callCount(), 2, "negative control: raw Array mutation bypasses native observation");
+
+  // EveSpaceScene has no remove method, so an owner's: FindKey of an absent child is -1, and Remove(-1) would clear
+  // the list (EveChildContainer.cpp:993-1007 tests the index first).
+  const container = new EveChildContainer(), sibling = new EveChildContainer(), absent = new EveChildContainer();
+  container.AddToEffectChildrenList(sibling);
+  const modified = t.mock.method(container, "OnListModified");
+  container.RemoveFromEffectChildrenList(absent);
+  assert.deepEqual([ ...container.objects ], [ sibling ]);
+  assert.equal(modified.mock.callCount(), 0);
 });

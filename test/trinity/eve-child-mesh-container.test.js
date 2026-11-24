@@ -173,7 +173,7 @@ test("EveChildContainer owns Carbon quality defaults and effect-child recursion"
     ["mute", true]
   ]);
   assert.equal(container.Empty(), false);
-  assert.equal(container.RemoveFromEffectChildrenList(child), true);
+  container.RemoveFromEffectChildrenList(child);
   assert.equal(container.GetEffectChildByName("Instanced Mesh"), null);
   assert.equal(container.Empty(), true);
 });
@@ -616,12 +616,12 @@ test("EveChildContainer registers what it holds, once it is in a registry", () =
   ], "an inserted object and attachment both register");
 
   calls.length = 0;
-  assert.equal(container.RemoveFromEffectChildrenList(child), true);
+  container.RemoveFromEffectChildrenList(child);
   assert.deepEqual(calls, [ [ "UnRegister", "child", registry ] ]);
 
   // Control: removing something absent notifies nobody.
   calls.length = 0;
-  assert.equal(container.RemoveFromEffectChildrenList(makeEntity("stranger")), false);
+  container.RemoveFromEffectChildrenList(makeEntity("stranger"));
   assert.deepEqual(calls, []);
 });
 

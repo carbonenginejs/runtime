@@ -146,12 +146,12 @@ test("AddController and RemoveController reach the hook rather than working arou
   ], "the INSERTED arm did not run");
 
   controller.calls.length = 0;
-  assert.equal(root.RemoveController(controller), true);
+  root.RemoveController(controller);
   assert.deepEqual([ ...root.controllers ], []);
   assert.deepEqual(controller.calls, [ [ "Unlink" ] ], "the REMOVED arm did not run");
 
   // Negative control: removing something absent notifies nobody.
   const stranger = makeController();
-  assert.equal(root.RemoveController(stranger), false);
+  root.RemoveController(stranger);
   assert.deepEqual(stranger.calls, []);
 });

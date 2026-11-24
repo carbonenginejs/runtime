@@ -210,7 +210,9 @@ export class EveChildPlug extends EveChildTransform
    * Appends one plugged child. The registration and the variable replay are the
    * INSERTED arm's, reached through the list's notify.
    *
-   * @implemented
+   * @adapted OnListModified's `objects` arm replays the controller variables onto the child, where Carbon's Plug
+   *   never replays them (EveChildPlug.cpp:76-107, 435-445); the registration is left to that arm, where Carbon
+   *   also registers the child here before the Append
    * @carbon
    */
 
@@ -223,16 +225,15 @@ export class EveChildPlug extends EveChildTransform
   /**
    * Removes one plugged child; the unregistration is the REMOVED arm's.
    *
-   * @implemented
+   * @adapted the unregistration is left to OnListModified's REMOVED arm, where Carbon also unregisters the child here
+   *   before the Remove (EveChildPlug.cpp:447-461)
    * @carbon
    */
 
   RemoveFromEffectChildrenList(child)
   {
     const index = this.objects.FindKey(child);
-    if (index < 0) return false;
-    this.objects.Remove(index);
-    return true;
+    if (index >= 0) this.objects.Remove(index);
   }
 
   /**

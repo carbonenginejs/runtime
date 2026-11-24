@@ -624,8 +624,11 @@ test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", () =>
     ["overlay-start"],
     ["procedural", "seed", 42]
   ]);
-  assert.equal(object.RemoveFromEffectChildrenList(child), true);
-  assert.equal(object.RemoveFromEffectChildrenList(child), false);
+  object.RemoveFromEffectChildrenList(child);
+  assert.equal(object.GetEffectChildByName("child"), null);
+  const remaining = [ ...object.effectChildren ];
+  object.RemoveFromEffectChildrenList(child);
+  assert.deepEqual([ ...object.effectChildren ], remaining, "removing an absent child leaves the list");
 });
 
 test("EveSpaceObject2 evaluates Carbon model curves into detached world transforms", () =>

@@ -309,15 +309,13 @@ export class EveEffectRoot2 extends EveEntity
   }
 
   /**
-   * Removes a controller from `controllers`, false when it is not there. Ours: Carbon's EveEffectRoot2 has no
-   * RemoveController. The unlink is OnListModified's REMOVED arm (EveEffectRoot2.cpp:104-109).
+   * Removes a controller from `controllers`, if it is there. Ours: Carbon's EveEffectRoot2 has no RemoveController.
+   * The unlink is OnListModified's REMOVED arm (EveEffectRoot2.cpp:104-109).
    */
   RemoveController(controller)
   {
     const index = this.controllers.FindKey(controller);
-    if (index < 0) return false;
-    this.controllers.Remove(index);
-    return true;
+    if (index >= 0) this.controllers.Remove(index);
   }
 
   /**

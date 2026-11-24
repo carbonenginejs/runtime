@@ -723,7 +723,8 @@ export class EveChildContainer extends EveChildTransform
    * Appends a child. The registration, the variable replay and the inherited
    * properties are the INSERTED arm's, reached through the list's notify.
    *
-   * @implemented
+   * @adapted the controller variables are replayed by OnListModified's `objects` arm, on every append, where Carbon
+   *   replays them only here (EveChildContainer.cpp:984-990) and its arm does not (cpp:144-177)
    * @carbon
    */
 
@@ -736,16 +737,15 @@ export class EveChildContainer extends EveChildTransform
   /**
    * Removes a child by identity; the unregistration is the REMOVED arm's.
    *
-   * @implemented
+   * @adapted the unregistration is left to OnListModified's REMOVED arm, where Carbon also unregisters the child here
+   *   before the Remove (EveChildContainer.cpp:993-1007)
    * @carbon
    */
 
   RemoveFromEffectChildrenList(child)
   {
     const index = this.objects.FindKey(child);
-    if (index < 0) return false;
-    this.objects.Remove(index);
-    return true;
+    if (index >= 0) this.objects.Remove(index);
   }
 
   /**

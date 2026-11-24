@@ -1479,10 +1479,10 @@ export class EveSpaceObject2 extends EveEntity
   }
 
   /**
-   * Removes an effect child, returning false when it is not attached to this
-   * hull.
+   * Removes an effect child; a child not attached to this hull is left alone.
    *
-   * @implemented
+   * @adapted the unregistration is left to OnListModified's REMOVED arm, where Carbon also unregisters the child here
+   *   before the Remove (EveSpaceObject2.cpp:3434-3448); a removal invalidates the merged locators
    * @carbon
    */
   RemoveFromEffectChildrenList(child)
@@ -1490,10 +1490,9 @@ export class EveSpaceObject2 extends EveEntity
     // The unregister and the cleared ownership are the REMOVED arm's
     // (cpp:343-353).
     const index = this.effectChildren.FindKey(child);
-    if (index < 0) return false;
+    if (index < 0) return;
     this.effectChildren.Remove(index);
     this.InvalidateMergedLocators("structure");
-    return true;
   }
 
   /**
