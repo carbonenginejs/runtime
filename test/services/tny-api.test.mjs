@@ -1,3 +1,4 @@
+import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
@@ -19,7 +20,7 @@ test("API results survive owners, isolate builds, and reject actual-build fallba
     {
         const tny = new Tny({ storage: { namespace: "api-test", backend: new CjsIndexedDBStorage({ name: "api", indexedDB, keyRange: IDBKeyRange }) } });
         tny.services.Register("api", TnyServiceAPI, { url: "https://example.invalid", fetcher, tables: { types: { key: "typeID" } } });
-        tny.database.Register({ name: "types", columns: [{ name: "typeID", type: "int32", primaryKey: true }] },
+        tny.database.Register({ name: "types", columns: [{ name: "typeID", type: VARTYPE.LONG, primaryKey: true }] },
             { service: "api", source: "sde", build });
         return tny;
     };

@@ -1,10 +1,11 @@
+import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Tny, TnyService } from "../../npm/dist/wrap/services/index.js";
 
 const definition = { name: "types", description: "Item types", columns: [
-    { name: "typeID", type: "int32", primaryKey: true, description: "Stable type ID" },
-    { name: "graphicID", type: "int32" }
+    { name: "typeID", type: VARTYPE.LONG, primaryKey: true, description: "Stable type ID" },
+    { name: "graphicID", type: VARTYPE.LONG }
 ] };
 
 test("table registration is inert; generic calls route with pinned identity and owned descriptions", async () =>
@@ -21,6 +22,7 @@ test("table registration is inert; generic calls route with pinned identity and 
     tny.services.Register("api", Provider);
     tny.database.Register(definition, { service: "api", source: "sde", build: 3586130 });
     const described = await tny.database.Describe("types");
+    assert.equal(described.columns[0].type, VARTYPE.LONG);
     described.columns[0].description = "changed";
     assert.equal((await tny.database.Describe("types")).columns[0].description, "Stable type ID");
     assert.equal(constructions, 0);

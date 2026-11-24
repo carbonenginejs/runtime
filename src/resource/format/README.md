@@ -67,7 +67,8 @@ the shared parser and storage never guess those decisions.
 ## Column headers and positional interchange
 
 CjsTableData.defineTable validates owned table/column descriptors using existing
-CARBON_TYPE values. Optional description strings on tables and columns carry
+`VARTYPE` numbers; old string type names, `INVALID` and `VARTYPE_FORCELONG` reject.
+Optional description strings on tables and columns carry
 documentation only. TnyDatabase registers these same headers before reading data.
 writeRows(header, records, metadata) emits positional cjstables version 2;
 readRows(document, tableName) reads that revision. Missing projected columns

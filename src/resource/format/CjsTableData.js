@@ -1,4 +1,4 @@
-import { CARBON_TYPE } from "../../blue/schema/types/carbonTypes.js";
+import { VARTYPE } from "../../global/consts/blue.js";
 
 /**
  * Our common decoded table representation. The class is an in-process builder;
@@ -8,7 +8,7 @@ import { CARBON_TYPE } from "../../blue/schema/types/carbonTypes.js";
 export class CjsTableData
 {
     /**
-     * Validates a shared table header without acquiring records. Descriptions are nonoperational.
+     * Validates a shared table header with numeric VARTYPE identifiers without acquiring records. Descriptions are nonoperational.
      *
      * @param {object} definition The table definition.
      * @returns {object} The validated copy.
@@ -25,7 +25,9 @@ export class CjsTableData
             if (!column || typeof column.name !== "string" || !column.name || names.has(column.name))
                 throw new TypeError("Column names must be unique nonempty strings");
             names.add(column.name);
-            if (!Object.values(CARBON_TYPE).includes(column.type)) throw new TypeError(`Invalid type for ${column.name}`);
+            if (column.type === VARTYPE.INVALID || column.type === VARTYPE.VARTYPE_FORCELONG
+                || !Object.values(VARTYPE).includes(column.type))
+                throw new TypeError(`Invalid type for ${column.name}`);
             if (column.primaryKey !== undefined && typeof column.primaryKey !== "boolean") throw new TypeError("primaryKey must be boolean");
             if (column.description !== undefined && typeof column.description !== "string") throw new TypeError("Column description must be a string");
         }

@@ -6,23 +6,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const FSD_ROOT = path.join(PACKAGE_ROOT, "npm", "dist", "resource", "formats", "fsd");
-// Table headers reuse Carbon's existing type vocabulary and its pure helpers.
-// FsdObject inherits Carbon's IRoot; admit its query/logging leaves and the class-info store its ClassType
-// reads, not Blue services or bootstrap.
+// FSD shares the format base/table builder, numeric VARTYPE identifiers and the helpers below.
+// Blue exposure, schema and service modules are outside this boundary.
 const SHARED_FORMAT_MODULES = new Set([
-    "blue/exposure/IRoot.js",
-    "global/blueexposure/ClassInfo.js",
-    "global/blueexposure/registry.js",
     "global/consts/blue.js",
-    "global/consts/ccpLog.js",
     "resource/format/workerOptions.js",
-    "global/blueexposure/graphTypes.js",
-    "global/logging/CcpLogChannel_t.js",
-    "global/logging/ccpLog.js",
     "resource/format/CjsFormat.js",
     "resource/format/CjsTableData.js",
-    "blue/schema/types/carbonTypes.js",
-    "global/utils/bytes.js",
     "global/utils/is.js",
     "global/math/num.js",
     // Leaves of modules admitted above, visible since the build writes # imports as relative paths:
