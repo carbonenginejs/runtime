@@ -18,16 +18,16 @@
 // may hold plain JavaScript storage, so the compiled entry's iid (the interface
 // Carbon would cast to) and collection (how JavaScript stores it) say what it is,
 // and the cast decides only between a mapped IList and a plain array.
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { VARTYPE } from "../../../global/blueexposure/graphTypes.js";
-import { ICustomPersist } from "../../exposure/ICustomPersist.js";
-import { IList } from "../../exposure/IList.js";
-import { BlueClasses } from "../../exposure/BlueClasses.js";
-import { BeClasses } from "../../exposure/classes/registry.js";
-import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
-import { IRootReaderException } from "../../format/IRootReaderException.js";
-import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import * as CcpLog from "../../global/logging/ccpLog.js";
+import { VARTYPE } from "../../global/blueexposure/graphTypes.js";
+import { ICustomPersist } from "../exposure/ICustomPersist.js";
+import { IList } from "../exposure/IList.js";
+import { BlueClasses } from "../exposure/BlueClasses.js";
+import { BeClasses } from "../exposure/classes/registry.js";
+import { InvalidAttributeException } from "./InvalidAttributeException.js";
+import { IRootReaderException } from "./IRootReaderException.js";
+import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../global/blueexposure/blueMathWrappers.js";
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 

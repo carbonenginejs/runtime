@@ -134,7 +134,7 @@ export * from "./services/BlueObjectMetadata.js";
 export * from "./format/IRootReader.js";
 export * from "./format/IRootReaderException.js";
 export * from "./format/InvalidAttributeException.js";
-export { IRootReaderBase } from "./formats/black/IRootReaderBase.js";
+export { IRootReaderBase } from "./format/IRootReaderBase.js";
 export * from "./formats/graph/DictReader.js";
 export * from "./format/IRootWriter.js";
 export * from "./formats/graph/DictWriter.js";

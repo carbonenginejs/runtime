@@ -23,7 +23,7 @@ import { BLUELISTEVENT } from "#consts/blue";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
-import { IRootReaderBase } from "./IRootReaderBase.js";
+import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 
 /** The file's magic value (BlackReader.cpp:54). */
 const BLACK_MAGIC = 0xb1acf11e;

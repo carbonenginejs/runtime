@@ -11,7 +11,7 @@ import { type, meta } from "#schema";
 import { IRootReader } from "../../format/IRootReader.js";
 import { IBlueObjectBuilder } from "../../interfaces/IBlueObjectBuilder.js";
 import { ICacheable } from "../../interfaces/ICacheable.js";
-import { IRootReaderBase } from "../black/IRootReaderBase.js";
+import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";

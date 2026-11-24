@@ -30,7 +30,7 @@ import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
-import { IRootReaderBase } from "../black/IRootReaderBase.js";
+import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 
 /** A queued Initialize. */

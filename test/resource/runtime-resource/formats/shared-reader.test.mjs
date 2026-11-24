@@ -8,7 +8,7 @@ import { HlslReader } from "../../../../src/resource/formats/hlsl/core/HlslReade
 import { DxbcReader } from "../../../../src/resource/formats/dxbc/core/DxbcReader.js";
 import { DxbcReadError } from "../../../../src/resource/formats/dxbc/core/DxbcReadError.js";
 import { YamlReader } from "../../../../src/blue/formats/yaml/YamlReader.js";
-import { IRootReaderBase } from "../../../../src/blue/formats/black/IRootReaderBase.js";
+import { IRootReaderBase } from "../../../../src/blue/format/IRootReaderBase.js";
 import { CjsYamlReader } from "../../../../src/resource/formats/yaml/core/CjsYamlReader.js";
 
 test("YamlReader stands on Carbon's stream base", () =>
