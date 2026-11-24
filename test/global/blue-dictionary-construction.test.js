@@ -12,7 +12,7 @@ import { registerClass, unregisterClass } from "../../npm/dist/global/blueexposu
 let sequence = 0;
 const name = () => `DeclaredConstruction${++sequence}`;
 // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
-const reader = options => DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false });
+const reader = options => DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true });
 // Each field takes its type decorators (one, or an array); `members` are the bag's rows.
 const define = (Constructor, fields = {}, interfaces = [], members = []) => {
   for (const [ key, decorators ] of Object.entries(fields)) meta.decorateField(Constructor, key, ...[ decorators ].flat());

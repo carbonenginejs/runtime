@@ -33,7 +33,7 @@ for(const [Class,fields,types,table]of [
 test("line trace vertex has independent native defaults and persistent typed record copying",()=>{
  const first=new Tr2Sprite2dLineTraceVertex(),second=new Tr2Sprite2dLineTraceVertex();assert.equal(first.name,"");assert.deepEqual([...first.position],[0,0]);assert.deepEqual([...first.color],[1,1,1,1]);assert.notEqual(first.position,second.position);assert.notEqual(first.color,second.color);
  const list=new BlueList(Tr2Sprite2dLineTraceVertex);assert.equal(list.Append(first),true);assert.equal(list.Append({}),false);
- DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(first, {name:"point",position:[2,3],color:[0,1,0,1]});blue.classes.CopyTo(first,second);assert.equal(second.name,"point");assert.deepEqual([...second.position],[2,3]);assert.deepEqual([...second.color],[0,1,0,1]);assert.notEqual(first.position,second.position);
+ DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(first, {name:"point",position:[2,3],color:[0,1,0,1]});blue.classes.CopyTo(first,second);assert.equal(second.name,"point");assert.deepEqual([...second.position],[2,3]);assert.deepEqual([...second.color],[0,1,0,1]);assert.notEqual(first.position,second.position);
  const written=new DictWriter().WriteObject(second,{}, {persistOnly:true});assert.deepEqual(Object.keys(written),["name","position","color"]);assert.equal(written.name,"point");
 });
 

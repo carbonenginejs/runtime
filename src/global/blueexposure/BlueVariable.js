@@ -225,17 +225,35 @@ export class BlueVariable
    * Carbon: ConvertFromPython<BYTE> (blueexposure/BlueVariable.cpp:945-953) and ConvertFromPython<SHORT>
    * (:974-982): an int, cast to the member's width with no range check.
    *
+   * With `options.extractArgument`, Carbon's dict path instead (DictReader.cpp:228-274, through BlueExtractArgument): an
+   * unsigned 8-bit member refuses a value above 255 once cast to uint32 (BlueExtractArgument.cpp:361-380), and an
+   * unsigned 16-bit one refuses a value above 65535 or below 0 (:382-400).
+   * Bug (BlueExtractArgument.cpp:382-400; Carbon known defect CE-257): the dict path then stores the uint16 as
+   * `(uint8_t)tmpResult`, so only its low byte is kept: 300 reads as 44.
+   *
    * @adapted The row's width and sign (`bits`, `signed`) stand for the C++ member type: Carbon's BYTE is `char` and
-   *   SHORT `short`; our int8/uint8 and int16/uint16 share those VARTYPEs.
+   *   SHORT `short`; our int8/uint8 and int16/uint16 share those VARTYPEs. Carbon's dict path is a separate extraction;
+   *   ours is this one conversion with its option (graph plan step 6b).
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value The value.
-   * @returns {boolean} False for a value that is not an integer.
+   * @param {{extractArgument?: boolean}} [options] `extractArgument` for Carbon's dict path.
+   * @returns {boolean} False for a value that is not an integer, or one the dict path refuses.
    */
-  static convertFromValues__truncated(entry, holder, key, value)
+  static convertFromValues__truncated(entry, holder, key, value, options = BlueVariable._noOptions)
   {
     if (!Number.isInteger(value)) return false;
+    if (options.extractArgument === true && !entry.signed)
+    {
+      if (entry.bits === 8 && (value >>> 0) > 0xFF) return false;
+      if (entry.bits === 16)
+      {
+        if (value < 0 || value > 0xFFFF) return false;
+        holder[key] = value & 0xFF;
+        return true;
+      }
+    }
     const shift = 32 - entry.bits, shifted = value << shift;
     holder[key] = entry.signed ? shifted >> shift : shifted >>> shift;
     return true;
@@ -899,7 +917,7 @@ export class BlueVariable
    * @param {*} value The value.
    * @returns {boolean} False for a value that is not an array, or an element the item refuses.
    */
-  static convertFromValues__values(entry, holder, key, value)
+  static convertFromValues__values(entry, holder, key, value, options = BlueVariable._noOptions)
   {
     if (!Array.isArray(value)) return false;
     const item = entry.item, list = holder[key] ?? []; // alloc: a member holding no array gets one.
@@ -916,7 +934,7 @@ export class BlueVariable
     for (let i = 0; i < value.length; i++)
     {
       if (i >= list.length || value[i] === null) list[i] = null;
-      if (value[i] !== null && !item.variable.ConvertFromValues(item, list, i, value[i])) return false;
+      if (value[i] !== null && !item.variable.ConvertFromValues(item, list, i, value[i], options)) return false;
     }
     list.length = value.length;
     holder[key] = list;
@@ -935,7 +953,7 @@ export class BlueVariable
    * @param {*} value The value.
    * @returns {boolean} False for a value that is not an object or a Map, or an entry the item refuses.
    */
-  static convertFromValues__VALUESMAP(entry, holder, key, value)
+  static convertFromValues__VALUESMAP(entry, holder, key, value, options = BlueVariable._noOptions)
   {
     if (value === null || typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value)) return false;
     const item = entry.item, map = holder[key] ?? new Map(); // alloc: a member holding no Map gets one.
@@ -943,7 +961,7 @@ export class BlueVariable
     for (const [ name, element ] of entries)
     {
       slot.value = element === null ? null : map.get(name) ?? null;
-      if (element !== null && !item.variable.ConvertFromValues(item, slot, "value", element)) return false;
+      if (element !== null && !item.variable.ConvertFromValues(item, slot, "value", element, options)) return false;
       written.push(name, slot.value);
     }
     map.clear();
@@ -951,6 +969,9 @@ export class BlueVariable
     holder[key] = map;
     return true;
   }
+
+  /** The options of a conversion given none. */
+  static _noOptions = {};
 
   /** Whether an object has an interface by name (QueryInterface); every object has IRoot, and a row with no IID takes any. */
   static _hasInterface(object, iid)

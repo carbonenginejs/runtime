@@ -433,7 +433,7 @@ export class IRootReaderBase
 
     /**
      * Reads a member of a VARTYPE Carbon's readers have no handler for: DOUBLEARRAY, INTARRAY and ours (the typed
-     * arrays, the value containers, PYOBJECTPTR). Only values carry them, on our rows.
+     * arrays, the value containers, PYOBJECTPTR, SCRIPTCALLBACK). Only values carry them, on our rows.
      *
      * Ours: Carbon's table holds no handler for these (IRootReader.cpp:22-43), so its HandleAttribute throws.
      *
@@ -862,8 +862,8 @@ handlers[VARTYPE.SHAREDSTRING] = prototype.HandlePropertySharedString;
 handlers[VARTYPE.SHAREDSTRINGW] = prototype.HandlePropertySharedStringW;
 handlers[VARTYPE.STD_VECTOR] = prototype.HandlePropertyStdVector;
 // Ours: the VARTYPEs only values carry (HandlePropertyVariable).
-for (const type of [ VARTYPE.PYOBJECTPTR, VARTYPE.DOUBLEARRAY, VARTYPE.INTARRAY, VARTYPE.INT8ARRAY, VARTYPE.UINT8ARRAY,
-    VARTYPE.UINT8CLAMPEDARRAY, VARTYPE.INT16ARRAY, VARTYPE.UINT16ARRAY, VARTYPE.UINT32ARRAY, VARTYPE.VALUES, VARTYPE.VALUESMAP ])
+for (const type of [ VARTYPE.PYOBJECTPTR, VARTYPE.SCRIPTCALLBACK, VARTYPE.DOUBLEARRAY, VARTYPE.INTARRAY, VARTYPE.INT8ARRAY,
+    VARTYPE.UINT8ARRAY, VARTYPE.UINT8CLAMPEDARRAY, VARTYPE.INT16ARRAY, VARTYPE.UINT16ARRAY, VARTYPE.UINT32ARRAY, VARTYPE.VALUES, VARTYPE.VALUESMAP ])
 {
     handlers[type] = prototype.HandlePropertyVariable;
 }

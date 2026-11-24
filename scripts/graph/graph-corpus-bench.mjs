@@ -64,8 +64,8 @@ const files = wanted.filter((path, index) => index % every === 0);
 const reading = { persistOnly: true, typeTags: true, full: true };
 const events = { skipEvents: true };
 const quiet = { notify: false, markDirty: false, reuseObjects: true };
-// The old values path for these options: Blue's dictionary reader with live lists, telling no one.
-const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
+// Blue's dictionary reader reading into a live object: ReadIRoot, without Initialize.
+const readQuiet = (target, values) => DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).ReadIRoot(target, values);
 const rows = [];
 
 for (const path of files)
@@ -81,7 +81,7 @@ for (const path of files)
     rows.push({
       root, values,
       newTarget: CjsGraph.from(null, values, events),
-      oldTarget: new DictReader({ initialize: false }).CreateObject(values, root.constructor),
+      oldTarget: DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).CreateObject(values, root.constructor),
       copyNew: new root.constructor(), copyOld: new root.constructor()
     });
   }
@@ -91,7 +91,7 @@ for (const path of files)
 const passes = {
   get: [ row => CjsGraph.get(row.root, { full: true, persistOnly: false, ...reading }), row => CjsGraph.get(row.root, process.env.BENCH_SKIP ? { persistOnly: true, typeTags: true } : reading) ],
   set: [ row => readQuiet(row.oldTarget, row.values), row => CjsGraph.set(row.newTarget, row.values, events) ],
-  from: [ row => new DictReader({ initialize: false }).CreateObject(row.values, row.root.constructor), row => CjsGraph.from(null, row.values, events) ],
+  from: [ row => DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).CreateObject(row.values, row.root.constructor), row => CjsGraph.from(null, row.values, events) ],
   copy: [ row => new Copier().CopyTo(row.root, row.copyOld), row => CjsGraph.copy(row.root, row.copyNew) ]
 };
 

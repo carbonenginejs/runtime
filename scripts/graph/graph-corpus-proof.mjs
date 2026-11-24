@@ -266,7 +266,7 @@ function checkReal(root, values, path)
 {
   const ctor = root.constructor;
   let oldBuilt = null, newBuilt = null, oldError = null, newError = null;
-  try { oldBuilt = new DictReader({ initialize: true }).CreateObject(values, ctor); }
+  try { oldBuilt = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(values, ctor); }
   catch (error) { oldError = error; }
   try { newBuilt = CjsGraph.from(null, values); }
   catch (error) { newError = error; }
@@ -290,7 +290,7 @@ function checkEvents(root, values, path)
 
   // from, with events on.
   let oldBuilt = null, newBuilt = null, oldError = null, newError = null, oldTrace = [], newTrace = [];
-  try { oldTrace = traced(() => { oldBuilt = new DictReader({ initialize: true }).CreateObject(values, ctor); }); }
+  try { oldTrace = traced(() => { oldBuilt = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(values, ctor); }); }
   catch (error) { oldError = error; }
   const midOld = trace;
   try { newTrace = traced(() => { newBuilt = CjsGraph.from(null, values); }); }

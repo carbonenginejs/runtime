@@ -2,10 +2,11 @@
 // Source: blue/src/DictReader.cpp
 // Source: blue/src/DictReader_Blue.cpp
 //
-// Carbon's DictReader on Carbon's reader base (IRootReaderBase, formats/black): it reads a values bag as Carbon's
-// reads a Python dict. The base finds each member and calls the handler for its VARTYPE; the Read functions here take
-// the bag's value and convert it through the row's BlueVariable, whose ConvertFromValues stands for the
-// BlueExtractArgument calls Carbon's ReadValue makes. `CjsGraph.from` is to become CreateObject (graph plan step 6b).
+// Carbon's DictReader on Carbon's reader base (IRootReaderBase, blue/format): it reads a values bag as Carbon's reads
+// a Python dict. The base finds each member and calls the handler for its VARTYPE; the reader converts nothing itself:
+// each value goes to the row's values handler (`entry.variable.ConvertFromValues`) with `{ extractArgument: true }`,
+// the option that gives Carbon's dict path where it differs from setattr (BlueExtractArgument). `CjsGraph.from` is to
+// become CreateObject (graph plan step 6b).
 //
 // OURS, each registered in non-carbon-extensions.md and marked where it is done:
 // - the bag spells Carbon's `type` as `_type`, and an object's identity as `_id` and `{ _ref }` (§ "The values doors");
@@ -29,9 +30,7 @@ import { BeClasses } from "../../exposure/classes/registry.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
-import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 
 /** A queued Initialize. */
 const INITIALIZE = 0;
@@ -47,7 +46,7 @@ const LOAD_FINISHED = 2;
  *
  * Carbon: DictReader (blue/src/DictReader.h:20-116)
  */
-export class DictReader extends IRootReaderBase
+export class DictReader extends IRoot
 {
   /** Registered name; `constructor.name` does not survive minification. */
   static className = "DictReader";
@@ -92,11 +91,24 @@ export class DictReader extends IRootReaderBase
   _anchorClassMap = new Map();
 
   /**
-   * The rows a key finds: Carbon's and ours, as values carry both (ClassInfo.valuesOrigins).
+   * IRootReaderBase's: the rows a key finds; Carbon's and ours, as values carry both (ClassInfo.valuesOrigins).
    *
    * @type {string[]}
    */
   allowedOrigins = ClassInfo.valuesOrigins;
+
+  /**
+   * IRootReaderBase's: the handler table, `s_propertyHandlers` (IRootReader.cpp:14-45).
+   *
+   * @type {Array<Function|null>}
+   */
+  _propertyHandlers = IRootReaderBase.propertyHandlers;
+
+  /** IRootReaderBase's: the file named in messages; a dict has none. */
+  _filename = "";
+
+  /** IRootReaderBase's: whether this read has logged a non-finite number. */
+  _loggedNonFinite = false;
 
   /**
    * Ours: the references waiting for an `_id` not read yet, four slots each: holder, key, the member's row to check
@@ -128,19 +140,22 @@ export class DictReader extends IRootReaderBase
    */
   static _scratch = { value: null };
 
+  /** The option every conversion of this reader passes: Carbon's dict path, which extracts through BlueExtractArgument. */
+  static _extractArgument = { extractArgument: true };
+
   /**
    * A reader set from an options bag, the readable form of Carbon's switches (graph plan § 2.7): `skipInitialize`
-   * clears `doInitialize`, and `persistedAttributesOnly: false` clears that switch. Ours: `allowedOrigins`, and
+   * clears `doInitialize`, and `skipPersistedAttributesOnly` clears `persistedAttributesOnly`. Ours: `allowedOrigins`, and
    * `idMap`, a Map of id to object this read binds `_ref`s to and adds its `_id`s to.
    *
-   * @param {{skipInitialize?: boolean, persistedAttributesOnly?: boolean, allowedOrigins?: string[], idMap?: Map<*, object>}} options The bag.
+   * @param {{skipInitialize?: boolean, skipPersistedAttributesOnly?: boolean, allowedOrigins?: string[], idMap?: Map<*, object>}} options The bag.
    * @returns {DictReader} The reader.
    */
   static convertOptionsToCarbon(options)
   {
     const reader = new DictReader();
     reader._doInitialize = options.skipInitialize !== true;
-    reader._persistedAttributesOnly = options.persistedAttributesOnly !== false;
+    reader._persistedAttributesOnly = options.skipPersistedAttributesOnly !== true;
     if (options.allowedOrigins !== undefined) reader.allowedOrigins = options.allowedOrigins;
     if (options.idMap !== undefined) reader._anchorClassMap = options.idMap;
     return reader;
@@ -375,8 +390,8 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * The current source as the row's type holds it: the row's ConvertFromValues, which refuses what Carbon's
-   * BlueExtractArgument refuses.
+   * The current source as the row's type holds it: the row's values handler, with Carbon's dict path
+   * (`extractArgument`).
    *
    * @param {object} entry The member's row.
    * @param {string} message The error for a value the row refuses.
@@ -386,7 +401,7 @@ export class DictReader extends IRootReaderBase
   {
     const scratch = DictReader._scratch;
     scratch.value = null;
-    if (!entry.variable.ConvertFromValues(entry, scratch, "value", this._currentSource))
+    if (!entry.variable.ConvertFromValues(entry, scratch, "value", this._currentSource, DictReader._extractArgument))
     {
       this.ThrowError(message);
     }
@@ -428,11 +443,10 @@ export class DictReader extends IRootReaderBase
   ReadValue__UInt32(entry) { return this._ReadVariable(entry, "Expected an int"); }
 
   /**
-   * Quirk, not reproduced: Carbon's uint16 extraction keeps the low 8 bits (`result = (uint8_t)tmpResult`,
-   * BlueExtractArgument.cpp:382-400), so a SHORT member read from a dict loses its high byte; ours keeps 16 bits, as
-   * `from` did before this reader. It waits on a CE number and cppctamber's call.
+   * Bug (BlueExtractArgument.cpp:382-400; Carbon known defect CE-257): Carbon's dict path keeps only a uint16's low
+   * byte; the row's handler reproduces it under `extractArgument` (BlueVariable.convertFromValues__truncated).
    *
-   * @adapted through the row's variable (`_ReadVariable`)
+   * @adapted through the row's values handler (`_ReadVariable`)
    * @param {object} entry The member's row.
    * @returns {number} The value.
    * @carbon
@@ -450,8 +464,8 @@ export class DictReader extends IRootReaderBase
   ReadValue__Int16(entry) { return this._ReadVariable(entry, "Expected an int"); }
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`), which casts to the row's width where Carbon refuses a
-   *   value above 255 (BlueExtractArgument.cpp:361-380)
+   * @adapted through the row's values handler (`_ReadVariable`), which under `extractArgument` refuses a value above 255,
+   *   as Carbon's dict path does (BlueExtractArgument.cpp:361-380)
    * @param {object} entry The member's row.
    * @returns {number} The value.
    * @carbon
@@ -493,18 +507,22 @@ export class DictReader extends IRootReaderBase
   ReadValue__Bool(entry) { return this._ReadVariable(entry, "Expected a bool"); }
 
   /**
-   * The current source as a string, or null when it is not one: Carbon clears the error and returns nullptr
-   * (DictReader.cpp:346-355).
+   * The current source as a string.
    *
-   * @adapted a string goes through the row's variable, which cuts it at a NUL as `strdup` does and applies the row's
-   *   own check
+   * @adapted a value that is not a string fails the read, as values fail on a mistyped attribute (graph plan § 2.7):
+   *   Carbon returns nullptr (DictReader.cpp:346-355) and its handler then copies from it, which is undefined behaviour
+   *   (IRootReader.cpp:250-258). A string goes through the row's variable, which cuts it at a NUL as `strdup` does
+   *   and applies the row's own check
    * @param {object} entry The member's row.
-   * @returns {string|null} The string.
+   * @returns {string} The string.
    * @carbon
    */
   ReadString(entry)
   {
-    if (typeof this._currentSource !== "string") return null;
+    if (typeof this._currentSource !== "string")
+    {
+      this.ThrowError("Expected a string");
+    }
     return this._ReadVariable(entry, "Expected a string");
   }
 
@@ -513,7 +531,7 @@ export class DictReader extends IRootReaderBase
    *
    * @adapted see ReadString
    * @param {object} entry The member's row.
-   * @returns {string|null} The string.
+   * @returns {string} The string.
    * @carbon
    */
   ReadWString(entry)
@@ -547,7 +565,7 @@ export class DictReader extends IRootReaderBase
 
     const scratch = DictReader._scratch;
     scratch.value = values;
-    if (!entry.variable.ConvertFromValues(entry, scratch, "value", source))
+    if (!entry.variable.ConvertFromValues(entry, scratch, "value", source, DictReader._extractArgument))
     {
       this.ThrowError("Expected a float");
     }
@@ -619,18 +637,20 @@ export class DictReader extends IRootReaderBase
 
     this._currentSource = sourceList;
 
-    if (this._pending.length !== waiting)
+    if (this._pending.length !== waiting) this._listFills.push(list, items, info.notify);
+    else this._FillList(list, items, info.notify);
+
+    // At the end of ReadList, in Carbon's order (:473-476); a list that waits is filled before any queued call runs.
+    if (info.notify)
     {
-      this._listFills.push(list, items, info.notify);
-      return;
+      this._completions.push(LOAD_FINISHED, info.notify, list);
     }
-    this._FillList(list, items, info.notify);
   }
 
   /**
-   * Appends a list's items, gives it back its notify and queues LOADFINISHED: the end of ReadList.
+   * Appends a list's items and gives it back its notify: the end of ReadList, before LOADFINISHED.
    *
-   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:460-477).
+   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:460-473).
    *
    * @param {object} list The list.
    * @param {Array<object|null>} items The items read.
@@ -644,10 +664,6 @@ export class DictReader extends IRootReaderBase
     }
 
     list.SetNotify(notify);
-    if (notify)
-    {
-      this._completions.push(LOAD_FINISHED, notify, list);
-    }
   }
 
   /**
@@ -779,8 +795,9 @@ export class DictReader extends IRootReaderBase
    * Appends a record to a structure list for each record bag. Quirk, reproduced (CE-240): Carbon's DictReader appends
    * to what the list holds; its BlackReader replaces it.
    *
-   * @adapted values carry the records as an array of bags by field name, where Carbon's dict holds `items`, each a
-   *   list of member values (:548-582); each record is an instance of the item class, each field read by its handler
+   * @adapted values carry the records as an array of bags by the item class's members, where Carbon's dict holds
+   *   `items`, each a list of member values (:548-582); each record is an instance of the item class, read as an object's
+   *   members (ReadMembers), so a field is found and converted through its row
    * @param {object} holder The object holding the member.
    * @param {string|number} key The member's place in the holder.
    * @param {object} entry The member's row.
@@ -794,11 +811,11 @@ export class DictReader extends IRootReaderBase
       this.ThrowError("Expected a list");
     }
 
-    const { fields, Item } = entry.structure;
+    const { Item } = entry.structure;
     const current = holder[key];
     const list = Array.isArray(current) ? current : []; // alloc: a member holding no records gets an array.
-    const handlers = this._propertyHandlers;
 
+    const ctx = this._contextStack.pop();
     for (let i = 0; i < items.length; i++)
     {
       const itemObj = items[i];
@@ -807,42 +824,54 @@ export class DictReader extends IRootReaderBase
         this.ThrowError("Expected a dict");
       }
 
+      this._contextStack.push(`${ctx} [${i}]`);
       const record = new Item();
-      for (const name of Object.keys(itemObj))
-      {
-        if (name === "_type" || name === "_id") continue;
-
-        const field = DictReader._FindField(fields, name);
-        if (field === null)
-        {
-          throw new InvalidAttributeException(`Invalid attribute: ${name}`);
-        }
-
-        this._currentSource = itemObj[name];
-        if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
-        else handlers[field.type].call(this, record, field.key, field);
-      }
+      this._currentSource = itemObj;
+      this.ReadMembers(record);
       list.push(record);
+      this._contextStack.pop();
     }
+    this._contextStack.push(ctx);
 
     this._currentSource = items;
     if (entry.isProperty || list !== current) holder[key] = list;
   }
 
   /**
-   * A structure's field by name, or null.
+   * `ReadFloat16( uint16_t& )` (DictReader.cpp:336-344).
    *
-   * @param {object[]} fields The layout's fields.
-   * @param {string} name The name.
-   * @returns {object|null} The field.
+   * @notImplemented a structure-list field is read by its row's handler, and its value converted by the row's
+   *   variable: one conversion per type (graph plan § 2.4, 2026-11-20)
+   * @throws {IRootReaderException} Always.
+   * @carbon
    */
-  static _FindField(fields, name)
+  ReadFloat16()
   {
-    for (let i = 0; i < fields.length; i++)
-    {
-      if (fields[i].name === name) return fields[i];
-    }
-    return null;
+    this.ThrowError("ReadFloat16 is not implemented");
+  }
+
+  /**
+   * `ReadValue( BlueSharedString& )` (DictReader.cpp:320-326).
+   *
+   * @notImplemented see ReadFloat16: a shared-string field reads through ReadString, which fails on a non-string
+   * @throws {IRootReaderException} Always.
+   * @carbon
+   */
+  ReadValue__BlueSharedString()
+  {
+    this.ThrowError("ReadValue( BlueSharedString& ) is not implemented");
+  }
+
+  /**
+   * `ReadValue( Vector4& )` (DictReader.cpp:328-334).
+   *
+   * @notImplemented see ReadFloat16: a Vector4 field reads through ReadFloatArray
+   * @throws {IRootReaderException} Always.
+   * @carbon
+   */
+  ReadValue__Vector4()
+  {
+    this.ThrowError("ReadValue( Vector4& ) is not implemented");
   }
 
   /**
@@ -869,17 +898,18 @@ export class DictReader extends IRootReaderBase
    */
   ReadVariable(holder, key, entry)
   {
-    if (!entry.variable.ConvertFromValues(entry, holder, key, this._currentSource))
+    if (!entry.variable.ConvertFromValues(entry, holder, key, this._currentSource, DictReader._extractArgument))
     {
       this.ThrowError(`Invalid value for ${entry.name}`);
     }
   }
 
   /**
-   * Whether a reference member may hold the object read: Carbon's QueryInterface, as the base asks it, or for a
-   * class that maps no interface its bases (`CjsGraph.cast`).
+   * Whether a reference member may hold the object read: Carbon's QueryInterface, as the base asks it, or, for a
+   * declared class of ours, the object's class or one of its flat bases (the record CjsGraph.cast reads).
    *
-   * Ours: values carry our classes too (`meta.define`), which map no interface, so only their bases say what they are.
+   * Ours: values carry our classes too (`meta.define`), which map no interface, so only their class and bases say what
+   * they are. A declared Carbon class still needs its interface, as Carbon's QueryInterface does.
    *
    * @param {object} obj The object read.
    * @param {object} entry The member's row.
@@ -887,13 +917,15 @@ export class DictReader extends IRootReaderBase
    */
   IsAccepted(obj, entry)
   {
-    if (super.IsAccepted(obj, entry)) return true;
-    if (ClassInfo.exposeToBlue(obj.constructor).compiled.interfaces.size !== 0) return false;
+    if (IRootReaderBase.prototype.IsAccepted.call(this, obj, entry)) return true;
 
+    const info = ClassInfo.exposeToBlue(obj.constructor);
     const iids = entry.iids;
     for (let i = 0; i < iids.length; i++)
     {
-      if (CjsGraph.cast(obj, iids[i]) !== null) return true;
+      const Class = iids[i];
+      if (ClassInfo.getData(Class)?.blue === true) continue;
+      if (info.ctor === Class || info.compiled.bases.includes(Class)) return true;
     }
     return false;
   }
@@ -965,7 +997,7 @@ export class DictReader extends IRootReaderBase
    */
   FindEntry(name, type)
   {
-    if (this._persistedAttributesOnly) return super.FindEntry(name, type);
+    if (this._persistedAttributesOnly) return IRootReaderBase.prototype.FindEntry.call(this, name, type);
 
     const imposters = ClassInfo.allowsImposters(this.allowedOrigins);
     // Loop over all entries - this double loop covers chaining
@@ -1049,7 +1081,8 @@ export class DictReader extends IRootReaderBase
 // Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).
 meta.decorateField(DictReader, "_doInitialize", type.boolean);
 meta.decorateField(DictReader, "_persistedAttributesOnly", type.boolean);
-// IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
+// IRoot, Carbon's first base, is the extends (graph plan § 2.2); IRootReaderBase's methods are copied by the define,
+// and its fields are declared here.
 be.define({
   name: "DictReader",
   // DictReader.h:20-22: the C++ base list, in Carbon's order.

@@ -79,11 +79,11 @@ test("live display propagates once on change through real nested container paren
 test("declared dictionary notification and inherited transform notify reach native parent dirty callbacks",()=>{
  const parent=new Tr2Sprite2dContainerBase(),value=new Tr2Sprite2dTransform();value.SetParent(parent);parent.isDirty=value.isDirty=false;
  const notifications=[];const notify=value.OnModified;value.OnModified=function(name){notifications.push(name);return notify.call(this,name);};
- DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(value, {displayX:3});assert.equal(value.displayX,3);assert.equal(parent.isDirty,true);assert.equal(value.isDirty,true);assert.deepEqual(notifications,["displayX"]);
- parent.isDirty=value.isDirty=false;DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(value, {rotation:0.5});assert.equal(value.rotation,0.5);assert.equal(parent.isDirty,true);assert.equal(value.isDirty,true);assert.deepEqual(notifications,["displayX","rotation"]);
- parent.isDirty=value.isDirty=false;DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(value, {name:"label"});assert.equal(parent.isDirty,false);assert.equal(value.isDirty,false);
+ DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(value, {displayX:3});assert.equal(value.displayX,3);assert.equal(parent.isDirty,true);assert.equal(value.isDirty,true);assert.deepEqual(notifications,["displayX"]);
+ parent.isDirty=value.isDirty=false;DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(value, {rotation:0.5});assert.equal(value.rotation,0.5);assert.equal(parent.isDirty,true);assert.equal(value.isDirty,true);assert.deepEqual(notifications,["displayX","rotation"]);
+ parent.isDirty=value.isDirty=false;DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(value, {name:"label"});assert.equal(parent.isDirty,false);assert.equal(value.isDirty,false);
  // display is a MAP_PROPERTY, not PERSIST: the dictionary does not carry it (DictReader.cpp:706).
- assert.throws(()=>DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(value, {display:false}),/Invalid attribute/);
+ assert.throws(()=>DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(value, {display:false}),/Invalid attribute/);
  value.display=false;assert.equal(value.display,false);assert.equal(parent.isDirty,true);
 });
 

@@ -20,7 +20,7 @@ import { SofValuesBuilder } from "./SofValuesBuilder.js";
  * How the updater reads leaves onto a live object: no Initialize, and Carbon's DictReader with
  * `persistedAttributesOnly` off (DictReader.cpp:705-708), as the SOF writes members a file does not persist.
  */
-const LEAF_READING = { skipInitialize: true, persistedAttributesOnly: false };
+const LEAF_READING = { skipInitialize: true, skipPersistedAttributesOnly: true };
 
 /** A reader with `LEAF_READING`, asked only for rows (`FindEntry`). */
 const LEAF_READER = DictReader.convertOptionsToCarbon(LEAF_READING);

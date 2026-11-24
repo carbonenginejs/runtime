@@ -77,7 +77,7 @@ test("declared persisted hydration preserves aliases and actual owner scene iden
 });
 
 test("resource invalidation clamps the native sprite limit and an invalid context does not render",()=>{
- const scene=new Tr2Sprite2dScene();assert.equal(scene.OnModified("name"),true);assert.doesNotThrow(()=>DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(scene, {maxSpriteCount:20000}));assert.equal(scene.maxSpriteCount,16383);assert.equal(scene.OnModified("maxSpriteCount"),true);
+ const scene=new Tr2Sprite2dScene();assert.equal(scene.OnModified("name"),true);assert.doesNotThrow(()=>DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(scene, {maxSpriteCount:20000}));assert.equal(scene.maxSpriteCount,16383);assert.equal(scene.OnModified("maxSpriteCount"),true);
  assert.equal(scene.RenderDebugInfo(context),undefined);const step=new TriStepRenderScene();step.scene=scene;assert.doesNotThrow(()=>scene.Render({IsValid:()=>false}));assert.equal(scene.PickObject(0,0),null);
 });
 

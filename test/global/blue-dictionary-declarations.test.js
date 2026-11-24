@@ -16,7 +16,7 @@ const identity = () => `DictionaryDeclarations${++sequence}`;
 // Types each key int32: a key no row maps is an unexposed (CJS) row under its own name.
 const int32 = (Constructor, ...keys) => { for (const key of keys) meta.decorateField(Constructor, key, type.int32); };
 // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
-const read = (target, values, notify = null) => new DictReader().ReadIRoot(target, values);
+const read = (target, values) => new DictReader().ReadIRoot(target, values);
 const write = (target, options = {}) => new DictWriter().WriteObject(target, {}, options);
 // The reader tells a notify target only through a cast to INotify (Carbon DictReader.cpp:162-168).
 const notifier = calls =>

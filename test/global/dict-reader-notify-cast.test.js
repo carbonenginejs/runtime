@@ -41,7 +41,7 @@ const Initializing = Probe("NotifyCastProbeInitialize", [ INotify, IInitialize ]
 test("an INotify target is told of a NOTIFY member", () =>
 {
   const object = new Notifying();
-  DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(object, { speed: 2 });
+  DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(object, { speed: 2 });
   assert.equal(object.speed, 2);
   assert.deepEqual(object.calls, [ "speed" ]);
 });
@@ -49,7 +49,7 @@ test("an INotify target is told of a NOTIFY member", () =>
 test("a target that is not INotify is not told, even with an OnModified", () =>
 {
   const object = new Plain();
-  DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(object, { speed: 2 });
+  DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(object, { speed: 2 });
   assert.equal(object.speed, 2);
   assert.deepEqual(object.calls, []);
 });
@@ -57,7 +57,7 @@ test("a target that is not INotify is not told, even with an OnModified", () =>
 test("an IInitialize target gets no individual notifications", () =>
 {
   const object = new Initializing();
-  DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false }).ReadIRoot(object, { speed: 2 });
+  DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(object, { speed: 2 });
   assert.equal(object.speed, 2);
   assert.deepEqual(object.calls, []);
 });

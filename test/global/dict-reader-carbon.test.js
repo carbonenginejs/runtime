@@ -63,11 +63,11 @@ test("a bag with no type and no declared class fails, as does an unknown type (:
   assert.equal(new DictReader().CreateObject({ count: 2 }, DictCarbonOwner).count, 2, "ours: the caller's class");
 });
 
-test("a key finds a PERSIST member only, unless persistedAttributesOnly is off (:687-717)", () =>
+test("a key finds a PERSIST member only, unless skipPersistedAttributesOnly clears it (:687-717)", () =>
 {
   assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", hidden: 4 }), InvalidAttributeException);
   assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", nothing: 4 }), /Invalid attribute: nothing/u);
-  const reader = DictReader.convertOptionsToCarbon({ persistedAttributesOnly: false });
+  const reader = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true });
   assert.equal(reader.CreateObject({ _type: "DictCarbonOwner", hidden: 4 }).hidden, 4);
 });
 
@@ -75,7 +75,7 @@ test("a value the member's type refuses fails with the read's context (:228-298,
 {
   assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", count: "x" }), error =>
     error instanceof IRootReaderException && /CreateObject\(DictCarbonOwner\)\n\tcount\nExpected an int$/u.test(error.message));
-  assert.equal(new DictReader().CreateObject({ _type: "DictCarbonOwner", label: 7 }).label, null, "ReadString returns nullptr for a non-string (:346-355)");
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", label: 7 }), /Expected a string/u, "ours: Carbon's nullptr copy is undefined behaviour (IRootReader.cpp:250-258)");
 });
 
 test("OnModified per NOTIFY member in the bag's order; IInitialize gets Initialize and no OnModified (:85-94, 163-169; IRootReader.cpp:115-118)", () =>
@@ -119,4 +119,24 @@ test("ReadIRoot reads a bag into the object it is given, and refuses another cla
 test("metadata holds strings only (:203-226)", () =>
 {
   assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", __bluemetadata__: { a: 1 } }), /Expected strings in metadata/u);
+});
+
+class DictCarbonSmall
+{
+  small = 0;
+  word = 0;
+}
+meta.decorateField(DictCarbonSmall, "small", type.uint8);
+meta.decorateField(DictCarbonSmall, "word", type.uint16);
+be.define({ name: "DictCarbonSmall", members: [
+  [ be.ATTR, "small", be.READWRITE | be.PERSIST ],
+  [ be.ATTR, "word", be.READWRITE | be.PERSIST ]
+] })(DictCarbonSmall);
+
+test("the dict path extracts as BlueExtractArgument does: a uint8 refuses 256, a uint16 keeps its low byte (CE-257)", () =>
+{
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonSmall", small: 256 }), /Expected an int/u);
+  assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonSmall", word: 65536 }), /Expected an int/u);
+  const made = new DictReader().CreateObject({ _type: "DictCarbonSmall", small: 255, word: 300 });
+  assert.deepEqual([ made.small, made.word ], [ 255, 44 ], "Bug (BlueExtractArgument.cpp:382-400; CE-257)");
 });
