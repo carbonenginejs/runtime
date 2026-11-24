@@ -640,7 +640,8 @@ test("EveModularObjectModifier reacquires graph records replaced by SOF hydratio
       };
       const built = new EveChildMesh();
       built.SetPartTag(partTag);
-      target.effectChildren = [ replacement, liveInstanced, built ];
+      target.effectChildren.Clear();
+      for (const child of [ replacement, liveInstanced, built ]) target.effectChildren.Append(child);
       target.SetBoundingSphereInformation([ 0, 0, 0, 1 ]);
       return true;
     }

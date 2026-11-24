@@ -1,5 +1,4 @@
 import { Tr2CurveScalar } from "../../npm/dist/trinity/index.js";
-import { addChild, removeChild, clearChildren } from "../../npm/dist/blue/children.js";
 import test from "node:test";
 import { readFile, readdir } from "node:fs/promises";
 import { AudioGameObject, BackAndForthData, LightData, EveBannerItem, EveBannerLight, EveBannerSet, EveBezierCurve, EveBoxVolume, EveChildAudio, EveChildFogVolume, EveChildLightingOverride, EveChildModifierSRT, EveChildTransform, EveChildUpdateParams, EveCircle, EveCustomMask, EveDistanceField, EveEllipseDefinition, EveEllipseSet, EveEllipsoidVolume, EveHazeSet, EveHazeSetLight, EveImpactOverlay, EveLODHelper, EveLineData, EveLocator2, EveLocatorSets, EvePlaneLight, EvePlaneSet, EvePlaneSetItem, EveRemotePositionCurve, EveSpaceObjectDecal, EveSphereVolume, EveSpotlightLight, EveSpotlightSet, EveSpotlightSetItem, EveSpriteLight, EveSpriteLineSet, EveSpriteLineSetItem, EveSpriteSet, EveSpriteSetItem, EveThrottleable, EveVirtualCamera, EveVirtualCameraBehaviourFloatAdd, EveVirtualCameraBehaviourFloatBase, EveVirtualCameraBehaviourFloatDamping, EveVirtualCameraBehaviourFloatNoise, EveVirtualCameraBehaviourFloatSet, EveVirtualCameraBehaviourVector3Base, EveVirtualCameraBehaviourVector3Damping, EveVirtualCameraBehaviourVector3Inertia, EveVirtualCameraBehaviourVector3MoveBetween, EveVirtualCameraBehaviourVector3MoveForward, EveVirtualCameraBehaviourVector3MoveRight, EveVirtualCameraBehaviourVector3MoveUp, EveVirtualCameraBehaviourVector3Offset, EveVirtualCameraBehaviourVector3Orbit, EveVirtualCameraBehaviourVector3Shake, EveVirtualCameraSystem, EveVirtualCameraTransitionCut, EveVirtualCameraTransitionLerp, FollowASplineData, FormationData, InertiaData, Locator, LocatorData, PlacementDataWithIdentifier, PlayFXData, ProcessLifetimeData, SeekTargetData, Tr2CurveExtrapolation, Tr2Light, Tr2Lod, Tr2PointLight, Tr2ScalarFader, Tr2SpotLight, Tr2TexturedPointLight, TriPerlinCurve } from "../../npm/dist/trinity/index.js";
@@ -88,10 +87,9 @@ test("ellipse list mutations bind and release owner callbacks with Carbon event 
   }
   const set = new EveEllipseSet();
   const ellipse = new TrackedEllipse();
-  const options = { skipUpdate: true };
-  addChild(set, "ellipses", ellipse, { ...options, listNotify: set });
+  set.ellipses.Append(ellipse);
   assertEquals(typeof ellipse.bindings[0], "function");
-  removeChild(set, "ellipses", ellipse, { ...options, listNotify: set });
+  set.ellipses.Remove(set.ellipses.FindKey(ellipse));
   assertEquals(ellipse.bindings[1], null);
 
   Array.prototype.push.call(set.ellipses, ellipse);
@@ -101,7 +99,7 @@ test("ellipse list mutations bind and release owner callbacks with Carbon event 
   assertEquals(ellipse.bindings.length, 2);
   set.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, set.ellipses);
   assertEquals(typeof ellipse.bindings[2], "function");
-  clearChildren(set, "ellipses", { ...options, listNotify: set });
+  set.ellipses.Clear();
   assertEquals(ellipse.bindings[3], null);
   assertEquals(set.ellipses.length, 0);
 });

@@ -13,7 +13,6 @@ import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import "#consts/trinity";
-import { addChild, removeChild, clearChildren } from "../../../blue/children.js";
 import { mat4 } from "#math/mat4";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 import { box3 } from "#math/box3";
@@ -300,30 +299,25 @@ export class EveEffectRoot2 extends EveEntity
   }
 
   /**
-   * Adds a controller. The linking and variable replay are NOT done here:
-   * Carbon's list notifies its owner and OnListModified's INSERTED arm does
-   * them (EveEffectRoot2.cpp:94-102), which is what the managed child
-   * mutation reproduces.
-   *
-   * @adapted Goes through the shared child service, which appends to or removes from
-   *   the list; the list sends the event.
+   * Appends a controller to `controllers`. Ours: Carbon's EveEffectRoot2 has no AddController and its callers append
+   * to the list. The link and the variable replay are OnListModified's INSERTED arm (EveEffectRoot2.cpp:94-102).
    */
   AddController(controller)
   {
-    addChild(this, "controllers", controller, { listNotify: this });
+    this.controllers.Append(controller);
     return controller;
   }
 
   /**
-   * Removes a controller. The unlink is OnListModified's REMOVED arm
-   * (EveEffectRoot2.cpp:104-109), not this method's business.
-   *
-   * @adapted Goes through the shared child service, which appends to or removes from
-   *   the list; the list sends the event.
+   * Removes a controller from `controllers`, false when it is not there. Ours: Carbon's EveEffectRoot2 has no
+   * RemoveController. The unlink is OnListModified's REMOVED arm (EveEffectRoot2.cpp:104-109).
    */
   RemoveController(controller)
   {
-    return removeChild(this, "controllers", controller, { listNotify: this });
+    const index = this.controllers.FindKey(controller);
+    if (index < 0) return false;
+    this.controllers.Remove(index);
+    return true;
   }
 
   /**

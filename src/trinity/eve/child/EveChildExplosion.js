@@ -8,7 +8,6 @@ import { type } from "#schema";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { EDITFLAGS, VARTYPE } from "../../../global/consts/blue.js";
 import { blue, ICopier } from "#blue";
-import { addChild, removeChild, clearChildren } from "../../../blue/children.js";
 import { EveChildContainer } from "./EveChildContainer.js";
 import { EveEntity } from "../EveEntity.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
@@ -297,7 +296,7 @@ export class EveChildExplosion extends EveChildContainer
 
     this._nextLocalExplosionTime = this.localExplosionDelay;
     this._nextLocalExplosion = 0;
-    if (this.localExplosionShared) addChild(this, "objects", this.localExplosionShared, { listNotify: this });
+    if (this.localExplosionShared) this.objects.Append(this.localExplosionShared);
     this.FindSharedObjects();
     this.CalculateExplosionTimes(this._localExplosionTransforms.length);
     this.playTime = 0;
@@ -320,7 +319,7 @@ export class EveChildExplosion extends EveChildContainer
     {
       this.UnRegisterComponents();
     }
-    clearChildren(this, "objects", { listNotify: this });
+    this.objects.Clear();
     this.isPlaying = false;
     this._sharedObjects.clear();
     this._globalExplosionInstances.length = 0;
@@ -361,7 +360,7 @@ export class EveChildExplosion extends EveChildContainer
             const object = this.objects[i];
             if (object !== this.generatedGlobalExplosions && object !== this.localExplosionShared)
             {
-              removeChild(this, "objects", object, { listNotify: this });
+              this.objects.Remove(i);
             }
             else
             {
@@ -400,8 +399,8 @@ export class EveChildExplosion extends EveChildContainer
             const container = new EveChildContainer();
             this.generatedGlobalExplosions = container;
             container.SetupWithStaticRotation(this.globalScaling, quat.create(), this._globalExplosionOffset, Tr2Lod.TR2_LOD_LOW);
-            addChild(container, "objects", instance, { listNotify: container });
-            addChild(this, "objects", container, { listNotify: this });
+            container.objects.Append(instance);
+            this.objects.Append(container);
             this._globalExplosionInstances.push(instance);
           }
           // Bug, reproduced (cpp:242): a failed copy leaves the container null, and a registered explosion
@@ -424,7 +423,7 @@ export class EveChildExplosion extends EveChildContainer
             const instance = blue.classes.CopyTo(globalExplosion, null);
             if (instance)
             {
-              addChild(container, "objects", instance, { listNotify: container });
+              container.objects.Append(instance);
               this._globalExplosionInstances.push(instance);
             }
           }
@@ -432,7 +431,7 @@ export class EveChildExplosion extends EveChildContainer
           {
             container.Register(this.GetComponentRegistry());
           }
-          addChild(this, "objects", container, { listNotify: this });
+          this.objects.Append(container);
         }
       }
 
@@ -638,7 +637,7 @@ export class EveChildExplosion extends EveChildContainer
       return;
     }
     instance.Setup(scale, t.rotation, t.position, Tr2Lod.TR2_LOD_LOW);
-    addChild(this, "objects", instance, { listNotify: this });
+    this.objects.Append(instance);
   }
 
   static _spawnTransform = mat4.create();

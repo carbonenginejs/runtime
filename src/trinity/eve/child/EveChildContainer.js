@@ -13,7 +13,6 @@ import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { EveEntity } from "../EveEntity.js";
 import { IInitialize } from "#exposure/IInitialize";
 import { BLUELISTEVENT } from "#consts/blue";
-import { addChild, removeChild, clearChildren } from "../../../blue/children.js";
 import { mat4 } from "#math/mat4";
 import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
 import { quat } from "#math/quat";
@@ -511,7 +510,7 @@ export class EveChildContainer extends EveChildTransform
   AddController(controller)
   {
     // The link and the variable replay are the INSERTED arm (cpp:119-128).
-    addChild(this, "controllers", controller, { listNotify: this });
+    this.controllers.Append(controller);
   }
 
   /**
@@ -722,30 +721,31 @@ export class EveChildContainer extends EveChildTransform
 
   /**
    * Appends a child. The registration, the variable replay and the inherited
-   * properties are the INSERTED arm's, reached through the managed mutation.
+   * properties are the INSERTED arm's, reached through the list's notify.
    *
-   * @adapted Goes through the shared child service, which appends to or removes from
-   *   the list; the list sends the event.
+   * @implemented
    * @carbon
    */
 
   AddToEffectChildrenList(child)
   {
-    addChild(this, "objects", child, { listNotify: this });
+    this.objects.Append(child);
     return child;
   }
 
   /**
    * Removes a child by identity; the unregistration is the REMOVED arm's.
    *
-   * @adapted Goes through the shared child service, which appends to or removes from
-   *   the list; the list sends the event.
+   * @implemented
    * @carbon
    */
 
   RemoveFromEffectChildrenList(child)
   {
-    return removeChild(this, "objects", child, { listNotify: this });
+    const index = this.objects.FindKey(child);
+    if (index < 0) return false;
+    this.objects.Remove(index);
+    return true;
   }
 
   /**
@@ -807,7 +807,7 @@ export class EveChildContainer extends EveChildTransform
   AddAttachment(attachment)
   {
     // Registering the attachment as an entity is the hook (cpp:180-210).
-    addChild(this, "attachments", attachment, { listNotify: this });
+    this.attachments.Append(attachment);
   }
 
   /**

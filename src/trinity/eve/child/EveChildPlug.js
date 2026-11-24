@@ -15,7 +15,6 @@ import { EveEntity } from "../EveEntity.js";
 import { type } from "#schema";
 import { IsMatch, BlueList } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
-import { addChild, removeChild, clearChildren } from "../../../blue/children.js";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 import { ITr2Controller } from "../../controllers/ITr2Controller/ITr2Controller.js";
@@ -209,30 +208,31 @@ export class EveChildPlug extends EveChildTransform
 
   /**
    * Appends one plugged child. The registration and the variable replay are the
-   * INSERTED arm's, reached through the managed mutation.
+   * INSERTED arm's, reached through the list's notify.
    *
-   * @adapted Goes through the shared child service, which appends to or removes from
-   *   the list; the list sends the event.
+   * @implemented
    * @carbon
    */
 
   AddToEffectChildrenList(child)
   {
-    addChild(this, "objects", child, { listNotify: this });
+    this.objects.Append(child);
     return child;
   }
 
   /**
    * Removes one plugged child; the unregistration is the REMOVED arm's.
    *
-   * @adapted Goes through the shared child service, which appends to or removes from
-   *   the list; the list sends the event.
+   * @implemented
    * @carbon
    */
 
   RemoveFromEffectChildrenList(child)
   {
-    return removeChild(this, "objects", child, { listNotify: this });
+    const index = this.objects.FindKey(child);
+    if (index < 0) return false;
+    this.objects.Remove(index);
+    return true;
   }
 
   /**

@@ -40,7 +40,6 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { addChild, removeChild, clearChildren } from "../../../blue/children.js";
 import { ccpHashFnv1 } from "#utils";
 import { BLUELISTEVENT } from "#consts/blue";
 import { EveComponentType, EntityComponents } from "../EntityComponents.js";
@@ -1173,7 +1172,7 @@ export class EveSpaceObject2 extends EveEntity
    */
   AddOverlayEffect(overlayEffect)
   {
-    addChild(this, "overlayEffects", overlayEffect, { listNotify: this });
+    this.overlayEffects.Append(overlayEffect);
   }
 
   /**
@@ -1184,7 +1183,8 @@ export class EveSpaceObject2 extends EveEntity
    */
   RemoveOverlayEffect(overlayEffect)
   {
-    removeChild(this, "overlayEffects", overlayEffect, { listNotify: this });
+    const index = this.overlayEffects.FindKey(overlayEffect);
+    if (index >= 0) this.overlayEffects.Remove(index);
   }
 
   /**
@@ -1232,7 +1232,7 @@ export class EveSpaceObject2 extends EveEntity
   AddController(controller)
   {
     // The link and the variable replay are the INSERTED arm's (cpp:297-311).
-    addChild(this, "controllers", controller, { listNotify: this });
+    this.controllers.Append(controller);
     return controller;
   }
 
@@ -1445,8 +1445,8 @@ export class EveSpaceObject2 extends EveEntity
   AddToEffectChildrenList(child)
   {
     // The ownership, the inherited properties and the variable replay are the
-    // INSERTED arm's (cpp:322-342), reached through the managed mutation.
-    addChild(this, "effectChildren", child, { listNotify: this });
+    // INSERTED arm's (cpp:322-342), reached through the list's notify.
+    this.effectChildren.Append(child);
     this.InvalidateMergedLocators("structure");
     return child;
   }
@@ -1461,7 +1461,7 @@ export class EveSpaceObject2 extends EveEntity
   {
     // The inherited properties and the LightOwner registration on the FIRST
     // light are the hook's (cpp:402-431).
-    addChild(this, "lights", light, { listNotify: this });
+    this.lights.Append(light);
   }
 
   /**
@@ -1475,7 +1475,7 @@ export class EveSpaceObject2 extends EveEntity
   {
     // UNLOADSTART, which is what drops the LightOwner component registration
     // (cpp:413-421). Emptying the array by hand left it registered.
-    clearChildren(this, "lights", { listNotify: this });
+    this.lights.Clear();
   }
 
   /**
@@ -1489,7 +1489,9 @@ export class EveSpaceObject2 extends EveEntity
   {
     // The unregister and the cleared ownership are the REMOVED arm's
     // (cpp:343-353).
-    if (!removeChild(this, "effectChildren", child, { listNotify: this })) return false;
+    const index = this.effectChildren.FindKey(child);
+    if (index < 0) return false;
+    this.effectChildren.Remove(index);
     this.InvalidateMergedLocators("structure");
     return true;
   }
@@ -4775,7 +4777,7 @@ export class EveSpaceObject2 extends EveEntity
    */
   AddAttachment(attachment)
   {
-    addChild(this, "attachments", attachment, { listNotify: this });
+    this.attachments.Append(attachment);
   }
 
   /**
@@ -4786,7 +4788,7 @@ export class EveSpaceObject2 extends EveEntity
    */
   ClearAttachments()
   {
-    clearChildren(this, "attachments", { listNotify: this });
+    this.attachments.Clear();
   }
 
   /**
@@ -4800,7 +4802,7 @@ export class EveSpaceObject2 extends EveEntity
   AddDecal(newDecal)
   {
     if (!this._allowLodSelection) newDecal.SetHighDetailDecalState(true);
-    addChild(this, "decals", newDecal, { listNotify: this });
+    this.decals.Append(newDecal);
   }
 
   /**
