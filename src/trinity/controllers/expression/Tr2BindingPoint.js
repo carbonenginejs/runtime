@@ -172,11 +172,11 @@ export class Tr2BindingPoint
     const kind = Tr2BindingPoint._Kind(this._entry);
     if (kind === CARBON_TYPE.BOOLEAN)
     {
-      this._entry.variable.ConvertFromValues(this._entry, beMapMemberOffset(this._destinationObject, this._entry), this._entry.slot, float !== 0);
+      beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot] = float !== 0;
     }
     else if (SCALAR_KINDS.has(kind))
     {
-      this._entry.variable.ConvertFromValues(this._entry, beMapMemberOffset(this._destinationObject, this._entry), this._entry.slot, float);
+      beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot] = float;
     }
     else
     {
