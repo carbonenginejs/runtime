@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.js",
     "./global": "./src/global/index.js",
+    "./graph": "./src/global/graph/index.js",
     "./math": "./src/global/math/index.js",
     "./math/scalar": "./src/global/math/scalar.js",
     "./math/num": "./src/global/math/num.js",

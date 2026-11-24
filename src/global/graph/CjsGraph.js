@@ -717,6 +717,9 @@ export class CjsGraph
    * still gets LOADFINISHED, as ReadList sends it on a fresh load (DictReader.cpp:473-476).
    * type is a constructor, a registered name, or null when values names its own _type.
    * options as set; valuesMode returns plain values instead, leaving _type as data.
+   * options.onCreated, when supplied, receives each object allocated by this read before validation
+   * or population. Owners can retain these allocations for cleanup if reading or later setup fails;
+   * borrowed objects and resolved references are not reported. Constructor-owned members are not enumerated.
    *
    * Create + set + complete. An unknown class is an error, never a plain object.
    */
@@ -881,6 +884,7 @@ export class CjsGraph
     if (!typeName) throw new TypeError("Graph value names no class: it has no _type, and its member declares none.");
 
     const object = this._create(typeName);
+    if (options.onCreated !== null) options.onCreated(object);
     if (options.importContext)
     {
       // Capture ownership before validation or population can fail.
@@ -1250,6 +1254,7 @@ export class CjsGraph
       skipEvents: options.skipEvents === true,
       // Carbon's reader flag (SetDoInitialize, BlueResMan.cpp:780): false builds every object without Initialize.
       initializeCreated: options.initialize !== false,
+      onCreated: options.onCreated ?? null,
       declined: false,
       listEdits: [],
       anchors: options.idMap ?? new Map(),
