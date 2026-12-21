@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Controllers/Tr2ControllerReference_Blue.cpp
 import { exposure as be } from "#be";
 import { IsMatch, blue, INotify, IInitialize, BlueClasses } from "#blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type } from "#schema";
 import { UnlinkReason } from "./enums.js";
 import { ITr2Controller } from "./ITr2Controller/index.js";

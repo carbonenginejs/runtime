@@ -1,4 +1,4 @@
-import { isArrayLike } from "../../../../../global/utils/is.js";
+import { isArrayLike } from "#utils/is";
 import { normalizeQuaternion } from "./quaternion.js";
 
 /**

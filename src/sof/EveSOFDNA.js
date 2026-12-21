@@ -4,7 +4,7 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA_Blue.cpp
 import { type } from "#schema";
-import * as CcpLog from "../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { ReflectionMode, TriBatchType } from "#consts/graphics";
 import { TelemetryZone } from "../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../global/statistics/trinityTelemetryCategory.js";

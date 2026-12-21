@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepLoad.h
 // Schema: format-carbon resources/Tr2TexturePipelineStepLoad.json; maintained by the runtime resource layer.
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type, meta } from "#schema";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 

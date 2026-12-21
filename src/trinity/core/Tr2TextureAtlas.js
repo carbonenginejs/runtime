@@ -17,7 +17,7 @@ import { exposure as be } from "#be";
 //   the two sets are keyed by each texture's `_selfRef`, and
 //   `_ReclaimCollectedTextures` (ours) returns what a collected texture held.
 import { type } from "#schema";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import {
   PixelFormat,
   TextureType,

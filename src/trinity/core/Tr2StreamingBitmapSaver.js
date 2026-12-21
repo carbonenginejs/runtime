@@ -1,4 +1,4 @@
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2StreamingBitmapSaver.h

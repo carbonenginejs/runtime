@@ -9,7 +9,7 @@
  * identity value.
  */
 
-import { vec3, quat, mat3 } from "../../../../global/math/index.js";
+import { vec3, quat, mat3 } from "#math";
 
 const fr = Math.fround;
 

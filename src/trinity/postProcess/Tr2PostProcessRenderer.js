@@ -11,7 +11,7 @@ import { IRoot } from "#exposure/IRoot";
 // PASSES NOT PORTED YET throw by name from their own method, and each runs
 // only when the scene's Tr2PostProcess2 enables that effect, so a scene
 // without them runs the chain end to end: copy, sharpening, tonemapping.
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type } from "#schema";
 import { BloomDebugMode, Quality } from "../generated/postProcess/enums.js";
 import { blue } from "#blue";

@@ -1,4 +1,4 @@
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
 import { CjsAvatarDataPartType } from "../data/CjsAvatarDataPartType.js";
 import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole.js";

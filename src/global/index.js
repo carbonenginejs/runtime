@@ -22,33 +22,33 @@
  * The `is*` predicates return literal booleans; domain-specific checks stay
  * with their domain.
  */
-export * as is from "./utils/is.js";
-export * from "./utils/is.js";
+export * as is from "#utils/is";
+export * from "#utils/is";
 
-export * as arrays from "./utils/arrays.js";
-export * from "./utils/arrays.js";
-export * as bytes from "./utils/bytes.js";
-export * from "./utils/bytes.js";
-export * as compression from "./utils/compression.js";
-export * from "./utils/compression.js";
-export * as json from "./utils/json.js";
-export * from "./utils/json.js";
-export * as lookup from "./utils/lookup.js";
-export * from "./utils/lookup.js";
-export * as object from "./utils/object.js";
-export * from "./utils/object.js";
+export * as arrays from "#utils/arrays";
+export * from "#utils/arrays";
+export * as bytes from "#utils/bytes";
+export * from "#utils/bytes";
+export * as compression from "#utils/compression";
+export * from "#utils/compression";
+export * as json from "#utils/json";
+export * from "#utils/json";
+export * as lookup from "#utils/lookup";
+export * from "#utils/lookup";
+export * as object from "#utils/object";
+export * from "#utils/object";
 export * as path from "../blue/services/path.js";
 export * from "../blue/services/path.js";
-export * as text from "./utils/text.js";
-export * from "./utils/text.js";
-export * as validation from "./utils/validation.js";
+export * as text from "#utils/text";
+export * from "#utils/text";
+export * as validation from "#utils/validation";
 export {
     assertPlainObject,
     assertNonEmptyString,
     assertSupportedVersion
-} from "./utils/validation.js";
-export * as errors from "./utils/errors/index.js";
-export * from "./utils/errors/index.js";
+} from "#utils/validation";
+export * as errors from "#utils/errors";
+export * from "#utils/errors";
 export { CJS_UNUSED_METHOD, CjsUnusedMethodError } from "../blue/exposure/CjsUnusedMethodError.js";
 
 export * from "../blue/index.js";
@@ -58,40 +58,40 @@ export * from "./data/index.js";
 export * as constants from "./consts/index.js";
 export * from "./consts/index.js";
 
-export * as num from "./math/num.js";
-export * as math from "./math/index.js";
-export * from "./math/scalar.js";
-export * as vec2 from "./math/vec2.js";
-export * as vec3 from "./math/vec3.js";
-export * as vec4 from "./math/vec4.js";
-export * as quat from "./math/quat.js";
-export * as color from "./math/color.js";
-export * as mat3 from "./math/mat3.js";
-export * as mat4 from "./math/mat4.js";
+export * as num from "#math/num";
+export * as math from "#math";
+export * from "#math/scalar";
+export * as vec2 from "#math/vec2";
+export * as vec3 from "#math/vec3";
+export * as vec4 from "#math/vec4";
+export * as quat from "#math/quat";
+export * as color from "#math/color";
+export * as mat3 from "#math/mat3";
+export * as mat4 from "#math/mat4";
 
-export * as box3 from "./math/box3.js";
-export * as tri3 from "./math/tri3.js";
-export * as lne3 from "./math/lne3.js";
-export * as pln from "./math/pln.js";
-export * as ray3 from "./math/ray3.js";
-export * as sph3 from "./math/sph3.js";
+export * as box3 from "#math/box3";
+export * as tri3 from "#math/tri3";
+export * as lne3 from "#math/lne3";
+export * as pln from "#math/pln";
+export * as ray3 from "#math/ray3";
+export * as sph3 from "#math/sph3";
 
-export * as pool from "./math/pool.js";
-export * as noise from "./math/noise.js";
-export * as curve from "./math/curve.js";
+export * as pool from "#math/pool";
+export * as noise from "#math/noise";
+export * as curve from "#math/curve";
 
-export * as vertex from "./math/vertex.js";
-export * as mesh from "./math/mesh.js";
-export * as tangent from "./math/tangent.js";
+export * as vertex from "#math/vertex";
+export * as mesh from "#math/mesh";
+export * as tangent from "#math/tangent";
 
 
 /**
  * TypedArray
  * @typedef {Float64Array|Float32Array|Uint32Array|Uint16Array|Uint8Array|Uint8ClampedArray|Int32Array|Int16Array|Int8Array} TypedArray
  */
-export * from "./utils/resFile.js";
+export * from "#utils/resfile";
 
-export * as CcpLog from "./logging/ccpLog.js";
-export * from "./logging/ccpLog.js";
+export * as CcpLog from "#logging";
+export * from "#logging";
 
 export * from "./statistics/index.js";

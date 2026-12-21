@@ -7,7 +7,7 @@ import { type } from "#schema";
 import { TRIEXTRAPOLATION } from "#consts/graphics";
 import { TriEventKey } from "../key/TriEventKey.js";
 import { trinity } from "../../CjsTrinity.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import "#consts/graphics/trinityEnums";
 
 

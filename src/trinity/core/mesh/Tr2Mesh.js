@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2Mesh.h
 // Source: trinity/trinity/Tr2Mesh.cpp
 // Source: trinity/trinity/Tr2Mesh_Blue.cpp
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { IsMatch, blue, BlueList, IInitialize, INotify } from "#blue";

@@ -10,7 +10,7 @@ import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObj
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 //   trinity/trinity/Eve/Renderable/EveSceneStaticParticles.cpp
 import { type } from "#schema";
-import * as CcpLog from "../../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { Tr2RuntimeInstanceData } from "../../../core/mesh/Tr2RuntimeInstanceData.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";

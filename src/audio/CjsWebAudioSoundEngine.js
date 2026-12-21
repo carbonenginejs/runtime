@@ -15,7 +15,7 @@
 //   -> Promise<AudioBuffer|voice set>
 //   - the app wires the resource layer's wem->ogg->decode chain behind this.
 // - isLoop(eventName) - loop flag source (usually the static data repository).
-import * as CcpLog from "../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "./ICjsWwiseSoundEngine.js";
 import { CjsAudioBackendSfxControls } from "./internal/CjsAudioBackendSfxControls.js";

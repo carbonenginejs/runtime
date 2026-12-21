@@ -187,6 +187,7 @@
     "#global": "./src/global/index.js",
     "#math": "./src/global/math/index.js",
     "#math/*": "./src/global/math/*.js",
+    "#logging": "./src/global/logging/index.js",
     "#utils": "./src/global/utils/index.js",
     "#utils/errors": "./src/global/utils/errors/index.js",
     "#utils/resfile": "./src/global/utils/resFile.js",

@@ -35,7 +35,7 @@ import { Tr2ConstantBufferAL } from "#trinityal";
 import { PER_FRAME_VS, PER_FRAME_PS, Tr2Renderer } from "../../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderUtils } from "../../../trinity/core/Tr2RenderUtils.js";
 import { RawData } from "../../../trinity/core/rawData/RawData.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TriFrustum } from "../../../trinity/core/view/TriFrustum.js";
 import { TriViewport } from "../../../trinity/core/view/TriViewport.js";
 import { Tr2VisibilityEvent, Tr2VisibilityResults } from "../../../trinity/core/context/Tr2VisibilityResults/index.js";

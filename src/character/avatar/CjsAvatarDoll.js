@@ -9,7 +9,7 @@ import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTexture.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import "./CjsAvatarDollSlot.js";
 import { CjsAvatarDollLayer } from "./CjsAvatarDollLayer.js";
 import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";

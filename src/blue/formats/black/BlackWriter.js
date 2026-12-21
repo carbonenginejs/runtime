@@ -12,7 +12,7 @@ import { meta, type } from "#schema";
 import { exposure as be } from "#be";
 import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
 import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "#consts/blue";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import "../../io/MemStream.js";
 

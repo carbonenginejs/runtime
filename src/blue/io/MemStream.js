@@ -4,7 +4,7 @@
 import { ICacheable } from "../interfaces/ICacheable.js";
 import { meta, type } from "#schema";
 import { exposure as be } from "#be";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IBlueStream } from "../interfaces/IBlueStream.js";
 import { IBlueMemStream } from "../interfaces/IBlueMemStream.js";
 

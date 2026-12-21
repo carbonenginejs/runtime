@@ -10,7 +10,7 @@ import { CjsTgaFormat } from "#resource/formats/tga";
 import { CjsJpegFormat } from "#resource/formats/jpeg";
 import { CjsVtaFormat } from "#resource/formats/vta";
 import { CjsPngFormat } from "#resource/formats/png";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { CjsImageFormat } from "#resource/format";
 import { CjsDdsFormat } from "#resource/formats/dds";
 import { CJS_COMPRESS_BC7, compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";

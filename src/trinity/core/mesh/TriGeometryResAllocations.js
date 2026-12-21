@@ -23,7 +23,7 @@
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { CarbonVertexElements } from "../vertex/vertexUsage.js";
 import { TriGeometryRes, g_ccpStatistics_geometryResBytes } from "#trinity/resources/geometry";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { Tr2GpuUsage } from "#consts/render-context";
 import { Tr2SuballocatedBuffer } from "../device/Tr2SuballocatedBuffer/index.js";
 import { TriDevice } from "../device/TriDevice.js";

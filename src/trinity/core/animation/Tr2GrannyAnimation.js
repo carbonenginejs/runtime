@@ -20,7 +20,7 @@ import { TriGeometryRes } from "../../resources/geometry/TriGeometryRes.js";
 import { TriGrannyRes } from "../../resources/geometry/granny/TriGrannyRes.js";
 import { CjsGrannyCurves } from "../../curves/track/CjsGrannyCurves.js";
 import { CjsCmfFormat } from "#resource/formats/cmf";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { GrannyBoneOffset } from "./GrannyBoneOffset.js";
 import { Tr2GrannyAnimationLayer } from "./Tr2GrannyAnimationLayer.js";
 import { Tr2Renderer } from "../Tr2Renderer.js";

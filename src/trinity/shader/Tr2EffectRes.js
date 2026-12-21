@@ -13,7 +13,7 @@ import { validateResourcePayload } from "../resources/resourceBoundary.js";
 import { CjsCarbonEffectFormat } from "#resource/formats/carbonEffect";
 import { Tr2Shader } from "./Tr2Shader.js";
 import { EffectCarriesBackendBlock, EffectPlatformFromPath } from "#utils/effectPath";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 

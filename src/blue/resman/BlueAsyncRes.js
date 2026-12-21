@@ -9,7 +9,7 @@ import { getRegisteredClassName } from "#exposure/className";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { BlueResManQueue } from "../interfaces/IBlueResMan.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "../services/BlueStatistics.js";
 

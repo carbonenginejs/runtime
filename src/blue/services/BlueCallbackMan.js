@@ -30,7 +30,7 @@ import { SettingCategory, SettingApplies } from "#exposure/meta";
 import { IBlueThreadMonitor } from "../interfaces/IBlueThreadMonitor.js";
 import { BeThreadMonitor, BlueThreadMonitor } from "./BlueThreadMonitor.js";
 import { ScopedThreadStatus } from "./ScopedThreadStatus.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "./BlueStatistics.js";
 

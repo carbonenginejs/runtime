@@ -12,7 +12,7 @@ import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IsMatch, blue, BlueList } from "#blue";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { EveChildPlug } from "./EveChildPlug.js";
 import { type } from "#schema";
 import { mat4 } from "#math/mat4";

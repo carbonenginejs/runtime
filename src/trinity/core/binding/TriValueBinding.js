@@ -5,7 +5,7 @@ import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { VARTYPE } from "#consts/blue";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { VarEntry } from "#exposure/VarEntry";
 import { INotify } from "#exposure/interfaces/INotify";

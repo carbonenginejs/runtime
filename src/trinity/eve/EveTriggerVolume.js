@@ -21,7 +21,7 @@ import { IEveVolume } from "./volume/IEveVolume.js";
 import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 const WORLD_CENTER_SCRATCH = vec3.create();
 const TRACKED_POSITION_SCRATCH = vec3.create();

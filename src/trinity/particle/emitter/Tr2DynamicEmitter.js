@@ -1,5 +1,5 @@
 // Source: trinity/trinity/Particle/Tr2DynamicEmitter.h
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";

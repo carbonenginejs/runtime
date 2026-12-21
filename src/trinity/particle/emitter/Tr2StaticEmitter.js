@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Particle/Tr2StaticEmitter.cpp
 import { blue, IsMatch, INotify } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { ITr2GenericEmitter } from "../ITr2GenericEmitter/index.js";

@@ -4,7 +4,7 @@ import { meta } from "#schema";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResourcePath, normalizeResPath } from "#utils/path";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2IntSkinnedObject } from "../../trinity/interior/Tr2IntSkinnedObject.js";

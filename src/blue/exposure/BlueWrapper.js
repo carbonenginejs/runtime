@@ -32,7 +32,7 @@ import { ClassInfo } from "./ClassInfo.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { CjsGraphState } from "./graph/CjsGraphState.js";
 import { EDITFLAGS, VARTYPE } from "./consts/index.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 const SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 

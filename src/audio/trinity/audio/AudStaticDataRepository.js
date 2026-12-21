@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: audio/src/AudStaticDataRepository.h + AudStaticDataRepository.cpp
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 
 // Wwise AK_INVALID_UNIQUE_ID - the C++ GetEventID default.

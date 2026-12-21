@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
-import * as CcpLog from "../../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { CjsGr2Format } from "#resource/formats/gr2";
 import { assertResourcePayloadObject, resourcePayloadError } from "../../resourceBoundary.js";
 import { Failed } from "../../../../trinityal/ALResult.js";

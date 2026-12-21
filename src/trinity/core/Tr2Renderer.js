@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2Renderer.h
 // Source: trinity/trinity/Tr2Renderer.cpp
 
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { meta } from "#schema";
 import { blue } from "#blue";
 import { Tr2Blitter } from "./Tr2Blitter.js";

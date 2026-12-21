@@ -2,7 +2,7 @@ import { meta, SettingCategory } from "#schema";
 import { blue } from "#blue";
 import { normalizeResourcePath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";

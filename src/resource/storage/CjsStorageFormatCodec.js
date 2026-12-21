@@ -1,5 +1,5 @@
-import { asUint8Array } from "../../global/utils/bytes.js";
-import { decompressGzip } from "../../global/utils/compression.js";
+import { asUint8Array } from "#utils/bytes";
+import { decompressGzip } from "#utils/compression";
 
 /**
  * Our storage codec around an existing format. The format is injected, so no

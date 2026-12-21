@@ -15,7 +15,7 @@ import { BlueVariable } from "#exposure/BlueVariable";
 import { meta } from "#schema";
 import { exposure as be } from "#be";
 import { VARTYPE, EDITFLAGS } from "#consts/blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IBlueDict } from "#exposure/IBlueDict";
 import { IRootReaderException } from "./IRootReaderException.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";

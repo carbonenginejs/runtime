@@ -11,7 +11,7 @@ import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IsMatch, blue, BlueClasses } from "#blue";
 import { type } from "#schema";
 import { mat4 } from "#math/mat4";

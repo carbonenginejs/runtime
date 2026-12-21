@@ -17,7 +17,7 @@ import { BlueMemberIterator } from "#exposure/BlueMemberIterator";
 import { meta } from "#schema";
 import { exposure as be } from "#be";
 import { VARTYPE } from "#consts/blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IBlueDict } from "#exposure/IBlueDict";
 // WriteObjectToFile creates a MemStream by name, which this registers.
 import "../io/MemStream.js";

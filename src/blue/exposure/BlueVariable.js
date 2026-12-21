@@ -11,7 +11,7 @@
 // Arguments: Carbon passes `Be::Var*`, a member's address. Here a value is passed where Carbon reads one (`a`, `b`,
 // `value`), and a holder and key where Carbon writes (`holder`, `key`; `dst`, `src`, `key` for Copy): the holder
 // beMapMemberOffset gives and the row's slot (blueUtil.js).
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { VARTYPE } from "./consts/index.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { BeClasses, getRegisteredConstructor } from "./registry.js";

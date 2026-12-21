@@ -25,7 +25,7 @@ import { BlueStructureDefinition } from "#exposure/BlueStructureDefinition";
 import { BlueVariable } from "#exposure/BlueVariable";
 import { meta, type } from "#schema";
 import { BLUELISTEVENT, BlueStructureDataType, VARTYPE } from "#consts/blue";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";

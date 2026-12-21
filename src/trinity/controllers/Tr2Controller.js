@@ -7,7 +7,7 @@ import { EveChildContainer } from "../eve/child/EveChildContainer.js";
 import { Tr2ControllerReference } from "./Tr2ControllerReference.js";
 import { Tr2ActionSetValue } from "./action/Tr2ActionSetValue.js";
 import { exposure as be } from "#be";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type } from "#schema";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { UnlinkReason } from "./enums.js";

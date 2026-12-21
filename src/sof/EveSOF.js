@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 import { random as carbonRandom } from "#math/random";
-import * as CcpLog from "../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { normalizeResourcePath } from "#utils/path";
 import { GenerateBoosterLightPhase } from "#utils/boosterLightPhase";
 

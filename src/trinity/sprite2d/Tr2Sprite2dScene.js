@@ -15,7 +15,7 @@ import { PixelFormat, RenderState, ShaderType, Topology, Tr2ColorSpace, Tr2CpuUs
 import { Tr2AtlasTexture } from "../core/Tr2AtlasTexture.js";
 import { Tr2Sprite2dD3DVertex } from "./Tr2Sprite2dD3DVertex.js";
 import { RenderingMode, TriStorageFlags } from "#consts/graphics";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dScene.h
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dScene_Blue.cpp

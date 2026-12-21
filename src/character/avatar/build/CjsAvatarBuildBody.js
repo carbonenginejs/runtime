@@ -1,5 +1,5 @@
 import { meta } from "#schema";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { vec4 } from "#math/vec4";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";

@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Curves/TriCurveSet.cpp
 // Source: trinity/trinity/Curves/TriCurveSet_Blue.cpp
 import { exposure as be } from "#be";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type } from "#schema";
 import { BlueScriptCallback, IInitialize, ISimTimeRebaseNotify, blue, BlueClasses, BlueList, CcpTime } from "#blue";
 import { ITriFunction } from "../../blue/interfaces/ITriFunction.js";

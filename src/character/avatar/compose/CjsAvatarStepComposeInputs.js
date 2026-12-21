@@ -1,7 +1,7 @@
 import { meta } from "#schema";
 import { vec4 } from "#math/vec4";
 import { PixelFormat } from "#consts/render-context";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TriRenderStep } from "../../../trinity/renderJob/step/TriRenderStep.js";
 import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
 

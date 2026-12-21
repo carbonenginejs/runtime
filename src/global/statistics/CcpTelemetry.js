@@ -1,7 +1,7 @@
 // Source: core/include/CcpTelemetry.h
 // Source: core/CcpTelemetry.cpp
 
-import * as CcpLog from "../logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { CcpColor } from "../consts/ccpColor.js";
 import { CcpTelemetryConfig } from "./CcpTelemetryConfig.js";
 

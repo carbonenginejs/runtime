@@ -8,7 +8,7 @@ import { ccpHashFnv1 } from "#utils";
 import { BeClasses } from "#exposure/registry";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { blue } from "#blue";
-import * as CcpLog from "../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { EveSOFData } from "./EveSOFData.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";

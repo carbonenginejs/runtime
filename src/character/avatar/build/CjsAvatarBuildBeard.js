@@ -1,7 +1,7 @@
 import { meta } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { Tr2MeshArea } from "../../../trinity/core/mesh/Tr2MeshArea.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";

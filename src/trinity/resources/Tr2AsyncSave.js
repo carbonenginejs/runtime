@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Resources/Tr2AsyncSave.cpp
 import { meta } from "#schema";
 import { blue, BlueResManQueue } from "#blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 /**
  * Carbon's asynchronous-save base: it prepares a save on resMan's main queue, writes the file on its background

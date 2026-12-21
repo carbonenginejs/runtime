@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Controllers/Tr2TimelineController.h
 // Source: trinity/trinity/Controllers/Tr2TimelineController.cpp
 import { exposure as be } from "#be";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type } from "#schema";
 import { blue, CcpTime, ISimTimeRebaseNotify, BlueList } from "#blue";
 import { EveThrottleable } from "../../eve/EveThrottleable.js";

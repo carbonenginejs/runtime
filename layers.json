@@ -86,7 +86,8 @@
     "global/logging": {
       "mayImport": [],
       "why": [
-        "Carbon core CcpLog: realm-local logging and host-injected echoes, with no Blue, model or platform dependency."
+        "Carbon core CcpLog: realm-local logging and host-injected echoes, with no Blue, model or platform dependency.",
+        "Part of the utils package to be, with global/utils and global/math."
       ]
     },
     "global/statistics": {
@@ -102,10 +103,18 @@
     "global/utils": {
       "mayImport": [
         "global/math"
+      ],
+      "why": [
+        "With global/math and global/logging it is to become the utils package, below resources and the runtime, so it",
+        "imports nothing else of the runtime. Other layers import the three through #utils, #math and #logging.",
+        "test/resource/resource-stands-alone.test.js loads every file of the three and checks what loads with them."
       ]
     },
     "global/math": {
-      "mayImport": []
+      "mayImport": [],
+      "why": [
+        "Part of the utils package to be, with global/utils and global/logging."
+      ]
     },
     "global/consts": {
       "mayImport": [

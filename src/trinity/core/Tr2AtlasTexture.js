@@ -11,7 +11,7 @@ import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 import { type } from "#schema";
 import { ICacheable, IBlueResource } from "#blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2TextureAL, Tr2TextureSubresource, Failed } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";

@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
 import { exposure as be } from "#be";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { blue, BlueClasses, BlueResManQueue, IBlueCallbackMan } from "#blue";
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "#exposure/registry";

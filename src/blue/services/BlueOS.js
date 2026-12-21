@@ -8,7 +8,7 @@ import { IBlueOS } from "../interfaces/IBlueOS.js";
 import { CcpTime } from "../CcpTime.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
-import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR } from "../../global/logging/ccpLog.js";
+import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR } from "#logging";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics, g_statistics } from "./BlueStatistics.js";
 

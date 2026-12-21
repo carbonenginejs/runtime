@@ -5,7 +5,7 @@
 
 import { blue, IBlueEvents } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
-import { noise } from "../global/math/noise.js";
+import { noise } from "#math/noise";
 import { Tr2FontManager } from "./font/Tr2FontManager.js";
 import { Tr2Renderer } from "./core/Tr2Renderer.js";
 import { TRINITY } from "./core/device/trinityTickCookie.js";

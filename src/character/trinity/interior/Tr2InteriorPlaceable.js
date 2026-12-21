@@ -11,7 +11,7 @@ import { type } from "#schema";
 import { blue, CcpTime, IInitialize, INotify, IsMatch, BlueClasses } from "#blue";
 import { Tr2VariableStore } from "../../../trinity/core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../../../trinity/generated/trinityCore/enums.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { WodPlaceableRes } from "../wod/WodPlaceableRes.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";

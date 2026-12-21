@@ -15,7 +15,7 @@
  * vector tracks that do not name a morph target are not carried into CMF.
  */
 
-import { vec3, quat, mat4 } from "../../../../global/math/index.js";
+import { vec3, quat, mat4 } from "#math";
 import {
     decodeCurve,
     FORMAT_DA_KEYFRAMES_32F,

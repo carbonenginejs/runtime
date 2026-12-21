@@ -45,7 +45,7 @@ import { ClassInfo } from "./ClassInfo.js";
 import { BlueMemberIterator } from "./BlueMemberIterator.js";
 import { beMapMemberOffset } from "./blueUtil.js";
 import { EDITFLAGS, VARTYPE } from "./consts/index.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 
 /** `BlueClasses` - the class registry `blue.classes` holds, per blueexposure/BlueClasses.cpp.

@@ -16,7 +16,7 @@ import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { INotify } from "#exposure/interfaces/INotify";
 import { type } from "#schema";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { BlueList } from "#exposure/BlueList";
 import { AudParameter } from "./AudParameter.js";
 import { quat } from "#math/quat";

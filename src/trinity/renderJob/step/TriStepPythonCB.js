@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { BlueScriptCallback } from "#blue";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 

@@ -1,5 +1,5 @@
 // Source: blue/include/ITr2DebugRenderer2.h:37-94
-import { color as colorMath } from "../../global/math/color.js";
+import { color as colorMath } from "#math/color";
 import { meta } from "#schema";
 
 // Scratch for GetAutoSelectedColor's Color temporary (debug drawing is single-threaded).

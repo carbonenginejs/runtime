@@ -1,7 +1,7 @@
 import { ClassInfo } from "./ClassInfo.js";
 // Source: blueexposure/include/BlueListUtil.h:172-347,459-476,506-781
 import { BLUELISTEVENT } from "#consts/blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { BlueClasses } from "./BlueClasses.js";
 import { BeClasses, getRegisteredConstructor } from "./registry.js";
 import { IList, LIST_NOINSERT, LIST_NOREMOVE, LIST_NOSWAP } from "./interfaces/IList.js";

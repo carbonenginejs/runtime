@@ -4,7 +4,7 @@
 // Source: blueexposure/BlueMemberIterator.cpp:121-176 (SkipEquals, IsEqual, IsInteresting)
 // Source: blueexposure/Copier.cpp:150-188 (CopyToInternal: the member walk and compare)
 // Source: blueexposure/BluePyWrap.cpp:925-952 (the attribute set: store, then OnModified for a NOTIFY member)
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { ClassInfo } from "./ClassInfo.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { GRAPH_RESERVED_KEYS } from "./graphTraits.js";

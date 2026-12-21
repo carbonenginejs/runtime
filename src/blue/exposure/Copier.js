@@ -1,6 +1,6 @@
 // Source: blueexposure/include/Copier.h
 // Source: blueexposure/Copier.cpp:14-213
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { ClassInfo } from "./ClassInfo.js";
 import { BlueMemberIterator } from "./BlueMemberIterator.js";
 import { createInstance, getRegisteredConstructor } from "./registry.js";

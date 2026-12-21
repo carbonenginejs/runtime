@@ -14,7 +14,7 @@ import { Tr2CpuUsage } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
 import { meta } from "#schema";
 import { TriDevice } from "../TriDevice.js";
-import * as CcpLog from "../../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
 

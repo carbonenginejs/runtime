@@ -16,7 +16,7 @@ import { AudGeometry } from "./AudGeometry.js";
 import { AudObstructionOcclusion } from "./AudObstructionOcclusion/index.js";
 import { IsReservedGameObjectID, LISTENER_GAME_OBJ_ID, SoundPrioritization } from "./SoundPrioritization.js";
 import { SpatialAudioSettings } from "./SpatialAudioSettings.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 /** `s_ch = CCP_LOG_DEFINE_CHANNEL( "AudioManager" )` (AudManager.cpp:54): the audio manager's log channel. */
 const s_ch = CcpLog.CCP_LOG_DEFINE_CHANNEL("AudioManager", "audio2");

@@ -4,7 +4,7 @@ import { blue as blueService } from "#blue/blue";
 // Source: trinity/trinity/Resources/Tr2ImageRes.cpp
 // Source: trinity/trinity/Resources/Tr2ImageRes_Blue.cpp
 import { exposure as be } from "#be";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { meta, type } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { Cutout, HostBitmap } from "#imageio";

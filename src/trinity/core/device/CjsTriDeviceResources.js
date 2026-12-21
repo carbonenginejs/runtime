@@ -3,7 +3,7 @@
 // Carbon's registry API (TriDevice.h:135-136,266; TriDevice.cpp:1061-1106).
 import { meta, SettingApplies, SettingCategory } from "#schema";
 import { TriStorageFlags } from "#consts/graphics";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { blue } from "#blue";
 import { Tr2DeviceResourceState, TICKS_PER_SECOND } from "./deviceResourceState.js";
 

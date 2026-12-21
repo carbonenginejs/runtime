@@ -4,7 +4,7 @@ import { INotify } from "#exposure/interfaces/INotify";
 // Source: trinity/trinity/Tr2TextureAnimation.h
 // Source: trinity/trinity/Tr2TextureAnimation.cpp
 import { IInitialize } from "#exposure/interfaces/IInitialize";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type } from "#schema";
 import { blue } from "#blue";
 import { BitmapDimensions } from "#imageio";

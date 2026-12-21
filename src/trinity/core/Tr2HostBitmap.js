@@ -10,7 +10,7 @@ import { blue } from "#blue";
 import { PixelFormat, TextureType, GetBytesPerPixel } from "#consts/render-context";
 import { BitmapDimensions, EMPTY, HostBitmap, ImageIO, LoadParameters } from "#imageio";
 import "./imageioDefinitions.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { Tr2AsyncSave } from "../resources/Tr2AsyncSave.js";
 import { ALResult } from "../../trinityal/ALResult.js";
 import { compressBitmapAsync } from "./Tr2DxtCompressor.js";

@@ -3,7 +3,7 @@ import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";

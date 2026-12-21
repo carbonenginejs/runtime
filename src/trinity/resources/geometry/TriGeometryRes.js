@@ -37,7 +37,7 @@ export const g_ccpStatistics_geometryResBytes = new CcpStaticStatisticsEntry("Tr
 import { Tr2VertexUsageCode } from "../../core/vertex/usageCode.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { ConvertDataToVector3, GetMeshVertexPosition, GetVertexPositionOffsetAndType, GrannyGetTotalTypeSize } from "../../utilities/geometryUtils.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 import {

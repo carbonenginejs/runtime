@@ -1,8 +1,9 @@
 // src/resource is to be a package of its own beside one of utils, maths and logging: every public entry of it loads, as
-// source, with nothing else of the runtime.
+// source, with nothing else of the runtime. The utils package to be, global/utils, global/math and global/logging, loads
+// with nothing but itself and its dependencies.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -43,6 +44,20 @@ test("every public entry of src/resource loads without the rest of the runtime",
   const loaded = loadedWith(entries);
   assert.ok(loaded.length > 300, `${loaded.length} files loaded`);
   assert.deepEqual(outside(loaded), []);
+});
+
+/** The folders that become utils. */
+const UTILS = [ "src/global/utils/", "src/global/math/", "src/global/logging/" ];
+
+test("every file of utils, maths and logging loads with nothing else of the runtime", () =>
+{
+  const files = UTILS.flatMap(folder => readdirSync(new URL(folder, root), { recursive: true })
+    .filter(file => file.endsWith(".js"))
+    .map(file => folder + file.replaceAll("\\", "/")));
+  assert.ok(files.length > 45, `${files.length} files`);
+
+  const loaded = loadedWith(files);
+  assert.deepEqual(loaded.filter(file => ![ ...UTILS, "node_modules/" ].some(allowed => file.startsWith(allowed))), []);
 });
 
 test("the check sees an import of anything else", () =>

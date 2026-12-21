@@ -31,7 +31,7 @@ import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.j
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "../../services/BlueStatistics.js";
 

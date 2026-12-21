@@ -22,7 +22,7 @@ import { IRootReader } from "../format/IRootReader.js";
 import { IRootReaderException } from "../format/IRootReaderException.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";

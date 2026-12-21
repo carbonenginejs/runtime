@@ -7,7 +7,7 @@ import { Tr2TexturePipeline } from "../../trinity/texturePipeline/Tr2TexturePipe
 import { CjsTexturePipelineStepPublishSrgb } from "../../trinity/texturePipeline/CjsTexturePipelineStepPublishSrgb.js";
 import { Tr2TextureAL } from "#trinityal";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 // Circular with the doll, which makes this publisher: used only inside methods, for the doll's named-list statics.
 import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 

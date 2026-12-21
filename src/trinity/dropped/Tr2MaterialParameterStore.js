@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { IsMatch, blue, IInitialize, INotify, BlueClasses } from "#blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 /** Local shader parameter overrides with an optional resource-loaded parent store. */
 @be.define({

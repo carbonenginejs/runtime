@@ -24,7 +24,7 @@
 // CARBON'S DEFECTS ARE FIXED, NOT REPRODUCED, and reported upstream. Each fix is marked
 // `diverged:` and reported upstream. Behaviour
 // that is Carbon's design rather than a defect is kept and marked `quirk:`.
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { PixelFormat, IsCompressedFormat, GetBlockByteSize, GetBytesPerPixel } from "../consts/pixelFormat.js";
 import { TextureType } from "../consts/textureType.js";
 import { BitmapDimensions } from "./BitmapDimensions.js";

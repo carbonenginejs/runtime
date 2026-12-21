@@ -88,7 +88,7 @@ import { meta, SettingBackend, SettingCategory } from "#schema";
 import { registerSetting } from "#exposure/meta";
 import { Tr2RenderContextAL, g_ccpStatistics_gpuFrameTime } from "../Tr2RenderContextAL.js";
 import { isTyped } from "#utils/is";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
 import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { Tr2ColorAttachment, Tr2ConstantUsageAL, Tr2DepthAttachment, Tr2VertexLayoutALStub, resolveBindingPlan, ALResult, Failed, Tr2DrawUPHelper } from "#trinityal";

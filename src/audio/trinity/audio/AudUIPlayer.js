@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { AudEmitter } from "./AudEmitter.js";
 import { BlueScriptCallback } from "#blue";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 export const UI_GAME_OBJ_ID = 2;
 

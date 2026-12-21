@@ -8,7 +8,7 @@ import { Tr2TexturePackChannel } from "./Tr2TexturePackChannel.js";
 // `pack`: a per-channel byte interleaver whose independent pixel and row
 // strides exist because the inputs are separate host bitmaps with their own
 // formats and mip pitches.
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { type, meta } from "#schema";
 import { GetBytesPerPixel, PixelFormat, TextureType } from "#consts/render-context";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";

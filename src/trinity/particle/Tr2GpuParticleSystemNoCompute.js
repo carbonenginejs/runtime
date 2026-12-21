@@ -7,7 +7,7 @@ import { vec4 } from "#math/vec4";
 import { PixelFormat, ShaderType, TextureType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Failed, Tr2ConstantBufferAL, Tr2TextureSubresource } from "#trinityal";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { Tr2MsaaDesc } from "../../trinityal/Tr2HalHelperStructures/Tr2MsaaDesc.js";
 import { PER_OBJECT_VS } from "../core/Tr2Renderer.js";
 import { Tr2RenderUtils } from "../core/Tr2RenderUtils.js";

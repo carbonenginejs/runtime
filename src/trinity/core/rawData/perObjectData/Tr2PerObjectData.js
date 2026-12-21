@@ -14,7 +14,7 @@ import { BeClasses } from "#exposure/registry";
 
 import { CjsConstantPayload } from "../CjsConstantPayload.js";
 import { meta } from "#schema";
-import * as CcpLog from "../../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { ShaderType } from "#consts/render-context";
 import { Tr2RenderUtils } from "../../Tr2RenderUtils.js";
 import { PER_OBJECT_PS, PER_OBJECT_VS } from "../../Tr2Renderer.js";

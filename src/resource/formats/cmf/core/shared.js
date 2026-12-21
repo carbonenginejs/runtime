@@ -1,4 +1,4 @@
-import { vec3 } from "../../../../global/math/index.js";
+import { vec3 } from "#math";
 import { convertGr2SkeletonsAndAnimations } from "./gr2Anim.js";
 import { Usage } from "./constants.js";
 import { canonicalMorphVertex, maxMorphDisplacement } from "./utils/morph.js";

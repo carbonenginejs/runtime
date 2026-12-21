@@ -1,4 +1,4 @@
-import { CjsError } from "../../global/utils/errors/CjsError.js";
+import { CjsError } from "#utils/errors/CjsError";
 
 
 export const CJS_UNUSED_METHOD = "CJS_UNUSED_METHOD";

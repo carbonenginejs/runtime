@@ -11,7 +11,7 @@
 import { meta } from "#schema";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
 import { color as colorMath } from "#math/color";
-import { formatMessage } from "../../global/logging/ccpLog.js";
+import { formatMessage } from "#logging";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { RenderingMode } from "#consts/graphics";
 import { ALResult, Tr2TextureAL, Tr2TextureSubresource, Tr2BitmapDimensions } from "#trinityal";

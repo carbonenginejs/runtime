@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import { blue, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
-import * as CcpLog from "../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { BeClasses } from "#exposure/registry";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";

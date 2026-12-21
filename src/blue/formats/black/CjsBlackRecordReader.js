@@ -15,9 +15,9 @@ import { BlackReader } from "./BlackReader.js";
 import { BeClasses } from "#exposure/registry";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
-import { mat4 } from "../../../global/math/mat4.js";
+import { mat4 } from "#math/mat4";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 
 /** The record field that names the class. */
 const TYPE_FIELD = "_type";

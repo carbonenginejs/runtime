@@ -16,7 +16,7 @@ import { ClassInfo } from "#exposure/ClassInfo";
 import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
 import { BlueMemberIterator } from "#exposure/BlueMemberIterator";
 import { BlueStructureDataType, VARTYPE } from "#consts/blue";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
+import * as CcpLog from "#logging";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import { BlueStructureList } from "#exposure/BlueStructureList";
 import { Base64 } from "../../format/Base64.js";

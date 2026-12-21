@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 // Promoted to hand-maintained source 2026-10-12 from the generated property shell.
 import { type } from "#schema";
 import { vec4 } from "#math/vec4";
-import { CCP_LOGERR } from "../../global/logging/ccpLog.js";
+import { CCP_LOGERR } from "#logging";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { BitmapDimensions } from "#imageio";
 import { Failed, Tr2TextureAL } from "#trinityal";
