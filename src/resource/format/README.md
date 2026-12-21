@@ -31,7 +31,7 @@ Columns and keys are typed with `CjsTableData.Type`: `boolean`, `uint8`,
 `int32`, `uint32`, `int64`, `uint64`, `float32`, `float64`, `string`, `wstring`,
 `path`, `uint8Array`, `array`, `plain` and `map`. All but `plain` and `map` are
 `type` decorator names without `@type.`. `array` is a list, `plain` a plain
-object and `map` a keyed collection with unique keys; nothing inside them is
+object and `map` a plain object with unique keys; nothing inside them is
 typed. A column
 also carries `primaryKey`, `reference` ({table, column}) and `optional` when its
 source declares them; `key` types a key held apart from its row. Each reader

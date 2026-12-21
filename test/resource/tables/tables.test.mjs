@@ -161,5 +161,5 @@ test("FSD columns carry the schema's types; the root map's key identifies the ro
         { name: "items", type: "LIST", offset: 8, itemSize: 4, item: { type: "INT_32", offset: 0 } }
     ];
     assert.deepEqual(read().columns.map(column => column.type), ["map", "plain", "array"]);
-    assert.deepEqual(read().entries[0], [10, { tags: new Map(), inner: { size: 1.25 }, items: [] }]);
+    assert.deepEqual(read().entries[0], [10, { tags: {}, inner: { size: 1.25 }, items: [] }]);
 });

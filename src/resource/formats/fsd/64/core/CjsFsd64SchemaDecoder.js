@@ -4,6 +4,12 @@ import { CjsFsd64Binary } from "./CjsFsd64Binary.js";
 
 const SCHEMA_NAME = "carbonenginejs.fsdBinarySchema";
 const SCHEMA_VERSION = 1;
+
+/**
+ * What a decode produces. NATIVE: Maps, numeric identifiers and BigInts for wide integers. TABLE: as NATIVE, but each
+ * map a key-sorted plain object. JSON: plain objects, identifiers and wide integers as decimal strings.
+ */
+const OUTPUT = { NATIVE: "native", TABLE: "table", JSON: "json" };
 const TYPE_SIZES = {
     [CjsFsd64Binary.Type.BOOLEAN]: 1,
     [CjsFsd64Binary.Type.FLOAT_32]: 4,
@@ -90,7 +96,7 @@ export class CjsFsd64SchemaDecoder
      */
     static read(bytes, schema)
     {
-        return DecodeRoot(bytes, schema, false);
+        return DecodeRoot(bytes, schema, OUTPUT.NATIVE);
     }
 
     /**
@@ -103,7 +109,7 @@ export class CjsFsd64SchemaDecoder
      */
     static readJSON(bytes, schema)
     {
-        return DecodeRoot(bytes, schema, true);
+        return DecodeRoot(bytes, schema, OUTPUT.JSON);
     }
 
     /**
@@ -111,7 +117,7 @@ export class CjsFsd64SchemaDecoder
      * A root OBJECT is one record with key zero, not a table of its fields.
      * @param {ArrayBuffer|ArrayBufferView} bytes Container bytes.
      * @param {CjsFsdSchema} schema Inert dataset schema.
-     * @returns {Generator<Array<*>>} Native scalar keys and decoded values.
+     * @returns {Generator<Array<*>>} Native scalar keys and decoded values, each nested map a plain object.
      */
     static *entries(bytes, schema)
     {
@@ -123,11 +129,11 @@ export class CjsFsd64SchemaDecoder
         const offset = binary.RootOffset + (schema.container.offset ?? 0);
         if (ResolveFsdType(schema.container.type) === CjsFsd64Binary.Type.OBJECT)
         {
-            yield [0, DecodeObject(binary, offset, schema.container, false, schema.path)];
+            yield [0, DecodeObject(binary, offset, schema.container, OUTPUT.TABLE, schema.path)];
             return;
         }
         const seen = new Set();
-        for (const pair of IterateMap(binary, offset, schema.container, false, schema.path))
+        for (const pair of IterateMap(binary, offset, schema.container, OUTPUT.TABLE, schema.path))
         {
             if (seen.has(pair[0])) throw DuplicateKeyError(pair[0], schema.path);
             seen.add(pair[0]);
@@ -141,10 +147,10 @@ export class CjsFsd64SchemaDecoder
  *
  * @param {ArrayBuffer|ArrayBufferView} bytes Container bytes.
  * @param {CjsFsdSchema} schema Dataset schema.
- * @param {boolean} json True for plain objects and decimal-string identifiers.
+ * @param {string} output An `OUTPUT` value.
  * @returns {Map<(number|string|bigint), unknown>|Object<string, unknown>} The decoded root.
  */
-function DecodeRoot(bytes, schema, json)
+function DecodeRoot(bytes, schema, output)
 {
     ValidateSchema(schema);
 
@@ -157,8 +163,8 @@ function DecodeRoot(bytes, schema, json)
     // A root OBJECT is how a dataset that publishes several independent maps is
     // described, such as audio metadata's events, sound banks and WEM files.
     return ResolveFsdType(schema.container.type) === CjsFsd64Binary.Type.OBJECT
-        ? DecodeObject(binary, containerOffset, schema.container, json, schema.path)
-        : DecodeMap(binary, containerOffset, schema.container, json, schema.path);
+        ? DecodeObject(binary, containerOffset, schema.container, output, schema.path)
+        : DecodeMap(binary, containerOffset, schema.container, output, schema.path);
 }
 
 /**
@@ -167,13 +173,13 @@ function DecodeRoot(bytes, schema, json)
  * @param {import("./CjsFsd64Binary.js").CjsFsd64Binary} binary Container view.
  * @param {number} baseOffset Absolute offset of the containing record.
  * @param {CjsFsdValueDescriptor} descriptor Value descriptor.
- * @param {boolean} json True for plain objects and decimal-string identifiers.
+ * @param {string} output An `OUTPUT` value.
  * @param {string} path Logical resource path, for errors.
  * @param {string} field Field label, for errors.
  * @returns {unknown} The decoded value.
  * @throws {TypeError} When the descriptor type is unsupported.
  */
-function DecodeValue(binary, baseOffset, descriptor, json, path, field)
+function DecodeValue(binary, baseOffset, descriptor, output, path, field)
 {
     const type = ResolveFsdType(descriptor.type);
     const offset = baseOffset + (descriptor.offset ?? 0);
@@ -193,16 +199,16 @@ function DecodeValue(binary, baseOffset, descriptor, json, path, field)
             return binary.Int32(offset);
 
         case CjsFsd64Binary.Type.INT_32_IDENTIFIER:
-            return FormatIdentifier(binary.Int32(offset), json);
+            return FormatIdentifier(binary.Int32(offset), output);
 
         case CjsFsd64Binary.Type.LIST:
-            return DecodeList(binary, offset, descriptor, json, path, field);
+            return DecodeList(binary, offset, descriptor, output, path, field);
 
         case CjsFsd64Binary.Type.MAP:
-            return DecodeMap(binary, offset, descriptor, json, path);
+            return DecodeMap(binary, offset, descriptor, output, path);
 
         case CjsFsd64Binary.Type.OBJECT:
-            return DecodeObject(binary, offset, descriptor, json, path);
+            return DecodeObject(binary, offset, descriptor, output, path);
 
         case CjsFsd64Binary.Type.STRING:
             return ReadRequiredString(binary, offset, path, field);
@@ -214,7 +220,7 @@ function DecodeValue(binary, baseOffset, descriptor, json, path, field)
             return binary.Uint32(offset);
 
         case CjsFsd64Binary.Type.UINT_32_IDENTIFIER:
-            return FormatIdentifier(binary.Uint32(offset), json);
+            return FormatIdentifier(binary.Uint32(offset), output);
 
         case CjsFsd64Binary.Type.UINT_64:
         case CjsFsd64Binary.Type.UINT_64_IDENTIFIER:
@@ -222,7 +228,7 @@ function DecodeValue(binary, baseOffset, descriptor, json, path, field)
             // Payload values are not offsets. Keep wide data as BigInt for native
             // interchange; offset/count reads still use the strict Uint64 method.
             const value = BigInt(binary.Uint64Identity(offset));
-            if (json && (type === CjsFsd64Binary.Type.UINT_64_IDENTIFIER || value > BigInt(Number.MAX_SAFE_INTEGER)))
+            if (output === OUTPUT.JSON && (type === CjsFsd64Binary.Type.UINT_64_IDENTIFIER || value > BigInt(Number.MAX_SAFE_INTEGER)))
                 return value.toString();
             return value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value;
         }
@@ -238,14 +244,14 @@ function DecodeValue(binary, baseOffset, descriptor, json, path, field)
  * @param {import("./CjsFsd64Binary.js").CjsFsd64Binary} binary Container view.
  * @param {number} baseOffset Absolute offset of the record.
  * @param {CjsFsdValueDescriptor} descriptor Object descriptor.
- * @param {boolean} json True for plain objects and decimal-string identifiers.
+ * @param {string} output An `OUTPUT` value.
  * @param {string} path Logical resource path, for errors.
  * @returns {Object<string, unknown>} The decoded fields.
  */
-function DecodeObject(binary, baseOffset, descriptor, json, path)
+function DecodeObject(binary, baseOffset, descriptor, output, path)
 {
     const flags = descriptor.presence
-        ? DecodeValue(binary, baseOffset, descriptor.presence, false, path, "<presence>")
+        ? DecodeValue(binary, baseOffset, descriptor.presence, OUTPUT.NATIVE, path, "<presence>")
         : 0;
 
     if (descriptor.presence)
@@ -266,7 +272,7 @@ function DecodeObject(binary, baseOffset, descriptor, json, path)
             binary,
             baseOffset,
             field,
-            json,
+            output,
             path,
             field.name,
         ));
@@ -281,12 +287,12 @@ function DecodeObject(binary, baseOffset, descriptor, json, path)
  * @param {import("./CjsFsd64Binary.js").CjsFsd64Binary} binary Container view.
  * @param {number} pointerOffset Absolute offset of the list pointer.
  * @param {CjsFsdValueDescriptor} descriptor LIST descriptor.
- * @param {boolean} json True for plain objects and decimal-string identifiers.
+ * @param {string} output An `OUTPUT` value.
  * @param {string} path Logical resource path, for errors.
  * @param {string} field Field label, for errors.
  * @returns {Array<unknown>} The decoded items.
  */
-function DecodeList(binary, pointerOffset, descriptor, json, path, field)
+function DecodeList(binary, pointerOffset, descriptor, output, path, field)
 {
     const relativeOffset = binary.Uint64(pointerOffset);
     const offsets = binary.ListEntries(
@@ -299,7 +305,7 @@ function DecodeList(binary, pointerOffset, descriptor, json, path, field)
         binary,
         offset,
         descriptor.item,
-        json,
+        output,
         path,
         `${field}[]`,
     ));
@@ -311,16 +317,16 @@ function DecodeList(binary, pointerOffset, descriptor, json, path, field)
  * @param {import("./CjsFsd64Binary.js").CjsFsd64Binary} binary Container view.
  * @param {number} headerOffset Absolute offset of the map header.
  * @param {CjsFsdValueDescriptor} descriptor MAP descriptor.
- * @param {boolean} json True for a key-sorted plain object, false for a Map.
+ * @param {string} output An `OUTPUT` value; NATIVE gives a Map, the others a key-sorted plain object.
  * @param {string} path Logical resource path, for errors.
  * @returns {Map<(number|string|bigint), unknown>|Object<string, unknown>} The decoded entries.
  */
-function DecodeMap(binary, headerOffset, descriptor, json, path)
+function DecodeMap(binary, headerOffset, descriptor, output, path)
 {
-    const entries = Array.from(IterateMap(binary, headerOffset, descriptor, json, path));
-    return json
-        ? CreateJSONObject(entries, path, descriptor.key.type)
-        : CreateMap(entries, path);
+    const entries = Array.from(IterateMap(binary, headerOffset, descriptor, output, path));
+    return output === OUTPUT.NATIVE
+        ? CreateMap(entries, path)
+        : CreateObject(entries, path, descriptor.key.type);
 }
 
 /**
@@ -328,22 +334,22 @@ function DecodeMap(binary, headerOffset, descriptor, json, path)
  * @param {CjsFsd64Binary} binary Validated container.
  * @param {number} headerOffset Absolute map header offset.
  * @param {CjsFsdValueDescriptor} descriptor Map layout.
- * @param {boolean} json Whether to emit JSON-compatible values.
+ * @param {string} output An `OUTPUT` value.
  * @param {string} path Logical dataset path.
  * @returns {Generator<Array<*>>} Decoded entries.
  */
-function* IterateMap(binary, headerOffset, descriptor, json, path)
+function* IterateMap(binary, headerOffset, descriptor, output, path)
 {
     for (const recordOffset of binary.MapEntries(descriptor.recordSize, headerOffset))
     {
-        const key = DecodeValue(binary, recordOffset, descriptor.key, json, path, "<key>");
+        const key = DecodeValue(binary, recordOffset, descriptor.key, output, path, "<key>");
         const value = descriptor.value
-            ? DecodeValue(binary, recordOffset, descriptor.value, json, path, "<value>")
+            ? DecodeValue(binary, recordOffset, descriptor.value, output, path, "<value>")
             : DecodeObject(
                 binary,
                 recordOffset + (descriptor.recordOffset ?? 0),
                 descriptor,
-                json,
+                output,
                 path,
             );
         yield [ key, value ];
@@ -354,12 +360,12 @@ function* IterateMap(binary, headerOffset, descriptor, json, path)
  * Returns an identifier as a decimal string in JSON mode.
  *
  * @param {number} value Identifier value.
- * @param {boolean} json True for a decimal string.
+ * @param {string} output An `OUTPUT` value; JSON gives a decimal string.
  * @returns {number|string} The identifier.
  */
-function FormatIdentifier(value, json)
+function FormatIdentifier(value, output)
 {
-    return json ? value.toString(10) : value;
+    return output === OUTPUT.JSON ? value.toString(10) : value;
 }
 
 /**
@@ -396,7 +402,7 @@ function CreateMap(entries, path)
  * @returns {Object<string, unknown>} The object.
  * @throws {Error} When a key repeats.
  */
-function CreateJSONObject(entries, path, keyType)
+function CreateObject(entries, path, keyType)
 {
     entries.sort(([ left ], [ right ]) => CompareKeys(left, right, keyType));
     const result = {};

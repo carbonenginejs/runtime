@@ -33,7 +33,7 @@ export class CjsTableData
     /**
      * Column types. A reader translates each type its source declares into one of these, and throws on a type with
      * none. All but `plain` and `map` are `type` decorator names without `@type.`. `array` is a list, `plain` a plain
-     * object and `map` a keyed collection whose keys are unique; nothing inside them is typed.
+     * object and `map` a plain object whose keys are unique; nothing inside them is typed.
      */
     static Type = {
         boolean: "boolean",
