@@ -513,6 +513,20 @@ test("rendering disabled still updates the scene", () =>
   assert.equal(backend.filter(call => call.type === "render-batches").length, 0);
 });
 
+test("the constructor loads the reflection correction lookup, and each frame registers it, or black while off (cpp:159-163, :518)", () =>
+{
+  const driver = driverOver([]);
+  const { context } = recordingContext();
+  const lookupTable = () => Tr2VariableStore.globalStore().FindVariable("EveSpaceSceneReflectionCorrectionLookupTable").GetValue();
+
+  driver.Execute(null, null, 0, 0, rootTimer, context);
+  assert.equal(lookupTable().GetPath(), "res:/texture/reflectioncorrection/128x128.dds");
+
+  driver.reflectionCorrectionEnabled = false;
+  driver.Execute(null, null, 0, 0, rootTimer, context);
+  assert.equal(lookupTable().GetPath(), "res:/texture/global/black.dds");
+});
+
 test("no batch manager means nothing is submitted, not a throw", () =>
 {
   const { context, calls } = recordingContext();

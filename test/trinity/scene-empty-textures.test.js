@@ -174,3 +174,18 @@ test("a new Tr2ShadowMap's empty registration ends the store's reference and its
     Tr2VariableStore.setGlobalStore(previous);
   }
 });
+
+test("a new scene registers empty light buffers and the light profile array, with no light manager (EveSpaceScene.cpp:287, Tr2LightManager.cpp:192-204)", t =>
+{
+  const previous = Tr2VariableStore.globalStore();
+  Tr2VariableStore.setGlobalStore();
+  t.after(() => Tr2VariableStore.setGlobalStore(previous));
+
+  const scene = new EveSpaceScene();
+  t.after(() => scene.Destruct());
+
+  const store = Tr2VariableStore.globalStore();
+  assert.equal(store.FindVariable("LightBuffer").GetType(), TriVariableContentType.TRIVARIABLE_GPUBUFFER);
+  assert.equal(store.FindVariable("LightIndexBuffer").GetType(), TriVariableContentType.TRIVARIABLE_GPUBUFFER);
+  assert.equal(store.FindVariable("LightProfileArray").GetType(), TriVariableContentType.TRIVARIABLE_TEXTURE_RES);
+});

@@ -2341,6 +2341,9 @@ export class EveSpaceScene extends ITr2Scene
     // cpp:285.
     this._visualizerEffects[EveVisualizeMethod.VW_LIGHT_COUNT].type = VisualizerType.FULL_SCREEN_QUAD_OVERLAY;
 
+    // cpp:287: the light buffers start empty, so a scene drawn with no light manager reads no lights.
+    Tr2LightManager.ResetVariableStore();
+
     for (const list of [this.backgroundObjects, this.planets, this.objects, this.uiObjects]) list.SetNotify(this);
     const bones = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
     bones.SetName("BoneTransformsBuffer");

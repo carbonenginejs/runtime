@@ -84,6 +84,12 @@ import { ITr2Scene } from "../../core/ITr2Scene.js";
  */
 const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
 
+/** The reflection correction lookup the constructor loads (EveSpaceSceneRenderDriver.cpp:159-161). */
+const REFLECTION_CORRECTION_MAP_PATH = "res:/texture/reflectioncorrection/128x128.dds";
+
+/** The black texture registered in the lookup's place while reflection correction is off (cpp:163). */
+const BLACK_REFLECTION_CORRECTION_MAP_PATH = "res:/texture/global/black.dds";
+
 /** GetEmptySSAO's white RGBA8 texel (EveSpaceSceneRenderDriver.cpp:46-47); the pool reads it only when it creates the texture. */
 const WHITE_RGBA8 = [ new Tr2SubresourceData(new Uint8Array([ 255, 255, 255, 255 ]), 4, 4) ]; // alloc: made once for the module
 
@@ -170,6 +176,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   {
     super();
     TriDevice.RegisterResource(this);
+
+    // cpp:159-163: the highest-quality lookup table of the ones Carbon offers, and black for when it is off.
+    this._reflectionCorrectionMap = blue.resMan.GetResource(REFLECTION_CORRECTION_MAP_PATH);
+    this._blackReflectionCorrectionMap = blue.resMan.GetResource(BLACK_REFLECTION_CORRECTION_MAP_PATH);
   }
 
   /**
@@ -349,6 +359,22 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /** m_reflectionCorrectionEnabled (bool) [READWRITE] */
   @type.boolean
   reflectionCorrectionEnabled = true;
+
+  /**
+   * m_reflectionCorrectionMap (TriTextureResPtr, EveSpaceSceneRenderDriver.h:222): the reflection correction lookup,
+   * loaded in the constructor (cpp:159-161).
+   *
+   * @carbon
+   */
+  _reflectionCorrectionMap = null;
+
+  /**
+   * m_blackReflectionCorrectionMap (TriTextureResPtr, h:223): the black texture registered in the lookup's place
+   * while reflectionCorrectionEnabled is off (cpp:163, :518).
+   *
+   * @carbon
+   */
+  _blackReflectionCorrectionMap = null;
 
   /** m_settings.forceOpaqueBuffer (bool) [READWRITE] */
   @type.boolean
@@ -940,7 +966,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *
    * @adapted the scene's CPU gather is split across driver and scene methods;
    *   named outputs remain unported. A null destination is retained
-   *   only for isolated legacy tests. JS returns a submission boolean.
+   *   only for isolated legacy tests. JS returns a submission boolean. The
+   *   reflection correction lookup is renewed (KeepAlive) where it is published.
    * @returns {boolean} Whether anything was submitted.
    * @carbon
    */
@@ -960,6 +987,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       this.UpdateGpuParticleSystem(renderContext);
       return false;
     }
+
+    // cpp:518: the reflection correction lookup, or black while it is off, as a global for the ships' shaders.
+    // Nothing that draws holds it, so the driver that publishes it renews it, as EveSpaceScene.UpdateVariableStore
+    // renews the environment maps it publishes.
+    const reflectionCorrectionMap = this.reflectionCorrectionEnabled ? this._reflectionCorrectionMap : this._blackReflectionCorrectionMap;
+    reflectionCorrectionMap.KeepAlive();
+    Tr2VariableStore.globalStore().RegisterVariableInternal("EveSpaceSceneReflectionCorrectionLookupTable", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, reflectionCorrectionMap);
 
     // The previous frame's camera, for motion vectors (cpp:431-432).
     mat4.copy(this.scene.viewLast, this._viewLast);
