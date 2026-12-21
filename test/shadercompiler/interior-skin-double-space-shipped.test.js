@@ -6,7 +6,7 @@
 //   whose attenuation, spot and spot-shadow terms are exactly 1 and no ambient; ours has the sun (sun scale 1, no
 //   shadow), no tile lights and no ambient, environment or SH. Both read every varying from one storage record per
 //   pixel, and every map at that pixel's texel, so both see the same bits. The colour compared is the one before
-//   the output curves: the shipped stage is tapped where it adds the glow, ours through GetSkinDoubleSpaceColor in
+//   the output curves: the shipped stage is tapped where it adds the glow, ours through GetSkinDoubleSpaceDiffuse plus GetSkinDoubleSpaceSpecular in
 //   a test technique. Negative controls change one input of ours and must differ.
 // - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does.
 // - The vertex stages: ours, on a skinned grid, gives the shipped stage's varyings, and writes no velocity where
@@ -36,7 +36,7 @@ const SOURCE = `
 float4 SkinDoubleTapPS( SkinVSOutput input ) : SV_Target0
 {
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
-    return float4( GetSkinDoubleSpaceColor( surface, input.worldPosition, input.position.xy ), 1.0 );
+    return float4( GetSkinDoubleSpaceDiffuse( surface, input.worldPosition, input.position.xy ) + GetSkinDoubleSpaceSpecular( surface, input.worldPosition, input.position.xy ), 1.0 );
 }
 
 technique Tap

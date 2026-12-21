@@ -11,7 +11,7 @@
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
 // normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster; SSSSS,
-// the sharp light Tr2SSSSS keeps out of its subsurface blur, which also marks the skin for it.
+// the specular Main leaves out, for Tr2SSSSS, which also marks the skin for it.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -37,19 +37,20 @@ CharacterObjectDataPS PerObjectPS;
 // Main
 // --------------------------------------------------------------------------------------------------
 
-// The surface's colour before fog and output: the ambient, the sun and the
-// tile's local lights, times the ambient occlusion; then the glow.
-float3 GetSkinDoubleSpaceColor( SkinDoubleSurface surface, float3 worldPosition, float2 vpos )
+// The surface's diffuse before fog and output: the ambient and the diffuse of
+// the sun and the tile's local lights, times the ambient occlusion; then the
+// glow. With GetSkinDoubleSpaceSpecular's it is the light the shipped skin returns.
+float3 GetSkinDoubleSpaceDiffuse( SkinDoubleSurface surface, float3 worldPosition, float2 vpos )
 {
     // Skin gets no environment reflection.
     float3 ambient = GetAvatarSpaceAmbient( surface.normal );
-    float3 color = surface.albedo * ambient;
+    float3 diffuse = surface.albedo * ambient;
 
     // The sun is one more light, scaled by the interior's sun scale.
     // Departure: the sun added, with its shadow.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
     float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
-    color += GetSkinDoubleLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+    diffuse += GetSkinDoubleDiffuseLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
     // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
@@ -58,18 +59,46 @@ float3 GetSkinDoubleSpaceColor( SkinDoubleSurface surface, float3 worldPosition,
         ComputedDynamicLight light;
         if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
         {
-            color += GetSkinDoubleLight( surface, light.lightDirection, light.lightColor );
+            diffuse += GetSkinDoubleDiffuseLight( surface, light.lightDirection, light.lightColor );
         }
     }
 
-    color = ApplyAvatarSpaceOcclusion( color, vpos );
-    return ApplyMaterialGlow( color, surface.glow );
+    diffuse = ApplyAvatarSpaceOcclusion( diffuse, vpos );
+    return ApplyMaterialGlow( diffuse, surface.glow );
+}
+
+// The surface's specular before fog and output: the specular of the sun and the
+// tile's local lights, times the ambient occlusion. The light-list walk is in
+// GetSkinDoubleSpaceDiffuse too: one walk for both would bind the ambient's maps in the
+// SSSSS pass and take it over WebGL2's 16 texture units.
+float3 GetSkinDoubleSpaceSpecular( SkinDoubleSurface surface, float3 worldPosition, float2 vpos )
+{
+    // The sun is one more light, scaled by the interior's sun scale.
+    // Departure: the sun added, with its shadow.
+    // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
+    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    float3 specular = GetSkinDoubleSpecularLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+
+    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
+    {
+        ComputedDynamicLight light;
+        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        {
+            specular += GetSkinDoubleSpecularLight( surface, light.lightDirection, light.lightColor );
+        }
+    }
+
+    return ApplyAvatarSpaceOcclusion( specular, vpos );
 }
 
 AvatarSpaceOutput SkinDoubleMainPS( SkinVSOutput input )
 {
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
-    float3 color = GetSkinDoubleSpaceColor( surface, input.worldPosition, input.position.xy );
+    // Departure: the specular left out, as EVE Frontier's skin leaves it out where its skin scatters; the SSSSS
+    // technique writes it for Tr2SSSSS, whose recombine adds it back. With Tr2SSSSS off the skin has no highlights.
+    float3 color = GetSkinDoubleSpaceDiffuse( surface, input.worldPosition, input.position.xy );
 
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
@@ -81,31 +110,17 @@ AvatarSpaceOutput SkinDoubleMainPS( SkinVSOutput input )
 // SSSSS
 // --------------------------------------------------------------------------------------------------
 
-// Departure: an SSSSS technique, which marks skin for the scene's screen-space subsurface scattering (Tr2SSSSS)
-// and gives it the light to keep sharp: the specular of the sun and the tile's local lights, times the ambient
-// occlusion and the fog's share, in Main's light before its gamma brightness and sRGB encode; alpha 1, full strength.
+// Departure: an SSSSS technique, which marks skin for the scene's screen-space subsurface scattering (Tr2SSSSS),
+// as EVE Frontier's skin does: the specular Main leaves out, times the fog's share, in Main's light before its gamma
+// brightness and sRGB encode; alpha 2, Frontier's mark for skin that scatters (it has no SSSSSMaskMap to leave skin out).
 float4 SkinDoubleSeparableSpecularPS( SkinVSOutput input ) : SV_Target0
 {
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
-    float2 vpos = input.position.xy;
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
-    float3 specular = GetSkinDoubleSpecularLight( surface, PerFramePS.SunDirection.xyz, sunColor );
-
-    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
-    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
-    {
-        ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], input.worldPosition, PerFramePS, light ) )
-        {
-            specular += GetSkinDoubleSpecularLight( surface, light.lightDirection, light.lightColor );
-        }
-    }
-
-    specular = ApplyAvatarSpaceOcclusion( specular, vpos );
-    return float4( specular * GetFogFactor( input.eyeOffset.w, PerFramePS ), 1.0 );
+    float3 specular = GetSkinDoubleSpaceSpecular( surface, input.worldPosition, input.position.xy );
+    return float4( specular * GetFogFactor( input.eyeOffset.w, PerFramePS ), 2.0 );
 }
 
 // --------------------------------------------------------------------------------------------------

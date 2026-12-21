@@ -108,18 +108,19 @@ float3 GetSkinSingleSpecularLight( SkinSingleSurface surface, float3 lightDirect
     return lightColor * specular;
 }
 
-// The light a surface returns toward the eye from one light, given the unit
+// The diffuse a surface returns toward the eye from one light, given the unit
 // vector toward that light and the radiance arriving from it: half the light
 // along the shading normal and half wrapped past the terminator along the
-// scatter normal (red reaching 0.04 further), plus the specular.
-float3 GetSkinSingleLight( SkinSingleSurface surface, float3 lightDirection, float3 lightColor )
+// scatter normal (red reaching 0.04 further). The light it returns is this
+// plus GetSkinSingleSpecularLight's.
+float3 GetSkinSingleDiffuseLight( SkinSingleSurface surface, float3 lightDirection, float3 lightColor )
 {
     float NdotL = saturate( dot( surface.normal, lightDirection ) );
     float wrapNdotL = dot( surface.scatterNormal, lightDirection );
     float3 scattered = saturate( ( wrapNdotL + float3( 0.04, 0.0, 0.0 ) ) / float3( 1.04, 1.0, 1.0 ) );
     float3 diffuse = surface.albedo * lerp( NdotL.xxx, scattered, 0.5 );
 
-    return diffuse * lightColor + GetSkinSingleSpecularLight( surface, lightDirection, lightColor );
+    return diffuse * lightColor;
 }
 
 #endif // SKINSINGLESURFACE_FXH

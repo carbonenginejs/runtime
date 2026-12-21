@@ -1,130 +1,142 @@
-// Not in Carbon: the blur Tr2SSSSS loads as
-// res:/Graphics/Effect/Managed/Space/SpaceObject/V5/PBR/Global/SSSSSBlur.fx (Tr2SSSSS.cpp:117) and draws twice,
-// along x and then y (Tr2SSSSS.cpp:121-158). Carbon's tree has no source for it and no EVE build ships it, so it is
-// written to the C++'s interface: the parameters it sets and the kernel it uploads.
+// Matches the behaviour of EVE Frontier's
+// res:/graphics/effect.dx11/managed/space/spaceobject/v5/pbr/global/sssssblur.sm_depth (build 3585403). This is the
+// blur Tr2SSSSS loads as
+// res:/Graphics/Effect/Managed/Space/SpaceObject/V5/PBR/Global/SSSSSBlur.fx (Tr2SSSSS.cpp:117) and draws twice, along
+// x and then y (Tr2SSSSS.cpp:121-158). Carbon's tree has no source for it and no EVE build ships it.
 //
-// The scene colour holds what a space object writes: fogged light, raised to the scene's gamma brightness and sRGB
-// encoded (../../../../../../interior/SpaceObjectOutput.fxh). The SSSSS technique wrote the light to keep sharp,
-// fogged and not encoded, into SeprableSpecularMap, with the scattering strength in alpha and 0 elsewhere. A pixel
-// with no strength is passed through. Otherwise the colour is decoded, the sharp light taken out of the centre and of
-// every sample, the rest weighted by the kernel along SSSDirection, and the centre's sharp light added back before
-// the encode. Both passes do the same, so the second reads the first's result as it would the scene's.
+// SeprableSpecularMap's alpha marks the pixels: 2 for skin that scatters, 1 for skin its mask leaves out, 0 (the
+// cleared target) for anything else. A pixel under 1.5 is passed through. Otherwise the colour is blurred along
+// SSSDirection by the uploaded kernel, its step scaled by SSSWidth, the projection and the view depth, and by the
+// colour's alpha; a sample takes the centre's colour by its own mask (2 minus its alpha), so nothing outside
+// scattering skin bleeds in. The specular is not part of the colour: the skin's Main leaves it out, its SSSSS pass
+// writes it to SeprableSpecularMap, and sssssrecombine.fx adds it back.
+//
+// Departures from Frontier's stage:
+// - SCENE_COLOR_SPACE (SSSSSSceneColor.fxh): with SCENE_COLOR_SPACE_SRGB, the default, the colour is decoded where it
+//   is read and encoded where it is written; SCENE_COLOR_SPACE_LINEAR is Frontier's.
+// - Frontier's follow-surface term is left out with its depth samples: its factor is negative for a positive SSSWidth,
+//   so it always saturates to 0 and the output is the same without it.
+// - The kernel buffer is read as float4 elements; see SubSurfaceFrontScatterColorBuffer.
+
+#pragma permutation(SCENE_COLOR_SPACE, values=(SCENE_COLOR_SPACE_SRGB, SCENE_COLOR_SPACE_LINEAR))
 
 #include "../../../../../../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
-#include "../../../../../../interior/SpaceObjectOutput.fxh"
 
 EveSpaceSceneDataPS PerFramePS : register( PERFRAME_PS_STARTREGISTER );
 
-// Tr2SSSSS::MAX_BLUR_KERNALS (Tr2SSSSS.h:21), and the 17 entries UpdateSubSurfaceFrontScatterData fills (cpp:191).
-#define MAX_BLUR_KERNALS 25
-#define SSSSS_SAMPLES 17
+#include "SSSSSSceneColor.fxh"
 
-// The bytes of Tr2SSSSS::PerSubSurfaceFrontScatterData's float4 kernalInfo[MAX_BLUR_KERNALS] (Tr2SSSSS.h:23-26), read
-// as float4 elements: per entry, the weight per channel in xyz and the offset in w, the offset 0 first; the offsets
-// span -2 to 2.
-// Workaround: float4 elements, not the struct, because the WebGL2 printer does not take an array member in a structured element yet.
-StructuredBuffer<float4> SubSurfaceFrontScatterColorBuffer;
+float2 SSSDirection
+<
+    string Group = "SSS";
+    bool SasUiVisible = true;
+> = float2( 1.0, 0.0 );
 
-// The world-space width the kernel's offsets are scaled by (Tr2SSSSS::m_subSurfaceScatteringWidth).
-float SSSWidth;
-// The axis of this pass: (1, 0), then (0, 1).
-float2 SSSDirection;
+float SSSWidth
+<
+    string Group = "SSS";
+    bool SasUiVisible = true;
+> = 0.1277;
 
 Texture2D BlitCurrent;
-Texture2D<float> DepthMap;
 Texture2D SeprableSpecularMap;
+Texture2D DepthMap;
 
-SamplerState SSSSSPointSampler
+// Tr2SSSSS::PerSubSurfaceFrontScatterData (Tr2SSSSS.h:23-26): the shipped stage reads element 0's float4
+// kernalInfo[MAX_BLUR_KERNALS], per entry the weight per channel in xyz and the offset in w, the offset 0 first.
+// Workaround: float4 elements, not the struct, because the WebGL2 printer does not take an array member in a structured element yet.
+StructuredBuffer<float4> SubSurfaceFrontScatterColorBuffer
+<
+    bool AutoRegister = true;
+>;
+
+SamplerState BlitCurrentSampler
 {
     MinFilter = Point;
     MagFilter = Point;
     MipFilter = Point;
     AddressU = Clamp;
     AddressV = Clamp;
+    AddressW = Clamp;
 };
 
-SamplerState SSSSSLinearSampler
+SamplerState DepthMapSampler
 {
-    MinFilter = Linear;
+    MinFilter = Point;
     MagFilter = Linear;
-    MipFilter = Point;
+    MipFilter = Linear;
     AddressU = Clamp;
     AddressV = Clamp;
+    AddressW = Clamp;
 };
 
-float4 vs( float4 pos : POSITION ) : SV_Position
+// The kernel entries Tr2SSSSS::UpdateSubSurfaceFrontScatterData fills (Tr2SSSSS.cpp:191).
+#define SSSSS_SAMPLES 17
+
+struct SSSSSVertex
 {
-    return pos;
+    float4 position : POSITION;
+    float2 texCoord : TEXCOORD0;
+};
+
+struct SSSSSVertexOutput
+{
+    float4 position : SV_Position;
+    float2 texCoord : TEXCOORD0;
+};
+
+SSSSSVertexOutput SSSSSVS( SSSSSVertex input )
+{
+    SSSSSVertexOutput output;
+    output.position = input.position;
+    output.texCoord = input.texCoord;
+    return output;
 }
 
-// The view depth of a reversed-Z depth value, as Carbon's volumetric blur reads it.
-float GetLinearDepth( float d )
+// The view depth at a texture coordinate: the depth mapped from 0..1 to -1..1, and the near and far planes taken from
+// the projection (ProjectionData.x / ProjectionData.y and ProjectionData.x / ( ProjectionData.y + 1 )).
+float GetSSSSSLinearDepth( float2 texCoord )
 {
-    return PerFramePS.ProjectionData.x / ( d + PerFramePS.ProjectionData.y );
+    float depth = DepthMap.Sample( DepthMapSampler, texCoord ).r * 2.0 - 1.0;
+    float zNear = PerFramePS.ProjectionData.x / PerFramePS.ProjectionData.y;
+    float zFar = PerFramePS.ProjectionData.x / ( PerFramePS.ProjectionData.y + 1.0 );
+    return 2.0 * zFar * zNear / ( ( zNear + zFar ) - depth * ( zFar - zNear ) );
 }
 
-// The fogged light a scene colour holds: the sRGB decode, then the gamma brightness undone.
-float3 DecodeSceneColor( float3 color )
+float4 SSSSSBlurPS( SSSSSVertexOutput input ) : SV_Target
 {
-    float3 result;
-    result.r = color.r < 0.040449936 ? color.r / 12.92 : pow( abs( ( color.r + 0.055 ) / 1.055 ), 2.4 );
-    result.g = color.g < 0.040449936 ? color.g / 12.92 : pow( abs( ( color.g + 0.055 ) / 1.055 ), 2.4 );
-    result.b = color.b < 0.040449936 ? color.b / 12.92 : pow( abs( ( color.b + 0.055 ) / 1.055 ), 2.4 );
-    return pow( max( result, 0.0 ), 1.0 / PerFramePS.MiscData.w );
-}
-
-float4 ps( float4 pos : SV_Position ) : SV_Target
-{
-    uint width;
-    uint height;
-    BlitCurrent.GetDimensions( width, height );
-    float2 size = float2( width, height );
-    float2 uv = pos.xy / size;
-
-    float4 colorM = BlitCurrent.SampleLevel( SSSSSPointSampler, uv, 0 );
-    float4 sharpM = SeprableSpecularMap.SampleLevel( SSSSSPointSampler, uv, 0 );
-    if( sharpM.a <= 0.0 )
+    float4 colorM = BlitCurrent.Sample( BlitCurrentSampler, input.texCoord );
+    if( SeprableSpecularMap.Sample( BlitCurrentSampler, input.texCoord ).a < 1.5 )
     {
         return colorM;
     }
+    float3 lightM = DecodeSSSSSSceneColor( colorM.rgb );
 
-    float3 scatterM = max( DecodeSceneColor( colorM.rgb ) - sharpM.rgb, 0.0 );
-    float depthM = GetLinearDepth( DepthMap.SampleLevel( SSSSSPointSampler, uv, 0 ) );
+    float depthM = GetSSSSSLinearDepth( input.texCoord );
+    float distanceToProjectionWindow = 1.0 / tan( 0.5 * PerFramePS.ProjectionData.w );
+    float2 finalStep = distanceToProjectionWindow / depthM * SSSWidth * SSSDirection;
+    finalStep *= colorM.a;
+    finalStep *= 1.0 / 3.0;
 
-    // A world-space length at this depth, in pixels: half the target's height times the projection's vertical scale,
-    // over the depth. Pixels are square, so the same holds along x.
-    float pixelsPerUnit = 0.5 * size.y / ( tan( 0.5 * PerFramePS.ProjectionData.w ) * depthM );
-    float2 stepPixels = SSSDirection * SSSWidth * sharpM.a * pixelsPerUnit;
-
-    float3 sum = scatterM * SubSurfaceFrontScatterColorBuffer[0].rgb;
+    float3 blurred = lightM * SubSurfaceFrontScatterColorBuffer[0].rgb;
     [unroll]
-    for( int i = 1; i < SSSSS_SAMPLES; ++i )
+    for( int i = 1; i < SSSSS_SAMPLES; i++ )
     {
         float4 kernel = SubSurfaceFrontScatterColorBuffer[i];
-        float2 sampleUV = ( pos.xy + kernel.w * stepPixels ) / size;
-
-        float4 sharp = SeprableSpecularMap.SampleLevel( SSSSSPointSampler, sampleUV, 0 );
-        float3 scatter = max( DecodeSceneColor( BlitCurrent.SampleLevel( SSSSSLinearSampler, sampleUV, 0 ).rgb ) - sharp.rgb, 0.0 );
-
-        // A sample off the skin, or a width or more away in depth, takes the centre's light, so nothing bleeds in
-        // across an edge.
-        float depth = GetLinearDepth( DepthMap.SampleLevel( SSSSSPointSampler, sampleUV, 0 ) );
-        float away = sharp.a > 0.0 ? saturate( abs( depth - depthM ) / SSSWidth ) : 1.0;
-        sum += kernel.rgb * lerp( scatter, scatterM, away );
+        float2 offset = input.texCoord + kernel.a * finalStep;
+        float mask = 1.0 - ( SeprableSpecularMap.Sample( BlitCurrentSampler, offset ).a - 1.0 );
+        float3 light = DecodeSSSSSSceneColor( BlitCurrent.Sample( BlitCurrentSampler, offset ).rgb );
+        blurred += kernel.rgb * lerp( light, lightM, saturate( mask ) );
     }
 
-    return float4( LinearToSRGB( ApplyGammaBrightness( sum + sharpM.rgb, PerFramePS ) ), colorM.a );
+    return float4( EncodeSSSSSSceneColor( blurred ), 1.0 );
 }
 
 technique Main
 {
     pass P0
     {
-        AlphaBlendEnable = false;
-        CullMode = None;
-        ZEnable = False;
-        ZWriteEnable = False;
-        VertexShader = compile vs_5_0 vs();
-        PixelShader = compile ps_5_0 ps();
+        VertexShader = compile vs_5_0 SSSSSVS();
+        PixelShader = compile ps_5_0 SSSSSBlurPS();
     }
 }

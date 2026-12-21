@@ -170,17 +170,17 @@ float3 GetSkinDoubleSpecularLight( SkinDoubleSurface surface, float3 lightDirect
     return lightColor * specular;
 }
 
-// The light a surface returns toward the eye from one light, given the unit
-// vector toward that light and the radiance arriving from it: the specular
-// added to a wrapped diffuse.
-float3 GetSkinDoubleLight( SkinDoubleSurface surface, float3 lightDirection, float3 lightColor )
+// The wrapped diffuse a surface returns toward the eye from one light, given the
+// unit vector toward that light and the radiance arriving from it. The light it
+// returns is this plus GetSkinDoubleSpecularLight's.
+float3 GetSkinDoubleDiffuseLight( SkinDoubleSurface surface, float3 lightDirection, float3 lightColor )
 {
     float NdotL = saturate( dot( surface.normal, lightDirection ) );
     float wrapNdotL = dot( surface.scatterNormal, lightDirection );
     float3 scattered = saturate( ( wrapNdotL + float3( surface.wrapRed, 0.0, 0.0 ) ) / float3( 1.0 + surface.wrapRed, 1.0, 1.0 ) );
     float3 diffuse = surface.albedo * lerp( NdotL.xxx, scattered, surface.wrap );
 
-    return GetSkinDoubleSpecularLight( surface, lightDirection, lightColor ) + diffuse * lightColor;
+    return diffuse * lightColor;
 }
 
 #endif // SKINDOUBLESURFACE_FXH

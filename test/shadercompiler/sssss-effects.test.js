@@ -1,6 +1,7 @@
-// Tr2SSSSS's blur and recombine (custom/managed/space/spaceobject/v5/pbr/global/), written to the interface
-// Tr2SSSSS.cpp sets (cpp:113-173), compile for both targets at every tier, and each container, read back as the runtime
-// reads it, has one Main pass with no depth, no depth write and no blend, and the parameters Tr2SSSSS sets.
+// Tr2SSSSS's blur and recombine (custom/managed/space/spaceobject/v5/pbr/global/), reconstructed from EVE Frontier's
+// shipped effects, compile for both targets at every tier in both SCENE_COLOR_SPACE options, and each container, read
+// back as the runtime reads it, has one Main pass with no render states, as shipped, and the parameters Tr2SSSSS sets
+// (cpp:113-173).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
@@ -19,8 +20,9 @@ const TARGETS = [
 // Carbon's build.py SHADERMODEL for .sm_lo, .sm_hi and .sm_depth, as compile-library.mjs passes it.
 const TIERS = [ [ "sm_lo", 3 ], [ "sm_hi", 4 ], [ "sm_depth", 5 ] ];
 
-// ZEnable 0, ZWriteEnable 0, CullMode NONE, AlphaBlendEnable 0.
-const SCREEN_STATES = [ [ 7, 0 ], [ 14, 0 ], [ 22, 1 ], [ 27, 0 ] ];
+// The shipped passes set no render states.
+const SCREEN_STATES = [];
+const SPACES = [ "SCENE_COLOR_SPACE_SRGB", "SCENE_COLOR_SPACE_LINEAR" ];
 
 const EFFECTS = [
   {
@@ -62,14 +64,17 @@ for (const { name, effect, constants, resources } of EFFECTS)
         const { bytes, messages } = compile(effect, platform, create, shaderModel);
         assert.deepEqual(messages, []);
 
-        const { effectDescription } = readEffectAnalysis(bytes, { source: effect });
-        assert.deepEqual(effectDescription.techniques.map(t => t.name), [ "Main" ]);
-        const [ pass ] = effectDescription.techniques[0].passes;
-        assert.deepEqual(pass.renderStateValues.map(s => [ s.state, s.value ]), SCREEN_STATES);
+        for (const value of SPACES)
+        {
+          const { effectDescription } = readEffectAnalysis(bytes, { source: effect, permutation: [ { name: "SCENE_COLOR_SPACE", value } ] });
+          assert.deepEqual(effectDescription.techniques.map(t => t.name), [ "Main" ]);
+          const [ pass ] = effectDescription.techniques[0].passes;
+          assert.deepEqual(pass.renderStateValues.map(s => [ s.state, s.value ]), SCREEN_STATES);
 
-        const pixel = pass.stageInputs.find(s => s.stageType === 1);
-        assert.deepEqual(pixel.constants.map(c => c.name).filter(n => constants.includes(n)).sort(), [ ...constants ].sort());
-        assert.deepEqual([ ...pixel.resources.values() ].map(r => r.name).sort(), [ ...resources ].sort());
+          const pixel = pass.stageInputs.find(s => s.stageType === 1);
+          assert.deepEqual(pixel.constants.map(c => c.name).filter(n => constants.includes(n)).sort(), [ ...constants ].sort());
+          assert.deepEqual([ ...pixel.resources.values() ].map(r => r.name).sort(), [ ...resources ].sort());
+        }
       });
     }
   }

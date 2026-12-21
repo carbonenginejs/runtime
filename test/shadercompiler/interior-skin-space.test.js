@@ -47,6 +47,8 @@ const TIERS = [ [ "sm_lo", 3 ], [ "sm_hi", 4 ], [ "sm_depth", 5 ] ];
 
 // What each technique's pixel stage binds beyond the material: the V5 Main pass's scene inputs.
 const MAIN_SCENE_RESOURCES = [ "EveSpaceSceneEnvMap", "EveSpaceSceneShadowMap", "SSAOMap", "LightProfileArray", "ShadowMapAtlas", "EveSpaceSceneDynamicShadowMap", "LightIndexBuffer", "LightBuffer" ];
+// The skins' SSSSS pass lights only the specular, so it reads no environment map.
+const SSSSS_SCENE_RESOURCES = MAIN_SCENE_RESOURCES.filter(name => name !== "EveSpaceSceneEnvMap");
 
 const ONE = 0x3f800000;
 
@@ -184,12 +186,14 @@ const DOUBLE = {
     },
     pixelResources: {
         Main: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "FresnelLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
+        SSSSS: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "FresnelLookupMap", "CutMaskMap", ...SSSSS_SCENE_RESOURCES ],
         Depth: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleZoneMap", "DiffuseMap", "CutMaskMap" ],
         Picking: [],
         Shadow: [ "DiffuseMap", "CutMaskMap" ]
     },
     stageConstants: {
-        passNames: {},
+        // SSSSS reads Main's constants but the glow colour.
+        passNames: { SSSSS: Object.keys(DOUBLE_CONSTANTS).filter(n => n !== "MaterialDiffuseColor" && n !== "SkinGlowColor") },
         main: "the Main pixel stage reads the shipped Main's 20 constants; MaterialDiffuseColor is the Shadow stage's alone",
         mainNames: Object.keys(DOUBLE_CONSTANTS).filter(n => n !== "MaterialDiffuseColor"),
         shadowNames: [ "CutMaskInfluence", "MaterialDiffuseColor" ]
@@ -231,7 +235,7 @@ const SINGLE = {
     name: "the space skin single",
     effect: "/custom/interior/skinnedavatarbrdfsinglepassskin_single.fx",
     techniques: SKIN_TECHNIQUES,
-    webgl2Todo: WEBGL2_MAIN_TODO,
+    // Main lights no specular, so it binds 16 textures and WebGL2 compiles the whole effect.
     constants: SINGLE_CONSTANTS,
     annotations: {
         TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
@@ -262,15 +266,18 @@ const SINGLE = {
         CutMaskMap: [ false, [ "SasUiVisible" ] ]
     },
     pixelResources: {
-        Main: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "BeckmannLookup", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
+        // Main lights no specular, so BeckmannLookup, which only the Beckmann lobe reads, moves to SSSSS.
+        Main: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
+        SSSSS: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "BeckmannLookup", "CutMaskMap", ...SSSSS_SCENE_RESOURCES ],
         Depth: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleZoneMap", "DiffuseMap", "CutMaskMap" ],
         Picking: [],
         Shadow: [ "CutMaskMap" ]
     },
     stageConstants: {
-        passNames: {},
-        main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence alone, as shipped",
-        mainNames: Object.keys(SINGLE_CONSTANTS),
+        // SSSSS reads all but the glow colour; Main all but MaterialSpecularFactors, which only the specular reads.
+        passNames: { SSSSS: Object.keys(SINGLE_CONSTANTS).filter(n => n !== "SkinGlowColor") },
+        main: "the Main pixel stage reads the shipped Main's constants but MaterialSpecularFactors, which SSSSS reads; Shadow reads CutMaskInfluence alone, as shipped",
+        mainNames: Object.keys(SINGLE_CONSTANTS).filter(n => n !== "MaterialSpecularFactors"),
         shadowNames: [ "CutMaskInfluence" ]
     },
     skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
