@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sqliteFixture, fsdFixture } from "./fixtures.mjs";
+import { sqliteFixture, sqliteSchemaFixture, fsdFixture } from "./fixtures.mjs";
 import { CjsTableData } from "../../../src/resource/format/CjsTableData.js";
 import { CjsJsonlFormat } from "../../../src/resource/formats/jsonl/CjsJsonlFormat.js";
 import { CjsSqliteFormat } from "../../../src/resource/formats/sqlite/CjsSqliteFormat.js";
@@ -114,4 +114,52 @@ test("wide FSD identities stay BigInt natively and exact decimal strings in JSON
     const data = new CjsTableData().SetData(CjsFsd64Format.read(bytes, { schema, emit: "cjstables" }));
     assert.deepEqual(data.Get("graphics", 9007199254740993n), { found: true, value: { value: 18446744073709551615n } });
     assert.equal(CjsFsd64Format.read(bytes, { schema, emit: "json" })["9007199254740993"].value, "18446744073709551615");
+});
+
+test("SQLite columns carry their declared types, primary keys, NOT NULL and references", () =>
+{
+    const graphics = CjsSqliteFormat.read(sqliteFixture(), { emit: "cjstables", tables: ["graphics"] }).tables[0];
+    assert.deepEqual(graphics.columns, [
+        { name: "graphicID", type: "int64", primaryKey: true },
+        { name: "bytes", type: "uint8Array", optional: true },
+        { name: "wide", type: "int64", optional: true }
+    ]);
+    const bytes = sqliteSchemaFixture("CREATE TABLE types (typeID INTEGER PRIMARY KEY, groupID INT NOT NULL REFERENCES groups(groupID));"
+        + "CREATE TABLE groups (groupID INT, name VARCHAR(100) NOT NULL DEFAULT 'primary key', mass DOUBLE, PRIMARY KEY (groupID));"
+        + "CREATE TABLE skins (skinID INTEGER PRIMARY KEY, typeID INTEGER, FOREIGN KEY (typeID) REFERENCES types);"
+        + "CREATE TABLE prices (price DECIMAL(10, 2)); CREATE TABLE loose (value)");
+    const tables = name => CjsSqliteFormat.read(bytes, { emit: "cjstables", tables: [name] }).tables[0].columns;
+    assert.deepEqual(tables("types"), [
+        { name: "typeID", type: "int64", primaryKey: true },
+        { name: "groupID", type: "int64", reference: { table: "groups", column: "groupID" } }
+    ]);
+    assert.deepEqual(tables("groups"), [
+        { name: "groupID", type: "int64", primaryKey: true, optional: true },
+        { name: "name", type: "string" },
+        { name: "mass", type: "float64", optional: true }
+    ]);
+    assert.deepEqual(tables("skins")[1], { name: "typeID", type: "int64", reference: { table: "types", column: "typeID" }, optional: true });
+    assert.throws(() => tables("prices"), /prices.price type DECIMAL\(10, 2\) has NUMERIC affinity/);
+    assert.throws(() => tables("loose"), /loose.value declares no type/);
+});
+
+test("FSD columns carry the schema's types; the root map's key identifies the rows", () =>
+{
+    const { bytes, schema } = fsdFixture();
+    const read = () => CjsFsd64Format.read(bytes, { schema, emit: "cjstables" }).tables[0];
+    assert.deepEqual(read().key, { type: "uint32", primaryKey: true });
+    assert.deepEqual(read().columns, [{ name: "graphicID", type: "uint32" }, { name: "size", type: "float32" }]);
+    schema.container.fields[0].reference = { table: "graphicIDs", column: "graphicID" };
+    assert.deepEqual(read().columns[0], { name: "graphicID", type: "uint32", reference: { table: "graphicIDs", column: "graphicID" } });
+    schema.container.presence = { type: "UINT_32", offset: 8, allowedMask: 1 };
+    schema.container.fields[1] = { name: "size", type: "FLOAT_32", offset: 4, presenceMask: 1 };
+    assert.deepEqual(read().columns[1], { name: "size", type: "float32", optional: true });
+    delete schema.container.presence;
+    schema.container.fields = [
+        { name: "tags", type: "MAP", offset: 0, recordSize: 8, key: { type: "INT_32", offset: 0 }, value: { type: "INT_32", offset: 4 } },
+        { name: "inner", type: "OBJECT", offset: 4, fields: [{ name: "size", type: "FLOAT_32", offset: 0 }] },
+        { name: "items", type: "LIST", offset: 8, itemSize: 4, item: { type: "INT_32", offset: 0 } }
+    ];
+    assert.deepEqual(read().columns.map(column => column.type), ["map", "plain", "array"]);
+    assert.deepEqual(read().entries[0], [10, { tags: new Map(), inner: { size: 1.25 }, items: [] }]);
 });

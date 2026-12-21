@@ -199,13 +199,10 @@
       "mayImport": [
         "global/utils",
         "global/math",
-        "global/logging",
-        "blue/exposure/consts"
+        "global/logging"
       ],
       "why": [
         "It is to become a package beside one of utils, maths and logging, so it imports nothing else of the runtime.",
-        "blue/exposure/consts: CjsTableData names its column types with Blue's VARTYPE, a file that imports nothing. It goes when the",
-        "tables have type names of their own.",
         "test/resource/resource-stands-alone.test.js loads every public entry and checks what loads with it."
       ]
     },

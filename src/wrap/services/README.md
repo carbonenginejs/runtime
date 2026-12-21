@@ -86,10 +86,9 @@ limits.
 
 Tny owns an inert database registry. Register(definition, routing) uses the same
 column header validator as CjsTableData.defineTable: name, optional description,
-and columns carrying name, an existing numeric `VARTYPE` value, optional primaryKey
-and description. Routing names a registered service, source, explicit build and
-representation revision. Describe and registration do not acquire records. Old string type names,
-`INVALID` and `VARTYPE_FORCELONG` are rejected.
+and columns carrying name, a `CjsTableData.Type` name, optional primaryKey,
+reference, optional and description. Routing names a registered service, source, explicit build and
+representation revision. Describe and registration do not acquire records. Any other type is rejected.
 
 Describe, List, GetByID and Find return promises. GetByID requires exactly one
 primary key and returns an owned record or null. Find accepts limit (1–1000),

@@ -1,14 +1,60 @@
-import { VARTYPE } from "#consts/blue";
+/**
+ * A column of a table: its name and type, and what the source declares of it.
+ *
+ * @typedef {object} CjsTableColumn
+ * @property {string} name The column's name, as the source spells it.
+ * @property {string} type A `CjsTableData.Type` name.
+ * @property {boolean} [primaryKey] True when the column identifies the row.
+ * @property {{table: string, column: string}} [reference] The table and column the value identifies a row of.
+ * @property {boolean} [optional] True when a row may leave the column out or hold null.
+ * @property {string} [description] Documentation only.
+ */
 
 /**
- * Our common decoded table representation. The class is an in-process builder;
- * GetData emits the same plain cjstables document in browsers, Node and workers.
- * No persistence engine, schema registry, field renaming or hydration is involved.
+ * The type of a row key held apart from the row (a null keyPath).
+ *
+ * @typedef {object} CjsTableKey
+ * @property {string} type A `CjsTableData.Type` name.
+ * @property {boolean} [primaryKey] True when the key identifies the row.
+ */
+
+/**
+ * Our common decoded table representation: rows and a small schema, the output every table reader translates into. The
+ * class is an in-process builder; GetData emits the same plain cjstables document in browsers, Node and workers.
+ * Queries and joins stay with consumers. No persistence engine, schema registry, field renaming or hydration is involved.
+ * Carbon's db describes a column by its name and type, a row by its column list, and returns rows as rowsets.
+ *
+ * Modelled on: ColumnDescriptor (db/ColumnDescriptor.h:30-42)
+ * Modelled on: RowDescriptor (db/RowDescriptor.h:35-62)
+ * Modelled on: NSession (db/NSession.h:12)
  */
 export class CjsTableData
 {
     /**
-     * Validates a shared table header with numeric VARTYPE identifiers without acquiring records. Descriptions are nonoperational.
+     * Column types. A reader translates each type its source declares into one of these, and throws on a type with
+     * none. All but `plain` and `map` are `type` decorator names without `@type.`. `array` is a list, `plain` a plain
+     * object and `map` a keyed collection whose keys are unique; nothing inside them is typed.
+     */
+    static Type = {
+        boolean: "boolean",
+        uint8: "uint8",
+        int32: "int32",
+        uint32: "uint32",
+        int64: "int64",
+        uint64: "uint64",
+        float32: "float32",
+        float64: "float64",
+        string: "string",
+        wstring: "wstring",
+        path: "path",
+        uint8Array: "uint8Array",
+        array: "array",
+        plain: "plain",
+        map: "map"
+    };
+
+    /**
+     * Validates a shared table header without acquiring records. Descriptions are nonoperational.
      *
      * @param {object} definition The table definition.
      * @returns {object} The validated copy.
@@ -19,18 +65,7 @@ export class CjsTableData
         if (!table || typeof table.name !== "string" || !table.name.trim()) throw new TypeError("A table requires a name");
         if (!Array.isArray(table.columns) || !table.columns.length) throw new TypeError("A table requires columns");
         if (table.description !== undefined && typeof table.description !== "string") throw new TypeError("Table description must be a string");
-        const names = new Set();
-        for (const column of table.columns)
-        {
-            if (!column || typeof column.name !== "string" || !column.name || names.has(column.name))
-                throw new TypeError("Column names must be unique nonempty strings");
-            names.add(column.name);
-            if (column.type === VARTYPE.INVALID || column.type === VARTYPE.VARTYPE_FORCELONG
-                || !Object.values(VARTYPE).includes(column.type))
-                throw new TypeError(`Invalid type for ${column.name}`);
-            if (column.primaryKey !== undefined && typeof column.primaryKey !== "boolean") throw new TypeError("primaryKey must be boolean");
-            if (column.description !== undefined && typeof column.description !== "string") throw new TypeError("Column description must be a string");
-        }
+        AssertColumns(table.columns);
         return table;
     }
 
@@ -98,16 +133,19 @@ export class CjsTableData
      * @param {string} name Table name.
      * @param {object} [options={}] Key and column metadata.
      * @param {string|null} [options.keyPath=null] Literal field holding a row key, when present.
-     * @param {string[]} [options.columns=[]] Source column names, with no name conversion.
+     * @param {CjsTableKey|null} [options.key=null] The type of a key held apart from its row, when the source declares one.
+     * @param {CjsTableColumn[]} [options.columns=[]] The columns the source declares, with no name conversion.
      * @returns {CjsTableData} This builder.
      */
-    AddTable(name, { keyPath = null, columns = [] } = {})
+    AddTable(name, { keyPath = null, key = null, columns = [] } = {})
     {
         if (typeof name !== "string" || !name) throw new TypeError("Table name must be nonempty");
         if (keyPath !== null && (typeof keyPath !== "string" || !keyPath)) throw new TypeError("Invalid table keyPath");
-        if (!Array.isArray(columns) || columns.some(column => typeof column !== "string")) throw new TypeError("Invalid table columns");
+        if (key !== null) AssertType(key.type, "the key");
+        if (!Array.isArray(columns)) throw new TypeError("Invalid table columns");
+        AssertColumns(columns);
         if (this.tables.has(name)) throw new Error(`Duplicate table ${name}`);
-        this.tables.set(name, { name, keyPath, columns: [...columns], records: new Map() });
+        this.tables.set(name, { name, keyPath, key, columns: [...columns], records: new Map() });
         return this;
     }
 
@@ -160,7 +198,7 @@ export class CjsTableData
     {
         const tables = [];
         for (const table of this.tables.values())
-            tables.push({ name: table.name, keyPath: table.keyPath, columns: [...table.columns], entries: Array.from(table.records) });
+            tables.push({ name: table.name, keyPath: table.keyPath, key: table.key, columns: [...table.columns], entries: Array.from(table.records) });
         return { format: "cjstables", version: 1, metadata: this.metadata, tables };
     }
 
@@ -203,17 +241,14 @@ export class CjsTableData
         for (const source of document.tables)
         {
             if (!pending.tables.has(source.name)) pending.AddTable(source.name, source);
-            const target = pending._Table(source.name);
-            if (target.keyPath !== source.keyPath || JSON.stringify(target.columns) !== JSON.stringify(source.columns))
-                throw new TypeError(`Incompatible table metadata for ${source.name}`);
+            AssertSameTable(pending._Table(source.name), source);
             for (const [key, value] of source.entries) pending.Add(source.name, key, value);
         }
         for (const source of pending.tables.values())
         {
             const target = this.tables.get(source.name);
             if (!target) continue;
-            if (target.keyPath !== source.keyPath || JSON.stringify(target.columns) !== JSON.stringify(source.columns))
-                throw new TypeError(`Incompatible table metadata for ${source.name}`);
+            AssertSameTable(target, source);
             for (const key of source.records.keys())
                 if (target.records.has(key)) throw new Error(`Duplicate ${source.name} record key ${String(key)}`);
         }
@@ -265,6 +300,56 @@ export class CjsTableData
         if (!table) throw new Error(`Unknown table ${name}`);
         return table;
     }
+}
+
+/** The names of `CjsTableData.Type`. */
+const TYPES = new Set(Object.values(CjsTableData.Type));
+
+/**
+ * Reject a type that is not a `CjsTableData.Type` name.
+ * @param {*} type Candidate type.
+ * @param {string} label What carries it, for the error.
+ * @returns {void}
+ */
+function AssertType(type, label)
+{
+    if (!TYPES.has(type)) throw new TypeError(`Invalid type for ${label}`);
+}
+
+/**
+ * Validate column descriptors: unique names, a type name, and the optional facts with their types.
+ * @param {CjsTableColumn[]} columns Candidate columns.
+ * @returns {void}
+ */
+function AssertColumns(columns)
+{
+    const names = new Set();
+    for (const column of columns)
+    {
+        if (!column || typeof column.name !== "string" || !column.name || names.has(column.name))
+            throw new TypeError("Column names must be unique nonempty strings");
+        names.add(column.name);
+        AssertType(column.type, column.name);
+        if (column.primaryKey !== undefined && typeof column.primaryKey !== "boolean") throw new TypeError("primaryKey must be boolean");
+        if (column.optional !== undefined && typeof column.optional !== "boolean") throw new TypeError("optional must be boolean");
+        if (column.reference !== undefined && (typeof column.reference.table !== "string" || !column.reference.table
+            || typeof column.reference.column !== "string" || !column.reference.column))
+            throw new TypeError(`Invalid reference for ${column.name}`);
+        if (column.description !== undefined && typeof column.description !== "string") throw new TypeError("Column description must be a string");
+    }
+}
+
+/**
+ * Reject a table document whose key or columns differ from the declared table's.
+ * @param {object} target The declared table.
+ * @param {object} source The incoming table document.
+ * @returns {void}
+ */
+function AssertSameTable(target, source)
+{
+    if (target.keyPath !== source.keyPath || JSON.stringify(target.key) !== JSON.stringify(source.key)
+        || JSON.stringify(target.columns) !== JSON.stringify(source.columns))
+        throw new TypeError(`Incompatible table metadata for ${source.name}`);
 }
 
 /**

@@ -43,6 +43,8 @@ const TYPE_SIZES = {
  * @property {number} [headerSize] Header byte size, for a root OBJECT.
  * @property {CjsFsdValueDescriptor} [presence] Presence word, for OBJECT records.
  * @property {Array<CjsFsdValueDescriptor>} [fields] Object fields ordered by offset.
+ * @property {{table: string, column: string}} [reference] The table and column an identifier value names a row of;
+ * the binary does not record it.
  */
 
 /**

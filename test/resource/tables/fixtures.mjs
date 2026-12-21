@@ -18,6 +18,18 @@ export function sqliteFixture()
     finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+/** A database holding only the tables a statement creates, without rows. */
+export function sqliteSchemaFixture(sql)
+{
+    const dir = mkdtempSync(join(tmpdir(), "cjs-tables-"));
+    const path = join(dir, "schema.sqlite");
+    const db = new DatabaseSync(path);
+    try { db.exec(sql); }
+    finally { db.close(); }
+    try { return new Uint8Array(readFileSync(path)); }
+    finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
 export function fsdFixture()
 {
     const schema = { schema: "carbonenginejs.fsdBinarySchema", schemaVersion: 1, name: "graphics",

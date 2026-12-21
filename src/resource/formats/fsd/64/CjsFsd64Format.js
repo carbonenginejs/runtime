@@ -39,6 +39,68 @@ const OUTPUT_PAYLOAD = "payload";
  * @property {CjsFsdVariantMetadata} metadata Variant metadata.
  */
 
+/** The table type each binary type translates into. A LIST, MAP or OBJECT value is untyped inside. */
+const TABLE_TYPES = {
+    [CjsFsd64Binary.Type.BOOLEAN]: CjsTableData.Type.boolean,
+    [CjsFsd64Binary.Type.FLOAT_32]: CjsTableData.Type.float32,
+    [CjsFsd64Binary.Type.FLOAT_64]: CjsTableData.Type.float64,
+    [CjsFsd64Binary.Type.INT_32]: CjsTableData.Type.int32,
+    [CjsFsd64Binary.Type.INT_32_IDENTIFIER]: CjsTableData.Type.int32,
+    [CjsFsd64Binary.Type.LIST]: CjsTableData.Type.array,
+    [CjsFsd64Binary.Type.MAP]: CjsTableData.Type.map,
+    [CjsFsd64Binary.Type.OBJECT]: CjsTableData.Type.plain,
+    [CjsFsd64Binary.Type.STRING]: CjsTableData.Type.string,
+    [CjsFsd64Binary.Type.UINT_8]: CjsTableData.Type.uint8,
+    [CjsFsd64Binary.Type.UINT_32]: CjsTableData.Type.uint32,
+    [CjsFsd64Binary.Type.UINT_32_IDENTIFIER]: CjsTableData.Type.uint32,
+    [CjsFsd64Binary.Type.UINT_64]: CjsTableData.Type.uint64,
+    [CjsFsd64Binary.Type.UINT_64_IDENTIFIER]: CjsTableData.Type.uint64
+};
+
+/**
+ * The table type of one schema value.
+ *
+ * @param {object} descriptor A schema value descriptor.
+ * @param {string} label The value's name, for the error.
+ * @returns {string} A `CjsTableData.Type` name.
+ * @throws {TypeError} When the binary type has no table type.
+ */
+function TableType(descriptor, label)
+{
+    if (!Object.hasOwn(TABLE_TYPES, descriptor.type)) throw new TypeError(`FSD ${descriptor.type} ${label} has no table type`);
+    return TABLE_TYPES[descriptor.type];
+}
+
+/**
+ * The table's key and columns, from the root descriptor. A root MAP's key identifies its rows; a root OBJECT is one
+ * record keyed by zero. A field behind a presence bit is optional. A MAP of scalar values has no columns. A column's
+ * reference is the one its field descriptor carries; the binary records none.
+ *
+ * @param {object} container The schema's root descriptor.
+ * @returns {{key: object|null, columns: object[]}} AddTable's key and columns.
+ */
+function TableShape(container)
+{
+    const key = container.type === CjsFsd64Binary.Type.MAP ? { type: TableType(container.key, "key"), primaryKey: true } : null;
+    const fields = container.value ? [] : container.fields;
+    return { key, columns: fields.map(TableColumn) };
+}
+
+/**
+ * One field's column: its name, its table type, the reference its descriptor carries, and whether a presence bit
+ * gates it.
+ *
+ * @param {object} field A schema field descriptor.
+ * @returns {object} The column.
+ */
+function TableColumn(field)
+{
+    const column = { name: field.name, type: TableType(field, field.name) };
+    if (field.reference !== undefined) column.reference = { table: field.reference.table, column: field.reference.column };
+    if (field.presenceMask !== undefined) column.optional = true;
+    return column;
+}
+
 /** Identifies and dispatches modern 64-bit cFSD containers. */
 export class CjsFsd64Format extends CjsFormat
 {
@@ -221,7 +283,8 @@ export class CjsFsd64Format extends CjsFormat
 
     /**
      * Decode bounded native table batches from an inert schema. Schemas can be
-     * posted to workers; live reader instances and registries cannot.
+     * posted to workers; live reader instances and registries cannot. The table's key and column types are the
+     * schema's, translated.
      * @param {ArrayBuffer|ArrayBufferView} input Container bytes.
      * @param {object} options Inert schema, optional name, metadata and batchSize.
      * @returns {Generator<object>} Plain cjstables documents.
@@ -232,7 +295,8 @@ export class CjsFsd64Format extends CjsFormat
         if (!schema) throw new TypeError("FSD table output requires an inert options.schema");
         const name = options.name ?? schema.name ?? "records";
         if (!Number.isSafeInteger(batchSize) || batchSize < 1) throw new RangeError("Batch size must be positive");
-        let batch = new CjsTableData(metadata).AddTable(name);
+        const table = TableShape(schema.container);
+        let batch = new CjsTableData(metadata).AddTable(name, table);
         let count = 0;
         let total = 0;
         for (const [key, value] of CjsFsd64SchemaDecoder.entries(input, schema))
@@ -242,7 +306,7 @@ export class CjsFsd64Format extends CjsFormat
             if (++count === batchSize)
             {
                 yield batch.GetData();
-                batch = new CjsTableData(metadata).AddTable(name);
+                batch = new CjsTableData(metadata).AddTable(name, table);
                 count = 0;
             }
         }

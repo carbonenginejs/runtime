@@ -187,9 +187,12 @@ export class CjsSqliteFormat extends CjsFormat {
    * Yield bounded tables while retaining SQLite rowids as external identities.
    * Blobs and wide integers retain their native representations. Optional
    * keyPaths explicitly select named identity columns for particular tables.
+   * Each table's columns carry the types, primary keys and references its
+   * `CREATE TABLE` declares, translated.
    * @param {ArrayBuffer|ArrayBufferView} input Database bytes.
    * @param {object} [options={}] tables, keyPaths, metadata and batchSize.
    * @returns {Generator<object>} Plain cjstables documents.
+   * @throws {TypeError} When a read column has NUMERIC affinity or no declared type.
    */
   static *readBatches(input, options = {}) {
     const { batchSize = 256, keyPaths = {}, metadata = {} } = options;
@@ -197,9 +200,10 @@ export class CjsSqliteFormat extends CjsFormat {
     const bytes = Normalize(input);
     const header = ReadHeader(bytes);
     const wanted = options.tables ? new Set(options.tables) : null;
-    for (const entry of ReadMaster(bytes, header)) {
+    const master = ReadMaster(bytes, header);
+    for (const entry of master) {
       if (entry.type !== "table" || (wanted && !wanted.has(entry.name))) continue;
-      const columns = ReadColumns(entry.sql).names;
+      const columns = TableColumns(entry, master);
       const keyPath = Object.hasOwn(keyPaths, entry.name) ? keyPaths[entry.name] : null;
       let batch = new CjsTableData(metadata).AddTable(entry.name, { columns, keyPath });
       let count = 0;
@@ -251,6 +255,61 @@ function ReadMaster(bytes, header) {
   }
 
   return entries;
+}
+
+/**
+ * The table type of a declared column type, by SQLite's type affinity (sqlite.org/datatype3.html § 3.1, whose rules
+ * apply in this order). INTEGER affinity is a 64-bit signed integer.
+ *
+ * @param {string} declared The declared type as written, or "".
+ * @param {string} label The column, for the error.
+ * @returns {string} A `CjsTableData.Type` name.
+ * @throws {TypeError} For NUMERIC affinity, or a column with no declared type, which may hold any value.
+ */
+function TableType(declared, label) {
+  const type = declared.toUpperCase();
+  if (type.includes("INT")) return CjsTableData.Type.int64;
+  if (type.includes("CHAR") || type.includes("CLOB") || type.includes("TEXT")) return CjsTableData.Type.string;
+  if (type.includes("BLOB")) return CjsTableData.Type.uint8Array;
+  if (type.includes("REAL") || type.includes("FLOA") || type.includes("DOUB")) return CjsTableData.Type.float64;
+  throw new TypeError(declared === ""
+    ? `SQLite column ${label} declares no type and has no table type`
+    : `SQLite column ${label} type ${declared} has NUMERIC affinity and no table type`);
+}
+
+/**
+ * The name of a table's one primary-key column, which a REFERENCES clause that names no column refers to.
+ *
+ * @param {object[]} master The `sqlite_master` entries.
+ * @param {string} name The referenced table.
+ * @returns {string} The column's name.
+ * @throws {TypeError} When the table is not in the file or has no single primary-key column.
+ */
+function PrimaryKeyName(master, name) {
+  const entry = master.find(candidate => candidate.type === "table" && candidate.name === name);
+  const keys = entry === undefined ? [] : ReadColumns(entry.sql).columns.filter(column => column.primaryKey);
+  if (keys.length !== 1) throw new TypeError(`SQLite reference to ${name} names no column, and ${name} has no single primary key`);
+  return keys[0].name;
+}
+
+/**
+ * The table's columns as its `CREATE TABLE` declares them: type, primary key and reference. A column may hold null
+ * unless it is NOT NULL or the rowid's alias.
+ *
+ * @param {object} entry The table's `sqlite_master` entry.
+ * @param {object[]} master The `sqlite_master` entries.
+ * @returns {object[]} AddTable's columns.
+ */
+function TableColumns(entry, master) {
+  const { columns, rowidAlias } = ReadColumns(entry.sql);
+  return columns.map((column, index) => {
+    const result = { name: column.name, type: TableType(column.type, `${entry.name}.${column.name}`) };
+    if (column.primaryKey) result.primaryKey = true;
+    if (column.reference !== null)
+      result.reference = { table: column.reference.table, column: column.reference.column ?? PrimaryKeyName(master, column.reference.table) };
+    if (!column.notNull && index !== rowidAlias) result.optional = true;
+    return result;
+  });
 }
 
 /** Reads one table's rows as objects, named from its `CREATE TABLE` text. */

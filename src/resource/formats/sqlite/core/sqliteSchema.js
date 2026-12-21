@@ -1,10 +1,11 @@
 /**
- * Column names, taken from the `CREATE TABLE` text SQLite stores verbatim.
+ * Columns, taken from the `CREATE TABLE` text SQLite stores verbatim.
  *
  * There is no column catalogue in the file: `sqlite_master` keeps the original
- * statement and nothing else, so the names have to come from parsing it. This
- * reads the column list only — enough to name values — and does not attempt to
- * understand types, constraints or expressions.
+ * statement and nothing else, so the columns have to come from parsing it. This
+ * reads each column's name, its declared type, and the PRIMARY KEY, NOT NULL and
+ * REFERENCES constraints, written on the column or as a table constraint. It does
+ * not evaluate checks, defaults or expressions.
  */
 
 /** Matches the identifier forms SQLite accepts for a column name. */
@@ -15,8 +16,23 @@ const CONSTRAINTS = new Set([
   "constraint", "primary", "unique", "check", "foreign"
 ]);
 
+/** The words that end a declared type and begin a column constraint. */
+const TYPE_END = /\b(?:constraint|primary|not|null|unique|check|default|collate|references|generated|as)\b/iu;
+
 /**
- * Splits the column list at top-level commas.
+ * One column's declaration.
+ *
+ * @typedef {object} SqliteColumn
+ * @property {string} name The column's name.
+ * @property {string} type The declared type as written, or "" when none is.
+ * @property {boolean} primaryKey True when the column is, or is part of, the primary key.
+ * @property {boolean} notNull True when the column is declared NOT NULL.
+ * @property {{table: string, column: string|null}|null} reference The table and column it references; a null
+ *   column means the referenced table's primary key.
+ */
+
+/**
+ * Splits text at top-level commas.
  *
  * Depth tracking matters because a column can carry a parenthesised type or
  * check, and quoted text can contain either a comma or a bracket.
@@ -57,22 +73,50 @@ function SplitColumns(body) {
   return parts;
 }
 
+/** The name an identifier match spells, unquoted. */
+function MatchName(match) {
+  return (match[1] ?? match[2] ?? match[3] ?? match[4]).replace(/""/gu, "\"").replace(/``/gu, "`");
+}
+
+/** The identifiers of the first parenthesised, comma-separated list in text, such as `(a, "b")`. */
+function ReadNameList(text) {
+  const from = text.indexOf("(");
+  return SplitColumns(text.slice(from + 1, text.indexOf(")", from)))
+    .map(part => MatchName(IDENTIFIER.exec(part.trim())));
+}
+
 /**
- * Returns the column names declared by one `CREATE TABLE` statement.
+ * The table and column a REFERENCES clause names.
+ *
+ * @param {string} text The clause, from REFERENCES on.
+ * @returns {{table: string, column: string|null}} The column is null when the clause names none.
+ */
+function ReadReference(text) {
+  const rest = text.replace(/^references\s*/iu, "");
+  const match = IDENTIFIER.exec(rest);
+  const after = rest.slice(match[0].length).trimStart();
+  return { table: MatchName(match), column: after.startsWith("(") ? ReadNameList(after)[0] : null };
+}
+
+/**
+ * Returns the columns declared by one `CREATE TABLE` statement.
  *
  * @param {string} sql Statement as stored in `sqlite_master`.
- * @returns {{ names: string[], rowidAlias: number }} Names in declaration
- *   order, and the index of an `INTEGER PRIMARY KEY` column if there is one.
+ * @returns {{ names: string[], rowidAlias: number, columns: SqliteColumn[] }}
+ *   Names in declaration order, the index of an `INTEGER PRIMARY KEY` column
+ *   if there is one, and each column's declaration.
  */
 export function ReadColumns(sql) {
   const open = sql.indexOf("(");
   const close = sql.lastIndexOf(")");
 
   if (open < 0 || close < open) {
-    return { names: [], rowidAlias: -1 };
+    return { names: [], rowidAlias: -1, columns: [] };
   }
 
   const names = [];
+  const columns = [];
+  const tableConstraints = [];
   let rowidAlias = -1;
 
   for (const part of SplitColumns(sql.slice(open + 1, close))) {
@@ -88,23 +132,55 @@ export function ReadColumns(sql) {
       continue;
     }
 
-    const name = (match[1] ?? match[2] ?? match[3] ?? match[4])
-      .replace(/""/gu, "\"").replace(/``/gu, "`");
+    const name = MatchName(match);
 
     // A table-level constraint is not a column, and its first word says so.
     if (!match[1] && !match[2] && !match[3] && CONSTRAINTS.has(name.toLowerCase())) {
+      tableConstraints.push(text);
       continue;
     }
 
+    const rest = text.slice(match[0].length);
+
     // An INTEGER PRIMARY KEY column IS the rowid: its record value is stored
     // as NULL and the real value only exists in the cell's rowid field.
-    if (/^\s*integer\s+primary\s+key\b/iu.test(text.slice(match[0].length))) {
+    if (/^\s*integer\s+primary\s+key\b/iu.test(rest)) {
       rowidAlias = names.length;
     }
 
+    // Quoted text (a default, a check) is dropped before the constraint words are looked for.
+    const bare = rest.replace(/'(?:[^']|'')*'/gu, "''");
+    const typeEnd = bare.search(TYPE_END);
+    const references = bare.search(/\breferences\b/iu);
+
     names.push(name);
+    columns.push({
+      name,
+      type: (typeEnd < 0 ? bare : bare.slice(0, typeEnd)).trim(),
+      primaryKey: /\bprimary\s+key\b/iu.test(bare),
+      notNull: /\bnot\s+null\b/iu.test(bare),
+      reference: references < 0 ? null : ReadReference(bare.slice(references))
+    });
   }
 
-  return { names, rowidAlias };
-}
+  for (const text of tableConstraints) {
+    // A named constraint, CONSTRAINT name ..., is read from the word after its name.
+    const clause = /^constraint\s/iu.test(text) ? text.replace(/^constraint\s+/iu, "").replace(IDENTIFIER, "").trimStart() : text;
 
+    if (/^primary\s+key\b/iu.test(clause)) {
+      for (const key of ReadNameList(clause)) {
+        columns.find(column => column.name === key).primaryKey = true;
+      }
+    } else if (/^foreign\s+key\b/iu.test(clause)) {
+      const references = clause.search(/\breferences\b/iu);
+      const keys = ReadNameList(clause.slice(0, references));
+      const target = ReadReference(clause.slice(references));
+      const targetColumns = target.column === null ? null : ReadNameList(clause.slice(references));
+      keys.forEach((key, index) => {
+        columns.find(column => column.name === key).reference = { table: target.table, column: targetColumns === null ? null : targetColumns[index] };
+      });
+    }
+  }
+
+  return { names, rowidAlias, columns };
+}

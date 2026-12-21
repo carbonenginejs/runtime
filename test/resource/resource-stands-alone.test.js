@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
 
-/** What resources may load: itself, the folders that become utils, its dependencies, and Blue's VARTYPE (CjsTableData). */
-const ALLOWED = [ "src/resource/", "src/global/utils/", "src/global/math/", "src/global/logging/", "node_modules/", "src/blue/exposure/consts/index.js" ];
+/** What resources may load: itself, the folders that become utils, and its dependencies. */
+const ALLOWED = [ "src/resource/", "src/global/utils/", "src/global/math/", "src/global/logging/", "node_modules/" ];
 
 /**
  * Imports source files in a process of their own and lists every package file they load.
