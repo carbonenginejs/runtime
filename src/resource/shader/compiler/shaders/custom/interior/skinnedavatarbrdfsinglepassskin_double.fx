@@ -12,6 +12,10 @@
 // Techniques: Main; Depth, the space depth pass, which writes the shading
 // normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster; SSSSS,
 // the specular Main leaves out, for Tr2SSSSS, which also marks the skin for it.
+//
+// For the effect's opaque-list areas: Main writes alpha 1 (AvatarSpaceEntry.fxh),
+// which Tr2SSSSS reads. Its transparent-list areas take
+// skinnedavatarbrdfsinglepassskin_double_transparent.fx, which writes the shipped alpha.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -32,6 +36,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
 #include "SkinDepth.fxh"
+#include "SkinDoubleShadow.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -121,23 +126,6 @@ float4 SkinDoubleSeparableSpecularPS( SkinVSOutput input ) : SV_Target0
 
     float3 specular = GetSkinDoubleSpaceSpecular( surface, input.worldPosition, input.position.xy );
     return float4( specular * GetFogFactor( input.eyeOffset.w, PerFramePS ), 2.0 );
-}
-
-// --------------------------------------------------------------------------------------------------
-// Shadow
-// --------------------------------------------------------------------------------------------------
-
-// The sun cascades' caster: depth only. It cuts as the shipped Shadow stage
-// does, DiffuseMap.a times MaterialDiffuseColor.a combined with the cut mask,
-// discarded below 0.753 whatever DecalClip is, and writes 0 as the quad v5
-// caster does.
-// Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
-float4 SkinDoubleShadowPS( SkinShadowVSOutput input ) : SV_Target0
-{
-    float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a * MaterialDiffuseColor.w;
-    float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
-    ClipCutMask( alpha, true );
-    return float4( 0.0, 0.0, 0.0, 0.0 );
 }
 
 // --------------------------------------------------------------------------------------------------

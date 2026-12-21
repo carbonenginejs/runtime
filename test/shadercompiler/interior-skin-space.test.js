@@ -1,5 +1,6 @@
 // The V5 space versions of the two single-pass skins, the two-material
-// (custom/interior/skinnedavatarbrdfsinglepassskin_double.fx) and the single-material
+// (custom/interior/skinnedavatarbrdfsinglepassskin_double.fx, and for its transparent-list areas
+// custom/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx) and the single-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), of the linear BRDF
 // (custom/interior/skinnedavatarbrdflinear.fx), of the gamma BRDF (custom/interior/skinnedavatarbrdf.fx), of the
 // portrait BRDF (custom/interior/portraitbasic.fx), of the eye
@@ -211,6 +212,37 @@ const DOUBLE = {
     renderStates: SKIN_STATES,
     lit: "Main",
     srgbPin: "MaterialSpecularColor"
+};
+
+// The shipped Main's states. Carbon's FX names: SEPARATEALPHABLENDENABLE 206, SRCBLENDALPHA 207, DESTBLENDALPHA 208;
+// ONE 2.
+const DOUBLE_MAIN_STATES = [ [ 206, 1 ], [ 207, 2 ], [ 208, 2 ] ];
+
+/** @type {SkinEffectTable} */
+const DOUBLE_TRANSPARENT = {
+    ...DOUBLE,
+    name: "the space transparent skin double",
+    effect: "/custom/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx",
+    // No Depth and no SSSSS: a transparent entry has neither.
+    techniques: [ "Main", "Picking", "Shadow" ],
+    // Its Main pixel stage binds 16 texture units (the skin's 9 maps, the environment map, the sun shadow map, and the
+    // V5 lights' 3 textures and 2 buffers), within WebGL2's 16. No SSAO map: a transparent entry applies none.
+    webgl2Todo: undefined,
+    pixelResources: {
+        Main: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "FresnelLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ],
+        Picking: [],
+        Shadow: [ "DiffuseMap", "CutMaskMap" ]
+    },
+    stageConstants: { ...DOUBLE.stageConstants, passNames: {} },
+    stageSamplers: {
+        Main: DOUBLE.stageSamplers.Main,
+        Picking: [],
+        Shadow: DOUBLE.stageSamplers.Shadow
+    },
+    renderStates: {
+        title: "Main takes the shipped Main's states (SeparateAlphaBlendEnable 1, SrcBlendAlpha ONE, DestBlendAlpha ONE), Shadow the quad v5 caster's, Picking none",
+        states: { Main: DOUBLE_MAIN_STATES, Picking: [], Shadow: CASTER_STATES.states.Shadow }
+    }
 };
 
 const SINGLE_CONSTANTS = {
@@ -985,7 +1017,7 @@ function defaultOf(stage, constant)
  */
 const listed = names => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 
-for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
+for (const table of [ DOUBLE, DOUBLE_TRANSPARENT, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
 {
     const { name, effect } = table;
 
@@ -1199,10 +1231,12 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WE
     }
     else
     {
-        test(`${name}: pinned: ${srgbPin} is sRGB in Main, and Depth does not read it, so the defect cannot reach it there`, () =>
+        // Depth where the effect has one, else every later technique.
+        const unread = table.techniques.includes("Depth") ? [ "Depth" ] : others;
+        test(`${name}: pinned: ${srgbPin} is sRGB in Main, and ${listed(unread)} ${unread.length > 1 ? "do" : "does"} not read it, so the defect cannot reach it there`, () =>
         {
             assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
-            assert.equal(webgpu.stage("Depth", 1).constants.find(c => c.name === srgbPin), undefined);
+            for (const technique of unread) assert.equal(webgpu.stage(technique, 1).constants.find(c => c.name === srgbPin), undefined, technique);
         });
     }
 }

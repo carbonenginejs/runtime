@@ -1,5 +1,5 @@
 // The Dawn harness of the V5 space avatar tests (interior-skin-double-space-shipped.test.js,
-// interior-skin-single-space-shipped.test.js, interior-avatar-linear-space-shipped.test.js,
+// interior-skin-double-transparent-space-shipped.test.js, interior-skin-single-space-shipped.test.js, interior-avatar-linear-space-shipped.test.js,
 // interior-avatar-brdf-space-shipped.test.js, interior-avatar-portrait-space-shipped.test.js,
 // interior-avatar-eye-space-shipped.test.js, interior-avatar-glass-space-shipped.test.js and
 // interior-avatar-hair-space-shipped.test.js): each compares one of our space entries against its shipped .sm_depth
