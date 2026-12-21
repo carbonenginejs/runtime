@@ -1565,9 +1565,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // EveSpaceScene.cpp:2699-2702: the screen-space subsurface scattering. This is the normal view, whose
       // subsurfaceScattering is on (EveSceneView.cpp:36); the reflection pass, whose view turns it off (:55), does not
       // come here. Without gathered batches Carbon's primary batches are empty and the pass returns at once.
+      // The depth is read-only, as Carbon's whole colour pass holds it (cpp:2658, :2737): the screen quads draw at
+      // the near plane under the opaque states, and would otherwise write it over the scene depth.
       if (offscreen && opaqueBatches)
       {
+        renderContext.SetReadOnlyDepth(true);
         this.scene.subSurfaceScattering.SetupScreenSpaceSubSurfaceScattering(renderContext, opaqueBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
+        renderContext.SetReadOnlyDepth(false);
       }
 
       // EveSpaceScene.cpp:2754-2774: cloud composition precedes transparency;
@@ -1594,14 +1598,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         if (offscreen && offscreen.distortion && map)
         {
           renderContext.SetReadOnlyDepth(true);
-          try
-          {
-            offscreen.hasDistortion = this.scene.RenderDistortionBatches(map, offscreen.distortion.Get(), offscreen.depth.Get(), renderContext);
-          }
-          finally
-          {
-            renderContext.SetReadOnlyDepth(false);
-          }
+          offscreen.hasDistortion = this.scene.RenderDistortionBatches(map, offscreen.distortion.Get(), offscreen.depth.Get(), renderContext);
+          renderContext.SetReadOnlyDepth(false);
         }
 
         // THE GPU PARTICLES (EveSpaceScene.cpp:2766-2771), after the transparent

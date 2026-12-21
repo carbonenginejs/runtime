@@ -386,6 +386,31 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   ]);
 });
 
+test("the subsurface scattering runs with the depth read-only, as Carbon's whole colour pass holds it (EveSpaceScene.cpp:2658, :2699-2702, :2737)", t =>
+{
+  const context = StubContext();
+  const driver = driverOver([]);
+  const target = StubTarget();
+  const state = { readOnly: false };
+  const runs = [];
+  const opaque = { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] };
+
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => (type === OPAQUE ? opaque : null), Finalize() {} }) });
+  t.mock.method(context.GetRenderContextAL(), "SetReadOnlyDepth", enable => { state.readOnly = enable; });
+  t.mock.method(driver.scene.subSurfaceScattering, "SetupScreenSpaceSubSurfaceScattering", (_context, batches) => { runs.push({ batches, readOnly: state.readOnly }); });
+  t.after(() =>
+  {
+    driver.Destruct();
+    target.Destroy();
+    context.Destruct();
+  });
+
+  driver.Execute([ target ], null, 0, 0, rootTimer, context);
+
+  assert.deepEqual(runs, [ { batches: opaque, readOnly: true } ]);
+  assert.equal(state.readOnly, false, "writable again after");
+});
+
 /**
  * One frame with a depth of field, over a transparent and an additive accumulator: each of their submissions with the
  * layer pass, coverage discard and depth access it drew under and the target it drew into; each depth-of-field run
