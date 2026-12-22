@@ -460,6 +460,12 @@ export class CjsAvatarDataPartType extends IRoot
      * The secondary palette the part takes when its option changes, or a palette edit turns its own colours off, and it
      * has none, or one the option does not offer (`SecondaryPaletteFallback`); empty for none. Ours: for hair, the style's first
      * palette that does not set area 1.
+     *
+     * Only the controller's doors apply it (`CjsAvatarController.SetOption`, `SetPalette`); a build does not. A part put
+     * on a definition without them (`CjsAvatarDefinition.SetPart`, or values holding no secondary palette) keeps none,
+     * and the areas a secondary palette sets draw the compose effect's own constants: a hair style's area 2 comes out
+     * green, `colorizedblit`'s Color2. Set hair and eye shadow through the controller (`LoadOptionData`, `SetOption`,
+     * `SetEnabled`); saved characters carry their secondary palettes.
      */
     @type.enum("SecondaryPaletteFallback")
     @type.string
