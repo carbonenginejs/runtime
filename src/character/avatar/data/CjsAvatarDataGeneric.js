@@ -157,6 +157,7 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "bodyEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "garmentEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "swapEffectSetups", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "v5Effects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyeRegion", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardSourceBatches", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardAreaName", meta.READWRITE | meta.PERSIST ],
@@ -758,6 +759,16 @@ export class CjsAvatarDataGeneric extends IRoot
      */
     @type.list("CjsAvatarDataEffectSetup")
     swapEffectSetups = new BlueList();
+
+    /**
+     * The V5 entry each shipped effect an area draws takes while the character is handed V5 scene inputs
+     * (`CjsAvatar.SceneInputs`, `CjsAvatarDoll.SetSceneInputs`), keyed by the shipped path after any swap above
+     * (`effect`); an area in its mesh's transparent list takes the row's `transparentEntry`. An effect no row keys keeps
+     * its file.
+     * @type {import("./CjsAvatarDataSceneEffect.js").CjsAvatarDataSceneEffect[]}
+     */
+    @type.list("CjsAvatarDataSceneEffect")
+    v5Effects = new BlueList();
 
     /** The output region whose foundation maps are the eye meshes' own: the base of the composed eyes. */
     @type.string

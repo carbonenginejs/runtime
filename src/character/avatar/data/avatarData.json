@@ -208,6 +208,20 @@
       { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx", "textures": [ { "_type": "CjsDataPath", "name": "FresnelLookupMap", "resFilePath": "res:/texture/global/brdflibrary.dds" } ], "parameters": [ { "name": "Material2SpecularFactors", "value": [3, 0, 1, 1] }, { "name": "Material2SpecularCurve", "value": [50, 300, 0.2, 10] }, { "name": "Material2SpecularColor", "value": [3, 3, 3, 1] }, { "name": "Material2LibraryID", "value": [10, 23, 26, 0] } ] },
       { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single.fx", "textures": [ { "_type": "CjsDataPath", "name": "BeckmannLookup", "resFilePath": "res:/texture/global/beckmannspecular.dds" } ], "parameters": [] }
     ],
+    "v5Effects": [
+      { "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader.fx", "entry": "res:/graphics/effect/cjs/interior/eyeshader.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/eyewetnessshader.fx", "entry": "res:/graphics/effect/cjs/interior/eyewetnessshader.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/eyewetnessshader.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/eyewetnessshader_dxt5n.fx", "entry": "res:/graphics/effect/cjs/interior/eyewetnessshader_dxt5n.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/eyewetnessshader_dxt5n.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/glassshader.fx", "entry": "res:/graphics/effect/cjs/interior/glassshader.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/portraitbasic.fx", "entry": "res:/graphics/effect/cjs/interior/portraitbasic.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/portraitbasic.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdf.fx", "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear.fx", "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx", "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single.fx", "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair.fx", "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed.fx", "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed.fx" },
+      { "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed_dxt5n.fx", "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_dxt5n.fx", "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_dxt5n.fx" }
+    ],
     "eyeWetBatch": "TRIBATCHTYPE_TRANSPARENT",
     "eyelashMaps": [ { "name": "detail", "value": "colorize_head_l" }, { "name": "zones", "value": "colorize_head_z" }, { "name": "specular", "value": "comp_head_s" } ],
     "lashMaps": [ { "name": "SpecularMap", "value": "specular" } ],
