@@ -11,8 +11,9 @@
 // The pointer framework is not tested: what it decodes is Carbon's CreatePickingOutput (Carbon/Picking.fxh), which
 // neither the shipped space effects nor ours write, so its decode here would be of a value no shader writes.
 //
-// Not tested here: the avatar's draws use the effects its doll carries, the shipped interior ones until the catalogue
-// names the space entries, so no space entry runs in this pick.
+// The interior hands the avatar V5 scene inputs, so its controller builds its areas on the catalogue's V5 entries and
+// the pick draws their Picking. The stub resolves an entry to effect.dx11, where no build of it ships, so while the
+// interior holds the avatar the entries resolve to their WebGPU builds, as a WebGPU host's do, and load.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads the character content through
 // tools-core's service and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Its setup is
@@ -22,7 +23,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import {
-    EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer,
+    EveSpaceScene, SetEffectPathDefaults, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer,
     Tr2VariableStore, TriDevice, TriFrustum, TriProjection, TriView, TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { ALResult, Tr2ReadbackAL, Tr2RenderContextALStub, Tr2TextureAL } from "../../../npm/dist/trinityal/index.js";
@@ -155,7 +156,8 @@ function RenderFrame({ device, context, jobs })
 
 /**
  * One frame of a space driver's drive: the camera on the renderer, the frustum stamped, the scene's update and
- * visibility, then the render jobs.
+ * visibility, then the render jobs and the present, which finishes the device's frame so the next frame's scene update
+ * runs (it runs once per frame, EveSpaceScene.cpp:472-478).
  * @param {{ device: TriDevice, context: object, jobs: Tr2RenderJobs }} gpu The device, context and render jobs.
  * @param {EveSpaceScene} scene The scene.
  * @param {{ view: mat4, projection: mat4, frustum: TriFrustum }} camera The camera.
@@ -172,6 +174,7 @@ async function Frame(gpu, scene, camera, frame)
     scene.Update(frame * FRAME, frame * FRAME);
     scene.UpdateVisibility(Tr2Renderer.GetInverseViewTransform());
     RenderFrame(gpu);
+    gpu.context.GetRenderContextAL().Present();
     await new Promise(resolve => setTimeout(resolve, 5));
 }
 
@@ -234,14 +237,21 @@ async function HeldAvatar(t)
     const doll = avatar.GetFrontDoll();
     const scene = new EveSpaceScene();
     t.after(() => scene.Destruct());
+    SetEffectPathDefaults({ platformName: "webgpu" });
+    t.after(() => SetEffectPathDefaults(null));
     const interior = new CjsSpaceInterior();
     interior.AddDynamic(avatar);
     assert.equal(scene.objects.Append(interior), true);
 
+    // The controller builds the routed slots on the V5 entries; the pick waits for them to load.
     const camera = Camera();
     let frame = 0;
     for (let i = 0; i < 12000 && (frame === 0 || doll.IsUpdatePending()); i++) await Frame(gpu, scene, camera, ++frame);
     assert.equal(doll.IsUpdatePending(), false, "the doll's build is in");
+    const effects = () => avatar.visualModel.meshes.flatMap(mesh => mesh.GetAllAreas()).map(area => area.effect).filter(effect => effect !== null);
+    assert.ok(effects().some(effect => effect.effectFilePath.includes("/cjs/interior/")), "the areas draw V5 entries");
+    for (let i = 0; i < 12000 && !effects().every(effect => effect.IsGood()); i++) await Frame(gpu, scene, camera, ++frame);
+    assert.ok(effects().every(effect => effect.IsGood()), "every effect has loaded");
     await Frame(gpu, scene, camera, ++frame);
     return { gpu, scene, avatar };
 }

@@ -4,19 +4,18 @@
 // (`createSpaceSceneDriver`'s) collect their batches. That renderable commits the avatar's transparent batches in
 // reverse, the Incarna order.
 //
-// The interior hands its avatars V5 scene inputs, so each area draws its catalogue's V5 entry (transparent-list areas
-// the transparent one), and the V5 hair's Depth technique puts its transparent areas in the depth list. Not tested
-// here: cells, which wait for our own cell class.
+// The interior hands its avatars V5 scene inputs, whose routing to the catalogue's V5 entries and the V5 hair's depth
+// commit are tested in avatar/scene-inputs.test.js. Not tested here: cells, which wait for our own cell class.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the avatar test reads the character content
 // through tools-core's service and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Its
 // setup is part-failure.test.js's.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarPart, CjsSpaceInterior, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import {
-    EveSpaceScene, SetEffectPathDefaults, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum, TriViewport, trinity
+    EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum, TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
@@ -234,7 +233,7 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     interior.AddDynamic(avatar);
     assert.deepEqual(Array.from(interior.dynamics), [ avatar ], "a dynamic is held once");
     // The interior hands the avatar V5 inputs; this test checks the batch lists, on the shipped effects, as the stub
-    // resolves the V5 entries to effect.dx11, where no build of them ships (the next test checks the routing).
+    // resolves the V5 entries to effect.dx11, where no build of them ships (avatar/scene-inputs.test.js checks the routing).
     avatar.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
     assert.equal(scene.objects.Append(interior), true);
 
@@ -302,124 +301,4 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     assert.equal(renderable.dynamic, null, "and unbound");
     await Frame(gpu, scene, facing, ++frame);
     assert.deepEqual(scene.GetRenderables([], gpu.context), []);
-});
-
-/**
- * Each area of the avatar's model with the effect path it draws and whether it is in its mesh's transparent list.
- * @param {object} avatar The avatar.
- * @returns {Array<{ area: object, path: string, transparent: boolean }>}
- */
-function Areas(avatar)
-{
-    const areas = [];
-    for (const mesh of avatar.visualModel.meshes)
-    {
-        const transparent = mesh.GetAreas(TRANSPARENT);
-        for (const area of mesh.GetAllAreas()) if (area.effect !== null) areas.push({ area, path: area.effect.effectFilePath, transparent: transparent.includes(area) });
-    }
-    return areas;
-}
-
-test("in the interior an avatar draws each area on its V5 entry, transparent-list areas on the transparent one; removed or in an interior scene, on the shipped effects", { skip, timeout: 3600000 }, async t =>
-{
-    await Content(t);
-    const gpu = Device(t);
-    const mgr = new CjsAvatarDataMgr();
-    const data = CjsAvatarDataMgr.shippedData();
-    assert.equal(mgr.SetData(data), true);
-    const factory = new CjsAvatarFactory();
-    factory.SetDataMgr(mgr);
-    const controller = new CjsAvatarController();
-    controller.SetFactory(factory);
-
-    // The female in hair_braidedbun_02, whose main hair mesh draws in the transparent list (hair-area-batches-build.test.js).
-    const definition = factory.ReadDefault("female");
-    await factory.LoadOptionData("female", "hair");
-    definition.SetPart("hair", CjsAvatarPart.from({ enabled: true, option: "hair_braidedbun_02" }));
-    const avatar = await controller.LoadValues(definition.GetValues());
-    t.after(() => avatar.Destruct());
-    const scene = new EveSpaceScene();
-    t.after(() => scene.Destruct());
-
-    const doll = avatar.GetFrontDoll();
-    for (let i = 0; i < 12000 && !doll.IsGood(); i++)
-    {
-        TriDevice.resources._PreparePendingResources();
-        await new Promise(resolve => setTimeout(resolve, 5));
-    }
-    for (let i = 0; i < 6000 && !(gpu.jobs.once.length === 0 && doll.marked.size === 0); i++)
-    {
-        doll.Update(0);
-        RenderFrame(gpu);
-        await new Promise(resolve => setTimeout(resolve, 5));
-    }
-
-    // Built and not yet held, the avatar draws what its build gave each area: the shipped effects.
-    const facing = Camera([ 0, 1, 4 ], [ 0, 1, 0 ]);
-    let frame = 0;
-    assert.equal(avatar.sceneInputs, CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR, "the interior scene's inputs by default");
-    for (let i = 0; i < 12000 && (frame === 0 || doll.IsUpdatePending()); i++) await Frame(gpu, scene, facing, ++frame);
-    const shipped = Areas(avatar);
-    const rows = data.generic.v5Effects;
-    assert.equal(rows.length, 12, "a V5 row for each shipped character effect with a V5 entry");
-    const row = path => rows.find(entry => entry.effect === path.toLowerCase());
-    assert.ok(shipped.filter(({ path }) => row(path) !== undefined).length > 0, "the avatar draws effects the V5 rows key");
-    const doubleSkin = "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx";
-    const lashes = shipped.filter(({ path, transparent }) => transparent && path.toLowerCase() === doubleSkin);
-    assert.ok(lashes.length > 0, "the double skin draws areas in the transparent list (lashes, brows, eye shadow)");
-    assert.ok(shipped.some(({ path, transparent }) => !transparent && path.toLowerCase() === doubleSkin), "and areas outside it");
-
-    // Held by the interior, which hands it V5 inputs: each routed area on its row's entry for its list. The stub
-    // resolves an entry to effect.dx11, where no build of it ships, so while the interior holds the avatar the entries
-    // resolve to their WebGPU builds, as a WebGPU host's do, and load.
-    SetEffectPathDefaults({ platformName: "webgpu" });
-    t.after(() => SetEffectPathDefaults(null));
-    const interior = new CjsSpaceInterior();
-    interior.AddDynamic(avatar);
-    assert.equal(avatar.sceneInputs, CjsAvatar.SceneInputs.SCENE_INPUTS_V5, "the interior hands the avatar V5 inputs");
-    assert.equal(scene.objects.Append(interior), true);
-    await Frame(gpu, scene, facing, ++frame);
-    const v5 = Areas(avatar);
-    assert.equal(v5.length, shipped.length);
-    for (let i = 0; i < v5.length; i++)
-    {
-        const entry = row(shipped[i].path);
-        const expected = entry === undefined ? shipped[i].path : shipped[i].transparent ? entry.transparentEntry : entry.entry;
-        assert.equal(v5[i].path, expected, `${shipped[i].path} (${shipped[i].transparent ? "transparent" : "other"} list)`);
-    }
-    assert.equal(v5.filter(({ path }) => path.endsWith("/skinnedavatarbrdfsinglepassskin_double_transparent.fx")).length, lashes.length,
-        "the double skin's transparent-list areas take the transparent entry");
-
-    // The hair's transparent areas take a V5 hair entry, whose Depth technique puts them in the renderable's depth list
-    // (space-interior-depth.test.js), once the entry has loaded.
-    const hair = v5.filter(({ path, transparent }) => transparent && /\/cjs\/interior\/skinnedavatarhair[^/]*\.fx$/.test(path));
-    assert.ok(hair.length > 0, "the hair's transparent areas take a V5 hair entry");
-    const renderable = interior.renderables[0];
-    const depthHair = () =>
-    {
-        const list = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
-        renderable.GetBatches(list, DEPTH, renderable.GetPerObjectData(list));
-        return list.GetBatchCount() - OwnBatchCount(avatar, DEPTH, gpu.context);
-    };
-    for (let i = 0; i < 6000 && depthHair() < hair.length; i++) await Frame(gpu, scene, facing, ++frame);
-    assert.equal(depthHair(), hair.length, `the depth list takes the ${hair.length} V5 hair areas of the transparent list`);
-    SetEffectPathDefaults(null);
-
-    // Removed, it is handed back the interior scene's inputs and draws the shipped effects again.
-    interior.RemoveDynamic(avatar);
-    assert.equal(avatar.sceneInputs, CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR);
-    avatar.PrePhysicsUpdate(++frame * FRAME);
-    assert.deepEqual(Areas(avatar).map(({ path }) => path), shipped.map(({ path }) => path), "back on the shipped effects");
-
-    // In Carbon's interior scene, which hands nothing, it keeps them.
-    const room = new Tr2InteriorScene();
-    t.after(() => room.Destruct());
-    room.AddDynamic(avatar);
-    for (let i = 0; i < 3; i++)
-    {
-        gpu.device.OnTick(++frame * FRAME, frame * FRAME);
-        room.Update(frame * FRAME, frame * FRAME);
-    }
-    assert.equal(avatar.sceneInputs, CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR);
-    assert.deepEqual(Areas(avatar).map(({ path }) => path), shipped.map(({ path }) => path), "an interior scene keeps the shipped effects");
 });
