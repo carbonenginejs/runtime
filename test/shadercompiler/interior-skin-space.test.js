@@ -88,7 +88,6 @@ const SKIN_STATES = {
  * @property {string} name The effect's name in the test titles.
  * @property {string} effect The effect's library path.
  * @property {string[]} techniques The techniques, in order.
- * @property {string} [webgl2Todo] Why WebGL2 cannot compile the whole effect yet; absent when it can.
  * @property {Object<string, [number, number[], boolean]>} constants The shipped constants by name: dimension,
  *   default and sRGB (all type 0, float).
  * @property {Object<string, Array<[string, boolean|string]>>} annotations The shipped container's per-parameter
@@ -114,10 +113,6 @@ const SKIN_STATES = {
  *   srgbLater, one that pass reads after Main; null for an effect with no sRGB constant.
  * @property {string} [srgbLater] A later pass whose pixel stage reads srgbPin and so loses its sRGB flag (CE-285).
  */
-
-// WebGL2's Main pixel stage binds 17 texture units (the skin's 9 maps, the environment map, the sun shadow and SSAO
-// maps, and the V5 lights' 3 textures and 2 buffers), over its 16.
-const WEBGL2_MAIN_TODO = "shared texture packing: WebGL2's Main pixel stage needs 17 texture units";
 
 // The shipped constants of the double. MaterialDiffuseColor is the Shadow stage's.
 const DOUBLE_CONSTANTS = {
@@ -149,7 +144,6 @@ const DOUBLE = {
     name: "the space skin double",
     effect: "/custom/interior/skinnedavatarbrdfsinglepassskin_double.fx",
     techniques: SKIN_TECHNIQUES,
-    webgl2Todo: WEBGL2_MAIN_TODO,
     constants: DOUBLE_CONSTANTS,
     annotations: {
         TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
@@ -226,8 +220,8 @@ const DOUBLE_TRANSPARENT = {
     // No Depth and no SSSSS: a transparent entry has neither.
     techniques: [ "Main", "Picking", "Shadow" ],
     // Its Main pixel stage binds 16 texture units (the skin's 9 maps, the environment map, the sun shadow map, and the
-    // V5 lights' 3 textures and 2 buffers), within WebGL2's 16. No SSAO map: a transparent entry applies none.
-    webgl2Todo: undefined,
+    // V5 lights' 3 textures and 2 buffers), 15 on WebGL2 without the ray-traced mask. No SSAO map: a transparent entry
+    // applies none.
     pixelResources: {
         Main: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "FresnelLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ],
         Picking: [],
@@ -1017,6 +1011,21 @@ function defaultOf(stage, constant)
  */
 const listed = names => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 
+// The ray-traced shadow mask is dropped for WebGL2, where no ray tracer writes it (Carbon/SpaceScene/DynamicLighting.fxh):
+// the double's Main pixel stage binds the skin's 9 maps, the environment map, the sun shadow and SSAO maps, and the V5
+// lights' 2 textures and 2 buffers, WebGL2's 16 units; WebGPU keeps the mask.
+for (const [ tier, shaderModel ] of TIERS)
+{
+    test(`the space skin double's WebGL2 Main binds no ray-traced mask, and its WebGPU Main binds it, at ${tier}`, () =>
+    {
+        const main = (platform, create) => [ ...readBack(compile(DOUBLE.effect, platform, create, shaderModel).bytes, DOUBLE.effect).stage("Main", 1).resources.values() ].map(r => r.name);
+        const webgl2 = main(Platform.PLATFORM_WEBGL2, TARGETS[1][2]), webgpu = main(Platform.PLATFORM_WEBGPU, TARGETS[0][2]);
+        assert.ok(!webgl2.includes("EveSpaceSceneDynamicShadowMap"), "WebGL2 drops the mask");
+        assert.ok(webgpu.includes("EveSpaceSceneDynamicShadowMap"), "WebGPU keeps it");
+        assert.deepEqual(webgl2.sort(), webgpu.filter(r => r !== "EveSpaceSceneDynamicShadowMap").sort(), "nothing else differs");
+    });
+}
+
 for (const table of [ DOUBLE, DOUBLE_TRANSPARENT, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
 {
     const { name, effect } = table;
@@ -1025,8 +1034,7 @@ for (const table of [ DOUBLE, DOUBLE_TRANSPARENT, SINGLE, LINEAR, BRDF, PORTRAIT
     {
         for (const [ tier, shaderModel ] of TIERS)
         {
-            const todo = target === "WebGL2" ? table.webgl2Todo : undefined;
-            test(`${name} compiles for ${target} at ${tier}`, { todo }, () =>
+            test(`${name} compiles for ${target} at ${tier}`, () =>
             {
                 const { bytes, messages } = compile(effect, platform, create, shaderModel);
                 assert.deepEqual(messages, []);

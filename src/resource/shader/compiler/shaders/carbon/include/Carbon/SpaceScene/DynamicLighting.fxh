@@ -61,7 +61,11 @@ SamplerComparisonState ShadowMapAtlasSampler
     Filter = COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
 };
 
+// Dropped for WebGL2: no ray tracer on WebGL2. Only Carbon's ray tracer writes this mask, and a WebGL2 fragment stage has
+// 16 texture units; PLATFORM 101 is our WebGL2 target. WebGPU and dx11 compile it unchanged.
+#if PLATFORM != 101
 Texture2D<uint> EveSpaceSceneDynamicShadowMap <bool AutoRegister = true; >;
+#endif
 
 // The size of a tile in pixels. This is used to determine which tile a pixel belongs to when looking up the light list for that tile.
 #define TILE_SIZE 16
@@ -184,10 +188,12 @@ ShadowData GetShadowData( float2 vpos, EveSpaceSceneDataPS perFramePS )
     {
         shadowData.pcfJitter = _GetPCFJitter( vpos, perFramePS );
     }
+#if PLATFORM != 101 // Dropped for WebGL2: no ray tracer on WebGL2 (see EveSpaceSceneDynamicShadowMap).
     if( ( shadowQuality & SHADOW_QUALITY_FLAG_RAYTRACED ) != 0 )
     {
         shadowData.raytracedMask = EveSpaceSceneDynamicShadowMap.Load( int3( int2( vpos.xy ), 0 ) ).x;
     }
+#endif
     return shadowData;
 }
 
