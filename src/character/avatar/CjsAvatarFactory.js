@@ -1796,7 +1796,8 @@ export class CjsAvatarFactory
      * steps apply from the catalogue (`ReadBuildData`), then runs each build step of the generic's `buildOrder` through
      * its registered build class, hands the parts' bake layers to the compositor (`CjsAvatarBuildLayer.compose`) and
      * binds the composed outputs to the areas that sample them (`CjsAvatarBuildLayer.bind`), and hands the doll the
-     * generic its debug draw reads (`CjsAvatarDoll.SetDebugData`). The doll keeps what it was
+     * generic its debug draw reads (`CjsAvatarDoll.SetDebugData`) and the V5 rows its scene inputs pick entries from
+     * (`CjsAvatarDoll.SetSceneEffects`). The doll keeps what it was
      * built from (`CjsAvatarDoll.build`, with the read record its steps' `reads` name, `_GetReads`), so every later edit
      * but a sex change updates it in place (`UpdateSlots`).
      * Every resource is named by path on the objects built; the doll and those objects request them through resMan.
@@ -1835,6 +1836,7 @@ export class CjsAvatarFactory
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
         doll.SetDebugData(data.generic);
+        doll.SetSceneEffects(data.generic.v5Effects);
         doll.build = { rules, failures, options, archetype: archetypeResPath, reads: this._GetReads(definition, data, options) };
     }
 

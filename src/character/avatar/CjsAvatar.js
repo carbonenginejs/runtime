@@ -206,6 +206,31 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     editorMode = false;
 
     /**
+     * The scene inputs a holder supplies its characters (`sceneInputs`): one whole set, never mixed. `SCENE_INPUTS_INTERIOR`
+     * is the interior scene's (its light records, its per-frame layout, its reflections), which the shipped character
+     * effects read. `SCENE_INPUTS_V5` is a space scene's (light lists, the space per-frame block, environment maps,
+     * probes, the sun), which the V5 entries read. Ours (the V5 character entries), typed as Carbon types its modes
+     * (`DebugMode`).
+     */
+    static SceneInputs = {
+        SCENE_INPUTS_INTERIOR: 0,
+        SCENE_INPUTS_V5: 1
+    };
+
+    /**
+     * The scene inputs the avatar's holder supplies (`SceneInputs`); `SCENE_INPUTS_INTERIOR` by default, as the interior
+     * scene supplies, which sets nothing. A holder that supplies others sets them when it takes the avatar and puts the
+     * default back when it lets it go (`CjsSpaceInterior.AddDynamic`, `RemoveDynamic`), as a parent hands its child its
+     * inputs (`EveChildUpdateParams`, EveSpaceObject2.cpp:580-601). Handed to the doll each frame (`PrePhysicsUpdate`,
+     * `CjsAvatarDoll.SetSceneInputs`), which draws each area on the catalogue's entry for them. The avatar never asks
+     * where it is. Ours (the V5 character entries).
+     * @type {number}
+     */
+    @type.int32
+    @type.enum("SceneInputs")
+    sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
+
+    /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
      * (`Tr2SkinnedObject.cpp:792-805`): a changed model invalidates the rig bindings, and the bones are posed now so
      * no frame draws the model in its rest pose. A doll shown before is released to the desMan, then the model it
@@ -732,6 +757,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
      * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's
      * @adapted the doll is handed the editor mode (`editorMode`, `CjsAvatarDoll.SetEditorMode`) before its work, as the avatar's
+     * @adapted the doll is handed the scene inputs (`sceneInputs`, `CjsAvatarDoll.SetSceneInputs`) before its work, as the avatar's
      * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657)
      * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's; Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
@@ -748,6 +774,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             this._front.IsGood();
             this._front.SetDebugMode(this.debugMode);
             this._front.SetEditorMode(this.editorMode);
+            this._front.SetSceneInputs(this.sceneInputs);
             this._front.Update(time);
         }
 
