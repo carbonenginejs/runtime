@@ -113,11 +113,20 @@ test("Lock invalidates the token; each bind after a Lock lands in a fresh region
 
   assert.equal(regionB.offset, 256, "a NEW region; the first draw's bytes are untouched");
 
+  // The regions are staged in the page's CPU copy; the flush before the
+  // submit writes the page's staged range once.
+  assert.equal(calls.filter(call => call[0] === "writeBuffer").length, 0, "staged, not yet written");
+  al._Arena().Flush();
+
   const writes = calls.filter(call => call[0] === "writeBuffer");
 
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 1, "one write for the page");
+  assert.equal(writes[0][2], 0, "from the first region");
+  assert.equal(writes[0][3].length, 256 + 16, "to the end of the last");
   assert.deepEqual(Array.from(writes[0][3].subarray(0, 4)), [ 1, 2, 3, 4 ]);
-  assert.deepEqual(Array.from(writes[1][3].subarray(0, 4)), [ 9, 2, 3, 4 ]);
+  assert.deepEqual(Array.from(writes[0][3].subarray(256, 260)), [ 9, 2, 3, 4 ]);
+  al._Arena().Flush();
+  assert.equal(calls.filter(call => call[0] === "writeBuffer").length, 1, "nothing staged since: no write");
   assert.equal(calls.filter(call => call[0] === "createBuffer").length, 1, "one two-megabyte page");
   assert.equal(calls.find(call => call[0] === "createBuffer")[1].size, CONST_PAGE_SIZE);
 

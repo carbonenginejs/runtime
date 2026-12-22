@@ -1221,6 +1221,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     if (this._commandEncoder)
     {
       // EndFrame has already closed the last pass, so finishing here is safe.
+      // The frame's constant regions are staged in the arena; one write per
+      // page lands them before the submit that reads them.
+      if (this._constantArena) this._constantArena.Flush();
       this._webgpu.Submit([ this._commandEncoder.finish() ]);
 
       // Counted here rather than at Present, which runs at the start of the next tick: that tick asks for the count

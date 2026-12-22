@@ -1,4 +1,4 @@
-// Run from runtime/ after build:npm: node scripts/perf/webgpu-draws-bench.mjs (env DRAWS, PROGRAMS, MATERIALS, RUN, FRAMES, RUNS, EMIT=1).
+// Run from runtime/ after build:npm: node scripts/perf/webgpu-draws-bench.mjs (env DRAWS, PROGRAMS, MATERIALS, RUN, FRAMES, RUNS, EMIT=1, DAWN=1).
 // CPU per frame for CjsWebgpuRenderContextAL draws, on the faked device of render-context-al-draw.test.js (every
 // encoder and queue call is recorded, nothing is drawn). A frame: BeginScene, then DRAWS draws over PROGRAMS
 // programs, each draw relocking its vertex and pixel per-object constants, with MATERIALS texture sets switched
@@ -22,6 +22,8 @@ const VERTEX_WGSL = "@vertex fn main() -> @builtin(position) vec4f { return vec4
 const FRAGMENT_WGSL = "@fragment fn main() -> @location(0) vec4f { return vec4f(1); }";
 
 let recording = false;
+// What each written GPU buffer holds after the recorded frames: the writes applied to a zeroed copy of it.
+const images = new Map();
 const log = [], writes = [], groups = [];
 const ids = new Map();
 const id = object => { if (!ids.has(object)) ids.set(object, ids.size + 1); return ids.get(object); };
@@ -44,11 +46,23 @@ const device = {
   createBuffer: d => ({ kind: "buffer", d, destroy() {} }),
   createTexture: d => ({ kind: "texture", d, destroy() {}, createView: v => ({ kind: "view", v }) }),
   createSampler: d => ({ kind: "sampler", d }),
-  queue: { writeBuffer(buffer, offset, data, dataOffset = 0, size) { if (recording) writes.push([ id(buffer), offset, Buffer.from(data.buffer ?? data, (data.byteOffset ?? 0) + dataOffset, size ?? data.byteLength - dataOffset).toString("hex") ]); }, submit() {}, onSubmittedWorkDone: () => Promise.resolve() },
+  queue: { writeBuffer(buffer, offset, data, dataOffset = 0, size) { if (recording) { const bytes = new Uint8Array(data.buffer ?? data, (data.byteOffset ?? 0) + dataOffset, size ?? data.byteLength - dataOffset); if (!images.has(buffer)) images.set(buffer, new Uint8Array(buffer.d.size)); images.get(buffer).set(bytes, offset); } if (recording) writes.push([ id(buffer), offset, Buffer.from(data.buffer ?? data, (data.byteOffset ?? 0) + dataOffset, size ?? data.byteLength - dataOffset).toString("hex") ]); }, submit() {}, onSubmittedWorkDone: () => Promise.resolve() },
   createRenderPipeline: d => ({ kind: "pipeline", d }), createComputePipeline: d => ({ kind: "compute", d }),
   createCommandEncoder: () => ({ beginRenderPass: () => pass, beginComputePass: () => pass, finish: () => "cb" }),
   pushErrorScope() {}, popErrorScope: () => Promise.resolve(null)
 };
+// DAWN=1: the constant pages are real Dawn buffers and the queue is Dawn's, so queue.writeBuffer costs what it
+// does; encoders stay faked, and each submit is an empty Dawn command buffer.
+if (process.env.DAWN)
+{
+  const { create, globals } = await import("webgpu");
+  Object.assign(globalThis, globals);
+  const real = await (await create([]).requestAdapter()).requestDevice();
+  const fakeQueue = device.queue, fakeCreate = device.createBuffer;
+  device.createBuffer = d => d.usage & BUFFER_USAGE.UNIFORM && d.size >= 1 << 20 ? Object.assign(real.createBuffer({ size: d.size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), { d }) : fakeCreate(d);
+  device.queue = { writeBuffer(buffer, offset, data, dataOffset = 0, size) { fakeQueue.writeBuffer(buffer, offset, data, dataOffset, size); if (buffer instanceof GPUBuffer) real.queue.writeBuffer(buffer, offset, data, dataOffset, size); },
+    submit() { real.queue.submit([ real.createCommandEncoder().finish() ]); }, onSubmittedWorkDone: () => real.queue.onSubmittedWorkDone() };
+}
 const webgpu = new CjsWebgpuDevice({ device, shaderStage: SHADER_STAGE, bufferUsage: BUFFER_USAGE, textureUsage: TEXTURE_USAGE });
 const al = new CjsWebgpuRenderContextAL({
   webgpu, dispatcher: { PrepareAccumulator: () => null, EncodeAccumulator() {} },
@@ -122,4 +136,4 @@ results.sort((a, b) => a - b); emits.sort((a, b) => a - b);
 const sha = x => createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 16);
 console.log(JSON.stringify({ bench: "webgpu-draws", draws: DRAWS, programs: PROGRAMS, materials: MATERIALS, run: RUN, frames: FRAMES,
   msPerFrameMedian: +results[results.length >> 1].toFixed(3), emitMsPerFrameMedian: +emits[emits.length >> 1].toFixed(3), min: +results[0].toFixed(3), max: +results.at(-1).toFixed(3),
-  encoder: log.length, encoderSha: sha(log), groupsCreated: groups.length, groupsSha: sha(groups), writes: writes.length, writesSha: sha(writes) }));
+  encoder: log.length, encoderSha: sha(log), groupsCreated: groups.length, groupsSha: sha(groups), writes: writes.length, writesSha: sha(writes), imagesSha: createHash("sha256").update(Buffer.concat([ ...images ].sort((a, b) => id(a[0]) - id(b[0])).map(([, image]) => image))).digest("hex").slice(0, 16) }));

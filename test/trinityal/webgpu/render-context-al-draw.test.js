@@ -508,7 +508,9 @@ test("a program that declares bind groups draws with the bound constant buffer a
   assert.equal(entries[2].resource, sampler.TrinityALImpl_GetObject().GetSampler());
   assert.equal(log.filter(entry => entry === "setBindGroup:0:1:0").length, 1, "bound once for the encoder, at offset 0");
   assert.equal(log.filter(entry => entry.startsWith("drawIndexed")).length, 2);
-  assert.equal(created.writes.length, 1, "locked once, drawn twice: one upload");
+  const token = constants.TrinityALImpl_GetObject()._token;
+  assert.equal(created.writes.length, 0, "staged in the arena; written once, before the frame is submitted");
+  assert.equal(token.offset, 0, "locked once, drawn twice: one region");
   assert.equal(constants.TrinityALImpl_GetObject()._token.scene, al.GetRecordingSceneNumber(), "the bind consumed the token");
 
   // THE PER-OBJECT CASE: lock again and draw again in the same frame. The
@@ -518,8 +520,7 @@ test("a program that declares bind groups draws with the bound constant buffer a
   constants.Unlock(al);
   al.DrawIndexedInstanced(36, 1);
   assert.equal(bindGroups.length, 1, "same page, same group");
-  assert.equal(created.writes.length, 2);
-  assert.deepEqual(created.writes.map(write => write[1]), [ 0, 256 ], "two regions, 256 apart");
+  assert.equal(token.offset, 256, "two regions, 256 apart");
   assert.equal(log.filter(entry => entry === "setBindGroup:0:1:256").length, 1);
 
   // A different constant buffer at the same register: still the page, a
@@ -529,12 +530,13 @@ test("a program that declares bind groups draws with the bound constant buffer a
   al.SetConstants(other, ShaderType.VERTEX_SHADER, 0);
   al.DrawIndexedInstanced(36, 1);
   assert.equal(bindGroups.length, 1);
-  assert.equal(created.writes.at(-1)[1], 512);
+  assert.equal(other.TrinityALImpl_GetObject()._token.offset, 512);
 
   // A new scene resets the arena. IT ALSO UNBINDS THE GEOMETRY, as Carbon's
   // EndScene does (`Tr2RenderContextMetal.mm:869-873`), so frame two rebinds
   // before it can draw - a draw straight after BeginScene has no program.
   await al.EndScene();
+  assert.deepEqual(created.writes, [ [ "Constant buffer page 0", 0 ] ], "the frame's regions: one write of the page, at the submit");
   al.BeginScene();
   assert.ok(Failed(al.DrawIndexedInstanced(36, 1)), "nothing is bound yet");
 
@@ -543,7 +545,7 @@ test("a program that declares bind groups draws with the bound constant buffer a
   al.SetSampler(ShaderType.PIXEL_SHADER, 3, sampler);
   al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, texture);
   al.DrawIndexedInstanced(36, 1);
-  assert.equal(created.writes.at(-1)[1], 0, "frame two starts at offset zero");
+  assert.equal(other.TrinityALImpl_GetObject()._token.offset, 0, "frame two starts at offset zero");
 });
 
 test("slots nothing filled take dummies, as Metal's Create fills them", () =>

@@ -19,6 +19,13 @@
 // Pages are 2 MiB, as Carbon's are, and allocations are aligned to the larger
 // of Carbon's 256 and the device's `minUniformBufferOffsetAlignment`, which a
 // dynamic offset must be a multiple of.
+//
+// STAGED, AS METAL'S PAGES ARE MAPPED. Metal memcpys each region into the
+// page's shared memory (`MetalUtils.mm:375-440`). Here each region is copied
+// into a CPU copy of its page, and `Flush` writes each page's written range
+// with one `queue.writeBuffer` before the frame is submitted, rather than one
+// write per region: a write is a queue call with its own cost, and a frame
+// makes hundreds. The GPU reads the same bytes at the same offsets.
 
 
 import { BeClasses } from "#exposure/registry";
@@ -49,6 +56,13 @@ export class CjsWebgpuConstantArena
 {
   /** m_pages: one `GPUBuffer` per page, created on first use. */
   _pages = [];
+
+  /** Each page's CPU copy, the regions are staged in until `Flush` writes them. */
+  _staging = [];
+
+  /** Per page, the start and end of the range written since the last `Flush`; the start is -1 when none was. */
+  _dirtyStart = [];
+  _dirtyEnd = [];
 
   /** The current page index and the offset the next allocation takes. */
   _page = 0;
@@ -82,13 +96,14 @@ export class CjsWebgpuConstantArena
   /**
    * Carbon's `Reset`: the next frame starts at page zero, offset zero.
    *
-   * @implemented
+   * @adapted also forgets the staged ranges: the previous frame's were flushed before it was submitted.
    */
   Reset()
   {
     this._page = 0;
     this._offset = 0;
     this._totalUploadedSize = 0;
+    this._dirtyStart.fill(-1);
   }
 
   /**
@@ -117,11 +132,38 @@ export class CjsWebgpuConstantArena
 
     this._offset += reserved;
 
-    // `writeBuffer` wants a four-byte-aligned length; the reserve is.
-    this._webgpu.GetDevice().queue.writeBuffer(page, offset, bytes, 0, bytes.byteLength & ~3);
-    g_ccpStatistics_bufferBytesWritten.Add(bytes.byteLength & ~3);
+    // `writeBuffer` wants a four-byte-aligned length; the reserve is. Staged
+    // here and written by `Flush`.
+    const length = bytes.byteLength & ~3;
+    const source = bytes instanceof Uint8Array && length === bytes.byteLength
+      ? bytes
+      : new Uint8Array(bytes.buffer, bytes.byteOffset, length); // alloc: only for bytes that are not a whole Uint8Array
+    this._staging[this._page].set(source, offset);
+    if (this._dirtyStart[this._page] < 0) this._dirtyStart[this._page] = offset;
+    this._dirtyEnd[this._page] = offset + length;
+    g_ccpStatistics_bufferBytesWritten.Add(length);
 
     return { page: this._page, offset, size: reserved };
+  }
+
+  /**
+   * Writes each page's range staged since the last flush to its `GPUBuffer`,
+   * one `queue.writeBuffer` per page. The context calls it before it submits
+   * the frame, so the frame's draws read their regions.
+   *
+   * @adapted Metal's pages are shared memory and need no write (MetalUtils.mm:375-440).
+   * @returns {void}
+   */
+  Flush()
+  {
+    const queue = this._webgpu.GetDevice().queue;
+    for (let page = 0; page < this._pages.length; page += 1)
+    {
+      const start = this._dirtyStart[page];
+      if (start < 0) continue;
+      queue.writeBuffer(this._pages[page], start, this._staging[page], start, this._dirtyEnd[page] - start);
+      this._dirtyStart[page] = -1;
+    }
   }
 
   /**
@@ -159,6 +201,9 @@ export class CjsWebgpuConstantArena
       size: CONST_PAGE_SIZE,
       usage: usage.UNIFORM | usage.COPY_DST
     });
+    this._staging[index] = new Uint8Array(CONST_PAGE_SIZE); // alloc: the page's CPU copy, made once with the page
+    this._dirtyStart[index] = -1;
+    this._dirtyEnd[index] = 0;
   }
 
   /**
@@ -194,6 +239,9 @@ export class CjsWebgpuConstantArena
     for (const page of this._pages) page.destroy();
 
     this._pages = [];
+    this._staging = [];
+    this._dirtyStart = [];
+    this._dirtyEnd = [];
     this.Reset();
   }
 }
@@ -205,5 +253,5 @@ export class CjsWebgpuConstantArena
 // that reaches this file without a build first. `meta.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
-// Donor: metal/MetalUtils.h:77 and MetalUtils.mm (ConstantBufferAllocator). Reset and GetTotalUploadedSize are the Metal bodies (the page and offset live in two fields here, one packed word there). Allocate is adapted: one thread, no atomics, and the bytes go to the page with queue.writeBuffer where Metal memcpys into mapped memory; it returns { page, offset, size }. GetPage creates the page on first use and _CreatePage makes a uniform GPUBuffer, where Metal's GetPage only reads and CreatePage makes a shared MTLBuffer.
+// Donor: metal/MetalUtils.h:77 and MetalUtils.mm (ConstantBufferAllocator). Reset and GetTotalUploadedSize are the Metal bodies (the page and offset live in two fields here, one packed word there). Allocate is adapted: one thread, no atomics, and the bytes are staged in the page's CPU copy, which Flush writes with one queue.writeBuffer per page, where Metal memcpys into mapped memory; it returns { page, offset, size }. GetPage creates the page on first use and _CreatePage makes a uniform GPUBuffer, where Metal's GetPage only reads and CreatePage makes a shared MTLBuffer.
 meta.define({ name: "CjsWebgpuConstantArena" })(CjsWebgpuConstantArena);
