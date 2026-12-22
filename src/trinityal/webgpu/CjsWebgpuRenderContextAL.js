@@ -2326,6 +2326,15 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   _bindGroups = new Map();
 
   /**
+   * Per program, one state per bind group: the group's bindings with what is fixed about them, and what the group's
+   * last draw bound (the inputs its key was built from, the key and its cache entry). `_EmitBindGroups` compares a
+   * draw's inputs with these slot by slot and reuses the group when none changed, as DX12's descriptor cache rebinds
+   * only what differs from what is bound (`DescriptorStateCacheDx12.cpp:186-221`).
+   * @type {WeakMap<object, Array<object>>}
+   */
+  _bindGroupStates = new WeakMap();
+
+  /**
    * Binds everything set for the current program through its register map; with no program there is nothing to bind.
    * Carbon: Tr2RenderContextAL::UseResourceBindings (Tr2RenderContextMetal.mm:1207-1214).
    * @implemented
@@ -2347,6 +2356,13 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * consumed. Every other slot reads the selected program's resource bindings;
    * unbound slots take the backend's typed dummy resources.
    *
+   * A group whose inputs (each uniform's arena page, each other slot's
+   * resource and range) are the ones its last draw bound, and whose cache
+   * entry is still held, reuses that bind group without building its key, as
+   * DX12's descriptor cache rebinds only the slots that differ from what is
+   * bound (`DescriptorStateCacheDx12.cpp:186-221`). The uploads and dynamic
+   * offsets are the draw's own either way.
+   *
    * @returns {boolean} Whether every group could be built.
    */
   _EmitBindGroups()
@@ -2356,27 +2372,24 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this.UseResourceBindings();
     const resources = this._resourceBindings;
     const entries = resources.GetEntries();
-    const bindings = program.GetBindings();
     const device = this._webgpu.GetDevice();
+    const states = this._BindGroupStates(program);
 
     for (let group = 0; group < layouts.length; group += 1)
     {
-      const keyParts = [ program.GetIdentity(), group ];
-      const boundObjects = [];
-      const resolved = [];
-      const dynamicOffsets = [];
+      const state = states[group];
+      const slots = state.bindings, inputs = state.inputs, values = state.values, dynamicOffsets = state.dynamicOffsets;
+      let unchanged = state.entry !== null;
       // Each storage dummy in the group its own (GetDummyStorageTexture).
       let storageDummies = 0;
 
-      for (let b = 0; b < bindings.length; b += 1)
+      dynamicOffsets.length = 0;
+      for (let s = 0; s < slots.length; s += 1)
       {
-        const binding = bindings[b];
+        const binding = slots[s];
+        let input = null, offset = null, size = null;
 
-        if (binding.group !== group) continue;
-
-        let resource;
-
-        if (binding.buffer && binding.buffer.type === "uniform")
+        if (state.uniform[s])
         {
           // METAL'S `SetConstants` + `UploadConstants` (`MetalWorkQueue.mm:2396-2439`):
           // the shadow is copied into the frame's arena if its token is stale,
@@ -2385,32 +2398,87 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
           // therefore keys on the page and not on the buffer: two objects
           // drawn through one program share one bind group and differ only in
           // their offsets, which is the whole economy of the arena.
-          const size = binding.buffer.minBindingSize ?? 16;
           const constantBuffer = binding.generatedSymbol === CARBON_BACKEND_ADDRESS_MODES_SYMBOL
-            ? this._AddressModesBuffer(resources, size)
+            ? this._AddressModesBuffer(resources, state.sizes[s])
             : this._ConstantBufferFor(binding);
 
           if (constantBuffer)
           {
-            const region = this._UploadConstants(constantBuffer._shadowCopy, size, constantBuffer._token);
+            const region = this._UploadConstants(constantBuffer._shadowCopy, state.sizes[s], constantBuffer._token);
 
-            resource = { buffer: this._Arena().GetPage(region.page), offset: 0, size };
             dynamicOffsets.push(region.offset);
-            keyParts.push(`p${region.page}`);
+            input = region.page;
           }
           else
           {
             // DX12 substitutes a null CB for an unbound root CBV
             // (`DescriptorStateCacheDx12.cpp:234-242`).
-            resource = { buffer: this.GetNullBuffer(size, "UNIFORM"), offset: 0, size };
             dynamicOffsets.push(0);
+            input = -1;
+          }
+        }
+        else
+        {
+          let resource = entries.get(state.entryKeys[s]) ?? null;
+          resource ??= this._DummyFor(binding, binding.storageTexture ? storageDummies++ : 0);
+          values[s] = resource;
+          if (resource && typeof resource === "object" && "buffer" in resource)
+          {
+            input = resource.buffer;
+            offset = resource.offset ?? 0;
+            size = resource.size ?? "all";
+          }
+          else
+          {
+            input = resource;
+          }
+        }
+
+        const at = s * 3;
+        if (inputs[at] !== input || inputs[at + 1] !== offset || inputs[at + 2] !== size)
+        {
+          unchanged = false;
+          inputs[at] = input;
+          inputs[at + 1] = offset;
+          inputs[at + 2] = size;
+        }
+      }
+
+      if (unchanged && this._bindGroups.get(state.key) === state.entry)
+      {
+        state.entry.scene = this._sceneNumber;
+        this._workQueue.SetBindGroup(group, state.entry.bindGroup, dynamicOffsets, state.entry.depthShadows);
+        continue;
+      }
+
+      const keyParts = [ program.GetIdentity(), group ];
+      const boundObjects = [];
+      const resolved = [];
+
+      for (let s = 0; s < slots.length; s += 1)
+      {
+        const binding = slots[s];
+        let resource;
+
+        if (state.uniform[s])
+        {
+          const page = inputs[s * 3];
+          const size = state.sizes[s];
+
+          if (page >= 0)
+          {
+            resource = { buffer: this._Arena().GetPage(page), offset: 0, size };
+            keyParts.push(`p${page}`);
+          }
+          else
+          {
+            resource = { buffer: this.GetNullBuffer(size, "UNIFORM"), offset: 0, size };
             keyParts.push("null");
           }
         }
         else
         {
-          resource = entries.get(`${group}:${binding.binding}`) ?? null;
-          resource ??= this._DummyFor(binding, binding.storageTexture ? storageDummies++ : 0);
+          resource = values[s];
           keyParts.push(this._BindingResourceKey(resource));
           boundObjects.push(resource && typeof resource === "object" && "buffer" in resource ? resource.buffer : resource);
         }
@@ -2419,14 +2487,10 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       }
 
       const key = keyParts.join("|");
-      const cached = this._bindGroups.get(key) ?? null;
-      let bindGroup = null;
-      let depthShadows = null;
+      let cached = this._bindGroups.get(key) ?? null;
 
       if (cached)
       {
-        bindGroup = cached.bindGroup;
-        depthShadows = cached.depthShadows;
         cached.scene = this._sceneNumber;
       }
       else
@@ -2438,29 +2502,65 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         // what the next draws need is the same cost profile.
         if (this._bindGroups.size >= MAX_CACHED_BIND_GROUPS) this._bindGroups.clear();
 
-        bindGroup = device.createBindGroup({
+        const bindGroup = device.createBindGroup({
           label: `Tr2RenderContextAL ${program.GetIdentity()} group${group}`,
           layout: layouts[group],
           entries: resolved
         });
         // The depth textures whose float shadow this group reads, so the work
         // queue can copy them before it is used (CjsWebgpuWorkQueue._RefreshDepthShadows).
+        let depthShadows = null;
         for (let r = 0; r < resolved.length; r += 1)
         {
           const resource = resolved[r].resource;
           const shadowed = resource && typeof resource === "object" ? DEPTH_SHADOW_VIEWS.get(resource) : undefined;
           if (shadowed) (depthShadows ??= []).push(shadowed);
         }
-        this._bindGroups.set(key, { bindGroup, scene: this._sceneNumber, depthShadows });
+        cached = { bindGroup, scene: this._sceneNumber, depthShadows };
+        this._bindGroups.set(key, cached);
         // A destroyed texture or buffer drops the groups binding it
         // (bindingIndex.js); the age sweep in EndScene catches the rest.
         for (const object of boundObjects) RegisterBindingUse(object, this._bindGroups, key);
       }
 
-      this._workQueue.SetBindGroup(group, bindGroup, dynamicOffsets, depthShadows);
+      state.key = key;
+      state.entry = cached;
+      this._workQueue.SetBindGroup(group, cached.bindGroup, dynamicOffsets, cached.depthShadows);
     }
 
     return true;
+  }
+
+  /**
+   * The bind-group states of a program, made on its first draw: each group's bindings in the program's order, with
+   * whether each is a uniform, its size and its resource-entry key, and room for what its last draw bound.
+   *
+   * @param {object} program The backend shader program.
+   * @returns {Array<object>} One state per bind group.
+   */
+  _BindGroupStates(program)
+  {
+    let states = this._bindGroupStates.get(program);
+    if (states) return states;
+
+    const bindings = program.GetBindings();
+    states = program.GetBindGroupLayouts().map((_, group) =>
+    {
+      const list = bindings.filter(binding => binding.group === group);
+      return {
+        bindings: list,
+        uniform: list.map(binding => Boolean(binding.buffer) && binding.buffer.type === "uniform"),
+        sizes: list.map(binding => binding.buffer ? binding.buffer.minBindingSize ?? 16 : 0),
+        entryKeys: list.map(binding => `${group}:${binding.binding}`),
+        inputs: [],
+        values: new Array(list.length).fill(null),
+        dynamicOffsets: [],
+        key: null,
+        entry: null
+      };
+    });
+    this._bindGroupStates.set(program, states);
+    return states;
   }
 
   /**

@@ -900,3 +900,51 @@ test("an invalid instance extent refuses pipeline creation and a repaired next d
   assert.equal(pipelines.length, 1);
   assert.equal(pipelines[0].descriptor.vertex.buffers[1].arrayStride, 40);
 });
+
+test("a group whose inputs did not change reuses its bind group; a changed input or an evicted entry builds one", () =>
+{
+  // DX12's descriptor cache rebinds only what differs from what is bound (DescriptorStateCacheDx12.cpp:186-221):
+  // a draw whose page and resources are the last draw's takes the last draw's group.
+  const { al, log, bindGroups } = composed();
+  const program = programFor(al, { block: GROUPED_BLOCK() });
+  const pixel = ShaderType.PIXEL_SHADER;
+  const constants = al.CreateConstantBuffer(64);
+  const sampler = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
+  // A texture's device view is cached per view description, so each texture answers with one view object.
+  const stable = id =>
+  {
+    const texture = deviceTexture(id, al), view = { kind: "view", dimension: "2d", id };
+    texture.TrinityALImpl_GetObject().GetDeviceTextureView = () => view;
+    return texture;
+  };
+  const first = stable("first"), second = stable("second");
+  const draw = texture =>
+  {
+    constants.Lock(al).data.set([ 1 ]);
+    constants.Unlock(al);
+    al.SetConstants(constants, ShaderType.VERTEX_SHADER, 0);
+    al.SetSampler(pixel, 3, sampler);
+    al.SetSrv__TextureAL(pixel, 3, texture);
+    assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  };
+
+  bindGeometry(al, program);
+  draw(first);
+  draw(first);
+  assert.equal(bindGroups.length, 1, "the same inputs: the same group");
+  assert.deepEqual(log.filter(entry => entry.startsWith("setBindGroup")), [ "setBindGroup:0:1:0", "setBindGroup:0:1:256" ],
+    "each draw still names its own constant region");
+
+  draw(second);
+  assert.equal(bindGroups.length, 2, "a changed texture builds a group");
+  assert.equal(bindGroups[1].descriptor.entries[1].resource.id, "second");
+
+  draw(first);
+  assert.equal(bindGroups.length, 2, "back to the first texture: the cached group, found by its key");
+
+  // An evicted entry is not reused from the last draw's state.
+  al._bindGroups.clear();
+  draw(first);
+  assert.equal(bindGroups.length, 3, "the cache no longer holds it, so it is built again");
+  assert.equal(bindGroups[2].descriptor.entries[1].resource.id, "first");
+});
