@@ -19,15 +19,16 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  *
  * As `EveSwarm` holds one `EveSwarmRenderable` per member and hands the scene those rather than the members
  * (EveSwarm.cpp:916-926, :1000-1014), it holds one `CjsSpaceInteriorDynamicRenderable` per dynamic, made in
- * `AddDynamic` and dropped in `RemoveDynamic`; that renderable commits each character's transparent batches in the
- * Incarna order (Tr2InteriorScene.cpp:609-632).
+ * `AddDynamic` and dropped in `RemoveDynamic`. That renderable draws its character with the space per-object data the
+ * V5 entries read, which the holder advances once a frame after updating its dynamics, and commits each character's
+ * transparent batches in the Incarna order (Tr2InteriorScene.cpp:609-632).
  *
  * It supplies its characters V5 scene inputs, so each draws on its catalogue's V5 entries: `AddDynamic` hands a
  * dynamic `CjsAvatar.SceneInputs.SCENE_INPUTS_V5`, as a parent hands its child its inputs (`EveChildUpdateParams`,
  * EveSpaceObject2.cpp:580-601), and `RemoveDynamic` hands back the interior scene's default. `Tr2InteriorScene` hands
  * nothing, so its characters keep their shipped effects.
  *
- * Everything else is `IEveSpaceObject2`'s default, and its members draw with their interior per-object data.
+ * Everything else is `IEveSpaceObject2`'s default.
  *
  * Ours: Carbon has no interior in space.
  *
@@ -130,7 +131,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    *
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
    *   frame; there are no curve sets, lights, pending loads or cell membership tests, and no once-per-time guard
-   *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame.
+   *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Each renderable then takes
+   *   its posed dynamic, so the frame's passes share one pair of poses.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
    */
@@ -144,6 +146,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, null);
+
+    // Ours: each renderable takes the posed dynamic under this object's world transform, once a frame for all passes.
+    const { mat4_0 } = CjsSpaceInterior.scratch, renderables = this.renderables;
+    this.GetLocalToWorldTransform(mat4_0);
+    for (let i = 0; i < renderables.length; i++) renderables[i].Update(mat4_0);
   }
 
   /**

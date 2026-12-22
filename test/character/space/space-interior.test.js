@@ -256,7 +256,7 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     const order = (draw, batchType) =>
     {
         const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
-        draw.GetBatches(accumulator, batchType, avatar.GetPerObjectData(accumulator));
+        draw.GetBatches(accumulator, batchType, draw.GetPerObjectData(accumulator));
         return accumulator.GetBatches().map(batch => [ batch.material, batch.startIndexLocation ]);
     };
     const same = (a, b) => a.length === b.length && a.every(([ material, start ], i) => material === b[i][0] && start === b[i][1]);
@@ -278,7 +278,7 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     avatar.GetBatches(ownTransparentBatches, TRANSPARENT, avatar.GetPerObjectData(ownTransparentBatches));
     const withDepth = ownTransparentBatches.GetBatches().filter(batch => batch.shader.GetTechniqueIndex("Depth") >= 0).length;
     const depthList = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
-    renderable.GetBatches(depthList, DEPTH, avatar.GetPerObjectData(depthList));
+    renderable.GetBatches(depthList, DEPTH, renderable.GetPerObjectData(depthList));
     assert.equal(depthList.GetBatchCount(), OwnBatchCount(avatar, DEPTH, gpu.context) + withDepth,
         `the renderable's DEPTH list holds the avatar's depth batches and its ${withDepth} Depth-technique transparents`);
 
@@ -398,7 +398,7 @@ test("in the interior an avatar draws each area on its V5 entry, transparent-lis
     const depthHair = () =>
     {
         const list = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
-        renderable.GetBatches(list, DEPTH, avatar.GetPerObjectData(list));
+        renderable.GetBatches(list, DEPTH, renderable.GetPerObjectData(list));
         return list.GetBatchCount() - OwnBatchCount(avatar, DEPTH, gpu.context);
     };
     for (let i = 0; i < 6000 && depthHair() < hair.length; i++) await Frame(gpu, scene, facing, ++frame);

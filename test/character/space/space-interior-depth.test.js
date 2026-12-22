@@ -1,40 +1,30 @@
-// The per-avatar renderable's depth list: besides the dynamic's own depth batches, it takes the dynamic's transparent
-// batches whose effect has a Depth technique, so hair's solid pixels write depth in the space depth pass; transparent
-// batches without the technique stay out. The transparent and opaque lists are as before.
+// The per-avatar renderable's depth list: besides the model's own depth areas, it takes the model's transparent areas
+// whose effect has a Depth technique, so hair's solid pixels write depth in the space depth pass; transparent areas
+// without the technique stay out. The transparent and opaque lists are as before.
 //
-// GPU-free. The dynamic here commits real Tr2RenderBatch objects whose shaders answer GetTechniqueIndex, which is all
-// the renderable asks of them.
+// GPU-free. The model here (spaceInteriorFakes.js) makes real Tr2RenderBatch objects whose shaders answer
+// GetTechniqueIndex, which is all the renderable asks of them.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSpaceInteriorDynamicRenderable } from "../../../npm/dist/character/space/CjsSpaceInteriorDynamicRenderable.js";
-import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+import { Area, Dynamic, Mesh } from "./spaceInteriorFakes.js";
 
 const { TRIBATCHTYPE_OPAQUE: OPAQUE, TRIBATCHTYPE_TRANSPARENT: TRANSPARENT, TRIBATCHTYPE_DEPTH: DEPTH } = TriBatchType;
 
 /**
- * A batch whose shader has the named techniques.
- * @param {string} name A label for the assertions.
- * @param {string[]} techniques The shader's technique names.
- * @returns {Tr2RenderBatch}
+ * A renderable drawing a model of one mesh with these areas, posed once.
+ * @param {Object<string, object[]>} lists Areas by TriBatchType.
+ * @returns {CjsSpaceInteriorDynamicRenderable}
  */
-function Batch(name, techniques)
+function Renderable(lists)
 {
-    const batch = new Tr2RenderBatch();
-    batch.shader = { GetTechniqueIndex: technique => techniques.indexOf(technique) };
-    batch.label = name;
-    return batch;
-}
-
-/**
- * A dynamic that commits fixed batches per type.
- * @param {Object<string, Tr2RenderBatch[]>} lists Batches by TriBatchType.
- * @returns {object}
- */
-function Dynamic(lists)
-{
-    return { GetBatches: (batches, batchType) => { for (const batch of lists[batchType] ?? []) batches.Commit(batch); } };
+    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    renderable.InitializeRenderable(Dynamic([ Mesh(lists) ]));
+    renderable.Update(mat4.create());
+    return renderable;
 }
 
 /**
@@ -46,31 +36,29 @@ function Dynamic(lists)
 function Collect(renderable, batchType)
 {
     const accumulator = new TriRenderBatchAccumulator();
-    renderable.GetBatches(accumulator, batchType, null);
+    renderable.GetBatches(accumulator, batchType, renderable.GetPerObjectData(accumulator));
     return accumulator.GetBatches().map(batch => batch.label);
 }
 
-test("the depth list takes the transparent batches with a Depth technique and skips those without", () =>
+test("the depth list takes the transparent areas with a Depth technique and skips those without", () =>
 {
-    const renderable = new CjsSpaceInteriorDynamicRenderable();
-    renderable.InitializeRenderable(Dynamic({
-        [OPAQUE]: [ Batch("body", [ "Main", "Depth" ]) ],
-        [DEPTH]: [ Batch("body depth", [ "Depth" ]) ],
-        [TRANSPARENT]: [ Batch("hair", [ "Main", "Depth" ]), Batch("lashes", [ "Main" ]), Batch("hair outer", [ "Main", "Depth" ]) ]
-    }));
+    const renderable = Renderable({
+        [OPAQUE]: [ Area("body", { techniques: [ "Main", "Depth" ] }) ],
+        [DEPTH]: [ Area("body depth", { techniques: [ "Depth" ] }) ],
+        [TRANSPARENT]: [ Area("hair", { techniques: [ "Main", "Depth" ] }), Area("lashes"), Area("hair outer", { techniques: [ "Main", "Depth" ] }) ]
+    });
 
     assert.deepEqual(Collect(renderable, DEPTH), [ "body depth", "hair", "hair outer" ], "own depth, then the Depth-technique transparents");
     assert.deepEqual(Collect(renderable, TRANSPARENT), [ "hair outer", "lashes", "hair" ], "the transparent list is unchanged: reversed, all three");
     assert.deepEqual(Collect(renderable, OPAQUE), [ "body" ], "the opaque list is unchanged");
 });
 
-test("negative control: with no Depth technique on any transparent batch, the depth list is the dynamic's own", () =>
+test("negative control: with no Depth technique on any transparent area, the depth list is the model's own", () =>
 {
-    const renderable = new CjsSpaceInteriorDynamicRenderable();
-    renderable.InitializeRenderable(Dynamic({
-        [DEPTH]: [ Batch("body depth", [ "Depth" ]) ],
-        [TRANSPARENT]: [ Batch("glass", [ "Main" ]), Batch("lashes", [ "Main", "Picking" ]) ]
-    }));
+    const renderable = Renderable({
+        [DEPTH]: [ Area("body depth", { techniques: [ "Depth" ] }) ],
+        [TRANSPARENT]: [ Area("glass"), Area("lashes", { techniques: [ "Main", "Picking" ] }) ]
+    });
 
     assert.deepEqual(Collect(renderable, DEPTH), [ "body depth" ]);
 });

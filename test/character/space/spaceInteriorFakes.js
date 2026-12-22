@@ -1,0 +1,110 @@
+// Stand-ins for the space interior tests that run without content: a dynamic with a model of meshes and areas, as
+// much of each as CjsSpaceInteriorDynamicRenderable asks for, and constant buffers that keep what is uploaded.
+import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
+import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+
+/**
+ * A mesh area.
+ * @param {string} name A label for the assertions.
+ * @param {{ techniques?: string[], mapping?: Uint32Array|null }} [options] Its effect's techniques and its joint mapping.
+ * @returns {object}
+ */
+export function Area(name, { techniques = [ "Main" ], mapping = null } = {})
+{
+    return {
+        name,
+        techniques,
+        GetDisplay: () => true,
+        GetMaterialInterface: () => ({}),
+        GetJointCount: () => mapping === null ? 0 : mapping.length,
+        GetJointMappingAnimRig: () => mapping
+    };
+}
+
+/**
+ * A mesh with ready geometry, holding areas by TriBatchType. Its batches carry their area's name as `label` and their
+ * per-object data as `objectData`.
+ * @param {Object<string, object[]>} lists Areas by TriBatchType.
+ * @returns {object}
+ */
+export function Mesh(lists)
+{
+    const geometry = { IsGood: () => true, GetMeshCount: () => 1, GetMeshLod__LodIndex: () => ({ allocationsValid: true }) };
+    return {
+        GetDisplay: () => true,
+        GetAreas: batchType => lists[batchType] ?? null,
+        GetGeometryResource: () => geometry,
+        GetMeshIndex: () => 0,
+        CreateGeometryBatch: (_geometry, area, data) =>
+        {
+            const batch = new Tr2RenderBatch();
+            batch.shader = { GetTechniqueIndex: technique => area.techniques.indexOf(technique) };
+            batch.label = area.name;
+            batch.objectData = data;
+            return batch;
+        }
+    };
+}
+
+/**
+ * A displayed dynamic showing a skinned model of the given meshes. Its palette and skinning transform are the objects
+ * passed, so a test can rewrite them in place, as the animator does.
+ * @param {object[]} meshes The model's meshes.
+ * @param {{ palette?: Float32Array, transform?: mat4 }} [options] Its palette and skinning transform.
+ * @returns {object}
+ */
+export function Dynamic(meshes, { palette = new Float32Array(12), transform = mat4.create() } = {})
+{
+    const dynamic = {
+        palette,
+        transform,
+        depthOffset: 0,
+        visualModel: { GetMeshes: () => meshes, GetSkeleton: () => ({}) },
+        DoDisplay: () => true,
+        GetLocalBoundingBox(min, max)
+        {
+            min.set([ -1, -1, -1 ]);
+            max.set([ 1, 1, 1 ]);
+            return true;
+        },
+        GetSkinningTransform: () => dynamic.transform,
+        GetSkinningMatrices: () => dynamic.palette,
+        HasTransparentBatches: () => true,
+        GetID: () => dynamic
+    };
+    return dynamic;
+}
+
+/**
+ * Per-object constant buffers that keep the floats last uploaded, and a render context that records each binding.
+ * @returns {{ buffers: object[], context: object, bound: Array<[number, number]>, floats: (stage: number) => Float32Array }}
+ */
+export function Buffers()
+{
+    const Buffer = () =>
+    {
+        let bytes = null;
+        return {
+            IsValid: () => bytes !== null,
+            GetSize: () => bytes === null ? 0 : bytes.byteLength,
+            Create__Size(size) { bytes = new Uint8Array(size); return 0; },
+            Lock: () => ({ result: 0, data: bytes }),
+            Unlock() {},
+            Floats: () => new Float32Array(bytes.buffer, 0, bytes.byteLength / 4)
+        };
+    };
+    const buffers = [ Buffer(), Buffer() ], bound = [];
+    const context = { SetConstants: (_buffer, stage, register) => bound.push([ stage, register ]) };
+    return { buffers, context, bound, floats: stage => buffers[stage].Floats() };
+}
+
+/**
+ * Twelve floats per joint, joint `j` holding `base + j * 12 + k` at float `k`, so each copy is traceable.
+ * @param {number} joints The joint count.
+ * @param {number} base The first value.
+ * @returns {Float32Array}
+ */
+export function Palette(joints, base)
+{
+    return Float32Array.from({ length: joints * 12 }, (_, i) => base + i);
+}
