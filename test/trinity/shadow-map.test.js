@@ -523,6 +523,59 @@ test("EveSpaceScene.RenderShadows draws each cascade's casters with the Shadow t
   assert.equal(context.GetRenderContextAL()._renderStates?.get(consts.RenderState.RS_DEPTH_CLIP_ENABLE) ?? 1, 1);
 });
 
+/** A RenderShadows pass of a caster-lit scene with the given sun and extra components; counts caster asks and draws. */
+function sunShadowPass(sun, extra = [])
+{
+  const { ShadowQuality } = trinity.EveSpaceSceneRenderDriver;
+  const { context, pool, renderer, scene } = shadowScene(ShadowQuality.SHADOW_HIGH);
+  const drawn = [];
+  let asked = 0;
+
+  context.RenderBatches = (batches, technique) => { drawn.push(technique); return true; };
+  scene.currentSunColor.set(sun);
+  scene.componentRegistry.RegisterComponent("ShadowCaster", shadowCaster({
+    IsCastingShadow__ShadowFrustum: (camera, shadowFrustum, reason, radius) => { asked++; radius[0] = 20; return true; },
+    GetShadowPerObjectData: () => ({}),
+    GetShadowBatches: batches => { batches.GetBatchCount = () => 1; }
+  }));
+  for (const [ type, make ] of extra) scene.componentRegistry.RegisterComponent(type, make());
+
+  const result = scene.RenderShadows(poolSurface(pool, "depth", 128, 64), null, pool, context, renderer);
+  return { asked, drawn, result };
+}
+
+test("EveSpaceScene.RenderShadows skips the cascades for a zero sun with casters only, and keeps them for any sun (our skip; Carbon tests only the counts, cpp:648-664)", () =>
+{
+  const lit = sunShadowPass([ 0.2, 0, 0, 1 ]);
+  assert.equal(lit.asked, 16, "a lit sun asks every cascade");
+  assert.equal(lit.drawn.length, 16);
+  assert.equal(lit.result.cascadedShadowDepth.IsValid(), true);
+
+  const dark = sunShadowPass([ 0, 0, 0, 1 ]);
+  assert.equal(dark.asked, 0, "a zero sun asks no caster");
+  assert.deepEqual(dark.drawn, []);
+  for (const key of [ "shadowMap", "cascadedShadowDepth", "pointLightShadowMap", "pointLightShadowDepth" ])
+  {
+    assert.equal(dark.result[key].IsValid(), false, `${key} is the no-caster result's empty handle`);
+  }
+});
+
+test("EveSpaceScene.RenderShadows keeps the full cascade path for a zero sun with fog or a volumetric, which read the cascades", () =>
+{
+  const fog = [ "FroxelFogSettings", () => new trinity.EveChildFogVolume() ];
+  const cloud = [ "VolumetricRenderable", () => Object.assign(new trinity.EveChildCloud2(), { GetVolumetricShadowBatches() {} }) ];
+  for (const extra of [ fog, cloud ])
+  {
+    const type = extra[0];
+    const dark = sunShadowPass([ 0, 0, 0, 1 ], [ extra ]);
+    const lit = sunShadowPass([ 0.2, 0, 0, 1 ], [ extra ]);
+    assert.equal(dark.asked, 16, `${type}: a zero sun still asks every cascade`);
+    assert.deepEqual(dark.drawn, lit.drawn, `${type}: the same cascades are drawn as with a lit sun`);
+    assert.equal(dark.result.cascadedShadowDepth.IsValid(), true);
+    assert.equal(dark.result.shadowMap.IsValid(), true);
+  }
+});
+
 test("EveSpaceScene.RenderShadows draws nothing without a cascaded map, at DISABLED, or undisplayed (cpp:2620-2629)", () =>
 {
   const { ShadowQuality } = trinity.EveSpaceSceneRenderDriver;

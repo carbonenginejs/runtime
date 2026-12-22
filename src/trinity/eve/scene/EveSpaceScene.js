@@ -4177,7 +4177,13 @@ export class EveSpaceScene extends ITr2Scene
    * resolves the atlas against the scene depth into a screen-space shadow
    * factor.
    *
-   * @adapted Carbon reads the camera off Tr2Renderer's statics, which the
+   * @adapted our own skip, not Carbon's: with a zero sun and no volumetrics or fog it returns the no-caster result.
+   *   Carbon tests only the caster, volumetric and fog counts (cpp:648-664). Here a scene whose `currentSunColor`
+   *   (Carbon m_currentSunColor) has red, green and blue all zero, and which holds no volumetric renderable and no
+   *   froxel fog settings, draws no cascades: the casters' shadows would scale a zero sun, and nothing else reads the
+   *   cascades. A volumetric or fog component keeps the full path, as those read the cascade result and the shadow
+   *   map. Reflection views come through here too.
+   *   Carbon reads the camera off Tr2Renderer's statics, which the
    *   render context holds here, and finds casters and gathers batches in
    *   parallel, which runs in order here. Not ported, each a later insertion:
    *   the instanced mesh manager's shadow batches and planets as shadow casters.
@@ -4203,6 +4209,9 @@ export class EveSpaceScene extends ITr2Scene
       const fogCount = this.componentRegistry.ComponentCount(EveComponentType.FroxelFogSettings);
 
       if (shadowCasters.length + volumetricCount + fogCount === 0) return EmptyShadowResources();
+
+      const sun = this.currentSunColor;
+      if (volumetricCount + fogCount === 0 && sun[0] === 0 && sun[1] === 0 && sun[2] === 0) return EmptyShadowResources();
 
       shadowMap.UpdateSplitValues(Tr2Renderer.GetFrontClip(), Tr2Renderer.GetBackClip());
 
