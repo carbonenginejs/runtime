@@ -4,6 +4,9 @@ import { ITr2Renderable } from "../../trinity/core/ITr2Renderable.js";
 import { ITr2Pickable } from "../../trinity/core/ITr2Pickable.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 
+/** The technique the space depth pass draws (EveSpaceScene's depth pass renders its lists with "Depth"). */
+const DEPTH_TECHNIQUE = "Depth";
+
 /**
  * The renderable `CjsSpaceInterior` hands the space scene for one dynamic (an avatar) it holds, as `EveSwarm` hands
  * the scene one `EveSwarmRenderable` per member rather than the members (EveSwarm.cpp:916-926, :1000-1014). It draws
@@ -14,6 +17,10 @@ import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBat
  * restores (Tr2InteriorScene.cpp:609-632). There the scene reverses each run of equal-depth alpha batches in its
  * accumulator; one character's transparent batches all share one depth (`Tr2IntSkinnedObject::GetBatches` computes
  * it per object), so the run is that character's list, and the holder's renderable reverses it here.
+ *
+ * One addition is our own (`_CommitDepthTechniqueTransparents`): the depth list also takes the transparent areas
+ * whose effect has a Depth technique, so hair's solid pixels write depth in space, where Carbon's interior writes it
+ * in its colour pass.
  *
  * Ours: Carbon has no interior in space.
  *
@@ -60,6 +67,8 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
     if (batchType !== TriBatchType.TRIBATCHTYPE_TRANSPARENT)
     {
       this.dynamic.GetBatches(batches, batchType, perObjectData, reason);
+      // Ours: the depth list also takes the transparent areas that have a Depth technique.
+      if (batchType === TriBatchType.TRIBATCHTYPE_DEPTH) this._CommitDepthTechniqueTransparents(batches, perObjectData, reason);
       return;
     }
 
@@ -67,6 +76,30 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
     this.dynamic.GetBatches(accumulator_0, batchType, perObjectData, reason);
     const list = accumulator_0.GetBatches();
     for (let i = list.length - 1; i >= 0; i--) batches.Commit(list[i]);
+    accumulator_0.Clear();
+  }
+
+  /**
+   * Commits the dynamic's transparent batches whose effect has a Depth technique into the depth list, so the space
+   * depth pass, which draws that technique, writes the depth of their solid pixels: detailed hair's Depth clips where
+   * its Main pass 0 keeps, so the later colour passes test against the hair's own solid layer. Batches without the
+   * technique are not committed.
+   *
+   * @adapted ours, no Carbon counterpart: Carbon's interior writes that depth in its colour pass; space holds it read-only there.
+   * @param {TriRenderBatchAccumulator} batches The depth accumulator.
+   * @param {object|null} perObjectData The dynamic's per-object data.
+   * @param {number} [reason] A Tr2RenderReason.
+   * @returns {void}
+   */
+  _CommitDepthTechniqueTransparents(batches, perObjectData, reason)
+  {
+    const { accumulator_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    this.dynamic.GetBatches(accumulator_0, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData, reason);
+    const list = accumulator_0.GetBatches();
+    for (let i = 0; i < list.length; i++)
+    {
+      if (list[i].shader.GetTechniqueIndex(DEPTH_TECHNIQUE) >= 0) batches.Commit(list[i]);
+    }
     accumulator_0.Clear();
   }
 

@@ -37,7 +37,7 @@ const SECOND = 10000000;
 /** Blue ticks per frame, at 30 frames a second. */
 const FRAME = SECOND / 30;
 
-const { TRIBATCHTYPE_OPAQUE: OPAQUE, TRIBATCHTYPE_TRANSPARENT: TRANSPARENT } = TriBatchType;
+const { TRIBATCHTYPE_OPAQUE: OPAQUE, TRIBATCHTYPE_TRANSPARENT: TRANSPARENT, TRIBATCHTYPE_DEPTH: DEPTH } = TriBatchType;
 
 let index = null;
 
@@ -267,6 +267,14 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     const transparent = OwnBatchCount(avatar, TRANSPARENT, gpu.context);
     assert.ok(transparent > 0);
     assert.equal(map.GetAccumulator(TRANSPARENT).GetBatchCount(), transparent, "the space TRANSPARENT list holds the avatar's");
+    // The depth list: the avatar's own depth batches, and its transparent batches whose effect has a Depth technique.
+    const ownTransparentBatches = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
+    avatar.GetBatches(ownTransparentBatches, TRANSPARENT, avatar.GetPerObjectData(ownTransparentBatches));
+    const withDepth = ownTransparentBatches.GetBatches().filter(batch => batch.shader.GetTechniqueIndex("Depth") >= 0).length;
+    const depthList = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
+    renderable.GetBatches(depthList, DEPTH, avatar.GetPerObjectData(depthList));
+    assert.equal(depthList.GetBatchCount(), OwnBatchCount(avatar, DEPTH, gpu.context) + withDepth,
+        `the renderable's DEPTH list holds the avatar's depth batches and its ${withDepth} Depth-technique transparents`);
 
     // The interior's box is the avatar's.
     const min = vec3.create(), max = vec3.create(), avatarMin = vec3.create(), avatarMax = vec3.create();
