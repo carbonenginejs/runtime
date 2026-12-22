@@ -64,15 +64,9 @@ test("the whole library compiles for WebGL2", () =>
         const skipped = [];
         compileLibrary(out, undefined, (tree, name, reason) => skipped.push([ tree, name, reason ]));
 
-        // The V5 skin double's Main pixel stage needs 17 texture units, over WebGL2's 16, at every tier, until the
-        // compiler packs texture families. The skin single's Main lights no specular, so it binds 16.
-        assert.deepEqual(skipped.map(([ tree, name ]) => tree + " " + name), [
-            ...Array(3).fill("effect.webgl interior/skinnedavatarbrdfsinglepassskin_double.fx")
-        ]);
-        for (const [ , , reason ] of skipped)
-        {
-            assert.match(reason, /17 texture units/u);
-        }
+        // Every effect compiles: the V5 skin double's Main pixel stage binds WebGL2's 16 texture units at every tier, as
+        // the ray-traced shadow mask is left out of the WebGL2 compile (Carbon/SpaceScene/DynamicLighting.fxh).
+        assert.deepEqual(skipped, []);
     }
     finally
     {
