@@ -159,3 +159,40 @@ test("raw depth helper refuses sampling contracts it does not emulate", () =>
         assert.equal(calls.filter(call => call[0] === "createSampler").length, 1);
     }
 });
+
+test("a filtering sampler gives depth a cached nearest sampler with its addressing and LOD range", () =>
+{
+    // The SSSSS blur's DepthMapSampler: min point, mag and mip linear, clamped.
+    const { gl, calls, sampler } = sampled({ minFilter: TextureFilter.TF_POINT,
+        magFilter: TextureFilter.TF_LINEAR, mipFilter: TextureFilter.TF_LINEAR,
+        addressU: TextureAddressMode.TA_CLAMP, addressV: TextureAddressMode.TA_CLAMP, minLOD: 0, maxLOD: 3 });
+    const authored = sampler.GetGpuResource();
+    const nearest = sampler.GetDepthNearestResource();
+
+    assert.notEqual(nearest, authored);
+    assert.equal(sampler.GetDepthNearestResource(), nearest);
+    assert.equal(nearest.parameters.get(gl.TEXTURE_MIN_FILTER), gl.NEAREST_MIPMAP_NEAREST);
+    assert.equal(nearest.parameters.get(gl.TEXTURE_MAG_FILTER), gl.NEAREST);
+    assert.equal(nearest.parameters.get(gl.TEXTURE_WRAP_S), gl.CLAMP_TO_EDGE);
+    assert.equal(nearest.parameters.get(gl.TEXTURE_WRAP_T), gl.CLAMP_TO_EDGE);
+    assert.equal(nearest.parameters.get(gl.TEXTURE_MIN_LOD), 0);
+    assert.equal(nearest.parameters.get(gl.TEXTURE_MAX_LOD), 3);
+    assert.equal(authored.parameters.get(gl.TEXTURE_MIN_FILTER), gl.NEAREST_MIPMAP_LINEAR);
+    assert.equal(authored.parameters.get(gl.TEXTURE_MAG_FILTER), gl.LINEAR);
+
+    sampler.Destroy();
+    assert.deepEqual(calls.filter(call => call[0] === "deleteSampler").map(call => call[1]), [authored, nearest]);
+    assert.equal(sampler.GetDepthNearestResource(), null);
+});
+
+test("a point or comparison sampler already reads depth and gets no nearest sampler", () =>
+{
+    for (const fields of [{}, { minFilter: TextureFilter.TF_LINEAR, magFilter: TextureFilter.TF_LINEAR,
+        isComparisonFilter: true, comparisonFunc: CompareFunc.CMP_LESSEQUAL }])
+    {
+        const { sampler, calls } = sampled(fields);
+        assert.equal(sampler.GetDepthNearestResource(), null);
+        assert.equal(calls.filter(call => call[0] === "createSampler").length, 1);
+    }
+    assert.equal(new Tr2SamplerStateALWebgl2().GetDepthNearestResource(), null, "not created");
+});

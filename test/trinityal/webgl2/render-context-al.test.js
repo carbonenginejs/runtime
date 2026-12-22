@@ -593,3 +593,24 @@ test("raw depth filtering switches off again for color and uploads only changed 
         [["cjsRawDepthLinear_s0", 1], ["cjsRawDepthLinear_s0", 0]]);
     assert.deepEqual(calledWith(calls, "bindSampler").slice(-4), [[0, point], [0, point], [0, authored], [0, authored]]);
 });
+
+test("a depth texture under a filtering sampler binds the nearest one, colour keeps the authored", () =>
+{
+    const { calls, context } = device();
+    const depth = texture(context, 8, 8, Tr2GpuUsage.SHADER_RESOURCE | Tr2GpuUsage.DEPTH_STENCIL, PixelFormat.PIXEL_FORMAT_D32_FLOAT);
+    const color = texture(context, 8, 8, Tr2GpuUsage.SHADER_RESOURCE | Tr2GpuUsage.RENDER_TARGET);
+    const nearest = { name: "nearest" }, authored = { name: "authored" };
+    const filtering = { GetDepthNearestResource: () => nearest, GetGpuResource: () => authored };
+    const point = { GetDepthNearestResource: () => null, GetGpuResource: () => authored };
+    const unit = { unit: 0, resource: depth, colorSpace: 0, isBuffer: false, samplerConflict: false, sampler: filtering };
+    const resources = { GetUnits: () => [unit] };
+
+    context._ApplyTextureUnits(resources);
+    unit.resource = color;
+    context._ApplyTextureUnits(resources);
+    unit.resource = depth;
+    unit.sampler = point;
+    context._ApplyTextureUnits(resources);
+
+    assert.deepEqual(calledWith(calls, "bindSampler").slice(-3), [[0, nearest], [0, authored], [0, authored]]);
+});

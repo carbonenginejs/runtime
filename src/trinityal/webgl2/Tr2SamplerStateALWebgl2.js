@@ -91,6 +91,12 @@ export class Tr2SamplerStateALWebgl2 extends Tr2DeviceResourceAL
   /** Cached point sampler for shader-filtered raw depth; allocated on first use. */
   _rawDepthSampler = null;
 
+  /** Cached nearest sampler a depth texture reads through in place of this filtering one; allocated on first use. */
+  _depthNearestSampler = null;
+
+  /** Whether any of the GL filters this sampler was created with is linear. */
+  _filtering = false;
+
   /** m_name */
   _name = "";
 
@@ -171,6 +177,7 @@ export class Tr2SamplerStateALWebgl2 extends Tr2DeviceResourceAL
     this._gl = gl;
     this._samplerState = sampler;
     this._description = normalized;
+    this._filtering = minLinear || magLinear || mipLinear;
 
     return ALResult.S_OK;
   }
@@ -182,7 +189,11 @@ export class Tr2SamplerStateALWebgl2 extends Tr2DeviceResourceAL
 
     if (this._gl && this._rawDepthSampler) this._gl.deleteSampler(this._rawDepthSampler);
 
+    if (this._gl && this._depthNearestSampler) this._gl.deleteSampler(this._depthNearestSampler);
+
     this._rawDepthSampler = null;
+    this._depthNearestSampler = null;
+    this._filtering = false;
     this._samplerState = null;
     this._gl = null;
     this._description = null;
@@ -299,6 +310,37 @@ export class Tr2SamplerStateALWebgl2 extends Tr2DeviceResourceAL
     }
 
     return this._rawDepthSampler;
+  }
+
+  /**
+   * The sampler a depth texture reads through in place of this one: nearest in
+   * every filter, with the authored addressing and LOD range.
+   * @adapted GLES 3.0 section 3.8.13 makes a depth texture incomplete under a filtering non-comparison sampler, so it reads 0.
+   * @returns {WebGLSampler|null} The nearest sampler, or null when this one is a comparison sampler or filters nothing.
+   */
+  GetDepthNearestResource()
+  {
+    if (!this._filtering || this._description.isComparisonFilter) return null;
+
+    if (!this._depthNearestSampler)
+    {
+      const gl = this._gl;
+      const desc = this._description;
+      const sampler = gl.createSampler();
+
+      // As Create, with each filter nearest.
+      const maxLOD = desc.mipFilter === TextureFilter.TF_NONE ? desc.minLOD : desc.maxLOD;
+      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, WrapMode(gl, desc.addressU));
+      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, WrapMode(gl, desc.addressV));
+      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, WrapMode(gl, desc.addressW));
+      gl.samplerParameterf(sampler, gl.TEXTURE_MIN_LOD, desc.minLOD);
+      gl.samplerParameterf(sampler, gl.TEXTURE_MAX_LOD, Math.min(maxLOD, 1000));
+      this._depthNearestSampler = sampler;
+    }
+
+    return this._depthNearestSampler;
   }
 
   /**

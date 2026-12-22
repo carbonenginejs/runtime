@@ -2034,15 +2034,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
         gl.bindTexture(gl.TEXTURE_3D, null);
       }
       const rawDepthState = unit.rawDepthLinearState;
+      const depth = unit.sampler !== null && !unit.isBuffer && resource && resource.IsValid()
+        && (resource.TrinityALImpl_GetObject().GetGpuUsage() & Tr2GpuUsage.DEPTH_STENCIL) !== 0;
       let rawDepthSampler = null;
-      if (rawDepthState && !unit.samplerConflict && unit.sampler
-        && !unit.isBuffer && resource && resource.IsValid())
+      if (rawDepthState && !unit.samplerConflict && depth && resource.TrinityALImpl_GetObject().GetMipCount() === 1)
       {
-        const impl = resource.TrinityALImpl_GetObject();
-        if ((impl.GetGpuUsage() & Tr2GpuUsage.DEPTH_STENCIL) !== 0 && impl.GetMipCount() === 1)
-        {
-          rawDepthSampler = unit.sampler.GetRawDepthLinearResource();
-        }
+        rawDepthSampler = unit.sampler.GetRawDepthLinearResource();
       }
       const rawDepthEnabled = rawDepthSampler !== null;
       if (rawDepthState && rawDepthState.current !== rawDepthEnabled)
@@ -2050,7 +2047,9 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
         gl.uniform1i(rawDepthState.location, rawDepthEnabled ? 1 : 0);
         rawDepthState.current = rawDepthEnabled;
       }
-      gl.bindSampler(unit.unit, rawDepthSampler ?? (unit.sampler ? unit.sampler.GetGpuResource() : null));
+      // A filtering sampler leaves depth incomplete, reading 0: depth takes the nearest texel instead.
+      const depthSampler = rawDepthSampler ?? (depth ? unit.sampler.GetDepthNearestResource() : null);
+      gl.bindSampler(unit.unit, depthSampler ?? (unit.sampler ? unit.sampler.GetGpuResource() : null));
     }
   }
 
