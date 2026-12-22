@@ -46,11 +46,11 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
   /** Last frame's world transform. */
   worldTransformLast = mat4.create();
 
-  /** This frame's palette, twelve floats a joint, copied from the character's. */
-  jointTransforms = new Float32Array(0);
+  /** This frame's palette, twelve floats a joint, copied from the character's; null until the first update. */
+  jointTransforms = null;
 
-  /** Last frame's palette. */
-  jointTransformsLast = new Float32Array(0);
+  /** Last frame's palette; null until the first update. */
+  jointTransformsLast = null;
 
   /** `CharacterObjectDataPS.ShLighting`: seven coefficients, zero, as an effect root's per-object pixel data is. */
   shLighting = new Float32Array(7 * 4); // alloc: retained pixel constant block
@@ -86,8 +86,8 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
     if (this._sourcePalette !== palette)
     {
       this._sourcePalette = palette;
-      this.jointTransforms = palette.slice();
-      this.jointTransformsLast = palette.slice();
+      this.jointTransforms = palette.slice(); // alloc: once per rig, sized to its palette
+      this.jointTransformsLast = palette.slice(); // alloc: once per rig, sized to its palette
       mat4.copy(this.worldTransformLast, this.worldTransform);
       return;
     }
