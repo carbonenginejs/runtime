@@ -1,7 +1,8 @@
 // Characters in a space scene: `CjsSpaceInterior` is an `IEveSpaceObject2` an
 // `EveSpaceScene` holds in `objects`. It updates the avatars it holds as the interior scene does, culls them against the
-// space scene's frustum, and hands the visible ones to the scene as renderables, so the space batch lists
-// (`createSpaceSceneDriver`'s) collect their batches.
+// space scene's frustum, and hands the scene one renderable per visible avatar, so the space batch lists
+// (`createSpaceSceneDriver`'s) collect their batches. That renderable commits the avatar's transparent batches in
+// reverse, the Incarna order.
 //
 // Not tested here: the Depth prepass, which needs the avatar routed to the space entries; cells, which
 // wait for our own cell class.
@@ -239,7 +240,24 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
 
     await Frame(gpu, scene, facing, ++frame);
     const renderables = scene.GetRenderables([], gpu.context);
-    assert.deepEqual(renderables, [ avatar ], "the interior hands the scene its visible avatar");
+    const renderable = interior.renderables[0];
+    assert.equal(interior.renderables.length, 1, "one renderable per dynamic");
+    assert.deepEqual(renderables, [ renderable ], "the interior hands the scene the avatar's renderable, not the avatar");
+    assert.equal(renderable.dynamic, avatar);
+
+    // The renderable commits the avatar's opaque batches in the avatar's order and its transparent batches reversed,
+    // the Incarna order (Tr2InteriorScene.cpp:609-632). A batch's area is its material and index range.
+    const order = (draw, batchType) =>
+    {
+        const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
+        draw.GetBatches(accumulator, batchType, avatar.GetPerObjectData(accumulator));
+        return accumulator.GetBatches().map(batch => [ batch.material, batch.startIndexLocation ]);
+    };
+    const same = (a, b) => a.length === b.length && a.every(([ material, start ], i) => material === b[i][0] && start === b[i][1]);
+    const ownTransparent = order(avatar, TRANSPARENT), viaTransparent = order(renderable, TRANSPARENT);
+    assert.ok(ownTransparent.length > 1 && !same(ownTransparent, ownTransparent.toReversed()), "the order is observable");
+    assert.ok(same(viaTransparent, ownTransparent.toReversed()), "transparent batches reversed");
+    assert.ok(same(order(renderable, OPAQUE), order(avatar, OPAQUE)), "opaque batches in the avatar's order");
 
     const map = batchManager.Collect(renderables, undefined, gpu.context);
     const opaque = OwnBatchCount(avatar, OPAQUE, gpu.context);
@@ -266,6 +284,8 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     // Removed, it is gone though the camera faces it again.
     interior.RemoveDynamic(avatar);
     assert.equal(interior.dynamics.length, 0);
+    assert.equal(interior.renderables.length, 0, "its renderable is dropped with it");
+    assert.equal(renderable.dynamic, null, "and unbound");
     await Frame(gpu, scene, facing, ++frame);
     assert.deepEqual(scene.GetRenderables([], gpu.context), []);
 });

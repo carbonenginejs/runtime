@@ -7,13 +7,19 @@ import * as CcpLog from "#logging";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
+import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRenderable.js";
 
 /**
  * Characters and Incarna cells in a space scene: an `IEveSpaceObject2` that sits in `EveSpaceScene.objects` and holds
  * dynamics (avatars) and cells as `Tr2InteriorScene` holds them. It updates them in the interior scene's order, culls
- * them against the space scene's frustum, and hands the visible statics and dynamics to the scene as its renderables,
- * so their batches join the space scene's own lists. It sits at the origin: its local-to-world transform is the
- * identity, and its members are placed in space coordinates.
+ * them against the space scene's frustum, and hands the scene the visible statics and, for each visible dynamic, the
+ * renderable it holds for it, so their batches join the space scene's own lists. It sits at the origin: its
+ * local-to-world transform is the identity, and its members are placed in space coordinates.
+ *
+ * As `EveSwarm` holds one `EveSwarmRenderable` per member and hands the scene those rather than the members
+ * (EveSwarm.cpp:916-926, :1000-1014), it holds one `CjsSpaceInteriorDynamicRenderable` per dynamic, made in
+ * `AddDynamic` and dropped in `RemoveDynamic`; that renderable commits each character's transparent batches in the
+ * Incarna order (Tr2InteriorScene.cpp:609-632).
  *
  * Everything else is `IEveSpaceObject2`'s default, and its members draw with their interior per-object data.
  *
@@ -44,11 +50,19 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.list("CjsSpaceInteriorCell")
   cells = new BlueList();
 
-  /** The statics and dynamics `UpdateVisibility` found in the frustum, which `GetRenderables__Impostors` hands out. */
+  /** One renderable per dynamic, in the order of `dynamics`, as `EveSwarm::m_renderables` (EveSwarm.h:275). */
+  @type.list("CjsSpaceInteriorDynamicRenderable")
+  renderables = new BlueList();
+
+  /**
+   * The statics, and the dynamics' renderables, that `UpdateVisibility` found in the frustum, which
+   * `GetRenderables__Impostors` hands out.
+   */
   _visibleObjects = [];
 
   /**
-   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015).
+   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). Its renderable is
+   * made and bound as `EveSwarm::AddSwarmer` makes one per vehicle (EveSwarm.cpp:916-926).
    *
    * @adapted there is no physics scene in space, so the dynamic is not added to one (`AddToScene`) and there is no
    *   pending-load list.
@@ -63,11 +77,17 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       return;
     }
 
-    if (this.dynamics.FindKey(dynamic) === -1) this.dynamics.Insert(-1, dynamic);
+    if (this.dynamics.FindKey(dynamic) !== -1) return;
+
+    this.dynamics.Insert(-1, dynamic);
+    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    renderable.InitializeRenderable(dynamic);
+    this.renderables.Append(renderable);
   }
 
   /**
-   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046).
+   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046). Its
+   * renderable is unbound and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:958-965).
    *
    * @adapted there is no physics scene in space, so the dynamic leaves none (`RemoveFromScene`) and there is no
    *   pending-load list.
@@ -84,6 +104,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     }
 
     this.dynamics.Remove(index);
+    const renderable = this.renderables[index];
+    renderable.InitializeRenderable(null);
+    this.renderables.DestructItem(renderable);
   }
 
   /**
@@ -123,9 +146,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Picks each dynamic's model for the frame, then keeps what is in the frustum: each cell's statics, then each
-   * dynamic, as `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` do (Tr2InteriorScene.cpp:507-581; the
-   * statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:576-626). The frustum is the update context's,
-   * as `EveTransform::UpdateVisibility` takes it (EveTransform.cpp:302-368).
+   * dynamic (its renderable), as `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` do
+   * (Tr2InteriorScene.cpp:507-581; the statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:576-626).
+   * The frustum is the update context's, as `EveTransform::UpdateVisibility` takes it (EveTransform.cpp:302-368).
    *
    * @adapted one frustum, the space scene's, serves the LOD choice and the test; the interior scene derives each from
    *   the renderer's view and projection.
@@ -152,13 +175,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     }
     for (let i = 0; i < dynamics.length; i++)
     {
-      if (dynamics[i].IsInFrustum(frustum, mat4_0)) visible.push(dynamics[i]);
+      if (dynamics[i].IsInFrustum(frustum, mat4_0)) visible.push(this.renderables[i]);
     }
   }
 
   /**
-   * Appends the statics and dynamics `UpdateVisibility` kept, as `EveTransform::GetRenderables` pushes what it draws
-   * (EveTransform.cpp:272-300).
+   * Appends the statics and the dynamics' renderables that `UpdateVisibility` kept, as `EveTransform::GetRenderables`
+   * pushes what it draws (EveTransform.cpp:272-300).
    *
    * @param {Array} out Collected renderables.
    * @param {object|null} _impostors The impostor manager; unused, as nothing here is impostored.
