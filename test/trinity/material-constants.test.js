@@ -43,3 +43,35 @@ test("dynamic parameters land in the constant mirror as whole floats", () =>
   assert.equal(floats[4], 1, "a vector is clamped to its register byte budget");
   assert.deepEqual(floats.slice(0, 2), [ Math.fround(0.6), Math.fround(1.6) ], "neighbouring constants are untouched");
 });
+
+test("each parameter keeps one float view of its mirror bytes across applies, and a changed value still lands", () =>
+{
+  const material = new Tr2Material();
+  const value = new Tr2FloatParameter();
+  value.SetValue(2);
+  const parameter = { sourceValue: value, registerIndex: 4, registerCount: 4 };
+  const uploaded = new Uint8Array(16);
+  const input = {
+    constantBuffer: { GetSize: () => uploaded.byteLength, Lock: () => ({ result: 0, data: uploaded }), Unlock: () => 0 },
+    constantBufferDirty: true,
+    constantMirror: new Uint8Array(16),
+    shaderParameters: [ parameter ],
+    shaderParametersWithNotification: []
+  };
+
+  material.UpdateConstants(1, input, false, {});
+  const view = parameter.constantView;
+  assert.equal(view.length, 1);
+  assert.equal(new Float32Array(uploaded.buffer)[1], 2);
+
+  value.SetValue(7);
+  material.UpdateConstants(1, input, false, {});
+  assert.equal(parameter.constantView, view, "the same view: none is made per apply");
+  assert.equal(new Float32Array(uploaded.buffer)[1], 7, "the new value reaches the upload");
+
+  // A new mirror for the stage gets a new view of its own bytes.
+  input.constantMirror = new Uint8Array(16);
+  material.UpdateConstants(1, input, false, {});
+  assert.notEqual(parameter.constantView, view);
+  assert.equal(parameter.constantView.buffer, input.constantMirror.buffer);
+});

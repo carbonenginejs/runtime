@@ -236,15 +236,19 @@ export class Tr2Material extends IRoot
    * float landed as one truncated byte over the container default - every
    * dynamic parameter on every effect ran at its default (film grain:
    * intensity 0.05 and modifier +3 for 0.0008 and -3).
+   *
+   * The view is made once per parameter and mirror and kept on the parameter
+   * (`Tr2EffectParam.constantView`), not made on every apply of every draw.
    */
   static _CopyParameter(parameter, shaderType, mirror, renderContext)
   {
-    parameter.sourceValue.CopyValueToEffect(
-      shaderType,
-      new Float32Array(mirror.buffer, mirror.byteOffset + parameter.registerIndex, parameter.registerCount >> 2),
-      parameter.registerCount,
-      renderContext
-    );
+    if (parameter.constantViewMirror !== mirror)
+    {
+      parameter.constantView = new Float32Array(mirror.buffer, mirror.byteOffset + parameter.registerIndex, parameter.registerCount >> 2);
+      parameter.constantViewMirror = mirror;
+    }
+
+    parameter.sourceValue.CopyValueToEffect(shaderType, parameter.constantView, parameter.registerCount, renderContext);
   }
 
   /**

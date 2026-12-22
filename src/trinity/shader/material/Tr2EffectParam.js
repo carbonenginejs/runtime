@@ -45,4 +45,14 @@ export class Tr2EffectParam
   @type.uint32
   registerCount = 0;
 
+  /**
+   * Runtime-only: the float view of this parameter's bytes in `constantViewMirror`, made on its first copy and
+   * reused while the mirror is the same. Carbon writes through a raw pointer into the mirror
+   * (Tr2Material.cpp:326-337); a JavaScript view of those bytes is an allocation, so it is made once, not per apply.
+   */
+  constantView = null;
+
+  /** Runtime-only: the mirror `constantView` views. */
+  constantViewMirror = null;
+
 }
