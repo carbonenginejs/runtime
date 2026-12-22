@@ -16,13 +16,16 @@
 // single mechanism is checked against (for example Carbon's member iterators against ClassInfo.GetEntries). It is
 // never built or shipped, and nothing in the library imports it; only tests do, as parity oracles. Unlike `dropped`,
 // it is live code: the tests that import it run it.
+//
+// src/character/incarna is a local reference archive of Incarna classes and their old tests. It is git-ignored,
+// nothing imports it, and it is never built or shipped, so the source walkers skip any directory of that name.
 
 /** Directory names the generator guard does not enter: it must still see dropped identities. */
 export const DONOR_SOURCE_DIRS = new Set([ "carbon-donor" ]);
 
 // "library-next" is an untracked tree; remove it here when it is promoted into tracked source.
 /** Directory names the source walkers do not enter. */
-export const UNSHIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "dropped", "library-next", "references" ]);
+export const UNSHIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "dropped", "incarna", "library-next", "references" ]);
 
 /**
  * Whether a source path lies inside an unshipped directory.

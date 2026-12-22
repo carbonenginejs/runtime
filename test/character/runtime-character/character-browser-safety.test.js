@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { isUnshippedSource } from "../../../scripts/lib/unshipped-source.js";
 
 const packageRoot = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -22,8 +23,8 @@ test("published character source has no Node-only imports or globals", async () 
         for (const entry of await fs.readdir(directory, { withFileTypes: true }))
         {
             const target = path.join(directory, entry.name);
-            // carbon-donor/ is a git-ignored side-by-side port, never published (the lints and build skip it too).
-            if (entry.isDirectory()) { if (entry.name !== "carbon-donor") pending.push(target); }
+            // Unshipped directories (scripts/lib/unshipped-source.js) are never published; the lints skip them too.
+            if (entry.isDirectory()) { if (!isUnshippedSource(target)) pending.push(target); }
             else if (entry.isFile() && entry.name.endsWith(".js")) files.push(target);
         }
     }
