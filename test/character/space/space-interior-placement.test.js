@@ -1,12 +1,13 @@
 // CjsSpaceInterior placed as EveEffectRoot2 is: its scaling, rotation and translation make its local-to-world transform
-// each update; its characters' draws, its culling and its model centre follow it.
+// each update; its characters' draws, its culling and its model centre follow it. The same update registers the scene
+// values its characters' V5 entries read, the sun scale among them.
 //
 // GPU-free. The dynamic is a real Tr2IntSkinnedObject, so the interior's list admits it, with its update, LOD, box,
 // skinning transform and palette replaced by fixed values: a two-metre box at its origin.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSpaceInterior, Tr2IntSkinnedObject } from "../../../npm/dist/character/index.js";
-import { TriFrustum, TriViewport } from "../../../npm/dist/trinity/index.js";
+import { Tr2VariableStore, TriFrustum, TriViewport } from "../../../npm/dist/trinity/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
@@ -110,4 +111,18 @@ test("culling tests the character's box at the placement", () =>
     interior.UpdateSyncronous(atOrigin);
     interior.UpdateVisibility(atOrigin, mat4.create());
     assert.deepEqual(interior.GetRenderables__Impostors([], null), [ interior.renderables[0] ], "moved back, seen at the origin");
+});
+
+test("the update registers CharacterSpaceSceneData on the global store, its sun scale in z", () =>
+{
+    const { interior } = Placed();
+    const value = () => Array.from(Tr2VariableStore.globalStore().FindLocalVariable("CharacterSpaceSceneData").GetValue());
+
+    assert.equal(interior.sunScale, 1, "the full sun by default");
+    interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
+    assert.deepEqual(value(), [ 1, 1, 1, 0 ], "unmirrored, full sun");
+
+    interior.sunScale = 0;
+    interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
+    assert.deepEqual(value(), [ 1, 1, 0, 0 ], "the sun kept from its characters");
 });

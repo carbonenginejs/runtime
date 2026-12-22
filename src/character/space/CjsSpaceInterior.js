@@ -5,8 +5,11 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
+import { vec4 } from "#math/vec4";
 import * as CcpLog from "#logging";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
+import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.js";
+import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
 import { CjsAvatar } from "../avatar/CjsAvatar.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
@@ -29,7 +32,8 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * It supplies its characters V5 scene inputs, so each draws on its catalogue's V5 entries: `AddDynamic` hands a
  * dynamic `CjsAvatar.SceneInputs.SCENE_INPUTS_V5`, as a parent hands its child its inputs (`EveChildUpdateParams`,
  * EveSpaceObject2.cpp:580-601), and `RemoveDynamic` hands back the interior scene's default. `Tr2InteriorScene` hands
- * nothing, so its characters keep their shipped effects.
+ * nothing, so its characters keep their shipped effects. It also supplies the scene values those entries read outside
+ * the space per-frame buffers, `CharacterSpaceSceneData`, among them its `sunScale`.
  *
  * Everything else is `IEveSpaceObject2`'s default.
  *
@@ -49,6 +53,7 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
     [ meta.ATTR, "scaling", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "rotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "translation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "sunScale", meta.READWRITE | meta.PERSIST ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
     [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
   ]
@@ -78,6 +83,19 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /** The local-to-world transform of the last update, as `EveEffectRoot2::m_lastUpdateMatrix` (EveEffectRoot2.h:187). */
   _lastUpdateMatrix = mat4.create();
+
+  /**
+   * What the sun's radiance on its characters is multiplied by: 1, the full sun, or 0 where the interior keeps the
+   * sun from its characters. It reaches the V5 character entries as `CharacterSpaceSceneData.z`.
+   */
+  @type.float32
+  sunScale = 1;
+
+  /**
+   * `CharacterSpaceSceneData`: x, the cull direction, 1 as `Tr2InteriorScene` fills it (Tr2InteriorScene.cpp:1330);
+   * y unused; z, the sun scale; w unused.
+   */
+  _sceneData = vec4.fromValues(1, 1, 1, 0);
 
   /** One renderable per dynamic, in the order of `dynamics`, as `EveSwarm::m_renderables` (EveSwarm.h:275). */
   @type.list("CjsSpaceInteriorDynamicRenderable")
@@ -155,8 +173,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    *   frame; there are no curve sets, lights, pending loads or cell membership tests, and no once-per-time guard
    *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Its local-to-world
    *   transform is made first, as `EveEffectRoot2::UpdateSyncronous` makes it (EveEffectRoot2.cpp:201-204), with no
-   *   ball or curves to move it. Each renderable then takes its posed dynamic, so the frame's passes share one pair of
-   *   poses.
+   *   ball or curves to move it. It registers `CharacterSpaceSceneData`, its sun scale included, on the global store.
+   *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
    */
@@ -166,6 +184,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     const cells = this.cells, dynamics = this.dynamics;
 
     mat4.fromRotationTranslationScale(this._lastUpdateMatrix, this.rotation, this.translation, this.scaling);
+
+    // Ours: the scene values the V5 character entries read outside the space per-frame buffers, registered on the
+    // global store as Carbon registers such values (EveOccluder.cpp:158, Tr2InteriorScene.cpp:169). One value serves
+    // every interior: two with different sun scales share the last one registered, as Carbon's interior scenes share
+    // their globals.
+    this._sceneData[2] = this.sunScale;
+    Tr2VariableStore.globalStore().RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this._sceneData);
 
     for (let i = 0; i < cells.length; i++) cells[i].UpdateBoundingBox();
     for (let i = 0; i < cells.length; i++) cells[i].Update(simTime);
