@@ -117,6 +117,7 @@ export class CjsAvatarBuildGarment
         {
             CjsAvatarBuildLayer.drawAreas(read.model.areas);
             CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(read.model.meshes), read.effects);
+            CjsAvatarBuildLayer.pickSceneEntries(data, read.model.meshes);
             CjsAvatarBuildLayer.addModel(data, slot, doll, read.model.meshes, data.supportMaps, read.partType.consumer, true);
             if (read.partType.areaConsumers.length > 0) CjsAvatarBuildLayer.addAreaConsumers(data, read.partType.areaConsumers, read.model.areas);
         }

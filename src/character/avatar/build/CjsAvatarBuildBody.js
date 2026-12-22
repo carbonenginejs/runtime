@@ -51,9 +51,10 @@ export class CjsAvatarBuildBody
 
     /**
      * The slot roles a build step row's `reads` name (`CjsAvatarDataBuildStep.reads`) for this class's slots besides
-     * the archetype's: the generic head's and the brow carrier's. Code vocabulary: the names the shipped rows use.
+     * the archetype's: the body carriers', the generic head's and the brow carrier's. Code vocabulary: the names the
+     * shipped rows use.
      */
-    static roles = { head: "head", brow: "brow" };
+    static roles = { carriers: "carriers", head: "head", brow: "brow" };
 
     /**
      * Builds the body into the doll: the foundation body's model becomes the doll's, on the foundation's skeleton; then
@@ -215,6 +216,7 @@ export class CjsAvatarBuildBody
         CjsAvatarBuildBody.clearBackingCutout(model.meshes, generic);
         const slot = new CjsAvatarDollSlot();
         CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(model.meshes), generic.bodyEffects);
+        CjsAvatarBuildLayer.pickSceneEntries(data, model.meshes);
 
         const maps = { ...data.foundation.bindings.body };
         for (const entry of generic.bodyMaps) maps[entry.name] = entry.value;
@@ -271,6 +273,7 @@ export class CjsAvatarBuildBody
             wet = model.meshes.find(mesh => mesh.name === borrow.mesh);
             wet.GetAreas(borrow.batchType)[borrow.area].effect = body.eyeWet.effect;
         }
+        CjsAvatarBuildLayer.pickSceneEntries(data, model.meshes);
 
         const { head, eye, rest, lash } = CjsAvatarBuildBody.headMaps(data), shown = body.head.shown;
 
@@ -367,6 +370,7 @@ export class CjsAvatarBuildBody
         const { consumers } = CjsAvatarBuildBody, slot = new CjsAvatarDollSlot();
         const maps = CjsAvatarBuildLayer.unboundMaps(data.generic, consumers.brow, CjsAvatarBuildBody.browMaps(data));
         CjsAvatarBuildLayer.swapEffects(data, slot, CjsAvatarBuildLayer.effectsOf(brow.model.meshes), data.generic.bodyEffects);
+        CjsAvatarBuildLayer.pickSceneEntries(data, brow.model.meshes);
         const effects = CjsAvatarBuildLayer.addModel(data, slot, doll, brow.model.meshes, {}, consumers.brow, brow.shown);
         for (const effect of effects) slot.SetEffectTextures(effect, maps);
         doll.SetSlot(brow.path, slot);

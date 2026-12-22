@@ -10,6 +10,7 @@ import { Tr2GrannyAnimation } from "../../trinity/core/animation/Tr2GrannyAnimat
 import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
 import { CjsCharacterObjectBuilder } from "../formats/CjsCharacterObjectBuilder.js";
 import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
+import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarBackdrop } from "./CjsAvatarBackdrop.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
@@ -214,6 +215,8 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  *   (`GetEyelashData`) and colours (`GetEyelashColorData`).
  * @property {Map<string, Tr2Effect[]>} consumers Each consumer group's effects, by the group's name, which the build
  *   steps fill and the binding table binds (`CjsAvatarBuildLayer.bind`).
+ * @property {number} sceneInputs The scene inputs the build draws for (`CjsAvatar.SceneInputs`), which pick each area's
+ *   entry (`CjsAvatarBuildLayer.pickSceneEntries`); a read of the steps that name it (`_GetReads`).
  */
 
 
@@ -1796,8 +1799,7 @@ export class CjsAvatarFactory
      * steps apply from the catalogue (`ReadBuildData`), then runs each build step of the generic's `buildOrder` through
      * its registered build class, hands the parts' bake layers to the compositor (`CjsAvatarBuildLayer.compose`) and
      * binds the composed outputs to the areas that sample them (`CjsAvatarBuildLayer.bind`), and hands the doll the
-     * generic its debug draw reads (`CjsAvatarDoll.SetDebugData`) and the V5 rows its scene inputs pick entries from
-     * (`CjsAvatarDoll.SetSceneEffects`). The doll keeps what it was
+     * generic its debug draw reads (`CjsAvatarDoll.SetDebugData`). The doll keeps what it was
      * built from (`CjsAvatarDoll.build`, with the read record its steps' `reads` name, `_GetReads`), so every later edit
      * but a sex change updates it in place (`UpdateSlots`).
      * Every resource is named by path on the objects built; the doll and those objects request them through resMan.
@@ -1807,13 +1809,15 @@ export class CjsAvatarFactory
      * sections in order. Ours: the steps and the class of each are data (`CjsAvatarDataBuildStep`).
      * @param {CjsAvatarDefinition} definition The character's definition.
      * @param {CjsAvatarDoll} doll The doll to fill.
+     * @param {number} [sceneInputs] The scene inputs the character's holder supplies (`CjsAvatar.SceneInputs`); the
+     *   interior scene's by default, which keeps the shipped effects.
      * @returns {void}
      */
-    BuildFromDefinition(definition, doll)
+    BuildFromDefinition(definition, doll, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
     {
         const archetype = this.GetArchetypeName();
         const { rules, failures } = this._ApplyBuildRules(definition, [], worn => worn.parts.filter(name => name !== archetype));
-        const data = this.ReadBuildData(definition, rules, failures), options = this._GetOptionFolders(definition);
+        const data = this.ReadBuildData(definition, rules, failures, sceneInputs), options = this._GetOptionFolders(definition);
         this.BuildPrepared(definition, doll, data, options, this._GetArchetypePath(definition, data.sex.root));
     }
 
@@ -1836,7 +1840,6 @@ export class CjsAvatarFactory
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
         doll.SetDebugData(data.generic);
-        doll.SetSceneEffects(data.generic.v5Effects);
         doll.build = { rules, failures, options, archetype: archetypeResPath, reads: this._GetReads(definition, data, options) };
     }
 
@@ -2056,9 +2059,11 @@ export class CjsAvatarFactory
      * @param {CjsAvatarDefinition} definition The character's definition, changed.
      * @param {CjsAvatarDoll} doll The doll to update, built by this factory.
      * @param {string[]} partTypes The part types whose parts changed (their flags, `CjsAvatarPart.IsDirty`).
+     * @param {number} [sceneInputs] The scene inputs the character's holder supplies (`CjsAvatar.SceneInputs`); the
+     *   interior scene's by default, which keeps the shipped effects.
      * @returns {void}
      */
-    UpdateSlots(definition, doll, partTypes)
+    UpdateSlots(definition, doll, partTypes, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
     {
         const previous = doll.GetUpdateBuild(), options = this._GetOptionFolders(definition), archetype = this.GetArchetypeName();
         const sameItem = name => CjsAvatarFactory._SameOption(previous.options.get(name) ?? null, options.get(name) ?? null);
@@ -2067,7 +2072,7 @@ export class CjsAvatarFactory
         const unread = previous.failures.filter(failure => failure.read && !partTypes.includes(failure.name) && sameItem(failure.name));
         const reads = worn => worn.parts.filter(name => name !== archetype && (partTypes.includes(name) || !previous.rules.parts.includes(name) || !sameItem(name)));
         const { rules, failures } = this._ApplyBuildRules(definition, unread, reads);
-        const data = this._ReadCommonData(definition, rules, failures), { generic } = data, record = this._GetReads(definition, data, options);
+        const data = this._ReadCommonData(definition, rules, failures, sceneInputs), { generic } = data, record = this._GetReads(definition, data, options);
         data.changed = CjsAvatarFactory._GetChangedReads(generic.buildOrder, previous.reads, record);
         doll.StartUpdate();
 
@@ -2120,15 +2125,17 @@ export class CjsAvatarFactory
      * @param {CjsAvatarDefinition} definition The character's definition.
      * @param {CjsAvatarDoll} doll The doll to update, built by this factory.
      * @param {string[]} partTypes The part types whose values changed.
+     * @param {number} [sceneInputs] The scene inputs the character's holder supplies (`CjsAvatar.SceneInputs`); the
+     *   interior scene's by default, which keeps the shipped effects.
      * @returns {void}
      */
-    UpdateValues(definition, doll, partTypes)
+    UpdateValues(definition, doll, partTypes, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
     {
         // A part the build left out, or the rules do not wear, holds no slot: an edit reads it again (`UpdateSlots`).
         const generic = this._dataMgr.GetGenericData(), archetype = this.GetArchetypeName();
         for (const name of partTypes)
         {
-            if (name !== archetype && doll.GetUpdateSlot(name) === null) return this.UpdateSlots(definition, doll, partTypes);
+            if (name !== archetype && doll.GetUpdateSlot(name) === null) return this.UpdateSlots(definition, doll, partTypes, sceneInputs);
         }
 
         const options = this._GetOptionFolders(definition);
@@ -2186,8 +2193,8 @@ export class CjsAvatarFactory
      * What the build steps' `reads` read (`CjsAvatarDataBuildStep.reads`), a plain record a doll keeps with what it was
      * built from (`CjsAvatarDoll.build`): the rules' fitting (`rules.fitting`), the foundation (`foundation.<member>`, its
      * maps, support maps, models), the archetype's morph target (`morphTarget`) and its strength and sculpt
-     * (`archetype`), and each part type's worn item (`parts.<part type>`: its option folder, null when the rules do not
-     * wear it).
+     * (`archetype`), each part type's worn item (`parts.<part type>`: its option folder, null when the rules do not
+     * wear it), and the scene inputs the build draws for (`sceneInputs`), so a step that names them builds again for others.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarBuildData} data What the factory read: the rules, the foundation and the morph target.
      * @param {Map<string, ?CjsAvatarOptionFolder>} options Where each part's option is (`_GetOptionFolders`).
@@ -2202,7 +2209,8 @@ export class CjsAvatarFactory
             foundation: data.foundation,
             morphTarget: data.morphTarget,
             archetype: { strength: part.strength, sculpt: Object.fromEntries(part.sculpt.map(row => [ row.name, row.value ])) },
-            parts
+            parts,
+            sceneInputs: data.sceneInputs
         };
     }
 
@@ -2291,11 +2299,13 @@ export class CjsAvatarFactory
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarRulesResult} rules The rules' result, failed parts left out.
      * @param {CjsAvatarBuildFailure[]} failures The parts left out because their models failed.
+     * @param {number} [sceneInputs] The scene inputs the character's holder supplies (`CjsAvatar.SceneInputs`); the
+     *   interior scene's by default, which keeps the shipped effects.
      * @returns {CjsAvatarBuildData}
      */
-    ReadBuildData(definition, rules, failures)
+    ReadBuildData(definition, rules, failures, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
     {
-        const data = this._ReadCommonData(definition, rules, failures);
+        const data = this._ReadCommonData(definition, rules, failures, sceneInputs);
         const names = data.generic.buildOrder.flatMap(step => step.partTypes)
             .filter(name => name === data.archetype || rules.parts.includes(name) || failures.some(failure => failure.name === name && !failure.read));
         this._ReadParts(definition, data, this._GetOptionFolders(definition), names);
@@ -2312,16 +2322,17 @@ export class CjsAvatarFactory
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatarRulesResult} rules The rules' result, failed parts left out.
      * @param {CjsAvatarBuildFailure[]} failures The parts left out because their models failed.
+     * @param {number} sceneInputs The scene inputs the build draws for (`CjsAvatar.SceneInputs`).
      * @returns {CjsAvatarBuildData}
      */
-    _ReadCommonData(definition, rules, failures)
+    _ReadCommonData(definition, rules, failures, sceneInputs)
     {
         const generic = this._dataMgr.GetGenericData();
         const sex = generic.sexes.find(value => value.name === definition.sex);
         const archetypePath = this._GetArchetypePath(definition, sex.root);
         const foundation = this._dataMgr.GetFoundationData(sex.name, archetypePath);
         return {
-            generic, sex, rules, archetype: this.GetArchetypeName(), foundation,
+            generic, sex, rules, archetype: this.GetArchetypeName(), foundation, sceneInputs,
             supportMaps: Object.fromEntries(generic.garmentSupportMaps.map(name => [ name, foundation.supportBindings[name] ])),
             parts: new Map(), layered: new Map(), changed: new Map(generic.buildOrder.map(step => [ step, new Set() ])), failures, body: null, dependants: [],
             morphTarget: this._dataMgr.GetArchetypeMorphName(sex.name, archetypePath),
@@ -2422,7 +2433,8 @@ export class CjsAvatarFactory
 
         const carriers = rules.carriers.map((carrier, i) =>
         {
-            const path = this._dataMgr.GetPartModelData(sex.root + carrier.path, ""), build = previous === null || !CjsAvatarCompositor.sameValue(carrier, previous.rules.carriers[i]);
+            const path = this._dataMgr.GetPartModelData(sex.root + carrier.path, "");
+            const build = previous === null || !CjsAvatarCompositor.sameValue(carrier, previous.rules.carriers[i]) || CjsAvatarFactory._HasChangedRead(data, roles.carriers, steps);
             return { carrier, path, model: build ? this._CreateModel(path, carrier.category) : null, build };
         });
 

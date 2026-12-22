@@ -294,18 +294,6 @@ export class CjsAvatarDoll extends IRoot
      */
     _debugGeneric = null;
 
-    /** @type {number} The scene inputs the doll draws for, handed by its avatar (`SetSceneInputs`, `CjsAvatar.SceneInputs`). */
-    _sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
-
-    /**
-     * @type {import("./data/CjsAvatarDataSceneEffect.js").CjsAvatarDataSceneEffect[]} The catalogue's V5 rows
-     *   (`SetSceneEffects`), which the avatar factory hands the doll as it builds it; empty before.
-     */
-    _v5Effects = [];
-
-    /** @type {WeakMap<Tr2Effect, string>} Each effect's own path while it draws a V5 entry (`_ApplySceneInputs`). */
-    _sceneShipped = new WeakMap();
-
     /**
      * @type {CjsAvatarDollDebugBind[]|null} Each drawn area's parameter the debug draw binds, and the entry of the flat
      *   texture it binds (`_GetDebugBinds`), found again after the drawn slots change; null until then.
@@ -594,7 +582,6 @@ export class CjsAvatarDoll extends IRoot
 
         this._debugBinds = null;
         if (this._debugMode !== CjsAvatar.DebugMode.DEBUG_NONE) this._ApplyDebugMode();
-        if (this._sceneInputs === CjsAvatar.SceneInputs.SCENE_INPUTS_V5) this._ApplySceneInputs();
         return changed;
     }
 
@@ -1270,77 +1257,6 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * Hands the doll the catalogue's V5 rows (`CjsAvatarDataGeneric.v5Effects`), which the avatar factory reads as it
-     * builds the doll (`CjsAvatarFactory.BuildPrepared`).
-     *
-     * Ours (the V5 character entries).
-     * @param {import("./data/CjsAvatarDataSceneEffect.js").CjsAvatarDataSceneEffect[]} rows The rows.
-     * @returns {void}
-     */
-    SetSceneEffects(rows)
-    {
-        this._v5Effects = rows;
-    }
-
-    /**
-     * Sets the scene inputs the doll draws for, handed by its avatar each frame (`CjsAvatar.sceneInputs`). A change
-     * points the drawn areas' effects at the files the inputs need (`_ApplySceneInputs`); the same inputs again change
-     * nothing.
-     *
-     * Ours (the V5 character entries).
-     * @param {number} sceneInputs The inputs (`CjsAvatar.SceneInputs`).
-     * @returns {void}
-     */
-    SetSceneInputs(sceneInputs)
-    {
-        if (sceneInputs === this._sceneInputs) return;
-
-        this._sceneInputs = sceneInputs;
-        this._ApplySceneInputs();
-    }
-
-    /**
-     * Points each drawn area's effect at the file the scene inputs need (`SetSceneInputs`, `CommitUpdate`). With V5
-     * inputs, an effect a V5 row keys by its own path, compared in the catalogue's form (`normalizeResPath`), draws the
-     * row's entry, or its transparent entry where the area is in its mesh's transparent list, and keeps its own path. With
-     * the interior's, each effect that draws an entry goes back to its own path. The areas are those of every mesh the
-     * model draws. Setting a path loads the effect again (`Tr2Effect.SetEffectPathName`); its parameters stay.
-     *
-     * Ours (the V5 character entries).
-     * @returns {void}
-     */
-    _ApplySceneInputs()
-    {
-        const v5 = this._sceneInputs === CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
-        for (const mesh of this.model.GetMeshes())
-        {
-            const transparent = mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT);
-            for (const area of mesh.GetAllAreas())
-            {
-                const effect = area.effect;
-                if (effect === null) continue;
-
-                const shipped = this._sceneShipped.get(effect);
-                if (!v5)
-                {
-                    if (shipped === undefined) continue;
-                    effect.SetEffectPathName(shipped);
-                    this._sceneShipped.delete(effect);
-                    continue;
-                }
-
-                const path = shipped ?? effect.effectFilePath, file = normalizeResPath(path);
-                const row = this._v5Effects.find(entry => entry.effect === file);
-                if (row === undefined) continue;
-
-                const entry = transparent.includes(area) ? row.transparentEntry : row.entry;
-                if (shipped === undefined) this._sceneShipped.set(effect, path);
-                if (effect.effectFilePath !== entry) effect.SetEffectPathName(entry);
-            }
-        }
-    }
-
-    /**
      * Puts in a composed output, named after it (`TriTextureRes.SetName`, which `GetTarget` finds), and listens to its
      * render target: a target the idle sweep released, or the device recreated blank, marks the output to compose again
      * (Carbon's `OnTextureChange`, `Tr2RenderTarget.cpp:488-508`).
@@ -1861,7 +1777,6 @@ export class CjsAvatarDoll extends IRoot
     {
         this._EndDebugMode();
         this._debugGeneric = null;
-        this._v5Effects = [];
         this.ReleaseComposition();
         for (const { name } of this.targets.slice()) this._ReleaseTarget(name);
         this._materialExpansions.clear();

@@ -3,6 +3,7 @@ import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
 import { BeClasses } from "#exposure/registry";
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
+import { CjsAvatar } from "../CjsAvatar.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
@@ -34,8 +35,8 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * their textures held by path; once every step has run, `compose` hands every slot's layers to the compositor and
  * `bind` binds the composed outputs to the areas that sample them. Which part types use it is data: the build order's
  * step names them. It also holds what every build class that draws meshes shares: joining meshes to the doll
- * (`addModel`), naming their effects as a consumer group (`effectsOf`, `addConsumers`) and drawing an area with a
- * replacement effect file and its setup (`swapEffects`).
+ * (`addModel`), naming their effects as a consumer group (`effectsOf`, `addConsumers`), drawing an area with a
+ * replacement effect file and its setup (`swapEffects`) and with the entry the scene inputs need (`pickSceneEntries`).
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class.
@@ -233,6 +234,37 @@ export class CjsAvatarBuildLayer
             for (const texture of setup.textures) textures[texture.name] = texture.resFilePath;
             slot.SetEffectTextures(effect, textures);
             for (const parameter of setup.parameters) effect.SetParameter__Vector4(parameter.name, parameter.value);
+        }
+    }
+
+    /**
+     * Points each area of meshes whose effect a V5 row keys, by the path it draws after any swap (`swapEffects`) and
+     * compared in the catalogue's form (`normalizeResPath`), at that row's entry, or at its transparent entry where the
+     * area is in its mesh's transparent list, when the build draws for V5 scene inputs (`CjsAvatarBuildData.sceneInputs`,
+     * `CjsAvatarDataGeneric.v5Effects`). For the interior scene's inputs it changes nothing: the areas draw the shipped
+     * effects. Called where each build class swaps, once the meshes' areas are in the lists they are drawn in; a change
+     * of inputs builds the steps that read them again (`CjsAvatarFactory.UpdateSlots`).
+     *
+     * Ours (the V5 character entries).
+     * @param {CjsAvatarBuildData} data What the factory read for the build: its scene inputs and the generic's rows.
+     * @param {Tr2Mesh[]} meshes The meshes.
+     * @returns {void}
+     */
+    static pickSceneEntries(data, meshes)
+    {
+        if (data.sceneInputs !== CjsAvatar.SceneInputs.SCENE_INPUTS_V5) return;
+
+        const rows = data.generic.v5Effects;
+        for (const mesh of meshes)
+        {
+            const transparent = mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT);
+            for (const area of mesh.GetAllAreas())
+            {
+                if (area.effect === null) continue;
+
+                const file = normalizeResPath(area.effect.effectFilePath), row = rows.find(entry => entry.effect === file);
+                if (row !== undefined) area.effect.SetEffectPathName(transparent.includes(area) ? row.transparentEntry : row.entry);
+            }
         }
     }
 

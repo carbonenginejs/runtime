@@ -297,7 +297,8 @@ export class CjsAvatarController
     /**
      * The controller's per-frame pass, as an updateable of the avatar it built (`CjsAvatar.PrePhysicsUpdate`): applies
      * what the parts' flags say (`_UpdateChangedParts`), so a member written directly and notified (`OnModified(keys)`)
-     * reaches the doll on the next frame. A clean definition costs one read of its bit. Changes notified between two
+     * reaches the doll on the next frame, then builds again for scene inputs the avatar's holder changed
+     * (`_UpdateSceneInputs`). A clean definition costs one read of its bit. Changes notified between two
      * frames are applied in one pass, which is the throttle a host wants for a slider. The doll composes in the avatar's
      * update before this pass (`CjsAvatar.PrePhysicsUpdate`), so a notified value composes one frame later.
      *
@@ -311,6 +312,26 @@ export class CjsAvatarController
     Update(realTime, simTime)
     {
         this._UpdateChangedParts();
+        this._UpdateSceneInputs();
+    }
+
+    /**
+     * Builds the doll again for the avatar's scene inputs (`CjsAvatar.sceneInputs`) where they are not the ones its last
+     * build or update drew for (`CjsAvatarDoll.GetUpdateBuild`, its `reads.sceneInputs`): the avatar factory updates the
+     * doll for no part (`CjsAvatarFactory.UpdateSlots`), so only the steps whose reads name the scene inputs build their
+     * slots again, on the catalogue's entries for them (`CjsAvatarBuildLayer.pickSceneEntries`). The same inputs cost one
+     * comparison.
+     *
+     * Ours (the V5 character entries): the inputs read in the controller's per-frame pass, as its part flags are
+     * (`_UpdateChangedParts`).
+     * @returns {void}
+     */
+    _UpdateSceneInputs()
+    {
+        const avatar = this._avatar, doll = avatar.GetFrontDoll();
+        if (doll.GetUpdateBuild().reads.sceneInputs === avatar.sceneInputs) return;
+
+        this._factory.UpdateSlots(this._definition, doll, [], avatar.sceneInputs);
     }
 
     /**
@@ -517,7 +538,7 @@ export class CjsAvatarController
      */
     _UpdateDoll()
     {
-        this._factory.UpdateSlots(this._definition, this._avatar.GetFrontDoll(), this._GetChangedParts());
+        this._factory.UpdateSlots(this._definition, this._avatar.GetFrontDoll(), this._GetChangedParts(), this._avatar.sceneInputs);
         this._ClearChangedParts();
     }
 
@@ -1066,7 +1087,7 @@ export class CjsAvatarController
             return;
         }
 
-        this._factory.UpdateValues(definition, this._avatar.GetFrontDoll(), this._GetChangedParts());
+        this._factory.UpdateValues(definition, this._avatar.GetFrontDoll(), this._GetChangedParts(), this._avatar.sceneInputs);
         this._ClearChangedParts();
     }
 
