@@ -6,6 +6,7 @@ import { vec3 } from "#math/vec3";
 import * as CcpLog from "#logging";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
+import { CjsAvatar } from "../avatar/CjsAvatar.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
 import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRenderable.js";
 
@@ -20,6 +21,11 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * (EveSwarm.cpp:916-926, :1000-1014), it holds one `CjsSpaceInteriorDynamicRenderable` per dynamic, made in
  * `AddDynamic` and dropped in `RemoveDynamic`; that renderable commits each character's transparent batches in the
  * Incarna order (Tr2InteriorScene.cpp:609-632).
+ *
+ * It supplies its characters V5 scene inputs, so each draws on its catalogue's V5 entries: `AddDynamic` hands a
+ * dynamic `CjsAvatar.SceneInputs.SCENE_INPUTS_V5`, as a parent hands its child its inputs (`EveChildUpdateParams`,
+ * EveSpaceObject2.cpp:580-601), and `RemoveDynamic` hands back the interior scene's default. `Tr2InteriorScene` hands
+ * nothing, so its characters keep their shipped effects.
  *
  * Everything else is `IEveSpaceObject2`'s default, and its members draw with their interior per-object data.
  *
@@ -62,10 +68,12 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). Its renderable is
-   * made and bound as `EveSwarm::AddSwarmer` makes one per vehicle (EveSwarm.cpp:916-926).
+   * made and bound as `EveSwarm::AddSwarmer` makes one per vehicle (EveSwarm.cpp:916-926), and it is handed the V5 scene
+   * inputs the interior supplies (`CjsAvatar.sceneInputs`).
    *
    * @adapted there is no physics scene in space, so the dynamic is not added to one (`AddToScene`) and there is no
    *   pending-load list.
+   * @adapted the dynamic is handed V5 scene inputs; Tr2InteriorScene hands none, as its characters read the interior's.
    * @param {ITr2InteriorDynamic|null} dynamic The dynamic to add.
    * @returns {void}
    */
@@ -80,6 +88,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (this.dynamics.FindKey(dynamic) !== -1) return;
 
     this.dynamics.Insert(-1, dynamic);
+    dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
     const renderable = new CjsSpaceInteriorDynamicRenderable();
     renderable.InitializeRenderable(dynamic);
     this.renderables.Append(renderable);
@@ -87,10 +96,12 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046). Its
-   * renderable is unbound and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:958-965).
+   * renderable is unbound and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:958-965), and it is
+   * handed back the interior scene's inputs, which `Tr2InteriorScene` leaves.
    *
    * @adapted there is no physics scene in space, so the dynamic leaves none (`RemoveFromScene`) and there is no
    *   pending-load list.
+   * @adapted the dynamic is handed back the interior's scene inputs, the default Tr2InteriorScene leaves.
    * @param {ITr2InteriorDynamic|null} dynamic The dynamic to remove.
    * @returns {void}
    */
@@ -104,6 +115,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     }
 
     this.dynamics.Remove(index);
+    dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
     const renderable = this.renderables[index];
     renderable.InitializeRenderable(null);
     this.renderables.DestructItem(renderable);
