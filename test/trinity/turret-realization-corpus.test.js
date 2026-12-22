@@ -234,8 +234,8 @@ test("real Fire is an authored static clip; Deploy moves the full Recoil and muz
   const fire=decoded("Fire"),active=decoded("Active"),deploy=decoded("Deploy");
   assert.deepEqual(fire,active,"indexed Fire and Active have identical decoded track targets and static controls");
   assert.ok(fire.some(track=>track.name==="Recoil") && fire.some(track=>track.name==="Pos_Fire01"));
-  for(const track of fire)for(const curve of Object.values(track.curves))assert.ok(curve.format===2 || curve.format===4);
-  assert.ok(deploy.find(track=>track.name==="Recoil").curves.position.knots.length>1);
+  for(const track of fire)for(const compiled of Object.values(track.curves))assert.ok(compiled.curve.format===2 || compiled.curve.format===4);
+  assert.ok(deploy.find(track=>track.name==="Recoil").curves.position.curve.knots.length>1);
   const snapshot=()=>[9,10].map(index=>Array.from(updater.GetAnimationTransforms()[index]));
   set.PlayAnimation(0,"Fire","Active");set.UpdateAsyncronous(updateContext({deltaTime:.01}),set._parentData);const first=snapshot();
   set.UpdateAsyncronous(updateContext({deltaTime:.2}),set._parentData);assert.deepEqual(snapshot(),first,"full joints remain static, not just mesh palette");

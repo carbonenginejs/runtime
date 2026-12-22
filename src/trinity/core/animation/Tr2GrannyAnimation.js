@@ -2386,20 +2386,10 @@ export class Tr2GrannyAnimation extends IInitialize
     };
   }
 
-  /** Decodes and caches the transform curves for one animation track. */
+  /** One animation track's compiled transform curves, shared by every player of its resource (`CjsGrannyCurves.compileTrack`). */
   _decodeTrack(track)
   {
-    let value = this._curveCache.get(track);
-    if (!value)
-    {
-      value = {
-        position: CjsGrannyCurves.decodeGrannyCurve(track.position ?? track.Position, 3),
-        orientation: CjsGrannyCurves.decodeGrannyCurve(track.orientation ?? track.Orientation, 4),
-        scaleShear: CjsGrannyCurves.decodeGrannyCurve(track.scaleShear ?? track.ScaleShear, 9)
-      };
-      this._curveCache.set(track, value);
-    }
-    return value;
+    return CjsGrannyCurves.compileTrack(track);
   }
 
   /**
@@ -2683,6 +2673,10 @@ export class Tr2GrannyAnimation extends IInitialize
    *   is renormalized because Granny's spline curves sample off unit length (measured on build 3720952: up to
    *   2.0e-2 on the T3 destroyer clips, 4.8e-3 on airh1, 1.6e-5 on character clips), and the CMF a gr2 converts to
    *   carries unit keys.
+   *   A gr2 curve is decoded and compiled once per resource and shared by its players, where Carbon's Granny
+   *   evaluates the packed curve per sample: a constant curve copies its stored float32 value (a constant
+   *   orientation stored already normalized), and a keyed curve resumes its knot search from the player's last
+   *   knot. The pose written is the same as sampling each curve afresh.
    * @param {Array<object>} pose The pose written into.
    * @param {object} animation A decoded CMF or gr2 animation.
    * @param {number} localTime Seconds into the clip.
@@ -2714,20 +2708,21 @@ export class Tr2GrannyAnimation extends IInitialize
     {
       const curves = channels[index];
       const bone = pose[curves.boneIndex];
-      if (curves.position) CjsGrannyCurves.sampleGrannyCurve(bone.position, curves.position, localTime, false, duration);
+      if (curves.position) CjsGrannyCurves.sampleCompiledCurve(bone.position, curves.position, localTime, duration, curves.cursors, 0);
       if (curves.orientation)
       {
-        CjsGrannyCurves.sampleGrannyCurve(bone.orientation, curves.orientation, localTime, false, duration);
-        quat.normalize(bone.orientation, bone.orientation);
+        CjsGrannyCurves.sampleCompiledCurve(bone.orientation, curves.orientation, localTime, duration, curves.cursors, 1);
+        if (curves.orientation.constant === null) quat.normalize(bone.orientation, bone.orientation);
       }
-      if (curves.scaleShear) CjsGrannyCurves.sampleGrannyCurve(bone.scaleShear, curves.scaleShear, localTime, false, duration);
+      if (curves.scaleShear) CjsGrannyCurves.sampleCompiledCurve(bone.scaleShear, curves.scaleShear, localTime, duration, curves.cursors, 2);
     }
   }
 
   /**
    * Resolves a gr2 animation's transform tracks to the rig once: one record per track of the model's track group
-   * (else of every group), in track order, `{ boneIndex, position, orientation, scaleShear }` with each decoded
-   * curve or null; a track naming no bone is left out. Cached per clip until the rig is rebuilt, as Carbon's player
+   * (else of every group), in track order, `{ boneIndex, position, orientation, scaleShear, cursors }` with each
+   * compiled curve (`CjsGrannyCurves.compileTrack`, shared by the resource's players) or null, and this player's
+   * three knot cursors; a track naming no bone is left out. Cached per clip until the rig is rebuilt, as Carbon's player
    * resolves its curves to bone indices when it is made (mesh/src/cmf/animation.cpp:545-583).
    *
    * @param {object} animation A decoded gr2 animation.
@@ -2751,7 +2746,7 @@ export class Tr2GrannyAnimation extends IInitialize
           if (boneIndex === undefined) continue;
 
           const curves = this._decodeTrack(track);
-          channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear });
+          channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear, cursors: new Int32Array(3) });
         }
       }
       this._curveCache.set(animation, channels);

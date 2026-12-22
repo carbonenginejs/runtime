@@ -818,7 +818,7 @@ function copyControl(out, curve, index)
  * @param {number} time Sample time.
  * @returns {number} Knot index.
  */
-function findKnotIndex(knots, time)
+export function findKnotIndex(knots, time)
 {
     let low = 0;
     let high = knots.length - 1;
@@ -831,6 +831,31 @@ function findKnotIndex(knots, time)
     }
 
     return low;
+}
+
+/**
+ * `findKnotIndex` resumed from a previous answer: the hint, or the knot after it during forward playback, is
+ * returned when it satisfies the search's own definition (the previous knot at or before the time, and the knot
+ * after the time or the last knot); anything else, a jump or a rewind, runs the full search. The answer is the
+ * same index `findKnotIndex` returns for sorted knots.
+ *
+ * @param {ArrayLike<number>} knots Decoded knot times, sorted.
+ * @param {number} time Sample time.
+ * @param {number} hint The index this curve returned last time.
+ * @returns {number} Knot index.
+ */
+export function findKnotIndexFrom(knots, time, hint)
+{
+    const last = knots.length - 1;
+
+    if (hint <= last)
+    {
+        if ((hint === 0 || knots[hint - 1] <= time) && (hint === last || knots[hint] > time)) return hint;
+        const next = hint + 1;
+        if (next <= last && knots[hint] <= time && (next === last || knots[next] > time)) return next;
+    }
+
+    return findKnotIndex(knots, time);
 }
 
 /**
@@ -1015,7 +1040,28 @@ export function sampleDecodedCurve(out, curve, time, cycle = false, duration = 0
         return sampleKeyframedCurve(out, curve, time, duration);
     }
 
-    const knot = findKnotIndex(knots, time);
+    return sampleDecodedCurveAtKnot(out, curve, time, cycle, duration, findKnotIndex(knots, time));
+}
+
+/**
+ * The body of `sampleDecodedCurve` after its knot search, for a non-keyframed curve with knots and controls:
+ * the step, linear or quadratic evaluation at the given knot (`findKnotIndex` or `findKnotIndexFrom`).
+ *
+ * @param {ArrayLike<number> & { [index: number]: number }} out Mutable output buffer.
+ * @param {DecodedCurve} curve Decoded curve with at least one knot and control.
+ * @param {number} time Sample time.
+ * @param {boolean} cycle Whether the owning track cycles.
+ * @param {number} duration Animation duration.
+ * @param {number} knot The knot index the search returned.
+ * @returns {ArrayLike<number>} The same output buffer.
+ */
+export function sampleDecodedCurveAtKnot(out, curve, time, cycle, duration, knot)
+{
+    const
+        knots = curve.knots,
+        count = knots.length,
+        controlCount = curve.controls.length / curve.dimension;
+
     if (curve.degree <= 0 || count === 1 || controlCount === 1)
     {
         // A step holds the control of the last knot at or before the time, as
@@ -1114,6 +1160,9 @@ export const curves = {
     decodeCurve,
     sample: sampleDecodedCurve,
     sampleDecodedCurve,
+    sampleDecodedCurveAtKnot,
+    findKnotIndex,
+    findKnotIndexFrom,
     decompress: decompressAnimationCurves,
     decompressAnimationCurves,
     knotScaleFromTrunc,

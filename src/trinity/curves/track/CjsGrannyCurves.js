@@ -1,12 +1,19 @@
 import { num } from "#math/num";
+import { quat } from "#math/quat";
 import { meta } from "#schema";
 import { CjsGr2Format } from "#resource/formats/gr2";
 
-const { decodeCurve, sampleDecodedCurve } = CjsGr2Format.curves;
+const { decodeCurve, sampleDecodedCurve, sampleDecodedCurveAtKnot, findKnotIndexFrom } = CjsGr2Format.curves;
 
 /** Sampling options, shared so a per-frame sample allocates nothing. */
 const SAMPLE_KEYFRAMED = { keyframed: true };
 const SAMPLE_CURVE = { keyframed: false };
+
+/**
+ * Compiled transform tracks by the decoded track object. The track belongs to the resource's decoded Granny graph,
+ * so every player of one resource shares one compiled track; a reload brings new track objects and a new compile.
+ */
+const COMPILED_TRACKS = new WeakMap();
 
 /**
  * Finds Granny animations, track groups and tracks in a loaded GR2 source,
@@ -237,6 +244,82 @@ export class CjsGrannyCurves
   {
     CjsGrannyCurves.sampleDecodedCurve(out, curve, time, cycle, duration, curve.keyframed);
     return out;
+  }
+
+  /**
+   * A transform track's position, orientation and scale-shear curves decoded once and compiled for sampling,
+   * shared by every player of the track's resource (keyed by the track object its decoded graph owns). Each curve
+   * is null when it does not decode, else `{ curve, constant, keyed }`:
+   * - `constant`, the float32 value of a curve whose every sample copies its first control (one knot or one
+   *   control, not keyframed), already normalized for an orientation as the per-frame sample normalizes it;
+   * - `keyed`, a non-keyframed curve with knots and controls, sampled with a resumed knot search;
+   * - otherwise the generic sample.
+   *
+   * @param {object} track A decoded transform track.
+   * @returns {{position: ?object, orientation: ?object, scaleShear: ?object}}
+   */
+  static compileTrack(track)
+  {
+    let compiled = COMPILED_TRACKS.get(track);
+    if (compiled === undefined)
+    {
+      compiled = {
+        position: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.position ?? track.Position, 3), false),
+        orientation: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.orientation ?? track.Orientation, 4), true),
+        scaleShear: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.scaleShear ?? track.ScaleShear, 9), false)
+      };
+      COMPILED_TRACKS.set(track, compiled);
+    }
+    return compiled;
+  }
+
+  /**
+   * Samples a compiled curve (`compileTrack`) into a float32 `out`, writing what `sampleGrannyCurve` writes: a
+   * constant copies its stored value, a keyed curve resumes its knot search from `cursors[slot]` and stores the
+   * knot back, anything else takes the generic sample. A constant orientation is stored normalized, so the caller
+   * normalizes only a non-constant one.
+   *
+   * @param {Float32Array} out Caller-owned output, the curve dimension long.
+   * @param {{curve: object, constant: ?Float32Array, keyed: boolean}} compiled The compiled curve.
+   * @param {number} time Track-local time in seconds.
+   * @param {number} duration The track duration.
+   * @param {Int32Array} cursors The player's knot cursors for this channel.
+   * @param {number} slot This curve's cursor.
+   * @returns {Float32Array} out.
+   */
+  static sampleCompiledCurve(out, compiled, time, duration, cursors, slot)
+  {
+    if (compiled.constant !== null)
+    {
+      // A loop: for 3, 4 or 9 floats it measured about twice as fast as TypedArray.set.
+      const value = compiled.constant;
+      for (let i = 0; i < value.length; i++) out[i] = value[i];
+      return out;
+    }
+
+    const curve = compiled.curve;
+    if (!compiled.keyed) return CjsGrannyCurves.sampleDecodedCurve(out, curve, time, false, duration, curve.keyframed);
+
+    const knot = findKnotIndexFrom(curve.knots, time, cursors[slot]);
+    cursors[slot] = knot;
+    return sampleDecodedCurveAtKnot(out, curve, time, false, duration, knot);
+  }
+
+  /** Compiles one decoded curve for `sampleCompiledCurve`; null stays null. */
+  static _compileCurve(curve, normalize)
+  {
+    if (curve === null) return null;
+
+    const usable = !!curve.knots && !!curve.controls && !!curve.dimension && curve.knots.length > 0 && curve.controls.length >= curve.dimension;
+    const single = usable && !curve.keyframed && (curve.knots.length === 1 || curve.controls.length === curve.dimension);
+    let constant = null;
+    if (single)
+    {
+      constant = new Float32Array(curve.dimension);
+      CjsGrannyCurves._copyControl(constant, curve, 0);
+      if (normalize) quat.normalize(constant, constant);
+    }
+    return { curve, constant, keyed: usable && !single && !curve.keyframed };
   }
 
   /**
