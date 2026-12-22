@@ -3,7 +3,7 @@
 // (EveSpaceSceneRenderDriver.SetBatchManager); this is that caller, lifted from
 // Graphene, which composed it twice (viewport/runtime/demo/demo.js and
 // webgl2/realContent.js). Carbon's equivalent is the scene's own lists and the
-// quad collector it gathers from (EveSpaceScene.cpp:224-228, :1509-1520).
+// quad collector it gathers from (EveSpaceScene.cpp:224-229, :1509-1520).
 import { RenderingMode, TriBatchType } from "../../global/consts/graphics/trinityEnums.js";
 import { CjsBatchManager } from "../../trinity/core/batch/CjsBatchManager.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
@@ -12,15 +12,18 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/
 import { EveSpaceSceneRenderDriver } from "../../trinity/eve/scene/EveSpaceSceneRenderDriver.js";
 
 /**
- * The scene's batch lists (EveSpaceScene.cpp:224-228) and the rendering mode
+ * The scene's batch lists (EveSpaceScene.cpp:224-229) and the rendering mode
  * the driver applies to each (RenderTransparentBatches, cpp:1170-1173;
- * RenderDistortionBatches draws under RM_ALPHA_ADDITIVE, cpp:1248).
+ * RenderDistortionBatches draws under RM_ALPHA_ADDITIVE, cpp:1248). The depth
+ * list, which the depth pass draws under its own standard states
+ * (RenderDepthPass, cpp:2196-2201), takes none.
  */
 const BATCH_MODES = new Map([
   [ TriBatchType.TRIBATCHTYPE_OPAQUE, RenderingMode.RM_OPAQUE ],
   [ TriBatchType.TRIBATCHTYPE_DECAL, RenderingMode.RM_DECAL ],
   [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, RenderingMode.RM_ALPHA ],
   [ TriBatchType.TRIBATCHTYPE_ADDITIVE, RenderingMode.RM_ALPHA_ADDITIVE ],
+  [ TriBatchType.TRIBATCHTYPE_DEPTH, RenderingMode.RM_ANY ],
   [ TriBatchType.TRIBATCHTYPE_DISTORTION, RenderingMode.RM_ALPHA_ADDITIVE ]
 ]);
 
