@@ -78,13 +78,15 @@ export class TriStepSetVariableStore extends TriRenderStep
    * Sets the value this step writes, copying array and typed-array values so a
    * later mutation by the caller cannot change what the step publishes.
    *
-   * @adapted no PyObject argument extraction: stores the JavaScript value, copying arrays; Execute derives its type; a
-   *   value of no extractable type replaces the stored one, where Carbon keeps its earlier type and data.
+   * @adapted no PyObject argument extraction: stores the JavaScript value, copying arrays, when it extracts to one of
+   *   Carbon's nine types; Execute derives the type again.
    * @param {*} value The value; an array or typed array is copied.
    * @carbon
    */
   SetValue(value)
   {
+    // TriStepSetVariableStore_Blue.cpp:68-112: a value of none of the nine types leaves the earlier type and data.
+    if (TriStepSetVariableStore._ExtractVariableType(value) === TriVariableContentType.TRIVARIABLE_INVALID) return;
     this.value = ArrayBuffer.isView(value) || Array.isArray(value) ? value.slice() : value;
   }
 
