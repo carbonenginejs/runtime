@@ -384,11 +384,19 @@ export class ClassInfo
   _entryLists = new Map();
 
   /**
+   * Ours: `GetAllObjectMembers`' answers by mask, each made on its first ask and emptied with `_entryLists`.
+   *
+   * @type {Map<number, import("./VarEntry.js").VarEntry[]>}
+   */
+  _objectMemberLists = new Map();
+
+  /**
    * Ours: the rows of the mask's kinds, along the exposure chain, that are or hold class instances, structs included:
    * one object, or a list, array, set, map or structure list of them (`VarEntry.collection` says which), a property
    * whose type is one, or a raw struct of a registered class. Not an embedded member of no class, nor a raw struct of
    * a native type with no class. The walk needs a class record to enumerate an embedded member's edges.
-   * Weak rows are included; a walk decides what it follows. Built each call; a caller caches what it keeps.
+   * Weak rows are included; a walk decides what it follows. Made on the first ask of its mask and kept, as
+   * `GetEntries`' answers are, so a caller reads it and never changes it.
    * A name takes the rows of the nearest class with a row of it in the mask (`GetEntries`, walk order).
    *
    * Carbon's EnumerateChildren picks the IROOT and IROOTPTR rows and the list and dict interfaces as it walks
@@ -399,10 +407,16 @@ export class ClassInfo
    */
   GetAllObjectMembers(mask = ClassInfo.RowMask.BLUE)
   {
+    // GetEntries first: it empties the kept lists when the rows are made again.
     const rows = this.GetEntries(ClassInfo.allEditFlags, mask);
+    let members = this._objectMemberLists.get(mask);
+    if (members !== undefined) return members;
+
     const owners = new Map();
     for (const row of rows) if (!owners.has(row.name)) owners.set(row.name, row.owner);
-    return rows.filter(row => owners.get(row.name) === row.owner && ClassInfo._HoldsObjects(row));
+    members = rows.filter(row => owners.get(row.name) === row.owner && ClassInfo._HoldsObjects(row));
+    this._objectMemberLists.set(mask, members);
+    return members;
   }
 
   /**
@@ -466,6 +480,7 @@ export class ClassInfo
     if (this._rowsRevision !== ClassInfo._revision)
     {
       this._entryLists.clear();
+      this._objectMemberLists.clear();
       ClassInfo._buildRows(this);
     }
     return this._rows;

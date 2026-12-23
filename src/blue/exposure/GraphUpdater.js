@@ -186,6 +186,14 @@ export class GraphUpdater
   _ids = new Map();
 
   /**
+   * Ours: one scratch holder per row, which a value member is converted into to be compared with the member's before
+   * it is stored. Kept for the walk, so a float array's converter copies into the storage it made the first time
+   * instead of making storage per member; no converter the compare reaches keeps its input by reference.
+   * @type {Map<object, object>}
+   */
+  _scratch = new Map();
+
+  /**
    * Ours: input definitions by id, so an edited list may put an alias before its definition.
    * Only supplied values are indexed; no live object graph is traversed.
    * @type {Map<number, object>}
@@ -868,7 +876,8 @@ export class GraphUpdater
         // (Copier.cpp:164-175; Carbon known defect CE-298): Carbon's Copier skips a BINARYBLOCK row (mSize 0); ours
         // copies it so.
         const variable = entry.type === VARTYPE.BINARYBLOCK ? entry.options.storage : entry.variable;
-        const scratch = {};
+        let scratch = this._scratch.get(entry);
+        if (scratch === undefined) this._scratch.set(entry, scratch = {});
         if (!this._ConvertFrom(variable, entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
         if (GraphUpdater._SameValues(current, scratch[slot])) return false;
         this._ConvertFrom(variable, entry, holder, slot, value);
@@ -930,10 +939,24 @@ export class GraphUpdater
    */
   _IndexValues(values)
   {
-    // A live object is not walked: it is stored as given, and its references are not definitions.
-    if (values === null || typeof values !== "object" || (!Array.isArray(values) && !isPlainObject(values))) return;
+    // A live object is not walked: it is stored as given, and its references are not definitions. A value that is
+    // not an object is passed over before the call, and an array is walked in place.
+    if (Array.isArray(values))
+    {
+      for (let i = 0; i < values.length; i++)
+      {
+        const value = values[i];
+        if (value !== null && typeof value === "object") this._IndexValues(value);
+      }
+      return;
+    }
+    if (!isPlainObject(values)) return;
     if (Object.hasOwn(values, "_type") && Object.hasOwn(values, "_id")) this._definitions.set(values._id, values);
-    for (const value of Object.values(values)) this._IndexValues(value);
+    for (const key of Object.keys(values))
+    {
+      const value = values[key];
+      if (value !== null && typeof value === "object") this._IndexValues(value);
+    }
   }
 
   /**

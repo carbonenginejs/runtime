@@ -108,8 +108,8 @@ export function getClassRegistration(name)
  */
 export function createInstance(name)
 {
-    const registration = getClassRegistration(name);
-    return registration ? registration.createFn() : null;
+    const registration = registrations.get(name);
+    return registration === undefined ? null : registration.createFn();
 }
 
 /**
