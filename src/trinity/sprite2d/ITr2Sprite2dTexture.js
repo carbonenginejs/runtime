@@ -19,6 +19,8 @@ export class ITr2Sprite2dTexture extends IRoot
    * Applies the texture and sampling settings.
    *
    * @abstract
+   * @param {Tr2Sprite2dScene} _renderer The scene the texture is applied to.
+   * @param {number} _index The texture slot.
    * @carbon
    */
   @meta.abstract
@@ -96,6 +98,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Registers a change listener.
    *
    * @abstract
+   * @param {ITr2Sprite2dTextureNotifyTarget} _target The listener.
    * @carbon
    */
   @meta.abstract
@@ -107,6 +110,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Removes a change listener.
    *
    * @abstract
+   * @param {ITr2Sprite2dTextureNotifyTarget} _target The listener.
    * @carbon
    */
   @meta.abstract

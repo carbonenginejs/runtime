@@ -254,6 +254,10 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * it only spawns once from Update (Tr2StaticEmitter.cpp:293-308).
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments; not read.
+   * @param {?vec3} [_position=null] The spawn position; not read.
+   * @param {?vec3} [_velocity=null] The spawn velocity; not read.
+   * @param {number} [_rateModifier=1] The rate modifier; not read.
    * @carbon
    */
   SpawnParticles(_arguments, _position = null, _velocity = null, _rateModifier = 1)
@@ -264,6 +268,12 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * Carbon's start/end SpawnParticles overload; empty, as above.
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments; not read.
+   * @param {?vec3} _positionStart The segment start; not read.
+   * @param {?vec3} _positionEnd The segment end; not read.
+   * @param {?vec3} _velocityStart The start velocity; not read.
+   * @param {?vec3} _velocityEnd The end velocity; not read.
+   * @param {number} _deltaTime The time step; not read.
    * @carbon
    */
   SpawnParticles__StartEnd(_arguments, _positionStart, _positionEnd, _velocityStart, _velocityEnd, _deltaTime)
@@ -274,6 +284,7 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * ITr2GenericEmitter.Update (Tr2StaticEmitter.cpp:274-280): spawns once.
    *
    * @implemented
+   * @param {ITr2GenericEmitterUpdateArguments} _updateArguments The update arguments; not read.
    * @returns {void}
    * @carbon
    */

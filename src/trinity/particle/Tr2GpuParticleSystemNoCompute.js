@@ -188,7 +188,9 @@ export class Tr2GpuParticleSystemNoCompute
     return this._state[0][0] !== null;
   }
 
-  /** Builds the effects, carrying over the resources the shipped effects are given. */
+  /**
+   * Builds the effects, carrying over the resources the shipped effects are given.
+   */
   _EnsureEffects()
   {
     if (this._updateEffect !== null) return;
@@ -278,7 +280,12 @@ export class Tr2GpuParticleSystemNoCompute
     this._current = next;
   }
 
-  /** Retires every slot and rewinds the ring. */
+  /**
+   * Retires every slot and rewinds the ring.
+   *
+   * @param {object} renderContext The Tr2RenderContext.
+   * @returns {boolean} Always true.
+   */
   Clear(renderContext)
   {
     this._cursor = 0;

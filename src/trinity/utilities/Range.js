@@ -63,6 +63,7 @@ export class Range extends IRoot
    * Moves the range while preserving both distances from its center.
    *
    * @adapted
+   * @param {number} value The new center point.
    * @carbon
    */
   SetCenterPoint(value)
@@ -77,6 +78,10 @@ export class Range extends IRoot
    * Configures the symmetric range and its slider bounds.
    *
    * @adapted
+   * @param {number} rangeCenterPoint The center point.
+   * @param {number} rangeDeltaFromCenter The distance of both range points from the center.
+   * @param {number} sliderMin The lower slider bound.
+   * @param {number} sliderMax The upper slider bound.
    * @carbon
    */
   Setup(rangeCenterPoint, rangeDeltaFromCenter, sliderMin, sliderMax)
@@ -92,6 +97,7 @@ export class Range extends IRoot
    * Sets the lower range point and mirrors it when uniform.
    *
    * @adapted
+   * @param {number} value The lower range point, limited to at most the center point.
    * @carbon
    */
   SetMinRangePoint(value)
@@ -107,6 +113,7 @@ export class Range extends IRoot
    * Sets the upper range point and mirrors it when uniform.
    *
    * @adapted
+   * @param {number} value The upper range point, limited to at least the center point.
    * @carbon
    */
   SetMaxRangePoint(value)
@@ -122,6 +129,7 @@ export class Range extends IRoot
    * Returns the point both range points are measured from.
    *
    * @implemented
+   * @returns {number} The center point.
    * @carbon
    */
   GetCenterPoint()
@@ -133,6 +141,7 @@ export class Range extends IRoot
    * Preserves Carbon's exact lower-bound comparison behavior.
    *
    * @adapted
+   * @returns {number} The smaller of the lower range point and the lower slider bound.
    * @carbon
    */
   GetMinRangePoint()
@@ -145,6 +154,7 @@ export class Range extends IRoot
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Utilities/Range_Blue.cpp:16).
    *
    * @adapted
+   * @returns {number} The smaller of the lower range point and the lower slider bound.
    */
   @type.float32
   get minRangePoint()
@@ -157,6 +167,7 @@ export class Range extends IRoot
    * the slider maximum, not a max (Range.cpp:68-71).
    *
    * @adapted
+   * @returns {number} The smaller of the upper range point and the upper slider bound.
    * @carbon
    */
   GetMaxRangePoint()
@@ -169,6 +180,7 @@ export class Range extends IRoot
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Utilities/Range_Blue.cpp:17).
    *
    * @adapted
+   * @returns {number} The smaller of the upper range point and the upper slider bound.
    */
   @type.float32
   get maxRangePoint()
@@ -197,6 +209,7 @@ export class Range extends IRoot
    * it.
    *
    * @implemented
+   * @param {boolean} value True to keep the range symmetric.
    * @carbon
    */
   SetIsUniform(value)
@@ -229,6 +242,7 @@ export class Range extends IRoot
    * center.
    *
    * @implemented
+   * @returns {boolean} True in symmetric mode.
    * @carbon
    */
   GetIsUniform()
@@ -241,6 +255,7 @@ export class Range extends IRoot
    * and re-clamps them.
    *
    * @adapted
+   * @param {number} value The lower slider bound.
    * @carbon
    */
   SetSliderMin(value)
@@ -253,6 +268,7 @@ export class Range extends IRoot
    * and re-clamps them.
    *
    * @adapted
+   * @param {number} value The upper slider bound.
    * @carbon
    */
   SetSliderMax(value)
@@ -264,6 +280,7 @@ export class Range extends IRoot
    * Returns the lower slider bound used when clamping the exposed range points.
    *
    * @implemented
+   * @returns {number} The lower slider bound.
    * @carbon
    */
   GetSliderMin()
@@ -275,6 +292,7 @@ export class Range extends IRoot
    * Returns the upper slider bound used when clamping the exposed range points.
    *
    * @implemented
+   * @returns {number} The upper slider bound.
    * @carbon
    */
   GetSliderMax()

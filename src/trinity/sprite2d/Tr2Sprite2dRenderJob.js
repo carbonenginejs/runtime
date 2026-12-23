@@ -30,6 +30,7 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * Carbon method GatherSprites.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer Gathering scene; runs the render job when one is set and displayed.
    * @carbon
    */
   GatherSprites(renderer)
@@ -46,6 +47,10 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * Carbon method PickPoint.
    *
    * @implemented
+   * @param {number} x The pick x, in absolute coordinates.
+   * @param {number} y The pick y, in absolute coordinates.
+   * @param {Tr2Sprite2dScene} renderer Picking scene.
+   * @returns {?Tr2Sprite2dRenderJob} This object when hit, or null.
    * @carbon
    */
   PickPoint(x, y, renderer)
@@ -85,6 +90,7 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * Carbon method GetVertexCount.
    *
    * @implemented
+   * @returns {number} Always 0.
    * @carbon
    */
   GetVertexCount()

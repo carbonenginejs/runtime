@@ -251,6 +251,7 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    * statics (cpp:379, 382, 389).
    *
    * @notImplemented projects the world AABB from GetWorldBoundingBox where Carbon projects the oriented bounds from GetOrientedBoundingBox (cpp:364-371; unabsorbed c4fd6af4), and draws no debug bounds
+   * @param {number} _time Native double time; not read.
    * @carbon
    */
   UpdateValue(_time)
@@ -343,6 +344,7 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
   /**
    * Publishes a projection covering the full active viewport.
    *
+   * @param {object} viewport The active viewport: x, y, width, height and minZ.
    * @carbon
    */
   _SetFullViewportProjection(viewport)
@@ -367,6 +369,10 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
   /**
    * Applies authored size and integer-coordinate constraints.
    *
+   * @param {vec3} boxCenter The bounding box centre in world space; with a maximum size set, its projection centres
+   *   the rectangle.
+   * @param {mat4} matrix The view-projection transform.
+   * @param {object} viewport The active viewport.
    * @carbon
    */
   _ConstrainProjection(boxCenter, matrix, viewport)
@@ -401,6 +407,7 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    * Validates and publishes the current projected rectangle. Carbon: PublishProjection (cpp:489-514).
    *
    * @implemented
+   * @param {object} viewport The active viewport, for the screen margin.
    * @carbon
    */
   _PublishProjection(viewport)
@@ -417,7 +424,13 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
     // size are not printed, as _PublishProjection has no path to the render context's debug renderer.
   }
 
-  /** Clips the projected rectangle to the configured screen margin. */
+  /**
+   * Clips the projected rectangle to the configured screen margin.
+   *
+   * @param {object} viewport The active viewport: x, y, width and height.
+   * @returns {boolean} False when nothing of the rectangle is left inside the margin; true otherwise, also when no
+   *   margin is set.
+   */
   _ClampToScreenMargin(viewport)
   {
     if (this.screenMargin <= 0) return true;

@@ -125,6 +125,8 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} _name The changed member's name; not read.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(_name)
   {
@@ -136,6 +138,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Forwards the native atlas-change callback through the same invalidation.
    *
    * @implemented
+   * @param {object} _texture The Tr2AtlasTexture that changed; not read.
    * @carbon
    */
   AtlasTextureChanged(_texture)
@@ -193,6 +196,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Initializes the authored resource path; directly supplied atlas textures need no load.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -205,6 +209,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the authored resource path, cleared by direct atlas assignment.
    *
    * @implemented
+   * @returns {string} The resource path.
    * @carbon
    */
   GetResPath()
@@ -217,6 +222,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * resource owner. Neither is implemented; a plain texture is not a substitute.
    *
    * @notImplemented
+   * @param {string} _path The resource path; not read, as the method throws.
    * @carbon
    */
   SetResPath(_path)
@@ -228,6 +234,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the supplied native atlas texture.
    *
    * @implemented
+   * @returns {?object} The Tr2AtlasTexture, or null.
    * @carbon
    */
   GetAtlasTexture()
@@ -239,6 +246,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Replaces the atlas listener, clears the path, and notifies texture users.
    *
    * @implemented
+   * @param {?object} texture The Tr2AtlasTexture, or null to clear it.
    * @carbon
    */
   SetAtlasTexture(texture)
@@ -254,6 +262,8 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Applies native texture, optional window, transform, and tile settings in order.
    *
    * @implemented
+   * @param {object} renderer The Tr2Sprite2dScene that receives the settings.
+   * @param {number} index The texture slot.
    * @carbon
    */
   Apply(renderer, index)
@@ -292,6 +302,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * post-multiplies are reversed here, m7 through m1, without per-call vectors.
    *
    * @implemented
+   * @returns {?mat4} The retained transform, or null when useTransform is false.
    * @carbon
    */
   GetTransform()
@@ -316,6 +327,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Reads the native repeat bits shifted down by one.
    *
    * @implemented
+   * @returns {number} The repeat mode.
    * @carbon
    */
   GetTextureRepeatMode()
@@ -328,6 +340,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * although GetTextureRepeatMode shifts its result. Other bits are retained.
    *
    * @implemented
+   * @param {number} value The repeat bits, ORed into the settings as given.
    * @carbon
    */
   SetTextureRepeatMode(value)
@@ -341,6 +354,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle x value.
    *
    * @implemented
+   * @returns {number} The source rectangle's x.
    * @carbon
    */
   GetSrcX()
@@ -352,6 +366,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @param {number} value The source rectangle's x.
    * @carbon
    */
   SetSrcX(value)
@@ -365,6 +380,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle y value.
    *
    * @implemented
+   * @returns {number} The source rectangle's y.
    * @carbon
    */
   GetSrcY()
@@ -376,6 +392,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @param {number} value The source rectangle's y.
    * @carbon
    */
   SetSrcY(value)
@@ -389,6 +406,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle width value.
    *
    * @implemented
+   * @returns {number} The source rectangle's width.
    * @carbon
    */
   GetSrcWidth()
@@ -400,6 +418,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @param {number} value The source rectangle's width.
    * @carbon
    */
   SetSrcWidth(value)
@@ -413,6 +432,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle height value.
    *
    * @implemented
+   * @returns {number} The source rectangle's height.
    * @carbon
    */
   GetSrcHeight()
@@ -424,6 +444,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @param {number} value The source rectangle's height.
    * @carbon
    */
   SetSrcHeight(value)
@@ -437,6 +458,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native width to the atlas texture when present.
    *
    * @implemented
+   * @returns {number} The atlas texture's width, or 0 without one.
    * @carbon
    */
   GetWidth()
@@ -448,6 +470,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native height to the atlas texture when present.
    *
    * @implemented
+   * @returns {number} The atlas texture's height, or 0 without one.
    * @carbon
    */
   GetHeight()
@@ -459,6 +482,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native isloading to the atlas texture when present.
    *
    * @implemented
+   * @returns {boolean} Whether the atlas texture is loading; false without one.
    * @carbon
    */
   IsLoading()
@@ -470,6 +494,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native isgood to the atlas texture when present.
    *
    * @implemented
+   * @returns {boolean} Whether the atlas texture is good; false without one.
    * @carbon
    */
   IsGood()
@@ -481,6 +506,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Reads the native tile-x bit.
    *
    * @implemented
+   * @returns {boolean} Whether the texture tiles along x.
    * @carbon
    */
   GetTileX()
@@ -492,6 +518,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Changes only the tile-x bit and notifies listeners.
    *
    * @implemented
+   * @param {boolean} value Whether the texture tiles along x.
    * @carbon
    */
   SetTileX(value)
@@ -505,6 +532,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Reads the native tile-y bit.
    *
    * @implemented
+   * @returns {boolean} Whether the texture tiles along y.
    * @carbon
    */
   GetTileY()
@@ -516,6 +544,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Changes only the tile-y bit and notifies listeners.
    *
    * @implemented
+   * @param {boolean} value Whether the texture tiles along y.
    * @carbon
    */
   SetTileY(value)
@@ -525,118 +554,190 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
     this._SetDirty();
   }
 
-  /** Native Blue resPath property. */
+  /**
+   * Native Blue resPath property.
+   *
+   * @returns {string} The resource path.
+   */
   @type.path
   get resPath()
   {
     return this.GetResPath();
   }
 
-  /** Delegates the native Blue resPath setter. */
+  /**
+   * Delegates the native Blue resPath setter.
+   *
+   * @param {string} value The resource path.
+   */
   set resPath(value)
   {
     this.SetResPath(value);
   }
 
-  /** Native Blue atlasTexture property. */
+  /**
+   * Native Blue atlasTexture property.
+   *
+   * @returns {?object} The Tr2AtlasTexture, or null.
+   */
   @type.rootRef("Tr2AtlasTexture")
   get atlasTexture()
   {
     return this.GetAtlasTexture();
   }
 
-  /** Delegates the native Blue atlasTexture setter. */
+  /**
+   * Delegates the native Blue atlasTexture setter.
+   *
+   * @param {?object} value The Tr2AtlasTexture, or null.
+   */
   set atlasTexture(value)
   {
     this.SetAtlasTexture(value);
   }
 
-  /** Native Blue repeatMode property. */
+  /**
+   * Native Blue repeatMode property.
+   *
+   * @returns {number} The repeat mode.
+   */
   @type.int32
   get repeatMode()
   {
     return this.GetTextureRepeatMode();
   }
 
-  /** Delegates the native Blue repeatMode setter. */
+  /**
+   * Delegates the native Blue repeatMode setter.
+   *
+   * @param {number} value The repeat mode.
+   */
   set repeatMode(value)
   {
     this.SetTextureRepeatMode(value);
   }
 
-  /** Native Blue srcX property. */
+  /**
+   * Native Blue srcX property.
+   *
+   * @returns {number} The source rectangle's x.
+   */
   @type.float32
   get srcX()
   {
     return this.GetSrcX();
   }
 
-  /** Delegates the native Blue srcX setter. */
+  /**
+   * Delegates the native Blue srcX setter.
+   *
+   * @param {number} value The source rectangle's x.
+   */
   set srcX(value)
   {
     this.SetSrcX(value);
   }
 
-  /** Native Blue srcY property. */
+  /**
+   * Native Blue srcY property.
+   *
+   * @returns {number} The source rectangle's y.
+   */
   @type.float32
   get srcY()
   {
     return this.GetSrcY();
   }
 
-  /** Delegates the native Blue srcY setter. */
+  /**
+   * Delegates the native Blue srcY setter.
+   *
+   * @param {number} value The source rectangle's y.
+   */
   set srcY(value)
   {
     this.SetSrcY(value);
   }
 
-  /** Native Blue srcWidth property. */
+  /**
+   * Native Blue srcWidth property.
+   *
+   * @returns {number} The source rectangle's width.
+   */
   @type.float32
   get srcWidth()
   {
     return this.GetSrcWidth();
   }
 
-  /** Delegates the native Blue srcWidth setter. */
+  /**
+   * Delegates the native Blue srcWidth setter.
+   *
+   * @param {number} value The source rectangle's width.
+   */
   set srcWidth(value)
   {
     this.SetSrcWidth(value);
   }
 
-  /** Native Blue srcHeight property. */
+  /**
+   * Native Blue srcHeight property.
+   *
+   * @returns {number} The source rectangle's height.
+   */
   @type.float32
   get srcHeight()
   {
     return this.GetSrcHeight();
   }
 
-  /** Delegates the native Blue srcHeight setter. */
+  /**
+   * Delegates the native Blue srcHeight setter.
+   *
+   * @param {number} value The source rectangle's height.
+   */
   set srcHeight(value)
   {
     this.SetSrcHeight(value);
   }
 
-  /** Native Blue tileX property. */
+  /**
+   * Native Blue tileX property.
+   *
+   * @returns {boolean} Whether the texture tiles along x.
+   */
   @type.boolean
   get tileX()
   {
     return this.GetTileX();
   }
 
-  /** Delegates the native Blue tileX setter. */
+  /**
+   * Delegates the native Blue tileX setter.
+   *
+   * @param {boolean} value Whether the texture tiles along x.
+   */
   set tileX(value)
   {
     this.SetTileX(value);
   }
 
-  /** Native Blue tileY property. */
+  /**
+   * Native Blue tileY property.
+   *
+   * @returns {boolean} Whether the texture tiles along y.
+   */
   @type.boolean
   get tileY()
   {
     return this.GetTileY();
   }
 
-  /** Delegates the native Blue tileY setter. */
+  /**
+   * Delegates the native Blue tileY setter.
+   *
+   * @param {boolean} value Whether the texture tiles along y.
+   */
   set tileY(value)
   {
     this.SetTileY(value);

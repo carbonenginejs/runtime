@@ -55,6 +55,8 @@ export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
    * Resolves the target element by semantic type or custom name, marking the constraint valid only when it resolves.
    *
    * @implemented
+   * @param {Tr2ParticleSystem} particleSystem The owning particle system.
+   * @returns {boolean} True when the element resolved.
    * @carbon
    */
   Bind(particleSystem)
@@ -70,6 +72,11 @@ export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
    * Rescales and offsets every alive particle's bound element by the configured factor and value.
    *
    * @implemented
+   * @param {object} _arguments Arguments for child emitters; not read.
+   * @param {Array<Float32Array>} buffers Particle data, one array per element buffer.
+   * @param {Array<number>} strides Floats per particle in each array.
+   * @param {number} count Number of particles.
+   * @param {number} _dt Frame time; not read.
    * @carbon
    */
   ApplyConstraint(_arguments, buffers, strides, count, _dt)

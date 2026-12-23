@@ -63,6 +63,8 @@ export class Tr2ParticleElementDeclarationName
    * Carbon operator== - CUSTOM elements also compare their names.
    *
    * @renamed operator==
+   * @param {Tr2ParticleElementDeclarationName} other The name to compare with.
+   * @returns {boolean} True when the types match and, for CUSTOM, the names match.
    * @carbon
    */
   Equals(other)
@@ -78,6 +80,8 @@ export class Tr2ParticleElementDeclarationName
    * Carbon operator< - map-key ordering (type, then name for CUSTOM pairs).
    *
    * @renamed operator<
+   * @param {Tr2ParticleElementDeclarationName} other The name to compare with.
+   * @returns {boolean} True when this name orders before the other.
    */
   Compare(other)
   {
@@ -93,6 +97,7 @@ export class Tr2ParticleElementDeclarationName
   /**
    * Carbon GetName - human-readable name; CUSTOM returns the custom name.
    *
+   * @returns {string} The semantic type's name, or the custom name.
    * @carbon
    */
   GetName()
@@ -109,6 +114,7 @@ export class Tr2ParticleElementDeclarationName
    * (LIFETIME->TANGENT, POSITION->POSITION, VELOCITY->NORMAL,
    * MASS->BITANGENT, CUSTOM->TEXCOORD).
    *
+   * @returns {number} The Tr2VertexDefinition usage code.
    * @carbon
    */
   GetD3DUsage()

@@ -25,6 +25,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
    * (cpp:110-124), so the indices must be set before the load runs.
    *
    * @implemented
+   * @param {number[]} lodIndices One LOD index per mesh.
    * @carbon
    */
   SetLodIndices(lodIndices)
@@ -38,6 +39,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
    * grows the BVH type; the accessor is the contract callers hold.
    *
    * @adapted
+   * @returns {*} The BVH; null in this runtime.
    * @carbon
    */
   GetBVH()
@@ -64,6 +66,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
    *
    * @implemented
    * @param {object|null} source Canonical geometry projection retained for CPU ray tests, or null.
+   * @returns {Tr2RaycastGeometryRes} This resource.
    */
   SetSource(source)
   {
@@ -73,7 +76,16 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
     return this;
   }
 
-  /** Appends ray intersections from the attached resident geometry. */
+  /**
+   * Appends ray intersections from the attached resident geometry.
+   *
+   * @param {vec3} position The ray origin.
+   * @param {vec3} direction The ray direction.
+   * @param {object} result Receives the hit's distance, position, point, normals and mesh, area and bone indices.
+   * @param {number} [areaIndex=-1] The area to test, or -1 for all.
+   * @param {number} [rayLength=Infinity] The longest distance, in direction lengths, that counts as a hit.
+   * @returns {boolean} True on a hit; throws without a source.
+   */
   GetIntersectionPoints(position, direction, result, areaIndex = -1, rayLength = Infinity)
   {
     if (!this._source)

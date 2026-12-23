@@ -31,6 +31,7 @@ export class Tr2PPLutEffect extends Tr2PPEffect
   /**
    * Carbon Tr2PPLutEffect::IsActive override.
    *
+   * @returns {boolean} True when displayed with a positive influence.
    * @carbon
    */
   IsActive()

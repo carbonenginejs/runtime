@@ -8,7 +8,11 @@ export class FullTargetTriangle
 {
   static className = "FullTargetTriangle";
 
-  /** @param {object} renderContext The Tr2RenderContext. */
+  /**
+   * Sets triangle topology and the null vertex declaration, then draws three vertices.
+   *
+   * @param {object} renderContext The Tr2RenderContext.
+   */
   SubmitGeometry(renderContext)
   {
     renderContext.SetTopology(Topology.TOP_TRIANGLES);

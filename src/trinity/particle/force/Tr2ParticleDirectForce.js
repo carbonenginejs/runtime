@@ -36,6 +36,12 @@ export class Tr2ParticleDirectForce extends ITr2ParticleForce
    * Copies the authored constant force into caller-owned output.
    *
    * @adapted
+   * @param {vec3} _position The particle position; not read.
+   * @param {vec3} _velocity The particle velocity; not read.
+   * @param {number} _dt Frame time; not read.
+   * @param {number} _mass The particle mass; not read.
+   * @param {vec3} out Receives the force.
+   * @returns {vec3} out.
    * @carbon
    */
   GetForce(_position, _velocity, _dt, _mass, out)
@@ -48,6 +54,7 @@ export class Tr2ParticleDirectForce extends ITr2ParticleForce
    * changes.
    *
    * @adapted
+   * @param {number} _dt Frame time; not read.
    * @carbon
    */
   Update(_dt)

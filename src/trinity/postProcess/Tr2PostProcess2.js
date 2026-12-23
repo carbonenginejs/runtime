@@ -137,6 +137,7 @@ export class Tr2PostProcess2 extends IRoot
    * active, and 0 otherwise.
    *
    * @implemented
+   * @returns {number} -1 or 0.
    * @carbon
    */
   GetMipLodBias()
@@ -149,6 +150,7 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @implemented
    * @param {Array} container caller-owned array, cleared and refilled in place
+   * @param {number} [qualitySetting=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
    * @returns {Array} the same container, left untouched when the quality setting is below LOW
    * @carbon
    */
@@ -169,6 +171,7 @@ export class Tr2PostProcess2 extends IRoot
    * Appends a LUT effect to the list.
    *
    * @implemented
+   * @param {Tr2PPLutEffect} effect The LUT effect.
    * @carbon
    */
   AddLut(effect)
@@ -191,6 +194,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the signal-loss effect when it is active with a positive strength
    * and the quality setting is at least LOW, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPSignalLossEffect} The effect, or null.
    * @carbon
    */
   GetSignalLossIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -202,6 +207,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the god-rays effect when it is active with a positive intensity and
    * the quality setting is HIGH, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPGodRaysEffect} The effect, or null.
    * @carbon
    */
   GetGodRaysIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -213,6 +220,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the bloom effect when it is active and the quality setting is at
    * least MEDIUM, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPBloomEffect} The effect, or null.
    * @carbon
    */
   GetBloomIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -227,6 +236,8 @@ export class Tr2PostProcess2 extends IRoot
    * @adapted null on a backend without compute: the histogram passes are compute,
    *   so nothing would write the exposure buffer, and the tonemap and TAA would
    *   multiply the whole image by its zeros.
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPDynamicExposureEffect} The effect, or null.
    * @carbon
    */
   GetDynamicExposureIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -240,6 +251,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the film-grain effect when it is active with a positive intensity
    * and the quality setting is HIGH, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPFilmGrainEffect} The effect, or null.
    * @carbon
    */
   GetFilmGrainIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -251,6 +264,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the desaturate effect when it is active and the quality setting is
    * at least MEDIUM, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPDesaturateEffect} The effect, or null.
    * @carbon
    */
   GetDesaturateIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -262,6 +277,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the fade effect when it is active with a positive intensity and the
    * quality setting is at least LOW, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPFadeEffect} The effect, or null.
    * @carbon
    */
   GetFadeIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -273,6 +290,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the vignette effect when it is active with both intensity and
    * opacity positive and the quality setting is at least MEDIUM, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPVignetteEffect} The effect, or null.
    * @carbon
    */
   GetVignetteIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -284,6 +303,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the fog effect when it is active with a positive intensity and the
    * quality setting is HIGH, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPFogEffect} The effect, or null.
    * @carbon
    */
   GetFogIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -295,6 +316,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the temporal anti-aliasing effect when it is active and the quality
    * setting is at least LOW, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPTaaEffect} The effect, or null.
    * @carbon
    */
   GetTaaIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -307,6 +330,8 @@ export class Tr2PostProcess2 extends IRoot
    * effect when it is active and the quality setting is HIGH, otherwise null.
    * Its IsActive carries the `postprocessDofEnabled` setting and the scale.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPDepthOfFieldEffect} The effect, or null.
    * @carbon
    */
   GetDepthOfFieldIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -318,6 +343,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the tonemapping effect when it is active and the quality setting is
    * at least LOW, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPTonemappingEffect} The effect, or null.
    * @carbon
    */
   GetTonemappingIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -329,6 +356,8 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the colour-correction effect when it is active and the quality
    * setting is at least LOW, otherwise null.
    *
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPColorCorrectionEffect} The effect, or null.
    * @carbon
    */
   GetColorCorrectionIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -342,6 +371,8 @@ export class Tr2PostProcess2 extends IRoot
    * (Tr2PostProcess2.cpp:200-207).
    *
    * @implemented
+   * @param {number} [quality=Tr2PostProcess2.HIGH] The quality setting: LOW, MEDIUM or HIGH.
+   * @returns {?Tr2PPGenericEffect} The effect, or null.
    * @carbon
    */
   GetGenericEffectIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -356,6 +387,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the signal-loss effect; null clears the slot.
    *
+   * @param {?Tr2PPSignalLossEffect} effect The effect, or null.
    * @carbon
    */
   SetSignalLoss(effect)
@@ -366,6 +398,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the god-rays effect; null clears the slot.
    *
+   * @param {?Tr2PPGodRaysEffect} effect The effect, or null.
    * @carbon
    */
   SetGodRays(effect)
@@ -376,6 +409,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the bloom effect; null clears the slot.
    *
+   * @param {?Tr2PPBloomEffect} effect The effect, or null.
    * @carbon
    */
   SetBloom(effect)
@@ -386,6 +420,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the dynamic-exposure effect; null clears the slot.
    *
+   * @param {?Tr2PPDynamicExposureEffect} effect The effect, or null.
    * @carbon
    */
   SetDynamicExposure(effect)
@@ -396,6 +431,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the film-grain effect; null clears the slot.
    *
+   * @param {?Tr2PPFilmGrainEffect} effect The effect, or null.
    * @carbon
    */
   SetFilmGrain(effect)
@@ -406,6 +442,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the desaturate effect; null clears the slot.
    *
+   * @param {?Tr2PPDesaturateEffect} effect The effect, or null.
    * @carbon
    */
   SetDesaturate(effect)
@@ -416,6 +453,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the fade effect; null clears the slot.
    *
+   * @param {?Tr2PPFadeEffect} effect The effect, or null.
    * @carbon
    */
   SetFade(effect)
@@ -426,6 +464,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the vignette effect; null clears the slot.
    *
+   * @param {?Tr2PPVignetteEffect} effect The effect, or null.
    * @carbon
    */
   SetVignette(effect)
@@ -436,6 +475,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the fog effect; null clears the slot.
    *
+   * @param {?Tr2PPFogEffect} effect The effect, or null.
    * @carbon
    */
   SetFog(effect)
@@ -447,6 +487,7 @@ export class Tr2PostProcess2 extends IRoot
    * Installs the temporal anti-aliasing effect; null clears the slot,
    * which also drops the mip LOD bias.
    *
+   * @param {?Tr2PPTaaEffect} effect The effect, or null.
    * @carbon
    */
   SetTaa(effect)
@@ -457,6 +498,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the depth-of-field effect; null clears the slot.
    *
+   * @param {?Tr2PPDepthOfFieldEffect} effect The effect, or null.
    * @carbon
    */
   SetDepthOfField(effect)
@@ -467,6 +509,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the tonemapping effect; null clears the slot.
    *
+   * @param {?Tr2PPTonemappingEffect} effect The effect, or null.
    * @carbon
    */
   SetTonemapping(effect)
@@ -477,6 +520,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the colour-correction effect; null clears the slot.
    *
+   * @param {?Tr2PPColorCorrectionEffect} effect The effect, or null.
    * @carbon
    */
   SetColorCorrection(effect)
@@ -487,6 +531,7 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the generic effect; null clears the slot.
    *
+   * @param {?Tr2PPGenericEffect} effect The effect, or null.
    * @carbon
    */
   SetGenericEffect(effect)
@@ -510,6 +555,9 @@ export class Tr2PostProcess2 extends IRoot
    * Whether an effect contributes: Carbon's `effect && effect->IsActive()`
    * (Tr2PostProcess2.cpp:10). Every effect is a Tr2PPEffect, whose IsActive
    * each subclass refines.
+   *
+   * @param {?Tr2PPEffect} effect The effect, or null.
+   * @returns {boolean} True when the effect is set and active.
    */
   static IsEffectActive(effect)
   {
@@ -520,6 +568,11 @@ export class Tr2PostProcess2 extends IRoot
    * Returns the effect when it is active and the quality setting meets the
    * minimum the effect requires, otherwise null; the shared body behind every
    * Get*IfAvailable accessor.
+   *
+   * @param {?Tr2PPEffect} effect The effect, or null.
+   * @param {number} qualitySetting The quality setting: LOW, MEDIUM or HIGH.
+   * @param {number} minimumQuality The lowest quality setting the effect is used at.
+   * @returns {?Tr2PPEffect} The effect, or null.
    */
   static GetIfAvailable(effect, qualitySetting, minimumQuality)
   {

@@ -112,6 +112,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    * The authored animation state graph.
    *
    * @implemented
+   * @returns {object|null} The state machine, or null without a loaded file.
    */
   GetStateMachine()
   {
@@ -122,6 +123,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    * Named slots the state machine binds clips into.
    *
    * @implemented
+   * @returns {Array} The animation slots; empty without a loaded file.
    */
   GetAnimationSlots()
   {
@@ -132,6 +134,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    * Animation sets, each naming external `.gr2` clips.
    *
    * @implemented
+   * @returns {Array} The animation sets; empty without a loaded file.
    */
   GetAnimationSets()
   {
@@ -142,6 +145,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    * Which model in the referenced geometry this graph drives, and its retarget source.
    *
    * @adapted
+   * @returns {object|null} The character record, or null without a loaded file.
    * @carbon
    */
   GetCharacterInfo()
@@ -231,7 +235,12 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
     return this;
   }
 
-  /** The animation resource attached for a resolved reference, if any. */
+  /**
+   * The animation resource attached for a resolved reference, if any.
+   *
+   * @param {string} path Resolved animation path.
+   * @returns {*} The attached resource, or null.
+   */
   GetAnimationResource(path)
   {
     return this._animations.get(String(path)) ?? null;

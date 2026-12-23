@@ -110,6 +110,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * writes. Carbon's description reuses the element-name wording.
    *
    * @implemented
+   * @returns {string} The label of the elements the generator controls.
    */
   @type.string
   get name()
@@ -122,6 +123,9 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * Carbon declaration: Tr2CapsuleShapeAttributeGenerator::Bind (trinity/trinity/Particle/Tr2CapsuleShapeAttributeGenerator.h:27).
    *
    * @implemented
+   * @param {Tr2ParticleSystem} particleSystem The particle system whose elements are claimed.
+   * @param {Set<string>} boundElements The element keys already claimed; each claimed key is added.
+   * @returns {boolean} True when the position element, and the velocity element when controlled, resolved.
    * @carbon
    */
   Bind(particleSystem, boundElements)
@@ -149,6 +153,10 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * Uses the shared particle RNG for capsule sampling and interpolation.
    *
    * @adapted
+   * @param {?vec3} parentPosition The spawn position, added to the position written; zero when null.
+   * @param {?vec3} parentVelocity The spawn velocity, scaled by parentVelocityFactor and added to the velocity
+   *   written; zero when null.
+   * @param {number} index The particle whose element slots are written.
    * @carbon
    */
   Generate(parentPosition, parentVelocity, index)
@@ -207,6 +215,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * A label saying whether the generator controls position only, or position and velocity.
    *
    * @implemented
+   * @returns {string} "POSITION + VELOCITY" or "POSITION".
    * @carbon
    */
   GetName()
@@ -219,6 +228,10 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * Carbon declaration: Tr2CapsuleShapeAttributeGenerator::SetPositions (trinity/trinity/Particle/Tr2CapsuleShapeAttributeGenerator.h:31).
    *
    * @implemented
+   * @param {vec3} startPosition The start position.
+   * @param {quat} startRotation The start rotation.
+   * @param {vec3} endPosition The end position.
+   * @param {quat} endRotation The end rotation.
    * @carbon
    */
   SetPositions(startPosition, startRotation, endPosition, endRotation)

@@ -59,6 +59,11 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * Carbon declaration: Tr2SphereConstraint::OnListModified (trinity/trinity/Particle/Tr2SphereConstraint.h:42).
    *
    * @implemented
+   * @param {number} event A `BLUELISTEVENT` value.
+   * @param {number} [_key=0] The index acted on; unused.
+   * @param {number} [_key2=0] The second index; unused.
+   * @param {*} [value=null] The item inserted, removed or moved.
+   * @param {?BlueList} [list=null] The list that changed; only onCollisionEmitters is handled.
    * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -70,7 +75,9 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
     }
   }
 
-  /** Installs Carbon's constructor-owned list observers. */
+  /**
+   * Installs Carbon's constructor-owned list observers.
+   */
   constructor()
   {
     super();
@@ -143,6 +150,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * Propagates the thread-safe flag to the on-collision emitters.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -158,6 +166,8 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
    * @adapted
+   * @param {Tr2ParticleSystem} particleSystem The owning particle system.
+   * @returns {boolean} True when the constraint is valid.
    * @carbon
    */
   Bind(particleSystem)
@@ -194,6 +204,13 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * is preserved.
    *
    * @adapted Runs single-threaded against CPU element views, using the shared particle RNG.
+   * @param {object} arguments_ Arguments for the on-collision emitters.
+   * @param {Array<Float32Array>} _buffers Particle data, one array per element; not read, the bound element views are
+   *   used.
+   * @param {Array<number>} _strides Floats per particle in each array; not read.
+   * @param {number} count Number of particles.
+   * @param {number} dt Frame time; a swept hit later than this is ignored.
+   * @returns {number} The number of particles that reached the generator and emitter block, or 0 while invalid.
    * @carbon
    */
   ApplyConstraint(arguments_, _buffers, _strides, count, dt)
@@ -314,6 +331,9 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * reflectionNoise is set Carbon REPLACES the reflected velocity with
    * tangential noise scaled by the post-bounce speed (cpp:162-173) - unlike
    * the plane constraint, which adds it.
+   *
+   * @param {vec3} velocity The particle velocity, changed in place.
+   * @param {vec3} normal The unit surface normal, inverted for an inverted sphere.
    */
   _reflectVelocity(velocity, normal)
   {
@@ -345,6 +365,10 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
 
   /**
    * A typed-array view onto one particle's slot within a bound element's buffer.
+   *
+   * @param {object} element The bound element record.
+   * @param {number} index The particle index.
+   * @returns {Float32Array} The view, the element's dimension long.
    */
   _view(element, index)
   {
@@ -354,6 +378,9 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
 
   /**
    * The effective particle radius, from the radius element dotted against the radius coefficient.
+   *
+   * @param {Float32Array} value The particle's radius element.
+   * @returns {number} The dot product of up to four components with particleRadiusCoefficient.
    */
   _dotRadius(value)
   {

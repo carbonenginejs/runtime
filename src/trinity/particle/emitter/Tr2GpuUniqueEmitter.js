@@ -70,7 +70,9 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
   {
   }
 
-  /** Copies the subclass's authored strength into the CPU parameter struct. */
+  /**
+   * Copies the subclass's authored strength into the CPU parameter struct.
+   */
   _ReadParameters()
   {
     super._ReadParameters();
@@ -83,6 +85,8 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * the schema's local attractor and other authored values remain unchanged.
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The frame's system, time, parent transform, origin shift
+   *   and emit count factor.
    * @carbon
    */
   Update(arguments_)
@@ -117,6 +121,10 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * As in Carbon, spawning does not update the attractor's world position.
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
+   * @param {?vec3} [position=null] The local spawn position; the emitter's position when null.
+   * @param {?vec3} [velocity=null] The local velocity to inherit; zero when null.
+   * @param {number} [rateModifier=1] Passed on as the time step that scales the emission rate.
    * @carbon
    */
   SpawnParticles(arguments_, position = null, velocity = null, rateModifier = 1)
@@ -146,6 +154,13 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * Formerly SpawnParticlesSegment.
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform, origin shift and emit count
+   *   factor.
+   * @param {?vec3} positionStart The local segment start; the end when null.
+   * @param {?vec3} positionEnd The local segment end; the emitter's position when null.
+   * @param {?vec3} velocityStart The local velocity at the start.
+   * @param {?vec3} velocityEnd The local velocity at the end; both velocities are needed, else zero is used.
+   * @param {number} deltaTime The time step in seconds, capped at the maximum frame time.
    * @carbon
    */
   SpawnParticles__StartEnd(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime)
@@ -173,6 +188,9 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * Shares the repeated native scaling body between Update and both spawn
    * forms. Module scratch models C++ stack temporaries without allocating
    * per call or mutating authored fields. Emit must copy before returning.
+   *
+   * @param {mat4} parentTransform The parent transform; the mean of its scale factors scales sizes, gravity,
+   *   turbulence amplitude, attractor strength, radius and speeds.
    */
   _ScaleParameters(parentTransform)
   {

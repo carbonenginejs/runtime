@@ -1208,6 +1208,8 @@ export class Tr2GpuParticleSystem extends IInitialize
   /**
    * emitTime (MAP_PROPERTY_READONLY): Carbon's property over GetEmitTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:89).
+   *
+   * @returns {number} The emit timer's last GPU time in milliseconds, or -1 without a GPU timer.
    */
   @type.float32
   get emitTime()
@@ -1229,6 +1231,8 @@ export class Tr2GpuParticleSystem extends IInitialize
   /**
    * updateTime (MAP_PROPERTY_READONLY): Carbon's property over GetUpdateTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:93).
+   *
+   * @returns {number} The update timer's last GPU time in milliseconds, or -1 without a GPU timer.
    */
   @type.float32
   get updateTime()
@@ -1250,6 +1254,8 @@ export class Tr2GpuParticleSystem extends IInitialize
   /**
    * sortTime (MAP_PROPERTY_READONLY): Carbon's property over GetSortTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:97).
+   *
+   * @returns {number} The sort timer's last GPU time in milliseconds, or -1 without a GPU timer.
    */
   @type.float32
   get sortTime()
@@ -1271,6 +1277,8 @@ export class Tr2GpuParticleSystem extends IInitialize
   /**
    * renderTime (MAP_PROPERTY_READONLY): Carbon's property over GetRenderTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:101).
+   *
+   * @returns {number} The render timer's last GPU time in milliseconds, or -1 without a GPU timer.
    */
   @type.float32
   get renderTime()
@@ -1291,7 +1299,11 @@ export class Tr2GpuParticleSystem extends IInitialize
     return this._liveTime > 0;
   }
 
-  /** Carbon MAP_PROPERTY_READONLY "hasParticles" over HasParticles (Tr2GpuParticleSystem_Blue.cpp:117). */
+  /**
+   * Carbon MAP_PROPERTY_READONLY "hasParticles" over HasParticles (Tr2GpuParticleSystem_Blue.cpp:117).
+   *
+   * @returns {boolean} Whether any particle may be alive.
+   */
   @type.boolean
   get hasParticles()
   {
@@ -1312,7 +1324,11 @@ export class Tr2GpuParticleSystem extends IInitialize
     return this._noCompute;
   }
 
-  /** The next emit request record, growing the pool when every record is live. */
+  /**
+   * The next emit request record, growing the pool when every record is live.
+   *
+   * @returns {object} The pooled request record: its emitter and params bytes and views, id and hash.
+   */
   _NextEmitRequest()
   {
     if (this._emitRequestCount === this._emitRequests.length)
@@ -1331,7 +1347,11 @@ export class Tr2GpuParticleSystem extends IInitialize
     return this._emitRequests[this._emitRequestCount++];
   }
 
-  /** Appends a params slot to the mirror, growing it (m_emitterParams.push_back). */
+  /**
+   * Appends a params slot to the mirror, growing it (m_emitterParams.push_back).
+   *
+   * @returns {number} The new slot's index.
+   */
   _AppendEmitterParams()
   {
     const needed = (this._emitterParamsCount + 1) * EMITTER_PARAMS_GPU_SIZE;
@@ -1344,7 +1364,12 @@ export class Tr2GpuParticleSystem extends IInitialize
     return this._emitterParamsCount++;
   }
 
-  /** Copies a request's packed params into mirror slot `index`. */
+  /**
+   * Copies a request's packed params into mirror slot `index`.
+   *
+   * @param {number} index The mirror slot.
+   * @param {Uint8Array} paramsBytes The packed params.
+   */
   _SetEmitterParams(index, paramsBytes)
   {
     this._emitterParams.set(paramsBytes, index * EMITTER_PARAMS_GPU_SIZE);

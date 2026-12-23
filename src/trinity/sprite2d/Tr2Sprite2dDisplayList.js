@@ -32,6 +32,7 @@ export class Tr2Sprite2dDisplayList extends Tr2DeviceResource
    * Carbon's constructor (cpp:15-20): retains the owner to invalidate when captured resources are released.
    *
    * @adapted Registers on first KeepAlive (use-driven residency), not in the constructor (cpp:19).
+   * @param {ITr2SpriteObject} owner The sprite object that recaptures when the resources are released.
    */
   constructor(owner)
   {
@@ -43,6 +44,7 @@ export class Tr2Sprite2dDisplayList extends Tr2DeviceResource
    * Native release drops geometry and dirties the owner for recapture.
    *
    * @implemented
+   * @param {number} _storage TriStorageFlags bits; not read.
    */
   ReleaseResources(_storage)
   {

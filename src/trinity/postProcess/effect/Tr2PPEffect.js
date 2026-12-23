@@ -25,6 +25,7 @@ export class Tr2PPEffect extends IRoot
   /**
    * Carbon Tr2PPEffect::IsActive - the base activity gate.
    *
+   * @returns {boolean} The display flag.
    * @carbon
    */
   IsActive()

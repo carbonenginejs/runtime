@@ -82,6 +82,11 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon declaration: Tr2ParticleSystem::OnListModified (trinity/trinity/Particle/Tr2ParticleSystem.h:61).
    *
    * @implemented
+   * @param {number} event A `BLUELISTEVENT` value.
+   * @param {number} [_key=0] The index acted on; unused.
+   * @param {number} [_key2=0] The second index; unused.
+   * @param {*} [value=null] The item inserted, removed or moved; an inserted constraint is bound to this system.
+   * @param {?BlueList} [list=null] The list that changed; only the constraints list is handled.
    * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -337,6 +342,7 @@ export class Tr2ParticleSystem extends IInitialize
    * rebuilds the buffers, which clears the particle system.
    *
    * @implemented
+   * @returns {number} The particle capacity.
    */
   @type.uint32
   get maxParticleCount()
@@ -348,6 +354,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Rebuilds the particle buffers at the capped replacement capacity.
    *
    * @implemented
+   * @param {number} value The requested particle capacity.
    */
   set maxParticleCount(value)
   {
@@ -360,6 +367,7 @@ export class Tr2ParticleSystem extends IInitialize
    * in bytes.
    *
    * @implemented
+   * @returns {number} The GPU element size in bytes.
    */
   @type.uint32
   get gpuStride()
@@ -381,6 +389,8 @@ export class Tr2ParticleSystem extends IInitialize
    * JS setter returns the new capacity and clears its cached empty bounds.
    *
    * @adapted
+   * @param {number} value The requested particle capacity, capped at MAX_PARTICLE_COUNT.
+   * @returns {number} The capacity set.
    * @carbon
    */
   SetMaxParticleCount(value)
@@ -501,6 +511,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Returns the particle budget captured when the declaration was built.
    *
    * @implemented
+   * @returns {number} The particle capacity recorded by Initialize.
    * @carbon
    */
   GetOriginalMaxParticles()
@@ -563,6 +574,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon IsValid (Tr2ParticleSystem.cpp:1339-1342): whether the element layout was built.
    *
    * @implemented
+   * @returns {boolean} True when the element declaration was built.
    * @carbon
    */
   IsValid()
@@ -574,6 +586,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon IsDynamic (cpp:1351-1354): a dynamic system runs its simulation, a static one does not.
    *
    * @implemented
+   * @returns {boolean} The updateSimulation flag.
    * @carbon
    */
   IsDynamic()
@@ -639,6 +652,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon method SaveToCMF (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   SaveToCMF(...args)
   {
@@ -649,6 +663,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon method SaveToGranny (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   SaveToGranny(...args)
   {
@@ -665,6 +680,8 @@ export class Tr2ParticleSystem extends IInitialize
    * one's floats stay in the buffer (Tr2ParticleSystem.cpp:1209-1226).
    *
    * @adapted
+   * @returns {boolean} True when the declaration was built; false when there are no elements, an element type is out
+   *   of range, a semantic repeats, or a GPU custom element's usage index is out of range or repeats.
    */
   UpdateElementDeclaration()
   {
@@ -778,6 +795,10 @@ export class Tr2ParticleSystem extends IInitialize
    * stack copies of pre-integration position/velocity for segment emission.
    *
    * @adapted
+   * @param {number} dt Seconds to advance.
+   * @param {ITr2GenericEmitterUpdateArguments} [updateArguments] The arguments passed to emitters and constraints;
+   *   a shared default record when omitted.
+   * @returns {number} The alive particle count, or 0 when the system is not valid.
    */
   UpdateSimulation(dt, updateArguments = Tr2ParticleSystem._defaultUpdateArguments)
   {
@@ -910,6 +931,9 @@ export class Tr2ParticleSystem extends IInitialize
    *
    * @adapted the per-system argument record is a reused member rather than
    *   Carbon's stack copy.
+   * @param {ITr2GenericEmitterUpdateArguments} globalArguments The frame's arguments; time, system, origin shift and
+   *   emit count factor are copied into the system's own record.
+   * @returns {number} The alive particle count.
    * @carbon
    */
   Update(globalArguments)
@@ -970,6 +994,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Whether the vertex declaration is initialized (independent of buffer validity).
    *
    * @implemented
+   * @returns {boolean} True when the vertex declaration handle is set.
    * @carbon
    */
   IsInstanceDataReady()
@@ -982,6 +1007,10 @@ export class Tr2ParticleSystem extends IInitialize
    *
    * @adapted JS reuses a mutable record; Carbon returns InstanceData by value
    *   (Tr2ParticleSystem.cpp:306-309). Copy fields before retaining a snapshot.
+   * @param {number} [_bufferIndex=0] The instance buffer index; unused.
+   * @param {number} [_screenSize=0] The screen size; unused.
+   * @returns {ITr2InstanceDataInstanceData} The reused record: the vertex buffer, offset 0, the stride in bytes and
+   *   the alive count.
    * @carbon
    */
   GetInstanceData(_bufferIndex = 0, _screenSize = 0)
@@ -997,6 +1026,8 @@ export class Tr2ParticleSystem extends IInitialize
    * Returns Carbon's interned vertex declaration handle.
    *
    * @implemented
+   * @param {number} [_bufferIndex=0] The instance buffer index; unused.
+   * @returns {number} The vertex declaration handle.
    * @carbon
    */
   GetInstanceBufferVertexDeclaration(_bufferIndex = 0)
@@ -1008,6 +1039,8 @@ export class Tr2ParticleSystem extends IInitialize
    * Returns the borrowed physical particle buffer (the index is unused).
    *
    * @implemented
+   * @param {number} [_bufferIndex=0] The buffer index; unused.
+   * @returns {?object} The AL vertex buffer, or null when none is allocated.
    * @carbon
    */
   GetGpuBuffer(_bufferIndex = 0)
@@ -1040,6 +1073,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Recreates the declaration and buffer; Carbon reports true even if allocation fails.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   _OnPrepareResources()
@@ -1055,6 +1089,8 @@ export class Tr2ParticleSystem extends IInitialize
    * null represents the AL's failed/default buffer value.
    *
    * @adapted
+   * @returns {boolean} False when the AL could not create the buffer; otherwise true, also when there is nothing to
+   *   allocate.
    * @carbon
    */
   CreateVertexBuffer()
@@ -1145,6 +1181,9 @@ export class Tr2ParticleSystem extends IInitialize
    * Shifts offsets at or after start; semantic and map entries share the same JS record.
    *
    * @adapted
+   * @param {number} bufferType The buffer index whose elements move.
+   * @param {number} start The first float offset that moves.
+   * @param {number} shift Floats added to each moved offset; negative moves back.
    * @carbon
    */
   ShiftOffsets(bufferType, start, shift)
@@ -1162,6 +1201,8 @@ export class Tr2ParticleSystem extends IInitialize
    * Returns the current particle bounds, or Carbon's zero box when empty.
    *
    * @adapted
+   * @param {number} [_bufferIndex=0] The instance buffer index; unused.
+   * @returns {object} The reused bounds record, its min and max vec3 filled.
    * @carbon
    */
   GetInstanceBufferBoundingBox(_bufferIndex = 0)
@@ -1188,6 +1229,7 @@ export class Tr2ParticleSystem extends IInitialize
    *   first use.
    *   It does not register for sim-time rebases: no TiDi sync reaches the browser
    *   (BlueOS.RegisterForSimTimeRebase).
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -1209,6 +1251,8 @@ export class Tr2ParticleSystem extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} names The changed member names, matched with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(names)
   {
@@ -1226,6 +1270,8 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon OnSimClockRebase (Tr2ParticleSystem.cpp:474-477): moves the last-update tick time by the rebase.
    *
    * @implemented
+   * @param {number} oldTime The sim time before the rebase, in Blue ticks.
+   * @param {number} newTime The sim time after the rebase, in Blue ticks.
    * @carbon
    */
   OnSimClockRebase(oldTime, newTime)
@@ -1237,6 +1283,7 @@ export class Tr2ParticleSystem extends IInitialize
    * The map of resolved runtime elements, keyed by semantic or custom name.
    *
    * @implemented
+   * @returns {Map<string, object>} The element records, keyed `semantic:<type>` or `custom:<name>`.
    * @carbon
    */
   GetElementDeclaration()
@@ -1248,6 +1295,7 @@ export class Tr2ParticleSystem extends IInitialize
    * A counter that increments each time the element declaration is rebuilt, so a consumer can detect a stale binding.
    *
    * @implemented
+   * @returns {number} The counter.
    * @carbon
    */
   GetElementDeclarationHash()
@@ -1259,6 +1307,8 @@ export class Tr2ParticleSystem extends IInitialize
    * Whether an element of the given semantic type or name is present in the current declaration.
    *
    * @implemented
+   * @param {number|string} type A Tr2ParticleElementDeclaration.Type index, or an element name.
+   * @returns {boolean} True when the element resolves.
    * @carbon
    */
   HasElement(type)
@@ -1270,6 +1320,8 @@ export class Tr2ParticleSystem extends IInitialize
    * Resolves the runtime element matching a semantic type index or element name.
    *
    * @adapted
+   * @param {number|string} type A Tr2ParticleElementDeclaration.Type index, or an element name.
+   * @returns {?object} The element record, or null.
    */
   GetElement(type)
   {
@@ -1354,6 +1406,7 @@ export class Tr2ParticleSystem extends IInitialize
    * are preserved rather than claimed as native insertion parity.
    *
    * @adapted
+   * @returns {?number} The reserved particle index, or null.
    */
   BeginSpawnParticle()
   {
@@ -1384,6 +1437,9 @@ export class Tr2ParticleSystem extends IInitialize
    * Reserves a new particle slot and writes each supplied attribute into its matching element buffer.
    *
    * @adapted
+   * @param {Object<string, number|ArrayLike<number>>} [values={}] Values by element key, custom name or lower-case
+   *   semantic name.
+   * @returns {?number} The new particle's index, or null when no slot was reserved.
    */
   SpawnParticle(values = {})
   {
@@ -1412,6 +1468,10 @@ export class Tr2ParticleSystem extends IInitialize
    * script setter marks data dirty like Carbon's constraint-write path.
    *
    * @adapted
+   * @param {number} index The particle index.
+   * @param {number|string} type A Tr2ParticleElementDeclaration.Type index, or an element name.
+   * @param {number|ArrayLike<number>} value A scalar for the first component, or one value per component.
+   * @returns {boolean} False when the element does not resolve or the index is out of range; otherwise true.
    */
   SetParticleElement(index, type, value)
   {
@@ -1441,6 +1501,9 @@ export class Tr2ParticleSystem extends IInitialize
    * A view onto one particle's stored values for the resolved element, or null when unresolved or out of range.
    *
    * @adapted
+   * @param {number} index The particle index.
+   * @param {number|string} type A Tr2ParticleElementDeclaration.Type index, or an element name.
+   * @returns {?Float32Array} The view, or null.
    */
   GetParticleElement(index, type)
   {
@@ -1452,6 +1515,10 @@ export class Tr2ParticleSystem extends IInitialize
    * Copies the tracked axis-aligned bounds into the caller's vectors, reporting false when no particles are alive.
    *
    * @implemented
+   * @param {vec3} outMin Receives the bounds minimum.
+   * @param {vec3} outMax Receives the bounds maximum.
+   * @returns {false|object} False when no particles are alive; otherwise an object holding outMin as min and outMax
+   *   as max.
    * @carbon
    */
   GetBoundingBox(outMin, outMax)
@@ -1471,6 +1538,8 @@ export class Tr2ParticleSystem extends IInitialize
    * vectors with Carbon-identical single-transform layout.
    *
    * @adapted
+   * @param {?object} frustum The view frustum; without one the visibility test is skipped.
+   * @param {mat4} worldTransform The owner's world transform, copied.
    * @carbon
    */
   UpdateViewDependentData(frustum, worldTransform)
@@ -1596,6 +1665,9 @@ export class Tr2ParticleSystem extends IInitialize
    * Compares squared local-space xyz distances, with Carbon's farther-first boolean result.
    *
    * @implemented
+   * @param {number} particle1 The first particle index.
+   * @param {number} particle2 The second particle index.
+   * @returns {boolean} True when the first particle is farther from the sorting reference point than the second.
    * @carbon
    */
   CompareParticles(particle1, particle2)
@@ -1614,6 +1686,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Copies the owning world transform without evaluating view state.
    *
    * @implemented
+   * @param {mat4} worldTransform The owner's world transform.
    * @carbon
    */
   UpdateTransform(worldTransform)
@@ -1623,6 +1696,10 @@ export class Tr2ParticleSystem extends IInitialize
 
   /**
    * A typed-array view onto one particle's slot within an element's buffer.
+   *
+   * @param {object} element The element record.
+   * @param {number} index The particle index.
+   * @returns {Float32Array} The view, the element's dimension long.
    */
   _GetElementView(element, index)
   {
@@ -1632,6 +1709,8 @@ export class Tr2ParticleSystem extends IInitialize
 
   /**
    * Removes a dead particle by swapping the last alive particle into its slot across every element.
+   *
+   * @param {number} index The particle index to remove.
    */
   _RemoveParticle(index)
   {
@@ -1653,6 +1732,10 @@ export class Tr2ParticleSystem extends IInitialize
 
   /**
    * Resolves an element from a semantic type index or an element name.
+   *
+   * @param {number|string} type A Tr2ParticleElementDeclaration.Type index; or a map key, a custom name or a semantic
+   *   name in any case.
+   * @returns {?object} The element record, or null.
    */
   _ResolveElement(type)
   {
@@ -1671,6 +1754,13 @@ export class Tr2ParticleSystem extends IInitialize
 
   /**
    * Runs one emitter's spawn pass for the frame.
+   *
+   * @param {ITr2GenericEmitterUpdateArguments} updateArguments Passed to the emitter.
+   * @param {?object} emitter The emitter; nothing happens without one.
+   * @param {?object} position The POSITION element record, or null.
+   * @param {?object} velocity The VELOCITY element record, or null.
+   * @param {number} index The particle whose position and velocity views are passed.
+   * @param {number} rate Passed to the emitter's SpawnParticles.
    */
   _SpawnEmitter(updateArguments, emitter, position, velocity, index, rate)
   {
@@ -1688,6 +1778,9 @@ export class Tr2ParticleSystem extends IInitialize
 
   /**
    * Grows the tracked axis-aligned bounds to include one particle's position.
+   *
+   * @param {?object} position The POSITION element record. The body rebuilds the bounds from every alive particle's
+   *   position, and sets them to zero without the element or without alive particles.
    */
   _UpdateBounds(position)
   {
@@ -1787,6 +1880,7 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Carbon Tr2ParticleSystem::RandCheap (Tr2ParticleSystem.h:145).
    *
+   * @returns {number} A pseudo-random integer between 0 and 2^31.
    * @carbon
    */
   static randCheap()
@@ -1797,6 +1891,7 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Carbon Tr2ParticleSystem::RandFloat (Tr2ParticleSystem.h:170).
    *
+   * @returns {number} A pseudo-random float from 0 to 1.
    * @carbon
    */
   static randFloat()

@@ -196,6 +196,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    * Carbon GetMemoryUsage (Tr2ImageRes.cpp:19): bitmap size or unloaded placeholder.
    *
    * @adapted
+   * @returns {number} The bitmap's raw data size in bytes, or 1024 while it is not valid.
    */
   GetMemoryUsage()
   {

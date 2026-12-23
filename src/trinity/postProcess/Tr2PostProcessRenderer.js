@@ -290,6 +290,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Returns the active Carbon post-process quality.
    *
    * @implemented
+   * @returns {number} The quality: a Quality value.
    * @carbon
    */
   GetPostProcessingQuality()
@@ -301,6 +302,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Selects the active Carbon post-process quality.
    *
    * @implemented
+   * @param {number} quality The quality: a Quality value.
    * @carbon
    */
   SetPostProcessingQuality(quality)
@@ -913,6 +915,10 @@ export class Tr2PostProcessRenderer extends IRoot
    * Film grain over the final image (cpp:1392-1404).
    *
    * @adapted
+   * @param {object} dest The texture the grain shader reads as its input.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {Tr2PPFilmGrainEffect} filmGrain The film grain settings.
+   * @param {Tr2Renderer} renderer The renderer; the body does not read it.
    * @returns {void}
    * @carbon
    */
@@ -935,6 +941,10 @@ export class Tr2PostProcessRenderer extends IRoot
    * Signal loss over the final image (cpp:1173-1179).
    *
    * @adapted
+   * @param {object} dest The texture drawn through the signal loss effect.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {Tr2PPSignalLossEffect} signalLoss The signal loss settings; its strength sets the noise strength.
+   * @param {Tr2Renderer} renderer The renderer; the body does not read it.
    * @returns {void}
    * @carbon
    */
@@ -949,6 +959,10 @@ export class Tr2PostProcessRenderer extends IRoot
    * this drops the debug shader, which is all Carbon does then.
    *
    * @implemented
+   * @param {Tr2GpuResourcePool} _gpuResourcePool The frame's pool; not read.
+   * @param {Tr2RenderContext} _renderContext The context to render with; not read.
+   * @param {Tr2PPDynamicExposureEffect|null} dynamicExposure The exposure settings; with debug on the method throws.
+   * @param {object} _histogramBuffer The histogram buffer; not read.
    * @returns {void}
    * @carbon
    */
@@ -1797,6 +1811,11 @@ export class Tr2PostProcessRenderer extends IRoot
    * DrawInto for an effect (cpp:56-62): hint the load action, push the target,
    * draw a screen quad, pop.
    *
+   * @param {object} dest The texture to render into.
+   * @param {number} loadAction The colour attachment's load action (Tr2LoadAction).
+   * @param {Tr2Effect} effect The effect the screen quad draws with.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {Tr2Renderer} renderer The renderer; the body does not read it.
    * @returns {void}
    */
   static drawInto(dest, loadAction, effect, renderContext, renderer)
@@ -1820,6 +1839,11 @@ export class Tr2PostProcessRenderer extends IRoot
    * blit the texture, pop. Carbon overloads DrawInto; the texture form is
    * named here.
    *
+   * @param {object} dest The texture to render into.
+   * @param {number} loadAction The colour attachment's load action (Tr2LoadAction).
+   * @param {object} src The texture to blit.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {Tr2Renderer} renderer The renderer; the body does not read it.
    * @returns {void}
    */
   static drawTextureInto(dest, loadAction, src, renderContext, renderer)
@@ -1853,7 +1877,12 @@ export class Tr2PostProcessRenderer extends IRoot
     return { width: side(texture.GetWidth()), height: side(texture.GetHeight()) };
   }
 
-  /** GetTaaQualityShaderOptionValue (cpp:97-110). */
+  /**
+   * GetTaaQualityShaderOptionValue (cpp:97-110).
+   *
+   * @param {number} quality The TAA quality: Tr2PPTaaEffect.TAA_LOW, TAA_MEDIUM or TAA_HIGH.
+   * @returns {string} The shader option value: QUALITY_MEDIUM, QUALITY_HIGH, or else QUALITY_LOW.
+   */
   static getTaaQualityShaderOptionValue(quality)
   {
     if (quality === Tr2PPTaaEffect.TAA_MEDIUM) return "QUALITY_MEDIUM";
@@ -1861,7 +1890,13 @@ export class Tr2PostProcessRenderer extends IRoot
     return "QUALITY_LOW";
   }
 
-  /** GetTaaDebugShaderOptionValue (cpp:112-123). */
+  /**
+   * GetTaaDebugShaderOptionValue (cpp:112-123).
+   *
+   * @param {number} debug The TAA debug mode (Tr2PPTaaEffect.Debug).
+   * @returns {string} The shader option value: DEBUG_SHOW_MOTION_VECTORS, DEBUG_SHOW_EARLY_OUT_MASK, or else
+   *   DEBUG_NONE.
+   */
   static getTaaDebugShaderOptionValue(debug)
   {
     if (debug === Tr2PPTaaEffect.Debug.TAA_DEBUG_MOTION_VECTORS) return "DEBUG_SHOW_MOTION_VECTORS";
@@ -1939,7 +1974,13 @@ export class Tr2PostProcessRenderer extends IRoot
     return { const0, const1 };
   }
 
-  /** Tonemapping::ApplyColorCorrection (cpp:304-321). */
+  /**
+   * Tonemapping::ApplyColorCorrection (cpp:304-321).
+   *
+   * @param {Tr2PPColorCorrectionEffect|null} colorCorrection The colour correction settings; null disables the
+   *   option.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyColorCorrection(colorCorrection, effect)
   {
     if (!colorCorrection)
@@ -1957,7 +1998,14 @@ export class Tr2PostProcessRenderer extends IRoot
     effect.SetParameter__Vector3("ColorOffset", colorCorrection.colorOffset);
   }
 
-  /** Tonemapping::ApplyBloom (cpp:323-348). */
+  /**
+   * Tonemapping::ApplyBloom (cpp:323-348).
+   *
+   * @param {Tr2PPBloomEffect|null} bloom The bloom settings; null sets a black grime texture only.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   * @param {boolean} newBloom When true the bloom brightness is 1, else the bloom's brightness.
+   * @param {number} debugMode The bloom debug mode (BloomDebugMode); any mode but none throws.
+   */
   static applyBloom(bloom, effect, newBloom, debugMode)
   {
     if (!bloom)
@@ -1975,7 +2023,14 @@ export class Tr2PostProcessRenderer extends IRoot
     }
   }
 
-  /** Tonemapping::ApplyDynamicExposure (cpp:350-366). */
+  /**
+   * Tonemapping::ApplyDynamicExposure (cpp:350-366).
+   *
+   * @param {Tr2PPDynamicExposureEffect|null} dynamicExposure The exposure settings; null disables the option.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   * @param {number} postprocessExposureAmount The exposure in stops; ExposureAdjust is 2 to its power, plus the
+   *   effect's adjustment when there is one.
+   */
   static applyDynamicExposure(dynamicExposure, effect, postprocessExposureAmount)
   {
     if (!dynamicExposure)
@@ -1992,7 +2047,12 @@ export class Tr2PostProcessRenderer extends IRoot
     effect.SetParameter("ExposureAdjust", Math.pow(2, postprocessExposureAmount + dynamicExposure.adjustment));
   }
 
-  /** Tonemapping::ApplyVignette (cpp:368-387). */
+  /**
+   * Tonemapping::ApplyVignette (cpp:368-387).
+   *
+   * @param {Tr2PPVignetteEffect|null} vignette The vignette settings; null disables the option.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyVignette(vignette, effect)
   {
     if (!vignette)
@@ -2011,7 +2071,12 @@ export class Tr2PostProcessRenderer extends IRoot
     effect.SetOption("VIGNETTE_TOGGLE", "VIGNETTE_ENABLED");
   }
 
-  /** Tonemapping::ApplyDesatureate (cpp:389-400); Carbon's spelling is its own. */
+  /**
+   * Tonemapping::ApplyDesatureate (cpp:389-400); Carbon's spelling is its own.
+   *
+   * @param {Tr2PPDesaturateEffect|null} desaturate The desaturate settings; null disables the option.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyDesaturate(desaturate, effect)
   {
     if (!desaturate)
@@ -2023,7 +2088,12 @@ export class Tr2PostProcessRenderer extends IRoot
     effect.SetOption("DESATURATE_TOGGLE", "DESATURATE_ENABLED");
   }
 
-  /** Tonemapping::ApplyFade (cpp:402-413). */
+  /**
+   * Tonemapping::ApplyFade (cpp:402-413).
+   *
+   * @param {Tr2PPFadeEffect|null} fade The fade settings; null sets the fade amount to 0.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyFade(fade, effect)
   {
     if (!fade)
@@ -2035,7 +2105,12 @@ export class Tr2PostProcessRenderer extends IRoot
     effect.SetParameter("FadeAmount", fade.intensity);
   }
 
-  /** Tonemapping::ApplyLuts (cpp:415-431). */
+  /**
+   * Tonemapping::ApplyLuts (cpp:415-431).
+   *
+   * @param {Tr2PPLutEffect[]} luts The LUT effects, up to MAX_LUTS used; an empty list disables the option.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyLuts(luts, effect)
   {
     if (!luts.length)
@@ -2056,6 +2131,9 @@ export class Tr2PostProcessRenderer extends IRoot
    * built in Carbon's row-major memory with an explicit row-by-column product,
    * which is what Carbon's `Matrix * Matrix` computes, so no operand order is
    * translated.
+   *
+   * @param {Tr2PPTonemappingEffect} tonemapping The tonemapping settings.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
    */
   static applyAcesTonemappingMethod(tonemapping, effect)
   {
@@ -2091,13 +2169,22 @@ export class Tr2PostProcessRenderer extends IRoot
     effect.SetParameter__Matrix("AcesOutputMat", Float32Array.from(output));
   }
 
-  /** Tonemapping::ApplyAgxTonemappingMethod (cpp:487-490). */
+  /**
+   * Tonemapping::ApplyAgxTonemappingMethod (cpp:487-490).
+   *
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyAgxTonemappingMethod(effect)
   {
     effect.SetOption("TONE_MAPPING_METHOD", "TONE_MAPPING_AGX");
   }
 
-  /** Tonemapping::ApplyUncharted2TonemappingMethod (cpp:492-503). */
+  /**
+   * Tonemapping::ApplyUncharted2TonemappingMethod (cpp:492-503).
+   *
+   * @param {Tr2PPTonemappingEffect} tonemapping The tonemapping settings.
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyUncharted2TonemappingMethod(tonemapping, effect)
   {
     effect.SetOption("TONE_MAPPING_METHOD", "TONE_MAPPING_UNCHARTED2");
@@ -2110,13 +2197,23 @@ export class Tr2PostProcessRenderer extends IRoot
     effect.SetParameter("WhiteScale", tonemapping.whiteScale);
   }
 
-  /** Tonemapping::ApplyNoTonemappingMethod (cpp:505-508). */
+  /**
+   * Tonemapping::ApplyNoTonemappingMethod (cpp:505-508).
+   *
+   * @param {Tr2Effect} effect The tonemapping effect to set.
+   */
   static applyNoTonemappingMethod(effect)
   {
     effect.SetOption("TONE_MAPPING_METHOD", "TONE_MAPPING_DISABLED");
   }
 
-  /** Frees a handle that still holds a resource, and answers null for reassignment. */
+  /**
+   * Frees a handle that still holds a resource, and answers null for reassignment.
+   *
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the handle came from.
+   * @param {GpuResourceHandle|null} handle The handle, or null.
+   * @returns {null} Always null.
+   */
   static _release(gpuResourcePool, handle)
   {
     if (handle && handle.IsValid()) gpuResourcePool.Free(handle);
@@ -2134,7 +2231,11 @@ export class Tr2PostProcessRenderer extends IRoot
     return handle ? handle.Get() : null;
   }
 
-  /** The film grain shader, with its noise texture (cpp:620-624). */
+  /**
+   * The film grain shader, with its noise texture (cpp:620-624).
+   *
+   * @returns {Tr2Effect} A new effect.
+   */
   static _createGrainShader()
   {
     const effect = new Tr2Effect();

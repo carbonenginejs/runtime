@@ -1047,6 +1047,7 @@ export class Tr2FontManager extends IRoot
    * Blue "numGlyphsInUse" [READ] (Tr2FontManager_Blue.cpp:154-157).
    *
    * @adapted
+   * @returns {number} Glyphs in use.
    */
   @type.int32
   get numGlyphsInUse()
@@ -1058,6 +1059,7 @@ export class Tr2FontManager extends IRoot
    * Blue "numGlyphsCached" [READ] (Tr2FontManager_Blue.cpp:159-162).
    *
    * @adapted
+   * @returns {number} Glyphs cached.
    */
   @type.int32
   get numGlyphsCached()
@@ -1092,6 +1094,10 @@ export class Tr2FontManager extends IRoot
    * FontFaceSet.
    *
    * @notImplemented
+   * @param {*} _faceID The face to open; not read.
+   * @param {*} _library The FreeType library; not read.
+   * @param {*} _requestData The cache manager's request data; not read.
+   * @param {*} _face Receives the opened face; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -1110,6 +1116,7 @@ export class Tr2FontManager extends IRoot
    * FreeType. LoadFont is the asynchronous equivalent, given the bytes.
    *
    * @notImplemented
+   * @param {*} _faceID The face to read; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -1167,6 +1174,7 @@ export class Tr2FontManager extends IRoot
    * Carbon `OnPrepareResources` (Tr2FontManager.cpp:606-609): nothing to prepare.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   _OnPrepareResources()
@@ -1183,6 +1191,7 @@ export class Tr2FontManager extends IRoot
    * TrimGlyphCache).
    *
    * @notImplemented
+   * @param {*} _object The dying glyph texture; not read.
    * @throws {Error} Always.
    * @carbon
    */

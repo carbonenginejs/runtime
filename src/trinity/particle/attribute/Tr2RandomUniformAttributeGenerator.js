@@ -61,6 +61,7 @@ export class Tr2RandomUniformAttributeGenerator extends ITr2AttributeGenerator
    * customName.
    *
    * @implemented
+   * @returns {string} The element name.
    */
   @type.string
   get name()
@@ -74,6 +75,7 @@ export class Tr2RandomUniformAttributeGenerator extends ITr2AttributeGenerator
    * unbound.
    *
    * @implemented
+   * @returns {number} The bound element's dimension, or 0.
    */
   @type.uint32
   get dimension()
@@ -85,6 +87,9 @@ export class Tr2RandomUniformAttributeGenerator extends ITr2AttributeGenerator
    * Resolves the target element by semantic type or custom name, marking the generator valid only when it resolves.
    *
    * @implemented
+   * @param {Tr2ParticleSystem} particleSystem The particle system whose element is claimed.
+   * @param {Set<string>} boundElements The element keys already claimed; the claimed key is added.
+   * @returns {boolean} True when the element resolved and was not claimed before.
    * @carbon
    */
   Bind(particleSystem, boundElements)
@@ -100,6 +105,9 @@ export class Tr2RandomUniformAttributeGenerator extends ITr2AttributeGenerator
    * Writes a per-component uniformly random value between the configured bounds into the particle's element slot.
    *
    * @adapted
+   * @param {?vec3} position The spawn position; not read.
+   * @param {?vec3} velocity The spawn velocity; not read.
+   * @param {number} index The particle whose element slot is written.
    * @carbon
    */
   Generate(position, velocity, index)
@@ -120,6 +128,7 @@ export class Tr2RandomUniformAttributeGenerator extends ITr2AttributeGenerator
    * The bound element's component count, or zero when unbound.
    *
    * @implemented
+   * @returns {number} The bound element's dimension, or 0.
    * @carbon
    */
   GetDimension()
@@ -131,6 +140,7 @@ export class Tr2RandomUniformAttributeGenerator extends ITr2AttributeGenerator
    * The bound element's custom name, or its semantic type name.
    *
    * @implemented
+   * @returns {string} The custom name, or the semantic type's name.
    * @carbon
    */
   GetName()

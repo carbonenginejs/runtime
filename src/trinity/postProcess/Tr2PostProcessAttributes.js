@@ -1299,6 +1299,9 @@ export class Tr2PostProcessAttributes extends IRoot
   /**
    * Copies typed-array attribute values so callers never alias a shared default;
    * scalars, strings and booleans pass through unchanged.
+   *
+   * @param {*} value The attribute value.
+   * @returns {*} A copy of a typed array, or the value itself.
    */
   static CloneValue(value)
   {
@@ -1308,6 +1311,11 @@ export class Tr2PostProcessAttributes extends IRoot
   /**
    * Writes an attribute value and its matching `<name>Enabled` flag together,
    * cloning the value first.
+   *
+   * @param {object} target The record to write.
+   * @param {string} name The attribute name.
+   * @param {*} value The attribute value.
+   * @param {boolean} [enabled=true] The value written to `<name>Enabled`.
    */
   static CopyValue(target, name, value, enabled = true)
   {
@@ -1318,6 +1326,8 @@ export class Tr2PostProcessAttributes extends IRoot
   /**
    * Accumulates value * weight into an accumulator, allocating a Float32Array on first use for vector attributes and adding numerically otherwise.
    * @param {*} result accumulator so far, or null to start a new one
+   * @param {*} value The source value: a number, or an array or typed array for a vector.
+   * @param {number} weight The source's weight.
    * @returns {*} the accumulator, which for vectors is the same array on later calls
    */
   static AddWeighted(result, value, weight)
@@ -1334,6 +1344,9 @@ export class Tr2PostProcessAttributes extends IRoot
   /**
    * Returns the neutral starting value for an attribute, typed from its default:
    * a zeroed Float32Array, an empty string, false, or 0.
+   *
+   * @param {string} name The attribute name, looked up in DefaultValues.
+   * @returns {Float32Array|string|boolean|number} The neutral value.
    */
   static ZeroValue(name)
   {
@@ -1348,6 +1361,8 @@ export class Tr2PostProcessAttributes extends IRoot
    * Creates the observer the accumulation passes report into, recording per
    * attribute which sources influenced it, at what weight, and the value that
    * came out; GetDict returns that record keyed by attribute name.
+   *
+   * @returns {object} The observer, with BeginAttribute, Influence, EndAttribute and GetDict.
    */
   static CreateDebugObserver()
   {
@@ -1378,6 +1393,9 @@ export class Tr2PostProcessAttributes extends IRoot
   /**
    * Snapshots a value into the debug record so later mutation of the accumulator
    * cannot rewrite what was reported.
+   *
+   * @param {*} value The value to record.
+   * @returns {*} A copy of a typed array, an array of shallow-copied items, or the value itself.
    */
   static CloneDebugValue(value)
   {
@@ -1391,6 +1409,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * no-op, which is the normal non-debug path.
    * Source: trinity/trinity/PriorityBlend.h:293-295
    * Custom: this JavaScript helper dispatches the native template observer call.
+   *
+   * @param {?object} observer The debug observer, or null.
+   * @param {string} name The attribute name.
    */
   static BeginDebug(observer, name)
   {
@@ -1402,6 +1423,10 @@ export class Tr2PostProcessAttributes extends IRoot
    * weight.
    * Source: trinity/trinity/PriorityBlend.h:330-332
    * Custom: this JavaScript helper dispatches the native template observer call.
+   *
+   * @param {?object} observer The debug observer, or null.
+   * @param {object} source The contributing source.
+   * @param {number} weight The source's weight.
    */
   static DebugInfluence(observer, source, weight)
   {
@@ -1413,6 +1438,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * produced.
    * Source: trinity/trinity/PriorityBlend.h:257-260,344-346
    * Custom: this JavaScript helper passes values without native Python wrapping.
+   *
+   * @param {?object} observer The debug observer, or null.
+   * @param {*} value The accumulated value.
    */
   static EndDebug(observer, value)
   {
@@ -1425,8 +1453,10 @@ export class Tr2PostProcessAttributes extends IRoot
    * member names, JavaScript arrays, numeric coercion and optional observers.
    *
    * @adapted
+   * @param {string} name The attribute name; `<name>Enabled` on each source gates its contribution.
    * @param {Array} sources must already be ordered by priority - runs of equal priority are treated as one band
    * @param {boolean} [maxWeight] pick-one rather than sum; defaults to whether the attribute is in MaxWeightAttributes, which covers paths, enums and booleans that cannot be interpolated
+   * @param {?object} [observer=null] The debug observer, or null.
    * @returns {*} a freshly cloned value, never an alias of a source
    */
   static Accumulate(name, sources, maxWeight = Tr2PostProcessAttributes.MaxWeightAttributes.has(name), observer = null)
@@ -1484,6 +1514,8 @@ export class Tr2PostProcessAttributes extends IRoot
    * and the existing optional debug-observer interface.
    *
    * @adapted
+   * @param {Array} sources The sources, ordered by priority; runs of equal priority are one band.
+   * @param {?object} [observer=null] The debug observer, or null.
    * @returns {Array<{value: string, weight: number}>} the kept paths, weights renormalized to sum to 1
    */
   static AccumulateLuts(sources, observer = null)

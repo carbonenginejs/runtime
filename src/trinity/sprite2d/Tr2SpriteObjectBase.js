@@ -299,14 +299,22 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   @type.object.ref("ITr2SpriteObject")
   auxMouseover = null;
 
-  /** Native READWRITE display property. @returns {boolean} */
+  /**
+   * Native READWRITE display property.
+   *
+   * @returns {boolean} Whether the object is displayed.
+   */
   @type.boolean
   get display()
   {
     return this.GetDisplay();
   }
 
-  /** Delegates external display writes to native dirty propagation. @param {boolean} value Display state. */
+  /**
+   * Delegates external display writes to native dirty propagation.
+   *
+   * @param {boolean} value Display state.
+   */
   set display(value)
   {
     this.SetDisplay(value);

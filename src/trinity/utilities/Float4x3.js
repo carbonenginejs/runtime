@@ -45,6 +45,9 @@ export class Float4x3
    * helper and optional output buffer adapt the native Matrix constructor.
    *
    * @adapted
+   * @param {mat4} matrix The transform to pack.
+   * @param {Float32Array|number[]} out Receives the twelve floats; must not alias matrix.
+   * @returns {Float32Array|number[]} out.
    */
   static fromMat4(matrix, out)
   {
@@ -57,20 +60,33 @@ export class Float4x3
    * and optional output buffer adapt the native Matrix conversion operator.
    *
    * @adapted
+   * @param {Float32Array|number[]} elements The twelve packed floats.
+   * @param {mat4} out Receives the transform; must not alias elements.
+   * @returns {mat4} out.
    */
   static toMat4(elements, out)
   {
     return mat4.fromAffineCarbon(out, elements);
   }
 
-  /** Packs a transform into this record's elements. */
+  /**
+   * Packs a transform into this record's elements.
+   *
+   * @param {mat4} matrix The transform to pack.
+   * @returns {Float4x3} This record.
+   */
   SetFromMat4(matrix)
   {
     Float4x3.fromMat4(matrix, this.elements);
     return this;
   }
 
-  /** This record's elements unpacked into a transform, written into `out`. */
+  /**
+   * This record's elements unpacked into a transform, written into `out`.
+   *
+   * @param {mat4} out Receives the transform.
+   * @returns {mat4} out.
+   */
   GetMat4(out)
   {
     return Float4x3.toMat4(this.elements, out);

@@ -47,6 +47,10 @@ export class Obb
    * @adapted Retains the optional-null frustum and affine local-to-world JS adapter:
    *   transformMat4 divides by w, while native Transform takes xyz directly; affine inputs
    *   have w=1.
+   * @param {vec3} localMin The local bounds minimum.
+   * @param {vec3} localMax The local bounds maximum.
+   * @param {mat4} localToWorld The local-to-world transform; its first three rows are the box axes, unnormalized.
+   * @param {?object} [frustum=null] The frustum whose six planes shrink the box, or null for no clipping.
    * @carbon
    */
   CreateClippedWorldBoundingObb(localMin, localMax, localToWorld, frustum = null)
@@ -129,6 +133,8 @@ export class Obb
    *
    * @adapted Carbon asserts the 0..7 range; JavaScript reports the same contract with
    *   RangeError.
+   * @param {number} index The corner, 0 to 7.
+   * @returns {vec3} A new vector holding the corner.
    * @carbon
    */
   GetPoint(index)
@@ -147,6 +153,9 @@ export class Obb
    * @adapted Retains transformMat4's w || 1 denominator fallback; native TransformCoord
    *   returns zero xyz for w=0. Number/Float32Array precision also follows the existing JS
    *   math path.
+   * @param {vec3} min Receives the bounds minimum.
+   * @param {vec3} max Receives the bounds maximum.
+   * @param {mat4} transform Applied to each of the eight corners.
    * @carbon
    */
   ComputeAABB(min, max, transform)
@@ -167,7 +176,13 @@ export class Obb
     }
   }
 
-  /** Writes one corner using Carbon's ordered point table. */
+  /**
+   * Writes one corner using Carbon's ordered point table.
+   *
+   * @param {vec3} out Receives the corner.
+   * @param {number} index The corner, 0 to 7.
+   * @returns {vec3} out.
+   */
   _WritePoint(out, index)
   {
     const signs = POINT_SIGNS[index];
@@ -178,7 +193,13 @@ export class Obb
     return out;
   }
 
-  /** Writes one corner selected by an XYZ sign bit mask. */
+  /**
+   * Writes one corner selected by an XYZ sign bit mask.
+   *
+   * @param {vec3} out Receives the corner.
+   * @param {number} mask Bits 0, 1 and 2 choose the positive side along x, y and z.
+   * @returns {vec3} out.
+   */
   _WriteMaskedPoint(out, mask)
   {
     vec3.copy(out, this.center);

@@ -1462,6 +1462,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Returns the decoded CMF-shaped payload used by Carbon mesh consumers.
    *
    * @adapted
+   * @returns {object|null} The payload, or null when none is loaded.
    * @carbon
    */
   GetCMFData()
@@ -1937,6 +1938,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Reports whether the reference-counted CPU raycast resource is ready (cpp:1615-1618).
    *
    * @implemented
+   * @returns {boolean} True when the raycast geometry exists and is good.
    * @carbon
    */
   IsRayCasterReady()
@@ -1949,6 +1951,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * a release destroyed, or a geometry that finished preparing and is not good.
    *
    * @implemented
+   * @returns {boolean} True when preparation failed.
    * @carbon
    */
   HasRayCasterPreparationFailed()
@@ -1996,6 +1999,12 @@ export class TriGeometryRes extends BlueAsyncRes
    * Public Carbon query; requires a matching active raycast session.
    *
    * @adapted
+   * @param {vec3} position The ray origin.
+   * @param {vec3} direction The ray direction.
+   * @param {object} result Receives the hit's distance, point, normals and indices.
+   * @param {number} [areaIndex=-1] The area to test, or -1 for all.
+   * @param {number} [rayLength=Infinity] The longest distance that counts as a hit.
+   * @returns {boolean} True on a hit; throws without a raycast session.
    * @carbon
    */
   GetIntersectionPoints(position, direction, result, areaIndex = -1, rayLength = Infinity)
@@ -2008,7 +2017,16 @@ export class TriGeometryRes extends BlueAsyncRes
       position, direction, result, areaIndex, rayLength);
   }
 
-  /** Internal implementation borrowed by Tr2RaycastGeometryRes. */
+  /**
+   * Internal implementation borrowed by Tr2RaycastGeometryRes.
+   *
+   * @param {vec3} position The ray origin.
+   * @param {vec3} direction The ray direction.
+   * @param {object} result Receives the hit's distance, position, point, normals and mesh, area and bone indices.
+   * @param {number} areaIndex The area to test, or -1 for all.
+   * @param {number} rayLength The longest distance, in direction lengths, that counts as a hit.
+   * @returns {boolean} True on a hit within the ray length.
+   */
   _IntersectRaycastGeometry(position, direction, result, areaIndex, rayLength)
   {
     const hit = TriGeometryRes.intersectGeometry(
@@ -2109,6 +2127,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Returns IsGood, as Carbon's ITr2InstanceData readiness does (cpp:2769-2772).
    *
    * @implemented
+   * @returns {boolean} IsGood's answer.
    * @carbon
    */
   IsInstanceDataReady()
@@ -2837,6 +2856,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Decode the native file, or the existing dynamic single-mesh projection.
    *
    * @adapted
+   * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`: LR_SUCCESS or LR_FAILED.
    * @carbon
    */
   async _DoLoad()
@@ -2884,6 +2904,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   (cpp:2395-2398, not ported): no mesh has audio geometry. The granny file is kept rather than freed
    *   when it has no animations or bone bindings (cpp:654-672), since CPU readers (bounds, picking, decals)
    *   read it.
+   * @returns {boolean} True when CMF data or a granny file is loaded.
    * @carbon
    */
   _DoPrepare()
@@ -2943,6 +2964,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * The existing dynamic mesh path reads its named source, preserving native attempt cancellation.
    *
    * @adapted
+   * @returns {Promise<boolean>} True once the source is read; a path without the dynamic mesh prefix opens through
+   *   the base class.
    */
   async _DoOpenStream()
   {

@@ -159,6 +159,7 @@ export class Tr2PPFogEffect extends Tr2PPEffect
   /**
    * Carbon Tr2PPFogEffect::IsActive override.
    *
+   * @returns {boolean} True when displayed with a positive intensity.
    * @carbon
    */
   IsActive()

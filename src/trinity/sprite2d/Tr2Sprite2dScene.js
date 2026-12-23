@@ -160,25 +160,41 @@ export class Tr2Sprite2dScene extends ITr2Scene
   @type.vec3
   translation = vec3.create();
 
-  /** Reads the native translation component alias. @returns {number} displayX coordinate. */
+  /**
+   * Reads the native translation component alias.
+   *
+   * @returns {number} displayX coordinate.
+   */
   get displayX()
   {
     return this.translation[0];
   }
 
-  /** Writes the native component through the existing numeric adapter. @param {number} value Coordinate. */
+  /**
+   * Writes the native component through the existing numeric adapter.
+   *
+   * @param {number} value Coordinate.
+   */
   set displayX(value)
   {
     this.translation[0] = Number(value);
   }
 
-  /** Reads the native translation component alias. @returns {number} displayY coordinate. */
+  /**
+   * Reads the native translation component alias.
+   *
+   * @returns {number} displayY coordinate.
+   */
   get displayY()
   {
     return this.translation[1];
   }
 
-  /** Writes the native component through the existing numeric adapter. @param {number} value Coordinate. */
+  /**
+   * Writes the native component through the existing numeric adapter.
+   *
+   * @param {number} value Coordinate.
+   */
   set displayY(value)
   {
     this.translation[1] = Number(value);
@@ -337,27 +353,43 @@ export class Tr2Sprite2dScene extends ITr2Scene
     this.ubershader3d.SetEffectPathName(EFFECT_RENDER_UBERSHADER_RESPATH_3D);
   }
 
-  /** Blue useLinearColorSpace (Tr2Sprite2dScene_Blue.cpp:229-233). @returns {boolean} Whether UI colour math is linear. */
+  /**
+   * Blue useLinearColorSpace (Tr2Sprite2dScene_Blue.cpp:229-233).
+   *
+   * @returns {boolean} Whether UI colour math is linear.
+   */
   @type.boolean
   get useLinearColorSpace()
   {
     return this._IsUsingLinearColorSpace();
   }
 
-  /** Blue useLinearColorSpace setter. @param {boolean} value Whether UI colour math is linear. */
+  /**
+   * Blue useLinearColorSpace setter.
+   *
+   * @param {boolean} value Whether UI colour math is linear.
+   */
   set useLinearColorSpace(value)
   {
     this._SetUseLinearColorSpace(Boolean(value));
   }
 
-  /** Blue gammaCorrectText (Tr2Sprite2dScene_Blue.cpp:235-239). @returns {boolean} Whether font output is gamma corrected. */
+  /**
+   * Blue gammaCorrectText (Tr2Sprite2dScene_Blue.cpp:235-239).
+   *
+   * @returns {boolean} Whether font output is gamma corrected.
+   */
   @type.boolean
   get gammaCorrectText()
   {
     return this._IsGammaCorrectingText();
   }
 
-  /** Blue gammaCorrectText setter. @param {boolean} value Whether font output is gamma corrected. */
+  /**
+   * Blue gammaCorrectText setter.
+   *
+   * @param {boolean} value Whether font output is gamma corrected.
+   */
   set gammaCorrectText(value)
   {
     this._SetGammaCorrectText(Boolean(value));
@@ -473,6 +505,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Combines a translation with the current parent without promoting translation-only paths.
    *
    * @implemented
+   * @param {vec2} translation The local translation, copied.
    * @carbon
    */
   PushTranslation(translation)
@@ -508,6 +541,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns the current native translation slot, or zero outside traversal.
    *
    * @adapted
+   * @returns {vec2|number[]|null} The top stack entry's translation (null for a matrix entry), or [0, 0] when the
+   *   stack is empty.
    * @carbon
    */
   GetTranslation()
@@ -520,6 +555,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Composes local then parent using reversed gl-matrix multiplication order.
    *
    * @adapted
+   * @param {mat4} matrix The local transform, copied.
    * @carbon
    */
   PushTransform(matrix)
@@ -577,6 +613,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns a point in local coordinates; matrices use the native non-perspective transform.
    *
    * @adapted
+   * @param {vec2} point The point in absolute coordinates.
+   * @returns {vec2} A new point in the current local coordinates.
    * @carbon
    */
   InverseTransformPoint(point)
@@ -619,6 +657,10 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Pushes the transformed axis-aligned bounds intersected with the parent clip.
    *
    * @implemented
+   * @param {number} x The local left edge.
+   * @param {number} y The local top edge.
+   * @param {number} width The local width.
+   * @param {number} height The local height.
    * @carbon
    */
   PushClipRectangle(x, y, width, height)
@@ -685,6 +727,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns the active absolute clipping bounds.
    *
    * @implemented
+   * @returns {Tr2Sprite2dClipRect|undefined} The top of the clip stack, or undefined when it is empty.
    * @carbon
    */
   GetClipRectangle()
@@ -696,6 +739,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Tests inclusive absolute clip bounds before local-coordinate hit testing.
    *
    * @implemented
+   * @param {vec2} point The point in absolute coordinates.
+   * @returns {boolean} True when there is no clip, or the point is inside it.
    * @carbon
    */
   IsInsideClipRect(point)
@@ -708,6 +753,13 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native rectangular, circular or radius=-1 elliptical hit test.
    *
    * @implemented
+   * @param {vec2} point The point in absolute coordinates.
+   * @param {vec2} topLeft The local top-left corner of the rectangle.
+   * @param {number} width The rectangle's width.
+   * @param {number} height The rectangle's height.
+   * @param {number} radius A positive radius tests a circle about the centre, -1 an ellipse, anything else the
+   *   rectangle only.
+   * @returns {boolean} True when the point is inside the clip and the shape.
    * @carbon
    */
   IsInside(point, topLeft, width, height, radius)
@@ -736,6 +788,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Tests Carbon's finite line band and midpoint-radius endpoint bound in screen space.
    *
    * @implemented
+   * @param {vec2} point The point in absolute coordinates.
+   * @param {vec2} start The local start of the segment.
+   * @param {vec2} end The local end of the segment.
+   * @param {number} lineWidth The largest distance from the line that counts as inside.
+   * @returns {boolean} True when the point is inside the clip and the segment's band.
    * @carbon
    */
   IsInsideLineSegment(point, start, end, lineWidth)
@@ -770,6 +827,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Tests native triangle winding after transforming vertices, including native degeneracy gates.
    *
    * @implemented
+   * @param {vec2} point The point in absolute coordinates.
+   * @param {vec2} v0 The first local vertex.
+   * @param {vec2} v1 The second local vertex.
+   * @param {vec2} v2 The third local vertex.
+   * @returns {boolean} True when the point is inside the clip and on the inner side of every edge.
    * @carbon
    */
   IsInsideTriangle(point, v0, v1, v2)
@@ -847,6 +909,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Copies the current vertex tint.
    *
    * @implemented
+   * @param {vec4} value The tint.
    * @carbon
    */
   SetColor(value)
@@ -858,6 +921,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Copies the outline tint.
    *
    * @implemented
+   * @param {vec4} value The outline tint.
    * @carbon
    */
   SetOutlineColor(value)
@@ -869,6 +933,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Sets the outline alpha threshold.
    *
    * @implemented
+   * @param {number} value The threshold.
    * @carbon
    */
   SetOutlineThreshold(value)
@@ -880,6 +945,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Sets the sprite blend code.
    *
    * @implemented
+   * @param {number} value The blend mode (Tr2SpriteObjectBlendMode).
    * @carbon
    */
   SetBlendmode(value)
@@ -891,6 +957,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Selects color, glow, or both render outputs.
    *
    * @implemented
+   * @param {number} value The sprite target (Tr2SpriteTarget).
    * @carbon
    */
   SetSpriteTarget(value)
@@ -902,6 +969,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Sets glow output intensity.
    *
    * @implemented
+   * @param {number} value The glow brightness.
    * @carbon
    */
   SetGlowBrightness(value)
@@ -913,6 +981,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Retains only the native horizontal and vertical tiling bits.
    *
    * @implemented
+   * @param {number} value Tr2Sprite2dTextureSettings bits; only S2D_TS_TILE_X and S2D_TS_TILE_Y are kept.
    * @carbon
    */
   SetTileMode(value)
@@ -924,6 +993,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Selects the vertex effect and its required texture count.
    *
    * @implemented
+   * @param {number} value The sprite effect (Tr2SpriteObjectEffect).
    * @carbon
    */
   SetSpriteEffect(value)
@@ -944,6 +1014,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Selects a subrectangle within the current atlas input.
    *
    * @implemented
+   * @param {number} index The texture slot, 0 or 1.
+   * @param {number} x The window's left edge, in texels.
+   * @param {number} y The window's top edge, in texels.
+   * @param {number} width The window's width, in texels.
+   * @param {number} height The window's height, in texels.
    * @carbon
    */
   SetTextureWindow(index, x, y, width, height)
@@ -955,6 +1030,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Copies the texture transform, or disables it for a null matrix.
    *
    * @implemented
+   * @param {number} index The texture slot, 0 or 1.
+   * @param {?mat4} matrix The UV transform, or null.
    * @carbon
    */
   SetTextureTransform(index, matrix)
@@ -968,6 +1045,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Checks every texture required by the active effect.
    *
    * @adapted Renews every required texture even when an earlier slot is unavailable.
+   * @returns {boolean} True when every texture the effect uses is set and good.
    * @carbon
    */
   _TexturesReady()
@@ -1022,6 +1100,13 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @adapted unused native UV stack slots are zero-filled deterministically in JS.
    *   Carbon declaration: Tr2Sprite2dScene::PrepareSpriteVerts (trinity/trinity/Sprite2d/Tr2Sprite2dScene.h:99).
+   * @param {Tr2Sprite2dD3DVertex[]} vertices The four vertices to fill.
+   * @param {vec2} position The sprite's top-left corner.
+   * @param {number} width The sprite's width.
+   * @param {number} height The sprite's height.
+   * @param {number} effect The sprite effect (Tr2SpriteObjectEffect); blur and glow grow the quad by a pixel, and
+   *   outline writes the outline colour.
+   * @returns {boolean} False when a texture the effect needs is not ready; otherwise true.
    * @carbon
    */
   PrepareSpriteVerts(vertices, position, width, height, effect)
@@ -1166,6 +1251,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Stores inherited opacity for the next gathered elements.
    *
    * @implemented
+   * @param {number} value The accumulated alpha.
    * @carbon
    */
   SetAccumulatedAlpha(value)
@@ -1177,6 +1263,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns inherited opacity.
    *
    * @implemented
+   * @returns {number} The accumulated alpha.
    * @carbon
    */
   GetAccumulatedAlpha()
@@ -1214,6 +1301,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Maps a child [-1,1] depth interval into its parent's interval in 3D mode.
    *
    * @implemented
+   * @param {number} min The child interval's start, -1 to 1.
+   * @param {number} max The child interval's end, -1 to 1.
    * @carbon
    */
   PushDepthRange(min, max)
@@ -1239,6 +1328,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Maps a relative depth into the active 3D interval.
    *
    * @implemented
+   * @param {number} depth The relative depth, -1 to 1.
    * @carbon
    */
   SetDepth(depth)
@@ -1347,6 +1437,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native scene resource release; explicit Destroy replaces AL value destruction.
    *
    * @adapted
+   * @param {number} storage TriStorageFlags bits; TRISTORAGE_MANAGEDMEMORY also drops the vertex declaration.
    * @carbon
    */
   ReleaseResources(storage)
@@ -1766,6 +1857,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Creates native ring buffers, the 88-byte vertex declaration and diagnostic texture.
    *
    * @adapted
+   * @returns {boolean} False when a ring buffer cannot be created; otherwise true.
    * @carbon
    */
   _OnPrepareResources()
@@ -1806,6 +1898,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Resolves primary texture registers from the native UI effect reflection.
    *
    * @implemented
+   * @returns {boolean} True when an effect is selected; false when the effect or its shader is not ready.
    * @carbon
    */
   _SelectEffect()
@@ -1885,6 +1978,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Reports an active native display-list capture.
    *
    * @implemented
+   * @returns {boolean} True while a display list is being captured.
    * @carbon
    */
   IsCapturing()
@@ -1933,6 +2027,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native doubling growth; typed-array allocation/copy replaces aligned realloc.
    *
    * @adapted
+   * @param {number} vertexCount The vertices about to be added; the capacity grows to at least the current size
+   *   plus this.
    * @carbon
    */
   _GrowCaptureVertexBuffer(vertexCount)
@@ -1949,6 +2045,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native doubling growth; typed-array allocation/copy replaces aligned realloc.
    *
    * @adapted
+   * @param {number} indexCount The indices about to be added; the capacity grows to at least the current size plus
+   *   this.
    * @carbon
    */
   _GrowCaptureIndexBuffer(indexCount)
@@ -1966,6 +2064,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Explicit AL ownership transfer replaces C++ value assignment.
    *
    * @adapted
+   * @param {?Tr2Sprite2dDisplayList} previousDisplayList The list whose buffers may be reused, or null.
+   * @returns {?Tr2Sprite2dDisplayList} The captured list, or null when nothing was captured or a buffer could not be
+   *   created.
    * @carbon
    */
   EndCapture(previousDisplayList)

@@ -255,6 +255,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Hashes the native parameter bytes and selects the shared parameter ID.
    *
    * @adapted
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -274,6 +275,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember()
   {
@@ -288,6 +290,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * re-enabling restarts timing instead of catching up on the idle interval.
    *
    * @adapted
+   * @param {boolean} value True to emit.
    * @carbon
    */
   Enable(value)
@@ -300,6 +303,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Reports whether this emitter is currently emitting.
    *
    * @adapted
+   * @returns {boolean} True when enabled.
    */
   IsEnabled()
   {
@@ -310,6 +314,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Sets the emission cone axis in place, treating a missing value as zero.
    *
    * @adapted
+   * @param {?vec3} value The local direction, copied.
    * @carbon
    */
   SetDirection(value)
@@ -321,6 +326,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Sets the emitter origin in place, treating a missing value as zero.
    *
    * @adapted
+   * @param {?vec3} value The local position, copied.
    * @carbon
    */
   SetPosition(value)
@@ -333,6 +339,8 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * delta is TimeAsFloat of the Be::Time tick difference.
    *
    * @adapted authored schema fields are projected onto the native structs at entry.
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The frame's system, time, parent transform, origin shift
+   *   and emit count factor.
    * @carbon
    */
   Update(arguments_)
@@ -344,6 +352,8 @@ export class Tr2GpuSharedEmitter extends IInitialize
   /**
    * Shared Update body after schema projection or unique-emitter scaling.
    *
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The frame's system, time, parent transform, origin shift
+   *   and emit count factor; without a system the clock resets.
    * @carbon
    */
   _Update(arguments_)
@@ -387,6 +397,10 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * continuous emitter's direction history.
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
+   * @param {?vec3} [position=null] The local spawn position; the emitter's position when null.
+   * @param {?vec3} [velocity=null] The local velocity to inherit; zero when null.
+   * @param {number} [rateModifier=1] Passed on as the time step that scales the emission rate.
    * @carbon
    */
   SpawnParticles(arguments_, position = null, velocity = null, rateModifier = 1)
@@ -401,6 +415,13 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Formerly SpawnParticlesSegment.
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform, origin shift and emit count
+   *   factor.
+   * @param {?vec3} positionStart The local segment start; the end when null.
+   * @param {?vec3} positionEnd The local segment end; the emitter's position when null.
+   * @param {?vec3} velocityStart The local velocity at the start.
+   * @param {?vec3} velocityEnd The local velocity at the end; both velocities are needed, else zero is used.
+   * @param {number} deltaTime The time step in seconds, capped at the maximum frame time.
    * @carbon
    */
   SpawnParticles__StartEnd(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime)
@@ -409,7 +430,14 @@ export class Tr2GpuSharedEmitter extends IInitialize
     this._SpawnSegment(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime);
   }
 
-  /** Point overload body shared with the subclass after parameter scaling. */
+  /**
+   * Point overload body shared with the subclass after parameter scaling.
+   *
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
+   * @param {?vec3} position The local spawn position; the emitter's position when null.
+   * @param {?vec3} velocity The local velocity to inherit; zero when null.
+   * @param {number} rateModifier Passed on as the time step that scales the emission rate.
+   */
   _SpawnPoint(arguments_, position, velocity, rateModifier)
   {
     if (!arguments_.system || !this._enabled) return;
@@ -423,7 +451,17 @@ export class Tr2GpuSharedEmitter extends IInitialize
       worldVelocity, worldVelocity, 0, rateModifier);
   }
 
-  /** Segment overload body shared with the subclass after parameter scaling. */
+  /**
+   * Segment overload body shared with the subclass after parameter scaling.
+   *
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform, origin shift and emit count
+   *   factor.
+   * @param {?vec3} positionStart The local segment start; the end when null.
+   * @param {?vec3} positionEnd The local segment end; the emitter's position when null.
+   * @param {?vec3} velocityStart The local velocity at the start.
+   * @param {?vec3} velocityEnd The local velocity at the end; both velocities are needed, else zero is used.
+   * @param {number} deltaTime The time step in seconds, capped at the maximum frame time.
+   */
   _SpawnSegment(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime)
   {
     if (!arguments_.system || !this._enabled) return;
@@ -452,6 +490,15 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Carbon's protected SpawnParticles overload, with a distinct JS name.
    *
    * @adapted
+   * @param {object} emitter The emitter record to fill and emit.
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
+   * @param {vec3} positionStart The world start of the movement.
+   * @param {vec3} positionEnd The world end of the movement.
+   * @param {vec3} velocityStart The world velocity at the start.
+   * @param {vec3} velocityEnd The world velocity at the end.
+   * @param {number} carryOverCount The fractional particle count left from the last spawn.
+   * @param {number} deltaTime The time step in seconds.
+   * @returns {number} The fractional count to carry over, or 0 when the movement is longer than maxDisplacement.
    * @carbon
    */
   _SpawnParticles(emitter, arguments_, positionStart, positionEnd, velocityStart, velocityEnd, carryOverCount, deltaTime)
@@ -480,6 +527,11 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * stack value copies; the supplied velocity is already in world coordinates.
    *
    * @adapted
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system and parent transform.
+   * @param {vec3} velocity The world velocity of the burst.
+   * @param {number} [scale=1] Scales the radius, speeds, sizes and turbulence; a scale other than 1 rehashes the
+   *   parameters.
+   * @param {number} [rateModifier=1] Multiplies the rate to give the particle count.
    * @carbon
    */
   SpawnOnce(arguments_, velocity, scale = 1, rateModifier = 1)
@@ -530,6 +582,8 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * JS hashes are uint32; the unused high native bits are zero.
    *
    * @adapted
+   * @param {number} hash The parameter hash.
+   * @returns {number} The hash with bit 7 cleared.
    * @carbon
    */
   GetID(hash)
@@ -555,6 +609,8 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * All bytes in the module scratch buffer are overwritten before each hash.
    *
    * @adapted
+   * @param {object} params The particle parameter record.
+   * @returns {number} The FNV-1 hash.
    * @carbon
    */
   GetHash(params)
@@ -614,7 +670,14 @@ export class Tr2GpuSharedEmitter extends IInitialize
     color.copy(params.colors[3], this.color3);
   }
 
-  /** Native XMVector3TransformNormal, writing into caller-owned storage. */
+  /**
+   * Native XMVector3TransformNormal, writing into caller-owned storage.
+   *
+   * @param {vec3} out Receives the result.
+   * @param {vec3} value The direction.
+   * @param {mat4} matrix The transform; its translation is ignored.
+   * @returns {vec3} out.
+   */
   _TransformNormal(out, value, matrix)
   {
     const x = value[0], y = value[1], z = value[2];
@@ -628,6 +691,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Projects Carbon's emitter and particle-parameter structs onto the schema-backed fields in one event-free write, then copies native runtime structs and hashes them once.
    *
    * @adapted
+   * @param {number} rate The emission rate, in particles per second.
    * @param {object} emitterData emission shape and speed range; missing members fall back to the current values
    * @param {object} paramsData per-particle parameters; colors may be supplied either as a colors array or as color0..color3
    * attractorStrength is only forwarded on subclasses that declare it.
@@ -699,7 +763,11 @@ export class Tr2GpuSharedEmitter extends IInitialize
   {
   }
 
-  /** Allocates a native emitter record once for instance state or module scratch. */
+  /**
+   * Allocates a native emitter record once for instance state or module scratch.
+   *
+   * @returns {object} A zeroed emitter record.
+   */
   static _createEmitter()
   {
     return {
@@ -710,7 +778,11 @@ export class Tr2GpuSharedEmitter extends IInitialize
     };
   }
 
-  /** Allocates native parameter defaults once for instance state or module scratch. */
+  /**
+   * Allocates native parameter defaults once for instance state or module scratch.
+   *
+   * @returns {object} A particle parameter record with Carbon's defaults.
+   */
   static _createParams()
   {
     return {
@@ -722,7 +794,13 @@ export class Tr2GpuSharedEmitter extends IInitialize
     };
   }
 
-  /** Models native Emitter value assignment without allocating JS storage. */
+  /**
+   * Models native Emitter value assignment without allocating JS storage.
+   *
+   * @param {object} out The emitter record to fill.
+   * @param {object} value The emitter record to copy.
+   * @returns {object} out.
+   */
   static _copyEmitter(out, value)
   {
     vec3.copy(out.position, value.position);
@@ -742,7 +820,13 @@ export class Tr2GpuSharedEmitter extends IInitialize
     return out;
   }
 
-  /** Models native EmitterParams value assignment without allocating JS storage. */
+  /**
+   * Models native EmitterParams value assignment without allocating JS storage.
+   *
+   * @param {object} out The parameter record to fill.
+   * @param {object} value The parameter record to copy.
+   * @returns {object} out.
+   */
   static _copyParams(out, value)
   {
     out.minLifeTime = value.minLifeTime;

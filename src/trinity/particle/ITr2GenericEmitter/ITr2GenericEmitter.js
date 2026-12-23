@@ -13,6 +13,7 @@ export class ITr2GenericEmitter extends IRoot
    * Carbon's pure virtual `Update( const UpdateArguments& arguments )` (ITr2GenericEmitter.h:59): updates emitter state for one frame.
    *
    * @abstract
+   * @param {ITr2GenericEmitterUpdateArguments} _arguments The frame's update arguments.
    * @carbon
    */
   @meta.abstract
@@ -24,6 +25,10 @@ export class ITr2GenericEmitter extends IRoot
    * Carbon's pure virtual SpawnParticles( arguments, position, velocity, rateModifier ) (ITr2GenericEmitter.h:75).
    *
    * @abstract
+   * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments.
+   * @param {?vec3} [_position=null] The parent particle's position, or null.
+   * @param {?vec3} [_velocity=null] The parent particle's velocity, or null.
+   * @param {number} [_rateModifier=1] Modifies the number of particles spawned against the emitter's own value.
    * @carbon
    */
   @meta.abstract
@@ -35,6 +40,12 @@ export class ITr2GenericEmitter extends IRoot
    * Carbon's pure virtual SpawnParticles( arguments, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime ) (ITr2GenericEmitter.h:93).
    *
    * @abstract
+   * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments.
+   * @param {?vec3} _positionStart The parent particle's position at the start of the step.
+   * @param {?vec3} _positionEnd The parent particle's position at the end of the step.
+   * @param {?vec3} _velocityStart The parent particle's velocity at the start of the step.
+   * @param {?vec3} _velocityEnd The parent particle's velocity at the end of the step.
+   * @param {number} _deltaTime The particle simulation time step.
    * @carbon
    */
   @meta.abstract

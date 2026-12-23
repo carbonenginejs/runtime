@@ -95,19 +95,29 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
 
-  /** Native mapped property routes through subscription management. */
+  /**
+   * Native mapped property routes through subscription management.
+   *
+   * @returns {?Tr2FontMeasurer} The measurer, or null.
+   */
   @type.rootRef("Tr2FontMeasurer")
   get fontMeasurer()
   {
     return this.GetFontMeasurer();
   }
-  /** Replaces the measurer and its change subscription. */
+  /**
+   * Replaces the measurer and its change subscription.
+   *
+   * @param {?Tr2FontMeasurer} value The measurer, or null.
+   */
   set fontMeasurer(value)
   {
     this.SetFontMeasurer(value);
   }
 
-  /** Native text constructor selects the font shader effect. */
+  /**
+   * Native text constructor selects the font shader effect.
+   */
   constructor()
   {
     super();
@@ -118,6 +128,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Changes the measurer subscription and invalidates geometry.
    *
    * @implemented
+   * @param {?Tr2FontMeasurer} value The measurer, or null.
    * @carbon
    */
   SetFontMeasurer(value)
@@ -133,6 +144,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Returns the subscribed measurer.
    *
    * @implemented
+   * @returns {?Tr2FontMeasurer} The measurer, or null.
    * @carbon
    */
   GetFontMeasurer()
@@ -144,6 +156,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Invalidates cached geometry after a measurer edit.
    *
    * @implemented
+   * @param {Tr2FontMeasurer} _source The measurer that changed; not read.
    * @carbon
    */
   FontMeasurerChanged(_source)
@@ -155,6 +168,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Prepares dirty text then submits it within its native shadow-expanded clip.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer The scene that gathers the sprites.
    * @carbon
    */
   GatherSprites(renderer)
@@ -181,6 +195,10 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Includes auxiliary labels in picking even when normal picking is disabled.
    *
    * @implemented
+   * @param {number} x The pick x, in absolute coordinates.
+   * @param {number} y The pick y, in absolute coordinates.
+   * @param {Tr2Sprite2dScene} renderer The scene that runs the hit test.
+   * @returns {?Tr2Sprite2dTextObject} This object when hit, or null.
    * @carbon
    */
   PickPoint(x, y, renderer)
@@ -194,6 +212,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Reports a tooltip-only hit target.
    *
    * @implemented
+   * @returns {boolean} True when normal picking is off and the object has an auxiliary tooltip.
    * @carbon
    */
   IsAuxMouseover()
@@ -205,6 +224,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Returns the attached measurer's vertex budget.
    *
    * @implemented
+   * @returns {number} The measurer's vertex count, or 0 when hidden or without a measurer.
    * @carbon
    */
   GetVertexCount()
@@ -216,6 +236,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Invalidates geometry and drops cached atlas references.
    *
    * @implemented
+   * @param {number} _storage TriStorageFlags bits; not read.
    * @carbon
    */
   ReleaseResources(_storage)
@@ -228,6 +249,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Native preparation has no extra resources of its own.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   _OnPrepareResources()

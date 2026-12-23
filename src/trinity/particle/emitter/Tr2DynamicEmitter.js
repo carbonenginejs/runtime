@@ -83,6 +83,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * emitted since the last reset.
    *
    * @implemented
+   * @returns {number} The emitted particle count.
    */
   @type.uint32
   get emittedParticles()
@@ -95,6 +96,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    *
    * @adapted Browser attribute generators bind directly to the CPU particle-system adapter
    *   rather than native declaration pointers.
+   * @returns {boolean} True when every generator bound and no particle element is left unbound.
    */
   Rebind()
   {
@@ -128,6 +130,8 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Carbon method UpdateSimulation (MAP_METHOD_AND_WRAP).
    *
    * @adapted
+   * @param {number} dt The rate modifier passed to SpawnParticles; a negative or non-numeric value is 0.
+   * @returns {number} Particles spawned.
    */
   UpdateSimulation(dt)
   {
@@ -140,6 +144,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * constant rate scaled by the LOD emit-count factor.
    *
    * @implemented
+   * @param {ITr2GenericEmitterUpdateArguments} updateArguments The frame's time and emit count factor.
    * @carbon
    */
   Update(updateArguments)
@@ -162,6 +167,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Rebinds the attribute generators against the particle system, re-propagating the thread-safe flag when it was already set.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -184,6 +190,8 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member names, matched with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -281,6 +289,13 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Carbon does.
    *
    * @implemented
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The update arguments.
+   * @param {?vec3} _positionStart The segment start; not read.
+   * @param {?vec3} positionEnd The segment end, passed on as the position.
+   * @param {?vec3} _velocityStart The start velocity; not read.
+   * @param {?vec3} velocityEnd The end velocity, passed on as the velocity.
+   * @param {number} deltaTime Passed on as the rate modifier.
+   * @returns {number} Particles spawned.
    * @carbon
    */
   SpawnParticles__StartEnd(arguments_, _positionStart, positionEnd, _velocityStart, velocityEnd, deltaTime)
@@ -305,6 +320,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * The running count of particles emitted since the last reset.
    *
    * @implemented
+   * @returns {number} The emitted particle count.
    * @carbon
    */
   GetEmittedParticleCount()

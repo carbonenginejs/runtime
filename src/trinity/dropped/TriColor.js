@@ -30,6 +30,7 @@ export class TriColor
    * Carbon method __init__ -> Py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   __init__(...args)
   {
@@ -40,6 +41,7 @@ export class TriColor
    * Carbon method SetRGB -> PySetRGB (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   SetRGB(...args)
   {
@@ -50,6 +52,7 @@ export class TriColor
    * Carbon method SetHSV -> PySetHSV (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   SetHSV(...args)
   {
@@ -60,6 +63,7 @@ export class TriColor
    * Carbon method SetVector -> PySetVector (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   SetVector(...args)
   {
@@ -70,6 +74,7 @@ export class TriColor
    * Carbon method FromInt -> PyFromInt (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   FromInt(...args)
   {
@@ -80,6 +85,7 @@ export class TriColor
    * Carbon method AsInt -> PyAsInt (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   AsInt(...args)
   {
@@ -90,6 +96,7 @@ export class TriColor
    * Carbon method GetHSV -> PyGetHSV (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   GetHSV(...args)
   {
@@ -100,6 +107,7 @@ export class TriColor
    * Carbon method Scale (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Scale(...args)
   {

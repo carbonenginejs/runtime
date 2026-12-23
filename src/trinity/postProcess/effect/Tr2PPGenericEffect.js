@@ -133,7 +133,11 @@ export class Tr2PPGenericEffect extends Tr2PPEffect
   /** m_requiresSourceTexture (bool): whether a stage binds the SourceTextureName texture. @carbon */
   _requiresSourceTexture = false;
 
-  /** Returns the wrapped effect, which may be null when none was authored. */
+  /**
+   * Returns the wrapped effect, which may be null when none was authored.
+   *
+   * @returns {?Tr2Effect} The effect, or null.
+   */
   GetEffect()
   {
     return this.effect;

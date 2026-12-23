@@ -35,7 +35,9 @@ import { Tr2SpriteObjectBase } from "./Tr2SpriteObjectBase.js";
 export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
 {
 
-  /** Wires native constructor-owned notifications for direct list edits. */
+  /**
+   * Wires native constructor-owned notifications for direct list edits.
+   */
   constructor()
   {
     super();
@@ -87,6 +89,11 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
    * Carbon declaration: Tr2Sprite2dContainerBase::OnListModified (trinity/trinity/Sprite2d/Tr2Sprite2dContainer.h:28).
    *
    * @implemented
+   * @param {number} event A `BLUELISTEVENT` value: insert, remove and unload start are handled.
+   * @param {number} _key The index acted on; unused.
+   * @param {number} _key2 The second index; unused.
+   * @param {?ITr2SpriteObject} value The item inserted or removed.
+   * @param {BlueList} list The list that changed; on unload start its items lose their parent.
    * @carbon
    */
   OnListModified(event, _key, _key2, value, list)

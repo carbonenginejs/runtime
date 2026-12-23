@@ -15,6 +15,7 @@ export class ITr2ParticleForce extends IRoot
    * Updates force-owned state before particle integration.
    *
    * @abstract
+   * @param {number} _dt Frame time.
    * @carbon
    */
   @be.abstract

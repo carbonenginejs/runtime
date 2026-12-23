@@ -91,7 +91,11 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
   @type.enum("trinity.Tr2SpriteObjectEffect")
   spriteEffect = Tr2SpriteObjectEffect.TR2_SFX_COPY;
 
-  /** textureSecondary (MAP_PROPERTY GetTextureSecondary/SetTextureSecondary): secondary texture for the layer sprite. */
+  /**
+   * textureSecondary (MAP_PROPERTY GetTextureSecondary/SetTextureSecondary): secondary texture for the layer sprite.
+   *
+   * @returns {ITr2Sprite2dTexture|null} The secondary texture.
+   */
   @type.rootRef("ITr2Sprite2dTexture")
   get textureSecondary()
   {

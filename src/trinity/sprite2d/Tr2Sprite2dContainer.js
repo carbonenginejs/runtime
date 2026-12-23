@@ -80,6 +80,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * Applies Carbon's dirty/clean-frame cache policy before gathering or replaying.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer Gathering scene.
    * @carbon
    */
   GatherSprites(renderer)
@@ -146,6 +147,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * Traverses nested content with translation, depth, opacity and optional clipping.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer Gathering scene.
    * @carbon
    */
   _GatherSpritesHelper(renderer)
@@ -182,6 +184,11 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * Picks visible children through native bounds, mask and clipping gates.
    *
    * @implemented
+   * @param {number} x The pick x, in absolute coordinates.
+   * @param {number} y The pick y, in absolute coordinates.
+   * @param {Tr2Sprite2dScene} renderer Picking scene.
+   * @returns {*} The child hit, or this container when picking is on and no child (or only an auxiliary-tooltip
+   *   child) is hit, or null.
    * @carbon
    */
   PickPoint(x, y, renderer)

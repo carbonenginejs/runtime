@@ -26,6 +26,7 @@ export class Tr2PPSignalLossEffect extends Tr2PPEffect
   /**
    * Carbon Tr2PPSignalLossEffect::IsActive override.
    *
+   * @returns {boolean} True when displayed with a positive strength.
    * @carbon
    */
   IsActive()

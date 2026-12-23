@@ -30,6 +30,8 @@ export class TriGeometryResSkeletonData
    * names as a bones string array; the same method accepts that record form.
    *
    * @adapted
+   * @param {string} name The joint name.
+   * @returns {number} The joint's index, or 0xffffffff when no joint has the name.
    * @carbon
    */
   FindJoint(name)

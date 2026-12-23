@@ -166,6 +166,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph width.
    *
    * @implemented
+   * @returns {number} The glyph bitmap's width in pixels.
    * @carbon
    */
   GetWidth()
@@ -177,6 +178,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph height.
    *
    * @implemented
+   * @returns {number} The glyph bitmap's height in pixels.
    * @carbon
    */
   GetHeight()
@@ -188,6 +190,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph left.
    *
    * @implemented
+   * @returns {number} The glyph's left bearing in pixels.
    * @carbon
    */
   GetXOffset()
@@ -199,6 +202,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph top.
    *
    * @implemented
+   * @returns {number} The glyph's top bearing in pixels.
    * @carbon
    */
   GetYOffset()
@@ -210,6 +214,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph xadvance.
    *
    * @implemented
+   * @returns {number} The horizontal advance in pixels.
    * @carbon
    */
   GetXAdvance()
@@ -221,6 +226,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph yadvance.
    *
    * @implemented
+   * @returns {number} The vertical advance in pixels.
    * @carbon
    */
   GetYAdvance()
@@ -232,6 +238,13 @@ export class Tr2SBitWrapper extends IRoot
    * Copies browser grayscale coverage with Carbon's clipped, bottom-origin placement.
    *
    * @adapted typed byte views replace the Python writable-buffer interface.
+   * @param {ArrayBuffer|ArrayBufferView} buffer The destination RGBA pixels.
+   * @param {number} width The destination width in pixels.
+   * @param {number} height The destination height in pixels.
+   * @param {number} pitch The destination row length in bytes, at least four bytes per pixel.
+   * @param {number} x The pen x.
+   * @param {number} y The pen y, from the bottom.
+   * @param {number} color The packed colour.
    */
   ToBuffer(buffer, width, height, pitch, x, y, color)
   {

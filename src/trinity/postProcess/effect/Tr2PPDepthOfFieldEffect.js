@@ -65,6 +65,7 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    * Returns the shader define name for the selected bokeh shape, falling back to
    * the disk shape for an unknown value.
    *
+   * @returns {string} The bokeh shape's shader define name.
    * @carbon
    */
   GetBokehShapeString()
@@ -78,6 +79,7 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    * `postprocessDofEnabled` setting, the base activity gate, and a positive
    * blur scale.
    *
+   * @returns {boolean} True when the setting is on, the effect is displayed and its scale is positive.
    * @carbon
    */
   IsActive()

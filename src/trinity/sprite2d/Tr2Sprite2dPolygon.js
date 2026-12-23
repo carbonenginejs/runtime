@@ -75,7 +75,9 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
     this.SetDirty();
   }
 
-  /** Installs Carbon's constructor-owned list observers. */
+  /**
+   * Installs Carbon's constructor-owned list observers.
+   */
   constructor()
   {
     super();

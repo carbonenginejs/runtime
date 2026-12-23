@@ -48,6 +48,7 @@ export class Tr2Sprite2dDisplayListEntry
    * Binds replay textures after the effect, then uploads transforms and draws.
    * Carbon: Entry::SubmitGeometry (trinity/Sprite2d/Tr2Sprite2dDisplayList.cpp:61-85; 1bcd480b).
    * @adapted Typed arrays replace the native stack matrix array.
+   * @param {Tr2RenderContext} context The render context the textures, constants and draw go to.
    */
   SubmitGeometry(context)
   {

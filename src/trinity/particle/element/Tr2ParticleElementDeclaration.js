@@ -37,6 +37,7 @@ export class Tr2ParticleElementDeclaration extends IRoot
    * type and customName.
    *
    * @implemented
+   * @returns {string} The custom name, or the semantic type's name.
    */
   @type.string
   get name()
@@ -84,6 +85,7 @@ export class Tr2ParticleElementDeclaration extends IRoot
    * Returns the authored custom name for CUSTOM elements, and the semantic's
    * enum name for the built-in types.
    *
+   * @returns {string} The custom name, or the semantic type's name.
    * @carbon
    */
   GetName()

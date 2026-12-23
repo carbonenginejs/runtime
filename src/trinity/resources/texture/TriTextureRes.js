@@ -134,6 +134,12 @@ export class TriTextureRes extends BlueAsyncRes
    * Our asynchronous ImageIO decode bridge uses Carbon's BeCallbackMan worker owner.
    *
    * @adapted
+   * @param {Function} Format The image format class that decodes the bytes.
+   * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
+   * @param {object} context Resource manager's load context; its path names the source and its signal cancels the
+   *   worker job.
+   * @returns {Promise<object>} The decoded bitmap packet, from the worker callback when one is registered, else from
+   *   the format directly.
    */
   static async _decodeImageBitmap(Format, bytes, context)
   {
@@ -216,6 +222,8 @@ export class TriTextureRes extends BlueAsyncRes
    * Our worker-format membership check keeps non-worker ImageIO handlers local.
    *
    * @implemented
+   * @param {?Function} Format The image format class, or null.
+   * @returns {boolean} True when the format is the one registered for worker decoding under its ID.
    */
   static _isDecodedImage(Format)
   {
@@ -299,6 +307,12 @@ export class TriTextureRes extends BlueAsyncRes
    * where texture loading logs (a skip is only recorded in the diagnostic).
    *
    * @adapted Optional browser encoding finishes through the existing callback owner before publication.
+   * @param {HostBitmap} bitmap The decoded bitmap.
+   * @param {object} request The load-compression snapshot taken before decoding.
+   * @param {string} path The resource path, for the log.
+   * @param {?AbortSignal} signal Cancels the encoding job.
+   * @returns {Promise<HostBitmap>} The compressed bitmap, or the decoded one when compression was skipped or failed;
+   *   either carries its diagnostic in `compression`.
    */
   static async _compressLoadedBitmap(bitmap, request, path, signal)
   {
@@ -650,6 +664,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @implemented
    * @param {object|null} cutout Decoded ImageIO cutout metadata.
+   * @returns {TriTextureRes} This resource.
    */
   SetCutout(cutout)
   {
@@ -1305,6 +1320,7 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon DoPrepare, adapted to defer device creation until the first bind.
    *
    * @adapted
+   * @returns {boolean} Whether CreateFromHostBitmap adopted the loaded bitmap.
    * @carbon
    */
   _DoPrepare()

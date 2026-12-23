@@ -45,6 +45,7 @@ export class Tr2PPGodRaysEffect extends Tr2PPEffect
   /**
    * Carbon Tr2PPGodRaysEffect::IsActive override.
    *
+   * @returns {boolean} True when displayed with a positive intensity.
    * @carbon
    */
   IsActive()

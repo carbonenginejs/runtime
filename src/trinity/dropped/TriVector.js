@@ -26,6 +26,7 @@ export class TriVector
    * Carbon method TransformCoord -> PyTransformCoord (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   TransformCoord(...args)
   {
@@ -36,6 +37,7 @@ export class TriVector
    * Carbon method TransformNormal -> PyTransformNormal (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   TransformNormal(...args)
   {
@@ -46,6 +48,7 @@ export class TriVector
    * Carbon method Lerp -> PyLerp (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Lerp(...args)
   {
@@ -56,6 +59,7 @@ export class TriVector
    * Carbon method Maximize -> PyMaximize (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Maximize(...args)
   {
@@ -66,6 +70,7 @@ export class TriVector
    * Carbon method Minimize -> PyMinimize (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Minimize(...args)
   {
@@ -76,6 +81,7 @@ export class TriVector
    * Carbon method Subtract -> PySubtract (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Subtract(...args)
   {
@@ -86,6 +92,7 @@ export class TriVector
    * Carbon method Project -> PyProject (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Project(...args)
   {
@@ -96,6 +103,7 @@ export class TriVector
    * Carbon method Unproject -> PyUnproject (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Unproject(...args)
   {
@@ -106,6 +114,7 @@ export class TriVector
    * Carbon method __init__ -> SetXYZ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   __init__(...args)
   {
@@ -116,6 +125,7 @@ export class TriVector
    * Carbon method Add -> PyAdd (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Add(...args)
   {
@@ -126,6 +136,7 @@ export class TriVector
    * Carbon method Cross -> PyCross (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Cross(...args)
   {
@@ -136,6 +147,7 @@ export class TriVector
    * Carbon method Dot -> PyDot (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Dot(...args)
   {
@@ -146,6 +158,7 @@ export class TriVector
    * Carbon method DotProduct -> PyDotProduct (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   DotProduct(...args)
   {
@@ -156,6 +169,7 @@ export class TriVector
    * Carbon method Normalize (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Normalize(...args)
   {
@@ -166,6 +180,7 @@ export class TriVector
    * Carbon method Length (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Length(...args)
   {
@@ -176,6 +191,7 @@ export class TriVector
    * Carbon method LengthSq (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   LengthSq(...args)
   {
@@ -186,6 +202,7 @@ export class TriVector
    * Carbon method Scale (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   Scale(...args)
   {
@@ -196,6 +213,7 @@ export class TriVector
    * Carbon method SetXYZ (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   SetXYZ(...args)
   {
@@ -206,6 +224,7 @@ export class TriVector
    * Carbon method SetCrossProduct -> PySetCrossProduct (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   SetCrossProduct(...args)
   {
@@ -216,6 +235,7 @@ export class TriVector
    * Carbon method TransformQuaternion -> PyTransformQuaternion (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Not read; the method throws.
    */
   TransformQuaternion(...args)
   {

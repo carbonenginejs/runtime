@@ -31,6 +31,7 @@ export class Tr2PostProcess extends IInitialize
    * Accepts the authored stage graph; Carbon performs no additional setup.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()

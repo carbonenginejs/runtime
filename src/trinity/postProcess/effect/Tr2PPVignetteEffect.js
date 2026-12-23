@@ -83,6 +83,7 @@ export class Tr2PPVignetteEffect extends Tr2PPEffect
   /**
    * Carbon Tr2PPVignetteEffect::IsActive override.
    *
+   * @returns {boolean} True when displayed with a positive intensity and opacity.
    * @carbon
    */
   IsActive()

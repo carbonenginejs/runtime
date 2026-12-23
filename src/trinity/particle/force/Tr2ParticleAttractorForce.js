@@ -44,6 +44,12 @@ export class Tr2ParticleAttractorForce extends ITr2ParticleForce
    * Applies a constant-magnitude force toward the configured origin.
    *
    * @adapted
+   * @param {vec3} position The particle position.
+   * @param {vec3} _velocity The particle velocity; not read.
+   * @param {number} _dt Frame time; not read.
+   * @param {number} _mass The particle mass; not read.
+   * @param {vec3} out Receives the force.
+   * @returns {vec3} out.
    * @carbon
    */
   GetForce(position, _velocity, _dt, _mass, out)
@@ -67,6 +73,7 @@ export class Tr2ParticleAttractorForce extends ITr2ParticleForce
    * position and magnitude.
    *
    * @adapted
+   * @param {number} _dt Frame time; not read.
    * @carbon
    */
   Update(_dt)

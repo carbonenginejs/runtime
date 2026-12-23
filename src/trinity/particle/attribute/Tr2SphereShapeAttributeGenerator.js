@@ -110,6 +110,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * writes. Carbon's description reuses the element-name wording.
    *
    * @implemented
+   * @returns {string} The label of the elements the generator controls.
    */
   @type.string
   get name()
@@ -122,6 +123,9 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Carbon declaration: Tr2SphereShapeAttributeGenerator::Bind (trinity/trinity/Particle/Tr2SphereShapeAttributeGenerator.h:27).
    *
    * @implemented
+   * @param {Tr2ParticleSystem} particleSystem The particle system whose elements are claimed.
+   * @param {Set<string>} boundElements The element keys already claimed; each claimed key is added.
+   * @returns {boolean} True when every element the control flags need resolved.
    * @carbon
    */
   Bind(particleSystem, boundElements)
@@ -151,6 +155,10 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Uses the shared particle RNG for cone sampling, rotation and distribution-exponent order.
    *
    * @adapted
+   * @param {?vec3} parentPosition The spawn position, added to the position written; zero when null.
+   * @param {?vec3} parentVelocity The spawn velocity, scaled by parentVelocityFactor and added to the velocity
+   *   written; zero when null.
+   * @param {number} index The particle whose element slots are written.
    * @carbon
    */
   Generate(parentPosition, parentVelocity, index)
@@ -202,6 +210,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * A label saying whether the generator controls position, velocity, both, or neither.
    *
    * @implemented
+   * @returns {string} "POSITION + VELOCITY", "POSITION", "VELOCITY" or "NONE".
    * @carbon
    */
   GetName()
@@ -216,6 +225,8 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Writes the generator's current position and rotation into the caller's vector and quaternion.
    *
    * @adapted Carbon's paired reference outputs become caller-provided out arguments.
+   * @param {vec3} outPosition Receives the position.
+   * @param {quat} outRotation Receives the rotation.
    * @carbon
    */
   GetTransform(outPosition, outRotation)
@@ -228,6 +239,8 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Copies the given position and rotation into the generator's transform.
    *
    * @implemented
+   * @param {vec3} position The position.
+   * @param {quat} rotation The rotation.
    * @carbon
    */
   SetTransform(position, rotation)

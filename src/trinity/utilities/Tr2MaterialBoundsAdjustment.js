@@ -67,6 +67,9 @@ export class Tr2MaterialBoundsAdjustment
    * empty-box early return is retained, including when rotation is enabled.
    *
    * @adapted
+   * @param {box3} box The renderable's bounds.
+   * @param {box3} out Receives the adjusted bounds.
+   * @returns {box3} out.
    * @carbon
    */
   AdjustBounds(box, out)

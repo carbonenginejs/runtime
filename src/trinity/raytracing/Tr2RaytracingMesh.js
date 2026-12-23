@@ -112,6 +112,9 @@ export class Tr2RaytracingMesh
    * Geometry changes discard transforms; screen-size changes invalidate only a changed LOD (cpp:169-205).
    *
    * @implemented
+   * @param {?TriGeometryRes} geometry The geometry resource.
+   * @param {number} meshIndex The mesh index within the geometry.
+   * @param {number} screenSize The screen size the LOD is chosen for.
    * @carbon
    */
   UpdateRtMesh(geometry, meshIndex, screenSize)
@@ -138,6 +141,10 @@ export class Tr2RaytracingMesh
    * A typed-array view replaces the native Float4x3 pointer; packed bytes are copied without composition, and offset-only edits do not dirty the mesh (cpp:207-227).
    *
    * @adapted
+   * @param {number} count The bone count; twelve floats each.
+   * @param {ArrayBufferView} transforms The packed Float4x3 records, at least count records long.
+   * @param {number} offset The transform allocation offset.
+   * @returns {boolean} The dirty flag after the copy.
    * @carbon
    */
   SetBoneTransforms(count, transforms, offset)
@@ -162,6 +169,10 @@ export class Tr2RaytracingMesh
    * Copies packed uint32-index/float-weight records (Tr2RingBuffer.h:10-17); a byte view replaces the native struct pointer.
    *
    * @adapted
+   * @param {number} count The record count; eight bytes each.
+   * @param {ArrayBufferView} morphTargets The packed records, at least count records long.
+   * @param {number} offset The morph animation data offset.
+   * @returns {boolean} The dirty flag after the copy.
    * @carbon
    */
   SetMorphAnimations(count, morphTargets, offset)
@@ -182,6 +193,7 @@ export class Tr2RaytracingMesh
    * Requires a ready resource and the selected LOD (cpp:250-253).
    *
    * @implemented
+   * @returns {boolean} True when the geometry is good and the selected LOD exists.
    * @carbon
    */
   IsGood()
@@ -193,6 +205,8 @@ export class Tr2RaytracingMesh
    * Adds the selected LOD's area bound to resource readiness (cpp:255-268).
    *
    * @implemented
+   * @param {number} area The area index.
+   * @returns {boolean} True when the geometry is good and the selected LOD has the area.
    * @carbon
    */
   IsGoodForArea(area)
@@ -206,6 +220,7 @@ export class Tr2RaytracingMesh
    * Consumes the mesh invalidation once (cpp:270-278).
    *
    * @implemented
+   * @returns {boolean} The dirty flag before it was cleared.
    * @carbon
    */
   GetAndResetDirtyFlag()
@@ -230,6 +245,7 @@ export class Tr2RaytracingMesh
    * Uses the explicit-index equivalent of Carbon's overloaded GetMeshLod (cpp:285-288).
    *
    * @adapted
+   * @returns {object|null} The selected LOD's data, or null.
    * @carbon
    */
   GetCurrentLodData()
@@ -241,6 +257,7 @@ export class Tr2RaytracingMesh
    * Selects LOD zero through the JS explicit-index overload (cpp:290-293).
    *
    * @adapted
+   * @returns {object|null} LOD zero's data, or null.
    * @carbon
    */
   GetHighestLodData()
@@ -252,6 +269,7 @@ export class Tr2RaytracingMesh
    * Returns the transform allocation offset (cpp:295-298).
    *
    * @implemented
+   * @returns {number} The bone offset.
    * @carbon
    */
   GetTransformOffset()
@@ -263,6 +281,7 @@ export class Tr2RaytracingMesh
    * Returns the assigned skinned buffer (cpp:300-303).
    *
    * @implemented
+   * @returns {?object} The skinned vertex buffer, or null.
    * @carbon
    */
   GetSkinnedVertexBuffer()
@@ -274,6 +293,8 @@ export class Tr2RaytracingMesh
    * Records the externally owned skinned buffer and offset without invalidating geometry (cpp:305-309).
    *
    * @implemented
+   * @param {?object} buffer The skinned vertex buffer.
+   * @param {number} offset The offset into it.
    * @carbon
    */
   SetSkinnedVertices(buffer, offset)
@@ -286,6 +307,7 @@ export class Tr2RaytracingMesh
    * Returns the skinned buffer offset (cpp:311-314).
    *
    * @implemented
+   * @returns {number} The skinned vertex offset.
    * @carbon
    */
   GetSkinnedVertexOffset()
@@ -297,6 +319,7 @@ export class Tr2RaytracingMesh
    * Returns the selected LOD's allocated vertex buffer (cpp:316-319).
    *
    * @implemented
+   * @returns {object} The vertex allocation's buffer.
    * @carbon
    */
   GetVertexBuffer()
@@ -308,6 +331,7 @@ export class Tr2RaytracingMesh
    * Returns the selected LOD's allocated index buffer (cpp:321-324).
    *
    * @implemented
+   * @returns {object} The index allocation's buffer.
    * @carbon
    */
   GetIndexBuffer()

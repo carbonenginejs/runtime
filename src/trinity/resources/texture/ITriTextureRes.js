@@ -64,6 +64,7 @@ export class ITriTextureRes extends IRoot
    * Sets the name shown in debugging and memory overviews.
    *
    * @abstract
+   * @param {string} _name The name.
    * @carbon
    */
   @be.abstract

@@ -32,6 +32,7 @@ export class Tr2PPFadeEffect extends Tr2PPEffect
   /**
    * Carbon Tr2PPFadeEffect::IsActive override.
    *
+   * @returns {boolean} True when displayed with a positive intensity.
    * @carbon
    */
   IsActive()

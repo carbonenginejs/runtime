@@ -115,7 +115,9 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
     }
   }
 
-  /** Installs Carbon's constructor-owned list observer. */
+  /**
+   * Installs Carbon's constructor-owned list observer.
+   */
   constructor()
   {
     super();

@@ -116,6 +116,7 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * Sets the regular draw state for this sprite.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer The scene whose render state is set.
    * @carbon
    */
   _SetRegularRenderState(renderer)
@@ -131,6 +132,7 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * Sets additive glow state without mutating the authored tint.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer The scene whose render state is set.
    * @carbon
    */
   _SetGlowRenderState(renderer)
@@ -153,6 +155,7 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * Sets shadow state, combining shadow and sprite opacity.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer The scene whose render state is set.
    * @carbon
    */
   _SetShadowRenderState(renderer)
@@ -175,6 +178,7 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * Supplies the outline tint and alpha threshold.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer The scene whose outline state is set.
    * @carbon
    */
   _SetOutlineRenderState(renderer)
@@ -194,6 +198,7 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * Returns the native color value by copy.
    *
    * @implemented
+   * @returns {vec4} A new copy of the colour.
    * @carbon
    */
   GetColor()
@@ -205,6 +210,7 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * Copies a changed color and invalidates ancestors.
    *
    * @implemented
+   * @param {vec4} value The colour.
    * @carbon
    */
   SetColor(value)

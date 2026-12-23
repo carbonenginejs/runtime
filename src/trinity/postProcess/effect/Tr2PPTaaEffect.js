@@ -45,6 +45,7 @@ export class Tr2PPTaaEffect extends Tr2PPEffect
    * Reports TAA as contributing whenever it is displayed; unlike the other
    * effects it has no intensity or scale to gate on.
    *
+   * @returns {boolean} True unless display is false.
    * @carbon
    */
   IsActive()

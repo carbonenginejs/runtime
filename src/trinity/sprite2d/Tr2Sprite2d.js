@@ -67,6 +67,7 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
    * Prepares dirty geometry, then reapplies textures and submits cached quads.
    *
    * @adapted Array slices replace native pointers; indices stay relative to the slice.
+   * @param {Tr2Sprite2dScene} renderer Gathering scene.
    * @carbon
    */
   GatherSprites(renderer)
@@ -138,6 +139,10 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
    * Tests authored dimensions and the optional mask in the active transform.
    *
    * @implemented
+   * @param {number} x The pick x, in absolute coordinates.
+   * @param {number} y The pick y, in absolute coordinates.
+   * @param {Tr2Sprite2dScene} renderer Picking scene.
+   * @returns {?Tr2Sprite2d} This sprite when hit, or null.
    * @carbon
    */
   PickPoint(x, y, renderer)
@@ -156,6 +161,8 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
    * Budgets a quad plus optional shadow and glow quads before gathering.
    *
    * @implemented
+   * @returns {number} The vertex count: 0 when hidden, the last gather's count when clean, else 4 plus 4 for a
+   *   shadow and 4 for a glow.
    * @carbon
    */
   GetVertexCount()

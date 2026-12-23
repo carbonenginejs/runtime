@@ -27,7 +27,9 @@ export class CjsTrinity extends IBlueEvents
   /** The one instance, set by its construction; a second construction throws. */
   static instance = null;
 
-  /** Constructs the one Trinity; `trinity` is it. */
+  /**
+   * Constructs the one Trinity; `trinity` is it.
+   */
   constructor()
   {
     super();

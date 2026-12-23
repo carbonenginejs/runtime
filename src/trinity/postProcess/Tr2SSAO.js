@@ -178,6 +178,7 @@ export class Tr2SSAO extends IRoot
    * Enables or disables Carbon's detail SSAO layer.
    *
    * @implemented
+   * @param {boolean} enable True to enable the layer.
    * @carbon
    */
   Enable(enable)
@@ -189,6 +190,8 @@ export class Tr2SSAO extends IRoot
    * Selects the detail-layer quality and resolution policy.
    *
    * @implemented
+   * @param {number} quality An `SSAOQuality` value.
+   * @param {boolean} downsampled True to render the layer at reduced resolution.
    * @carbon
    */
   SetQuality(quality, downsampled)
@@ -516,6 +519,8 @@ export class Tr2SSAO extends IRoot
    * uint32 multiplication wrap with imul.
    *
    * @implemented
+   * @param {number} n The value to mix, taken as uint32.
+   * @returns {number} n * (n ^ (n >> 15)), wrapped to uint32.
    * @carbon
    */
   _Hash(n)

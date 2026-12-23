@@ -75,6 +75,7 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Gathers backgrounds then children in reverse order under the local transform and opacity.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer Gathering scene.
    * @carbon
    */
   GatherSprites(renderer)
@@ -103,6 +104,11 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Picks translated bounds first, then transformed children in front-to-back order.
    *
    * @implemented
+   * @param {number} x The pick x, in absolute coordinates.
+   * @param {number} y The pick y, in absolute coordinates.
+   * @param {Tr2Sprite2dScene} renderer Picking scene.
+   * @returns {*} The child hit, or this transform when picking is on and no child (or only an auxiliary-tooltip
+   *   child) is hit, or null.
    * @carbon
    */
   PickPoint(x, y, renderer)

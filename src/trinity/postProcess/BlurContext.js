@@ -54,6 +54,7 @@ export class BlurContext
    * Carbon BlurContext::Hash - the blur-variant cache key (Tr2PostProcessRenderer.h:53-56).
    *
    * @implemented
+   * @returns {number} finalize * 1000 + process * 100 + type * 10 + channel.
    * @carbon
    */
   Hash()
@@ -83,7 +84,12 @@ export class BlurContext
     return context;
   }
 
-  /** Carbon PostProcessBlur::GetBlurChannelOptionValue (cpp:168-185). */
+  /**
+   * Carbon PostProcessBlur::GetBlurChannelOptionValue (cpp:168-185).
+   *
+   * @param {number} channel A `BlurChannel`.
+   * @returns {string} The BLUR_CHANNEL shader option value; RGBA for an unknown channel.
+   */
   static getBlurChannelOptionValue(channel)
   {
     switch (channel)
@@ -97,13 +103,23 @@ export class BlurContext
     }
   }
 
-  /** Carbon PostProcessBlur::GetBlurTypeOptionValue (cpp:187-194). */
+  /**
+   * Carbon PostProcessBlur::GetBlurTypeOptionValue (cpp:187-194).
+   *
+   * @param {number} blurType A `BlurType`.
+   * @returns {string} "BLUR_TYPE_BIG" for BT_Big, else "BLUR_TYPE_SMALL".
+   */
   static getBlurTypeOptionValue(blurType)
   {
     return blurType === BlurType.BT_Big ? "BLUR_TYPE_BIG" : "BLUR_TYPE_SMALL";
   }
 
-  /** Carbon PostProcessBlur::GetProcessTypeOptionValue (cpp:196-207). */
+  /**
+   * Carbon PostProcessBlur::GetProcessTypeOptionValue (cpp:196-207).
+   *
+   * @param {number} process A `BlurProcess`.
+   * @returns {string} The BLUR_PROCESS_TYPE shader option value; NONE unless maximum or minimum.
+   */
   static getProcessTypeOptionValue(process)
   {
     if (process === BlurProcess.BP_Maximum) return "BLUR_PROCESS_TYPE_MAXIMUM";
@@ -111,7 +127,13 @@ export class BlurContext
     return "BLUR_PROCESS_TYPE_NONE";
   }
 
-  /** Carbon PostProcessBlur::GetFinalizeTypeOptionValue (cpp:209-216). */
+  /**
+   * Carbon PostProcessBlur::GetFinalizeTypeOptionValue (cpp:209-216).
+   *
+   * @param {number} finalize A `BlurFinalize`.
+   * @returns {string} "BLUR_FINALIZE_TYPE_MAX_OF_ALL_CHANNELS" for BF_MaxOfAllChannels, else
+   *   "BLUR_FINALIZE_TYPE_NONE".
+   */
   static getFinalizeTypeOptionValue(finalize)
   {
     return finalize === BlurFinalize.BF_MaxOfAllChannels ? "BLUR_FINALIZE_TYPE_MAX_OF_ALL_CHANNELS" : "BLUR_FINALIZE_TYPE_NONE";

@@ -26,25 +26,41 @@ import { ITr2Sprite2dTextureNotifyTarget } from "./ITr2Sprite2dTextureNotifyTarg
 export class Tr2TexturedSpriteObject extends Tr2SpriteObject
 {
 
-  /** m_texturePrimary (ITr2Sprite2dTexturePtr) */
+  /**
+   * m_texturePrimary (ITr2Sprite2dTexturePtr)
+   *
+   * @returns {?ITr2Sprite2dTexture} The primary texture, or null.
+   */
   @type.rootRef("ITr2Sprite2dTexture")
   get texturePrimary()
   {
     return this.GetTexturePrimary();
   }
-  /** Replaces the primary texture and its change subscription. */
+  /**
+   * Replaces the primary texture and its change subscription.
+   *
+   * @param {?ITr2Sprite2dTexture} value The primary texture, or null.
+   */
   set texturePrimary(value)
   {
     this.SetTexturePrimary(value);
   }
 
-  /** m_textureSecondary (ITr2Sprite2dTexturePtr) */
+  /**
+   * m_textureSecondary (ITr2Sprite2dTexturePtr)
+   *
+   * @returns {?ITr2Sprite2dTexture} The secondary texture, or null.
+   */
   @type.rootRef("ITr2Sprite2dTexture")
   get textureSecondary()
   {
     return this.GetTextureSecondary();
   }
-  /** Replaces the secondary texture and its change subscription. */
+  /**
+   * Replaces the secondary texture and its change subscription.
+   *
+   * @param {?ITr2Sprite2dTexture} value The secondary texture, or null.
+   */
   set textureSecondary(value)
   {
     this.SetTextureSecondary(value);
@@ -69,6 +85,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Invalidates prepared vertices after a texture changes.
    *
    * @implemented
+   * @param {ITr2Sprite2dTexture} _texture The texture that changed; not read.
    * @carbon
    */
   Sprite2dTextureChanged(_texture)
@@ -80,6 +97,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Replaces the primary subscription and invalidates prepared vertices.
    *
    * @implemented
+   * @param {?ITr2Sprite2dTexture} texture The primary texture, or null.
    * @carbon
    */
   SetTexturePrimary(texture)
@@ -96,6 +114,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Returns the current primary texture.
    *
    * @implemented
+   * @returns {?ITr2Sprite2dTexture} The primary texture, or null.
    * @carbon
    */
   GetTexturePrimary()
@@ -107,6 +126,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Replaces the secondary subscription and invalidates prepared vertices.
    *
    * @implemented
+   * @param {?ITr2Sprite2dTexture} texture The secondary texture, or null.
    * @carbon
    */
   SetTextureSecondary(texture)
@@ -123,6 +143,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Returns the current secondary texture.
    *
    * @implemented
+   * @returns {?ITr2Sprite2dTexture} The secondary texture, or null.
    * @carbon
    */
   GetTextureSecondary()
@@ -134,6 +155,8 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Validates required textures and applies their current renderer settings.
    *
    * @adapted Renews both required textures before returning for an unavailable slot.
+   * @param {Tr2Sprite2dScene} renderer The scene the textures are applied to.
+   * @returns {boolean} False when a texture the effect needs is missing or not good; otherwise true.
    * @carbon
    */
   _ValidateAndSetTextures(renderer)
@@ -161,6 +184,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Reapplies bindings for vertices already validated while dirty.
    *
    * @implemented
+   * @param {Tr2Sprite2dScene} renderer The scene the textures are applied to.
    * @carbon
    */
   _SetValidatedTextures(renderer)

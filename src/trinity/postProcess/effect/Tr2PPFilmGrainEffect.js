@@ -56,6 +56,7 @@ export class Tr2PPFilmGrainEffect extends Tr2PPEffect
   /**
    * Carbon Tr2PPFilmGrainEffect::IsActive override.
    *
+   * @returns {boolean} True when displayed with a positive intensity.
    * @carbon
    */
   IsActive()

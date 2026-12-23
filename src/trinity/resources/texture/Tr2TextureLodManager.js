@@ -410,6 +410,7 @@ export class Tr2TextureLodManager extends IRoot
    * Blue MAP_PROPERTY "useLowResVtaFiles" (Tr2TextureLodManager_Blue.cpp).
    *
    * @implemented
+   * @returns {boolean} Whether the _lowdetail VTA file versions are in use.
    */
   @type.boolean
   get useLowResVtaFiles()
@@ -421,6 +422,7 @@ export class Tr2TextureLodManager extends IRoot
    * Delegates the Blue "useLowResVtaFiles" setter.
    *
    * @implemented
+   * @param {boolean} value Whether to use the _lowdetail VTA file versions.
    */
   set useLowResVtaFiles(value)
   {

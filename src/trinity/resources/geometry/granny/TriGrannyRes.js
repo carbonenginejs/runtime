@@ -342,6 +342,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * list, which the projection does not keep (a model carries its own skeleton record).
    *
    * @notImplemented
+   * @param {number} _skeletonIx The skeleton index; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -389,6 +390,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * projection replaces with deinterleaved channels.
    *
    * @notImplemented
+   * @param {number} _meshIx The mesh index; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -405,6 +407,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * CMF stride), neither of which the projection keeps.
    *
    * @notImplemented
+   * @param {number} _meshIx The mesh index; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -420,6 +423,8 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:67). Not implemented: it scans the vertex type definition, which the projection does not keep.
    *
    * @notImplemented
+   * @param {number} _meshIx The mesh index; not read.
+   * @param {string} _componentName The vertex member's name; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -526,6 +531,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon property "modelCount" (TriGrannyRes_Blue.cpp:50-53, MAP_PROPERTY_READONLY): `GetModelCount`.
    *
    * @adapted
+   * @returns {number} The model count as GetModelCount gives it.
    */
   get modelCount()
   {
@@ -585,6 +591,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon property "meshCount" (TriGrannyRes_Blue.cpp:60-63, MAP_PROPERTY_READONLY): `GetMeshCount`.
    *
    * @adapted
+   * @returns {number} The mesh count.
    */
   get meshCount()
   {
@@ -679,6 +686,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * projection keeps eight fixed channels instead of the file's vertex members.
    *
    * @notImplemented
+   * @param {number} _meshIx The mesh index; not read.
    * @throws {Error} Always.
    */
   GetMeshVertexElements(_meshIx)
@@ -820,6 +828,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon property "animationCount" (TriGrannyRes_Blue.cpp:111-114, MAP_PROPERTY_READONLY): `GetAnimationCount`.
    *
    * @adapted
+   * @returns {number} The animation count.
    */
   get animationCount()
   {
@@ -891,6 +900,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:105). Exposed (TriGrannyRes_Blue.cpp:128-132). Not implemented, as `GetTrackGroupCount`.
    *
    * @notImplemented
+   * @param {number} _groupIdx The track group index; not read.
    * @throws {Error} Always.
    */
   GetTrackGroupName(_groupIdx)
@@ -905,6 +915,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:103). Exposed (TriGrannyRes_Blue.cpp:133-137). Not implemented, as `GetTrackGroupCount`.
    *
    * @notImplemented
+   * @param {number} _groupIdx The track group index; not read.
    * @throws {Error} Always.
    */
   GetVectorTrackCount(_groupIdx)
@@ -919,6 +930,8 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:104). Exposed (TriGrannyRes_Blue.cpp:138-143). Not implemented, as `GetTrackGroupCount`.
    *
    * @notImplemented
+   * @param {number} _groupIdx The track group index; not read.
+   * @param {number} _ix The vector track index; not read.
    * @throws {Error} Always.
    */
   GetVectorTrackName(_groupIdx, _ix)
@@ -933,6 +946,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:107). Exposed (TriGrannyRes_Blue.cpp:144-148). Not implemented: the projection keeps no text tracks.
    *
    * @notImplemented
+   * @param {number} _groupIdx The track group index; not read.
    * @throws {Error} Always.
    */
   GetEventTrackCount(_groupIdx)
@@ -947,6 +961,8 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:108). Exposed (TriGrannyRes_Blue.cpp:149-154). Not implemented: the projection keeps no text tracks.
    *
    * @notImplemented
+   * @param {number} _groupIdx The track group index; not read.
+   * @param {number} _ix The event track index; not read.
    * @throws {Error} Always.
    */
   GetEventTrackName(_groupIdx, _ix)
@@ -1138,6 +1154,11 @@ export class TriGrannyRes extends BlueAsyncRes
    * targets into a vertex buffer and uploads it through a `Tr2SuballocatedBuffer::Allocation`.
    *
    * @notImplemented
+   * @param {number} _meshIx The mesh index; not read.
+   * @param {*} _nameToWeight The morph target weights by name; not read.
+   * @param {*} _vertexData The vertex buffer allocation to write; not read.
+   * @param {*} _renderContext The render context for the upload; not read.
+   * @param {number} _vertexDataSize The vertex data size in bytes; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -1154,6 +1175,11 @@ export class TriGrannyRes extends BlueAsyncRes
    * `BakeBlendshape__NameToWeight`.
    *
    * @notImplemented
+   * @param {number} _meshIx The mesh index; not read.
+   * @param {number[]} _weights The morph target weights, in layout order; not read.
+   * @param {*} _vertexData The vertex buffer allocation to write; not read.
+   * @param {*} _renderContext The render context for the upload; not read.
+   * @param {number} _vertexDataSize The vertex data size in bytes; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -1170,6 +1196,13 @@ export class TriGrannyRes extends BlueAsyncRes
    * implemented, as `BakeBlendshape__NameToWeight`.
    *
    * @notImplemented
+   * @param {number} _meshIx The mesh index; not read.
+   * @param {number[]} _weights The morph target weights, in layout order; not read.
+   * @param {*} _vertexData The vertex buffer allocation to write; not read.
+   * @param {*} _renderContext The render context for the upload; not read.
+   * @param {number} _vertexDataSize The vertex data size in bytes; not read.
+   * @param {*} _nameToWeight The morph target weights by name, or null; not read.
+   * @param {boolean} _deltaOnly Whether only the deltas are baked; not read.
    * @throws {Error} Always.
    * @carbon
    */
@@ -1395,6 +1428,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:115). Not supported, as `GetCMFData`.
    *
    * @notSupported
+   * @param {*} _view The CMF buffer view; not read.
    * @throws {Error} Always.
    * @carbon
    */

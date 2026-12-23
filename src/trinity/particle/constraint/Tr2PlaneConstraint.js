@@ -65,7 +65,9 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   }
 
 
-  /** Installs the collision-emitter observer, as Tr2PlaneConstraint.cpp:39 does. */
+  /**
+   * Installs the collision-emitter observer, as Tr2PlaneConstraint.cpp:39 does.
+   */
   constructor()
   {
     super();
@@ -134,6 +136,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Normalises the constraint plane and propagates the thread-safe flag to the on-collision emitters.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -152,6 +155,8 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member names, matched with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -167,6 +172,11 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Carbon declaration: Tr2PlaneConstraint::OnListModified (trinity/trinity/Particle/Tr2PlaneConstraint.h:47).
    *
    * @implemented
+   * @param {number} event A `BLUELISTEVENT` value.
+   * @param {number} _key The index acted on; unused.
+   * @param {number} _key2 The second index; unused.
+   * @param {*} value The item inserted, removed or moved.
+   * @param {BlueList} list The list that changed; only onCollisionEmitters is handled.
    * @carbon
    */
   OnListModified(event, _key, _key2, value, list)
@@ -184,6 +194,8 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
    * @adapted
+   * @param {Tr2ParticleSystem} particleSystem The owning particle system.
+   * @returns {boolean} True when the constraint is valid.
    * @carbon
    */
   Bind(particleSystem)
@@ -215,6 +227,13 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Pushes particles that crossed the plane back to its surface, reflects their velocity with elasticity, friction and noise, and fires the generators and on-collision emitters.
    *
    * @adapted
+   * @param {object} arguments_ Arguments for the on-collision emitters.
+   * @param {Array<Float32Array>} _buffers Particle data, one array per element; not read, the bound element views are
+   *   used.
+   * @param {Array<number>} _strides Floats per particle in each array; not read.
+   * @param {number} count Number of particles.
+   * @param {number} _dt Frame time; not read.
+   * @returns {number} The number of collisions, or 0 while invalid.
    * @carbon
    */
   ApplyConstraint(arguments_, _buffers, _strides, count, _dt)
@@ -358,6 +377,10 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
 
   /**
    * A typed-array view onto one particle's slot within a bound element's buffer.
+   *
+   * @param {object} element The bound element record.
+   * @param {number} index The particle index.
+   * @returns {Float32Array} The view, the element's dimension long.
    */
   _view(element, index)
   {
@@ -367,6 +390,9 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
 
   /**
    * The effective particle radius, from the radius element dotted against the radius coefficient.
+   *
+   * @param {Float32Array} value The particle's radius element.
+   * @returns {number} The dot product of up to four components with particleRadiusCoefficient.
    */
   _dotRadius(value)
   {
@@ -381,6 +407,9 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   /**
    * Carbon adds tangential noise scaled by the post-bounce speed to the
    * reflected velocity (Tr2PlaneConstraint.cpp:154-165).
+   *
+   * @param {Float32Array} velocity The reflected velocity, changed in place.
+   * @param {vec4} normal The unit plane; its first three components are the normal.
    */
   _addReflectionNoise(velocity, normal)
   {
