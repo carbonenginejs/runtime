@@ -218,6 +218,8 @@ export class CjsSpaceInteriorCell extends EveChildContainer
     }
     else
     {
+      // Quirk (Tr2InteriorCell.cpp:287-289 at trinity 24d033fa~1; Carbon known defect CE-391): at exactly an axis's last
+      // probe the second probe is the one past it, which Carbon reads with weight 0.
       corners[axis * 2] = Math.trunc(value);
       corners[axis * 2 + 1] = corners[axis * 2] + 1;
       local[axis] = value - Math.floor(value);
@@ -229,8 +231,8 @@ export class CjsSpaceInteriorCell extends EveChildContainer
    * Tr2InteriorCell::GetSHProbe's cubeLerp (Interior/Tr2InteriorCell.cpp:294-306 at trinity 24d033fa~1).
    *
    * @adapted a probe of weight 0 is left out: at exactly the last probe of an axis the clamp names the probe one past
-   *   it (Tr2InteriorCell.cpp:287-289), which Carbon reads and multiplies by 0, and past the end of the data JavaScript
-   *   reads undefined, which would make the sum NaN.
+   *   it (CE-391), which Carbon reads and multiplies by 0, and past the end of the data JavaScript reads undefined, and
+   *   0 times undefined is NaN.
    * @param {mat4} out Receives the matrix.
    * @param {Float32Array} shData The set's matrices.
    * @param {Int32Array} probes The eight probes.
