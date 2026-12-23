@@ -54,7 +54,7 @@ const REPORT_FILES = [ "latest.json", "trinity-root-latest.json" ];
  * A Python glue method's name: PyX or _PyX (py__init__ too, TriStepClear_Blue.cpp:80-82), XFromScript,
  * or XPython (Tr2HostBitmap's CopyFromRenderTargetPython, Tr2HostBitmap_Blue.cpp:476-478).
  */
-const GLUE_METHOD = /^_?[Pp]y(?=[A-Z_])|FromScript$|Python$/;
+export const GLUE_METHOD = /^_?[Pp]y(?=[A-Z_])|FromScript$|Python$/;
 
 /** Carbon's EDITFLAGS (blueexposure/include/BlueTypes.h:283-311). */
 export const EDIT_FLAGS = {
