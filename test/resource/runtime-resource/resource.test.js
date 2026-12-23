@@ -309,8 +309,8 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
   assert.equal("payload" in TriTextureRes, false);
   assert.equal(getRegisteredConstructor("TriTextureRes"), TriTextureRes);
   assert.equal(fieldRow(TriTextureRes, "variants"), null);
-  assert.equal(MarkerTag("TriTextureRes", "Save"), "notSupported");
-  assert.equal(MarkerTag("TriTextureRes", "CreateEmptyTexture"), "notSupported");
+  assert.equal(MarkerTag("TriTextureRes", "Save"), "notImplemented");
+  assert.equal(MarkerTag("TriTextureRes", "CreateEmptyTexture"), "notImplemented");
   assert.equal(MarkerTag("TriTextureRes", "_DoLoad"), "adapted");
 
   assert.equal(geometry.GetMeshCount(), 1);
@@ -385,8 +385,8 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
   assert.equal(geometry.GetCMFData() !== null, true);
   assert.equal("payload" in TriGeometryRes, false);
   assert.equal(fieldRow(TriGeometryRes, "meshes"), null);
-  assert.equal(MarkerTag("TriGeometryRes", "GetMeshCount"), "adapted");
-  assert.equal(MarkerTag("TriGeometryRes", "GetSkeletonCount"), "adapted");
+  assert.equal(MarkerTag("TriGeometryRes", "GetMeshCount"), "implemented");
+  assert.equal(MarkerTag("TriGeometryRes", "GetSkeletonCount"), "implemented");
   assert.equal(MarkerTag("TriGeometryRes", "GetSkeletonData"), "adapted");
   assert.throws(
     () => geometry.SetupMeshes({ animations: [] }),

@@ -345,7 +345,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon GetGrannyFile (TriGrannyRes.h:50-53). Adapted: the decoded JS graph
    * represents the native Granny file; no pointer escapes into JavaScript.
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: answers the decoded gr2 read, where Carbon answers its granny_file.
    * @returns {object|null} Retained Granny graph.
    * @carbon
    */
@@ -361,7 +361,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:55). Not implemented: it indexes `granny_file_info::Skeletons`, the file's skeleton
    * list, which the projection does not keep (a model carries its own skeleton record).
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no file skeleton list (granny_file_info::Skeletons), only each model's own.
    * @param {number} _skeletonIx The skeleton index; not read.
    * @throws {Error} Always.
    * @carbon
@@ -409,7 +409,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:60). Not implemented: it returns the `granny_data_type_definition` array, which the
    * projection replaces with deinterleaved channels.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps fixed float channels, not the mesh's granny_data_type_definition array.
    * @param {number} _meshIx The mesh index; not read.
    * @throws {Error} Always.
    * @carbon
@@ -426,7 +426,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:63). Not implemented: it is the total size of the vertex type definition (or the
    * CMF stride), neither of which the projection keeps.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no vertex type to total, and Tr2CmfContents (the CMF stride) is dropped.
    * @param {number} _meshIx The mesh index; not read.
    * @throws {Error} Always.
    * @carbon
@@ -442,7 +442,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetVertexComponentOffset (trinity/trinity/Resources/TriGrannyRes.cpp:382-410;
    * TriGrannyRes.h:67). Not implemented: it scans the vertex type definition, which the projection does not keep.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no vertex type definition to scan for the member.
    * @param {number} _meshIx The mesh index; not read.
    * @param {string} _componentName The vertex member's name; not read.
    * @throws {Error} Always.
@@ -485,7 +485,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:158), protected. Logs "Animation index out of bounds" and answers null for an index
    * outside the file's animations.
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: checks and answers the decoded gr2 read, not a granny_file_info.
    * @param {number} ix Animation index.
    * @returns {object|null} The payload, or null.
    * @carbon
@@ -532,7 +532,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * bug: the Granny branch returns `fi->AnimationCount`, not `fi->ModelCount` (cpp:974), so a Granny
    * file's model count is its animation count (the CMF branch counts skeletons). Reproduced.
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: AnimationCount is the decoded gr2 read's animations' length.
    * @returns {number} The number of animations of a loaded file; 0 for the CMF branch or without a file.
    * @carbon
    */
@@ -550,7 +550,7 @@ export class TriGrannyRes extends BlueAsyncRes
   /**
    * Carbon property "modelCount" (TriGrannyRes_Blue.cpp:50-53, MAP_PROPERTY_READONLY): `GetModelCount`.
    *
-   * @adapted
+   * @implemented
    * @returns {number} The model count as GetModelCount gives it.
    */
   get modelCount()
@@ -565,7 +565,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:77). Exposed (TriGrannyRes_Blue.cpp:54-59, MAP_METHOD_AND_WRAP). An index past the
    * models logs "Model index out of bounds" and answers "".
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: the name is read from the decoded gr2 read's model records.
    * @param {number} ix Model index.
    * @returns {string} The name, or "".
    */
@@ -593,7 +593,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:84). Exposed as the method "GetMeshCount" and the read-only property "meshCount"
    * (TriGrannyRes_Blue.cpp:60-67).
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: MeshCount is the decoded gr2 read's meshes' length.
    * @returns {number} The mesh count; 0 for the CMF branch or without a file.
    */
   GetMeshCount()
@@ -610,7 +610,7 @@ export class TriGrannyRes extends BlueAsyncRes
   /**
    * Carbon property "meshCount" (TriGrannyRes_Blue.cpp:60-63, MAP_PROPERTY_READONLY): `GetMeshCount`.
    *
-   * @adapted
+   * @implemented
    * @returns {number} The mesh count.
    */
   get meshCount()
@@ -705,7 +705,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon builds the declaration from the Granny vertex type (`BuildFromGrannyVertexDecl`), and the
    * projection keeps eight fixed channels instead of the file's vertex members.
    *
-   * @notImplemented
+   * @notImplemented BuildFromGrannyVertexDecl needs the mesh's vertex type, which the gr2 read does not keep.
    * @param {number} _meshIx The mesh index; not read.
    * @throws {Error} Always.
    */
@@ -829,7 +829,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetAnimationCount (trinity/trinity/Resources/TriGrannyRes.cpp:1547-1575;
    * TriGrannyRes.h:98). Exposed as the read-only property "animationCount" (TriGrannyRes_Blue.cpp:111-114).
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: AnimationCount is the decoded gr2 read's animations' length.
    * @returns {number} The animation count; 0 for the CMF branch or without a file.
    * @carbon
    */
@@ -847,7 +847,7 @@ export class TriGrannyRes extends BlueAsyncRes
   /**
    * Carbon property "animationCount" (TriGrannyRes_Blue.cpp:111-114, MAP_PROPERTY_READONLY): `GetAnimationCount`.
    *
-   * @adapted
+   * @implemented
    * @returns {number} The animation count.
    */
   get animationCount()
@@ -861,7 +861,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetAnimationName (trinity/trinity/Resources/TriGrannyRes.cpp:1577-1610;
    * TriGrannyRes.h:99). Exposed (TriGrannyRes_Blue.cpp:115-119, MAP_METHOD_AND_WRAP).
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: the name is read from the decoded gr2 read's animation records.
    * @param {number} ix Animation index.
    * @returns {string} The name, or "" for an index outside the animations.
    */
@@ -882,7 +882,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetAnimationDuration (trinity/trinity/Resources/TriGrannyRes.cpp:1612-1646;
    * TriGrannyRes.h:101). Exposed (TriGrannyRes_Blue.cpp:120-125, MAP_METHOD_AND_WRAP).
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: the duration is read from the decoded gr2 read's animation records.
    * @param {number} ix Animation index.
    * @returns {number} The duration, or 0 for an index outside the animations.
    */
@@ -905,7 +905,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * `granny_file_info::TrackGroups`, the file's own list; the projection keeps track groups only under
    * each animation.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no file track group list (granny_file_info::TrackGroups), only each animation's.
    * @throws {Error} Always.
    */
   GetTrackGroupCount()
@@ -919,7 +919,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetTrackGroupName (trinity/trinity/Resources/TriGrannyRes.cpp:1523-1545;
    * TriGrannyRes.h:105). Exposed (TriGrannyRes_Blue.cpp:128-132). Not implemented, as `GetTrackGroupCount`.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no file track group list (granny_file_info::TrackGroups), only each animation's.
    * @param {number} _groupIdx The track group index; not read.
    * @throws {Error} Always.
    */
@@ -934,7 +934,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetVectorTrackCount (trinity/trinity/Resources/TriGrannyRes.cpp:1406-1427;
    * TriGrannyRes.h:103). Exposed (TriGrannyRes_Blue.cpp:133-137). Not implemented, as `GetTrackGroupCount`.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no file track group list (granny_file_info::TrackGroups), only each animation's.
    * @param {number} _groupIdx The track group index; not read.
    * @throws {Error} Always.
    */
@@ -949,7 +949,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetVectorTrackName (trinity/trinity/Resources/TriGrannyRes.cpp:1429-1453;
    * TriGrannyRes.h:104). Exposed (TriGrannyRes_Blue.cpp:138-143). Not implemented, as `GetTrackGroupCount`.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no file track group list (granny_file_info::TrackGroups), only each animation's.
    * @param {number} _groupIdx The track group index; not read.
    * @param {number} _ix The vector track index; not read.
    * @throws {Error} Always.
@@ -965,7 +965,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetEventTrackCount (trinity/trinity/Resources/TriGrannyRes.cpp:1455-1476;
    * TriGrannyRes.h:107). Exposed (TriGrannyRes_Blue.cpp:144-148). Not implemented: the projection keeps no text tracks.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no text tracks, nor the file's track group list (granny_file_info::TrackGroups).
    * @param {number} _groupIdx The track group index; not read.
    * @throws {Error} Always.
    */
@@ -980,7 +980,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetEventTrackName (trinity/trinity/Resources/TriGrannyRes.cpp:1478-1502;
    * TriGrannyRes.h:108). Exposed (TriGrannyRes_Blue.cpp:149-154). Not implemented: the projection keeps no text tracks.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no text tracks, nor the file's track group list (granny_file_info::TrackGroups).
    * @param {number} _groupIdx The track group index; not read.
    * @param {number} _ix The event track index; not read.
    * @throws {Error} Always.
@@ -1133,7 +1133,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: FindAreaIndex, an anonymous-namespace helper of TriGrannyRes.cpp (cpp:1937-1948). The index
    * is divided by 3 and the first group with `TriFirst <= index < TriFirst + TriCount` wins.
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: the topology's groups are the decoded mesh's index groups.
    * @param {object} mesh A projected mesh.
    * @param {number} index Index of the triangle's first vertex index.
    * @returns {number} The area index, or -1.
@@ -1173,7 +1173,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:73), the overload taking `NameToWeightMap`. Not implemented: it blends the morph
    * targets into a vertex buffer and uploads it through a `Tr2SuballocatedBuffer::Allocation`.
    *
-   * @notImplemented
+   * @notImplemented Carbon calls it nowhere, and the gr2 read keeps no Granny vertex bytes for the bake to blend.
    * @param {number} _meshIx The mesh index; not read.
    * @param {*} _nameToWeight The morph target weights by name; not read.
    * @param {*} _vertexData The vertex buffer allocation to write; not read.
@@ -1194,7 +1194,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:76), the overload taking `std::vector<float>` weights. Not implemented, as
    * `BakeBlendshape__NameToWeight`.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no Granny vertex bytes; its one caller, BakeBlendshapeFromScript, bakes itself.
    * @param {number} _meshIx The mesh index; not read.
    * @param {number[]} _weights The morph target weights, in layout order; not read.
    * @param {*} _vertexData The vertex buffer allocation to write; not read.
@@ -1215,7 +1215,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:171), protected, the overload with the optional name map and `deltaOnly`. Not
    * implemented, as `BakeBlendshape__NameToWeight`.
    *
-   * @notImplemented
+   * @notImplemented the gr2 read keeps no Granny vertex bytes, and its CMF branch needs Tr2CmfContents (dropped).
    * @param {number} _meshIx The mesh index; not read.
    * @param {number[]} _weights The morph target weights, in layout order; not read.
    * @param {*} _vertexData The vertex buffer allocation to write; not read.
@@ -1469,7 +1469,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:114). Not supported: `cmf::Data` is the native CMF library's structure and
    * `Tr2CmfContents` is not ported (trinity/dropped).
    *
-   * @notSupported
+   * @notSupported Tr2CmfContents is dropped (trinity/dropped/README.md); CjsCmfFormat replaces it.
    * @throws {Error} Always.
    * @carbon
    */
@@ -1484,7 +1484,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetCMFViewData (trinity/trinity/Resources/TriGrannyRes.cpp:1814-1817;
    * TriGrannyRes.h:115). Not supported, as `GetCMFData`.
    *
-   * @notSupported
+   * @notSupported Tr2CmfContents is dropped (trinity/dropped/README.md); CjsCmfFormat replaces it.
    * @param {*} _view The CMF buffer view; not read.
    * @throws {Error} Always.
    * @carbon
@@ -1500,7 +1500,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetCMFContents (trinity/trinity/Resources/TriGrannyRes.cpp:1819-1822;
    * TriGrannyRes.h:116). Not supported, as `GetCMFData`.
    *
-   * @notSupported
+   * @notSupported Tr2CmfContents is dropped (trinity/dropped/README.md); CjsCmfFormat replaces it.
    * @throws {Error} Always.
    * @carbon
    */

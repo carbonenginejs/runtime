@@ -136,7 +136,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Our asynchronous ImageIO decode bridge uses Carbon's BeCallbackMan worker owner.
    *
-   * @adapted
+   * @adapted Ours: BeCallbackMan decodes on a worker when "image.decodeBitmap" is registered, else on the main thread.
    * @param {Function} Format The image format class that decodes the bytes.
    * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
    * @param {object} context Resource manager's load context; its path names the source and its signal cancels the
@@ -974,7 +974,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Return true if this texture has received LOD requests.
    *
-   * @adapted
+   * @implemented
    * @returns {boolean}
    * @carbon
    */
@@ -1014,7 +1014,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Return the shader-resource-view heap index when a backend owns one.
    *
-   * @notSupported
+   * @notImplemented Not ported yet: Carbon returns the texture's GetSrvIndexInHeap, else 0xffffffff (cpp:1254-1264).
    * @returns {number}
    * @carbon
    */
@@ -1026,7 +1026,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Save this texture asynchronously.
    *
-   * @notSupported
+   * @notImplemented Tr2HostBitmap.CopyFromTextureRes, the GPU readback a save copies from, is not implemented.
    * @param {string} path
    * @returns {boolean}
    */
@@ -1042,7 +1042,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Save this texture synchronously.
    *
-   * @notSupported
+   * @notImplemented Tr2HostBitmap.CopyFromTextureRes, the GPU readback a save copies from, is not implemented.
    * @param {string} path
    * @returns {boolean}
    */
@@ -1058,7 +1058,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Return true if an asynchronous save is active.
    *
-   * @adapted
+   * @notImplemented SaveAsync is not implemented, so no save is ever in progress: false, Carbon's answer then.
    * @returns {boolean}
    */
   IsSaving()
@@ -1069,7 +1069,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Return true if the asynchronous save operation has completed.
    *
-   * @adapted
+   * @notImplemented SaveAsync is not implemented, so no save is ever running: true, Carbon's answer then.
    * @returns {boolean}
    */
   IsSaveCompleted()
@@ -1102,7 +1102,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Device texture allocation belongs to engine-gpu.
    *
-   * @notSupported
+   * @notImplemented Not ported yet: Carbon creates a zero-filled own texture with Tr2TextureAL.Create (cpp:981-1029).
    * @throws {Error}
    */
   CreateEmptyTexture()
@@ -1163,7 +1163,8 @@ export class TriTextureRes extends BlueAsyncRes
    * ported, so that case throws. Adapted: an explicit Destroy replaces the
    * owned value's C++ destructor.
    *
-   * @notImplemented
+   * @notImplemented Tr2TextureLodManager is not ported, so the lodEnabled branch (cpp:1226-1239) throws.
+   * @adapted JavaScript has no destructors: Destroy() frees the own texture that Carbon's reassignment drops.
    * @carbon
    */
   _DestroyOwnTexture()
@@ -1192,7 +1193,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Create a texture copy from a render target.
    *
-   * @notSupported
+   * @notImplemented Not ported yet: Carbon copies the render target's contents into a new own texture (cpp:894-958).
    * @throws {Error}
    */
   CreateAndCopyFromRenderTarget()
@@ -1203,7 +1204,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Create this texture from another texture resource.
    *
-   * @notSupported
+   * @notImplemented Not ported yet: Carbon copies the other texture into a new own texture (cpp:1031-1068).
    * @throws {Error}
    */
   CreateFromTexture()
@@ -1269,7 +1270,7 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Update a texture subresource.
    *
-   * @notSupported
+   * @notImplemented Not ported yet: Carbon writes the rectangle through the texture's UpdateSubresource, else E_FAIL.
    * @throws {Error}
    * @carbon
    */

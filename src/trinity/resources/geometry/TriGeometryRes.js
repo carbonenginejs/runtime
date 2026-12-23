@@ -1319,7 +1319,7 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Get mesh count from the CPU geometry payload.
    *
-   * @adapted
+   * @implemented
    * @returns {number}
    */
   GetMeshCount()
@@ -1343,7 +1343,7 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Get skeleton count from the CPU geometry payload.
    *
-   * @adapted
+   * @implemented
    * @returns {number}
    * @carbon
    */
@@ -1477,7 +1477,7 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Returns the decoded CMF-shaped payload used by Carbon mesh consumers.
    *
-   * @adapted
+   * @implemented
    * @returns {object|null} The payload, or null when none is loaded.
    * @carbon
    */
@@ -1493,7 +1493,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * sets - by file type, not by payload shape. Every payload here is CMF-shaped,
    * a granny one included, so the shape cannot answer it.
    *
-   * @adapted
+   * @implemented
    * @returns {boolean} True unless ReadGrannyFile loaded it.
    * @carbon
    */
@@ -1551,7 +1551,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * The LOD data this mesh should be drawn at for a screen size, or null when
    * the mesh has no LODs.
    *
-   * @adapted
+   * @adapted JavaScript cannot express undefined behaviour: an empty LOD list answers null (Carbon known defect CE-18).
    * @param {number} meshIndex
    * @param {number} screenSize
    * @returns {object|null}
@@ -1566,7 +1566,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * The LOD data at an explicit index, or null when the mesh or index does not
    * exist (Carbon TriGeometryRes.cpp:281-292).
    *
-   * @adapted
+   * @implemented
    * @param {number} meshIndex
    * @param {number} lodIndex
    * @returns {object|null}
@@ -2207,7 +2207,7 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Saving belongs to the selected geometry format writer and destination.
    *
-   * @notSupported
+   * @notSupported the browser runtime cannot write a file by path, which is all Carbon's SaveMesh does.
    * @throws {Error}
    */
   SaveMesh()
@@ -2981,7 +2981,7 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * The existing dynamic mesh path reads its named source, preserving native attempt cancellation.
    *
-   * @adapted
+   * @adapted Ours: a dynamic:/mesh/ path (CjsMeshConstructor) reads the file it names; others open through the base.
    * @returns {Promise<boolean>} True once the source is read; a path without the dynamic mesh prefix opens through
    *   the base class.
    */
