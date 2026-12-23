@@ -62,9 +62,9 @@ function BoundingSphereTransform(transform, sphere)
 {
   vec3.transformMat4(sphere, sphere, transform);
   sphere[3] *= Math.max(
-    Math.hypot(transform[0], transform[1], transform[2]),
-    Math.hypot(transform[4], transform[5], transform[6]),
-    Math.hypot(transform[8], transform[9], transform[10])
+    Math.sqrt(transform[0] * transform[0] + transform[1] * transform[1] + transform[2] * transform[2]),
+    Math.sqrt(transform[4] * transform[4] + transform[5] * transform[5] + transform[6] * transform[6]),
+    Math.sqrt(transform[8] * transform[8] + transform[9] * transform[9] + transform[10] * transform[10])
   );
   return sphere;
 }
@@ -2142,7 +2142,7 @@ export class EveTurretSet extends IInitialize
     for (let column = 0; column < 3; column++)
     {
       const at = column * 4;
-      const length = Math.hypot(localMatrix[at], localMatrix[at + 1], localMatrix[at + 2]);
+      const length = Math.sqrt(localMatrix[at] * localMatrix[at] + localMatrix[at + 1] * localMatrix[at + 1] + localMatrix[at + 2] * localMatrix[at + 2]);
       if (length > 0) for (let axis = 0; axis < 3; axis++) turret.localMatrix[at + axis] /= length;
     }
     // Carbon Decompose (Matrix.cpp:225-268) preserves the nonunit quaternion

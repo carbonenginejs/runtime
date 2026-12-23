@@ -466,9 +466,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     const w = this.worldTransform;
     // cpp:345-347 - worldScale from the world transform's basis rows.
     const worldScale = Math.max(
-      Math.hypot(w[0], w[1], w[2]),
-      Math.hypot(w[4], w[5], w[6]),
-      Math.hypot(w[8], w[9], w[10])
+      Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]),
+      Math.sqrt(w[4] * w[4] + w[5] * w[5] + w[6] * w[6]),
+      Math.sqrt(w[8] * w[8] + w[9] * w[9] + w[10] * w[10])
     );
 
     for (const mesh of this.meshes)
@@ -499,9 +499,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       const centerX = (minBounds[0] + maxBounds[0]) * 0.5;
       const centerY = (minBounds[1] + maxBounds[1]) * 0.5;
       const centerZ = (minBounds[2] + maxBounds[2]) * 0.5;
+      const sizeX = maxBounds[0] - minBounds[0], sizeY = maxBounds[1] - minBounds[1], sizeZ = maxBounds[2] - minBounds[2];
       const localRadius =
-        Math.hypot(maxBounds[0] - minBounds[0], maxBounds[1] - minBounds[1], maxBounds[2] - minBounds[2]) * 0.5 +
-        Math.hypot(centerX, centerY, centerZ);
+        Math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ) * 0.5 +
+        Math.sqrt(centerX * centerX + centerY * centerY + centerZ * centerZ);
 
       mesh.instanceSpheres.length = mesh.instances.length;
       let boundsMinX = Infinity, boundsMinY = Infinity, boundsMinZ = Infinity;
@@ -518,9 +519,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         // (t[2],t[6],t[10])) - deliberately NOT the same extraction as
         // worldScale above.
         const scale = Math.max(
-          Math.hypot(transform[0], transform[4], transform[8]),
-          Math.hypot(transform[1], transform[5], transform[9]),
-          Math.hypot(transform[2], transform[6], transform[10])
+          Math.sqrt(transform[0] * transform[0] + transform[4] * transform[4] + transform[8] * transform[8]),
+          Math.sqrt(transform[1] * transform[1] + transform[5] * transform[5] + transform[9] * transform[9]),
+          Math.sqrt(transform[2] * transform[2] + transform[6] * transform[6] + transform[10] * transform[10])
         ) * worldScale;
         vec3.transformMat4(POSITION_SCRATCH, POSITION_SCRATCH, w);
 
@@ -543,8 +544,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         sphereCenter[0] = (boundsMinX + boundsMaxX) * 0.5;
         sphereCenter[1] = (boundsMinY + boundsMaxY) * 0.5;
         sphereCenter[2] = (boundsMinZ + boundsMaxZ) * 0.5;
+        const sizeX = boundsMaxX - boundsMinX, sizeY = boundsMaxY - boundsMinY, sizeZ = boundsMaxZ - boundsMinZ;
         mesh.worldBoundingSphere.radius =
-          Math.hypot(boundsMaxX - boundsMinX, boundsMaxY - boundsMinY, boundsMaxZ - boundsMinZ) * 0.5;
+          Math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ) * 0.5;
 
         // cpp:378-384 - live refresh of a registered sphere group.
         if (mesh.sphereHandle !== null)
@@ -580,11 +582,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         {
           const minBounds = meshData.minBounds;
           const maxBounds = meshData.maxBounds;
+          const sizeX = maxBounds[0] - minBounds[0], sizeY = maxBounds[1] - minBounds[1], sizeZ = maxBounds[2] - minBounds[2];
           vec4.set(info.boundingSphere,
             (minBounds[0] + maxBounds[0]) * 0.5,
             (minBounds[1] + maxBounds[1]) * 0.5,
             (minBounds[2] + maxBounds[2]) * 0.5,
-            Math.hypot(maxBounds[0] - minBounds[0], maxBounds[1] - minBounds[1], maxBounds[2] - minBounds[2]) * 0.5);
+            Math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ) * 0.5);
         }
         const worldSphere = found.mesh.instanceSpheres[found.instanceIndex] ?? EMPTY_SPHERE;
         const frustum = updateContext.GetFrustum();
@@ -1657,10 +1660,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
-    return Math.hypot(
-      viewPosition[0] - this.worldTransform[12],
-      viewPosition[1] - this.worldTransform[13],
-      viewPosition[2] - this.worldTransform[14]);
+    const dx = viewPosition[0] - this.worldTransform[12];
+    const dy = viewPosition[1] - this.worldTransform[13];
+    const dz = viewPosition[2] - this.worldTransform[14];
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
   /**

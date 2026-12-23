@@ -485,11 +485,8 @@ export class EveSceneStaticParticles extends IInitialize
     {
       this.boundingSphere[axis] = (bounds.min[axis] + bounds.max[axis]) * 0.5;
     }
-    this.boundingSphere[3] = Math.hypot(
-      bounds.max[0] - bounds.min[0],
-      bounds.max[1] - bounds.min[1],
-      bounds.max[2] - bounds.min[2]
-    ) * 0.5;
+    const sizeX = bounds.max[0] - bounds.min[0], sizeY = bounds.max[1] - bounds.min[1], sizeZ = bounds.max[2] - bounds.min[2];
+    this.boundingSphere[3] = Math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ) * 0.5;
     return true;
   }
 

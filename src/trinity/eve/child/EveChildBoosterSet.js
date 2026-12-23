@@ -405,8 +405,8 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
       const transform = booster.transform;
       sph3.boundingSphereUpdateCarbon(this._boosterBoundingSphere, mat4.getTranslation(POSITION_SCRATCH, transform));
       this.maxSize = Math.max(this.maxSize, Math.max(
-        Math.hypot(transform[0], transform[1], transform[2]),
-        Math.hypot(transform[4], transform[5], transform[6])));
+        Math.sqrt(transform[0] * transform[0] + transform[1] * transform[1] + transform[2] * transform[2]),
+        Math.sqrt(transform[4] * transform[4] + transform[5] * transform[5] + transform[6] * transform[6])));
     }
   }
 
@@ -635,8 +635,8 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     mat4.copy(booster.transform, localMatrix);
     const transform = booster.transform;
     const scale = Math.max(
-      Math.hypot(transform[0], transform[1], transform[2]),
-      Math.hypot(transform[4], transform[5], transform[6])
+      Math.sqrt(transform[0] * transform[0] + transform[1] * transform[1] + transform[2] * transform[2]),
+      Math.sqrt(transform[4] * transform[4] + transform[5] * transform[5] + transform[6] * transform[6])
     );
     vec3.transformMat4(booster.lightPosition, [ 0, 0, -this.lightOffset ], transform);
     booster.lightRadius = scale * Number(lightScale);

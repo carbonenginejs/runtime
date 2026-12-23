@@ -561,9 +561,10 @@ export class EveTacticalTrails extends IEveSpaceObject2
     const lx = lineEnd[0] - lineStart[0], ly = lineEnd[1] - lineStart[1], lz = lineEnd[2] - lineStart[2];
     const px = point[0] - lineStart[0], py = point[1] - lineStart[1], pz = point[2] - lineStart[2];
     const lineLengthSquared = lx * lx + ly * ly + lz * lz;
-    if (lineLengthSquared === 0) return Math.hypot(px, py, pz);
+    if (lineLengthSquared === 0) return Math.sqrt(px * px + py * py + pz * pz);
     const t = (px * lx + py * ly + pz * lz) / lineLengthSquared;
-    return Math.hypot(px - lx * t, py - ly * t, pz - lz * t);
+    const ex = px - lx * t, ey = py - ly * t, ez = pz - lz * t;
+    return Math.sqrt(ex * ex + ey * ey + ez * ez);
   }
 
   /**

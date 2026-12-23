@@ -978,14 +978,14 @@ export class EveCamera extends INotify
     // The orbit's +Z, the camera's back axis: rotationAroundParent applied to (0, 0, 1) in float64.
     const [ qx, qy, qz, qw ] = this.rotationAroundParent;
     const z = [ 2 * (qx * qz + qw * qy), 2 * (qy * qz - qw * qx), 1 - 2 * (qx * qx + qy * qy) ];
-    const zLength = Math.hypot(...z);
+    const zLength = Math.sqrt(z[0] * z[0] + z[1] * z[1] + z[2] * z[2]);
     if (!(zLength > 0)) return result;
     for (let axis = 0; axis < 3; axis++) z[axis] /= zLength;
 
     // Side and up from Carbon's real up, as the look-at derives them.
     const up = Array.from(CAMERA_REAL_UP);
     const x = [ up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0] ];
-    const xLength = Math.hypot(...x);
+    const xLength = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
     if (!(xLength > 0)) return result;
     for (let axis = 0; axis < 3; axis++) x[axis] /= xLength;
     const y = [ z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0] ];

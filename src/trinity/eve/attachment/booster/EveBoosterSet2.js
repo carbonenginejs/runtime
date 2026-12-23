@@ -792,8 +792,8 @@ export class EveBoosterSet2 extends IInitialize
   static _GetBoosterScale(transform)
   {
     return Math.max(
-      Math.hypot(transform[0], transform[1], transform[2]),
-      Math.hypot(transform[4], transform[5], transform[6])
+      Math.sqrt(transform[0] * transform[0] + transform[1] * transform[1] + transform[2] * transform[2]),
+      Math.sqrt(transform[4] * transform[4] + transform[5] * transform[5] + transform[6] * transform[6])
     );
   }
 

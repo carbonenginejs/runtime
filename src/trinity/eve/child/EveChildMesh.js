@@ -1301,8 +1301,8 @@ export class EveChildMesh extends EveSpaceObjectChild
         const cx = (bounds.min[0] + bounds.max[0]) * 0.5;
         const cy = (bounds.min[1] + bounds.max[1]) * 0.5;
         const cz = (bounds.min[2] + bounds.max[2]) * 0.5;
-        vec4.set(info.boundingSphere, cx, cy, cz,
-          Math.hypot(bounds.max[0] - cx, bounds.max[1] - cy, bounds.max[2] - cz));
+        const dx = bounds.max[0] - cx, dy = bounds.max[1] - cy, dz = bounds.max[2] - cz;
+        vec4.set(info.boundingSphere, cx, cy, cz, Math.sqrt(dx * dx + dy * dy + dz * dz));
       }
       info.estimatedPixelDiameter = Math.max(this.currentScreenSize, 0);
       info.isInFrustum = this._isVisible;
@@ -1809,7 +1809,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     const x = viewPosition[0] - this.worldTransform[12];
     const y = viewPosition[1] - this.worldTransform[13];
     const z = viewPosition[2] - this.worldTransform[14];
-    return Math.hypot(x, y, z) * this.sortValueScale + this.sortValueOffset;
+    return Math.sqrt(x * x + y * y + z * z) * this.sortValueScale + this.sortValueOffset;
   }
 
   /**

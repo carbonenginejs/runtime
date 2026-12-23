@@ -377,9 +377,9 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     // Carbon: (|X| + |Y| + |Z|) / 3 of the world basis rows - single-matrix
     // reads, no composition (cpp:82-85).
     const scaling = (
-      Math.hypot(m[0], m[1], m[2]) +
-      Math.hypot(m[4], m[5], m[6]) +
-      Math.hypot(m[8], m[9], m[10])
+      Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) +
+      Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]) +
+      Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10])
     ) / 3;
     const groupColor = this.GetGroupColor();
     const record = statics._lightRecord;

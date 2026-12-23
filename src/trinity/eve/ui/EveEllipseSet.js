@@ -535,8 +535,8 @@ export class EveEllipseSet extends EveSpaceObjectChild
     vec4.copy(sphere, this._boundingSphere);
     vec3.transformMat4(sphere, sphere, world);
     sphere[3] *= Math.max(
-      Math.hypot(world[0], world[1], world[2]),
-      Math.max(Math.hypot(world[4], world[5], world[6]), Math.hypot(world[8], world[9], world[10]))
+      Math.sqrt(world[0] * world[0] + world[1] * world[1] + world[2] * world[2]),
+      Math.max(Math.sqrt(world[4] * world[4] + world[5] * world[5] + world[6] * world[6]), Math.sqrt(world[8] * world[8] + world[9] * world[9] + world[10] * world[10]))
     );
     return true;
   }
@@ -874,13 +874,13 @@ export class EveEllipseSet extends EveSpaceObjectChild
         let tx = vec3_0[0] * tangentMajor + vec3_1[0] * tangentMinor;
         let ty = vec3_0[1] * tangentMajor + vec3_1[1] * tangentMinor;
         let tz = vec3_0[2] * tangentMajor + vec3_1[2] * tangentMinor;
-        let tangentLength = f(Math.hypot(tx, ty, tz));
+        let tangentLength = f(Math.sqrt(tx * tx + ty * ty + tz * tz));
         if (tangentLength < minimumTangentLength)
         {
           tx = vec3_0[0];
           ty = vec3_0[1];
           tz = vec3_0[2];
-          tangentLength = f(Math.hypot(tx, ty, tz));
+          tangentLength = f(Math.sqrt(tx * tx + ty * ty + tz * tz));
         }
         const inverseLength = f(1 / tangentLength);
         tx *= inverseLength;

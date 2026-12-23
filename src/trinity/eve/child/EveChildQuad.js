@@ -326,7 +326,7 @@ export class EveChildQuad extends EveSpaceObjectChild
     const x = viewPosition[0] - this.worldTransform[12];
     const y = viewPosition[1] - this.worldTransform[13];
     const z = viewPosition[2] - this.worldTransform[14];
-    return Math.hypot(x, y, z);
+    return Math.sqrt(x * x + y * y + z * z);
   }
 
   /**

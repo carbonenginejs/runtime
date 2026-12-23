@@ -140,7 +140,7 @@ export class EveSpherePinIndexTree
     for (let i = 0; i < positions.length; i += 3)
     {
       const x = positions[i], y = positions[i + 1], z = positions[i + 2];
-      spherical.push([Math.PI / 2 - Math.acos(y / Math.hypot(x, y, z)), Math.atan2(-z, x)]);
+      spherical.push([Math.PI / 2 - Math.acos(y / Math.sqrt(x * x + y * y + z * z)), Math.atan2(-z, x)]);
     }
     for (const group of groups)
     {
@@ -164,11 +164,10 @@ export class EveSpherePinIndexTree
         }
         for (const offset of offsets)
         {
-          face.radius = Math.max(face.radius, Math.hypot(
-            positions[offset] - face.center[0],
-            positions[offset + 1] - face.center[1],
-            positions[offset + 2] - face.center[2]
-          ));
+          const dx = positions[offset] - face.center[0];
+          const dy = positions[offset + 1] - face.center[1];
+          const dz = positions[offset + 2] - face.center[2];
+          face.radius = Math.max(face.radius, Math.sqrt(dx * dx + dy * dy + dz * dz));
         }
         this.faces.push(face);
         AddFaceToTree(this.tree, face, spherical);
@@ -239,7 +238,7 @@ export class EveSpherePinIndexTree
   GetIndices(point, radius, output)
   {
     if (!this.initialized) return 0;
-    const theta = Math.PI / 2 - Math.acos(point[1] / Math.hypot(point[0], point[1], point[2]));
+    const theta = Math.PI / 2 - Math.acos(point[1] / Math.sqrt(point[0] * point[0] + point[1] * point[1] + point[2] * point[2]));
     const phi = Math.atan2(-point[2], point[0]);
     let minTheta = theta - radius, maxTheta = theta + radius, minPhi, maxPhi;
     if (theta >= 0)
@@ -285,7 +284,8 @@ export class EveSpherePinIndexTree
     for (const face of this.markedFaces)
     {
       face.flag = false;
-      const distance = Math.hypot(face.center[0] - point[0], face.center[1] - point[1], face.center[2] - point[2]);
+      const dx = face.center[0] - point[0], dy = face.center[1] - point[1], dz = face.center[2] - point[2];
+      const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (distance <= radius + face.radius)
       {
         output.indices[accepted * 3] = face.index1 & 0xffff;

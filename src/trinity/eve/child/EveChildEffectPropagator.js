@@ -29,7 +29,7 @@ const SPHERE_CENTER_SCRATCH = vec3.create();
 // direction, not a rotation - no quaternion composition happens here.
 function TriQuaternionDirVector(out, v)
 {
-  const length = Math.hypot(v[0], v[1], v[2]);
+  const length = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
   const scale = length ? 1 / length : 0;
   out[0] = v[0] * scale;
   out[1] = v[1] * scale;

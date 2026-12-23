@@ -1017,9 +1017,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     }
     const m = this.worldTransform;
     const scaling = (
-      Math.hypot(m[0], m[1], m[2]) +
-      Math.hypot(m[4], m[5], m[6]) +
-      Math.hypot(m[8], m[9], m[10])
+      Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) +
+      Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]) +
+      Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10])
     ) / 3;
     for (const light of this.lights)
     {
@@ -1058,7 +1058,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     const dx = viewPos[0] - w[12];
     const dy = viewPos[1] - w[13];
     const dz = viewPos[2] - w[14];
-    return Math.hypot(dx, dy, dz) - vec3.length(this.scaling) * this.sortingModifier;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - vec3.length(this.scaling) * this.sortingModifier;
   }
 
   /**

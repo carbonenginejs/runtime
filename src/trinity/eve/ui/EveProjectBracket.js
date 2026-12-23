@@ -154,7 +154,7 @@ export class EveProjectBracket extends ITriFunction
 
     vec3.transformMat4(position, position, Tr2Renderer.GetViewTransform());
     this.isInFront = position[2] <= 0;
-    this.cameraDistance = Math.hypot(position[0], position[1], position[2]);
+    this.cameraDistance = Math.sqrt(position[0] * position[0] + position[1] * position[1] + position[2] * position[2]);
 
     const viewport = Tr2Renderer.GetViewport();
     const projection = Tr2Renderer.GetProjectionTransform();

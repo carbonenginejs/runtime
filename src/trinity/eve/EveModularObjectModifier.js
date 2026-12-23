@@ -542,7 +542,7 @@ function includeSphere(out, sphere, initialized)
   const dx = sphere[0] - out[0];
   const dy = sphere[1] - out[1];
   const dz = sphere[2] - out[2];
-  const distance = Math.hypot(dx, dy, dz);
+  const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
   if (out[3] >= distance + sphere[3]) return;
   if (sphere[3] >= distance + out[3])
   {

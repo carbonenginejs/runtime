@@ -132,9 +132,9 @@ export class EveCurveLineSet extends Tr2CurveLineSet
 
     vec4.copy(WORLD_SPHERE, this.boundingSphere);
     vec3.transformMat4(WORLD_SPHERE, WORLD_SPHERE, this.worldTransform);
-    const scaleX = Math.hypot(this.worldTransform[0], this.worldTransform[1], this.worldTransform[2]);
-    const scaleY = Math.hypot(this.worldTransform[4], this.worldTransform[5], this.worldTransform[6]);
-    const scaleZ = Math.hypot(this.worldTransform[8], this.worldTransform[9], this.worldTransform[10]);
+    const scaleX = Math.sqrt(this.worldTransform[0] * this.worldTransform[0] + this.worldTransform[1] * this.worldTransform[1] + this.worldTransform[2] * this.worldTransform[2]);
+    const scaleY = Math.sqrt(this.worldTransform[4] * this.worldTransform[4] + this.worldTransform[5] * this.worldTransform[5] + this.worldTransform[6] * this.worldTransform[6]);
+    const scaleZ = Math.sqrt(this.worldTransform[8] * this.worldTransform[8] + this.worldTransform[9] * this.worldTransform[9] + this.worldTransform[10] * this.worldTransform[10]);
     WORLD_SPHERE[3] *= Math.max(scaleX, scaleY, scaleZ);
     this.isVisible = updateContext.GetFrustum().IsSphereVisible(WORLD_SPHERE);
   }

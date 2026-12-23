@@ -251,10 +251,10 @@ export class EveTacticalOverlay extends IEveSpaceObject2
       const deltaX = positionX - rootX;
       const deltaY = positionY - rootY;
       const deltaZ = positionZ - rootZ;
-      const distance = Math.hypot(deltaX, deltaY, deltaZ);
+      const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
       if (distance > distanceThreshold) continue;
 
-      const planarDirectionLength = Math.hypot(deltaX, deltaZ);
+      const planarDirectionLength = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
       let directionX = planarDirectionLength ? deltaX / planarDirectionLength : 0;
       let directionZ = planarDirectionLength ? deltaZ / planarDirectionLength : 0;
       if (!(directionX || directionZ)) directionX = 0.01;
@@ -270,7 +270,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
         positionX + halfX,
         positionY + halfY,
         positionZ + halfZ,
-        Math.hypot(halfX, halfY, halfZ) + 1e-4
+        Math.sqrt(halfX * halfX + halfY * halfY + halfZ * halfZ) + 1e-4
       );
       if (!frustum.IsSphereVisible(this._sphereScratch)) continue;
 
@@ -284,7 +284,8 @@ export class EveTacticalOverlay extends IEveSpaceObject2
       );
       if (segments !== 0)
       {
-        const planarLength = Math.hypot(planeX - positionX, planeZ - positionZ);
+        const planarX = planeX - positionX, planarZ = planeZ - positionZ;
+        const planarLength = Math.sqrt(planarX * planarX + planarZ * planarZ);
         const height = Math.abs(positionY - planeY);
         segments *= 1 + this.arcSegmentMultiplier * planarLength / height;
         requestedSegments += segments * this.segmentCountMultiplier;

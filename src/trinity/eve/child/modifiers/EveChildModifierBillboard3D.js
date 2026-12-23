@@ -51,9 +51,9 @@ export class EveChildModifierBillboard3D extends IEveChildTransformModifier
     {
       vec3.set(
         scaleVec,
-        Math.hypot(transform[0], transform[1], transform[2]),
-        Math.hypot(transform[4], transform[5], transform[6]),
-        Math.hypot(transform[8], transform[9], transform[10])
+        Math.sqrt(transform[0] * transform[0] + transform[1] * transform[1] + transform[2] * transform[2]),
+        Math.sqrt(transform[4] * transform[4] + transform[5] * transform[5] + transform[6] * transform[6]),
+        Math.sqrt(transform[8] * transform[8] + transform[9] * transform[9] + transform[10] * transform[10])
       );
       mat4.fromScaling(scaleMat, scaleVec);
       mat4.invert(invScaleMat, scaleMat);

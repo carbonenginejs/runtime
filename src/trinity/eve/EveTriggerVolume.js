@@ -224,7 +224,7 @@ export class EveTriggerVolume extends IWorldPosition
       const deltaX = volumeSphere.center[0] - this._boundingSphereCenter[0];
       const deltaY = volumeSphere.center[1] - this._boundingSphereCenter[1];
       const deltaZ = volumeSphere.center[2] - this._boundingSphereCenter[2];
-      const deltaLength = Math.hypot(deltaX, deltaY, deltaZ);
+      const deltaLength = Math.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
       const shift = 0.5 * (1 + (volumeSphere.radius - this._boundingSphereRadius) / deltaLength);
       this._boundingSphereCenter[0] += shift * deltaX;
       this._boundingSphereCenter[1] += shift * deltaY;

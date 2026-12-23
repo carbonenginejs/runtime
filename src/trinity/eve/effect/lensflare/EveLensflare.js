@@ -561,7 +561,7 @@ export class EveLensflare extends ITr2Renderable
     direction[1] /= direction[3];
 
     const distanceToEdge = 1 - Math.min(1 - Math.abs(direction[0]), 1 - Math.abs(direction[1]));
-    const distanceToCenter = Math.hypot(direction[0], direction[1]);
+    const distanceToCenter = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1]);
     const radialAngle = Math.atan2(direction[1], direction[0]) + Math.PI;
 
     for (const curve of this.distanceToEdgeCurves) curve.UpdateValue(distanceToEdge);
