@@ -372,7 +372,8 @@ export function compareBag(bag, rows, methods = new Set())
     const carbonInterfaces = rows.filter(row => row.kind === "INTERFACE" && row.name !== "IRoot" && row.name !== (bag.replaces ?? bag.name));
     for (const row of carbonInterfaces)
         if (!bag.interfaces.includes(row.name)) findings.push({ key: `interface ${row.name} missing`, detail: `Carbon maps ${row.name} (${at(row)}); the bag does not.` });
-    for (const name of bag.interfaces)
+    // A bag called on its class may list the class itself, as Carbon's MAP_INTERFACE( BlackReader ) does: implied, as above.
+    for (const name of bag.interfaces.filter(name => name !== "IRoot" && name !== (bag.replaces ?? bag.name)))
         if (!carbonInterfaces.some(row => row.name === name)) findings.push({ key: `interface ${name} extra`, detail: `the bag lists ${name}; Carbon does not map it.` });
     const chain = rows.filter(row => row.kind === "CHAINTO");
     for (const row of chain)
@@ -389,7 +390,8 @@ export function compareBag(bag, rows, methods = new Set())
     // key of the member's first row.
     for (const [ index, carbon ] of carbonMembers.entries())
     {
-        const first = carbonMembers.slice(0, index).find(other => other.family === "ATTR" && !other.indexed && other.member && other.member === carbon.member);
+        // The member is its name, or its whole path for a field of a struct member (m_info.subSystemID, CE-247).
+        const first = carbonMembers.slice(0, index).find(other => other.family === "ATTR" && !other.indexed && other.path && other.path === carbon.path);
         if (carbon.family === "ATTR" && !carbon.indexed && first && carbon.keys) carbon.keys = [ ...new Set([ ...carbon.keys, ...(first.keys ?? []) ]) ];
     }
     const unpaired = carbonMembers.slice();
@@ -498,7 +500,8 @@ export function carbonRow(row, methods = new Set())
     const component = /^m_(\w+)\s*\.\s*([xyzw])$/.exec(member);
     // The acceptable keys depend on the rest of the block, so compareBag derives them (attributeKeys).
     return {
-        family: "ATTR", kind, name: row.name, label: `attribute ${row.name}`, flags, indexed, member: plain ? plain[1] : null, source: `member ${member}`,
+        family: "ATTR", kind, name: row.name, label: `attribute ${row.name}`, flags, indexed, member: plain ? plain[1] : null, path: member || null,
+        source: `member ${member}`,
         ...(component ? { component: { member: component[1], index: "xyzw".indexOf(component[2]) } } : {})
     };
 }

@@ -264,3 +264,21 @@ test("Carbon's rows come from the record holding EXPOSURE_BEGIN, the first repor
     assert.deepEqual(carbon.get("Fixture"), [ 1 ]);
     assert.throws(() => readCarbonExposures([ { classes: [ { name: "Old", blue: { exposures: [ {} ] } } ] } ]), /predates exposure rows/);
 });
+
+test("a bag may list its own class as an interface, as Carbon's MAP_INTERFACE( BlackReader ) does", () =>
+{
+    const rows = fixtureRows();
+    assert.deepEqual(keys(bagSource({ interfaces: "[ Fixture, IListNotify ]" }), rows), []);
+});
+
+test("a struct field under a second exposed name lands on the key of its first row (CE-247)", () =>
+{
+    order = 0;
+    const rows = [
+        row("ATTR", { name: "subSystemID", member: "m_info.subSystemID", flags: [ "READ" ], macro: "MAP_ATTRIBUTE" }),
+        row("ATTR", { name: "revision", member: "m_info.subSystemID", flags: [ "READ" ], macro: "MAP_ATTRIBUTE" })
+    ];
+    const source = key => bagSource({ rows: [ "[ be.ATTR, \"subSystemID\", be.READ ]", `[ be.ATTR, "revision", be.READ, "${key}" ]` ], interfaces: "[]", chainTo: null });
+    assert.deepEqual(keys(source("subSystemID"), rows), []);
+    assert.deepEqual(keys(source("deviceID"), rows), [ "attribute revision key" ]);
+});
