@@ -122,22 +122,22 @@ function writeOrthoOffCenter(out, left, right, bottom, top, near, far)
     [ be.ATTR, "denoiser", be.READWRITE ],
     [ be.ATTR, "debugColorSplit", be.READWRITE | be.NOTIFY ],
     [ be.ATTR_CHOOSER, "shadowSplitMode", be.READWRITE | be.PERSIST | be.ENUM | be.NOTIFY, "trinity.Tr2ShadowMap.ShadowSplitMode" ],
-    [ be.ATTR, "SplitNr0", be.READWRITE ],
-    [ be.ATTR, "SplitNr1", be.READWRITE ],
-    [ be.ATTR, "SplitNr2", be.READWRITE ],
-    [ be.ATTR, "SplitNr3", be.READWRITE ],
-    [ be.ATTR, "SplitNr4", be.READWRITE ],
-    [ be.ATTR, "SplitNr5", be.READWRITE ],
-    [ be.ATTR, "SplitNr6", be.READWRITE ],
-    [ be.ATTR, "SplitNr7", be.READWRITE ],
-    [ be.ATTR, "SplitNr8", be.READWRITE ],
-    [ be.ATTR, "SplitNr9", be.READWRITE ],
-    [ be.ATTR, "SplitNr10", be.READWRITE ],
-    [ be.ATTR, "SplitNr11", be.READWRITE ],
-    [ be.ATTR, "SplitNr12", be.READWRITE ],
-    [ be.ATTR, "SplitNr13", be.READWRITE ],
-    [ be.ATTR, "SplitNr14", be.READWRITE ],
-    [ be.ATTR, "SplitNr15", be.READWRITE ]
+    [ be.ATTR_INDEX, "SplitNr0", be.READWRITE, 0, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr1", be.READWRITE, 1, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr2", be.READWRITE, 2, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr3", be.READWRITE, 3, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr4", be.READWRITE, 4, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr5", be.READWRITE, 5, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr6", be.READWRITE, 6, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr7", be.READWRITE, 7, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr8", be.READWRITE, 8, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr9", be.READWRITE, 9, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr10", be.READWRITE, 10, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr11", be.READWRITE, 11, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr12", be.READWRITE, 12, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr13", be.READWRITE, 13, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr14", be.READWRITE, 14, "splitValues" ],
+    [ be.ATTR_INDEX, "SplitNr15", be.READWRITE, 15, "splitValues" ]
   ]
 })
 export class Tr2ShadowMap extends INotify
@@ -165,69 +165,12 @@ export class Tr2ShadowMap extends INotify
   @type.boolean
   debugColorSplit = false;
 
-  /** m_splitValues[15] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr15 = STATIC_SPLITS[15];
-
-  /** m_splitValues[8] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr8 = STATIC_SPLITS[8];
-
-  /** m_splitValues[6] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr6 = STATIC_SPLITS[6];
-
-  /** m_splitValues[5] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr5 = STATIC_SPLITS[5];
-
-  /** m_splitValues[14] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr14 = STATIC_SPLITS[14];
-
-  /** m_splitValues[10] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr10 = STATIC_SPLITS[10];
-
-  /** m_splitValues[13] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr13 = STATIC_SPLITS[13];
-
-  /** m_splitValues[4] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr4 = STATIC_SPLITS[4];
-
-  /** m_splitValues[3] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr3 = STATIC_SPLITS[3];
-
-  /** m_splitValues[7] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr7 = STATIC_SPLITS[7];
-
-  /** m_splitValues[1] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr1 = STATIC_SPLITS[1];
-
-  /** m_splitValues[9] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr9 = STATIC_SPLITS[9];
-
-  /** m_splitValues[0] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr0 = STATIC_SPLITS[0];
-
-  /** m_splitValues[11] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr11 = STATIC_SPLITS[11];
-
-  /** m_splitValues[12] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr12 = STATIC_SPLITS[12];
-
-  /** m_splitValues[2] (float, zFar) [READWRITE] */
-  @type.float32
-  SplitNr2 = STATIC_SPLITS[2];
+  /**
+   * m_splitValues[SHADOW_FRUSTUM_COUNT] (float, Tr2ShadowMap.h:128): each split's far z. Carbon exposes one element
+   * per row, SplitNr0 to SplitNr15 [READWRITE] (Tr2ShadowMap_Blue.cpp:67-178).
+   */
+  @type.float32.array(SHADOW_FRUSTUM_COUNT)
+  splitValues = Array.from(STATIC_SPLITS);
 
 
   /** m_disableShimmer (bool) [READWRITE, NOTIFY] */
@@ -816,16 +759,16 @@ export class Tr2ShadowMap extends INotify
     }
   }
 
-  /** Writes one authored/dynamic split endpoint to its public field. */
+  /** Writes one authored/dynamic split endpoint, Carbon's m_splitValues[index]. */
   _SetSplitValue(index, value)
   {
-    this[`SplitNr${index}`] = value;
+    this.splitValues[index] = value;
   }
 
-  /** Reads one split endpoint from its public field. */
+  /** Reads one split endpoint, Carbon's m_splitValues[index]. */
   _GetSplitValue(index)
   {
-    return this[`SplitNr${index}`];
+    return this.splitValues[index];
   }
 
   /** @carbon */

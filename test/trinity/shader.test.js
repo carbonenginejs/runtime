@@ -99,6 +99,19 @@ test("Trinity shares plain reflection without resource-owned runtime exports", (
   );
 });
 
+test("TriTextureParameter exposes each element of m_uvDensityScale under its own row (TriTextureParameter_Blue.cpp:47-51)", () =>
+{
+  const rows = ClassInfo.exposeToBlue(TriTextureParameter).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE)
+    .filter(row => row.name === "positionScale" || row.name.startsWith("uvDensityScale"));
+  deepEqual(rows.map(row => [ row.name, row.key, row.index ]), [
+    [ "positionScale", "uvDensityScale", 0 ], [ "uvDensityScale0", "uvDensityScale", 1 ], [ "uvDensityScale1", "uvDensityScale", 2 ],
+    [ "uvDensityScale2", "uvDensityScale", 3 ], [ "uvDensityScale3", "uvDensityScale", 4 ]
+  ]);
+  const parameter = new TriTextureParameter();
+  parameter.EnableTextureLoding([ 1, 2, 3, 4, 5 ]);
+  deepEqual(parameter.uvDensityScale, [ 1, 2, 3, 4, 5 ]);
+});
+
 test("sampler overrides preserve Carbon structure and AddSamplerOverride defaults", () =>
 {
   const defaults = new Tr2SamplerOverride();

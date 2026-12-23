@@ -136,7 +136,7 @@ test("UpdateAsyncronous map-offset scroll preserves the .z-by-tiling.y Carbon bu
   // shift = world movement (0.25, 0.35, 0.45) in local space (identity basis).
   // x scrolls by tiling.x (0.25*2 % 1), y by tiling.y (0.35*3 % 1) and z ALSO
   // by tiling.y (0.45*3 % 1) - NOT tiling.z.
-  assertVecClose(cloud.mapOffset0, [0.5, 1.05 % 1, 1.35 % 1], "mapOffset0", 1e-4);
+  assertVecClose(cloud.mapOffsets[0], [0.5, 1.05 % 1, 1.35 % 1], "mapOffset0", 1e-4);
 });
 
 test("UpdateAsyncronous stamps adjustedMinScreenSize from the context lodFactor (cpp:706)", () =>

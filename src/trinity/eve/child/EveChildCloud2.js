@@ -133,9 +133,9 @@ function TransformNormal(out, v, m)
     [ be.ATTR, "textureTiling", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "detailTiling1", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "detailTiling2", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "mapOffset0", be.READ ],
-    [ be.ATTR, "mapOffset1", be.READ ],
-    [ be.ATTR, "mapOffset2", be.READ ],
+    [ be.ATTR_INDEX, "mapOffset0", be.READ, 0, "mapOffsets" ],
+    [ be.ATTR_INDEX, "mapOffset1", be.READ, 1, "mapOffsets" ],
+    [ be.ATTR_INDEX, "mapOffset2", be.READ, 2, "mapOffsets" ],
     [ be.PROP_RO, "partTag" ],
     [ be.METHOD, "GetParent", be.WRAP ],
     [ be.METHOD, "GetOwner", be.WRAP ]
@@ -226,17 +226,12 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   @type.uint32
   noiseTextureSize = 32;
 
-  /** m_mapOffsets[0] (Vector3) [READ] */
-  @type.vec3
-  mapOffset0 = vec3.create();
-
-  /** m_mapOffsets[1] (Vector3) [READ] */
-  @type.vec3
-  mapOffset1 = vec3.create();
-
-  /** m_mapOffsets[2] (Vector3) [READ] */
-  @type.vec3
-  mapOffset2 = vec3.create();
+  /**
+   * m_mapOffsets (Vector3[3], EveChildCloud2.h:204): the three textures' scroll offsets. Carbon exposes one element per
+   * row, mapOffset0 to mapOffset2 [READ] (EveChildCloud2_Blue.cpp:65-67).
+   */
+  @type.array({ kind: "vec3" })
+  mapOffsets = [ vec3.create(), vec3.create(), vec3.create() ];
 
   /** m_castShadows (bool) [READWRITE, PERSIST] */
   @type.boolean
@@ -864,7 +859,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     // matrix (math Matrix.cpp:12-16) and the scroll still runs - mirrored.
     const inverse = mat4.invert(INV_SCRATCH, w) ?? w;
     TransformNormal(SHIFT_SCRATCH, SHIFT_SCRATCH, inverse);
-    const offsets = [this.mapOffset0, this.mapOffset1, this.mapOffset2];
+    const offsets = this.mapOffsets;
     const tilings = [this.textureTiling, this.detailTiling1, this.detailTiling2];
     for (let i = 0; i < 3; ++i)
     {
@@ -1535,7 +1530,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
       const boost = radius > 0 ? light.GetBrightnessMultiplier() * (innerRadius * 2 + 1) ** 3 : 0;
       data.SetIndex("lights", i * 2 + 1, [color[0] * boost, color[1] * boost, color[2] * boost, innerRadius]);
     }
-    for (const [i, offset] of [this.mapOffset0, this.mapOffset1, this.mapOffset2].entries())
+    for (const [i, offset] of this.mapOffsets.entries())
       data.SetIndex("mapOffsets", i, [offset[0], offset[1], offset[2], 0]);
     return data;
   }

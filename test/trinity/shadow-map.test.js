@@ -49,7 +49,7 @@ test("Tr2ShadowMap is one maintained CPU producer with Carbon defaults", () =>
   assert.equal(shadowMap.debugColorSplit, false);
   assert.equal(shadowMap.shadowSplitMode, core.Tr2ShadowMap.ShadowSplitMode.STATIC);
   assert.deepEqual(
-    Array.from({ length: 16 }, (_value, index) => shadowMap[`SplitNr${index}`]),
+    Array.from({ length: 16 }, (_value, index) => shadowMap.splitValues[index]),
     [
       25, 75, 150, 300, 600, 1200, 2400, 4800,
       9600, 19200, 38400, 76800, 153600, 307200, 614400, 1228800
@@ -78,6 +78,12 @@ test("Tr2ShadowMap is one maintained CPU producer with Carbon defaults", () =>
   }
 });
 
+test("each SplitNr row is an element row on splitValues (Tr2ShadowMap_Blue.cpp:67-178)", () =>
+{
+  const rows = ClassInfo.exposeToBlue(core.Tr2ShadowMap).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE).filter(row => row.name.startsWith("SplitNr"));
+  assert.deepEqual(rows.map(row => [ row.name, row.key, row.index ]), Array.from({ length: 16 }, (_value, index) => [ `SplitNr${index}`, "splitValues", index ]));
+});
+
 test("setup, notification, and dynamic split transitions preserve Carbon behavior", () =>
 {
   const shadowMap = new core.Tr2ShadowMap();
@@ -101,22 +107,22 @@ test("setup, notification, and dynamic split transitions preserve Carbon behavio
   assert.equal(shadowMap.cascadeEffect.GetOption("SHADOW_DEBUG_MODE"), "SDM_COLOR");
   shadowMap.UpdateSplitValues(25, 400);
   assertArrayNear(
-    [ shadowMap.SplitNr0, shadowMap.SplitNr1, shadowMap.SplitNr2, shadowMap.SplitNr3 ],
+    [ shadowMap.splitValues[0], shadowMap.splitValues[1], shadowMap.splitValues[2], shadowMap.splitValues[3] ],
     [ 50, 100, 200, 400 ],
     "geometric splits"
   );
 
   shadowMap.shadowSplitMode = core.Tr2ShadowMap.ShadowSplitMode.MANUAL;
   shadowMap.OnModified("shadowSplitMode");
-  shadowMap.SplitNr0 = 123;
+  shadowMap.splitValues[0] = 123;
   shadowMap.UpdateSplitValues(10, 1000);
-  assert.equal(shadowMap.SplitNr0, 123, "manual mode preserves authored values");
+  assert.equal(shadowMap.splitValues[0], 123, "manual mode preserves authored values");
 
   shadowMap.shadowSplitMode = core.Tr2ShadowMap.ShadowSplitMode.STATIC;
   shadowMap.debugColorSplit = false;
   shadowMap.OnModified("shadowSplitMode");
   shadowMap.OnModified("debugColorSplit");
-  assert.equal(shadowMap.SplitNr0, 25);
+  assert.equal(shadowMap.splitValues[0], 25);
   assert.equal(shadowMap.cascadeEffect.GetOption("SHADOW_DEBUG_MODE"), "SDM_NONE");
   // Another member's notification only refreshes the split count, as Carbon's does.
   shadowMap.cascadeEffect.SetOption("SHADOW_DEBUG_MODE", "SDM_COLOR");
@@ -209,7 +215,7 @@ test("disableShimmer snaps each split to a texel-aligned cube", () =>
   shadowMap.Setup(2048, 1, true);
   shadowMap.shadowSplitMode = core.Tr2ShadowMap.ShadowSplitMode.MANUAL;
   shadowMap._OnNotifyMember();
-  shadowMap.SplitNr0 = 200;
+  shadowMap.splitValues[0] = 200;
   const setup = shadowMap.SetupShadowSplit(0, mat4.create(), [ 0.25, -1, 0.5 ], 2, -1, 1, 1, -1);
   const range = shadowMap.perSplitData.CascadeRanges[0];
   assert.ok(range[0] > 0);

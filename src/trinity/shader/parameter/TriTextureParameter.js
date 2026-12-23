@@ -44,11 +44,11 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
     [ be.ATTR_CHOOSER, "resourcePath", be.READWRITE | be.NOTIFY | be.PERSIST, null ],
     [ be.ATTR, "resource", be.READ ],
     [ be.ATTR, "uavMipLevel", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "positionScale", be.READ ],
-    [ be.ATTR, "uvDensityScale0", be.READ ],
-    [ be.ATTR, "uvDensityScale1", be.READ ],
-    [ be.ATTR, "uvDensityScale2", be.READ ],
-    [ be.ATTR, "uvDensityScale3", be.READ ],
+    [ be.ATTR_INDEX, "positionScale", be.READ, 0, "uvDensityScale" ],
+    [ be.ATTR_INDEX, "uvDensityScale0", be.READ, 1, "uvDensityScale" ],
+    [ be.ATTR_INDEX, "uvDensityScale1", be.READ, 2, "uvDensityScale" ],
+    [ be.ATTR_INDEX, "uvDensityScale2", be.READ, 3, "uvDensityScale" ],
+    [ be.ATTR_INDEX, "uvDensityScale3", be.READ, 4, "uvDensityScale" ],
     [ be.ATTR, "usedByCurrentTechnique", be.READ ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ],
     [ be.METHOD, "SetResource", be.WRAP ],
@@ -67,9 +67,13 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.uint32
   uavMipLevel = 0;
 
-  /** m_uvDensityScale[0] (float) [READ] */
-  @type.float32
-  positionScale = 0;
+  /**
+   * m_uvDensityScale (std::array<float, UV_SET_MAX_COUNT>, TriTextureParameter.h:104): the world-position density
+   * scale, then the four UV sets'. Carbon exposes one element per row: positionScale, then uvDensityScale0 to
+   * uvDensityScale3 [READ] (TriTextureParameter_Blue.cpp:47-51).
+   */
+  @type.float32.array(5)
+  uvDensityScale = [ 0, 0, 0, 0, 0 ];
 
   // A plain ref keeps the texture visible to resource walks while the parameter uses it.
   // The resource manager owns its lifetime.
@@ -86,22 +90,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
-
-  /** m_uvDensityScale[1] (float) [READ] */
-  @type.float32
-  uvDensityScale0 = 0;
-
-  /** m_uvDensityScale[2] (float) [READ] */
-  @type.float32
-  uvDensityScale1 = 0;
-
-  /** m_uvDensityScale[3] (float) [READ] */
-  @type.float32
-  uvDensityScale2 = 0;
-
-  /** m_uvDensityScale[4] (float) [READ] */
-  @type.float32
-  uvDensityScale3 = 0;
 
   /** @carbon */
   _cachedEffect = null;
@@ -321,11 +309,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   EnableTextureLoding(uvDensityScale)
   {
     this._textureLodEnabled = true;
-    this.positionScale = Number(uvDensityScale[0] ?? 0);
-    this.uvDensityScale0 = Number(uvDensityScale[1] ?? 0);
-    this.uvDensityScale1 = Number(uvDensityScale[2] ?? 0);
-    this.uvDensityScale2 = Number(uvDensityScale[3] ?? 0);
-    this.uvDensityScale3 = Number(uvDensityScale[4] ?? 0);
+    for (let i = 0; i < this.uvDensityScale.length; i++) this.uvDensityScale[i] = uvDensityScale[i];
   }
 
   /**
@@ -354,15 +338,14 @@ export class TriTextureParameter extends ITriEffectTextureParameter
       return 0;
     }
     let resolution = 0;
-    const positionDensity = worldRadius * Number(this.positionScale ?? 0);
+    const positionDensity = worldRadius * this.uvDensityScale[0];
     if (positionDensity > 0)
     {
       resolution = Math.max(resolution, screenSize / positionDensity);
     }
-    const scales = [Number(this.uvDensityScale0 ?? 0), Number(this.uvDensityScale1 ?? 0), Number(this.uvDensityScale2 ?? 0), Number(this.uvDensityScale3 ?? 0)];
-    for (let i = 0; i < Math.min(uvDensities.length, scales.length); i++)
+    for (let i = 0; i < Math.min(uvDensities.length, this.uvDensityScale.length - 1); i++)
     {
-      const density = Number(uvDensities[i]) * scales[i];
+      const density = Number(uvDensities[i]) * this.uvDensityScale[i + 1];
       if (density > 0)
       {
         resolution = Math.max(resolution, screenSize / density);

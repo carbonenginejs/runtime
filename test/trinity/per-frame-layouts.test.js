@@ -569,7 +569,7 @@ test("Tr2ShadowMap split output reaches the packed scene record end to end", () 
   shadowMap.shadowSplitMode = Tr2ShadowMap.ShadowSplitMode.MANUAL;
   shadowMap._OnNotifyMember();
   shadowMap.disableShimmer = false;
-  shadowMap.SplitNr0 = 80;
+  shadowMap.splitValues[0] = 80;
   const setup = shadowMap.SetupShadowSplit(
     0,
     Tr2Renderer.GetInverseViewTransform(),
