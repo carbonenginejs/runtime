@@ -301,8 +301,7 @@ export class Tr2SSAO extends IRoot
    * @adapted not yet ported: GPU regions. No scope guards: finally frees the pool textures Carbon's handles free. The
    *   constant buffer is created on the render context passed in where Carbon uses its primary render context, and
    *   binds at the PER_OBJECT_VS constant where Carbon calls Tr2Renderer::GetPerObjectVSStartRegister. Carbon's lock
-   *   block is the method _FillCortaoPerObjectData. Returns an empty handle when Lock answers no data, as well as when
-   *   it fails.
+   *   block is the method _FillCortaoPerObjectData.
    * @param {object} depthBuffer The scene depth.
    * @param {object} normalBuffer The normal map.
    * @param {object} gpuResourcePool The driver's pool.
@@ -342,7 +341,7 @@ export class Tr2SSAO extends IRoot
 
       const { result, data } = this._cortaoConstantBuffer.Lock(renderContext);
 
-      if (Failed(result) || !data) return new GpuResourceHandle();
+      if (Failed(result)) return new GpuResourceHandle();
 
       this._FillCortaoPerObjectData(new DataView(data.buffer, data.byteOffset, CORTAO_PER_OBJECT_DATA_SIZE), width, height, packed.GetMipCount(), temporal, renderContext);
 
