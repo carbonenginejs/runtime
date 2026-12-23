@@ -30,6 +30,7 @@ export const PostProcessEffectPaths = Object.freeze({
   MergeHistograms: POST_PROCESS + "MergeHistograms.fx",
   MeasureExposure: POST_PROCESS + "MeasureExposure.fx",
   ExposureDebug: POST_PROCESS + "ExposureDebug.fx",
+  BloomDebug: POST_PROCESS + "BloomDebug.fx",
   CAS: POST_PROCESS + "CAS.fx",
   DownsampleDepth: POST_PROCESS + "DownsampleDepth.fx",
   EnvironmentFogColor: POST_PROCESS + "EnvironmentFogColor.fx",

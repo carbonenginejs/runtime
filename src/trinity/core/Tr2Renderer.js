@@ -49,6 +49,9 @@ const FRUSTUM_PLANES = [ "FrustumPlane0", "FrustumPlane1", "FrustumPlane2", "Fru
 const PROJECT_SCRATCH = vec4.create();
 const PLANE_SCRATCH = vec4.create();
 
+// Scratch for printfImmediate__Rect's colour, which the text renderer draws with at once.
+const COLOR_SCRATCH = vec4.create();
+
 // THERE WAS A REVERSE MAP HERE AND IT IS GONE. A register-number-to-name table
 // looked necessary because a caller reading a pipeline's DECLARED bindings has a
 // number and wants to know what it means. It is not: the numbers are fixed and
@@ -416,6 +419,34 @@ export class Tr2Renderer
     return Tr2Renderer._blitter.Draw__EffectTexCoords(renderContext, effect, adjusted.tlTexCoord, adjusted.brTexCoord);
   }
 
+  /**
+   * Carbon DrawTexture( renderContext, effect, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord )
+   * (Tr2Renderer.cpp:819-837): the texture coordinates adjusted to the viewport, then a quad over the vertex
+   * rectangle, drawn with the effect when there is one and as a plain blit otherwise. False without a blitter.
+   *
+   * @implemented
+   * @param {object} renderContext The context to draw through.
+   * @param {object|null} effect The material to draw with, or null for the plain blit.
+   * @param {object|null} texture The texture to publish as `BlitSource`; null for none.
+   * @param {ArrayLike<number>} tlTexCoord Top-left texture coordinate.
+   * @param {ArrayLike<number>} brTexCoord Bottom-right texture coordinate.
+   * @param {ArrayLike<number>} tlVertexCoord Top-left corner of the quad on screen.
+   * @param {ArrayLike<number>} brVertexCoord Bottom-right corner of the quad on screen.
+   * @returns {boolean} Whether the quad was drawn.
+   * @carbon
+   */
+  static drawTexture__EffectTextureVertexCoords(renderContext, effect, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
+  {
+    if (!Tr2Renderer._blitter) return false;
+
+    const adjusted = Tr2RenderUtils.adjustTextureCoordsToViewport(renderContext, tlTexCoord, brTexCoord);
+    if (effect)
+    {
+      return Tr2Renderer._blitter.Draw__EffectTextureVertexCoords(renderContext, effect, texture, adjusted.tlTexCoord, adjusted.brTexCoord, tlVertexCoord, brVertexCoord);
+    }
+    return Tr2Renderer._blitter.Draw__TextureVertexCoords(renderContext, texture, adjusted.tlTexCoord, adjusted.brTexCoord, tlVertexCoord, brVertexCoord);
+  }
+
 
   // ------------------------------------------------------------------------
   // THE FRAME STATICS. Source: Tr2Renderer.h:125-133, Tr2Renderer.cpp:1040-1091
@@ -599,6 +630,45 @@ export class Tr2Renderer
   static GetCurrentFrameCounter()
   {
     return trinity.device.GetCurrentFrameCounter();
+  }
+
+  /**
+   * Carbon ColorToVec4 (Tr2Renderer.cpp:613-620), a free function there: a packed ARGB word as red, green, blue and
+   * alpha over 255.
+   *
+   * @adapted writes into the caller's vec4, as the math types do, where Carbon returns a value.
+   * @param {vec4} out Receives the colour's components.
+   * @param {number} color Packed ARGB.
+   * @returns {vec4} `out`.
+   * @carbon
+   */
+  static colorToVec4(out, color)
+  {
+    return vec4.set(out, ((color >>> 16) & 0xff) / 255, ((color >>> 8) & 0xff) / 255, (color & 0xff) / 255, ((color >>> 24) & 0xff) / 255);
+  }
+
+  /**
+   * Carbon PrintfImmediate( renderContext, font, rect, format, color, msg, ... ) (Tr2Renderer.cpp:683-694): formats
+   * the text and draws it at once through the debug text renderer; nothing without one. The variadic arguments
+   * arrive as a rest array, which VprintfImmediate takes in place of the va_list.
+   *
+   * @implemented
+   * @param {Tr2RenderContext} renderContext The context to draw through.
+   * @param {number} font A TriDebugFont value.
+   * @param {{left: number, top: number, right: number, bottom: number}} rect The text's rectangle.
+   * @param {number} format TriDebugFontStyle bits.
+   * @param {number} color Packed ARGB.
+   * @param {string} msg printf format.
+   * @param {...*} args Format arguments.
+   * @carbon
+   */
+  static printfImmediate__Rect(renderContext, font, rect, format, color, msg, ...args)
+  {
+    if (!Tr2Renderer._debugTextRenderer)
+    {
+      return;
+    }
+    Tr2Renderer._debugTextRenderer.VprintfImmediate(renderContext, font, rect, format, Tr2Renderer.colorToVec4(COLOR_SCRATCH, color), msg, args);
   }
 
   /**

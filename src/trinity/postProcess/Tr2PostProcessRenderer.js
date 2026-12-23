@@ -16,7 +16,8 @@ import { type } from "#schema";
 import { BloomDebugMode, Quality } from "../generated/postProcess/enums.js";
 import { blue } from "#blue";
 import { num } from "#math/num";
-import { Tr2ColorAttachment, Tr2BufferDescriptionAL, Tr2ConstantBufferAL, Tr2SubresourceData } from "#trinityal";
+import { Succeeded, Tr2ColorAttachment, Tr2BufferDescriptionAL, Tr2ConstantBufferAL, Tr2SubresourceData } from "#trinityal";
+import { BeClasses } from "#exposure/registry";
 import {
   INVALID_UPSCALING_CONTEXT_ID,
   PixelFormat,
@@ -31,6 +32,8 @@ import {
 import { RenderingMode } from "#consts/graphics";
 import { PostProcessEffectPaths } from "#consts/effectPaths";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
+import { TriTextureParameter } from "../shader/parameter/TriTextureParameter.js";
+import { TriDebugFont, TriDebugFontStyle } from "../core/TriDebugTextRenderer.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { EveSpaceScene } from "../eve/scene/EveSpaceScene.js";
@@ -955,22 +958,64 @@ export class Tr2PostProcessRenderer extends IRoot
   }
 
   /**
-   * The dynamic exposure debug overlay (cpp:1289-1330). With the debug off
-   * this drops the debug shader, which is all Carbon does then.
+   * The dynamic exposure debug overlay (cpp:1289-1330). With the debug on, ExposureDebug.fx draws the exposure and
+   * histogram buffers over the bottom 30% of the viewport, and the middle grey, minimum and maximum read back from the
+   * exposure buffer are printed over it when the map succeeds; the WebGPU backend answers that map one frame late
+   * (CjsWebgpuBufferAL.MapForReading). With the debug off this drops the debug shader, which is all Carbon does then.
    *
    * @implemented
-   * @param {Tr2GpuResourcePool} _gpuResourcePool The frame's pool; not read.
-   * @param {Tr2RenderContext} _renderContext The context to render with; not read.
-   * @param {Tr2PPDynamicExposureEffect|null} dynamicExposure The exposure settings; with debug on the method throws.
-   * @param {object} _histogramBuffer The histogram buffer; not read.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {Tr2PPDynamicExposureEffect|null} dynamicExposure The exposure settings.
+   * @param {object} histogramBuffer The histogram buffer, a Tr2BufferAL.
    * @returns {void}
    * @carbon
    */
-  RenderDynamicExposureDebug(_gpuResourcePool, _renderContext, dynamicExposure, _histogramBuffer)
+  RenderDynamicExposureDebug(gpuResourcePool, renderContext, dynamicExposure, histogramBuffer)
   {
     if (dynamicExposure && dynamicExposure.debug)
     {
-      throw new Error("Tr2PostProcessRenderer.RenderDynamicExposureDebug is not ported yet.");
+      const vp = renderContext.GetEffectStateManager().GetViewport();
+      const rect = {
+        left: vp.x,
+        top: vp.y + Math.trunc(Math.fround(Math.fround(0.7) * vp.height)),
+        right: vp.x + vp.width,
+        bottom: vp.y + vp.height
+      };
+
+      if (!this._dynamicExposureDebugShader)
+      {
+        this._dynamicExposureDebugShader = effectAt(PostProcessEffectPaths.ExposureDebug);
+      }
+      const shader = this._dynamicExposureDebugShader;
+      const exposure = this.GetExposureBuffer(gpuResourcePool);
+      try
+      {
+        shader.SetParameter__BufferAL("Exposure", exposure.Get());
+        shader.SetParameter__BufferAL("Histogram", histogramBuffer);
+        shader.SetParameter("MinLuminance", Math.log(dynamicExposure.minLuminance));
+        shader.SetParameter("MaxLuminance", Math.log(dynamicExposure.maxLuminance));
+        shader.SetParameter__Vector2("RectSize", [ rect.left - rect.right, rect.bottom - rect.top ]);
+
+        Tr2Renderer.drawTexture__EffectTextureVertexCoords(renderContext, shader, null, [ 0, 0 ], [ 1, 1 ], [ 0, 0.7 ], [ 1, 1 ]);
+
+        const { result, data } = exposure.Get().MapForReading(renderContext);
+        if (Succeeded(result))
+        {
+          const exposureData = new DataView(data.buffer, data.byteOffset, data.byteLength);
+          const { TRI_DBG_FONT_SMALL } = TriDebugFont;
+          Tr2Renderer.printfImmediate__Rect(renderContext, TRI_DBG_FONT_SMALL, rect, TriDebugFontStyle.TRI_DFS_CENTER, 0xff00ff00, "Middle gray: %.2f", exposureData.getFloat32(0, true));
+          Tr2Renderer.printfImmediate__Rect(renderContext, TRI_DBG_FONT_SMALL, rect, TriDebugFontStyle.TRI_DFS_LEFT, 0xff00ff00, "Min: %.2f", exposureData.getFloat32(20, true));
+          Tr2Renderer.printfImmediate__Rect(renderContext, TRI_DBG_FONT_SMALL, rect, TriDebugFontStyle.TRI_DFS_RIGHT, 0xff00ff00, "Max: %.2f", exposureData.getFloat32(24, true));
+
+          exposure.Get().UnmapForReading(renderContext);
+        }
+      }
+      finally
+      {
+        Tr2PostProcessRenderer._release(gpuResourcePool, exposure);
+      }
+      return;
     }
 
     if (this._dynamicExposureDebugShader) this._dynamicExposureDebugShader.Destruct();
@@ -1110,9 +1155,10 @@ export class Tr2PostProcessRenderer extends IRoot
    *
    * Carbon's per-pass constants (DownsampleData, GaussianData) go through
    * FillAndSetConstants into `m_bloomConstantBuffer` at the per-object PS
-   * register; so do these.
+   * register; so do these. With a bloom debug mode the upsample passes keep
+   * the downsample textures for RenderBloomDebug, whose view is returned.
    *
-   * @adapted
+   * @adapted the renderer is passed in for the blitter; with no step the bloom is the black texture, as dest stays the caller's.
    * @param {GpuResourceHandle} dest The scene colour to bloom (not consumed).
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -1169,7 +1215,9 @@ export class Tr2PostProcessRenderer extends IRoot
     this._downSamplerLuminancePreserve.SetParameter("LuminanceThreshold", bloom.luminanceThreshold);
 
     const downsampleTexture = new Array(MAX_BLOOM_STEPS).fill(null);
+    const upsampleHorizontalTexture = new Array(MAX_BLOOM_STEPS).fill(null);
     const upsampleTexture = new Array(MAX_BLOOM_STEPS).fill(null);
+    const debug = this.bloomDebugMode !== BloomDebugMode.BLOOM_DEBUG_NONE;
     let result = null;
 
     try
@@ -1182,10 +1230,9 @@ export class Tr2PostProcessRenderer extends IRoot
         downsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Downsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
         upsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Upsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
 
-        // The debug views (cpp:1153-1156) need RenderBloomDebug, not ported.
-        if (this.bloomDebugMode !== BloomDebugMode.BLOOM_DEBUG_NONE)
+        if (debug)
         {
-          throw new Error("Tr2PostProcessRenderer: bloom debug (RenderBloomDebug) is not ported yet.");
+          upsampleHorizontalTexture[i] = gpuResourcePool.GetTempTexture__Size(`Upsample_Horizontal_${i}`, size, destination.GetFormat(), RENDER_TARGET);
         }
 
         currentSize *= 0.5;
@@ -1233,7 +1280,7 @@ export class Tr2PostProcessRenderer extends IRoot
       for (let i = depth - 1; i >= 0; --i)
       {
         const currentMip = downsampleTexture[i].Get();
-        const currentUpsampled = upsampleTexture[i].Get();
+        const currentUpsampled = (debug ? upsampleHorizontalTexture[i] : upsampleTexture[i]).Get();
         const radiusInPixels = Math.max(currentMip.GetWidth(), currentMip.GetHeight()) * bloom.sizeScale * stepSize(i) * 0.01;
         const invTexelSizeX = 1 / currentMip.GetWidth();
 
@@ -1249,8 +1296,10 @@ export class Tr2PostProcessRenderer extends IRoot
       {
         if (i === depth - 1) lastRt = black.Get();
 
-        const currentMip = downsampleTexture[i].Get();
-        const currentUpsampled = upsampleTexture[i].Get();
+        // A debug view keeps the downsamples: the horizontal result goes into the upsample texture (cpp:1121-1125).
+        const mipHandle = debug ? upsampleTexture[i] : downsampleTexture[i];
+        const currentMip = mipHandle.Get();
+        const currentUpsampled = (debug ? upsampleHorizontalTexture[i] : upsampleTexture[i]).Get();
         const radiusInPixels = Math.max(currentMip.GetWidth(), currentMip.GetHeight()) * bloom.sizeScale * stepSize(i) * 0.01;
         const invTexelSizeY = 1 / currentMip.GetHeight();
 
@@ -1268,7 +1317,13 @@ export class Tr2PostProcessRenderer extends IRoot
         Tr2PostProcessRenderer.drawInto(currentMip, Tr2LoadAction.DONT_CARE, this._upsamplerVertical, renderContext, renderer);
 
         lastRt = currentMip;
-        lastHandle = downsampleTexture[i];
+        lastHandle = mipHandle;
+      }
+
+      if (debug)
+      {
+        result = this.RenderBloomDebug(downsampleTexture, upsampleTexture, dest, gpuResourcePool, renderContext, renderer);
+        return result;
       }
 
       // Carbon returns lastRt, the finest downsample texture; with no step at
@@ -1283,11 +1338,50 @@ export class Tr2PostProcessRenderer extends IRoot
       this._upsamplerVertical.SetParameter__TextureAL("BlitCurrent", null);
       this._upsamplerVertical.SetParameter__TextureAL("LastMip", null);
 
-      for (const handle of [ ...downsampleTexture, ...upsampleTexture, black ])
+      for (const handle of [ ...downsampleTexture, ...upsampleHorizontalTexture, ...upsampleTexture, black ])
       {
         if (handle && handle !== result) release(handle);
       }
     }
+  }
+
+  /**
+   * Carbon RenderBloomDebug (cpp:1160-1190): draws the scene and each bloom step's downsample and upsample textures
+   * through BloomDebug.fx, in the view the debug mode selects, into a new texture the size of the scene. A step that
+   * was not made sets an empty texture.
+   *
+   * @adapted the renderer is passed in for the blitter, as in Execute.
+   * @param {Array<GpuResourceHandle|null>} downsample Each step's downsample texture.
+   * @param {Array<GpuResourceHandle|null>} upsample Each step's upsample texture.
+   * @param {GpuResourceHandle} blitCurrent The scene colour.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {Tr2Renderer} renderer The renderer owning the blitter.
+   * @returns {GpuResourceHandle} The debug view, owned by the caller.
+   * @carbon
+   */
+  RenderBloomDebug(downsample, upsample, blitCurrent, gpuResourcePool, renderContext, renderer)
+  {
+    if (this.bloomDebugShader === null)
+    {
+      this.bloomDebugShader = effectAt(PostProcessEffectPaths.BloomDebug, {});
+    }
+
+    const shader = this.bloomDebugShader;
+    const blit = blitCurrent.Get();
+    shader.SetOption("BLOOM_DEBUG_MODE", Tr2PostProcessRenderer.getBloomDebugShaderOptionValue(this.bloomDebugMode));
+    shader.SetParameter__TextureAL("BlitCurrent", blit);
+    for (let i = 0; i < Tr2PPBloomEffect.MAX_BLOOM_STEPS; ++i)
+    {
+      shader.SetParameter__TextureAL(`Downsample${i + 1}`, Tr2PostProcessRenderer._textureOf(downsample[i]));
+      shader.SetParameter__TextureAL(`Upsample${i + 1}`, Tr2PostProcessRenderer._textureOf(upsample[i]));
+    }
+
+    const debugView = gpuResourcePool.GetTempTexture__WidthHeight("Bloom Debug", blit.GetWidth(), blit.GetHeight(), blit.GetFormat(), RENDER_TARGET);
+
+    Tr2PostProcessRenderer.drawInto(debugView.Get(), Tr2LoadAction.DONT_CARE, shader, renderContext, renderer);
+
+    return debugView;
   }
 
   /**
@@ -1878,6 +1972,27 @@ export class Tr2PostProcessRenderer extends IRoot
   }
 
   /**
+   * GetBloomDebugShaderOptionValue (cpp:73-94).
+   *
+   * @param {number} mode The bloom debug mode (BloomDebugMode).
+   * @returns {string} The shader option value: BLOOM_DEBUG_MODE_ALL, BLOOM_DEBUG_MODE_1 to _6, or else BLOOM_DEBUG_OFF.
+   */
+  static getBloomDebugShaderOptionValue(mode)
+  {
+    switch (mode)
+    {
+      case BloomDebugMode.BLOOM_DEBUG_ALL: return "BLOOM_DEBUG_MODE_ALL";
+      case BloomDebugMode.BLOOM_DEBUG_STEP1: return "BLOOM_DEBUG_MODE_1";
+      case BloomDebugMode.BLOOM_DEBUG_STEP2: return "BLOOM_DEBUG_MODE_2";
+      case BloomDebugMode.BLOOM_DEBUG_STEP3: return "BLOOM_DEBUG_MODE_3";
+      case BloomDebugMode.BLOOM_DEBUG_STEP4: return "BLOOM_DEBUG_MODE_4";
+      case BloomDebugMode.BLOOM_DEBUG_STEP5: return "BLOOM_DEBUG_MODE_5";
+      case BloomDebugMode.BLOOM_DEBUG_STEP6: return "BLOOM_DEBUG_MODE_6";
+      default: return "BLOOM_DEBUG_OFF";
+    }
+  }
+
+  /**
    * GetTaaQualityShaderOptionValue (cpp:97-110).
    *
    * @param {number} quality The TAA quality: Tr2PPTaaEffect.TAA_LOW, TAA_MEDIUM or TAA_HIGH.
@@ -2004,7 +2119,8 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2PPBloomEffect|null} bloom The bloom settings; null sets a black grime texture only.
    * @param {Tr2Effect} effect The tonemapping effect to set.
    * @param {boolean} newBloom When true the bloom brightness is 1, else the bloom's brightness.
-   * @param {number} debugMode The bloom debug mode (BloomDebugMode); any mode but none throws.
+   * @param {number} debugMode The bloom debug mode (BloomDebugMode); any mode but none sets `BlitOriginal` to its own
+   *   texture provider, so tonemapping is not applied on top of the debug view (cpp:330-341).
    */
   static applyBloom(bloom, effect, newBloom, debugMode)
   {
@@ -2019,7 +2135,12 @@ export class Tr2PostProcessRenderer extends IRoot
 
     if (debugMode !== BloomDebugMode.BLOOM_DEBUG_NONE)
     {
-      throw new Error("Tr2PostProcessRenderer: the bloom debug arm of ApplyBloom is not ported yet.");
+      const blitCurrent = effect.GetResourceByName("BlitOriginal");
+      if (blitCurrent)
+      {
+        const resource = BeClasses.DynamicCast(blitCurrent, TriTextureParameter);
+        if (resource) effect.SetParameter__TextureProvider("BlitOriginal", resource.GetResource());
+      }
     }
   }
 
