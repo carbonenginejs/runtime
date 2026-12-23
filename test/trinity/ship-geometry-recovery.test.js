@@ -60,7 +60,7 @@ for (const scope of ["mesh and animation", "animation only"])
     manager.notify.Update(manager.activityTime);
     assert.equal(updater.GetSharedGeometryRes(), null);
     assert.equal(updater.IsInitialized(), false);
-    assert.equal(updater._meshBonePalette, null);
+    assert.equal(updater._meshBonePalette.length, 0);
     // The ship's own geometry link expires with the others; PrepareForAnimation binds it again on the next update.
     assert.equal(ship._geometryResFromMesh, null);
     assert.equal(mesh.geometry, scope === "animation only" ? geometry : null);

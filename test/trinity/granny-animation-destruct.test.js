@@ -28,7 +28,7 @@ test("animation teardown clears sampling state even without a resource while ret
   assert.equal(animation._runtimeModel, null);
   assert.equal(animation._initialized, false);
   assert.equal(animation._meshBoneIndices.length, 0);
-  assert.equal(animation._meshBonePalette, null);
+  assert.equal(animation._meshBonePalette.length, 0);
   assert.equal(animation._boneBounds.length, 0);
   assert.equal(animation._sampledPose, null);
   assert.equal(animation._poseModifierView, null);

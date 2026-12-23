@@ -10,8 +10,9 @@ const SAMPLE_KEYFRAMED = { keyframed: true };
 const SAMPLE_CURVE = { keyframed: false };
 
 /**
- * Compiled transform tracks by the decoded track object. The track belongs to the resource's decoded Granny graph,
- * so every player of one resource shares one compiled track; a reload brings new track objects and a new compile.
+ * Compiled transform tracks by the decoded track object, then by curve tolerance. The track belongs to the resource's
+ * decoded Granny graph, so every player of one resource shares one compiled track; a reload brings new track objects
+ * and a new compile.
  */
 const COMPILED_TRACKS = new WeakMap();
 
@@ -306,20 +307,32 @@ export class CjsGrannyCurves
    * - `keyed`, a non-keyframed curve with knots and controls, sampled with a resumed knot search;
    * - otherwise the generic sample.
    *
+   * Ours: with a tolerance above 0 (TriGrannyRes.GetCurveTolerance, the resource's `?tolerance=N`), a curve whose
+   * every control lies within N of its first control is constant too, at its first control (_isWithinTolerance). A
+   * sample blends controls with weights that sum to 1, so it lies within N of that value as well. At 0 the compile
+   * is the one above, which samples exactly what the per-curve sampler does.
+   *
    * @param {object} track A decoded transform track.
+   * @param {number} [tolerance=0] The curve tolerance: the largest error allowed, in millimetres at 1 m from the joint.
    * @returns {{position: ?object, orientation: ?object, scaleShear: ?object}}
    */
-  static compileTrack(track)
+  static compileTrack(track, tolerance = 0)
   {
-    let compiled = COMPILED_TRACKS.get(track);
+    let byTolerance = COMPILED_TRACKS.get(track);
+    if (byTolerance === undefined)
+    {
+      byTolerance = new Map();
+      COMPILED_TRACKS.set(track, byTolerance);
+    }
+    let compiled = byTolerance.get(tolerance);
     if (compiled === undefined)
     {
       compiled = {
-        position: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.position ?? track.Position, 3), false),
-        orientation: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.orientation ?? track.Orientation, 4), true),
-        scaleShear: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.scaleShear ?? track.ScaleShear, 9), false)
+        position: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.position ?? track.Position, 3), false, tolerance),
+        orientation: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.orientation ?? track.Orientation, 4), true, tolerance),
+        scaleShear: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.scaleShear ?? track.ScaleShear, 9), false, tolerance)
       };
-      COMPILED_TRACKS.set(track, compiled);
+      byTolerance.set(tolerance, compiled);
     }
     return compiled;
   }
@@ -361,22 +374,71 @@ export class CjsGrannyCurves
    *
    * @param {object|null} curve A decoded curve.
    * @param {boolean} normalize Whether a constant value is normalized as a quaternion.
+   * @param {number} tolerance The curve tolerance, in millimetres at 1 m; 0 collapses only a single-control curve.
    * @returns {{curve: object, constant: ?Float32Array, keyed: boolean}|null} The compiled curve, or null.
    */
-  static _compileCurve(curve, normalize)
+  static _compileCurve(curve, normalize, tolerance)
   {
     if (curve === null) return null;
 
     const usable = !!curve.knots && !!curve.controls && !!curve.dimension && curve.knots.length > 0 && curve.controls.length >= curve.dimension;
     const single = usable && !curve.keyframed && (curve.knots.length === 1 || curve.controls.length === curve.dimension);
     let constant = null;
-    if (single)
+    if (single || (usable && tolerance > 0 && CjsGrannyCurves._isWithinTolerance(curve, normalize, tolerance)))
     {
       constant = new Float32Array(curve.dimension);
       CjsGrannyCurves._copyControl(constant, curve, 0);
       if (normalize) quat.normalize(constant, constant);
     }
-    return { curve, constant, keyed: usable && !single && !curve.keyframed };
+    return { curve, constant, keyed: usable && constant === null && !curve.keyframed };
+  }
+
+  /**
+   * Ours: whether every control of a curve lies within the tolerance of its first control. The tolerance is the
+   * largest error in millimetres at 1 m from the joint, one unit for the three channels: a position's distance in
+   * metres, an orientation's rotation angle in radians (2·acos of the two unit quaternions' dot product, its sign
+   * kept, as the curve blends the controls as stored) and a scale-shear's largest component change, each × 1000.
+   *
+   * @param {{controls: ArrayLike<number>, dimension: number}} curve A decoded curve.
+   * @param {boolean} orientation Whether the controls are quaternions.
+   * @param {number} tolerance The curve tolerance, above 0.
+   * @returns {boolean} Whether the curve can be held at its first control.
+   */
+  static _isWithinTolerance(curve, orientation, tolerance)
+  {
+    const { controls, dimension } = curve;
+    const limit = tolerance / 1000;
+    const count = Math.floor(controls.length / dimension);
+
+    for (let index = 1; index < count; index++)
+    {
+      const at = index * dimension;
+      let error = 0;
+
+      if (orientation)
+      {
+        let dot = 0, first = 0, other = 0;
+        for (let k = 0; k < 4; k++)
+        {
+          dot += controls[k] * controls[at + k];
+          first += controls[k] * controls[k];
+          other += controls[at + k] * controls[at + k];
+        }
+        error = 2 * Math.acos(Math.max(-1, Math.min(1, dot / Math.sqrt(first * other))));
+      }
+      else if (dimension === 3)
+      {
+        error = Math.hypot(controls[at] - controls[0], controls[at + 1] - controls[1], controls[at + 2] - controls[2]);
+      }
+      else
+      {
+        for (let k = 0; k < dimension; k++) error = Math.max(error, Math.abs(controls[at + k] - controls[k]));
+      }
+
+      // Written so a NaN (a zero-length quaternion) fails.
+      if (!(error <= limit)) return false;
+    }
+    return true;
   }
 
   /**

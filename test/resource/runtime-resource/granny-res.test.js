@@ -145,6 +145,23 @@ test("Load reads a GR2 through blue.paths, decodes it and marks the resource goo
   assert.equal(cmf.GetMemoryUsage(), 0, "a .cmf cannot load here, so it reports no memory");
 });
 
+test("?tolerance=N sets the curve tolerance the file's tracks compile with; the file is read without the query", async t =>
+{
+  withFiles(t, new Map([ [ "res:/track.gr2", new Uint8Array(readFileSync(TRACK)) ] ]));
+
+  const plain = new TriGrannyRes();
+  assert.equal(await plain.Load("res:/track.gr2"), true);
+  assert.equal(plain.GetCurveTolerance(), 0, "no query: 0");
+
+  const tolerant = new TriGrannyRes();
+  assert.equal(await tolerant.Load("res:/track.gr2?tolerance=2"), true);
+  assert.equal(tolerant.GetCurveTolerance(), 2);
+  assert.equal(tolerant.GetMeshCount(), plain.GetMeshCount());
+
+  const bad = new TriGrannyRes();
+  assert.equal(await bad.Load("res:/track.gr2?tolerance=1.5"), false, "a tolerance that is not a whole number fails the load");
+});
+
 /**
  * The sum of a GR2 header's section expanded sizes, read here from the file layout rather than through our
  * reader: the section array starts at 32 + header[12], holds header[16] entries of 44 bytes, and each entry's

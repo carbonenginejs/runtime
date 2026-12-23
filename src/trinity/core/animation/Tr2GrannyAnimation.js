@@ -100,6 +100,31 @@ export function getBoneList(animationUpdater)
 /** Carbon MAX_JOINT_COUNT (Tr2GrannyAnimation.cpp:66): the most mesh bones a palette holds. */
 const MAX_JOINT_COUNT = 254;
 
+/** Ours: the still-pose key while the base layer has no active request, so its sample writes nothing (_StillPoseRequest). */
+const NO_ACTIVE_REQUEST = { animation: null };
+
+/**
+ * Ours: whether a play request has morph tracks for the sample to write.
+ *
+ * @param {object} request A layer's play request.
+ * @returns {boolean} Whether it has any.
+ */
+function hasMorphTracks(request)
+{
+  return request.morphTracks !== null && request.morphTracks.length > 0;
+}
+
+/**
+ * Ours: whether a compiled curve gives one value at every time: none, or a constant (CjsGrannyCurves.compileTrack).
+ *
+ * @param {?object} curve A compiled curve, or null.
+ * @returns {boolean} Whether it is constant.
+ */
+function isConstantCurve(curve)
+{
+  return curve === null || curve.constant !== null;
+}
+
 /** CMF bone channel target types, by the runtime bone slot each one writes. */
 const CMF_CHANNEL_SLOTS = Object.freeze({
   BonePosition: "position",
@@ -219,9 +244,26 @@ export class Tr2GrannyAnimation extends IInitialize
 
   /**
    * Carbon's `Float4x3* m_meshBoneMatrixList` (Tr2GrannyAnimation.h:208) - one
-   * contiguous palette, stride 12, allocated once and rewritten in place.
+   * contiguous palette, stride 12, sized when the rig is built and rewritten at the end of every sample
+   * (_UpdateMeshBonePalette); empty without a rig.
    */
-  _meshBonePalette = null;
+  _meshBonePalette = new Float32Array(0);
+
+  /**
+   * Ours: what the last full sample held still for (_StillPoseRequest): the base layer's active request,
+   * NO_ACTIVE_REQUEST, or null when the pose could move. While an update's request, its clip and the rig are the
+   * same, the composed pose and the palette are already that update's, and _Sample keeps them.
+   */
+  _stillRequest = null;
+
+  /** Ours: the clip of _stillRequest. */
+  _stillAnimation = null;
+
+  /** Ours: the rig of _stillRequest. */
+  _stillModel = null;
+
+  /** Ours: per gr2 clip on this rig, whether every compiled curve it writes is constant (_getGrannyChannels). */
+  _stillClips = new WeakMap();
 
   /**
    * Carbon m_useMeshBinding (Tr2GrannyAnimation.cpp:81) - defaults false.
@@ -641,13 +683,14 @@ export class Tr2GrannyAnimation extends IInitialize
     this._runtimeModel = null;
     this._initialized = false;
     this._meshBoneIndices.length = 0;
-    this._meshBonePalette = null;
+    this._meshBonePalette = new Float32Array(0);
     this._boneBounds.length = 0;
     this._sampledPose = null;
     // cpp:1899-1900.
     this._tmpPose.length = 0;
     this._poseModifierView = null;
     this._curveCache = new WeakMap();
+    this._stillClips = new WeakMap();
     this._morphCurveCache = new WeakMap();
     this._morphAnimations.clear();
     this.boneOffset.ClearRigBindings();
@@ -790,6 +833,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this._boneBounds.length = 0;
     this._meshBoneIndices.length = 0;
     this._curveCache = new WeakMap();
+    this._stillClips = new WeakMap();
     this._morphCurveCache = new WeakMap();
     this._morphAnimations.clear();
     this.boneOffset.ClearRigBindings();
@@ -853,6 +897,8 @@ export class Tr2GrannyAnimation extends IInitialize
     this._resetPose();
     this._restTmpPose();
     this._initialized = true;
+    // Carbon allocates m_meshBoneMatrixList with the mapping (cpp:783-790).
+    this._UpdateMeshBonePalette();
     this.Update(0);
 
     // cpp:838-841.
@@ -949,6 +995,8 @@ export class Tr2GrannyAnimation extends IInitialize
     this._resetPose();
     this._restTmpPose();
     this._initialized = true;
+    // Carbon allocates m_meshBoneMatrixList with the mapping (cpp:644-655).
+    this._UpdateMeshBonePalette();
     // cpp:668-672: pump once so there is a valid pose before the next update.
     this.Update(0);
 
@@ -1181,6 +1229,10 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * Shared by PrePhysicsAnimation and Update.
    *
+   * Ours: a pose that holds still (_StillPoseRequest) is sampled and composed once. While the request it holds still
+   * for, that request's clip and the rig stay the same, a sample would write the values the bones already hold, so
+   * the composed pose and the palette are kept; the layers still advance, so the clip's time, loops and retirement run on.
+   *
    * @param {number} deltaTime Seconds the layers advance.
    * @returns {boolean} Whether the controller sampled: false until initialized, or while animation is disabled.
    */
@@ -1195,6 +1247,11 @@ export class Tr2GrannyAnimation extends IInitialize
     for (let index = 0; index < this._orderedLayers.length; index++)
     {
       this._advanceLayer(this._orderedLayers[index], deltaTime);
+    }
+    const still = this._StillPoseRequest();
+    if (still !== null && still === this._stillRequest && still.animation === this._stillAnimation && this._runtimeModel === this._stillModel)
+    {
+      return true;
     }
     this._morphAnimations.clear();
     // Carbon cpp:1704-1709: sampling only writes bones referenced by active
@@ -1224,7 +1281,48 @@ export class Tr2GrannyAnimation extends IInitialize
     // restore it they compound every frame on bones no animation rewrites.
     this._ApplyBoneOffsets();
     this._composePose();
+    this._UpdateMeshBonePalette();
+    this._stillRequest = still;
+    this._stillAnimation = still === null ? null : still.animation;
+    this._stillModel = this._runtimeModel;
     return true;
+  }
+
+  /**
+   * Ours: the request whose pose this update's sample would write again unchanged, or null when it could write
+   * something else.
+   *
+   * Only the base layer may sample, with no control parameter, and nothing may reshape its output: no named layer,
+   * pose modifier, aimed bone or bone offset transforms, and no morph track or stopped request for the sample to
+   * write or clear. The base layer then writes its active request's clip, or nothing at all (NO_ACTIVE_REQUEST). A
+   * gr2 clip whose every compiled curve is constant (_stillClips) writes the same values at every time, so its
+   * request is returned. A CMF clip is not compiled, so it never holds still.
+   *
+   * @returns {?object} The base layer's active request, NO_ACTIVE_REQUEST, or null.
+   */
+  _StillPoseRequest()
+  {
+    const layer = this._baseLayer;
+    if (this._orderedLayers.length > 0 || this._poseModifier || this._aimingBone || this.boneOffset.HaveTransforms()
+      || layer.controlParamEnabled || layer._stoppedRequest !== null)
+    {
+      return null;
+    }
+    for (let index = 0; index < layer._finishedAnimations.length; index++)
+    {
+      if (hasMorphTracks(layer._finishedAnimations[index])) return null;
+    }
+    for (let index = 0; index < layer.queue.length; index++)
+    {
+      if (hasMorphTracks(layer.queue[index])) return null;
+    }
+
+    const head = layer.queue[0];
+    if (head === undefined || !Tr2GrannyAnimationLayer._IsActive(head, this.IsUsingCMF())) return NO_ACTIVE_REQUEST;
+    if (this._runtimeModel.cmf) return null;
+
+    this._getGrannyChannels(head.animation);
+    return this._stillClips.get(head.animation) ? head : null;
   }
 
   /**
@@ -2142,13 +2240,30 @@ export class Tr2GrannyAnimation extends IInitialize
    * what an uploader wants: one block, handed over whole.
    *
    * Float4x3 drops the constant fourth column and stores the first three
-   * columns of the 4x4 (Utilities/MatrixUtils.cpp:6-20).
+   * columns of the 4x4 (Utilities/MatrixUtils.cpp:6-20). It is written at the end of every sample
+   * (_UpdateMeshBonePalette), as Carbon writes its list (cpp:1758-1768).
    *
-   * @returns {Float32Array} The palette, 12 floats per mesh bone, reused between calls.
-   * @adapted
+   * Carbon: Tr2GrannyAnimation::GetMeshBoneMatrixList (Tr2GrannyAnimation.cpp:1995-1998).
+   *
+   * @returns {Float32Array} The palette, 12 floats per mesh bone; empty without a rig.
+   * @implemented
    * @carbon
    */
   GetMeshBoneMatrixList()
+  {
+    return this._meshBonePalette;
+  }
+
+  /**
+   * Writes the mesh-order palette from the composed pose: each mesh bone's offset transform, the skin matrix
+   * (inverse bind times world), as a Float4x3. Carbon writes it at the end of the sample (cpp:1758-1768) into the
+   * list it allocated with the mapping (cpp:644-655, :783-790).
+   *
+   * @adapted writes every mesh bone whether or not mesh binding is on, as the gr2 branch's consumers read it either
+   *   way, and an unmapped bone is identity where Carbon leaves the entry as it was
+   * @returns {void}
+   */
+  _UpdateMeshBonePalette()
   {
     const bones = this._runtimeModel ? this._runtimeModel.bones : [];
     const count = this._meshBoneIndices.length;
@@ -2193,8 +2308,6 @@ export class Tr2GrannyAnimation extends IInitialize
       palette[base + 10] = source[10];
       palette[base + 11] = source[14];
     }
-
-    return palette;
   }
 
   /**
@@ -2531,11 +2644,36 @@ export class Tr2GrannyAnimation extends IInitialize
    * One animation track's compiled transform curves, shared by every player of its resource (`CjsGrannyCurves.compileTrack`).
    *
    * @param {object} track The decoded animation track.
+   * @param {number} tolerance The curve tolerance of the track's resource (_GetCurveTolerance).
    * @returns {*} What `CjsGrannyCurves.compileTrack` returns.
    */
-  _decodeTrack(track)
+  _decodeTrack(track, tolerance)
   {
-    return CjsGrannyCurves.compileTrack(track);
+    return CjsGrannyCurves.compileTrack(track, tolerance);
+  }
+
+  /**
+   * Ours: the curve tolerance a gr2 clip compiles with: that of the TriGrannyRes holding it, the primary then each
+   * secondary (TriGrannyRes.GetCurveTolerance, from its `?tolerance=N`), else 0, as for decoded data handed in.
+   *
+   * @param {object} animation A decoded gr2 animation.
+   * @returns {number} The tolerance, in millimetres at 1 m.
+   */
+  _GetCurveTolerance(animation)
+  {
+    const holds = resource =>
+    {
+      const granny = BeClasses.DynamicCast(resource, TriGrannyRes);
+      const source = granny ? this._getSource(granny) : null;
+      return source !== null && CjsGrannyCurves.getAnimations(source).includes(animation) ? granny : null;
+    };
+    let granny = holds(this.grannyRes);
+    for (const resource of this._secondaryResources.values())
+    {
+      if (granny !== null) break;
+      granny = holds(resource);
+    }
+    return granny === null ? 0 : granny.GetCurveTolerance();
   }
 
   /**
@@ -2914,6 +3052,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * three knot cursors; a track naming no bone is left out. Cached per clip until the rig is rebuilt, as Carbon's player
    * resolves its curves to bone indices when it is made (mesh/src/cmf/animation.cpp:545-583).
    *
+   * Ours: the tracks compile with their resource's curve tolerance (_GetCurveTolerance), and whether every curve the
+   * clip writes is constant is kept in _stillClips.
+   *
    * @param {object} animation A decoded gr2 animation.
    * @returns {Array<object>} The clip's bone channels.
    */
@@ -2923,6 +3064,8 @@ export class Tr2GrannyAnimation extends IInitialize
     if (!channels)
     {
       channels = []; // alloc: once per clip and rig.
+      const tolerance = this._GetCurveTolerance(animation);
+      let still = true;
       const trackGroups = CjsGrannyCurves.getTrackGroups(animation);
       const modelName = getName(this._runtimeModel.model);
       const matching = trackGroups.some(group => getName(group) === modelName);
@@ -2934,11 +3077,13 @@ export class Tr2GrannyAnimation extends IInitialize
           const boneIndex = this._runtimeModel.boneByName.get(getName(track));
           if (boneIndex === undefined) continue;
 
-          const curves = this._decodeTrack(track);
+          const curves = this._decodeTrack(track, tolerance);
+          still = still && isConstantCurve(curves.position) && isConstantCurve(curves.orientation) && isConstantCurve(curves.scaleShear);
           channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear, cursors: new Int32Array(3) });
         }
       }
       this._curveCache.set(animation, channels);
+      this._stillClips.set(animation, still);
     }
     return channels;
   }

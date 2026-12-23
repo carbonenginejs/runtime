@@ -38,7 +38,7 @@ test("secondary release clears layer and pose data; reload retains the slot and 
   assert.equal(animation._secondaryResources.get("res:/secondary.gr2"), secondary, "reload release retains the resource");
   assert.equal(animation.IsInitialized(), false);
   assert.equal(animation._runtimeModel, null);
-  assert.equal(animation._meshBonePalette, null);
+  assert.equal(animation._meshBonePalette.length, 0);
   assert.equal(animation._baseLayer.queue.length, 0);
   assert.equal(layer.queue.length, 0);
   assert.equal(layer.boneMask, null);

@@ -189,6 +189,13 @@ export class TriGrannyRes extends BlueAsyncRes
   _useCMF = false;
 
   /**
+   * Ours: the curve tolerance from the path's `?tolerance=N` query, a whole number of millimetres at 1 m from the
+   * joint; 0 without one. Tr2GrannyAnimation compiles this file's tracks with it (CjsGrannyCurves.compileTrack). The
+   * query is part of the path, so each tolerance is a resource of its own.
+   */
+  _curveTolerance = 0;
+
+  /**
    * Carbon: ~TriGrannyRes (trinity/trinity/Resources/TriGrannyRes.cpp:157-171): releases file/arena.
    * @adapted Existing family cleanup releases the decoded JS graph and morph overrides; no Granny file/arena handle or native CMF contents is acquired.
    */
@@ -223,6 +230,13 @@ export class TriGrannyRes extends BlueAsyncRes
   {
     this._useCMF = this.GetFilePath().endsWith(".cmf");
     if (this._useCMF) return BlueAsyncRes.LoadingResult.LR_FAILED;
+    // Ours: the curve tolerance, read as Carbon's resources read their query (FindFirstQueryArgumentByName).
+    const tolerance = this._FindFirstQueryArgumentByName("tolerance");
+    this._curveTolerance = tolerance === null ? 0 : Number(tolerance[1]);
+    if (!Number.isInteger(this._curveTolerance) || this._curveTolerance < 0)
+    {
+      throw new RangeError(`TriGrannyRes: ?tolerance must be a whole number of millimetres at 1 m, not "${tolerance[1]}".`);
+    }
     const resMan = blueService.resMan;
     const attempt = resMan._GetResourceLoad(this);
     const descriptor = blueService.resMan.GetResourceFormat(this);
@@ -319,6 +333,17 @@ export class TriGrannyRes extends BlueAsyncRes
   IsUsingCMF()
   {
     return this._useCMF;
+  }
+
+  /**
+   * Ours: the curve tolerance this file's animation tracks compile with, from its `?tolerance=N` query: the largest
+   * error allowed, in millimetres at 1 m from the joint. 0, the default, samples what Carbon samples.
+   *
+   * @returns {number} The tolerance, a whole number of at least 0.
+   */
+  GetCurveTolerance()
+  {
+    return this._curveTolerance;
   }
 
   /**
