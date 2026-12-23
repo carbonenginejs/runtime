@@ -87,7 +87,8 @@ export class EvePendingPickingReadback
    * Replaces native root pointers with a one-based retained index and sequence.
    *
    * @adapted no raw pointers: a request sequence and one-based index stand in for the root pointer written as the
-   *   picking id.
+   *   picking id. Carbon has no such method: its callers push the root onto m_blueObjects and write the pointer
+   *   themselves.
    * @param {*} object The object to retain for this request.
    * @returns {bigint} The request sequence in the high 32 bits and the one-based retained index in the low 32 bits.
    */
@@ -101,7 +102,8 @@ export class EvePendingPickingReadback
    * Validates both identity words against this request before returning a root.
    *
    * @adapted no raw pointers: the readback's index and sequence words select the retained object where Carbon matches a
-   *   pointer.
+   *   pointer against m_blueObjects. Carbon has no such method: the decode is inline in EveSpaceScene::PerformPicking,
+   *   and its three results are returned here as an array. Null data or fewer than 16 bytes gives no hit.
    * @param {Uint8Array|null} data The main readback bytes; fewer than 16 bytes give no hit.
    * @returns {Array} The object (or null), extra data 1 and extra data 2.
    */
@@ -120,6 +122,7 @@ export class EvePendingPickingReadback
    * Pre-92483097 EvePicking.cpp: snapshot now; browser synchronization is awaited by the scene.
    *
    * @adapted browser GPU readback is async: takes a readback snapshot the scene awaits where Carbon maps the buffer.
+   *   Destructs the previous snapshot first, ignores synchronize, and keeps no data pointer or pitch.
    * @param {boolean} _synchronize Unused; the scene awaits the readback.
    * @param {Tr2RenderContext} context The render context the readback is created on.
    */
@@ -133,6 +136,7 @@ export class EvePendingPickingReadback
    * Pre-92483097 EvePicking.cpp: independent float debug-result snapshot.
    *
    * @adapted browser GPU readback is async: takes a readback snapshot the scene awaits where Carbon maps the buffer.
+   *   Destructs the previous snapshot first, ignores synchronize, and keeps no data pointer or pitch.
    * @param {boolean} _synchronize Unused; the scene awaits the readback.
    * @param {Tr2RenderContext} context The render context the readback is created on.
    */
@@ -196,7 +200,8 @@ export class EvePendingPickingReadback
   /**
    * Pre-92483097 Unmap: snapshot release replaces the native borrowed-map lifetime.
    *
-   * @adapted there is no borrowed map to release: destructs the two readback snapshots.
+   * @adapted there is no borrowed map to release: destructs the two readback snapshots, unconditionally where Carbon
+   *   unmaps each buffer only while its data pointer is set; the context is unused.
    * @param {Tr2RenderContext} _context The render context; unused.
    */
   Unmap(_context)
@@ -222,8 +227,9 @@ export class EvePendingPickingReadback
    * Explicit unique_ptr/shared_ptr destruction, including retained root objects.
    *
    *
-   * @adapted no destructors: releases the readbacks and the retained objects explicitly.
-   * Carbon: ~EvePendingPickingReadback, implicit: m_readback (trinity/trinity/Eve/EvePicking.h:24).
+   * @adapted no destructors: releases the two readbacks and empties the retained objects, the collision set, the
+   *   instanced traceback and the debug object lists explicitly.
+   * Carbon: ~EvePendingPickingReadback, implicit: m_blueObjects, m_readback (trinity/trinity/Eve/EvePicking.h:22-24).
    * @adapted Existing JS cleanup runs through graph dispatch; ownership and callers are unchanged.
    */
   _Destructor()
