@@ -107,6 +107,8 @@ export class EveProjectBracket extends ITriFunction
    * ported yet (Waiting: g_debugRenderer).
    *
    * @adapted not yet ported: the debug-renderer name text; per-depth scratch records replace Carbon's stack locals.
+   *   The body is in _UpdateValue, the callback member is wrapped as a BlueScriptCallback at the call, and x and y
+   *   are computed in doubles.
    * @carbon
    * @param {number} _time The curve-set time; unused.
    * @returns {void} Nothing; _UpdateValue returns no value.
