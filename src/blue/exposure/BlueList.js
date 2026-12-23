@@ -429,7 +429,8 @@ export class BlueList extends Array
   }
 
   /**
-   * Removes first, then inserts the replacement, as native Replace does. The old item ends (`DestructItem`).
+   * Removes first, then inserts the replacement, as native Replace does. The old item ends (`DestructItem`); with key -1
+   * Remove empties the list, and each item it held ends.
    * Native quirk: an invalid replacement can therefore leave the old item
    * removed (BlueListUtil.h:273-278); it is not an atomic operation.
    *
@@ -441,9 +442,9 @@ export class BlueList extends Array
    */
   Replace(key, value)
   {
-    const old = this[key];
+    const removed = key === -1 ? Array.from(this) : [ this[key] ];
     if (!this.Remove(key)) return false;
-    if (old) BlueList._release(this, old);
+    for (const old of removed) if (old) BlueList._release(this, old);
     return this.Insert(key, value);
   }
 
@@ -451,8 +452,9 @@ export class BlueList extends Array
    * Clears then shares the items from a list of the same configured type.
    *
    * @carbon
-   * @adapted JS references replace native Lock calls; generic-template equality
-   *   is checked explicitly. No per-item insertion or LOADFINISHED event is sent.
+   * @adapted JS references replace native Lock calls; generic-template equality is checked explicitly; an item the new
+   *   contents leave out goes to the desMan (`_release`), where Carbon's Remove(-1) unlocks it (BlueListUtil.h:342-345).
+   *   No per-item insertion or LOADFINISHED event is sent.
    * @param {BlueList} other Source list with identical template facts.
    * @returns {void}
    */
@@ -478,7 +480,8 @@ export class BlueList extends Array
    * sends exactly one LOADFINISHED on the destination; empty success sends none.
    *
    * @carbon
-   * @adapted CopyTo returns the copied object or null rather than bool plus an
+   * @adapted the destination's items go to the desMan (`DestructAllItems`), where Carbon's `dest->Remove(-1)` unlocks
+   *   them (BlueListUtil.h:513-516). CopyTo returns the copied object or null rather than bool plus an
    *   IRoot out-pointer. Constructor/configuration equality replaces a C++ template
    *   cast. An outer Copier.CopyTo call owns memoization and recursive topology.
    *   Raw nulls or holes violate the typed-list invariant and can throw through

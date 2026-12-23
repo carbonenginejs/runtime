@@ -307,7 +307,8 @@ export class DictReader extends IRoot
 
   /**
    * Reads the current source into an embedded object. A caller holding an object reads a bag into it by passing the
-   * bag: the read then runs as CreateObject's does, and ends when it returns.
+   * bag: the read then runs as CreateObject's does, and ends when it returns. The object is new: a list member is filled
+   * after `Remove(-1)`, which ends nothing, so an object that already held items would keep them alive.
    *
    * @adapted the bag's `_type` may be left out, as the object names its class; its `_id` names the object;
    *   Initialize is queued (`_Finish`). A caller can supply a bag to populate an existing object directly.

@@ -6,6 +6,7 @@ import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 import { blue, IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index.js";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
+import "../../npm/dist/blue/exposure/Copier.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
@@ -168,6 +169,28 @@ meta.decorateField(ClaimsScope, "first", type.object.ref(TreeNode));
 meta.decorateField(ClaimsScope, "second", type.object.ref(TreeNode));
 meta.define({ name: "DestructItemClaimsScope" })(ClaimsScope);
 function node(label) { const value = new TreeNode(); value.label = label; return value; }
+
+test("copying into a held list hands what it held to the desMan, where Carbon's Remove(-1) unlocks it", async () =>
+{
+  // AssignTo: dest->Remove(-1) (BlueListUtil.h:513-516). AssignFrom: Remove(-1), then each shared item locked (:342-345).
+  ended.length = 0;
+  await makeManager();
+  const source = new BoundaryOwner(), dest = new BoundaryOwner();
+  const kept = node("kept"), dropped = node("dropped"), old = node("old");
+  source.roots.Append(kept);
+  dest.roots.Append(kept);
+  dest.roots.Append(dropped);
+  dest.roots.AssignFrom(source.roots);
+  assert.deepEqual(Array.from(dest.roots), [ kept ]);
+  assert.deepEqual(ended, [ "dropped" ], "an item the new contents leave out ends; one they keep does not");
+
+  const target = new BoundaryOwner();
+  target.roots.Append(old);
+  assert.equal(source.roots.AssignTo(target.roots, BeClasses.CreateInstance("Copier")), true);
+  assert.equal(old.IsDestructed(), true, "the destination's own items end");
+  assert.equal(target.roots.GetSize(), 1);
+  assert.notEqual(target.roots.GetAt(0), kept);
+});
 
 test("a boundary child ends its owned tree immediately, including an alias cycle, but not borrowed targets", async () =>
 {

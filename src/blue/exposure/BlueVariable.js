@@ -1222,8 +1222,7 @@ export class BlueVariable
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
    * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructItem(options): boolean,
-   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index or, when
-   *   the holder is the member's list, the item's position in it.
+   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index.
    * @returns {boolean} False for anything else.
    */
   static convertFromValues__IROOTWEAKREF(entry, holder, key, value, options)
