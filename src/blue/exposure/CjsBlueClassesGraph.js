@@ -58,6 +58,12 @@ export class CjsBlueClassesGraph
   traversal = null;
 
   /**
+   * The object metadata store supplied by Blue composition (BeObjectMetadata), which values read and write as
+   * `__bluemetadata__`; null without Blue, when no object has metadata. @type {?import("../services/BlueObjectMetadata.js").BlueObjectMetadata}
+   */
+  metadata = null;
+
+  /**
    * Tells one object about explicit keys or all its declared NOTIFY members.
    * @adapted one native notification body call per supplied key, with ordered batch refusal aggregation.
    * @param {object} object The object whose own members changed.

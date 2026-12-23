@@ -184,11 +184,13 @@ for (const [ name, key ] of [
 import { CjsBlueDesMan } from "#exposure/CjsBlueDesMan";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
 import { CjsBlueScheduler } from "./services/CjsBlueScheduler.js";
+import { BeObjectMetadata } from "./services/BlueObjectMetadata.js";
 blue.traversal = new CjsBlueTraversal();
 blue.scheduler = new CjsBlueScheduler();
 blue.desMan = new CjsBlueDesMan();
 blue.classes.graph.desMan = blue.desMan;
 blue.classes.graph.traversal = blue.traversal;
+blue.classes.graph.metadata = BeObjectMetadata;
 blue.scheduler.traversal = blue.traversal;
 
 // The desMan's pass time is the scheduler's to set: a goal, not a rule. Carbon's default is 1 ms (BlueClasses.cpp:241).

@@ -7,7 +7,7 @@
 import * as CcpLog from "#logging";
 import { ClassInfo } from "./ClassInfo.js";
 import { BlueVariable } from "./BlueVariable.js";
-import { GRAPH_RESERVED_KEYS } from "./graphTraits.js";
+import { GRAPH_METADATA_KEY, GRAPH_RESERVED_KEYS } from "./graphTraits.js";
 import { isPlainObject } from "./type.js";
 import { beMapMemberOffset } from "./blueUtil.js";
 import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "./consts/index.js";
@@ -220,8 +220,9 @@ export class GraphUpdater
    * the object recorded before its members, its class name, then its members.
    *
    * @adapted values in place of mapping events, `_type` for the `type` key.
-   * @notImplemented the object's metadata (`__bluemetadata__`, :330-342): its store, BeObjectMetadata, is blue's, which
-   *   this layer does not import (layers.json, blue/exposure); not built until GraphUpdater can reach it.
+   * @adapted the object's metadata (`__bluemetadata__`, :329-342) comes from the store Blue composes on the graph
+   *   (BeObjectMetadata), as this layer does not import Blue's services (layers.json, blue/exposure), and is copied
+   *   into the values; without Blue there is no store and no object has metadata.
    * @param {object} instance The object.
    * @param {?object} defaultInstance Its default, or null for its class's.
    * @returns {object} Its values.
@@ -230,6 +231,11 @@ export class GraphUpdater
   {
     const values = { _type: ClassInfo.exposeToBlue(instance.constructor).classId };
     this._classEventMap.set(instance, values);
+
+    const store = BeClasses.graph.metadata;
+    const metadata = store === null ? null : store.GetMetadata(instance);
+    if (metadata !== null) values[GRAPH_METADATA_KEY] = { ...metadata };
+
     this._WriteMembers(instance, defaultInstance, values);
     return values;
   }
@@ -681,6 +687,9 @@ export class GraphUpdater
       throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${classId}`);
     this._CheckMemberKeys(dest, values);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
+    // DictReader.cpp:186-189: the metadata is not a member; it goes to the object metadata store. A copy leaves it, as
+    // Carbon's Copier copies no metadata (blueexposure/Copier.cpp).
+    if (!this._copying && Object.hasOwn(values, GRAPH_METADATA_KEY)) this._ReadMetadata(dest, values[GRAPH_METADATA_KEY]);
 
     // A copy, a new object or one held inside a new object casts for IInitialize, which turns its per-member
     // notification off (DictReader.cpp:163-168, Copier.cpp:138-146) whether or not it is then initialized.
@@ -742,8 +751,30 @@ export class GraphUpdater
     const rows = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
     for (const key of Object.keys(values))
     {
-      if (GRAPH_RESERVED_KEYS.has(key) || rows.some(entry => entry.name === key)) continue;
+      if (GRAPH_RESERVED_KEYS.has(key) || key === GRAPH_METADATA_KEY || rows.some(entry => entry.name === key)) continue;
       this._ReportUnknownKey(`GraphUpdater: unknown key ${key} for ${info.classId}`);
+    }
+  }
+
+  /**
+   * Carbon: DictReader::ReadMetadata (blue/src/DictReader.cpp:203-226): the values' metadata, string keys to string
+   * values, into the object metadata store.
+   *
+   * @adapted the store is the one Blue composes on the graph (BeObjectMetadata), as this layer does not import Blue's
+   *   services; every JavaScript object can be weakly held, so no IWeakObject is asked for; a bag that is not one, or a
+   *   value that is not a string, throws TypeError where Carbon's reader throws its error
+   * @param {object} owner The object.
+   * @param {*} metadata The `__bluemetadata__` bag.
+   * @returns {void}
+   * @throws {TypeError} When the bag is not a plain object of strings.
+   */
+  _ReadMetadata(owner, metadata)
+  {
+    if (!isPlainObject(metadata)) throw new TypeError("GraphUpdater: __bluemetadata__ must be a dictionary");
+    for (const key of Object.keys(metadata))
+    {
+      if (typeof metadata[key] !== "string") throw new TypeError(`GraphUpdater: __bluemetadata__ ${key} must be a string`);
+      BeClasses.graph.metadata.Set(owner, key, metadata[key]);
     }
   }
 
