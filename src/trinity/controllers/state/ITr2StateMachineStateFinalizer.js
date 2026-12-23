@@ -19,7 +19,7 @@ export class ITr2StateMachineStateFinalizer extends IRoot
   /**
    * Attaches this finalizer to the controller whose state it gates.
    *
-   * @adapted
+   * @implemented
    * @param {object} _controller The owning controller.
    * @carbon
    */
@@ -30,7 +30,7 @@ export class ITr2StateMachineStateFinalizer extends IRoot
   /**
    * Detaches this finalizer, dropping every reference to the controller.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Unlink()

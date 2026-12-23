@@ -88,7 +88,7 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Links this transition to its source state.
    *
-   * @adapted
+   * @adapted no m_evaluator.SetExpr at link: the AST program compiles in Compile on first use.
    * @param {Tr2StateMachineState} state Source state whose machine owns the transition.
    * @returns {void}
    * @carbon
@@ -106,7 +106,7 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Unlinks this transition from its source state.
    *
-   * @adapted
+   * @adapted clears the cached AST program and its names where Carbon clears m_evaluator.
    * @returns {void}
    * @carbon
    */
@@ -205,7 +205,7 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Gets the cached destination last resolved by Link or a name notification.
    *
-   * @adapted
+   * @implemented
    * @returns {Tr2StateMachineState|null} Cached destination, or null when unresolved.
    * @carbon
    */
@@ -217,7 +217,7 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Gets the source state.
    *
-   * @adapted
+   * @adapted no raw root pointers: returns the source state itself where Carbon returns its GetRawRoot().
    * @returns {Tr2StateMachineState|null} Source state, or null while unlinked.
    */
   GetSource()
@@ -242,7 +242,7 @@ export class Tr2StateMachineTransition extends INotify
    * when the condition calls an impure function or references a variable that is
    * missing or beyond the 64-bit mask.
    *
-   * @adapted
+   * @adapted no link-time evaluator: builds the mask per call from the AST program's variable names, as a BigInt.
    * @returns {bigint} Relevant variable bits, or zero when evaluation cannot be skipped.
    * @carbon
    */
@@ -290,7 +290,7 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Checks whether the condition expression is valid.
    *
-   * @adapted
+   * @implemented
    * @param {string} [_attributeName] Ignored native attribute-name argument.
    * @returns {boolean} Current condition validity.
    */
@@ -302,7 +302,7 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Evaluates an arbitrary expression against this transition's current context.
    *
-   * @adapted
+   * @adapted no BlueStdResult or out-parameter: returns the number, and 0 where Carbon returns an error result.
    * @param {string} expression Expression to evaluate in the current JS context.
    * @returns {number} Evaluated number, or the retained zero result for invalid compilation.
    */

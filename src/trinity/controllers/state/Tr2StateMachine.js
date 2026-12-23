@@ -164,7 +164,7 @@ export class Tr2StateMachine extends IListNotify
   /**
    * Rebases runtime timestamps and action simulation time.
    *
-   * @adapted
+   * @implemented
    * @param {number} oldTime Previous simulation time in Blue ticks.
    * @param {number} newTime Replacement simulation time in Blue ticks.
    * @returns {void}
