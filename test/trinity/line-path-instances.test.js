@@ -35,20 +35,18 @@ test('incomplete circles wrap the last point and taper the first and last two re
   p.completeness=0.5;p.animValue=0;c.offset=0;p.UpdateBuffer(null,c,mat4.create(),48);near(scales(c),[0.02,0.03,0.04]);
 });
 
-test('Bezier instance terminal and penultimate records retain the native world-endpoint quirk',()=>{
+test('Bezier instance terminal and penultimate records aim at point2 in path space, whatever the world transform (fixes CE-23)',()=>{
   const p=bezier();p.scaleEndpoints=false;mat4.fromTranslation(p.worldTransform,[10,20,30]);const c=cursor(3);
   p.UpdateBuffer(null,c,mat4.create(),48);
-  near(translation(c),[1,0,0]);near(translation(c,1),[3,0,0]);near(translation(c,2),[10,10,15]);
-  near(forward(c,1),direction([4,5,7.5]));near(forward(c,2),direction([6,10,15]));
-  // Negative control for an attractive but wrong local-endpoint substitution.
-  assert.notDeepEqual(translation(c,2),[5,0,0]);
+  near(translation(c),[1,0,0]);near(translation(c,1),[3,0,0]);near(translation(c,2),[5,0,0]);
+  near(forward(c,1),direction([1.5,0,0]));near(forward(c,2),direction([1,0,0]));
 });
 
 test('Bezier endpoint scales apply to complete paths and incomplete final records are zero',()=>{
   const p=bezier(),c=cursor(3);p.UpdateBuffer(null,c,mat4.create(),48);
   near(scales(c),[0.5,0.5,0.5]);near(scales(c,1),[1,1,1]);near(scales(c,2),[0.5,0.5,0.5]);
   p.completeness=0.5;mat4.fromTranslation(p.worldTransform,[10,20,30]);c.offset=0;p.UpdateBuffer(null,c,mat4.create(),48);
-  near(scales(c,1),[0.5,0.5,0.5]);near(forward(c,1),direction([2.5,2.5,3.75]));assert.deepEqual(record(c,2),Array(12).fill(0));
+  near(scales(c,1),[0.5,0.5,0.5]);near(forward(c,1),direction([1.25,0,0]));assert.deepEqual(record(c,2),Array(12).fill(0));
   assert.equal(c.offset,144);
 });
 

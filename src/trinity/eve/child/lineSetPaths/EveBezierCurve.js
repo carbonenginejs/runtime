@@ -405,11 +405,17 @@ export class EveBezierCurve extends IEveLineSetPath
    * products reverse Carbon's row-vector operands; packing transposes once.
    * JS scalar intermediates are not claimed SIMD/libm byte-identical.
    *
+   * Fix (EveBezierCurve.cpp:251-259; Carbon known defect CE-23): Carbon aims the last two samples at point2 transformed
+   * by m_worldTransform while every other sample stays in path space and the instance matrix then takes
+   * m_localTransform (cpp:283), so under a curve transform those instances leave the curve. Here point2 stays in path
+   * space, as the lines draw it (cpp:197).
+   *
    * @param {object} renderContext The render context; unused.
    * @param {{view: DataView, offset: number}} cursor The write cursor; advanced by stride per point.
    * @param {mat4} systemLocation The line set's world transform.
    * @param {number} stride Bytes per instance record.
-   * @adapted typed arrays for views: a DataView cursor replaces the advancing uint8_t pointer.
+   * @adapted typed arrays for views: a DataView cursor replaces the advancing uint8_t pointer; fixes CE-23 (point2 in
+   *   path space).
    * @carbon
    */
   UpdateBuffer(renderContext, cursor, systemLocation, stride)
@@ -443,18 +449,16 @@ export class EveBezierCurve extends IEveLineSetPath
           cursor.offset += stride;
           continue;
         }
-        // Native quirk cpp:254-265 mixes a world-transformed endpoint with
-        // local samples. Preserve it instead of substituting local point2.
-        vec3.transformMat4(vec3_2, this.point2, this.worldTransform);
-        vec3.lerp(vec3_0, this._points[count], vec3_2, this.animValue);
-        vec3.subtract(vec3_1, vec3_2, vec3_0);
+        // Fix (cpp:251-252; CE-23): point2 in path space, where Carbon transforms it by m_worldTransform.
+        vec3.lerp(vec3_0, this._points[count], this.point2, this.animValue);
+        vec3.subtract(vec3_1, this.point2, vec3_0);
       }
       else
       {
         if (nextPoint + 1 === this._points.length)
         {
-          vec3.transformMat4(vec3_2, this.point2, this.worldTransform);
-          vec3.lerp(vec3_2, this._points[nextPoint], vec3_2, Math.min(1, this.completeness));
+          // Fix (cpp:258; CE-23): point2 in path space.
+          vec3.lerp(vec3_2, this._points[nextPoint], this.point2, Math.min(1, this.completeness));
           vec3.lerp(vec3_2, this._points[nextPoint], vec3_2, this.animValue * this.animValue);
         }
         else
