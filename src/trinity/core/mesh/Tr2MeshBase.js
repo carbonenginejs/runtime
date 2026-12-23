@@ -787,20 +787,18 @@ export class Tr2MeshBase extends IListNotify
   }
 
   /**
-   * Stores the bounds adjustment, coercing missing or non-numeric entries to
-   * zero and false.
+   * Carbon Tr2MeshBase::SetMaterialBoundsAdjustment (cpp:572-576): stores the bounds adjustment.
    *
-   * @param {{maxLocalScale: number, maxLocalDisplacement: number, rotatesVertices: boolean}|null} value The adjustment.
-   * @returns {boolean} Always true.
-   * @adapted
+   * @adapted GetBounds applies the adjustment each time the bounds are read, so Carbon's CacheBounds (cpp:575) has
+   *   no cache to refresh here.
+   * @param {{maxLocalScale: number, maxLocalDisplacement: number, rotatesVertices: boolean}} adjustment The adjustment.
+   * @returns {void}
    */
-  SetMaterialBoundsAdjustment(value)
+  SetMaterialBoundsAdjustment(adjustment)
   {
-    const source = value || {};
-    this.maxVertexScale = Number(source.maxLocalScale) || 0;
-    this.maxVertexDisplacement = Number(source.maxLocalDisplacement) || 0;
-    this.rotatesVertices = !!source.rotatesVertices;
-    return true;
+    this.maxVertexScale = adjustment.maxLocalScale;
+    this.maxVertexDisplacement = adjustment.maxLocalDisplacement;
+    this.rotatesVertices = adjustment.rotatesVertices;
   }
 
   /**
