@@ -16,8 +16,8 @@ import { Tr2AudioStretchBase } from "./Tr2AudioStretchBase.js";
     [ be.ATTR, "sourceEmitter", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "destinationEmitter", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "stretchEmitter", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "impactEvent", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "outburstEvent", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "impactEvent", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "stretchEvent", be.READWRITE | be.PERSIST ]
   ]
 })
