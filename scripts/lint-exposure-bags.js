@@ -379,8 +379,8 @@ export function carbonRow(row)
         // A method lands on the C++ method Carbon's row maps, under its Carbon name (SetPosition for "SetPlacement",
         // AudEmitter_Blue.cpp:88-91), `_` first for a private one (Tr2HostBitmap.h:54-72). Where that method is Python glue,
         // it may land on the exposed name instead, which the glue takes when no other method has it: RegisterResource for
-        // PyRegisterResource (TriDevice_Blue.cpp:353-355). Glue that does more than unpack, under a name another method already
-        // has, keeps its Py name (TriMatrix's PyMultiply).
+        // PyRegisterResource (TriDevice_Blue.cpp:353-355). Glue that converts between two JavaScript forms, under a name another
+        // method already has, keeps its Py name (BlueStructureList's PyAppend beside Append).
         const target = row.target ? row.target.split("::").pop() : null;
         const glue = target !== null && GLUE_METHOD.test(target);
         return {
