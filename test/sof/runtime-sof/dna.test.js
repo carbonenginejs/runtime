@@ -1666,8 +1666,10 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
     [row.transform0[3], row.transform1[3], row.transform2[3]],
     [10, 22, 30],
   );
+  // Fix (EveSOF.cpp:2441-2450; Carbon known defect CE-355): the offset instance's transform is stored untransposed, its
+  // translation in the last row, as the instance without offsets is.
   const auxiliary = instanceChild.instanceTransforms[0];
-  assert.deepEqual([auxiliary[3], auxiliary[7], auxiliary[11]], [10, 22, 30]);
+  assert.deepEqual([auxiliary[12], auxiliary[13], auxiliary[14]], [10, 22, 30]);
 });
 
 test("EveSOFDataMgr indexes faction colors by Carbon enum value", () => {

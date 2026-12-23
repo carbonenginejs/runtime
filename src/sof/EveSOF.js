@@ -6037,6 +6037,9 @@ function updateLayoutBounds(rootFields, dna, occurrences)
     const transformedSphere = transformLayoutSphere(sourceSphere, transform);
     if (occurrence.extendsBoundingSphere)
     {
+      // Fix (EveSOFDNA.cpp:328, :469, EveSOF.cpp:3907, :4163-4165; Carbon known defect CE-349): each of Carbon's
+      // placements starts from the hull's sphere and writes its result over the object's, so the last placement's
+      // sphere wins; ours includes every placement's.
       sphere = includeLayoutSphere(sphere, transformedSphere);
     }
     if (occurrence.extendsShieldEllipsoid)
@@ -6211,9 +6214,10 @@ function propagateInstancedMeshInstances(sourceInstances, requestedOffsets)
         unpackInstanceMatrix(source)
       );
       instances.push(packInstanceMatrix(combined, source.boneIndex));
-      // Carbon retains the transposed product in this auxiliary list on the
-      // general path, unlike its ordinary-matrix identity fast path.
-      instanceTransforms.push(Array.from(mat4.transpose(mat4.create(), combined)));
+      // Fix (EveSOF.cpp:2441-2450; Carbon known defect CE-355): with placement offsets Carbon stores the transposed
+      // product, which the raytraced instances then read, where without them it stores the matrix (:2461-2463); ours
+      // stores the product.
+      instanceTransforms.push(Array.from(combined));
     }
   }
   return { instances, instanceTransforms };
