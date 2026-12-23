@@ -72,13 +72,13 @@ function parseIntTuple(tuple, count)
     [ be.METHOD, "CreateCube", be.WRAP ],
     [ be.METHOD, "CreateVolume", be.WRAP ],
     [ be.METHOD, "CopyFromRenderTarget", be.WRAP, "_CopyFromRenderTargetPython" ],
-    [ be.METHOD, "CopyFromRenderTargetRegion", be.WRAP, "_CopyFromRenderTargetRegionPython" ],
+    [ be.METHOD, "CopyFromRenderTargetRegion", be.WRAP ],
     [ be.METHOD, "CopyFaceFromRenderTarget", be.WRAP, "_CopyFaceFromRenderTargetPython" ],
     [ be.METHOD, "CopyFromTextureRes", be.WRAP, "_CopyFromTextureResPython" ],
     [ be.METHOD, "CreateFromHeightData", be.WRAP ],
     [ be.METHOD, "GetRawData", undefined, "_PyGetRawData" ],
     [ be.METHOD, "GetMipRawData", undefined, "_PyGetMipRawData" ],
-    [ be.METHOD, "SetMipRawData", undefined, "_PySetMipRawData" ],
+    [ be.METHOD, "SetMipRawData" ],
     [ be.METHOD, "PopulateMargin", be.WRAP ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "width", be.READ ],
@@ -913,16 +913,16 @@ export class Tr2HostBitmap extends IRoot
    * Script `SetMipRawData`: copies bytes into one mip.
    *
    * Carbon: Tr2HostBitmap::PySetMipRawData (trinity/trinity/Tr2HostBitmap_Blue.cpp:125-155;
-   * Tr2HostBitmap.h:75). Exposed as "SetMipRawData" (Tr2HostBitmap_Blue.cpp:531-539, MAP_METHOD).
-   * Python's `ValueError`s are thrown as `Error`s with the same messages.
+   * Tr2HostBitmap.h:75). Exposed as "SetMipRawData" (Tr2HostBitmap_Blue.cpp:531-539, MAP_METHOD); no C++ method has
+   * that name, so the glue body takes it.
    *
-   * @adapted
+   * @adapted Python's ValueErrors are thrown as Errors with the same messages.
    * @param {number} mipLevel The mip level.
    * @param {Uint8Array} buffer A writable buffer of at least the mip's size.
    * @returns {null} None.
    * @throws {Error} "invalid bitmap", "mip level out of range" or "buffer too small".
    */
-  _PySetMipRawData(mipLevel, buffer)
+  SetMipRawData(mipLevel, buffer)
   {
     if (!this.IsValid()) throw new Error("invalid bitmap");
 
@@ -1104,15 +1104,16 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: Tr2HostBitmap::CopyFromRenderTargetRegionPython (trinity/trinity/Tr2HostBitmap.cpp:178-187;
    * Tr2HostBitmap.h:54). Exposed as "CopyFromRenderTargetRegion" (Tr2HostBitmap_Blue.cpp:483-493,
-   * MAP_METHOD_AND_WRAP). Not implemented: it calls the source-rectangle `CopyFromRenderTarget`.
+   * MAP_METHOD_AND_WRAP); no other C++ method has that name, so the glue takes it. Not implemented: it calls the
+   * source-rectangle `CopyFromRenderTarget`.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @notImplemented
    * @throws {Error} Always.
    */
-  _CopyFromRenderTargetRegionPython(...args)
+  CopyFromRenderTargetRegion(...args)
   {
-    throw new Error("Tr2HostBitmap.CopyFromRenderTargetRegionPython is not implemented in CarbonEngineJS.");
+    throw new Error("Tr2HostBitmap.CopyFromRenderTargetRegion is not implemented in CarbonEngineJS.");
   }
 
   /**
