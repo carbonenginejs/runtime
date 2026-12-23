@@ -62,7 +62,7 @@ export class EveSOFDataHullPlaneSet extends IRoot
   atlasAspectRatio = vec2.fromValues(1, 1);
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   visibilityGroup = "primary";
 
   /** m_atlasSize (uint32_t) [READWRITE, PERSIST] */

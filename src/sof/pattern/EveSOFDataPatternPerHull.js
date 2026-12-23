@@ -30,7 +30,7 @@ export class EveSOFDataPatternPerHull extends IRoot
   transformLayer2 = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

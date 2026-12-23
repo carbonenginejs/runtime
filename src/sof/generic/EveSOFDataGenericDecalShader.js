@@ -34,7 +34,7 @@ export class EveSOFDataGenericDecalShader extends IRoot
    * Shader filename identifying this decal shader definition; native m_shader (BlueSharedString).
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   shader = "";
 
   /**

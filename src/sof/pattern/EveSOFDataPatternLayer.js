@@ -71,7 +71,7 @@ export class EveSOFDataPatternLayer extends IRoot
   projectionTypeV = 0;
 
   /** m_textureName (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   textureName = "";
 
   /** m_textureResFilePath (std::string) [READWRITE, PERSIST] */

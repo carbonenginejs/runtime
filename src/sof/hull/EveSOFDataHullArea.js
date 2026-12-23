@@ -56,11 +56,11 @@ export class EveSOFDataHullArea extends IRoot
   count = 1;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_shader (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   shader = "";
 
   /** m_blockedMaterials (uint32_t) [READWRITE, PERSIST] */

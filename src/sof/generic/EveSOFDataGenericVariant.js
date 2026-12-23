@@ -26,7 +26,7 @@ export class EveSOFDataGenericVariant extends IRoot
 {
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_isTransparent (bool) [READWRITE, PERSIST] */

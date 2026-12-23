@@ -29,7 +29,7 @@ export class EveSOFDataGenericHullCategory extends IRoot
 
 
   /** m_categoryName (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

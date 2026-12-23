@@ -28,7 +28,7 @@ export class EveSOFDataTexture extends IRoot
   resFilePath = "";
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

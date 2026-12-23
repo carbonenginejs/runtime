@@ -22,7 +22,7 @@ export class EveSOFDataHullBannerSet extends IRoot
 {
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   visibilityGroup = "primary";
 
   /** m_banners (PEveSOFDataHullBannerSetItemVector) [READ, PERSIST] */

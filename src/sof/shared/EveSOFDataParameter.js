@@ -37,7 +37,7 @@ export class EveSOFDataParameter extends IRoot
    * (BlueSharedString).
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

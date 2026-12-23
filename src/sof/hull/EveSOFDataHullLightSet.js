@@ -26,7 +26,7 @@ export class EveSOFDataHullLightSet extends IRoot
   name = "";
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullLightSetItemVector) [READ, PERSIST] */

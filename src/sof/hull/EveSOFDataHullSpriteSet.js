@@ -31,7 +31,7 @@ export class EveSOFDataHullSpriteSet extends IRoot
   skinned = false;
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullSpriteSetItemVector) [READ, PERSIST] */

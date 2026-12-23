@@ -123,7 +123,7 @@ export class EveSOFDataHull extends IRoot
   soundEmitters = new BlueList();
 
   /** m_category (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   category = "";
 
   /** m_description (std::string) [READWRITE, PERSIST] */

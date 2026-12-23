@@ -52,7 +52,7 @@ test("native stored member order and flags retain existing typed index transport
 {
   const string=memberRows(StringRecord),texture=memberRows(Texture),indices=memberRows(Indices);
   assert.deepEqual(string.map(field=>[field.name,VarEntry.typeNameOf(field)]),[["str","string"]]);
-  assert.deepEqual(texture.map(field=>[field.name,VarEntry.typeNameOf(field)]),[["resFilePath","path"],["name","string"]]);
+  assert.deepEqual(texture.map(field=>[field.name,VarEntry.typeNameOf(field)]),[["resFilePath","path"],["name","sharedString"]]);
   for(const field of [...string,...texture])assert.equal(field.editFlags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);
   assert.deepEqual(indices.map(field=>field.name),["indexBuffer"]);
   assert.equal(indices[0].editFlags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);

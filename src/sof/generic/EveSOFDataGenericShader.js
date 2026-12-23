@@ -37,7 +37,7 @@ export class EveSOFDataGenericShader extends IRoot
    * (BlueSharedString).
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   shader = "";
 
   /**
@@ -45,7 +45,7 @@ export class EveSOFDataGenericShader extends IRoot
    * m_transparencyTextureName (BlueSharedString).
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   transparencyTextureName = "";
 
   /**

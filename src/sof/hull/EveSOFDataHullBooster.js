@@ -39,11 +39,11 @@ export class EveSOFDataHullBooster extends IRoot
   hasTrails = true;
 
   /** m_driveName (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   driveName = "";
 
   /** m_effectPath (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   effectPath = "";
 
   /** m_parameters (PEveSOFDataParameterVector) [READ, PERSIST] */

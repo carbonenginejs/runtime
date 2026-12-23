@@ -90,7 +90,7 @@ test("EveSOFDataParameter: faithful defaults + schema registration", () => {
   // field types mapped from carbon m_name (BlueSharedString) / m_value (Vector4)
   assert.equal(
     VarEntry.typeNameOf(fieldRow(EveSOFDataParameter, "name")),
-    "string",
+    "sharedString",
   );
   assert.equal(
     VarEntry.typeNameOf(fieldRow(EveSOFDataParameter, "value")),

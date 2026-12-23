@@ -35,7 +35,7 @@ export class EveSOFDataHullController extends IRoot
    * m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST], `PRIMARY_VISIBILITY_GROUP` by default.
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:911); default EveSOFData.cpp:9, :300-302.
    */
-  @type.string
+  @type.sharedString
   visibilityGroup = "primary";
 
   /**

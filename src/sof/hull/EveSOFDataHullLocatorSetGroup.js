@@ -25,7 +25,7 @@ export class EveSOFDataHullLocatorSetGroup extends IEveSOFDataHullLocatorSet
   locatorSets = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
 }

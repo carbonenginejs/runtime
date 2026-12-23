@@ -50,7 +50,7 @@ export class EveSOFDataInstancedMesh extends IRoot
   textures = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_lowestLodVisible (Tr2Lod - enum Tr2Lod) [READWRITE, PERSIST, ENUM] */
@@ -63,7 +63,7 @@ export class EveSOFDataInstancedMesh extends IRoot
   geometryResPath = "";
 
   /** m_shader (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   shader = "";
 
   /** @carbon */

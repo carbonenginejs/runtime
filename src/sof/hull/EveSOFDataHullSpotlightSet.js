@@ -46,7 +46,7 @@ export class EveSOFDataHullSpotlightSet extends IRoot
   glowTextureResPath = "";
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullSpotlightSetItemVector) [READ, PERSIST] */
