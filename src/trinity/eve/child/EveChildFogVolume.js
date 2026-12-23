@@ -623,7 +623,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * `fogNoiseMovementSpeed` and derived `logThickness` attributes.
    *
    * @returns {object} The refreshed froxel fog settings record.
-   * @adapted
+   * @adapted JavaScript has no member addresses: the attributes are flat fields, copied into the settings record here.
    * @carbon
    */
   GetFroxelFogSettings()

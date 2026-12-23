@@ -412,7 +412,7 @@ export class EveCloudEditableVolume extends IInitialize
    *
    * @param {object} params The rasterization job: dimensions, balls, pixels and status.
    * @yields {undefined} Nothing; each yield is a scheduling point. The generator returns 0.
-   * @adapted
+   * @adapted no OS threads here: a generator's yields replace the worker thread.
    * @carbon
    */
   static *threadProc(params)
@@ -426,7 +426,7 @@ export class EveCloudEditableVolume extends IInitialize
    *
    * @param {object} params The rasterization job: dimensions, balls per frame, pixels and status.
    * @yields {undefined} Nothing; each yield is a scheduling point. The generator returns 0.
-   * @adapted
+   * @adapted no OS threads here: a generator's yields replace the worker thread.
    * @carbon
    */
   static *threadProcAnimated(params)
@@ -440,7 +440,7 @@ export class EveCloudEditableVolume extends IInitialize
    *
    * @param {object} params The rasterization job; its pixels receive the gamma-encoded result.
    * @yields {undefined} Nothing; each yield is a scheduling point.
-   * @adapted
+   * @adapted no OS threads here: yields between balls and pixel blocks replace the worker thread.
    * @carbon
    */
   static *rasterizeBalls(params)
@@ -464,7 +464,7 @@ export class EveCloudEditableVolume extends IInitialize
    *
    * @param {object} params The rasterization job; its pixels receive four opacity frames in the color channels.
    * @yields {undefined} Nothing; each yield is a scheduling point.
-   * @adapted
+   * @adapted no OS threads here: yields between balls and pixel blocks replace the worker thread.
    * @carbon
    */
   static *rasterizeBallsAnimated(params)

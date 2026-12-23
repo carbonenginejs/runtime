@@ -540,7 +540,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    *
    * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
    * @param {object} _params EveChildUpdateParams; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   UpdateSyncronous(_updateContext, _params)

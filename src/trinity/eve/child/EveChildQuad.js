@@ -439,7 +439,7 @@ export class EveChildQuad extends EveSpaceObjectChild
    * Carbon declares ChangeLOD inline empty (EveChildQuad.h:40).
    *
    * @param {number} _lod The owner's new LOD; unused.
-   * @adapted
+   * @implemented
    */
   ChangeLOD(_lod)
   {

@@ -402,7 +402,7 @@ export class EveChildCloud extends ITr2Renderable
    * @param {object} batches The batch accumulator that receives the batch.
    * @param {number} batchType The TriBatchType being collected; only the transparent pass draws.
    * @param {object} perObjectData Per-object data set on the batch.
-   * @adapted
+   * @adapted Ours: asks the effect IsGood before drawing, which renews its device resources.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData)

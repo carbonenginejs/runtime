@@ -471,7 +471,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * staticTransform, since UpdateTransform will not rebuild it on later frames.
    *
    * @returns {boolean} Always true.
-   * @adapted
+   * @implemented
    * @carbon
    */
   Initialize()
@@ -964,7 +964,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    *
    * @param {string} name The morph target name.
    * @param {number} weight The weight written on the mesh.
-   * @adapted
+   * @implemented
    */
   SetMorphTargetWeight(name, weight)
   {
@@ -978,7 +978,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    *
    * @param {string} name The morph target name.
    * @returns {number} The mesh's weight for the target, or 0 without a mesh.
-   * @adapted
+   * @implemented
    */
   GetMorphTargetWeight(name)
   {
@@ -1072,7 +1072,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    *
    * @param {number|string} [filter] 0 or "runtime", 1 or "baked", 2 or "all".
    * @returns {Array<{index: number, weight: number}>} Copies of the active morph records the filter selects.
-   * @adapted
+   * @adapted no raw pointers: the (pointer, count) pair is an array of copied records.
    * @carbon
    */
   GetMorphTargets(filter = 2)
@@ -1945,7 +1945,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    *
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {Tr2PerObjectDataStandard} A record over this child's vertex and pixel data.
-   * @adapted
+   * @adapted not yet ported: the morph ring. Ours: a bone block carries the palette where the backend has them.
    * @carbon
    */
   GetPerObjectData(_accumulator = null)
@@ -2017,7 +2017,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * sizeInShadow ) (cpp:289-330). Carbon's float& sizeInShadow out-param becomes
    * the optional trailing length-1 array.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads or float& out-parameters: named overload, the size through a length-1 array.
    * @param {Object} cameraFrustum
    * @param {Object} shadowFrustum
    * @param {number} renderReason

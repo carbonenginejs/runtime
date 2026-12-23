@@ -346,7 +346,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @param {quat|null} [_rotation] Rotation; unused.
    * @param {vec3|null} [_translation] Translation; unused.
    * @param {number|null} [_lowestLodVisible] Lowest visible owner LOD; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   Setup(_scale = null, _rotation = null, _translation = null, _lowestLodVisible = null)

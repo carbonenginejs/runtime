@@ -349,7 +349,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * container, so controller variables and events reach them.
    *
    * @returns {boolean} Always true.
-   * @adapted
+   * @implemented
    * @carbon
    */
   Initialize()
@@ -548,7 +548,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * controller variable set so far onto it so it starts in sync.
    *
    * @param {object} controller The controller to append.
-   * @adapted
+   * @implemented
    * @carbon
    */
   AddController(controller)
@@ -1360,7 +1360,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    *
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {Tr2PerObjectDataStandard} A record over this container's vertex and pixel data.
-   * @adapted
+   * @adapted Ours: a new record wraps the persistent data, with the palette as a bone block where the backend has them.
    * @carbon
    */
   GetPerObjectData(_accumulator = null)

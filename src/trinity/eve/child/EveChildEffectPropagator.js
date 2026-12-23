@@ -631,7 +631,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @returns {number} An index into the processed locators.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetSmartRandomLocatorIndex()
@@ -763,7 +763,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   ProcessLocalLocators()
@@ -811,7 +811,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * does (EveChildInstanceContainer.cpp:211, :265-273).
    *
    * @param {object|null} parent The parent; when it is an EveSpaceObject2 its locator set and bounding sphere are read.
-   * @adapted
+   * @adapted Fixes CE-171: Carbon drops the locator's bone; ours keeps its index on the record.
    * @carbon
    */
   ProcessRefLocators(parent)
@@ -948,7 +948,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   RecalculateLocatorSizes()

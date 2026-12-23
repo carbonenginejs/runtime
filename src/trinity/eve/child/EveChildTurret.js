@@ -363,7 +363,7 @@ export class EveChildTurret extends EveChildMesh
    * asynchronously; calls needing the new effect wait for that completion.
    *
    * @returns {boolean} The result of EveChildMesh.Initialize.
-   * @adapted
+   * @adapted async browser I/O: LoadObject completes later, so the effect is installed when the load finishes.
    * @carbon
    */
   Initialize()
@@ -1330,7 +1330,7 @@ export class EveChildTurret extends EveChildMesh
    * supersedes pending JS IO and resumes calls deferred by that IO.
    *
    * @param {EveTurretFiringFX|null} firingEffect The replacement firing effect.
-   * @adapted
+   * @adapted async browser I/O: also cancels a pending load and replays the calls queued behind it.
    * @carbon
    */
   SetFiringEffect(firingEffect)
@@ -1355,7 +1355,7 @@ export class EveChildTurret extends EveChildMesh
    *
    * @param {string} name Controller variable name.
    * @param {number} value Controller variable value, passed to the firing effect; queued while it loads.
-   * @adapted
+   * @adapted async browser I/O: the call is queued while the firing effect loads.
    */
   SetControllerVariable(name, value)
   {

@@ -350,7 +350,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * The resource's existing sphere accessor replaces its native inline field.
    *
    * @param {boolean} [reCalculateChildren] Whether each path recalculates its own bounds first.
-   * @adapted
+   * @adapted JavaScript has no uninitialised memory: an empty path list keeps the previous sphere.
    * @carbon
    */
   UpdateBoundingSphere(reCalculateChildren = true)
@@ -375,7 +375,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum.
    * @param {mat4} _parentTransform Parent-to-world transform; unused.
    * @param {number} parentLod LOD of the owner space object, passed to each path.
-   * @adapted
+   * @implemented
    * @carbon
    */
   UpdateVisibility(updateContext, _parentTransform, parentLod)
@@ -421,7 +421,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @param {vec4} out Receives the world centre in xyz and radius in w.
    * @param {number} [_query] The bounding-sphere query type; unused.
    * @returns {boolean} Always true.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetBoundingSphere(out, _query = 0)
@@ -464,7 +464,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    *
    * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
    * @param {object} params EveChildUpdateParams; supplies the parent transform and the space-object parent.
-   * @adapted
+   * @adapted JavaScript has no structs, so the constants are set by name; a singular inverse is written as NaN.
    * @carbon
    */
   UpdateAsyncronous(_updateContext, params)
@@ -493,7 +493,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * all paths. The cursor replaces uint8_t*&; finally unmaps if a JS path throws.
    *
    * @param {object} renderContext The render context the instance buffer is created and mapped on.
-   * @adapted
+   * @adapted typed arrays for views: a DataView cursor replaces the advancing uint8_t pointer.
    * @carbon
    */
   UpdateBuffer(renderContext)
@@ -529,7 +529,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * JS prepares the lazy geometry allocations here so its declaration exists;
    * Carbon already has that storage when UpdateSyncronous runs.
    *
-   * @adapted
+   * @adapted Ours: creates the mesh LOD's allocations here, where Carbon's already exist.
    * @carbon
    */
   CreateSpriteVertexDeclaration()
@@ -574,7 +574,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @param {number} batchType The TriBatchType whose mesh areas are drawn.
    * @param {object} perObjectData Per-object data set on every batch.
    * @param {number} _reason Render reason; unused.
-   * @adapted
+   * @adapted Ours: asks IsGood first and creates the LOD's allocations at first draw.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -609,7 +609,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    *
    * @param {object} _accumulator The batch accumulator; unused.
    * @returns {EveChildLineSetPerObjectData} A record over this child's vertex and pixel data.
-   * @adapted
+   * @adapted Ours: a new record wraps the persistent data, not an accumulator allocation.
    * @carbon
    */
   GetPerObjectData(_accumulator)
@@ -641,7 +641,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * invalid or too small (UpdateBuffer, cpp:304-312).
    *
    * @returns {boolean} True when the instance buffer was created.
-   * @adapted
+   * @adapted JavaScript has no overloads, so the buffer is created from an AL description.
    * @carbon
    */
   _OnPrepareResources()
@@ -783,7 +783,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    *
    * @param {string} _name Shader option name; unused.
    * @param {string} _value Shader option value; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   SetShaderOption(_name, _value)
@@ -794,7 +794,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * Native child-line LOD hook is empty.
    *
    * @param {number} _lod The owner's new LOD; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   ChangeLOD(_lod)
@@ -853,7 +853,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * Returns native numeric TEXCOORD usage/index pairs in JS tuples.
    *
    * @returns {Array<Array<number>>} Usage and usage-index pairs of the instance vertex elements.
-   * @adapted
+   * @implemented
    */
   GetVertexElementAddedThroughCode()
   {

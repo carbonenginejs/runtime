@@ -238,7 +238,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Replaces the two native AL values, then allocates their current count.
    *
    * @returns {boolean} True when both instance buffers are valid after the rebuild.
-   * @adapted
+   * @adapted no destructors: both instance buffers are destroyed explicitly before the rebuild.
    * @carbon
    */
   _OnPrepareResources()
@@ -546,7 +546,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Carbon's body is empty (EveChildBehaviorSystem.cpp:664-666): the argument is left as it was.
    *
    * @param {mat4|null} [_transform] Left unchanged.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetLocalToWorldTransform(_transform = null)
@@ -1038,7 +1038,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * blocks preserve the native scope-exit unmaps, including packing failures.
    *
    * @param {object} renderContext The render context the instance buffers are mapped on.
-   * @adapted
+   * @adapted typed arrays for views: float views and offsets replace the byte-pointer arithmetic.
    * @carbon
    */
   UpdateBuffer(renderContext)

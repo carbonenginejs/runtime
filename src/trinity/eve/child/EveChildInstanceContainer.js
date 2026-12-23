@@ -573,7 +573,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @param {number} index Index of the instance.
    * @param {string} name Controller variable name.
    * @param {number} value Controller variable value.
-   * @adapted
+   * @adapted JavaScript has no out-of-bounds read: index == size throws where Carbon reads past the vector.
    * @carbon
    */
   SetControllerVariableForInstance(index, name, value)
@@ -589,7 +589,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    *
    * @param {number} index Index of the instance.
    * @param {string} name Controller event name.
-   * @adapted
+   * @adapted JavaScript has no out-of-bounds read: index == size throws where Carbon reads past the vector.
    * @carbon
    */
   HandleControllerEventForInstance(index, name)

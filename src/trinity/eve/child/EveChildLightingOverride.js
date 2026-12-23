@@ -211,7 +211,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   /**
    * Copies the cached local-space bounding sphere into out and always reports success, even before any volume has contributed.
    *
-   * @adapted
+   * @implemented
    * @param {Float32Array} out - caller-owned; receives (x, y, z, radius)
    * @returns {boolean} always true
    * @carbon

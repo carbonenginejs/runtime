@@ -337,7 +337,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * Carbon's implementation is empty (EveChildPostProcessVolume.cpp:159-161): the argument is left as it was.
    *
    * @param {mat4|null} [_out] Left unchanged.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetLocalToWorldTransform(_out = null)

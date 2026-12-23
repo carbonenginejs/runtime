@@ -254,7 +254,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm::ReleaseResources (cpp:98-103). Adapted: the buffers are destroyed explicitly.
    *
-   * @adapted
+   * @adapted no destructors: the buffers are destroyed explicitly.
    * @carbon
    */
   ReleaseResources()
@@ -281,7 +281,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * quad-list index buffer. Adapted: the AL description replaces the native stride/count overload.
    *
    * @returns {boolean} True when the declaration and the buffers were created.
-   * @adapted
+   * @adapted JavaScript has no overloads, so the corner buffer is created from an AL description.
    * @carbon
    */
   _OnPrepareResources()
@@ -467,7 +467,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @param {number} batchType The TriBatchType being collected; only the additive pass draws.
    * @param {object} perObjectData Per-object data set on the batch.
    * @param {number} _reason Render reason; unused.
-   * @adapted
+   * @adapted Ours: asks the storm and its effect IsGood first, which renews their device resources.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)

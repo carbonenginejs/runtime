@@ -454,7 +454,7 @@ export class EveChildExplosion extends EveChildContainer
    *
    * Uses the shared CRT quotient, including the native inclusive upper endpoint.
    *
-   * @adapted
+   * @implemented
    * @param {number} localExplosionCount Number of local explosions.
    * @carbon
    */
@@ -584,7 +584,7 @@ export class EveChildExplosion extends EveChildContainer
    *
    * Uses the native CRT rand() % n selection.
    *
-   * @adapted
+   * @implemented
    * @param {mat4} transform Local explosion transform in this child's local frame.
    * @carbon
    */
