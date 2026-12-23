@@ -40,7 +40,7 @@ function privatePageRule()
         .toString("utf8").split("\0").filter(Boolean);
     const own = new Set(list(root).map(name => path.basename(name, ".md")));
     const names = new Set(list(docs).filter(page => !page.startsWith("public/")).map(page => path.basename(page, ".md")));
-    const escape = name => name.replace(/[.*+?^${}()|[\]\\]/gu, "\\/** The text of a line that continues a comment, without the comment's own marks. */");
+    const escape = name => name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
     const bare = [], filed = [];
     for (const name of names)
     {

@@ -117,7 +117,7 @@ test("with the private documentation checked out beside it, a page's name is a h
     try
     {
         for (const [ dir, files ] of [
-            [ docs, { ["inter" + "nal/decisions/hidden" + "-page.md"]: "x", "plain.md": "x", "public/open-page.md": "x", "shared-name.md": "x" } ],
+            [ docs, { ["inter" + "nal/decisions/hidden" + "-page.md"]: "x", "plain.md": "x", "public/open-page.md": "x", "shared-name.md": "x", "dotted-v1.2.md": "x" } ],
             [ pkg, { "docs/shared-name.md": "x", "package.json": '{"type":"module"}' } ]
         ])
         {
@@ -138,7 +138,10 @@ test("with the private documentation checked out beside it, a page's name is a h
             [ "// See plain" + ".md for why.", true ],
             [ "// Mentions plain text and a hidden page.", false ],
             [ "// See open" + "-page for why.", false ],
-            [ "// See shared" + "-name for why.", false ]
+            [ "// See shared" + "-name for why.", false ],
+            // A page name holding a regex character matches only itself.
+            [ "// See dotted" + "-v1.2 for why.", true ],
+            [ "// See dotted" + "-v1x2 for why.", false ]
         ])
         {
             fs.writeFileSync(message, text);
