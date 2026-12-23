@@ -116,7 +116,7 @@ export class EveSpaceObjectDecal extends IInitialize
   /**
    * Carbon ReleaseResources (cpp:102-104): nothing to release.
    *
-   * @adapted
+   * @implemented
    * @param {number} _s TriStorageFlags.
    * @carbon
    */
@@ -361,7 +361,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * Copies the authored decal position into the caller-owned out vector and
    * returns it.
    *
-   * @adapted
+   * @adapted JavaScript has no const references, so the value is copied into a caller-owned out.
    * @carbon
    * @param {vec3} out Receives the position.
    * @returns {vec3} out
@@ -389,7 +389,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * Copies the authored decal rotation into the caller-owned out quaternion and
    * returns it.
    *
-   * @adapted
+   * @adapted JavaScript has no const references, so the value is copied into a caller-owned out.
    * @carbon
    * @param {quat} out Receives the rotation.
    * @returns {quat} out
@@ -417,7 +417,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * Copies the authored decal scaling into the caller-owned out vector and
    * returns it.
    *
-   * @adapted
+   * @adapted JavaScript has no const references, so the value is copied into a caller-owned out.
    * @carbon
    * @param {vec3} out Receives the scaling.
    * @returns {vec3} out
@@ -471,7 +471,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * The parent mesh bone the decal rides, or -1 when it rides the hull transform
    * directly.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {number} The parent bone index, or -1.
    */
@@ -514,7 +514,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * The per-LOD triangle index lists as fresh copies, so a caller cannot mutate
    * the stored buffers.
    *
-   * @adapted
+   * @implemented
    * @returns {Array<Array<number>>} One copied index list per LOD.
    */
   GetStaticIndexBuffers()
@@ -526,7 +526,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * Whether any LOD carries triangle indices; a decal without them has no
    * geometry to draw.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} True when any LOD has indices.
    */
@@ -875,7 +875,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * itself in the list and the renderer asks it for batches later, which is why
    * everything expensive happens here and GetBatches only submits.
    *
-   * @adapted
+   * @adapted Ours: asks IsGood first, which renews the device resource; one _BuildGeometry builds the index buffers.
    * @param {Array} out Renderable list.
    * @param {object} _meshCache Carbon's DecalMeshCache, only used by the
    *   selection path to avoid re-mapping hull buffers; unused here because a
@@ -1032,7 +1032,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * passes author no cull mode, so RM_DECAL's CULLMODE_CW applies (Tr2EffectStateManager.cpp:54-56) and every triangle
    * of a decal on a mirrored part is culled: the decal is not seen.
    *
-   * @adapted
+   * @adapted Ours: asks the effect IsGood too; the declaration handle is computed from the mesh's elements.
    * @param {object} batches The accumulator batches are committed to.
    * @param {number} batchType The batch type being collected.
    * @param {object} perObjectData This decal's per-object data.
