@@ -115,50 +115,58 @@ export class EveSphereVolume extends IEveVolume
   /**
    * Appends random points expressed relative to the sphere centre rather than offset by its position, spread in direction uniformly over the sphere and in distance between the inner and outer radius as shaped by fallOffFactor.
    *
-   * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draws; the count is truncated
-   *   to a non-negative integer. One loop tests excludeInnerVolume per point where Carbon has a loop for each case,
-   *   each point is a new vec3, and the arithmetic is in doubles with Math.PI where Carbon uses float TRI_2PI.
+   * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draws; each point is a new
+   *   vec3, and the arithmetic is in doubles with Math.PI where Carbon uses float TRI_2PI.
    * @param points Caller-owned array the new points are pushed onto.
-   * @param {number} howManyToAdd How many points to append; truncated to an integer.
+   * @param {number} howManyToAdd How many points to append.
    * @param excludeInnerVolume Keeps every point outside the inner radius.
    * @param {number} fallOffFactor The bias that shapes the distance between the radii.
    * @carbon
    */
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
   {
-    const count = Math.max(0, Math.trunc(howManyToAdd));
-    const radiusRange = this.radius - this.innerRadius;
-    let innerSelectionChance = 0;
-    if (!excludeInnerVolume)
+    const circleDiffRange = this.radius - this.innerRadius;
+
+    if (excludeInnerVolume)
     {
-      const adjustedOuterRadius = this.innerRadius + 0.5 * radiusRange;
-      innerSelectionChance = this.innerRadius ** 2 / adjustedOuterRadius ** 2;
+      for (let i = 0; i < howManyToAdd; i++)
+      {
+        const dist = this.innerRadius + circleDiffRange * Math.pow(carbonRandom.triFloatRandom01(), 1 / 3);
+
+        const a = Math.PI * 2 * carbonRandom.triFloatRandom01();
+        const z = carbonRandom.triFloatRandom01() * 2 - 1;
+        points.push(vec3.fromValues(
+          Math.sqrt(1 - z * z) * Math.cos(a) * dist,
+          Math.sqrt(1 - z * z) * Math.sin(a) * dist,
+          z * dist
+        ));
+      }
     }
-
-    for (let i = 0; i < count; i++)
+    else
     {
-      let distance;
-      if (excludeInnerVolume)
-      {
-        distance = this.innerRadius + radiusRange * Math.pow(carbonRandom.triFloatRandom01(), 1 / 3);
-      }
-      else if (carbonRandom.triFloatRandom01() < innerSelectionChance)
-      {
-        distance = this.innerRadius * Math.pow(carbonRandom.triFloatRandom01(), 1 / 3);
-      }
-      else
-      {
-        distance = this.innerRadius + radiusRange * Math.pow(carbonRandom.triFloatRandom01(), fallOffFactor);
-      }
+      // EveSphereVolume.cpp:77-78: the outer volume is only half filled, so the difference is halved.
+      const sizeDifference = this.innerRadius ** 2 / (this.innerRadius + 0.5 * circleDiffRange) ** 2;
+      let dist = 0;
 
-      const angle = Math.PI * 2 * carbonRandom.triFloatRandom01();
-      const z = carbonRandom.triFloatRandom01() * 2 - 1;
-      const radial = Math.sqrt(1 - z * z);
-      points.push(vec3.fromValues(
-        radial * Math.cos(angle) * distance,
-        radial * Math.sin(angle) * distance,
-        z * distance
-      ));
+      for (let i = 0; i < howManyToAdd; i++)
+      {
+        if (carbonRandom.triFloatRandom01() < sizeDifference)
+        {
+          dist = this.innerRadius * Math.pow(carbonRandom.triFloatRandom01(), 1 / 3);
+        }
+        else
+        {
+          dist = this.innerRadius + circleDiffRange * Math.pow(carbonRandom.triFloatRandom01(), fallOffFactor);
+        }
+
+        const a = Math.PI * 2 * carbonRandom.triFloatRandom01();
+        const z = carbonRandom.triFloatRandom01() * 2 - 1;
+        points.push(vec3.fromValues(
+          Math.sqrt(1 - z * z) * Math.cos(a) * dist,
+          Math.sqrt(1 - z * z) * Math.sin(a) * dist,
+          z * dist
+        ));
+      }
     }
   }
 
