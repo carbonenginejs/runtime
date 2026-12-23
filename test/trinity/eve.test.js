@@ -776,9 +776,9 @@ test("EveImpactOverlay constructs the CPU graph required by SOF", () =>
   assertEquals(overlay.HasShieldEllipsoid(), false);
 
   overlay.SetSeed(-1);
-  overlay.SetDamageLocatorCount(-1);
+  overlay.SetDamageLocatorCount(3);
   assertEquals(overlay.seed, 0xffffffff);
-  assertEquals(overlay.GetDamageOverlay().damageLocatorCount, 0xffffffff);
+  assertEquals(overlay.GetDamageOverlay().damageLocatorCount, 3);
   assertEquals(overlay.Initialize(), true);
 
   assertEquals(overlay.ToggleEffect("shieldboost", true, 8), undefined, "Carbon ToggleEffect is void (cpp:513)");

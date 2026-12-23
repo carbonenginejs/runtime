@@ -132,10 +132,11 @@ export class EveDamageOverlay extends IInitialize
   _dataTextureOffset = -1;
 
   /**
-   * Ours: the disabled damage-locator indices, the compact complement of Carbon's m_enabledDamageLocators
-   * (std::vector<uint32_t>), so a wrapped unsigned count allocates nothing.
+   * m_enabledDamageLocators (std::vector<uint32_t>, h:152): the damage-locator indices armour impacts may pick.
+   *
+   * @carbon
    */
-  _disabledDamageLocators = [];
+  _enabledDamageLocators = [];
 
   /** @carbon */
   _lastDamageState = vec3.fromValues(1, 1, 1);
@@ -185,33 +186,41 @@ export class EveDamageOverlay extends IInitialize
   }
 
   /**
-   * Sets the number of damage locators owned by the target.
+   * Carbon EveDamageOverlay::SetDamageLocatorCount (cpp:63-72): sets the number of damage locators owned by the
+   * target and enables every one of them.
    *
    * @implemented
    * @carbon
-   * @param {number} count The locator count, converted to an unsigned 32-bit integer; the disabled-locator list is cleared.
+   * @param {number} count The locator count, as an unsigned 32-bit integer.
    */
   SetDamageLocatorCount(count)
   {
-    this.damageLocatorCount = Number(count) >>> 0;
-    this._disabledDamageLocators.length = 0;
+    this.damageLocatorCount = count >>> 0;
+    this._enabledDamageLocators.length = this.damageLocatorCount;
+    for (let i = 0; i < this.damageLocatorCount; i++)
+    {
+      this._enabledDamageLocators[i] = i;
+    }
   }
 
   /**
-   * Replaces the per-locator enabled mask (cpp:74-87). Carbon keeps the enabled indices; this keeps their
-   * complement, the indices the filter switches off. Locators past the filter's end stay enabled.
+   * Carbon EveDamageOverlay::SetEnabledDamageLocators (cpp:74-87): keeps the indices of the locators the filter
+   * enables; locators past the filter's end stay enabled.
    *
-   * @adapted
+   * @adapted JavaScript has no iterator pair: the filter comes as one array.
    * @param {Array<boolean>} enabled Per-locator flags.
    * @carbon
    */
   SetEnabledDamageLocators(enabled)
   {
-    this._disabledDamageLocators.length = 0;
-    const count = Math.min(this.damageLocatorCount, enabled.length);
-    for (let index = 0; index < count; index++)
+    this._enabledDamageLocators.length = 0;
+    for (let i = 0; i < this.damageLocatorCount; i++)
     {
-      if (!enabled[index]) this._disabledDamageLocators.push(index);
+      if (i < enabled.length && !enabled[i])
+      {
+        continue;
+      }
+      this._enabledDamageLocators.push(i);
     }
   }
 
@@ -736,8 +745,7 @@ export class EveDamageOverlay extends IInitialize
       this.hullDamageFlickerCurve.offset = 1 - modifier;
     }
 
-    const enabledLocatorCount = this.damageLocatorCount - this._disabledDamageLocators.length;
-    if (createArmorImpacts && enabledLocatorCount)
+    if (createArmorImpacts && this._enabledDamageLocators.length !== 0)
     {
       // Carbon cpp:481-491: std::mt19937 seeded with m_seed plus the impact
       // count, a uniform locator among the enabled ones and a uniform size
@@ -750,12 +758,7 @@ export class EveDamageOverlay extends IInitialize
         // order C++ leaves unspecified. MSVC 14.50 (/O2, x64) draws the size
         // first: the same call compiled there matches this sequence exactly.
         const size = random.uniformRealFloat(generator, 0.2, 0.8);
-        let locator = random.uniformInt(generator, 0, enabledLocatorCount - 1);
-        for (const disabled of this._disabledDamageLocators)
-        {
-          if (disabled > locator) break;
-          locator++;
-        }
+        const locator = this._enabledDamageLocators[random.uniformInt(generator, 0, this._enabledDamageLocators.length - 1)];
         this.CreateImpact(locator, size, this.debugForceSpawnDebris);
       }
     }

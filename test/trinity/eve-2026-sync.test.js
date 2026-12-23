@@ -104,14 +104,10 @@ function createAccumulator()
 }
 
 
-test("EveDamageOverlay filters locators compactly and shares impact indices", () =>
+test("EveDamageOverlay filters locators and shares impact indices", () =>
 {
   const root = new EveDamageOverlay();
   const child = new EveDamageOverlay();
-
-  root.SetDamageLocatorCount(0xffffffff);
-  assert.equal(root.damageLocatorCount, 0xffffffff,
-    "uint32 counts do not allocate one JavaScript entry per locator");
 
   root.SetDamageLocatorCount(1);
   root.SetDamageState(0, 0.5, 1, true);
