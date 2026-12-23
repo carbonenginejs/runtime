@@ -791,7 +791,7 @@ export class Tr2LightManager extends Tr2DeviceResource
    * @param {number} height The requested height in pixels, aligned up to the entry min size.
    * @param {{x: number, y: number}} out Receives the entry's position on success.
    * @returns {boolean} Whether an entry was found.
-   * @adapted
+   * @adapted JavaScript has no reference parameters: the position is written to an out object
    */
   _GetShadowMapAtlasEntry(lightIndex, width, height, out)
   {
@@ -1730,7 +1730,7 @@ export class Tr2LightManager extends Tr2DeviceResource
    * first pack instead; same array, same first-fit slot, one seam later.
    * The profile is Carbon's m_lightProfile, a Tr2LightProfileRes.
    *
-   * @adapted
+   * @adapted Ours: the manager registers a profile's bitmap in the profile array, as the resource layer cannot import trinity
    * @param {Tr2LightProfileRes|null} profile Resource bound to this light.
    * @returns {number} Packed profile slot, or zero while unavailable.
    */
