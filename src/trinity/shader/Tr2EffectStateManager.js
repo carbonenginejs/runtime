@@ -510,7 +510,7 @@ export class Tr2EffectStateManager
    * stage type is a different entry, and so is the same body with different
    * samplers.
    *
-   * @adapted
+   * @adapted Ours: interns the stage's identity, keyed also on the backend block; Carbon creates the Tr2ShaderAL here.
    * @param {number} stageType Carbon shader stage type.
    * @param {Uint8Array} bytecode Compiled stage body.
    * @param {object} [signature] Stage signature; only `samplers` participates.
@@ -555,7 +555,7 @@ export class Tr2EffectStateManager
    * `[vs, ps]` and `[ps, vs]` are two programs. Carbon's caller fills the array
    * in the effect file's stage order, not by stage type.
    *
-   * @adapted
+   * @adapted Ours: interns the ordered handle list only; Carbon creates the Tr2ShaderProgramAL here.
    * @param {number[]} shaderHandles Handles from `registerShader`.
    * @returns {number} Stable handle, or `Unknown` for an empty or stale list.
    */
@@ -594,7 +594,7 @@ export class Tr2EffectStateManager
    * that authors a state at its default value is a distinct setup there even
    * though it draws identically.
    *
-   * @adapted
+   * @adapted Ours: takes the pass and keeps its interpreted setup beside the pairs, which are sorted as Carbon's std::map orders them.
    * @param {object} pass Reflected pass carrying `renderStateValues`.
    * @returns {number} Stable handle. This one never fails.
    */
@@ -802,7 +802,7 @@ export class Tr2EffectStateManager
    * producers; isSameDefinition compares the ledger only when both sides
    * carry one. Revisit if CarbonVertexElements ever normalises type names.
    *
-   * @adapted
+   * @adapted single-threaded, so no mutex; the layout object is kept per context, not in the row; plain element lists are interned too.
    * @param {Array|Tr2VertexDefinition} elements A definition or plain element list.
    * @returns {number} Stable handle.
    */
@@ -832,7 +832,7 @@ export class Tr2EffectStateManager
    * copies the definition into an out parameter and returns a bool; returning
    * the interned identity or null is the same contract without the copy.
    *
-   * @adapted
+   * @adapted returns the interned declaration or null, where Carbon copies into an output reference and returns a bool; no mutex.
    * @param {number} handle Vertex-declaration handle.
    * @returns {Array|Tr2VertexDefinition|null} The interned declaration.
    */
@@ -1110,7 +1110,7 @@ export class Tr2EffectStateManager
    * the context and not the texture: "don't use rt.GetWidth/Height, rt may be
    * nullRT".
    *
-   * @adapted
+   * @adapted the browser backends do not set the viewport on a target bind, so slot zero also pushes the refreshed viewport.
    * @param {number} index Target slot.
    * @param {object|null} renderTarget The target.
    * @param {boolean} [updateViewport] Whether slot zero moves the viewport.
@@ -1134,7 +1134,7 @@ export class Tr2EffectStateManager
    * Carbon's PushRenderTarget( slot ) (cpp:1043): saves the target bound to a
    * slot and binds nothing, so it can be safely changed later.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: Carbon's PushRenderTarget( slot ) under its own name; returns true where Carbon returns void.
    * @param {number} [slot] Target slot.
    * @returns {boolean} True.
    */
@@ -1150,7 +1150,7 @@ export class Tr2EffectStateManager
    * argument that binds an EMPTY texture and so clears the slot
    * (`Tr2ShadowMap.cpp:238`, commented "empty texture").
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: Carbon's PushRenderTarget( rt, slot ) under its own name; returns true where Carbon returns void.
    * @param {object|null} renderTarget The target to bind after saving.
    * @param {number} [slot] Target slot.
    * @returns {boolean} True.
@@ -1167,7 +1167,7 @@ export class Tr2EffectStateManager
    * as the first argument is the slot-only overload, anything else (null
    * included) is the texture overload. Engine code calls the specific names.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: dispatches on the first argument to the two named forms.
    * @param {number|object|null} [first] The slot for the save-only overload, or the target to bind.
    * @param {number} [slot] Target slot, for the texture overload.
    * @returns {boolean} True.
@@ -1182,7 +1182,7 @@ export class Tr2EffectStateManager
   /**
    * Restores the target saved for a slot and refreshes the viewport.
    *
-   * @adapted
+   * @adapted the browser backends do not set the viewport on a target bind, so slot zero also pushes the refreshed viewport; returns whether a target was restored.
    * @param {number} [slot] Target slot.
    * @returns {boolean} False when nothing was saved.
    */
@@ -1211,7 +1211,7 @@ export class Tr2EffectStateManager
    * Carbon's PushDepthStencilBuffer() (h:149): saves the bound depth-stencil
    * and binds nothing (`TriStepPushDepthStencil.cpp:44`).
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: Carbon's PushDepthStencilBuffer() under its own name.
    * @returns {boolean} True.
    */
   PushDepthStencilBuffer__Current()
@@ -1225,7 +1225,7 @@ export class Tr2EffectStateManager
    * depth-stencil, then binds ds; null, an explicitly EMPTY texture, unbinds
    * (`TriStepPushDepthStencil.cpp:48`).
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: Carbon's PushDepthStencilBuffer( ds ) under its own name.
    * @param {object|null} depthStencil The surface to bind after saving.
    * @returns {boolean} True.
    */
@@ -1241,7 +1241,7 @@ export class Tr2EffectStateManager
    * save-only overload, anything else (null included) the texture overload.
    * Engine code calls the specific names.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: dispatches on the argument to the two named forms.
    * @param {object|null} [depthStencil] The surface to bind after saving; undefined saves only.
    * @returns {boolean} True.
    */
@@ -1307,7 +1307,7 @@ export class Tr2EffectStateManager
   /**
    * Sets the authored viewport and derives the device one.
    *
-   * @adapted
+   * @adapted not yet ported: the six-argument overload; this is SetViewport( vp ), copying the members with absent ones defaulted.
    * @param {object} viewport `{ x, y, width, height, minZ, maxZ }`.
    * @returns {void}
    */
@@ -1434,7 +1434,7 @@ export class Tr2EffectStateManager
   /**
    * Restores the last saved viewport, deriving the device one again.
    *
-   * @adapted
+   * @adapted Carbon's CCP_ASSERT on an empty stack is a debug-build check; here an empty stack returns false.
    * @returns {boolean} False when nothing was saved.
    */
   PopViewport()
@@ -1529,7 +1529,7 @@ export class Tr2EffectStateManager
    * previous span left behind; the reflection path, which draws into a
    * mirrored cube face, passes `CULLMODE_NONE` (`EveSpaceScene.cpp:1933`).
    *
-   * @adapted
+   * @adapted no destructors: the cached buffer shares are released explicitly before the reset; a manager with no context binds nothing.
    * @param {number} [cullMode] A `CullMode` member.
    * @returns {void}
    */
@@ -1577,7 +1577,7 @@ export class Tr2EffectStateManager
    * (cpp:834-856). It is a per-manager setting rather than authored per pass,
    * because the same registered setup is drawn both ways.
    *
-   * @adapted
+   * @adapted Ours: a named flag read by the interpreted setup's projection replaces Carbon's RS_ZFUNC override table.
    * @param {boolean} inverted
    * @returns {void}
    */
@@ -1588,7 +1588,7 @@ export class Tr2EffectStateManager
   }
 
   /**
-   * @adapted
+   * @adapted Ours: reads the named flag, where Carbon tests its RS_ZFUNC override table entry.
    * @returns {boolean} Whether the depth comparison is reversed.
    */
   IsDepthTestInverted()
@@ -1600,7 +1600,7 @@ export class Tr2EffectStateManager
    * Draws this span mirrored, swapping the two winding orders and leaving NONE
    * alone (cpp:815-827).
    *
-   * @adapted
+   * @adapted Ours: a named flag read by the interpreted setup's projection replaces Carbon's RS_CULLMODE override table.
    * @param {boolean} inverted
    * @returns {void}
    */
@@ -1611,7 +1611,7 @@ export class Tr2EffectStateManager
   }
 
   /**
-   * @adapted
+   * @adapted Ours: reads the named flag, where Carbon tests its RS_CULLMODE override table entry.
    * @returns {boolean} Whether the winding order is mirrored.
    */
   IsCullModeInverted()
@@ -1638,7 +1638,7 @@ export class Tr2EffectStateManager
    * and a backend that cannot honour it must REFUSE rather than draw solid.
    * A toggle that silently does nothing is the thing this must not become.
    *
-   * @adapted
+   * @adapted Ours: a named flag replaces Carbon's RS_FILLMODE override table; neither browser API has a fill mode, and no backend draws it yet.
    * @param {boolean} enabled Whether to draw wireframe.
    * @returns {boolean} The flag as stored.
    */
@@ -1857,7 +1857,7 @@ export class Tr2EffectStateManager
    * and this keeps that asymmetry: outside a span nothing tracks the device, so
    * recording a value there would let the next span's first bind be skipped.
    *
-   * @adapted
+   * @adapted device objects belong to one context here: the program comes from GetShaderProgram, per context; returns false when filtered.
    * @param {number} handle Shader-program handle.
    * @returns {boolean}
    */
@@ -1900,7 +1900,7 @@ export class Tr2EffectStateManager
    * `ApplyShaderProgram` uses to select the active program; material program
    * overrides also read it before applying bindings (`Tr2Material.cpp:235`).
    *
-   * @adapted
+   * @adapted device objects belong to one context here: the stage and program objects are created on first use, per context, where Carbon's row holds them.
    * @param {number} handle A shader-program handle.
    * @returns {object|null} The realized program, or null when a stage refused.
    */
@@ -1963,7 +1963,7 @@ export class Tr2EffectStateManager
   /**
    * Whether this vertex declaration needs binding.
    *
-   * @adapted
+   * @adapted device objects belong to one context here: the layout is kept per context; an uninitialized or unknown handle returns false where Carbon asserts.
    * @param {number} handle Vertex-declaration handle.
    * @returns {boolean}
    */
@@ -2049,7 +2049,7 @@ export class Tr2EffectStateManager
    * Carbon's suballocated-buffer overload just unpacks the allocation and calls
    * this, so it is not a second method here.
    *
-   * @adapted
+   * @adapted no value semantics or destructors: the cached buffer is an explicit copy, destroyed when replaced; returns false when filtered.
    * @param {number} stream The stream index.
    * @param {object} buffer A `Tr2BufferAL`.
    * @param {number} offset Byte offset into the buffer.
@@ -2085,7 +2085,7 @@ export class Tr2EffectStateManager
    * Carbon's one-argument ApplyIndexBuffer( indices ) (Tr2EffectStateManager.cpp:951-954):
    * binds the buffer with the stride its own description carries.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: Carbon's ApplyIndexBuffer( indices ) forwards to ApplyIndexBuffer__Stride and returns its result.
    * @param {object} indices A `Tr2BufferAL`.
    * @returns {boolean} False when the bind was filtered out as redundant.
    */

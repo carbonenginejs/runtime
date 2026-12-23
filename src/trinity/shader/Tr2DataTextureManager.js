@@ -180,7 +180,7 @@ export class Tr2DataTextureManager extends IInitialize
    * Carbon creates in place on the by-value Tr2TextureAL; JS textures come from the
    * render-context factory and are installed on the reference, which broadcasts.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value Tr2TextureAL to create in place: the context's factory makes the texture and the reference installs it, broadcasting.
    * @returns {boolean} Whether the texture was created.
    * @carbon
    */
@@ -215,7 +215,7 @@ export class Tr2DataTextureManager extends IInitialize
    * Carbon resets the by-value texture to an empty Tr2TextureAL; JS destroys the
    * texture and installs null.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value Tr2TextureAL to reset: null is installed on the reference, which broadcasts.
    * @param {number} [_storage] The storage being released; unused.
    * @carbon
    */
@@ -304,7 +304,7 @@ export class Tr2DataTextureManager extends IInitialize
    * Carbon reads flat Vector4 arrays; the JS owners keep columns of vec4s, which
    * are copied here into Carbon's flat header-then-data[x*H + y] order.
    *
-   * @adapted
+   * @adapted no raw Vector4 pointers: the header and the columns of vec4s are copied into one flat Float32Array in Carbon's order.
    * @param {Float32Array[]} header - textureHeight vec4s, one per texture row
    * @param {number} blockLength - data columns, not counting the header
    * @param {Float32Array[][]} data - blockLength columns of textureHeight vec4s
