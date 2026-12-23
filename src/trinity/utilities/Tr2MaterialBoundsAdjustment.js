@@ -61,18 +61,19 @@ export class Tr2MaterialBoundsAdjustment
   //     corner can end up anywhere on that sphere.
   //
   // Carbon skips an uninitialised box in both Scale and Grow, so an empty box
-  // stays empty rather than growing out of nothing; the rotation branch does
-  // not skip it (see the Bug line on AdjustBounds).
+  // stays empty rather than growing out of nothing; its rotation branch does
+  // not, which the port fixes (see the Fix line on AdjustBounds).
 
   /**
    * The bounds a renderable should cull against once this material's vertex
    * displacement is accounted for, written into `out` (cpp:7-22).
    *
-   * Bug (Tr2MaterialBoundsAdjustment.cpp:7-22; Carbon known defect CE-421) Scale and Grow skip an uninitialised box
-   * (AxisAlignedBox_inline.h:144-162) but the rotatesVertices branch does not: the default box's FLT_MAX corners
-   * overflow LengthSq to infinity, so an empty box comes back as an infinite one.
+   * Fix (Tr2MaterialBoundsAdjustment.cpp:7-22; Carbon known defect CE-421): Carbon's Scale and Grow skip an
+   * uninitialised box (AxisAlignedBox_inline.h:144-162) but its rotatesVertices branch does not, so the default box's
+   * FLT_MAX corners overflow LengthSq and an empty box comes back infinite, never culled. Ours skips it there too.
    *
-   * @adapted no struct value returns: the box is written into out.
+   * @adapted no struct value returns: the box is written into out; fixes CE-421: the rotation branch skips an
+   *   uninitialised box, as Scale and Grow do.
    * @param {box3} box The renderable's bounds.
    * @param {box3} out Receives the adjusted bounds.
    * @returns {box3} out.
@@ -104,7 +105,9 @@ export class Tr2MaterialBoundsAdjustment
       }
     }
 
-    if (!this.rotatesVertices) return out;
+    // Fix (Tr2MaterialBoundsAdjustment.cpp:12-20; Carbon known defect CE-421): Carbon's rotation branch takes the
+    // uninitialised box too.
+    if (!this.rotatesVertices || box3.exactEquals(out, DEFAULT_BOX)) return out;
 
     // The furthest corner from the origin, which every corner can reach.
     let squaredRadius = 0;

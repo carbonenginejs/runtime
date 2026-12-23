@@ -111,11 +111,12 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
   /**
    * Carbon method AddSource (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS), Tr2RenderNodeEffect.cpp:117-143.
    *
-   * Bug (Tr2RenderNodeEffect.cpp:117-143; Carbon known defect CE-420) nothing assigns a parameter's outputIndex, so
-   * it keeps its default 0 and Execute (cpp:84) binds a source's first named output to every parameter that names
-   * an output of that source.
+   * Fix (Tr2RenderNodeEffect.cpp:117-143; Carbon known defect CE-420): Carbon never assigns a parameter's
+   * outputIndex, so it keeps its default 0 and Execute (cpp:84) binds a source's first named output to every
+   * parameter that names an output of that source; ours gives each parameter its output's place.
    *
-   * @adapted
+   * @adapted fixes CE-420: each parameter's outputIndex is its output's place; answers false for no source and coerces
+   *   the names, where Carbon's is void and takes C strings
    * @param {string} name The name of the effect parameter the source feeds.
    * @param {ITr2RenderNode} source The node that supplies the input.
    * @param {string} [outputName] The source's output to read; empty reads the texture the source renders into.
@@ -137,10 +138,17 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
     entry.outputs.length = 0;
     for (const parameter of entry.params)
     {
-      if (parameter.outputName && !entry.outputNames.includes(parameter.outputName))
+      if (parameter.outputName)
       {
-        entry.outputNames.push(parameter.outputName);
-        entry.outputs.push({ name: parameter.outputName, texture: null });
+        // Fix (Tr2RenderNodeEffect.cpp:130-140; Carbon known defect CE-420): Carbon never sets outputIndex.
+        let outputIndex = entry.outputNames.indexOf(parameter.outputName);
+        if (outputIndex === -1)
+        {
+          outputIndex = entry.outputNames.length;
+          entry.outputNames.push(parameter.outputName);
+          entry.outputs.push({ name: parameter.outputName, texture: null });
+        }
+        parameter.outputIndex = outputIndex;
       }
     }
 

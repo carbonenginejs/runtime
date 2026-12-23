@@ -281,12 +281,12 @@ test("Tr2RenderNodeEffect groups Carbon source bindings and named outputs", () =
   assertEquals(node.inputNodes.length, 3);
   assertEquals(node.AddSource("Invalid", null), false);
 
-  // Carbon known defect: AddSource never assigns outputIndex (Tr2RenderNodeEffect.cpp:117-143), so a second
-  // named output of the same source keeps index 0 and Execute (cpp:84) would bind the first output to it.
+  // CE-420, fixed: Carbon never assigns outputIndex (Tr2RenderNodeEffect.cpp:117-143), so a second named output of
+  // the same source would keep index 0 and bind the first output; ours gives it its own.
   assertEquals(node.AddSource("NormalMap", source, "Normal"), true);
   assertEquals(node.sources[0].outputNames.join(","), "Depth,Normal");
   assertEquals(node.sources[0].outputs.length, 2);
-  assertEquals(node.sources[0].params[3].outputIndex, 0);
+  assertEquals(node.sources[0].params[3].outputIndex, 1);
 });
 
 test("portable generated resource steps initialize and emit render intents", () =>
@@ -353,13 +353,15 @@ test("portable generated resource steps initialize and emit render intents", () 
   const renderGraphs = new TriStepRenderLineGraph();
   renderGraphs.lineGraphs.push(graph);
   renderGraphs.scaleChangeCallback = () => scaleChanges++;
-  let graphRefusal = null;
-  try { renderGraphs.Execute(0, 0, context); } catch (error) { graphRefusal = error.message; }
-  assertEquals(/TriStepRenderLineGraph.Execute is not ported/u.test(graphRefusal), true);
+  const rendered = [];
+  graph.Render = scale => rendered.push(scale);
+  renderGraphs.showLegend = false;
+  assertEquals(renderGraphs.Execute(0, 0, context), TriRenderStep.RS_OK);
 
-  // The scale derivation happens BEFORE the draw, so it still runs.
+  // The scale is derived first, then each graph renders at it (TriStepRenderLineGraph.cpp:52-115).
   assertEquals(renderGraphs.scale, 0.05);
   assertEquals(scaleChanges, 1);
+  assert.deepEqual(rendered, [ 0.05 ]);
 
   // TriStepRenderTexture blits through Tr2Blitter now. This context has no
   // backend installed, so the blitter cannot make its vertex buffer and reports

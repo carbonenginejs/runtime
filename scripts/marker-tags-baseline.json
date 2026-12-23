@@ -77,7 +77,7 @@
     "src/trinity/particle/Tr2ParticleSystem.js": 7,
     "src/trinity/particle/emitter/Tr2DynamicEmitter.js": 1,
     "src/trinity/particle/emitter/Tr2GpuSharedEmitter.js": 1,
-    "src/trinity/renderJob/node/Tr2RenderNodeEffect.js": 1,
+    "src/trinity/renderJob/node/Tr2RenderNodeEffect.js": 0,
     "src/trinity/renderJob/step/TriStepRunJob.js": 1,
     "src/trinity/renderJob/step/TriStepSetDebugRenderer.js": 1,
     "src/trinity/renderJob/step/TriStepSetProjection.js": 1,

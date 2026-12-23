@@ -68,12 +68,12 @@ test("an empty box stays empty rather than growing out of nothing", () =>
   assert.equal(box3.exactEquals(out, box3.create()), true);
 });
 
-test("Carbon known defect: a rotating material turns an empty box into an infinite one", () =>
+test("a rotating material leaves an empty box empty, CE-421 fixed", () =>
 {
   const out = adjustment({ maxLocalScale: 4, maxLocalDisplacement: 9, rotatesVertices: true })
     .AdjustBounds(box3.create(), box3.create());
 
-  // The rotation branch does not skip the uninitialised box (Tr2MaterialBoundsAdjustment.cpp:12-20): its FLT_MAX
-  // corners overflow LengthSq to infinity.
-  assert.deepEqual(Array.from(out), [ -Infinity, -Infinity, -Infinity, Infinity, Infinity, Infinity ]);
+  // Carbon's rotation branch takes the uninitialised box (Tr2MaterialBoundsAdjustment.cpp:12-20) and its FLT_MAX
+  // corners overflow LengthSq to infinity; ours skips it, as Scale and Grow do.
+  assert.equal(box3.exactEquals(out, box3.create()), true);
 });
