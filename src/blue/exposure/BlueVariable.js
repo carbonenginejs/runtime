@@ -1011,21 +1011,19 @@ export class BlueVariable
 
   /**
    * Carbon: ConvertFromPython<IROOT> (blueexposure/BlueVariable.cpp:318-330): copies the given object into the
-   * embedded member with a Copier.
+   * embedded member with a Copier of its own (:327-328), BeClasses.CopyTo here, as BlueWrapper's IROOT arm copies.
    *
-   * @adapted the copy is the caller's Copier, the fifth argument, where Carbon makes its own (:327-328): a parameter
-   *   from when BlueVariable sat in a layer below Copier's; the value is a live object, Carbon's unwrapped one.
+   * @adapted the value is a live object, Carbon's unwrapped one
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value A live object.
-   * @param {{CopyTo: function(object, ?object): ?object}} copier A Copier.
    * @returns {boolean} False for no object or a failed copy.
    */
-  static convertFromValues__IROOT(entry, holder, key, value, copier)
+  static convertFromValues__IROOT(entry, holder, key, value)
   {
     if (value === null || typeof value !== "object") return false;
-    return copier.CopyTo(value, holder[key]) !== null;
+    return BeClasses.CopyTo(value, holder[key]) !== null;
   }
 
   /**
