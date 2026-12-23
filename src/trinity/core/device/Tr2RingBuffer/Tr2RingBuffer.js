@@ -330,19 +330,16 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * still be reading, so it doubles instead of overwriting them.
    *
    * @implemented
-   * @param {ArrayBufferView} data The packed rows.
+   * @param {ArrayBufferView|null} data The packed rows; null with a zero count.
    * @param {number} count How many rows.
    * @returns {number} The element offset the rows landed at.
    * @carbon
    */
   UploadTransforms(data, count)
   {
-    if (!ArrayBuffer.isView(data)) failRing("UploadTransforms needs a typed array of rows");
-    if (!Number.isInteger(count) || count < 0) failRing("UploadTransforms needs a row count");
-
     const bytes = count * this.stride;
 
-    if (data.byteLength < bytes)
+    if (bytes !== 0 && data.byteLength < bytes)
     {
       failRing(`${count} rows of ${this.stride} bytes need ${bytes}, and ${data.byteLength} were given`);
     }
@@ -351,9 +348,13 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
 
     if (this.head < this.tail && this.head + count >= this.tail) this.Resize(this.size * 2);
 
-    // Rows of floats, the whole array, copy in as floats; anything else through a byte view of what it holds.
-    if (data instanceof Float32Array && data.byteLength === bytes) this._mirrorFloats.set(data, this.head * this.stride >> 2);
-    else this._mirror.set(new Uint8Array(data.buffer, data.byteOffset, bytes), this.head * this.stride);
+    // memcpy (cpp:37) copies nothing for a zero count, from a null pointer too.
+    if (bytes !== 0)
+    {
+      // Rows of floats, the whole array, copy in as floats; anything else through a byte view of what it holds.
+      if (data instanceof Float32Array && data.byteLength === bytes) this._mirrorFloats.set(data, this.head * this.stride >> 2);
+      else this._mirror.set(new Uint8Array(data.buffer, data.byteOffset, bytes), this.head * this.stride);
+    }
 
     // The two regions exist so a wrap can be described without a third: one run
     // ends at the head, or the other does. Neither means the head moved without

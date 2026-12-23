@@ -1953,8 +1953,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {Tr2PerObjectDataStandard} A record over this child's vertex and pixel data.
    * @adapted not yet ported: the morph ring. Ours: a bone block carries the palette where the backend has them, and
-   *   both bone offsets are then 0; the palette is uploaded only when there are bones, where Carbon uploads a zero
-   *   count too; the record is a new Tr2PerObjectDataStandard over the persistent buffers, not an accumulator
+   *   both bone offsets are then 0; the record is a new Tr2PerObjectDataStandard over the persistent buffers, not an accumulator
    *   allocation, so the accumulator is unused and optional and Carbon's null return on a failed allocation is absent.
    * @carbon
    */
@@ -1964,16 +1963,11 @@ export class EveChildMesh extends EveSpaceObjectChild
     // Carbon seeds the baked-morph offset with UINT32_MAX, not zero.
     this._perObjectData.vs.Set("bakedMorphTargetVertexDataOffset", [ 0xffffffff ]);
 
-    // cpp:896-900.
+    // cpp:896-900: with no bones the upload records the head and copies nothing.
     const { bones, boneCount } = this.GetBoneTransforms();
     this._perObjectData.vs.SetIndex("boneOffsets", 2, [ boneCount ]);
-    // Carbon uploads zero rows too, which only records the head; with no
-    // bones nothing reads the offset, so it stays INVALID_OFFSET here.
-    if (boneCount)
-    {
-      const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
-      this._boneOffsets.UploadTransforms(ring, bones, boneCount);
-    }
+    const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
+    this._boneOffsets.UploadTransforms(ring, bones, boneCount);
     // A bone block is per object, so both palettes read from its start.
     const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
     this._perObjectData.vs.SetIndex("boneOffsets", 0, [ blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset() ]);
