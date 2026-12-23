@@ -301,9 +301,6 @@ export class BlueResMan extends IBlueResMan
   source = null;
 
 
-  /** Format registrations keyed by extension (RegisterFormat). */
-  formats = new Map();
-
   /** In-flight source reads, deduplicated per resource. Clear() replaces it. */
   sourceOperations = new WeakMap();
 
@@ -562,9 +559,8 @@ export class BlueResMan extends IBlueResMan
   /**
    * Add or replace resource-manager configuration.
    *
-   * The same options object can be forwarded unchanged by CjsLibrary. Format
-   * classes own their input extensions; resource factories are selected by the
-   * source extension plus Carbon's explicit request suffix.
+   * The same options object can be forwarded unchanged by CjsLibrary. Resource
+   * classes are selected by the source extension plus Carbon's explicit request suffix.
    * Replacing MotherLode shuts down and cleans the former owner before the new
    * registry is activated. Replacement is rejected while queued or direct
    * resource mutations are active so a synchronous configuration call cannot
@@ -572,10 +568,10 @@ export class BlueResMan extends IBlueResMan
    * drains queued roots only; direct callers must await their own promises.
    *
    * @implemented
-   * @param {object} [options={}] Additive source, registry, queue, format, and extension settings.
+   * @param {object} [options={}] Additive source, registry, queue and extension settings.
    * @param {number} [options.cacheSize] Recorded-byte budget immediately installed on the active MotherLode.
    * @param {object} [options.mainThreadLoader] Direct execution strategy.
-   * @param {object|Map|object[]} [options.extensions] Extension route registrations.
+   * @param {Object<string, Function>} [options.extensions] Resource or object class by extension (plus suffix).
    * @param {CjsResManWorkerLoader|null} [options.workerLoader] Worker loader.
    * @param {boolean} [options.useWorkerLoading=true] Whether worker-backed execution is selected.
    * @returns {BlueResMan} This resource manager.
@@ -643,16 +639,7 @@ export class BlueResMan extends IBlueResMan
       urgentResourceLoads: this.SetUrgentResourceLoads
     }, this);
 
-    for (const entry of BlueResMan._normalizeRegistrationEntries(options.formats))
-    {
-      if (typeof entry === "function") this.RegisterFormat(entry);
-      else this.RegisterFormat(entry.Format || entry.format, entry.defaults || {});
-    }
-    for (const [ ext, registration ] of BlueResMan._normalizeExtensionRegistrationEntries(options.extensions))
-    {
-      const { Handler, handler, ...routeOptions } = registration;
-      this.RegisterExtension(ext, Handler || handler, routeOptions);
-    }
+    for (const [ ext, Handler ] of Object.entries(options.extensions || {})) this.RegisterExtension(ext, Handler);
     return this;
   }
 
@@ -1337,61 +1324,20 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Register a reusable format facade for each accepted input extension.
-   * Multiple candidates may share an extension and are resolved by requested
-   * output/media type or by their support probes. Defaults are deep-copied into
-   * a detached plain-object/array snapshot so later caller mutation cannot
-   * rewrite the registered configuration. Format methods are read from the
-   * currently registered facade when an operation runs.
+   * Maps an extension (plus suffix) to the class that loads it, as `BLUE_REGISTER_RESOURCE_EXTENSION` fills
+   * Carbon's factory table (BlueResMan.cpp:45-67). A resource class reads its own bytes in `_DoLoad`, as Carbon's
+   * DoLoad does (TriTextureRes.cpp:575-645); an object class (`CjsLoadingObject`) reads through its own table.
    *
-   * @param {Function} Format Format facade declaring at least one extension.
-   * @param {object} [defaults={}] Plain reader-option defaults to snapshot for this registration.
-   * @returns {BlueResMan} This resource manager.
-   * @throws {TypeError} If the format declaration or immutable defaults snapshot is invalid.
-   */
-  RegisterFormat(Format, defaults = {})
-  {
-    if (typeof Format !== "function")
-    {
-      throw new TypeError("BlueResMan.RegisterFormat requires a format class.");
-    }
-    if (!Array.isArray(Format.extensions) || Format.extensions.length === 0)
-    {
-      throw new TypeError(`${Format.name || "Format"} must declare non-empty extensions.`);
-    }
-
-    const descriptor = BlueResMan._createFormatDescriptor(Format, defaults);
-    for (const inputType of Format.extensions)
-    {
-      const key = normalizeResourceExtension(inputType);
-      if (!key) continue;
-      const candidates = this.formats.get(key) || [];
-      const next = candidates.filter(candidate => candidate.Format !== Format);
-      next.push(descriptor);
-      this.formats.set(key, next);
-    }
-    return this;
-  }
-
-  /**
-   * Register one extension-selected resource or object handler and its reader
-   * route. A format constructor and an ordered format array are short forms
-   * for `{ Format }` and `{ Formats }` respectively.
+   * Re-registration replaces the route for future uncached handles; existing handles keep the route they were made
+   * with.
    *
-   * Re-registration replaces the complete route for future uncached handles.
-   * Existing handles retain the route snapshot captured at construction.
-   *
-   * A resource class reads its own bytes in `_DoLoad`, as Carbon's DoLoad does (TriTextureRes.cpp:575-645), so its
-   * route may name the class alone; an object route needs a reader.
-   *
-   * @implemented
+   * @adapted the table also holds object classes, as ours routes LoadObject by extension
    * @param {string} extension Input extension with or without a leading dot.
-   * @param {Function} Handler IBlueResource-compatible handler constructor.
-   * @param {Function|Function[]|object} [formatOrFormatsOrOptions={}] Reader configuration.
+   * @param {Function} Handler The resource or object class.
    * @returns {BlueResMan} This resource manager.
-   * @throws {TypeError} If the extension, handler or formats are invalid, or an object route has no reader.
+   * @throws {TypeError} If the extension is empty or the class declares no resourceHandlerMode.
    */
-  RegisterExtension(extension, Handler, formatOrFormatsOrOptions = {})
+  RegisterExtension(extension, Handler)
   {
     const ext = normalizeResourceExtension(extension);
     if (!ext)
@@ -1406,59 +1352,7 @@ export class BlueResMan extends IBlueResMan
       );
     }
 
-    const options = BlueResMan._normalizeExtensionRouteOptions(formatOrFormatsOrOptions);
-    const instance = options.instance || null;
-    if (instance && (typeof instance !== "object" || Array.isArray(instance)))
-      throw new TypeError("Resource format registration requires a configured format instance.");
-    if (instance)
-    {
-      // Registered reader policy is fixed; a new profile has a new cache identity.
-      Object.freeze(instance.options);
-      Object.freeze(instance);
-    }
-    const hasFormat = options.Format !== undefined || options.format !== undefined;
-    const hasFormats = options.Formats !== undefined || options.formats !== undefined;
-    if (instance && (hasFormat || hasFormats))
-      throw new TypeError("Resource format registration cannot mix an instance and class descriptors.");
-    if (hasFormat && hasFormats)
-    {
-      throw new TypeError("BlueResMan.RegisterExtension accepts either Format or Formats, not both.");
-    }
-
-    const explicitFormats = hasFormat
-      ? [ options.Format || options.format ]
-      : hasFormats
-        ? options.Formats || options.formats
-        : null;
-    if (explicitFormats !== null && !Array.isArray(explicitFormats))
-    {
-      throw new TypeError("BlueResMan extension Formats must be an array.");
-    }
-
-    const loader = !instance && explicitFormats === null && resourceHandlerMode === ResourceHandlerMode.OBJECT
-      ? CjsLoadingObject.getObjectLoader(ext) : null;
-    const formats = instance ? [] : explicitFormats === null
-      ? loader ? [] : this.GetFormatDescriptors(ext)
-      : explicitFormats.map((entry, index) => BlueResMan._createExtensionFormatDescriptor(
-        entry,
-        options.defaults || {},
-        `Formats[${index}]`
-      ));
-    if (!instance && !loader && formats.length === 0 && resourceHandlerMode !== ResourceHandlerMode.RESOURCE)
-    {
-      throw new TypeError(`BlueResMan extension .${ext} requires a Format, Formats, or registered reader.`);
-    }
-    BlueResMan._validateOrderedExtensionFormats(formats, ext);
-
-    const route = {
-      extension: ext,
-      Handler,
-      resourceHandlerMode,
-      loader,
-      formats: [ ...formats ],
-      instance
-    };
-    this._extensionRoutes.set(ext, route);
+    this._extensionRoutes.set(ext, { extension: ext, Handler, resourceHandlerMode });
     return this;
   }
 
@@ -1508,30 +1402,6 @@ export class BlueResMan extends IBlueResMan
   {
     this._dynamicConstructors.delete(String(name ?? "").toLowerCase());
     return this;
-  }
-
-  /**
-   * Return registered format facades for one normalized input extension.
-   *
-   * @param {string} inputType Input extension with or without a leading dot.
-   * @returns {Function[]} Detached format-class list in registration order.
-   */
-  GetFormats(inputType)
-  {
-    return this.GetFormatDescriptors(inputType).map(descriptor => descriptor.Format);
-  }
-
-  /**
-   * Select one registered format facade for an input and requested outcome.
-   *
-   * @param {string} inputType Input extension with or without a leading dot.
-   * @param {object} [options={}] Optional format, output, media type, and source-byte selectors.
-   * @returns {Function} Unambiguous selected format facade.
-   * @throws {Error} If no candidate matches or multiple candidates remain.
-   */
-  ResolveFormat(inputType, options = {})
-  {
-    return this.ResolveFormatDescriptor(inputType, options).Format;
   }
 
   /**
@@ -1859,7 +1729,7 @@ export class BlueResMan extends IBlueResMan
     {
       Constructor = CjsLoadingObject;
     }
-    else if (CjsLoadingObject.getObjectLoader(ext) || this.GetFormatDescriptors(ext).length)
+    else if (CjsLoadingObject.getObjectLoader(ext))
     {
       this._RefusePlainObject(path);
     }
@@ -1949,7 +1819,7 @@ export class BlueResMan extends IBlueResMan
    */
   _RefusePlainObject(path)
   {
-    throw new TypeError(`BlueResMan.LoadObject: ${path} yields plain data, not an object; read it with ReadResource(path), ResolveFormatDescriptor and ReadFormat.`);
+    throw new TypeError(`BlueResMan.LoadObject: ${path} yields plain data, not an object; read it with ReadResource(path) and its format.`);
   }
 
   /**
@@ -1963,7 +1833,7 @@ export class BlueResMan extends IBlueResMan
   _IsObjectBuilderResource(resource)
   {
     return !this._resourceExtensionRoutes.has(resource)
-      // Keep the explicit extension aligned with _GetResource and _ResolveResourceObjectRead.
+      // Keep the explicit extension aligned with _GetResource and CjsLoadingObject's read.
       && CjsLoadingObject.isObjectBuilder(CjsLoadingObject.getObjectLoader(this._GetResourceRequest(resource).ext || getResourceExtension(resource.GetPath())));
   }
 
@@ -2057,131 +1927,25 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Return the configured reader from our resource type table.
-   *
-   * @implemented
-   * @param {string} extension Source extension, with or without a leading dot.
-   * @param {string} [ex=""] Carbon resource suffix.
-   * @returns {object} Configured format instance.
-   * @throws {Error} When no reader is registered for this extension and suffix.
-   */
-  GetFormat(extension, ex = "")
-  {
-    const key = normalizeResourceExtension(extension) + normalizeResourceExtension(ex);
-    const route = this.GetExtensionRoute(key);
-    if (route === null || !route.instance) throw new Error("BlueResMan: no registered reader for ." + key);
-    return route.instance;
-  }
-
-  /**
-   * Our format-instance lookup uses the manager's sole extension/ex table.
-   * Managed resources retain their captured route; direct loads use the same table.
-   *
-   * @implemented
-   * @param {BlueAsyncRes} resource Resource whose format is required.
-   * @returns {CjsFormat} Configured instance.
-   */
-  GetResourceFormat(resource)
-  {
-    const request = this._GetResourceRequest(resource);
-    const extension = request.ext || getResourceExtension(resource.GetFilePath());
-    const route = this._resourceExtensionRoutes.get(resource);
-    return (route !== undefined && route.instance) || this.GetFormat(extension, resource.GetExt());
-  }
-
-  /**
-   * Decode through the configured reader and reject cancellation before returning to the family.
-   *
-   * No production resource calls it: each reads its own bytes in `_DoLoad`. It serves the test resources that read
-   * through a registered object loader or a route's formats, and goes with those tables.
-   *
-   * @implemented
-   * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
-   * @param {*} bytes Input accepted by the registered reader.
-   * @param {object|null} [options=null] Explicit read options, or the active attempt request.
-   * @returns {Promise<*>} Decoded family data after the attempt cancellation check.
-   */
-  async ReadResourceObjectPayload(resource, bytes, options = null)
-  {
-    const attempt = this._GetResourceLoad(resource);
-    const request = options || this._GetResourceRequest(resource);
-    const result = await this._ReadResolvedResourceObjectPayload(resource, bytes, request,
-      this._ResolveResourceObjectRead(resource, bytes, request));
-    this._AssertResourceLoad(resource, attempt);
-    return result;
-  }
-
-  /**
-   * Resolve the configured direct loader or format descriptor once so queue
-   * selection and execution use the same registration snapshot.
-   *
-   * @param {BlueAsyncRes} resource Resource whose CPU outcome is requested.
-   * @param {*} bytes Source input.
-   * @param {object} options Requested output options.
-   * @returns {{loader: Function|null, descriptor: object|null, route: object|null}} Resolved reader.
-   */
-  _ResolveResourceObjectRead(resource, bytes, options) {
-    const route = this._resourceExtensionRoutes.get(resource) || null;
-    // GetExt is Carbon's request suffix. The reader consumes the source file.
-    const extension = normalizeResourceExtension(options.ext || getResourceExtension(resource.GetPath()));
-    const explicitLoader = route === null ? CjsLoadingObject.getObjectLoader(extension) : route.loader;
-    if (explicitLoader)
-    {
-      if (options.emit !== undefined)
-      {
-        throw BlueResMan._createObjectLoaderOutputMissingError(extension, options.emit);
-      }
-      return { loader: explicitLoader, descriptor: null, route };
-    }
-
-    const selection = { ...options, bytes, filename: resource.GetPath() };
-    const descriptor = route === null
-      ? this.ResolveFormatDescriptor(extension, selection)
-      : route.instance || BlueResMan._resolveOrderedExtensionFormatDescriptor(route.formats, extension, selection);
-    return { loader: null, descriptor, route };
-  }
-
-  /**
-   * Execute one already-resolved reader through its direct or format path.
-   *
-   * @param {BlueAsyncRes} resource Resource whose CPU outcome is requested.
-   * @param {*} bytes Source input.
-   * @param {object} options Requested output options.
-   * @param {{loader: Function|null, descriptor: object|null}} resolved Reader selection.
-   * @returns {Promise<*>} Reader result.
-   */
-  _ReadResolvedResourceObjectPayload(resource, bytes, options, resolved) {
-    if (resolved.loader)
-    {
-      return resolved.loader(
-        bytes,
-        BlueResMan._createPrepareContext(this, resource, bytes, options, "read")
-      );
-    }
-    return this.ReadFormatOnce(resource, resolved.descriptor, bytes, options);
-  }
-
-  /**
-   * Records an object builder's read result as the resource's builder, so each
-   * LoadObject caller builds its own object from it (BlueResMan.cpp:723-786).
-   * Any other read result is kept as it is.
+   * Keeps a loading object's read result as its payload. A builder's result is recorded as the resource's builder,
+   * so each LoadObject caller builds its own object from it (BlueResMan.cpp:723-786); any other result is kept as it
+   * is, and LoadObject refuses it.
    *
    * @implemented
    * @param {BlueAsyncRes} resource The loading object.
    * @param {*} values The read result.
-   * @param {{loader: Function|null}} resolved The captured reader route.
-   * @returns {*} The read result.
+   * @param {boolean} builds Whether the reader was an object builder.
+   * @returns {void}
    */
-  _RecordObjectBuilder(resource, values, resolved)
+  _RecordObjectBuilder(resource, values, builds)
   {
     this._objectBuilders.delete(resource);
     // An IBlueObjectBuilder: the builder is what is published and kept as
     // the payload. Objects are built in LoadObject, one per caller, the
     // loading caller included - the load may have been started by the
     // resource's own object loader, whose result nobody receives.
-    if (resolved.loader && CjsLoadingObject.isObjectBuilder(resolved.loader))
-      this._objectBuilders.set(resource, { Create: BlueResMan._createObjectFromBuilder, values });
-    return values;
+    if (builds) this._objectBuilders.set(resource, { Create: BlueResMan._createObjectFromBuilder });
+    this._GetResourceRecord(resource).payload = values;
   }
 
   /**
@@ -2292,39 +2056,6 @@ export class BlueResMan extends IBlueResMan
   async Prefetch(paths, options = {}) {
     const entries = Array.isArray(paths) ? paths : [paths];
     return Promise.all(entries.map(path => this.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options)));
-  }
-
-  /**
-   * Return detached references to the current format descriptors for one input
-   * extension. Each descriptor contains its facade and snapshotted defaults.
-   *
-   * @param {string} inputType Input extension with or without a leading dot.
-   * @returns {object[]} Descriptor list in registration order.
-   */
-  GetFormatDescriptors(inputType)
-  {
-    return [ ...(this.formats.get(normalizeResourceExtension(inputType)) || []) ];
-  }
-
-  /**
-   * Resolve one current format registration descriptor. Output/stream filters
-   * run first; optional source bytes may then run support probes to disambiguate.
-   *
-   * @param {string} inputType Input extension with or without a leading dot.
-   * @param {object} [options={}] Format, output, stream flags, and optional byte selectors.
-   * @returns {object} Selected immutable registration descriptor.
-   * @throws {Error} If no candidate matches or multiple candidates remain.
-   */
-  ResolveFormatDescriptor(inputType, options = {})
-  {
-    const key = normalizeResourceExtension(inputType);
-    const descriptors = this.GetFormatDescriptors(key);
-    const candidates = BlueResMan._filterFormatDescriptors(descriptors, options);
-    if (descriptors.length > 0 && candidates.length === 0 && options.emit !== undefined)
-    {
-      throw BlueResMan._createFormatOutputMissingError(key, options.emit, descriptors);
-    }
-    return BlueResMan._resolveFormatDescriptorCandidates(candidates, key, options);
   }
 
   /**
@@ -2825,10 +2556,6 @@ export class BlueResMan extends IBlueResMan
     }
     this.sourceOperations = new WeakMap();
     this.formatOperations = new WeakMap();
-    // Our format-owned metadata outlives resources, but not an explicit manager clear.
-    for (const descriptors of this.formats.values())
-      for (const { Format } of descriptors)
-        if (Format.resCache !== null && Format.resCache !== undefined) Format.resCache.Clear();
     this._lastAutoPurgeTime = null;
     return this;
   }
@@ -3634,32 +3361,6 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Read one internal object/data handler and retain only its builder or plain values.
-   *
-   * @implemented
-   * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
-   * @returns {Promise<number>} Native success code after retaining decoded builder/plain data.
-   */
-  async _LoadObjectData(resource)
-  {
-    const attempt = this._GetResourceLoad(resource);
-    const options = this._GetResourceRequest(resource);
-    const bytes = resource._dataStream.data;
-    const resolved = this._ResolveResourceObjectRead(resource, bytes, options);
-    const decoded = await this._ReadResolvedResourceObjectPayload(resource, bytes, options, resolved);
-    this._AssertResourceLoad(resource, attempt);
-    const object = this._RecordObjectBuilder(resource, decoded, resolved);
-    this._AssertResourceLoad(resource, attempt);
-    const builder = this._objectBuilders.get(resource);
-    this._GetResourceRecord(resource).payload = builder ? builder.values : object;
-    if (builder)
-    {
-      delete builder.values;
-    }
-    return resource.constructor.LoadingResult.LR_SUCCESS;
-  }
-
-  /**
    * The prepare loop of `BlueResMan::Update` (BlueResMan.cpp:447-465): unthrottle
    * the background queue, run one main-queue entry, and repeat while under the
    * time slice or while more than `maxAllowedInPrepareQueue` are waiting.
@@ -3746,87 +3447,6 @@ export class BlueResMan extends IBlueResMan
     error.code = code;
     error.pending = pending.map(resource => resource.GetPath());
     return error;
-  }
-
-  /**
-   * Deep-copy supported registered format defaults into a detached snapshot.
-   * Plain objects and arrays may be cyclic. Functions and primitives are stable
-   * leaves; values with hidden mutable state are rejected because copying their
-   * wrapper would not detach the state it represents.
-   *
-   * @param {object} defaults Registered format defaults.
-   * @param {WeakMap<object, object>} [seen=new WeakMap()] Source-to-snapshot cycle map.
-   * @returns {object} Detached plain defaults snapshot.
-   * @throws {TypeError} If defaults contain unsupported objects, accessors, symbols, or byte buffers.
-   */
-  static _snapshotFormatDefaults(defaults, seen = new WeakMap())
-  {
-    if (!defaults || typeof defaults !== "object" || Array.isArray(defaults))
-    {
-      throw new TypeError("BlueResMan format defaults must be a plain object.");
-    }
-    return BlueResMan._snapshotFormatDefaultValue(defaults, seen, "defaults");
-  }
-
-  /**
-   * Snapshot one value in a registered format-default tree.
-   *
-   * @param {*} value Source value.
-   * @param {WeakMap<object, object>} seen Source-to-snapshot cycle map.
-   * @param {string} path Diagnostic property path.
-   * @returns {*} Snapshot value or stable primitive/function leaf.
-   * @throws {TypeError} If the value cannot be made structurally immutable.
-   */
-  static _snapshotFormatDefaultValue(value, seen, path)
-  {
-    if (value === null || value === undefined) return value;
-    const type = typeof value;
-    if ([ "string", "number", "boolean", "bigint" ].includes(type)) return value;
-    if (type === "function") return value;
-    if (type !== "object" || ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
-    {
-      throw new TypeError(`BlueResMan format ${path} cannot be snapshotted immutably.`);
-    }
-
-    const prior = seen.get(value);
-    if (prior) return prior;
-    if (Array.isArray(value))
-    {
-      const snapshot = [];
-      seen.set(value, snapshot);
-      for (let index = 0; index < value.length; index += 1)
-      {
-        if (!Object.hasOwn(value, index))
-        {
-          throw new TypeError(`BlueResMan format ${path} must not contain sparse arrays.`);
-        }
-        snapshot.push(BlueResMan._snapshotFormatDefaultValue(value[index], seen, `${path}[${index}]`));
-      }
-      return snapshot;
-    }
-
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null)
-    {
-      throw new TypeError(`BlueResMan format ${path} must contain only plain objects and arrays.`);
-    }
-    if (Object.getOwnPropertySymbols(value).length > 0)
-    {
-      throw new TypeError(`BlueResMan format ${path} must not contain symbol keys.`);
-    }
-
-    const snapshot = prototype === null ? Object.create(null) : {};
-    seen.set(value, snapshot);
-    for (const key of Object.getOwnPropertyNames(value))
-    {
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor.enumerable || !("value" in descriptor))
-      {
-        throw new TypeError(`BlueResMan format ${path}.${key} must be an enumerable data property.`);
-      }
-      snapshot[key] = BlueResMan._snapshotFormatDefaultValue(descriptor.value, seen, `${path}.${key}`);
-    }
-    return snapshot;
   }
 
   /**
@@ -4158,103 +3778,6 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Filter current format descriptors using request material available before
-   * source bytes are read. Byte-dependent support probes are deferred.
-   *
-   * @param {readonly object[]} descriptors Registered descriptors for one extension.
-   * @param {object} options Format, output, and stream selection.
-   * @returns {object[]} Matching descriptors in registration order.
-   */
-  static _filterFormatDescriptors(descriptors, options)
-  {
-    let candidates = [ ...descriptors ];
-    if (options.format)
-    {
-      candidates = candidates.filter(({ Format }) => Format === options.format);
-    }
-    if (options.emit !== undefined)
-    {
-      candidates = candidates.filter(({ Format }) =>
-        BlueResMan._findDeclaredOutput(BlueResMan._getFormatOutputs(Format), options.emit) !== null);
-    }
-    const streams = BlueResMan._getRequestedStreams(options);
-    if (streams)
-    {
-      candidates = candidates.filter(descriptor =>
-      {
-        const { Format } = descriptor;
-        const emit = BlueResMan._createFormatReadOptions(descriptor, options).emit;
-        const outputs = Format.outputs || {};
-        const capability = emit === undefined
-          ? Object.values(outputs).find(entry => entry.default)
-          : outputs[BlueResMan._findDeclaredOutput(BlueResMan._getFormatOutputs(Format), emit)];
-        return capability !== undefined && (capability.outputStreams & streams) === streams;
-      });
-    }
-    return candidates;
-  }
-
-  /**
-   * Resolve an ordered explicit extension route. Probes are evaluated in route
-   * order and the sole unprobed final descriptor is the fallback. Selection is
-   * final: reader failures are never interpreted as a reason to try another
-   * format.
-   *
-   * @param {readonly object[]} descriptors Captured ordered route descriptors.
-   * @param {string} ext Normalized resource extension.
-   * @param {object} options Output filters and source bytes.
-   * @returns {object} Selected immutable format descriptor.
-   */
-  static _resolveOrderedExtensionFormatDescriptor(descriptors, ext, options)
-  {
-    const candidates = BlueResMan._filterFormatDescriptors(descriptors, options);
-    if (descriptors.length > 0 && candidates.length === 0 && options.emit !== undefined)
-    {
-      throw BlueResMan._createFormatOutputMissingError(ext, options.emit, descriptors);
-    }
-    if (candidates.length === 0)
-    {
-      const error = new Error(`No format registered for .${ext}`);
-      error.code = "CJS_RESOURCE_FORMAT_MISSING";
-      error.ext = ext;
-      throw error;
-    }
-
-    for (const descriptor of candidates)
-    {
-      const { Format, defaults } = descriptor;
-      if (typeof Format.is !== "function") return descriptor;
-      const probeOptions = { ...defaults, ...(options.formatOptions || {}) };
-      delete probeOptions.outputStreams;
-      const report = Format.is(options.filename ?? null, options.bytes, probeOptions);
-      if (BlueResMan._isPositiveFormatProbe(report)) return descriptor;
-    }
-
-    const error = new Error(`No registered format supports the content for .${ext}`);
-    error.code = "CJS_RESOURCE_FORMAT_UNSUPPORTED";
-    error.ext = ext;
-    error.formats = candidates.map(({ Format }) => Format.getID());
-    throw error;
-  }
-
-  /**
-   * Tests the supported forms returned by current format probes.
-   * A probe is positive when it returns `true`, or an object whose `supported`
-   * is `true`, "full" or "partial".
-   *
-   * @param {boolean|object|null|undefined} report The format's `is` result.
-   * @returns {boolean} Whether the probe reports support.
-   */
-  static _isPositiveFormatProbe(report)
-  {
-    if (report === true) return true;
-    if (!report || report === false || typeof report !== "object") return false;
-    return report.supported === true
-      || report.supported === "full"
-      || report.supported === "partial";
-  }
-
-  /**
    * Return one format facade's normal and diagnostic output declarations.
    *
    * @param {Function} Format Registered format facade.
@@ -4283,92 +3806,6 @@ export class BlueResMan extends IBlueResMan
       if (BlueResMan._normalizeResourceVariant(output) === normalized) return output;
     }
     return null;
-  }
-
-  /**
-   * Create the stable failure used when a registered input format cannot emit a
-   * requested output tag.
-   *
-   * @param {string} ext Normalized source extension.
-   * @param {*} emit Requested output tag.
-   * @param {readonly object[]} descriptors Registered input-format descriptors.
-   * @returns {Error} Contextual unsupported-output error.
-   */
-  static _createFormatOutputMissingError(ext, emit, descriptors)
-  {
-    const error = new Error(`No format registered for .${ext} emits ${JSON.stringify(emit)}.`);
-    error.code = "CJS_RESOURCE_FORMAT_OUTPUT_MISSING";
-    error.ext = ext;
-    error.emit = emit;
-    error.formats = descriptors.map(({ Format }) => Format.getID());
-    return error;
-  }
-
-  /**
-   * Create the stable failure used when a direct object loader cannot satisfy a
-   * forced output request.
-   *
-   * @param {string} ext Normalized source extension.
-   * @param {*} emit Requested output tag.
-   * @returns {Error} Contextual unsupported-output error.
-   */
-  static _createObjectLoaderOutputMissingError(ext, emit)
-  {
-    const error = new Error(
-      `Direct loader for .${ext} exposes only its unforced default; it does not emit ${JSON.stringify(emit)}.`
-    );
-    error.code = "CJS_RESOURCE_FORMAT_OUTPUT_MISSING";
-    error.ext = ext;
-    error.emit = emit;
-    error.formats = [];
-    return error;
-  }
-
-  /**
-   * Resolve one descriptor from the current candidate set. When bytes are
-   * present, support probes may disambiguate candidates.
-   *
-   * @param {readonly object[]} descriptors Candidate descriptors from current registration.
-   * @param {string} ext Normalized resource extension.
-   * @param {object} options Effective format options and optional source bytes.
-   * @returns {object} Selected descriptor.
-   * @throws {Error} If the candidate set is missing or remains ambiguous.
-   */
-  static _resolveFormatDescriptorCandidates(descriptors, ext, options)
-  {
-    let candidates = [ ...descriptors ];
-    if (candidates.length > 1 && options.bytes !== undefined)
-    {
-      const supported = candidates.filter(descriptor =>
-      {
-        const { Format, defaults } = descriptor;
-        const isFormat = Format.is;
-        if (typeof isFormat !== "function") return false;
-        const report = isFormat.call(Format, options.filename ?? null, options.bytes, {
-          ...defaults,
-          ...(options.formatOptions || {})
-        });
-        return BlueResMan._isPositiveFormatProbe(report);
-      });
-      if (supported.length === 1) candidates = supported;
-    }
-
-    if (candidates.length === 0)
-    {
-      const error = new Error(`No format registered for .${ext}`);
-      error.code = "CJS_RESOURCE_FORMAT_MISSING";
-      error.ext = ext;
-      throw error;
-    }
-    if (candidates.length > 1)
-    {
-      const error = new Error(`Ambiguous formats registered for .${ext}`);
-      error.code = "CJS_RESOURCE_FORMAT_AMBIGUOUS";
-      error.ext = ext;
-      error.formats = candidates.map(({ Format }) => Format.getID());
-      throw error;
-    }
-    return candidates[0];
   }
 
   /**
@@ -4522,9 +3959,9 @@ export class BlueResMan extends IBlueResMan
   {}
 
   /**
-   * Merge snapshotted registration defaults with one request's format overrides.
+   * Merge a descriptor's defaults with one request's format overrides.
    *
-   * @param {object} descriptor Registered format descriptor.
+   * @param {object} descriptor A format instance, or `{ Format, defaults }`.
    * @param {object} options Resource read options.
    * @returns {object} Effective format reader options.
    */
@@ -4580,94 +4017,6 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Converts optional registration collections, classes or descriptors into an entry array.
-   *
-   * @param {Array<*>|Function|object|null|undefined} value Registration array, class, descriptor or keyed collection.
-   * @returns {Array<*>} Registration entries; supplied arrays are returned unchanged.
-   */
-  static _normalizeRegistrationEntries(value)
-  {
-    if (value === null || value === undefined) return [];
-    if (Array.isArray(value)) return value;
-    if (typeof value === "function") return [ value ];
-    if (typeof value !== "object")
-    {
-      throw new TypeError("BlueResMan registration collections must be arrays or objects.");
-    }
-
-    if (value.Format || value.format)
-    {
-      return [ value ];
-    }
-
-    return Object.entries(value).map(([ key, entry ]) =>
-    {
-      return typeof entry === "function" ? entry : { ...entry, key };
-    });
-  }
-
-  /**
-   * Normalize `Register({ extensions })` into extension/registration pairs.
-   * A Map and a keyed object are keyed by extension; an array holds objects
-   * naming their own `extension` or `ext`.
-   *
-   * @param {Map<string, Function|object>|Array<object>|object|null|undefined} value The `extensions` collection.
-   * @returns {Array<Array<*>>} `[extension, registration]` pairs; empty for null or undefined.
-   * @throws {TypeError} If the collection or an array entry has the wrong shape.
-   */
-  static _normalizeExtensionRegistrationEntries(value)
-  {
-    if (value === null || value === undefined) return [];
-    if (value instanceof Map)
-    {
-      return [ ...value.entries() ].map(([ ext, registration ]) => [
-        ext,
-        BlueResMan._normalizeExtensionRegistration(registration)
-      ]);
-    }
-    if (Array.isArray(value))
-    {
-      return value.map((registration, index) =>
-      {
-        if (!registration || typeof registration !== "object" || Array.isArray(registration))
-        {
-          throw new TypeError(`BlueResMan extensions[${index}] must be an object.`);
-        }
-        const ext = registration.extension || registration.ext;
-        if (!ext)
-        {
-          throw new TypeError(`BlueResMan extensions[${index}] requires extension or ext.`);
-        }
-        return [ ext, BlueResMan._normalizeExtensionRegistration(registration) ];
-      });
-    }
-    if (!value || typeof value !== "object")
-    {
-      throw new TypeError("BlueResMan extensions must be an object, Map, or array.");
-    }
-    return Object.entries(value).map(([ ext, registration ]) => [
-      ext,
-      BlueResMan._normalizeExtensionRegistration(registration)
-    ]);
-  }
-
-  /**
-   * Wraps a handler class or accepts an extension registration object.
-   *
-   * @param {Function|object} registration Handler class or extension registration object.
-   * @returns {object} The original registration object, or an object containing Handler.
-   */
-  static _normalizeExtensionRegistration(registration)
-  {
-    if (typeof registration === "function") return { Handler: registration };
-    if (!registration || typeof registration !== "object" || Array.isArray(registration))
-    {
-      throw new TypeError("BlueResMan extension registration must be a handler or object.");
-    }
-    return registration;
-  }
-
-  /**
    * Whether a handle is the load's result (a resource) rather than the carrier
    * of a LoadObject read, whose result is its retained payload.
    *
@@ -4677,86 +4026,6 @@ export class BlueResMan extends IBlueResMan
   static _isResourceResult(resource)
   {
     return resource.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE;
-  }
-
-  /**
-   * Converts a format class or list into route options, or accepts an options object.
-   *
-   * @param {Function|Array<*>|object|null|undefined} value Format class, ordered format list or route options.
-   * @returns {object} Original route options, a Format or Formats wrapper, or an empty object.
-   */
-  static _normalizeExtensionRouteOptions(value)
-  {
-    if (typeof value === "function") return { Format: value };
-    if (Array.isArray(value)) return { Formats: value };
-    if (value === null || value === undefined) return {};
-    if (!value || typeof value !== "object")
-    {
-      throw new TypeError("BlueResMan extension route must be a format, format array, or object.");
-    }
-    return value;
-  }
-
-  /**
-   * Pairs a format class with a snapshot of its defaults.
-   *
-   * @param {Function} Format Format class.
-   * @param {object} [defaults={}] Plain format defaults to snapshot.
-   * @returns {{Format: Function, defaults: object}} Descriptor with detached defaults.
-   */
-  static _createFormatDescriptor(Format, defaults = {})
-  {
-    if (typeof Format !== "function")
-    {
-      throw new TypeError("BlueResMan format descriptor requires a format class.");
-    }
-    return {
-      Format,
-      defaults: BlueResMan._snapshotFormatDefaults(defaults)
-    };
-  }
-
-  /**
-   * Resolves a format class or descriptor and its default overrides.
-   *
-   * @param {Function|object} entry Format class or descriptor containing Format or format.
-   * @param {object|undefined} defaults Fallback defaults when the entry supplies none.
-   * @param {string} label Extension route label used in validation errors.
-   * @returns {{Format: Function, defaults: object}} Format descriptor with detached defaults.
-   */
-  static _createExtensionFormatDescriptor(entry, defaults, label)
-  {
-    if (typeof entry === "function") return BlueResMan._createFormatDescriptor(entry, defaults);
-    if (!entry || typeof entry !== "object" || Array.isArray(entry))
-    {
-      throw new TypeError(`BlueResMan extension ${label} must be a format class or descriptor.`);
-    }
-    const Format = entry.Format || entry.format;
-    return BlueResMan._createFormatDescriptor(
-      Format,
-      entry.defaults === undefined ? defaults : entry.defaults
-    );
-  }
-
-  /**
-   * Requires every non-final format in a route to provide an is support probe.
-   *
-   * @param {Array<{Format: Function}>} descriptors Ordered format descriptors.
-   * @param {string} ext Extension used in validation errors.
-   * @returns {void}
-   */
-  static _validateOrderedExtensionFormats(descriptors, ext)
-  {
-    for (let index = 0; index < descriptors.length - 1; index++)
-    {
-      const Format = descriptors[index].Format;
-      if (typeof Format.is !== "function")
-      {
-        throw new TypeError(
-          `BlueResMan extension .${ext} format ${Format.name || index} has no support probe and must be last.`
-        );
-      }
-    }
   }
 
   /**

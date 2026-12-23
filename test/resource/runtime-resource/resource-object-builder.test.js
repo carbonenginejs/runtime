@@ -21,6 +21,12 @@ function objectLoad(resMan, path)
   return resMan.loadObjectCache.Lookup(getMotherLodeKey(path, ""));
 }
 
+/** Reads a file with TestGraphFormat through resMan's shared read, as a resource class or an object reader does. */
+function readGraph(resMan, resource, bytes)
+{
+  return resMan.ReadFormatOnce(resource, { Format: TestGraphFormat }, bytes, resMan._GetResourceRequest(resource));
+}
+
 class TestGraphFormat
 {
   static { CjsFormat.register(this, "TestGraphFormat"); }
@@ -41,14 +47,14 @@ test("RESOURCE-mode routes keep their shared outcome", async () =>
     value = null;
     async _DoLoad()
     {
-      this.value = await blue.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+      this.value = await readGraph(blue.resMan, this, this._dataStream.data);
       return BlueAsyncRes.LoadingResult.LR_SUCCESS;
     }
     _DoPrepare() { return this.value !== null; }
   }
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = resMan;
-  resMan.RegisterExtension("graphsemantic", TestSemanticResource, { Format: TestGraphFormat });
+  resMan.RegisterExtension("graphsemantic", TestSemanticResource);
 
   const semantic = await resMan.Fetch("res:/data/semantic.graph", { ex: "semantic" });
   assert.equal(BeClasses.DynamicCast(semantic, TestSemanticResource), semantic);
@@ -202,13 +208,12 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   const refused = /yields plain data, not an object; read it with ReadResource/u;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = resMan;
-  resMan.RegisterFormat(class TestFmtFormat { static extensions = [ ".fmt" ]; static async readAsync() { return { list: [ 1, 2 ] }; } });
-  // An object route over a format, which reads plain values.
-  resMan.RegisterExtension("plain", CjsLoadingObject, { Format: TestGraphFormat });
+  // An object route whose reader is a format, which reads plain values.
+  resMan.RegisterExtension("plain", CjsLoadingObject);
+  CjsLoadingObject.registerObjectLoader("plain", (bytes, context) => readGraph(context.resMan, context.resource, bytes));
   // A bare loader returning data.
   CjsLoadingObject.registerObjectLoader("json", () => ({ plain: true }));
 
-  await assert.rejects(resMan.LoadObject("res:/data/a.fmt"), refused);
   await assert.rejects(resMan.LoadObject("res:/data/a.json"), refused);
   await assert.rejects(resMan.LoadObject("res:/data/a.plain"), refused);
 
@@ -218,12 +223,12 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
     value = null;
     async _DoLoad()
     {
-      this.value = await blue.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+      this.value = await readGraph(blue.resMan, this, this._dataStream.data);
       return BlueAsyncRes.LoadingResult.LR_SUCCESS;
     }
     _DoPrepare() { return this.value !== null; }
   }
-  resMan.RegisterExtension("graphsemantic", TestSemanticResource, { Format: TestGraphFormat });
+  resMan.RegisterExtension("graphsemantic", TestSemanticResource);
   const semantic = await resMan.FetchResource("res:/data/s.graph", { ex: "semantic" });
   assert.equal(BeClasses.DynamicCast(semantic, TestSemanticResource), semantic);
 });

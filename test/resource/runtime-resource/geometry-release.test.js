@@ -116,11 +116,8 @@ test("device-released geometry waits for the native explicit Reload", async () =
 {
   const geometry = loadedGeometry();
   let reads = 0;
-  // CMF is unrouted by default (configuration.js:27-29); an application routes it
-  // through CjsLibrary's configuration, as here.
-  await configureResourceManager(blue.resMan, { formats: {
-    cmf: { Format: CjsCmfFormat, routes: [ { extension: "cmf", Res: TriGeometryRes } ] }
-  } });
+  // CMF is unrouted by default; an application routes it through CjsLibrary's configuration, as here.
+  await configureResourceManager(blue.resMan, { extensions: { cmf: TriGeometryRes } });
   const bytes = CjsCmfFormat.writeShared({ meshes: [ {
     name: "mesh", minBounds: [ 0, 0, 0 ], maxBounds: [ 1, 1, 0 ],
     vertex: { position: [ 0, 0, 0, 1, 0, 0, 0, 1, 0 ] },

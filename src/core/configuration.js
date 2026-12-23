@@ -1,7 +1,5 @@
 import { CjsPngFormat } from "#resource/formats/png";
 import { CjsVtaFormat } from "#resource/formats/vta";
-import { CjsGr2Format } from "#resource/formats/gr2";
-import { CjsShpFormat } from "#resource/formats/shp";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2ImageRes } from "../trinity/resources/texture/Tr2ImageRes.js";
 import { TriGeometryRes } from "../trinity/resources/geometry/TriGeometryRes.js";
@@ -28,10 +26,6 @@ const imageExtensions = [...Tr2ImageRes.extensions, ...Tr2ImageRes.additionalExt
   .filter(extension => !Object.hasOwn(Tr2ImageRes.unroutedExtensions, extension));
 const shaderExtensions = [...Tr2EffectRes.extensions, ...Tr2EffectRes.additionalExtensions]
   .map(extension => extension.toLowerCase());
-// Carbon: TriGeometryRes_Blue.cpp:18-21 declares gr2 and cmf; TriGrannyRes.cpp:121-123
-// declares gr2raw and cmfraw. GR2 is always supported here. CMF stays declared
-// but unrouted until its worker path and raw-resource query/animation parity land.
-// Reader selection and options are explicit application policy, not class imports.
 /**
  * Explicit Trinity resource defaults. Importing this data installs nothing.
  * Loaders remain with their resource owners; the effect translator and
@@ -39,20 +33,16 @@ const shaderExtensions = [...Tr2EffectRes.extensions, ...Tr2EffectRes.additional
  * is constructed.
  */
 export const DefaultConfiguration = {
-  formats: {
-    // TriGeometryRes reads the granny file info itself, as Carbon's does (GrannyGetFileInfo).
-    gr2: { Format: CjsGr2Format, options: { grannyFileInfo: true },
-      routes: [{ extension: "gr2", Res: TriGeometryRes }] },
-    gr2raw: { Format: CjsGr2Format, options: { rebuildMissingBounds: true },
-      routes: [{ extension: "gr2", ex: "raw", Res: TriGrannyRes }] },
-    png: CjsPngFormat,
-    vta: CjsVtaFormat
-  },
-
   extensions: {
     ...Object.fromEntries(textureExtensions.map(extension => [extension, TriTextureRes])),
     ...Object.fromEntries(imageExtensions.map(extension => [extension, Tr2ImageRes])),
     ...Object.fromEntries(shaderExtensions.map(extension => [extension, Tr2EffectRes])),
+
+    // Carbon: TriGeometryRes_Blue.cpp:18-21 declares gr2 and cmf; TriGrannyRes.cpp:121-123 declares gr2raw and
+    // cmfraw. Each reads the granny file itself. CMF stays unrouted until its worker path and raw-resource
+    // query/animation parity land.
+    gr2: TriGeometryRes,
+    gr2raw: TriGrannyRes,
 
     // Carbon: Tr2LightProfileRes_Blue.cpp:25-26. Profile strips are never compressed; the resource's load reads IES
     // photometry itself.
@@ -64,7 +54,7 @@ export const DefaultConfiguration = {
 
     // Carbon: Tr2SHProbeRes_Blue.cpp:15 at trinity 848a0e725~1, BLUE_REGISTER_RESOURCE_EXTENSION(L"shp"). An Incarna
     // cell's SH probes; the resource's load calls the .shp reader itself.
-    shp: { Handler: Tr2SHProbeRes, Format: CjsShpFormat },
+    shp: Tr2SHProbeRes,
 
     // A garment's cloth document, a .json file requested with "cloth" as Carbon's actor requested its APEX asset
     // (Apex/Tr2ClothingActor.cpp:72; Tr2ClothingRes_Blue.cpp:16 registered apbcloth, at trinity dbc510a98~1). The

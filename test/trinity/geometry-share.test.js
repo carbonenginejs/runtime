@@ -14,7 +14,6 @@ import { createHash } from "node:crypto";
 import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, BlueResMan, blue } from "../../npm/dist/blue/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { Tr2Mesh, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { CjsAvatarBuildMorph, CjsAvatarDoll } from "../../npm/dist/character/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
@@ -50,7 +49,7 @@ async function Load(t, path)
   const paths = new BluePaths();
   paths.RegisterFileSystem(new FileSystem());
   const resMan = new BlueResMan({ source: { async Read(name) { return (await paths.GetStreamFromPath(name, { accept: [ "bytes" ] }))?.data; } } });
-  resMan.RegisterExtension("gr2raw", TriGrannyRes, { instance: new CjsGr2Format() });
+  resMan.RegisterExtension("gr2raw", TriGrannyRes);
   const previous = { paths: blue.paths, resMan: blue.resMan };
   Object.assign(blue, { paths, resMan });
   t.after(() => Object.assign(blue, previous));

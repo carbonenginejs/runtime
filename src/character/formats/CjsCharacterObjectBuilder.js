@@ -219,7 +219,6 @@ export class CjsCharacterObjectBuilder
             if (!kind) throw new TypeError(`No configured character source for ${path}`);
             return new CjsCharacterObjectBuilder(bytes, kind, path, configuration);
         };
-        resMan.RegisterFormat(CjsCharacterYamlFormat);
         for (const extension of CjsCharacterObjectBuilder.getExtensions(configuration)) CjsLoadingObject.registerObjectBuilder(extension, create);
         // LoadObject consults a bare object builder only without an ex (BlueResMan LoadObject), so the .yaml + ex
         // route is an explicit object route over the builder just registered.

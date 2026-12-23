@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { CjsResourceGroupFormat as Group } from "@carbonenginejs/runtime/resource/formats/resourcegroup";
 import { CjsResFileIndexFormat as Index } from "@carbonenginejs/runtime/resource/formats/resfileindex";
 import { CjsFormat } from "../../src/resource/format/CjsFormat.js";
-import { CjsFormatStore } from "../../src/blue/resman/CjsFormatStore.js";
 
 const fixture = name => readFileSync(new URL("../tools/fixtures/carbon-resources/" + name, import.meta.url), "utf8");
 const example = "res:/A,aa/file,abc,18446744073709551615,9007199254740993,4294967295\nres:/B,aa/other,def,0,0\n";
@@ -71,7 +70,7 @@ test("readers reject invalid UTF-8 and writers refuse unquoted CSV delimiters", 
     assert.throws(() => Index.write(value), /quoting/);
 });
 
-test("format contracts declare writing and require explicit extension routing", () =>
+test("format contracts declare writing and no extensions of their own", () =>
 {
     for (const Format of [Group, Index])
     {
@@ -79,13 +78,6 @@ test("format contracts declare writing and require explicit extension routing", 
         assert.equal(Format.canWrite(), true);
         assert.deepEqual(Format.extensions, []);
     }
-    const store = new CjsFormatStore();
-    assert.throws(() => store.Register(Index), /no extensions/);
-    store.Register(Index, { extensions: ".txt", output: "json" });
-    store.Register(Group, { extensions: ".yaml", read: "readYaml", output: "json" });
-    assert.equal(store.Resolve("txt", example).Format, Index);
-    assert.equal(store.Resolve("yaml", fixture("empty.yaml")).read, "readYaml");
-    assert.equal(store.Resolve("json", "{}"), null);
 });
 
 test("writers do not reorder or mutate caller documents", () =>

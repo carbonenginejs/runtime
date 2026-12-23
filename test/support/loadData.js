@@ -22,18 +22,16 @@ export async function LoadData(resMan, path, options = {})
 }
 
 /**
- * Reads a path's plain decoded data: the source bytes through `ReadResource`,
- * then the extension's format (`ResolveFormatDescriptor`, `ReadFormat`).
+ * Reads a path's plain decoded data: the source bytes through `ReadResource`, then the given format (`ReadFormat`).
  *
  * @param {object} resMan A BlueResMan.
  * @param {string} path Resource path.
+ * @param {object} descriptor A format instance, or `{ Format, defaults }`.
  * @param {object} [options] Source and format options.
  * @returns {Promise<*>} The decoded value.
  */
-export async function ReadData(resMan, path, options = {})
+export async function ReadData(resMan, path, descriptor, options = {})
 {
   const bytes = await resMan.ReadResource(path, options);
-  const extension = options.ext || path.slice(path.lastIndexOf(".") + 1);
-  const descriptor = resMan.ResolveFormatDescriptor(extension, { ...options, bytes });
   return resMan.ReadFormat(descriptor, bytes, options);
 }

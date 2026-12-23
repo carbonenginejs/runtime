@@ -304,7 +304,6 @@ test("direct Granny Load uses library registration, both queues and the worker",
   let reads = 0;
   const manager = new BlueResMan({ workerLoader: loader, source: { Read() { reads++; return bytes; } } });
   await configureResourceManager(manager);
-  assert.equal(manager.GetFormatDescriptors("gr2").length, 0, "no bare-format registration masks the extension/ex reader");
   manager.PauseQueue(BlueResManQueue.BRMQ_BACKGROUND);
   manager.PauseQueue(BlueResManQueue.BRMQ_MAIN);
   const resource = new TriGrannyRes();
@@ -352,22 +351,6 @@ test("direct geometry Initialize resolves the configured reader without CreateRe
   assert.ok(geometry.GetGrannyInfo());
 });
 
-test("direct unregistered file loads fail before I/O and cannot use the bare format registry", async t =>
-{
-  let reads = 0;
-  const manager = new BlueResMan({ source: { Read() { reads++; return grannyBytes(); } } });
-  await configureResourceManager(manager);
-  manager.RegisterFormat(CjsGr2Format, { emit: "json" });
-  const raw = new TriGrannyRes();
-  assert.equal(await raw.Load("res:/unregistered.gsf"), false);
-  assert.match(manager.GetResourceStatus(raw).error.message, /no registered reader for \.gsf/u);
-  const geometry = new TriGeometryRes();
-  geometry.Initialize("res:/unregistered.gsf", "");
-  await assert.rejects(manager.Ready(geometry), /no registered reader for \.gsf/u);
-  assert.equal(reads, 0);
-  assert.throws(() => manager.GetFormat(".gsf"), /no registered reader/u);
-});
-
 
 test("registered GR2 instances finish worker and in-place data once", async t =>
 {
@@ -380,15 +363,15 @@ test("registered GR2 instances finish worker and in-place data once", async t =>
     finished++;
     return finish.call(this, data, options);
   });
+  // A geometry whose reader projects the shared data rather than the file info.
+  class SharedGeometry extends TriGeometryRes { static format = new CjsGr2Format({ rebuildMissingBounds: true }); }
   const results = [];
   for (const workers of [false, true])
   {
     const before = messages.length;
     const manager = new BlueResMan({ workerLoader: loader, source: { Read: () => bytes } });
-    await configureResourceManager(manager, {
-      formats: { gr2: { Format: CjsGr2Format, options: { rebuildMissingBounds: true },
-        workers, routes: [{ extension: "gr2", Res: TriGeometryRes }] } }
-    });
+    SharedGeometry.format.SetWorkerEnabled(workers);
+    await configureResourceManager(manager, { extensions: { gr2: SharedGeometry } });
     const resource = await manager.FetchResource("res:/parity.gr2");
     const data = resource.GetGrannyInfo();
     assert.equal(Object.getPrototypeOf(data.meshes[0]), Object.prototype);
@@ -410,16 +393,14 @@ test("registered GR2 instances finish worker and in-place data once", async t =>
   assert.ok(bytes.byteLength > 0);
 });
 
-test("GR2 registrations keep distinct options and cached results for the same source", async t =>
+test("GR2 readers keep distinct options and cached results for the same source", async t =>
 {
   const { loader, messages } = workerLoader(t);
   const bytes = grannyBytes();
   let reads = 0;
   const manager = new BlueResMan({ workerLoader: loader, source: { Read() { reads++; return bytes; } } });
-  await configureResourceManager(manager, {
-    formats: { gr2raw: { Format: CjsGr2Format, options: { rebuildMissingNormals: true },
-      routes: [{ extension: "gr2", ex: "raw", Res: TriGrannyRes }] } }
-  });
+  class NormalsGranny extends TriGrannyRes { static format = new CjsGr2Format({ rebuildMissingNormals: true }); }
+  await configureResourceManager(manager, { extensions: { gr2raw: NormalsGranny } });
   const [geometry, granny] = await Promise.all([
     manager.FetchResource("res:/profiles.gr2", { cacheSource: true, cacheFormat: true }),
     manager.FetchResource("res:/profiles.gr2", { ex: "raw", cacheSource: true, cacheFormat: true })
@@ -428,7 +409,6 @@ test("GR2 registrations keep distinct options and cached results for the same so
   assert.equal(messages.filter(message => message.operation === "format.read").length, 2);
   assert.equal(geometry.GetGrannyInfo().Meshes[0].PrimaryVertexData.Vertices.type.some(member => member.name === "Normal"), false, "the geometry reads the file's own vertices, with no rebuilt normals");
   assert.deepEqual(Array.from(granny.GetGrannyFile().meshes[0].vertex.normal), [0,0,1, 0,0,1, 0,0,1]);
-  assert.throws(() => manager.GetFormat("gr2").SetConfiguration({ rebuildMissingNormals: true }), TypeError);
 });
 
 test("GR2 callback options stay in place and preserve their per-mesh behavior", async t =>
@@ -436,11 +416,11 @@ test("GR2 callback options stay in place and preserve their per-mesh behavior", 
   const { loader, messages } = workerLoader(t);
   let calls = 0;
   const manager = new BlueResMan({ workerLoader: loader, source: { Read: grannyBytes } });
-  await configureResourceManager(manager, {
-    formats: { gr2: { Format: CjsGr2Format,
-      options: { rebuildMissingNormals: () => { calls++; return true; } },
-      routes: [{ extension: "gr2", Res: TriGeometryRes }] } }
-  });
+  class CallbackGeometry extends TriGeometryRes
+  {
+    static format = new CjsGr2Format({ rebuildMissingNormals: () => { calls++; return true; } });
+  }
+  await configureResourceManager(manager, { extensions: { gr2: CallbackGeometry } });
   const resource = await manager.FetchResource("res:/callback.gr2");
   assert.equal(calls, 1);
   assert.deepEqual(Array.from(resource.GetGrannyInfo().meshes[0].vertex.normal), [0,0,1, 0,0,1, 0,0,1]);
@@ -448,13 +428,11 @@ test("GR2 callback options stay in place and preserve their per-mesh behavior", 
 });
 
 
-test("captured geometry routes preserve explicit extensions and different ex profiles", async t =>
+test("geometry routes keep explicit extensions and a different reader per ex", async t =>
 {
   const manager = new BlueResMan({ source: { Read: grannyBytes } });
-  await configureResourceManager(manager, {
-    formats: { geometryNormals: { Format: CjsGr2Format, options: { rebuildMissingNormals: true },
-      routes: [{ extension: "gr2", ex: "normals", Res: TriGeometryRes }] } }
-  });
+  class NormalsGeometry extends TriGeometryRes { static format = new CjsGr2Format({ rebuildMissingNormals: true }); }
+  await configureResourceManager(manager, { extensions: { gr2normals: NormalsGeometry } });
   const [base, normals] = await Promise.all([
     manager.FetchResource("res:/opaque", { ext: "gr2" }),
     manager.FetchResource("res:/opaque", { ext: "gr2", ex: "normals" })

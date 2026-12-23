@@ -24,7 +24,7 @@ const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", s
 const SHADER_MODELS = { low: TR2SHADERMODEL.TR2SM_3_0_LO, medium: TR2SHADERMODEL.TR2SM_3_0_HI, high: TR2SHADERMODEL.TR2SM_3_0_DEPTH };
 
 /** The order Initialize applies the library's sections to their owners in. */
-const CONFIGURATION_SECTIONS = [ "resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
+const CONFIGURATION_SECTIONS = [ "resMan", "objectLoaders", "objectBuilders", "extensions",
   "resourceConstructors", "imageHandlers", "paths", "outputs", "callbackModules", "callbackMan", "effects" ];
 
 /**
@@ -227,19 +227,9 @@ export class CjsLibrary
       }
       for (const [key, value] of Object.entries(entries))
       {
-        if (section === "formats" && value.routes)
-        {
-          const format = new value.Format(value.options || {});
-          format.SetWorkerEnabled(value.workers !== false);
-          for (const { extension, ex = "", Res } of value.routes)
-          {
-            resMan.RegisterExtension(extension + ex, Res, { instance: format });
-          }
-        }
-        else if (section === "objectLoaders") CjsLoadingObject.registerObjectLoader(key, value);
+        if (section === "objectLoaders") CjsLoadingObject.registerObjectLoader(key, value);
         else if (section === "objectBuilders") CjsLoadingObject.registerObjectBuilder(key, value);
-        else if (["formats", "extensions"].includes(section))
-          resMan.Register({ [section]: { [key]: value } });
+        else if (section === "extensions") resMan.RegisterExtension(key, value);
         else if (section === "resourceConstructors")
           resMan.RegisterResourceConstructor(key, typeof value === "function" ? new value(resMan) : value);
         else if (section === "imageHandlers") ImageIO.registerImageHandler(value);

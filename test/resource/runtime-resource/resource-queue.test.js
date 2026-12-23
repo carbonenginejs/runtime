@@ -12,7 +12,7 @@ import { BlueResManQueue as RootBlueResManQueue } from "../../../npm/dist/blue/i
 
 import { LoadData } from "../../support/loadData.js";
 
-import { RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
+import { RegisterDataFormat, RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
 
 const { BRMQ_MAIN, BRMQ_BACKGROUND } = BlueResManQueue;
 
@@ -104,8 +104,8 @@ test("suffix-selected resources share source bytes while retaining their native 
   const resMan = new BlueResMan({ maxConcurrentLoads: 2,
     source: {Read() { reads++; return new Uint8Array([7]); }} });
   blue.resMan = resMan;
-  resMan.RegisterExtension("binraw", TestDataRes, {Format: TestFormat, defaults: {emit: "raw"}});
-  resMan.RegisterExtension("binjson", TestDataRes, {Format: TestFormat, defaults: {emit: "json"}});
+  RegisterDataFormat(resMan, "binraw", {Format: TestFormat, defaults: {emit: "raw"}});
+  RegisterDataFormat(resMan, "binjson", {Format: TestFormat, defaults: {emit: "json"}});
   const raw = LoadData(resMan, "res:/queue/shared.bin", {ex: "raw"});
   const json = LoadData(resMan, "res:/queue/shared.bin", {ex: "json"});
   assert.equal(resMan.GetPendingLoads(), 2);

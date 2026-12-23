@@ -22,7 +22,7 @@
 //
 // CcpTime and CcpDateTime port core/include/CcpTime.h. Files with no Carbon
 // header of the same name (BlueScriptCallback,
-// CjsFormatStore, CjsLoadingObject, the lowercase helper modules) state their
+// CjsLoadingObject, the lowercase helper modules) state their
 // donor, or that they have none, in their own headers.
 //
 
@@ -108,8 +108,6 @@ export * from "./worker/BlueCallbackManWorker.js";
 // live in Blue, and so does ours. Formats and concrete resources stay in
 // resource and register with it.
 export * from "../global/consts/resourceHandlerMode.js";
-
-export * from "./resman/CjsFormatStore.js";
 
 export * from "./resman/CjsLoadingObject.js";
 export * from "./resman/MotherLode.js";

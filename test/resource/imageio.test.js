@@ -17,12 +17,10 @@ import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
 
-// The composing application registers formats once with each table that maps an
-// extension: ImageIO for the codec, its resource manager for the resource class.
+// The composing application registers each codec with ImageIO.
 for (const Format of [ CjsBmpFormat, CjsDdsFormat, CjsGifFormat, CjsJpegFormat, CjsPngFormat, CjsPsdFormat, CjsTgaFormat, CjsVtaFormat ])
 {
   ImageIO.registerImageHandler(Format);
-  blue.resMan.RegisterFormat(Format);
 }
 
 /** A legacy (non-DX10) uncompressed DDS: 32-bit masks, no mips unless mipCount > 1. */
@@ -286,19 +284,14 @@ for (const [ extension, Format, makeBytes, asyncOnly ] of imageCases)
   });
 }
 
-test("ImageIO serves only formats registered with it, says so when none is, and ignores ResMan", async t =>
+test("ImageIO serves only formats registered with it and says so when none is", async () =>
 {
   // A format under an extension of its own, so the shared table is not disturbed.
   class LateImage extends CjsPsdFormat { static { CjsFormat.register(this, "LateImage"); } static extensions = [ ".late" ]; }
-  const previous = blue.resMan;
-  t.after(() => { blue.resMan = previous; });
-  blue.resMan = new BlueResMan();
   const parameters = new LoadParameters("x/picture.LATE");
   const bytes = CjsPsdFormat.write(imagePayload);
   const bitmap = new HostBitmap();
 
-  // Registering with ResMan alone does not reach ImageIO: the two tables are separate.
-  blue.resMan.RegisterFormat(LateImage);
   const missing = ImageIO.readImage(bytes, parameters, bitmap);
   assert.equal(missing.code, ImageIOResult.Code.UNRECOGNIZED_IMAGE_TYPE);
   assert.match(missing.GetErrorMessage(), /no image handler is registered for "\.LATE"/u, "an unregistered codec says so");

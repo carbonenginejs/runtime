@@ -148,15 +148,15 @@ test("resource-manager raw PNG inspection reads its shared source once", async (
                 return bytes;
             }
         }
-    }).RegisterFormat(CjsPngFormat);
+    });
 
     // Raw inspection is plain data: ReadResource and the format, no resource.
     // A retained source read is shared; each read parses.
-    const first = await ReadData(resMan, "res:/character/example.png", {
+    const first = await ReadData(resMan, "res:/character/example.png", { Format: CjsPngFormat }, {
         emit: "raw",
         cacheSource: true
     });
-    const second = await ReadData(resMan, "res:/character/example.png", {
+    const second = await ReadData(resMan, "res:/character/example.png", { Format: CjsPngFormat }, {
         emit: "raw",
         cacheSource: true
     });

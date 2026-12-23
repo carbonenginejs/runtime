@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan, IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
-import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { failResourceFixture, pendingResourceFixture, prepareResourceFixture, resourceIdentityFixture } from "../../support/resourceFixtures.js";
 
 const KEY = "res:/hull.gr2";
@@ -53,7 +52,7 @@ test("the next request after it is forgotten makes a new handle that loads the f
   const previous = blue.resMan;
   const manager = blue.resMan = new BlueResMan({ source: { Read() { return new Promise(() => {}); } } });
   t.after(() => { blue.resMan = previous; });
-  manager.RegisterExtension("gr2", TriGeometryRes, CjsGr2Format);
+  manager.RegisterExtension("gr2", TriGeometryRes);
   const geometry = resourceIdentityFixture(new TriGeometryRes(), KEY);
   manager.motherLode.Insert(KEY, geometry);
   fail(pendingResourceFixture(geometry));

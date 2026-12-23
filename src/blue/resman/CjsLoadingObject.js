@@ -1,8 +1,9 @@
 import { blue } from "../blue.js";
 import { BlueAsyncRes } from "./BlueAsyncRes.js";
+import { BlueResMan } from "./BlueResMan.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { meta } from "#schema";
-import { normalizeResourceExtension } from "#utils/path";
+import { getResourceExtension, normalizeResourceExtension } from "#utils/path";
 
 /**
  * Internal asynchronous object reader. JavaScript cannot block on Carbon's
@@ -114,14 +115,26 @@ export class CjsLoadingObject extends BlueAsyncRes
   }
 
   /**
-   * Ours, overriding Carbon's `DoLoad`: resMan reads the file through this class's reader for its extension, or through
-   * its object route's reader or formats, and keeps a builder or the plain values.
+   * Ours, overriding Carbon's `DoLoad`: reads the file with the reader registered for its extension (plus suffix) and
+   * hands resMan the result, a builder or plain values, to keep.
    *
-   * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`, from resMan's `_LoadObjectData`.
+   * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`.
+   * @throws {Error} When no reader is registered for the extension.
    */
-  _DoLoad()
+  async _DoLoad()
   {
-    return blue.resMan._LoadObjectData(this);
+    const resMan = blue.resMan;
+    const attempt = resMan._GetResourceLoad(this);
+    const request = resMan._GetResourceRequest(this);
+    const ext = normalizeResourceExtension((request.ext || getResourceExtension(this.GetPath())) + this.GetExt());
+    const loader = CjsLoadingObject.getObjectLoader(ext);
+    if (loader === null) throw new Error(`CjsLoadingObject: no object reader for .${ext}`);
+
+    const bytes = this._dataStream.data;
+    const values = await loader(bytes, BlueResMan._createPrepareContext(resMan, this, bytes, request, "read"));
+    resMan._AssertResourceLoad(this, attempt);
+    resMan._RecordObjectBuilder(this, values, CjsLoadingObject.isObjectBuilder(loader));
+    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
   }
 
   /**

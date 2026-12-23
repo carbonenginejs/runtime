@@ -2,21 +2,11 @@ import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
-import { CjsFormatStore } from "../../npm/dist/blue/resman/CjsFormatStore.js";
 import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
 import { getArrayBufferViewName } from "../../npm/dist/global/utils/bytes.js";
 import { TriStepRenderTexture } from "../../npm/dist/trinity/renderJob/step/TriStepRenderTexture.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../npm/dist/trinity/core/device/Tr2DepthStencil.js";
-
-test("format routes use registered IDs and reject an unregistered format", () =>
-{
-    class a extends CjsFormat { static { CjsFormat.register(this, "RegisteredFixture"); } static extensions = [".fixture"]; static read() {} }
-    const store = new CjsFormatStore().Register(a);
-    assert.equal(store.Get(".fixture")[0].name, "RegisteredFixture.read");
-    class b extends CjsFormat { static extensions = [".fixture"]; static read() {} }
-    assert.throws(() => store.Register(b), /is not a registered format/u);
-});
 
 test("render texture __init__ takes renamed render-target and depth-stencil subclasses through Carbon's casts", () =>
 {
@@ -53,8 +43,8 @@ test("format-cache view identity ignores constructor names but tracks bytes and 
         static outputs = { raw: { output: "raw" } };
         static read() { return { reads: ++reads }; }
     }
-    const manager = new BlueResMan({source: { Read: () => new Uint8Array([1]) }}).RegisterFormat(Format);
-    const descriptor = manager.GetFormatDescriptors("viewidentity")[0];
+    const manager = new BlueResMan({source: { Read: () => new Uint8Array([1]) }});
+    const descriptor = { Format };
     class a extends Uint8Array {}
     const view = new a([1]);
     const formatOptions = { view };

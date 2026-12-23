@@ -53,10 +53,6 @@
     ]
   },
   "multipleClasses": {
-    "src/blue/resman/CjsFormatStore.js": [
-      "CjsFormatRoute",
-      "CjsFormatStore"
-    ],
     "src/resource/format/carbonEffect/CjsCarbonEffectReader.js": [
       "CjsCarbonEffectBodyReader",
       "CjsCarbonEffectReader"

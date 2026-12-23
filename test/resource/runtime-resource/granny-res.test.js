@@ -47,7 +47,7 @@ function withFiles(t, files)
   const paths = new BluePaths();
   paths.RegisterFileSystem(memoryFileSystem(files));
   const resMan = new BlueResMan({ source: { async Read(path) { const stream = await paths.GetStreamFromPath(path, {accept: ["bytes"]}); return (stream ?? {}).data; } } });
-  resMan.RegisterExtension("gr2raw", TriGrannyRes, { instance: new CjsGr2Format() });
+  resMan.RegisterExtension("gr2raw", TriGrannyRes);
   const previous = { paths: blue.paths, resMan: blue.resMan };
   Object.assign(blue, { paths, resMan });
   t.after(() => Object.assign(blue, previous));
@@ -422,9 +422,10 @@ test("a superseded direct tools load cannot finish or close its successor", asyn
     bytes[TAG] = tag;
     return bytes;
   };
-  manager.RegisterExtension("gr2raw", TriGrannyRes, { instance: new DelayedGrannyFormat().SetWorkerEnabled(false) });
+  class DelayedGrannyRes extends TriGrannyRes { static format = new DelayedGrannyFormat().SetWorkerEnabled(false); }
+  manager.RegisterExtension("gr2raw", DelayedGrannyRes);
   t.after(() => { manager.Clear(); blue.resMan = previous; });
-  const resource = new TriGrannyRes();
+  const resource = new DelayedGrannyRes();
   const first = resource.Load("res:/first.gr2");
   while (pending.length < 1) await new Promise(resolve => setImmediate(resolve));
   const second = resource.Load("res:/second.gr2");

@@ -1,4 +1,3 @@
-import { blue } from "../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -8,7 +7,6 @@ import { BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat as F, TextureType } from "../../npm/dist/trinityal/consts/index.js";
 
 ImageIO.registerImageHandler(CjsPsdFormat);
-blue.resMan.RegisterFormat(CjsPsdFormat);
 
 const Code = ImageIOResult.Code;
 const fixture = name => readFile(new URL(`../fixtures/psd/${name}.psd`, import.meta.url));

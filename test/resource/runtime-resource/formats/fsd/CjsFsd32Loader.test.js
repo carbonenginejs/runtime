@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsFormatStore } from "../../../../../src/blue/resman/CjsFormatStore.js";
 import { CjsFsdFormat } from "../../../../../src/resource/formats/fsd/index.js";
 import {
     CjsFsd32Format,
@@ -376,10 +375,9 @@ test("schema parsing follows Carbon's CreateSchema", () =>
 test("the format pipeline reads legacy FSD with a caller schema and refuses JSON", () =>
 {
     const bytes = new Bytes().i32(3).bytes();
-    const route = new CjsFormatStore().Register(CjsFsdFormat).Resolve(".fsdbinary", bytes);
     const schema = { type: "int" };
 
-    assert.equal(route.Read(bytes, { bitWidth: 32, schema }), 3);
+    assert.equal(CjsFsdFormat.read(bytes, { bitWidth: 32, schema }), 3);
     assert.equal(CjsFsdFormat.getSupport(bytes, { bitWidth: 32, schema }).supported, true);
     assert.equal(CjsFsdFormat.getSupport(bytes, { bitWidth: 32, schema }).preferredOutput, "payload");
     assert.equal(CjsFsdFormat.inspect(bytes, { variant: "fsd32", schema }).decodable, true);

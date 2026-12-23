@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
-import { cjs, DefaultConfiguration } from "../../../npm/dist/core/index.js";
+import { cjs } from "../../../npm/dist/core/index.js";
 import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, CjsLoadingObject, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/ImageIO.js";
 import { registerSetting } from "../../../npm/dist/blue/exposure/meta.js";
 import { SettingApplies, SettingCategory } from "../../../npm/dist/blue/exposure/index.js";
 import { Tr2GrannyStateRes } from "../../../npm/dist/trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
+import { TriGrannyRes } from "../../../npm/dist/trinity/resources/geometry/granny/TriGrannyRes.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { GetEffectPathDefaults, SetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
@@ -56,10 +57,8 @@ test("configuration is validated before anything starts", async t =>
   await assert.rejects(cjs.Initialize({ library: { effects: { unknown: 1 } } }), /effects\.unknown/u);
   await assert.rejects(cjs.Initialize({ library: { resMan: { maxConcurrentLoads: 3 } } }), /resMan\.maxConcurrentLoads/u);
   await assert.rejects(cjs.Initialize({ library: { callbackMan: { threadCount: 3 } } }), /callbackMan\.threadCount/u);
-  for (const route of [{ extension: ".", Res: TriGeometryRes }, { extension: "gr2", Res: { Register() {} } }])
-    await assert.rejects(cjs.Initialize({ library: { formats: {
-      invalid: { ...DefaultConfiguration.formats.gr2, routes: [route] }
-    } } }), TypeError);
+  await assert.rejects(cjs.Initialize({ library: { formats: {} } }), /Unsupported configuration section: formats/u);
+  await assert.rejects(cjs.Initialize({ library: { extensions: { gr2: { Register() {} } } } }), /extensions\.gr2/u);
   assert.equal(register.mock.callCount(), 0);
   assert.deepEqual(ImageIO._imageHandlers, before);
   assert.equal(cjs.backend.al, null, "nothing was acquired");
@@ -73,12 +72,8 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   await initialize(owners, { paths: { content }, backends: { webgpu: { device: { requiredFeatures: [] } } } });
   assert.equal(oldRegister.mock.callCount(), 0);
   assert.equal(owners.resMan.GetExtensionRoute("dds").Handler, TriTextureRes, "the texture reads its own bytes");
-  assert.equal(owners.resMan.GetExtensionRoute("dds").loader, null);
-  assert.equal(owners.resMan.GetExtensionRoute("gr2").instance, blue.resMan.GetFormat("gr2"));
-  assert.equal(owners.resMan.GetExtensionRoute("gr2raw").instance, blue.resMan.GetFormat("gr2", "raw"));
-  assert.notEqual(blue.resMan.GetFormat("gr2"), blue.resMan.GetFormat("gr2", "raw"));
-  assert.equal(blue.resMan.GetFormat("gr2").GetConfiguration().grannyFileInfo, true, "geometry reads the granny file info");
-  assert.equal(blue.resMan.GetFormat("gr2", "raw").GetConfiguration().rebuildMissingBounds, true);
+  assert.equal(owners.resMan.GetExtensionRoute("gr2").Handler, TriGeometryRes, "geometry reads the granny file itself");
+  assert.equal(owners.resMan.GetExtensionRoute("gr2raw").Handler, TriGrannyRes);
   // The object-file extensions read through resMan's own GetReaderForStream (BlueResMan.cpp:777), not configuration's.
   const reader = CjsLoadingObject.getObjectLoader("black");
   assert.equal(CjsLoadingObject.getObjectLoader("red"), reader);
@@ -245,21 +240,4 @@ test("effects commit the source tree, target and translator at startup", async t
   await initialize(services(), { effects: { source: "dx11", target: "webgpu", translator } });
   assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, translatorOptions: {}, permutations: "onDemand" });
   assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "high" });
-});
-
-test("each start applies its own geometry registrations without restoring old instances", async () =>
-{
-  const ownersA = services(), ownersB = services();
-  await initialize(ownersA);
-  const original = blue.resMan.GetFormat("gr2");
-  await cjs.Shutdown();
-  await initialize(ownersB, { formats: { custom: { ...DefaultConfiguration.formats.gr2,
-    routes: [{ extension: "custom", Res: TriGeometryRes }] } } });
-  assert.notEqual(blue.resMan.GetFormat("gr2"), original);
-  assert.ok(blue.resMan.GetFormat("custom"));
-  await cjs.Shutdown();
-  await initialize(ownersA);
-  assert.notEqual(blue.resMan.GetFormat("gr2"), original);
-  assert.throws(() => blue.resMan.GetFormat("custom"), /no registered reader/u);
-  assert.equal(ownersA.resMan.GetExtensionRoute("gr2").instance, blue.resMan.GetFormat("gr2"));
 });

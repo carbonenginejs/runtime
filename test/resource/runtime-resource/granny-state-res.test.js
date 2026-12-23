@@ -2,7 +2,6 @@ import { blue, BlueResMan } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsFormatStore } from "../../../npm/dist/blue/index.js";
 import { Tr2GrannyStateRes, TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -156,20 +155,6 @@ test("the native load hook reads the GState through readGsf", async t =>
   const resource = await manager.FetchResource("res:/read.gsf");
   assert.deepEqual(resource.GetAnimationSlots(), [{Name: "base"}]);
   assert.ok(resource.GetCharacterInfo());
-});
-
-
-test("format stores distinguish GState content from geometry in the same container", () =>
-{
-  const store = new CjsFormatStore().Register(CjsGr2Format, {
-    extensions: [".gr2", ".gsf"], read: "readGsf", accepts: "isGsf"
-  }).Register(CjsGr2Format, {
-    extensions: [".gr2", ".gsf"], accepts: data => !CjsGr2Format.isGsf(data)
-  });
-  assert.equal(store.Resolve(".gsf", gsfRaw()).read, "readGsf");
-  assert.equal(store.Resolve(".gr2", gsfRaw()).read, "readGsf");
-  assert.equal(store.Resolve(".gsf", {version: 6, secCount: 8, fileInfo: {Meshes: [], Models: []}}).read, "read");
-  assert.equal(store.Resolve(".unknown", gsfRaw()), null);
 });
 
 

@@ -3,7 +3,6 @@ import test from "node:test";
 import {CjsFormatResourceCache} from "../../npm/dist/resource/format/CjsFormatResourceCache.js";
 import {CjsFormat} from "../../npm/dist/resource/format/CjsFormat.js";
 import {CjsBnkFormat} from "../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
-import {BlueResMan} from "../../npm/dist/blue/resman/BlueResMan.js";
 
 test("format cache preserves supplied identity with lowercase path lookup",()=>
 {
@@ -40,19 +39,3 @@ test("the concrete BNK cache does not share another cache or the base slot",t=>
   assert.equal(other.Has("res:/a.bnk"),false);
 });
 
-test("manager Clear visits actual registered format descriptors including repeated entries",t=>
-{
-  const manager=new BlueResMan();
-  manager.RegisterFormat(CjsBnkFormat);
-  const descriptors=manager.formats.get("bnk");
-  assert.equal(descriptors[0].Format,CjsBnkFormat);
-  manager.formats.set("bankAlias",descriptors);
-  const original=CjsBnkFormat.resCache.Clear;
-  let calls=0;
-  CjsBnkFormat.resCache.Clear=function(){calls++;return original.call(this);};
-  t.after(()=>{CjsBnkFormat.resCache.Clear=original;original.call(CjsBnkFormat.resCache);});
-  CjsBnkFormat.resCache.Set("res:/a.bnk",{media:[]});
-  manager.Clear();
-  assert.equal(calls,2,"each registered descriptor is visited without deduplication");
-  assert.equal(CjsBnkFormat.resCache.Has("res:/a.bnk"),false);
-});

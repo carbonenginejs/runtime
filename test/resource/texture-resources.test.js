@@ -14,7 +14,6 @@ import "../support/frameLoop.js";
 import { MarkerTag } from "../support/markerTags.js";
 
 ImageIO.registerImageHandler(CjsVtaFormat);
-blue.resMan.RegisterFormat(CjsVtaFormat);
 
 /** A 2x1 BGRA DDS, the legacy (non-DX10) header Carbon's reader accepts. */
 function legacyDds(width, height, pixels)

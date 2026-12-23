@@ -11,7 +11,7 @@ import * as RuntimeResourceFormat from "../../../npm/dist/resource/format/index.
 import { CjsResManMainThreadLoader, CjsResManWorkerLoader, BlueResMan, BlueResManQueue } from "../../../npm/dist/blue/index.js";
 import { CjsResManWorker } from "../../../npm/dist/blue/worker/CjsResManWorker.js";
 import { LoadData } from "../../support/loadData.js";
-import { RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
+import { RegisterDataFormat, RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const workerFormatUrl = pathToFileURL(
@@ -27,7 +27,7 @@ test("the resource manager's worker is a Blue subpath", () => {
 
 test("the resource entry points export none of Blue's manager classes", () => {
   for (const name of [
-    "CjsLoadingObject", "BlueAsyncRes", "ResourceHandlerMode", "CjsFormatRoute", "CjsFormatStore", "MotherLode",
+    "CjsLoadingObject", "BlueAsyncRes", "ResourceHandlerMode", "MotherLode",
     "getMotherLodeKey", "CjsResManMainThreadLoader", "CjsResManWorkerLoader", "BlueResManQueue", "BlueResMan"
   ]) {
     assert.ok(name in Blue, name);
@@ -369,8 +369,8 @@ test("BlueResMan sends worker-safe reads off the main queue and publishes on it"
     source: { Read() { return new Uint8Array([ 8 ]); } },
     workerLoader,
     useWorkerLoading: true
-  }).RegisterFormat(TestWorkerQueueFormat);
-  resMan.RegisterExtension("workerqueue", TestDataRes);
+  });
+  RegisterDataFormat(resMan, "workerqueue", { Format: TestWorkerQueueFormat });
   blue.resMan = resMan;
 
   const operation = LoadData(resMan, "res:/worker/queue.workerqueue", {

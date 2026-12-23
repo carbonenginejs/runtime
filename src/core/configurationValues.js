@@ -59,29 +59,7 @@ export function ValidateConfiguration(configuration)
       if (!key || ["__proto__", "prototype", "constructor"].includes(key)) throw new TypeError("Invalid configuration entry name.");
       let valid = true;
       if (["objectLoaders", "objectBuilders"].includes(section)) valid = typeof value === "function";
-      else if (section === "formats")
-      {
-        const Format = typeof value === "function" || value === null || value === undefined ? value : value.Format;
-        valid = typeof Format === "function" && Array.isArray(Format.extensions) && Format.extensions.length > 0;
-        if (valid && value.routes !== undefined)
-          valid = Array.isArray(value.routes) && value.routes.length > 0
-            && value.routes.every(route =>
-            {
-              if (!plain(route)) return false;
-              const { Res, extension, ex } = route;
-              return typeof extension === "string" && extension.trim().replace(/^\./u, "") !== ""
-                && typeof Res === "function" && Res.resourceHandlerMode === ResourceHandlerMode.RESOURCE
-                && (ex === undefined || typeof ex === "string");
-            })
-            && (value.options === undefined || plain(value.options))
-            && (value.workers === undefined || typeof value.workers === "boolean");
-      }
-
-      else if (section === "extensions")
-      {
-        const Handler = typeof value === "function" || value === null || value === undefined ? value : value.Handler;
-        valid = typeof Handler === "function" && !!Handler.resourceHandlerMode;
-      }
+      else if (section === "extensions") valid = typeof value === "function" && !!value.resourceHandlerMode;
       else if (section === "imageHandlers") valid = typeof value === "function";
       else if (section === "resourceConstructors") valid = typeof value === "function" || !!BeClasses.DynamicCast(value, IBlueDynamicResourceConstructor);
       else if (section === "fileSources")
@@ -109,9 +87,7 @@ export function ValidateConfiguration(configuration)
 
   // A resource class reads its own extension's bytes, so an object loader for that extension would never run.
   const routes = new Map(Object.entries({ ...DefaultConfiguration.extensions, ...configuration.extensions })
-    .map(([ key, value ]) => [ normalizeResourceExtension(key), typeof value === "function" ? value : value.Handler ]));
-  for (const value of Object.values({ ...DefaultConfiguration.formats, ...configuration.formats }))
-    if (value.routes) for (const { extension, ex = "", Res } of value.routes) routes.set(normalizeResourceExtension(extension + ex), Res);
+    .map(([ key, Handler ]) => [ normalizeResourceExtension(key), Handler ]));
   for (const key of Object.keys(configuration.objectLoaders || {}))
   {
     const Handler = routes.get(normalizeResourceExtension(key));

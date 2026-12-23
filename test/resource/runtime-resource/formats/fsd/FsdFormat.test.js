@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsFormatStore } from "../../../../../src/blue/resman/CjsFormatStore.js";
 import {
     CjsFsd32Format,
     CjsFsd64Format,
@@ -40,8 +39,7 @@ test("the normal format pipeline identifies and reads modern 64-bit cFSD", async
     assert.equal(metadata.headerSize, 32);
     assert.equal((await CjsFsdFormat.verifySupport(bytes, { reader })).verified, true);
 
-    const route = new CjsFormatStore().Register(CjsFsdFormat).Resolve(".fsdbinary", bytes);
-    const result = route.Read(bytes, {
+    const result = CjsFsdFormat.read(bytes, {
         path: "res:/staticdata/example.fsdbinary",
         reader,
     });
@@ -56,7 +54,6 @@ test("identified legacy 32-bit FSD without a schema reaches its reader and fails
     const bytes = new Uint8Array(24);
     const metadata = CjsFsdFormat.inspect(bytes, { bitWidth: 32 });
     const report = CjsFsdFormat.getSupport(bytes, { bitWidth: 32 });
-    const route = new CjsFormatStore().Register(CjsFsdFormat).Resolve(".fsdbinary", bytes);
 
     assert.equal(report.recognized, true);
     assert.equal(report.supported, false);
@@ -64,7 +61,7 @@ test("identified legacy 32-bit FSD without a schema reaches its reader and fails
     assert.equal(metadata.bitWidth, 32);
     assert.equal(metadata.decodable, false);
     assert.throws(
-        () => route.Read(bytes, { bitWidth: 32 }),
+        () => CjsFsdFormat.read(bytes, { bitWidth: 32 }),
         error => error.code === "CJS_FSD_32_SCHEMA_REQUIRED"
             && error.bitWidth === 32,
     );

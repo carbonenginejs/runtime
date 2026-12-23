@@ -20,29 +20,34 @@ import { CjsResourceProbe } from "../../../npm/dist/resource/index.js";
 import { MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, ResourceHandlerMode, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { LoadData } from "../../support/loadData.js";
-import { RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
+import { RegisterDataFormat, RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
 import {blue} from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 const { fieldRow, methodRow } = classRows(ClassInfo);
 
-/** A concrete family test double that owns its reader result. */
+/** A concrete family test double that reads with its class's own format, as a production resource does. */
 class TestValueResource extends BlueAsyncRes
 {
+  static format = null;
   value = null;
-  async _DoLoad() { this.value = await blue.resMan.ReadResourceObjectPayload(this, this._dataStream.data); return BlueAsyncRes.LoadingResult.LR_SUCCESS; }
+  async _DoLoad()
+  {
+    const resMan = blue.resMan;
+    this.value = await resMan.ReadFormatOnce(this, this.constructor.format, this._dataStream.data, resMan._GetResourceRequest(this));
+    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+  }
   _DoPrepare() { return this.value !== null; }
   _OnShutdown() { this.value = null; }
 }
 
 /** Exercise read caches directly: output choices do not create resource identities. */
-async function readDecodedData(manager, path, options)
+async function readDecodedData(manager, path, descriptor, options)
 {
   const bytes = await manager.ReadResource(path, options);
   const resource = new BlueAsyncRes();
   resource.path = normalizeResourcePath(path);
-  const descriptor = manager.ResolveFormatDescriptor(getResourceExtension(path), {...options, bytes});
   return manager.ReadFormatOnce(resource, descriptor, bytes, options);
 }
 
@@ -69,14 +74,14 @@ test("resource path helpers normalize Carbon-style paths", () => {
   assert.equal(getResourceExtension("res:/texture/ship.dds?variant=1"), "dds");
 });
 
-test("BlueResMan registers immutable extension handlers through every short form", async () =>
+test("BlueResMan maps an extension to its class alone", async () =>
 {
-  class TestRouteResource extends TestValueResource {}
   class TestRouteFormat
   {
     static outputs = Object.freeze({ "payload": Object.freeze({ output: "payload" }) })
     static async readAsync(bytes) { return { byte: bytes[0] }; }
   }
+  class TestRouteResource extends TestValueResource { static format = { Format: TestRouteFormat }; }
 
   const source = { Read() { return new Uint8Array([ 7 ]); } };
   const resMan = new BlueResMan({ source });
@@ -85,15 +90,10 @@ test("BlueResMan registers immutable extension handlers through every short form
   assert.equal(BlueAsyncRes.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
   assert.equal(CjsLoadingObject.resourceHandlerMode, ResourceHandlerMode.OBJECT);
   assert.equal("isResource" in new CjsLoadingObject(), false);
-  assert.equal(resMan.RegisterExtension(".RoUtE", TestRouteResource, TestRouteFormat), resMan);
-  const shortRoute = resMan.GetExtensionRoute("route");
-  assert.equal(shortRoute.Handler, TestRouteResource);
-  assert.equal(shortRoute.formats[0].Format, TestRouteFormat);
-
-  resMan.RegisterExtension("route", TestRouteResource, { Format: TestRouteFormat });
-  const longRoute = resMan.GetExtensionRoute(".ROUTE");
-  assert.notEqual(longRoute, shortRoute);
-  assert.equal(longRoute.formats[0].Format, TestRouteFormat);
+  assert.equal(resMan.RegisterExtension(".RoUtE", TestRouteResource), resMan);
+  const route = resMan.GetExtensionRoute(".ROUTE");
+  assert.equal(route.Handler, TestRouteResource);
+  assert.equal("formats" in route, false);
 
   const resource = await resMan.Fetch("res:/data/one.route");
   assert.equal(resource instanceof TestRouteResource, true);
@@ -104,59 +104,8 @@ test("BlueResMan registers immutable extension handlers through every short form
   class MissingMode extends TestValueResource {}
   MissingMode.resourceHandlerMode = "other";
   assert.throws(
-    () => resMan.RegisterExtension("bad", MissingMode, TestRouteFormat),
+    () => resMan.RegisterExtension("bad", MissingMode),
     /Handler\.resourceHandlerMode/u
-  );
-});
-
-test("BlueResMan ordered extension formats probe once and use only a final fallback", async () =>
-{
-  const calls = [];
-  class TestRejectingFormat
-  {
-    static extensions = Object.freeze([ ".legacyprobe" ]);
-    static is() { calls.push("probe:reject"); return { supported: "none" }; }
-    static async readAsync() { calls.push("read:reject"); throw new Error("must not read"); }
-  }
-  class TestAcceptedFormat
-  {
-    static extensions = Object.freeze([ ".legacyprobe" ]);
-    static is() { calls.push("probe:accept"); return true; }
-    static async readAsync() { calls.push("read:accept"); return { accepted: true }; }
-  }
-  class TestFallbackFormat
-  {
-    static async readAsync() { calls.push("read:fallback"); return { fallback: true }; }
-  }
-
-  const source = { Read() { return new Uint8Array([ 1 ]); } };
-  const resMan = new BlueResMan({ source });
-  blue.resMan = resMan;
-  resMan.RegisterExtension("ordered", TestDataRes, [
-    TestRejectingFormat,
-    TestAcceptedFormat,
-    TestFallbackFormat
-  ]);
-  assert.deepEqual(await LoadData(resMan, "res:/data/value.ordered"), { accepted: true });
-  assert.deepEqual(calls, [ "probe:reject", "probe:accept", "read:accept" ]);
-
-  calls.length = 0;
-  const legacy = new BlueResMan()
-    .RegisterFormat(TestRejectingFormat)
-    .RegisterFormat(TestAcceptedFormat);
-  blue.resMan = legacy;
-  assert.equal(
-    legacy.ResolveFormat("legacyprobe", { bytes: new Uint8Array([ 1 ]) }),
-    TestAcceptedFormat
-  );
-  assert.deepEqual(calls, [ "probe:reject", "probe:accept" ]);
-
-  assert.throws(
-    () => resMan.RegisterExtension("invalid", TestDataRes, [
-      TestFallbackFormat,
-      TestAcceptedFormat
-    ]),
-    /has no support probe and must be last/u
   );
 });
 
@@ -182,40 +131,7 @@ test("LoadObject reads .red and .black by content: a Black header gets BlackRead
   assert.equal(resMan.GetReaderForStream("res:/data/value.red", encoded).constructor.name, "YamlReader");
 });
 
-test("BlueResMan never falls through after an ordered format is selected", async () =>
-{
-  let fallbackReads = 0;
-  class TestSelectedFormat
-  {
-    static is() { return true; }
-    static async readAsync() { throw new Error("selected reader failure"); }
-  }
-  class TestUnselectedFallback
-  {
-    static async readAsync()
-    {
-      fallbackReads += 1;
-      return {};
-    }
-  }
-
-  const resMan = new BlueResMan({
-    source: { Read() { return new Uint8Array([ 1 ]); } }
-  });
-  blue.resMan = resMan;
-  resMan.RegisterExtension("once", TestDataRes, [
-    TestSelectedFormat,
-    TestUnselectedFallback
-  ]);
-
-  await assert.rejects(
-    resMan.Fetch("res:/data/value.once"),
-    /selected reader failure/u
-  );
-  assert.equal(fallbackReads, 0);
-});
-
-test("BlueResMan exposes normalized resource paths to sources and formats", async () =>
+test("BlueResMan exposes normalized resource paths to sources and formats", async t =>
 {
   let formatContext = null;
   let sourceUrl = null;
@@ -237,16 +153,12 @@ test("BlueResMan exposes normalized resource paths to sources and formats", asyn
       return new Uint8Array([ 1 ]);
     }
   };
-  const resMan = new BlueResMan({
-    source,
-    extensions: {
-      yaml: {
-        Handler: CjsLoadingObject,
-        Format: TestContextFormat
-      }
-    }
-  });
+  const resMan = new BlueResMan({ source, extensions: { yaml: CjsLoadingObject } });
   blue.resMan = resMan;
+  const yamlReader = CjsLoadingObject.getObjectLoader("yaml");
+  t.after(() => CjsLoadingObject.registerObjectBuilder("yaml", yamlReader));
+  CjsLoadingObject.registerObjectLoader("yaml", (bytes, context) =>
+    context.resMan.ReadFormatOnce(context.resource, { Format: TestContextFormat }, bytes, context.resMan._GetResourceRequest(context.resource)));
 
   // The format reads before LoadObject refuses its plain values.
   const plain = /yields plain data/u;
@@ -589,8 +501,8 @@ test("registered formats and resource readiness share one object operation", asy
     }
   }
 
-  const resMan = new BlueResMan({ source }).RegisterFormat(TestFormat);
-  resMan.RegisterExtension("one", TestDataRes);
+  const resMan = new BlueResMan({ source });
+  RegisterDataFormat(resMan, "one", { Format: TestFormat });
   blue.resMan = resMan;
   const resource = resMan.GetResource("res:/data/shared.one", { emit: "raw" });
   const first = resMan.Ready(resource);
@@ -600,8 +512,6 @@ test("registered formats and resource readiness share one object operation", asy
   // one format read below, rather than the same promise.
   const viaManager = LoadData(resMan, "res:/data/shared.one", { emit: "raw" });
 
-  assert.equal(resMan.ResolveFormat("two", { emit: "raw" }), TestFormat);
-  assert.deepEqual(resMan.GetFormats("one"), [ TestFormat ]);
   assert.equal(first, second);
   assert.equal(first, third);
   assert.equal(await first, resource);
@@ -637,17 +547,18 @@ test("source revision scopes shared source and parsed format operations", async 
   }
 
   const path = "res:/data/value.revisioncache";
-  const resMan = new BlueResMan({ source }).RegisterFormat(TestRevisionCacheFormat);
+  const resMan = new BlueResMan({ source });
+  const descriptor = { Format: TestRevisionCacheFormat };
   blue.resMan = resMan;
-  const revisionOneA = await readDecodedData(resMan, path, {    emit: "raw",
+  const revisionOneA = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
     sourceRevision: 1,
     cacheSource: true,
     cacheFormat: true
   });
-  const revisionOneB = await readDecodedData(resMan, path, {    emit: "raw",
+  const revisionOneB = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
     sourceRevision: 1
   });
-  const revisionTwo = await readDecodedData(resMan, path, {    emit: "raw",
+  const revisionTwo = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
     sourceRevision: 2,
     cacheSource: true,
     cacheFormat: true
@@ -659,7 +570,7 @@ test("source revision scopes shared source and parsed format operations", async 
   assert.equal(formatReads, 2);
 });
 
-test("format caches isolate source objects and registration descriptors", async () =>
+test("format caches isolate source objects and descriptors", async () =>
 {
   let sourceAReads = 0;
   let sourceBReads = 0;
@@ -680,15 +591,16 @@ test("format caches isolate source objects and registration descriptors", async 
   }
 
   const path = "res:/data/value.descriptorcache";
-  const resMan = new BlueResMan({ source: sourceA })
-    .RegisterFormat(TestDescriptorCacheFormat, { multiplier: 1 });
+  const resMan = new BlueResMan({ source: sourceA });
+  const once = { Format: TestDescriptorCacheFormat, defaults: { multiplier: 1 } };
+  const thrice = { Format: TestDescriptorCacheFormat, defaults: { multiplier: 3 } };
   blue.resMan = resMan;
-  const fromA = await readDecodedData(resMan, path, {    source: sourceA,    emit: "raw",
+  const fromA = await readDecodedData(resMan, path, once, {    source: sourceA,    emit: "raw",
     sourceRevision: 1,
     cacheSource: true,
     cacheFormat: true
   });
-  const fromB = await readDecodedData(resMan, path, {    source: sourceB,    emit: "raw",
+  const fromB = await readDecodedData(resMan, path, once, {    source: sourceB,    emit: "raw",
     sourceRevision: 1,
     cacheSource: true,
     cacheFormat: true
@@ -696,16 +608,15 @@ test("format caches isolate source objects and registration descriptors", async 
   assert.deepEqual(fromA, { value: 2, formatRead: 1 });
   assert.deepEqual(fromB, { value: 7, formatRead: 2 });
 
-  resMan.RegisterFormat(TestDescriptorCacheFormat, { multiplier: 3 });
-  const reregistered = await readDecodedData(resMan, path, {    source: sourceA,    emit: "raw",
+  const reregistered = await readDecodedData(resMan, path, thrice, {    source: sourceA,    emit: "raw",
     sourceRevision: 1,
     cacheFormat: true
   });
-  const bypassed = await readDecodedData(resMan, path, {    source: sourceA,    emit: "raw",
+  const bypassed = await readDecodedData(resMan, path, thrice, {    source: sourceA,    emit: "raw",
     sourceRevision: 1,
     cacheFormat: false
   });
-  const retained = await readDecodedData(resMan, path, {    source: sourceA,    emit: "raw",
+  const retained = await readDecodedData(resMan, path, thrice, {    source: sourceA,    emit: "raw",
     sourceRevision: 1
   });
 
@@ -737,15 +648,16 @@ test("non-canonical format options bypass retained format sharing", async () =>
 
   const path = "res:/data/options.noncanonical";
   const formatOptions = { timestamp: new Date(0) };
-  const resMan = new BlueResMan({ source }).RegisterFormat(TestNonCanonicalCacheFormat);
+  const resMan = new BlueResMan({ source });
+  const descriptor = { Format: TestNonCanonicalCacheFormat };
   blue.resMan = resMan;
-  const first = await readDecodedData(resMan, path, {    emit: "raw",
+  const first = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
     formatOptions,
     sourceRevision: 1,
     cacheSource: true,
     cacheFormat: true
   });
-  const second = await readDecodedData(resMan, path, {    emit: "raw",
+  const second = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
     formatOptions,
     sourceRevision: 1,
     cacheFormat: true
@@ -755,40 +667,6 @@ test("non-canonical format options bypass retained format sharing", async () =>
   assert.deepEqual(second, { byte: 3, formatRead: 2 });
   assert.equal(sourceReads, 1);
   assert.equal(formatReads, 2);
-});
-
-test("registered format defaults are deeply snapshotted", async () =>
-{
-  const defaults = {
-    transform: { multiplier: 2 },
-    offsets: [ 1, { value: 3 } ]
-  };
-
-  class TestDefaultSnapshotFormat
-  {
-    static extensions = Object.freeze([ ".defaultsnapshot" ]);
-    static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
-
-    static async readAsync(bytes, options)
-    {
-      return bytes[0] * options.transform.multiplier
-        + options.offsets[0]
-        + options.offsets[1].value;
-    }
-  }
-
-  const path = "res:/data/defaults.defaultsnapshot";
-  const resMan = new BlueResMan({
-    source: { Read() { return new Uint8Array([ 4 ]); } }
-  }).RegisterFormat(TestDefaultSnapshotFormat, defaults);
-  resMan.RegisterExtension("defaultsnapshot", TestDataRes);
-  blue.resMan = resMan;
-  defaults.transform.multiplier = 20;
-  defaults.offsets[0] = 10;
-  defaults.offsets[1].value = 30;
-
-  const descriptor = resMan.GetFormatDescriptors("defaultsnapshot")[0];
-  assert.equal(await LoadData(resMan, path, { emit: "raw" }), 12);
 });
 
 test("joined cache retention upgrades and cache false bypasses source sharing", async () =>
@@ -882,11 +760,11 @@ test("late invalidated format settlement cannot displace a newer retained record
     sourceRevision: "same",
     cacheFormat: true
   };
-  const resMan = new BlueResMan({ source }).RegisterFormat(TestLateFormatCache);
+  const resMan = new BlueResMan({ source });
   blue.resMan = resMan;
   const resource = new BlueAsyncRes();
   resource.path = path;
-  const descriptor = resMan.ResolveFormatDescriptor("lateformat", options);
+  const descriptor = { Format: TestLateFormatCache };
   const oldOperation = resMan.ReadFormatOnce(resource, descriptor, new Uint8Array([ 1 ]), options);
   await Promise.resolve();
   assert.equal(resMan.InvalidateReadCache(path, { sourceRevision: "same" }).format, 1);

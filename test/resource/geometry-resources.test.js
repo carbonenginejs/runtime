@@ -15,7 +15,7 @@ import { DefaultConfiguration } from "../../npm/dist/core/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
+import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
 
@@ -38,15 +38,14 @@ function WithStubbedReaders(t)
   return seen;
 }
 
-test("the .gr2 format route retains Granny provenance and rebuilds missing bounds", (t) =>
+test("the .gr2 route retains Granny provenance and its raw reader rebuilds missing bounds", (t) =>
 {
   const seen = WithStubbedReaders(t);
-  assert.equal(DefaultConfiguration.formats.gr2.routes[0].Res, TriGeometryRes);
-  assert.equal(DefaultConfiguration.formats.gr2.options.grannyFileInfo, true);
+  assert.equal(DefaultConfiguration.extensions.gr2, TriGeometryRes);
+  assert.equal(TriGeometryRes.format.GetConfiguration().grannyFileInfo, true);
 
   const resource = new TriGeometryRes();
-  const route = DefaultConfiguration.formats.gr2raw;
-  const decoded = route.Format.read(new Uint8Array(4), route.options);
+  const decoded = CjsGr2Format.read(new Uint8Array(4), TriGrannyRes.format.GetConfiguration());
   decoded.grannyFileFormatRevision = 7;
   resource.ReadGrannyFile(decoded);
   const payload = resource.GetCMFData();

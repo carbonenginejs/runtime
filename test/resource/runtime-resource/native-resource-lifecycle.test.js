@@ -188,8 +188,7 @@ test(`ReloadResource consumes cache freshness once with an ${existing ? "existin
 {
   let reads = 0;
   const manager = managerFor(t, () => new Uint8Array([++reads]));
-  class FreshFormat { static async readAsync(bytes) { return bytes[0]; } }
-  manager.RegisterExtension("val", ValueResource, { Format: FreshFormat });
+  manager.RegisterExtension("val", ValueResource);
   const path = "res:/fresh.val";
   const first = existing ? manager.GetResource(path, { cacheSource: true }) : null;
   if (first) await manager.Ready(first);
