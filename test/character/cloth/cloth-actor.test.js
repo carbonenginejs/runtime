@@ -207,7 +207,9 @@ test("swaying the object 15 cm moves the particles, and a teleport puts them on 
 
 test("a particle's target leans by its follow from its skin toward the follow bone's rigid move", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
 {
+  // The pencil skirt follows its skin (its follow is 0), so the test gives its particles leans of their own.
   const document = await SkirtDocument();
+  document.follow = document.follow.map((_, i) => (i % 7) / 10);
   await Content(t, document);
   const actor = new Tr2ClothingActor();
   actor.resPath = DOCUMENT;

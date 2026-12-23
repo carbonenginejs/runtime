@@ -82,3 +82,63 @@ for (const path of SKIRTS)
     assert.ok(document.tether[0] > high - low - 1e-6, "the hem's tether is at least the skirt's height");
   });
 }
+
+/** The distance from a point to a capsule's axis, its radius there, both at the bind pose. */
+function CapsuleClearance(positions, p, capsule)
+{
+  const e = capsule.ends, ux = e[3] - e[0], uy = e[4] - e[1], uz = e[5] - e[2];
+  const dx = positions[3 * p] - e[0], dy = positions[3 * p + 1] - e[1], dz = positions[3 * p + 2] - e[2];
+  const t = Math.min(Math.max((dx * ux + dy * uy + dz * uz) / (ux * ux + uy * uy + uz * uz), 0), 1);
+  return { distance: Math.hypot(dx - t * ux, dy - t * uy, dz - t * uz), radius: capsule.radii[0] + (capsule.radii[1] - capsule.radii[0]) * t };
+}
+
+for (const path of SKIRTS)
+{
+  test(`${path.split("/").pop()}, narrower at the hem than at the hips, follows its skin, and its capsules clear it at bind`, { skip: resources.skip }, async () =>
+  {
+    const source = await Skirt(path);
+    const document = CjsCharacterClothBuilder.build(source);
+    const frame = CjsCharacterClothBuilder.fitFrame(source);
+    const flare = CjsCharacterClothBuilder.flare(source, frame, document.positions, document.columns, document.rows, CjsCharacterClothBuilder.defaults.hipBones);
+    assert.ok(flare < 1, `flare ${flare}`);
+    assert.ok(document.follow.every(lean => lean === 0));
+
+    for (const capsule of document.capsules)
+    {
+      for (let p = 0; p < document.pins.length; p++)
+      {
+        if (document.pins[p] >= 1) continue;
+        const { distance, radius } = CapsuleClearance(document.positions, p, capsule);
+        assert.ok(distance - radius >= 0.012 - 1e-6, `particle ${p} is inside ${capsule.bones.join("-")} at bind: ${distance} from its axis, radius ${radius}`);
+      }
+    }
+  });
+}
+
+test("a garment flaring well out from its hips leans its lower rows the library's follow, and its capsules keep their radii", () =>
+{
+  // A cone: 20 cm about the axis at the waist (1.0 m) to 50 cm at the hem (0.4 m), every vertex skinned to Hips.
+  const positions = [], boneIndices = [], boneWeights = [];
+  for (let ring = 0; ring <= 12; ring++)
+  {
+    const y = 1.0 - 0.05 * ring, radius = 0.2 + 0.025 * ring;
+    for (let k = 0; k < 48; k++)
+    {
+      const angle = k / 48 * 2 * Math.PI;
+      positions.push(radius * Math.sin(angle), y, radius * Math.cos(angle));
+      boneIndices.push(0, 0, 0, 0);
+      boneWeights.push(1, 0, 0, 0);
+    }
+  }
+  const bindPositions = {
+    Hips: [ 0, 0.95, 0 ], Spine1: [ 0, 1.1, 0 ],
+    LeftUpLeg: [ 0.09, 0.9, 0 ], LeftLeg: [ 0.1, 0.5, 0 ], LeftFoot: [ 0.1, 0.08, 0 ],
+    RightUpLeg: [ -0.09, 0.9, 0 ], RightLeg: [ -0.1, 0.5, 0 ], RightFoot: [ -0.1, 0.08, 0 ]
+  };
+  const source = { positions, boneNames: [ "Hips" ], boneIndices, boneWeights, axis: bindPositions.Hips, bindPositions };
+  const document = CjsCharacterClothBuilder.build(source);
+  const defaults = CjsCharacterClothBuilder.defaults;
+
+  assert.ok(Math.abs(document.follow[0] - defaults.follow) < 1e-9, `the hem leans ${document.follow[0]}`);
+  document.capsules.forEach((capsule, c) => assert.deepEqual(capsule.radii, defaults.capsules[c].radii, `${capsule.bones.join("-")} keeps its radii`));
+});
