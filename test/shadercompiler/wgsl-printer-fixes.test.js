@@ -37,7 +37,8 @@ function compile(source, stages = "PixelShader = compile ps_5_0 ps();")
         read: () => `${source}\ntechnique Main { pass P { ${stages} } }`,
         compilers: new Map([[Platform.PLATFORM_WEBGPU, factory]])
     });
-    return { ...result, pass: results[0]?.techniques[0]?.passes[0] };
+    const technique = results.length === 0 ? undefined : results[0].techniques[0];
+    return { ...result, pass: technique === undefined ? undefined : technique.passes[0] };
 }
 
 /**
@@ -560,7 +561,7 @@ test("SampleCmpLevelZero reads mip 0 through the effect's own comparison sampler
     const record = [...result.pass.stages.find(stage => stage.type === 1).samplers.values()].find(sampler => sampler.name === "S");
     assert.equal(record.comparison, 1);
     const bindings = readBackendBlock(result.pass.backendBlock).bindGroups[0].bindings;
-    assert.deepEqual(bindings.map(binding => [binding.generatedSymbol, binding.type, binding.texture?.sampleType ?? binding.sampler?.type]),
+    assert.deepEqual(bindings.map(binding => [binding.generatedSymbol, binding.type, (binding.texture ? binding.texture.sampleType : undefined) ?? (binding.sampler ? binding.sampler.type : undefined)]),
         [["S", "sampler_comparison", "comparison"], ["T", "texture_depth_2d", "depth"]]);
     const layout = bindings.map(binding => ({ binding: binding.binding, visibility: GPUShaderStage.FRAGMENT, ...(binding.texture ? { texture: binding.texture } : { sampler: binding.sampler }) }));
     const device = await getDevice();
