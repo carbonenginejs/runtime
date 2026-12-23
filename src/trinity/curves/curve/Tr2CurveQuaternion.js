@@ -275,10 +275,11 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
 
   /**
    * Converts caller time into the authored key range according to extrapolation.
-   * Bug (Tr2CurveQuaternion.cpp:164-200; Carbon known defect CE-417) a zero-length key range (one key, or every key at
-   * one time) divides by zero: at that time 0/0 makes the local time NaN.
+   * Fix (Tr2CurveQuaternion.cpp:164-200; Carbon known defect CE-417): Carbon divides by a zero-length key range (one
+   * key, or every key at one time), so at that time 0/0 makes the local time NaN; ours answers the keys' time.
    *
-   * @adapted JavaScript has no modf: the fraction is the quotient less its truncation, and 0 for an infinite quotient, as modf gives.
+   * @adapted JavaScript has no modf: the fraction is the quotient less its truncation, and 0 for an infinite quotient, as modf gives;
+   *   fixes CE-417: a zero-length key range answers the keys' time.
    * @param {number} time Time in seconds.
    * @returns {number} The local time, narrowed to float.
    * @carbon
@@ -292,6 +293,11 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
     const first = this.keys[0].time;
     const last = this.keys[this.keys.length - 1].time;
     const length = last - first;
+    // Fix (Tr2CurveQuaternion.cpp:164-200; Carbon known defect CE-417): Carbon divides by the zero range.
+    if (length === 0)
+    {
+      return Math.fround(first);
+    }
     if (time < first)
     {
       const quotient = -(time - first) / length;
@@ -369,10 +375,11 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
 
   /**
    * Evaluates the value inside a key segment using the segment interpolation mode.
-   * Bug (Tr2CurveQuaternion.cpp:211; Carbon known defect CE-417) two keys at one time divide by zero: the slerp factor
-   * is NaN or infinite, so a non-CONSTANT segment between them gives a NaN quaternion.
+   * Fix (Tr2CurveQuaternion.cpp:211; Carbon known defect CE-417): Carbon divides by a zero-length segment (two keys at
+   * one time), so the slerp factor is NaN or infinite and the quaternion NaN; ours answers the end key.
    *
-   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns the quaternion by value.
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns the quaternion by value;
+   *   fixes CE-417: a zero-length segment answers its end key.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @param {number} time Time in seconds.
    * @param {Tr2CurveQuaternionKey} k0 Segment start key.
@@ -385,6 +392,11 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
     if (k0.interpolation === Tr2CurveInterpolation.CONSTANT)
     {
       return quat.copy(out, time === k1.time ? k1.value : k0.value);
+    }
+    // Fix (Tr2CurveQuaternion.cpp:211; Carbon known defect CE-417): Carbon divides by the zero-length segment.
+    if (k1.time === k0.time)
+    {
+      return quat.copy(out, k1.value);
     }
     return quat.slerp(out, k0.value, k1.value, (time - k0.time) / (k1.time - k0.time));
   }

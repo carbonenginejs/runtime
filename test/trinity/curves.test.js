@@ -883,14 +883,16 @@ test("Tr2CurveQuaternion evaluates constant, slerp, and cycle wrapping", () =>
   curve.Update(1, out);
   assertAlmostEquals(out[2], Math.SQRT1_2);
   assertAlmostEquals(curve.currentValue[2], Math.SQRT1_2);
-  // Carbon known defect CE-417 (Tr2CurveQuaternion.cpp:164-200, :211): keys at one time divide by zero.
+  // CE-417, fixed (Tr2CurveQuaternion.cpp:164-200, :211): Carbon divides by keys at one time, giving NaN; ours answers
+  // the keys' time and the segment's end key.
   const coincident = new Tr2CurveQuaternion();
   coincident.AddKey(1, identity, Tr2CurveInterpolation.LINEAR);
   coincident.AddKey(1, halfTurn, Tr2CurveInterpolation.LINEAR);
   coincident.SetExtrapolation(Tr2CurveExtrapolation.CYCLE);
-  assert(Number.isNaN(coincident.GetLocalTime(1)), "0/0 local time at the key time");
-  assertEquals(coincident.GetLocalTime(0), 1, "modf of an infinite quotient has a zero fraction");
-  assert(Number.isNaN(coincident.GetSegmentValue(quat.create(), 1, coincident.keys[0], coincident.keys[1])[3]), "0/0 slerp factor");
+  assertEquals(coincident.GetLocalTime(1), 1, "a zero key range answers the keys' time");
+  assertEquals(coincident.GetLocalTime(0), 1, "before the keys too");
+  // A zero-length segment answers its end key.
+  assertVector(coincident.GetSegmentValue(quat.create(), 1, coincident.keys[0], coincident.keys[1]), Array.from(coincident.keys[1].value));
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveQuaternion, "keys")), "structList");
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveQuaternion, "currentValue")), "quat");
 });
