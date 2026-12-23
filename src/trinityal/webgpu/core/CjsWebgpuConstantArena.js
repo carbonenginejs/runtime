@@ -109,7 +109,7 @@ export class CjsWebgpuConstantArena
   /**
    * Copies bytes into the arena and says where they landed.
    *
-   * @adapted
+   * @adapted stages the bytes for one writeBuffer per page at Flush, where Metal copies into mapped memory.
    * @param {Uint8Array} bytes The constants; may be shorter than `size`.
    * @param {number} size Bytes to reserve, at least the bytes' length.
    * @param {{page: number, offset: number, size: number}} [out] Receives the region; a new one when omitted.
@@ -173,7 +173,7 @@ export class CjsWebgpuConstantArena
   /**
    * The `GPUBuffer` for a page, created on first use.
    *
-   * @adapted
+   * @adapted makes the page on first use, standing for Allocate's CreatePage call.
    * @param {number} page The page index.
    * @returns {object} The buffer.
    */
@@ -192,7 +192,7 @@ export class CjsWebgpuConstantArena
    * next page has never been made; ours is reached through `GetPage`, which is
    * the same "make it if it is not there" with one caller instead of two.
    *
-   * @adapted
+   * @adapted a GPUBuffer page, reached through GetPage.
    * @param {number} index The page index.
    * @returns {void}
    */

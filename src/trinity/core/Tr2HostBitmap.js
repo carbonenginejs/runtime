@@ -1108,7 +1108,7 @@ export class Tr2HostBitmap extends IRoot
    * source-rectangle `CopyFromRenderTarget`.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented it calls the source-rectangle CopyFromRenderTarget, which is not ported.
    * @throws {Error} Always.
    */
   CopyFromRenderTargetRegion(...args)

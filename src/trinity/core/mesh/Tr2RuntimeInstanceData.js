@@ -301,7 +301,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Carbon's Python glue PySetElementLayout (Tr2RuntimeInstanceData_Blue.cpp:11), exposed as "SetElementLayout"; no C++ method has that name, so the glue body, checks included, takes it.
    *
    * @param {Array<object|Array<number>>} layout The element descriptors, or Carbon's legacy `[particleUsage, usageIndex, componentCount]` triples.
-   * @adapted
+   * @adapted takes a JS array of descriptor objects or triples, where the glue parses a Python list.
    * @invalidates _dirty
    */
   SetElementLayout(layout)
@@ -318,7 +318,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @param {Array<Array|object>} rows The instance rows, each an array in layout order or an object keyed by element name.
    * @throws {Error} When no layout has been set.
-   * @adapted
+   * @adapted rows are JS arrays or objects keyed by element name, where the glue parses a Python list.
    * @invalidates _dirty
    */
   SetData(rows)
@@ -352,7 +352,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @param {number} index The instance index.
    * @param {Array|object} row The row, as an array in layout order or an object keyed by element name.
    * @throws {RangeError} When the index is out of range.
-   * @adapted
+   * @adapted a row is a JS array or an object keyed by element name, where the glue parses a Python object.
    * @invalidates _dirty
    */
   SetItem(index, row)
@@ -392,7 +392,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @param {number} elementIndex The element index in the layout.
    * @param {number|Array<number>} value The element value.
    * @throws {RangeError} When either index is out of range.
-   * @adapted
+   * @adapted the value is a JS number or array, where the glue parses a Python object.
    * @invalidates _dirty
    */
   SetItemElement(index, elementIndex, value)

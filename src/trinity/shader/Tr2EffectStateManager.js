@@ -1779,7 +1779,7 @@ export class Tr2EffectStateManager
    * because WebGPU has no `glPolygonMode` - so the flag reaches a backend that
    * says it cannot honour it, rather than being quietly dropped.
    *
-   * @adapted
+   * @adapted hands the setup and a copy of the overrides to the backend, which projects them, where Carbon substitutes them itself.
    * @param {number} handle Render-state handle.
    * @returns {boolean} Whether a setup reached the backend.
    */

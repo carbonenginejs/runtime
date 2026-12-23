@@ -1615,7 +1615,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * WebGPU needs a `GPUComputePipeline`, made once per program here, where a
    * D3D context binds the compute shader directly.
    *
-   * @adapted
+   * @adapted makes a GPUComputePipeline once per program and dispatches on the work queue's compute pass.
    * @param {number} x Thread groups along x.
    * @param {number} y Thread groups along y.
    * @param {number} z Thread groups along z.
@@ -1698,7 +1698,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * `INDIRECT` (CjsWebgpuBufferAL); Carbon's particle system creates its sort
    * arguments that way (`Tr2GpuParticleSystem.cpp:212`).
    *
-   * @adapted
+   * @adapted dispatches through the work queue's DispatchThreadgroupsIndirect.
    * @param {object} indirectParams A `Tr2BufferAL` holding the group counts.
    * @param {number} [offset] Byte offset of them, a multiple of 4.
    * @returns {number} An `ALResult`: `E_FAIL` for an invalid buffer or no compute program.
@@ -3838,7 +3838,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * Carbon's particle system draws its quads this way
    * (`Tr2GpuParticleSystem.cpp:692-702`).
    *
-   * @adapted
+   * @adapted draws through the work queue's DrawPrimitivesIndirect and counts a draw call only, as Metal does.
    * @param {object} params A `Tr2BufferAL` with `DRAW_INDIRECT_ARGS` usage.
    * @param {number} [offset] Byte offset of the arguments, a multiple of 4.
    * @returns {number} An `ALResult`: whether the draw was recorded.
@@ -3872,7 +3872,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * `DrawIndexedPrimitivesIndirect`; dx11 (`Tr2RenderContextDx11.cpp:1061-1076`)
    * and dx12 (`Tr2RenderContextDx12.cpp:641-665`) take the same arguments.
    *
-   * @adapted
+   * @adapted draws through the work queue's DrawIndexedPrimitivesIndirect and counts a draw call only, as Metal does.
    * @param {object} params A `Tr2BufferAL` with `DRAW_INDIRECT_ARGS` usage.
    * @param {number} [offset] Byte offset of the arguments, a multiple of 4.
    * @returns {number} An `ALResult`: whether the draw was recorded.

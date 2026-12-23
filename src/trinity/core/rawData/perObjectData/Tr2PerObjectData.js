@@ -349,7 +349,8 @@ export class Tr2PerObjectData
     const vertexMask = stageMask & ~Tr2PerObjectData.StageBits.ps;
     const buffer = buffers[vertexMask ? ShaderType.VERTEX_SHADER : ShaderType.PIXEL_SHADER];
 
-    if (!stageMask || !buffer) return 0;
+    // Carbon: each buffers[] pointer is non-null (Tr2PerObjectData.cpp:25-26).
+    if (!stageMask) return 0;
 
     const data = payload.GetData();
     if (!Tr2RenderUtils.fillAndSetConstants(buffer, data, data.byteLength, vertexMask || pixelMask, vertexMask ? PER_OBJECT_VS : PER_OBJECT_PS, renderContext)) return 0;

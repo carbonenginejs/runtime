@@ -150,11 +150,11 @@ function BindingKey(binding)
  * @param {object} program The backend shader program.
  * @param {Function} readSlot Reads a logical resource or sampler slot.
  * @param {object} renderContext Supplies typed dummy resources.
- * @param {Map<string, object>} [entries] Receives the resources; one holding only this program's keys is overwritten in place.
- * @param {{written: Set, dummies: number}} [storage] The writable views and storage dummies handed out, reset here.
+ * @param {Map<string, object>} entries Receives the resources; one holding only this program's keys is overwritten in place.
+ * @param {{written: Set, dummies: number}} storage The writable views and storage dummies handed out, reset here.
  * @returns {Map<string, object>} Resources keyed by group and binding.
  */
-export function resolveWebgpuBindings(program, readSlot, renderContext, entries = new Map(), storage = { written: new Set(), dummies: 0 })
+export function resolveWebgpuBindings(program, readSlot, renderContext, entries, storage)
 {
   if (storage.written.size) storage.written.clear();
   storage.dummies = 0;

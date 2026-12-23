@@ -161,7 +161,7 @@ export class CjsWebgpuWorkQueue
   /**
    * Opens the frame's command buffer. Carbon's `BeginFrame`.
    *
-   * @adapted
+   * @adapted the context owns the WebGPU command encoder, so this opens only the frame's pending state.
    * @returns {void}
    */
   BeginFrame()
@@ -179,7 +179,7 @@ export class CjsWebgpuWorkQueue
    * Closes any encoder and commits. Carbon's `EndFrame` plus
    * `CommitCommandBuffer`.
    *
-   * @adapted
+   * @adapted ends the open pass; the context finishes and submits the encoder, Metal's CommitCommandBuffer.
    * @returns {void}
    */
   EndFrame()
@@ -202,7 +202,7 @@ export class CjsWebgpuWorkQueue
    * no DONT_CARE load action, so an unused pass preserves those attachments
    * instead of realizing their discard as a destructive clear.
    *
-   * @adapted
+   * @adapted takes a colour array and depth; an unused pass preserves its attachments, as WebGPU has no DONT_CARE load.
    * @param {object[]} colors `Tr2ColorAttachment`s, in slot order.
    * @param {object} [depth] A `Tr2DepthAttachment`.
    */
@@ -225,7 +225,7 @@ export class CjsWebgpuWorkQueue
    * Carbon flushes rather than discards, for the reason above
    * (`MetalWorkQueue.mm:3293-3300`).
    *
-   * @adapted
+   * @adapted flushes the pending pass as a WebGPU render pass.
    * @returns {void}
    */
   EndRenderPassHint()
@@ -245,7 +245,7 @@ export class CjsWebgpuWorkQueue
    * (`_FlushOutstandingOperations`), so a clear never lands on the targets
    * bound after it: that is the difference from a hint.
    *
-   * @adapted
+   * @adapted holds WebGPU attachment descriptors; the clear becomes the next pass's load action.
    * @param {object[]} colors `Tr2ColorAttachment`s for the bound slots, in order.
    * @param {object|null} depth A `Tr2DepthAttachment`, or null.
    * @returns {void}
@@ -264,7 +264,7 @@ export class CjsWebgpuWorkQueue
    * over the current attachments. A pending hint is set aside for that pass
    * and stays pending, as Metal backs it up and restores it.
    *
-   * @adapted
+   * @adapted runs a pending clear as an empty WebGPU render pass.
    */
   _FlushOutstandingOperations()
   {
@@ -283,7 +283,7 @@ export class CjsWebgpuWorkQueue
   /**
    * Carbon's `EndCurrentRenderPass`.
    *
-   * @adapted
+   * @adapted ends the WebGPU render pass.
    */
   EndCurrentRenderPass()
   {
@@ -293,7 +293,7 @@ export class CjsWebgpuWorkQueue
   /**
    * Makes an encoder of the given type current, as `SetCurrentEncoder` does.
    *
-   * @adapted
+   * @adapted WebGPU passes stand for Metal's encoders, and a blit runs on the command encoder itself.
    * @param {string} encoderType An `EncoderType` other than NONE.
    * @returns {void}
    */
@@ -345,7 +345,7 @@ export class CjsWebgpuWorkQueue
    * encoder: the open pass ends first, so the chain is encoded in order with
    * the work around it.
    *
-   * @adapted
+   * @adapted the generator encodes compute passes where Metal uses a blit encoder.
    * @param {GPUTexture} texture The texture.
    * @param {CjsWebgpuMipGenerator} generator The context's generator.
    * @returns {void}
@@ -366,7 +366,7 @@ export class CjsWebgpuWorkQueue
    * command encoder itself, so the open pass is released first, as
    * `GenerateMipMaps` does.
    *
-   * @adapted
+   * @adapted WebGPU copies on the command encoder, so the open pass ends first; the slice rides in origin.z.
    * @param {GPUTexture} source The texture to read.
    * @param {number} sourceSlice The source array layer.
    * @param {number} sourceMip The source mip level.
@@ -430,7 +430,7 @@ export class CjsWebgpuWorkQueue
    * MTLBuffer. The device supplies an encoder when called between frames.
    * Waiting is owned by Tr2ReadbackALWebgpu because WebGPU cannot block.
    *
-   * @adapted
+   * @adapted copies into a GPUBuffer; between frames the device supplies and submits an encoder, and the readback waits, as WebGPU cannot block.
    * @param {GPUTexture} texture The texture to copy from.
    * @param {GPUBuffer} destBuffer The buffer to copy into.
    * @param {number} bytesPerRow Bytes per row in the buffer.
@@ -461,7 +461,7 @@ export class CjsWebgpuWorkQueue
    * `CopyTextureToTexture` does. Only zero is expressible; Metal's other
    * values go through a compute shader this queue does not have.
    *
-   * @adapted
+   * @adapted WebGPU's clearBuffer writes only zero; Metal's other values need a compute shader this queue lacks.
    * @param {GPUBuffer} buffer The buffer to zero, whole.
    * @returns {void}
    */
@@ -642,7 +642,7 @@ export class CjsWebgpuWorkQueue
    * encoder is current: Metal's `DispatchThreadgroups`, which binds the
    * pending pipeline and bind groups first.
    *
-   * @adapted
+   * @adapted dispatches on a WebGPU compute pass after binding the pending pipeline and bind groups.
    * @renamed Dispatch
    * @param {number} x Thread groups along x.
    * @param {number} y Thread groups along y.
@@ -662,7 +662,7 @@ export class CjsWebgpuWorkQueue
    * WebGPU's `dispatchWorkgroupsIndirect`. The buffer holds three u32 group
    * counts at `offset`, D3D's `D3D11_DISPATCH_INDIRECT_ARGS` layout.
    *
-   * @adapted
+   * @adapted WebGPU's dispatchWorkgroupsIndirect on a compute pass.
    * @renamed Dispatch
    * @param {object} indirectBuffer A `GPUBuffer` with INDIRECT usage.
    * @param {number} offset Byte offset of the arguments, a multiple of 4.
@@ -679,7 +679,7 @@ export class CjsWebgpuWorkQueue
    * Metal's `EmitComputeEncoderState`: opens the compute encoder if another is
    * current, and binds the pending pipeline and bind groups.
    *
-   * @adapted
+   * @adapted opens a WebGPU compute pass and binds the pending pipeline and bind groups.
    * @returns {object|null} The live compute pass, or null without a command encoder.
    */
   _EmitComputeEncoderState()
@@ -720,7 +720,7 @@ export class CjsWebgpuWorkQueue
    *    caller has not said the previous contents are worthless, so discarding
    *    them would lose whatever is already there.
    *
-   * @adapted
+   * @adapted holds WebGPU colour attachment descriptors; Metal's three behaviours are kept.
    * @param {object|null} texture The target, or null to detach.
    * @param {number} [index] The slot.
    * @param {number} [slice] The array slice or cube face.
@@ -744,7 +744,7 @@ export class CjsWebgpuWorkQueue
   /**
    * Attaches the depth-stencil target, with the same three behaviours.
    *
-   * @adapted
+   * @adapted holds a WebGPU depth attachment descriptor; Metal's three behaviours are kept.
    * @renamed SetDepthStencilAttachment
    * @param {object|null} texture The depth target, or null to detach.
    * @returns {void}
@@ -781,7 +781,7 @@ export class CjsWebgpuWorkQueue
    * is to validate arguments and convert primitive counts, and the work
    * queue's job is to have somewhere to put the result.
    *
-   * @adapted
+   * @adapted records drawIndexed on a WebGPU render pass after emitting the pending state.
    * @param {number} indexCount Indices this draw reads.
    * @param {number} instanceCount Instances to draw.
    * @param {number} startIndex First index.
@@ -806,7 +806,7 @@ export class CjsWebgpuWorkQueue
    * WebGPU's `drawIndexedIndirect`. The buffer holds five u32 words at
    * `offset`, D3D's `D3D11_DRAW_INDEXED_INSTANCED_INDIRECT_ARGS` layout.
    *
-   * @adapted
+   * @adapted WebGPU's drawIndexedIndirect on a render pass.
    * @renamed DrawIndexedPrimitives
    * @param {object} indirectBuffer A `GPUBuffer` with INDIRECT usage.
    * @param {number} offset Byte offset of the arguments, a multiple of 4.
@@ -846,7 +846,7 @@ export class CjsWebgpuWorkQueue
    * Metal's `SetViewport` (`MetalWorkQueue.mm:2166-2171`): held until the next
    * draw, like the bindings above.
    *
-   * @adapted
+   * @adapted held and applied to the WebGPU render pass at the next draw.
    * @param {number} originX Left edge, in pixels.
    * @param {number} originY Top edge, in pixels.
    * @param {number} width Width, in pixels.
@@ -918,7 +918,7 @@ export class CjsWebgpuWorkQueue
   /**
    * Metal's `EmitRenderEncoderState`: bind what differs from the encoder's.
    *
-   * @adapted
+   * @adapted binds the WebGPU pipeline, vertex and index buffers and bind groups that differ on the render pass.
    * @param {boolean} indexed Whether the draw is indexed; only then is the index buffer bound.
    */
   _EmitRenderEncoderState(indexed)
@@ -1023,7 +1023,7 @@ export class CjsWebgpuWorkQueue
   /**
    * Records a non-indexed draw, opening a render encoder if none is current.
    *
-   * @adapted
+   * @adapted records draw on a WebGPU render pass after emitting the pending state.
    * @param {number} vertexCount Vertices this draw reads.
    * @param {number} instanceCount Instances to draw.
    * @param {number} startVertex First vertex.
@@ -1048,7 +1048,7 @@ export class CjsWebgpuWorkQueue
    * instance count, first vertex, first instance), D3D's
    * `D3D11_DRAW_INSTANCED_INDIRECT_ARGS` layout.
    *
-   * @adapted
+   * @adapted WebGPU's drawIndirect on a render pass.
    * @renamed DrawPrimitives
    * @param {object} indirectBuffer A `GPUBuffer` with INDIRECT usage.
    * @param {number} offset Byte offset of the arguments, a multiple of 4.
@@ -1160,7 +1160,7 @@ export class CjsWebgpuWorkQueue
    * is then refused has still opened its pass - which is why a marker pushed
    * after a refused draw lands on a pass encoder.
    *
-   * @adapted
+   * @adapted opens a WebGPU render pass from the pending hint or clear.
    * @returns {void}
    */
   GetRenderEncoder()
@@ -1236,7 +1236,7 @@ export class CjsWebgpuWorkQueue
   /**
    * Carbon's `ReleaseEncoder( true )`.
    *
-   * @adapted
+   * @adapted ends the open WebGPU render or compute pass.
    */
   _ReleaseEncoder()
   {
@@ -1260,7 +1260,6 @@ export class CjsWebgpuWorkQueue
 }
 
 
-/** Whether two dynamic-offset lists bind the same regions. */
 /**
  * A bind group record, pending or bound: the group, its dynamic offsets or null, the array those are kept in, and
  * the depth textures whose shadow it reads.
@@ -1289,6 +1288,13 @@ function CopyOffsets(source, record)
   return offsets;
 }
 
+/**
+ * Whether two dynamic-offset lists bind the same regions.
+ *
+ * @param {number[]|null} first One list, or null.
+ * @param {number[]|null} second The other, or null.
+ * @returns {boolean} True when both are the same list, or equal element by element.
+ */
 function sameOffsets(first, second)
 {
   if (first === second) return true;
