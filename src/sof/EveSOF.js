@@ -1,5 +1,6 @@
 import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
+import { BeClasses } from "#exposure/registry";
 import { random as carbonRandom } from "#math/random";
 import * as CcpLog from "#logging";
 import { normalizeResourcePath } from "#utils/path";
@@ -506,7 +507,7 @@ export class EveSOF extends IRoot
       {
         await this.SetSofLibraryBuilder(null);
       }
-      else if (lazyData instanceof CjsSofLibraryBuilder)
+      else if (BeClasses.DynamicCast(lazyData, CjsSofLibraryBuilder) !== null)
       {
         await this.SetSofLibraryBuilder(lazyData);
       }
@@ -668,14 +669,10 @@ export class EveSOF extends IRoot
    * @param {CjsSofLibraryBuilder|null} builder The builder, which must update this factory's data manager; null
    *   removes it.
    * @returns {Promise<EveSOF>} This factory.
-   * @throws {TypeError} If the builder is of another type or updates another data manager.
+   * @throws {TypeError} If the builder updates another data manager.
    */
   async SetSofLibraryBuilder(builder)
   {
-    if (builder !== null && !(builder instanceof CjsSofLibraryBuilder))
-    {
-      throw new TypeError("EveSOF library builder must be a CjsSofLibraryBuilder or null.");
-    }
     if (builder && builder.GetDataManager() !== this.dataMgr)
     {
       throw new TypeError("EveSOF library builder must update this factory's data manager.");
