@@ -1,5 +1,4 @@
 // Source: trinity/trinity/Tr2RenderContext.h (name/role)
-import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 //   trinity/trinityal/*/Tr2RenderContext*.h (command surface)
 // Combines two Carbon context surfaces.
@@ -35,8 +34,6 @@ const DIRECT_STEP_EXECUTOR = Object.freeze(new CjsDirectTrinityStepExecutor());
   // Tr2RenderContext.h:84-86: the C++ base list, in Carbon's order, less Tr2RenderContextAL (h:86), ported per backend
   // and held as a field, since one JS class cannot inherit every backend.
   inherit: [ Tr2RenderContextBase ],
-  // Tr2RenderContext_Blue.cpp:310-313.
-  interfaces: [ IRoot ],
   // Tr2RenderContext_Blue.cpp:330-338: on a platform without a primary context (all of ours) these two rows close
   // Tr2RenderContext's exposure, not Tr2PrimaryRenderContext's (the #if at :315-328).
   members: [
