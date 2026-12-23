@@ -8423,9 +8423,8 @@ function EvaluateSfxDistanceGain({
 
     if (curve !== undefined)
     {
-        // Wwise playback scales the authored range linearly. Carbon's separate
-        // culling path intentionally remains its shipped radius² * factor
-        // calculation, whose effective radius is radius * sqrt(factor).
+        // Wwise playback scales the authored range linearly, as Carbon's culling
+        // radius does (radius² * factor², AudGameObjResource.cpp:1173-1176).
         const raw = evaluateWwiseRtpcCurve(
             curve.points,
             distance / factor,

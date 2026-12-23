@@ -132,10 +132,9 @@ provider routes.
 
 ## Spatial attenuation
 
-Use `SetAttenuationScalingFactor()` to change playback range, but note that
-Carbon's culling radius scales differently. The exact curve, culling quirk,
-missing-curve fallback, and unrendered spatial features are listed under
-"Not emulated" in `src/audio/README.md`.
+Use `SetAttenuationScalingFactor()` to change playback range; the culling
+radius scales by the same factor. The spatial features the browser does not
+render are listed under "Not emulated" in `src/audio/README.md`.
 
 For host-computed blockage, register the emitter before calling
 `SetEmitterLineOfSightBlockage(emitterID, value)`. No ray casting is performed.

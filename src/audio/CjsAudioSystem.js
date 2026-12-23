@@ -612,7 +612,6 @@ export class CjsAudioSystem
      * for the same object and rejects a different object reusing its ID.
      *
      * @param {AudGameObjResource} emitter The emitter to register.
-     * @throws {TypeError} When the argument is not an AudGameObjResource.
      * @throws {Error} When a different object holds the emitter's ID.
      * @returns {AudGameObjResource} The emitter.
      */
@@ -654,7 +653,6 @@ export class CjsAudioSystem
      * Registers a preconstructed audio curve-set driver.
      *
      * @param {AudioCurveSetDriver} driver The driver to register.
-     * @throws {TypeError} When the argument is not an AudioCurveSetDriver.
      * @returns {AudioCurveSetDriver} The driver.
      */
     AdoptCurveSetDriver(driver)
