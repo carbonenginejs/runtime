@@ -54,17 +54,16 @@ export function readCarbonReports(reports)
             for (const name of new Set([ record.name, record.name.replaceAll(".", "::") ]))
             {
                 if (!headers.has(name)) headers.set(name, []);
-                headers.get(name).push({ methods: (record.methods ?? []).map(method => method.name), bases: record.bases ?? [] });
+                headers.get(name).push({ methods: record.methods.map(method => method.name), bases: record.bases });
                 if (!files.has(name)) files.set(name, []);
                 // A header's same-named .cpp holds its file-scope helpers even when it defines none of the class's methods
                 // (Tr2AccumulatedGenericEffects in Tr2PPGenericEffect.h, PopulateBuckets in Tr2PPGenericEffect.cpp).
-                const headerFiles = record.headerFiles ?? [];
-                files.get(name).push(...headerFiles, ...headerFiles.map(file => file.replace(/\.h$/, ".cpp")), ...(record.cppFiles ?? []));
-                if (record.blue?.exposures?.length && !properties.has(name)) properties.set(name, record.blue.properties ?? []);
-                if (record.blue?.exposures?.length && !methods.has(name))
+                files.get(name).push(...record.headerFiles, ...record.headerFiles.map(file => file.replace(/\.h$/, ".cpp")), ...record.cppFiles);
+                if (record.blue.exposures.length && !properties.has(name)) properties.set(name, record.blue.properties);
+                if (record.blue.exposures.length && !methods.has(name))
                 {
                     const mapped = new Map();
-                    for (const row of record.blue.rows ?? []) if (row.kind === "METHOD" && row.target) mapped.set(row.name, row.target.split("::").pop());
+                    for (const row of record.blue.rows) if (row.kind === "METHOD" && row.target) mapped.set(row.name, row.target.split("::").pop());
                     methods.set(name, mapped);
                 }
             }
@@ -83,16 +82,17 @@ export function readCarbonReports(reports)
 export function identity(c)
 {
     const native = [];
-    const carbonComments = (c.donorComments ?? []).filter(d => !d.error && d.kind === "Carbon").map(d => d.name);
+    const carbonComments = c.donorComments.filter(d => !d.error && d.kind === "Carbon").map(d => d.name);
     native.push(...carbonComments);
     const annotations = c.definitions.filter(d => d.kind === "meta.carbon");
     for (const d of c.definitions)
     {
-        const v = d.value;
+        // A decorator without arguments has no value; a null literal parses to null.
+        const v = d.value ?? null;
         if (d.kind === "meta.carbon") native.push(...(Array.isArray(v) ? v : [v]));
         else if (d.namespace === "blue" || d.namespace === "exposure")
-            native.push(...(annotations.length || carbonComments.length ? [] : typeof v === "string" ? [v] : v?.carbon ? [].concat(v.carbon) : [v?.className ?? v?.name]));
-        else if (v?.carbon) native.push(...[].concat(v.carbon));
+            native.push(...(annotations.length || carbonComments.length ? [] : v === null ? [] : typeof v === "string" ? [v] : v.carbon ? [].concat(v.carbon) : [v.className ?? v.name]));
+        else if (v !== null && v.carbon) native.push(...[].concat(v.carbon));
     }
     return [ ...new Set(native.filter(x => typeof x === "string")) ];
 }
@@ -109,7 +109,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
 {
     const findings = [];
     const add = (rule, c, m, detail, evidence) => findings.push({ rule, source: c.source, class: c.name,
-        member: m?.name ?? "<class>", line: m?.line ?? c.line, detail, ...(evidence ? { evidence } : {}) });
+        member: m === null ? "<class>" : m.name, line: m === null ? c.line : m.line, detail, ...(evidence ? { evidence } : {}) });
     for (const c of inventory.classes)
     {
         if (c.dropped) continue;
@@ -161,7 +161,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
             if (!ds.some(d => d.name === "meta.carbon") && !exposed.has(m.name)) continue;
             const name = m.name.replace(/^[_#]/, "").split("__")[0];
             const candidates = [ m.name, name, ...ds.filter(d => d.name === "meta.renamed").map(d => d.args[0]) ];
-            if (m.static) candidates.push(name[0]?.toUpperCase() + name.slice(1));
+            if (m.static) candidates.push(name.charAt(0).toUpperCase() + name.slice(1));
             // Destruct, and _Destructor (the C++ destructor's body), are the scan's ~Class.
             if (name === "Destruct" || name === "Destructor") for (const n of native) candidates.push("~" + n.split("::").at(-1));
             // A constructor overload is create__Discriminator and an assignment operator is Assign__Discriminator;
@@ -234,7 +234,7 @@ export function shrinkBaseline(findings, baseline, renames=[])
 /** Runtime-only report. Baseline updates shrink. */
 export function run(argv)
 {
-    const args=new Map();for(let i=0;i<argv.length;i++)if(argv[i].startsWith("--"))args.set(argv[i],argv[i+1]?.startsWith("--")?true:argv[++i]??true);
+    const args=new Map();for(let i=0;i<argv.length;i++)if(argv[i].startsWith("--"))args.set(argv[i],i+1===argv.length||argv[i+1].startsWith("--")?true:argv[++i]);
     const root=path.resolve(args.get("--root")??fileURLToPath(new URL("..",import.meta.url)));
     const packageFile=path.join(root,"package.json");
     const packageName=fs.existsSync(packageFile)?JSON.parse(fs.readFileSync(packageFile,"utf8")).name:null;
@@ -265,7 +265,7 @@ export function run(argv)
         previous=shrinkBaseline(findings,previous,renames);
         fs.writeFileSync(baselinePath,JSON.stringify(previous,null,2)+"\n");
     }
-    const baseline=new Set(previous?.fingerprints??[]);
+    const baseline=new Set(previous===null?[]:previous.fingerprints);
     const counts={};for(const f of findings){counts[f.rule]=(counts[f.rule]??0)+1;f.baselined=baseline.has(findingFingerprint(f));}
     const report={mode:"report-only",scope:"runtime",baselinePolicy:"shrink-only",counts,total:findings.length,newFindings:findings.filter(f=>!f.baselined).length,findings};
     if(args.has("--output"))fs.writeFileSync(args.get("--output"),JSON.stringify(report,null,2)+"\n");

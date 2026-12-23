@@ -8,7 +8,7 @@ import { requireCarbonRoot } from "../../scripts/lib/carbon-root.js";
 import { auditDecorators, findingFingerprint, readCarbonReports, shrinkBaseline, run } from "../../scripts/lint-decorator-target.js";
 
 /** A carbon-blue report holding the given class records. */
-const report = (...classes) => ({ freeFunctions: [], classes: classes.map(c => ({ methods: [], bases: [], blue: { exposures: [], properties: [] }, ...c })) });
+const report = (...classes) => ({ freeFunctions: [], classes: classes.map(c => ({ methods: [], bases: [], headerFiles: [], cppFiles: [], blue: { exposures: [], properties: [], rows: [] }, ...c })) });
 const header = (name, methods, bases = []) => ({ name, methods: methods.map(m => ({ name: m })), bases });
 const carbon = readCarbonReports([ report(header("Native", [ "Call", "Native", "operator=" ])) ]);
 
@@ -222,7 +222,7 @@ test("with no carbon-blue report the audit skips", () =>
 const carbonAvailable = fs.existsSync(requireCarbonRoot());
 const fieldFacts = readCarbonReports([ report(
     { name: "Child", bases: [ "EveSpaceObjectChild" ], blue: { exposures: [ { name: "Child" } ], properties: [
-        { name: "partTag", macro: "MAP_PROPERTY_READONLY", getter: "GetPartTag" }, { name: "wide", macro: "MAP_PROPERTY_READONLY", getter: "GetWidth" } ] } },
+        { name: "partTag", macro: "MAP_PROPERTY_READONLY", getter: "GetPartTag" }, { name: "wide", macro: "MAP_PROPERTY_READONLY", getter: "GetWidth" } ], rows: [] } },
     header("EveSpaceObjectChild", [ "GetPartTag" ]),
     header("Tr2ImageRes", [ "GetWidth" ])) ]);
 
