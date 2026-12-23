@@ -2537,6 +2537,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * The bind-group states of a program, made on its first draw: each group's bindings in the program's order, with
    * whether each is a uniform, its size and its resource-entry key, and room for what its last draw bound.
+   * A state keeps its last bind group, values and inputs after the sweep or clear() drops the cache entry, until the
+   * program draws again (which rechecks the entry) or is collected. The states are made once per program object,
+   * which holds while every Create makes a new program implementation, as the context does.
    *
    * @param {object} program The backend shader program.
    * @returns {Array<object>} One state per bind group.

@@ -8,6 +8,7 @@ import { PixelFormat, RenderState, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topolog
 import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
 import { Tr2BufferAL, Tr2BitmapDimensions, Tr2BufferDescriptionAL } from "../../../npm/dist/trinityal/index.js";
 import { ALResult, Failed, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
+import { CONST_PAGE_SIZE } from "../../../npm/dist/trinityal/webgpu/core/CjsWebgpuConstantArena.js";
 
 // A draw verb resolves its pipeline from BOUND STATE, inside the verb, the way
 // Metal's EmitRenderPipelineState (MetalWorkQueue.mm:1595-1747) and DX12's
@@ -949,4 +950,43 @@ test("a group whose inputs did not change reuses its bind group; a changed input
   draw(first);
   assert.equal(bindGroups.length, 3, "the cache no longer holds it, so it is built again");
   assert.equal(bindGroups[2].descriptor.entries[1].resource.id, "first");
+});
+
+test("a sampler-only change builds a group, and so does a constant region on a new arena page", () =>
+{
+  // The cache keys a group on what it binds (DescriptorStateCacheDx12.cpp:186-221): another sampler is another input, and
+  // a uniform slot whose region moves to the next arena page binds that page's buffer.
+  const { al, bindGroups } = composed();
+  const program = programFor(al, { block: GROUPED_BLOCK() });
+  const pixel = ShaderType.PIXEL_SHADER;
+  const constants = al.CreateConstantBuffer(64);
+  const linear = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
+  const point = al.CreateSamplerState({ minFilter: 1, magFilter: 1, mipFilter: 1, addressU: 1, addressV: 1, addressW: 1 });
+  const texture = deviceTexture("texture", al), view = { kind: "view", dimension: "2d", id: "texture" };
+  texture.TrinityALImpl_GetObject().GetDeviceTextureView = () => view;
+  const draw = sampler =>
+  {
+    constants.Lock(al).data.set([ 1 ]);
+    constants.Unlock(al);
+    al.SetConstants(constants, ShaderType.VERTEX_SHADER, 0);
+    al.SetSampler(pixel, 3, sampler);
+    al.SetSrv__TextureAL(pixel, 3, texture);
+    assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  };
+
+  bindGeometry(al, program);
+  draw(linear);
+  draw(linear);
+  assert.equal(bindGroups.length, 1, "the same inputs: the same group");
+
+  draw(point);
+  assert.equal(bindGroups.length, 2, "only the sampler changed, and it builds a group");
+
+  // Fill the rest of the arena's page, so the next draw's region opens the next page.
+  const arena = al._Arena();
+  arena.Allocate(new Uint8Array(4), CONST_PAGE_SIZE - arena._offset);
+  draw(point);
+  assert.equal(bindGroups.length, 3, "a region on the next page builds a group");
+  assert.notEqual(bindGroups[2].descriptor.entries[0].resource.buffer, bindGroups[1].descriptor.entries[0].resource.buffer,
+    "the uniform binds the next page's buffer");
 });
