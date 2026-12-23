@@ -10,7 +10,6 @@ import { SolidColorTextureConstructor } from "../trinity/resources/procedural/So
 import { CjsTextureArrayConstructor } from "../trinity/resources/texture/CjsTextureArrayConstructor.js";
 import { CjsTexturePackConstructor } from "../trinity/resources/texture/CjsTexturePackConstructor.js";
 import { CjsMeshConstructor } from "../trinity/resources/geometry/CjsMeshConstructor.js";
-import { CjsIESFormat } from "#resource/formats/ies";
 import { Tr2LightProfileRes } from "../trinity/resources/Tr2LightProfileRes.js";
 import { TriGrannyRes } from "../trinity/resources/geometry/granny/TriGrannyRes.js";
 import { Tr2GrannyStateRes } from "../trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
@@ -55,9 +54,10 @@ export const DefaultConfiguration = {
     ...Object.fromEntries(imageExtensions.map(extension => [extension, Tr2ImageRes])),
     ...Object.fromEntries(shaderExtensions.map(extension => [extension, Tr2EffectRes])),
 
-    // Carbon: Tr2LightProfileRes_Blue.cpp:25-26. Profile strips are never compressed.
+    // Carbon: Tr2LightProfileRes_Blue.cpp:25-26. Profile strips are never compressed; the resource's load reads IES
+    // photometry itself.
     ddslp: Tr2LightProfileRes,
-    ieslp: { Handler: Tr2LightProfileRes, Format: CjsIESFormat, defaults: { emit: "lightProfile" } },
+    ieslp: Tr2LightProfileRes,
 
     // Carbon: Tr2GrannyStateRes_Blue.cpp:18. A Granny State graph, requested on ex "raw" (Tr2GStateAnimation.cpp:206).
     gsfraw: Tr2GrannyStateRes,

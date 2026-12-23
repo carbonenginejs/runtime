@@ -115,7 +115,7 @@ test("light-profile resource refuses a DDS with incompatible dimensions", async 
   await assert.rejects(manager.FetchResource("res:/wrong.dds", { ex: "lp" }), /1024x1 R16F/);
 });
 
-test("ieslp uses the configured photometry reader and publishes a complete profile", async () =>
+test("an ieslp profile reads its IES photometry itself and publishes a complete profile", async () =>
 {
   const bytes = new TextEncoder().encode(
     "IESNA:LM-63-1995\nTILT=NONE\n1 100 1 2 1 1 1 0 0 0 1 0 60\n0 180\n0\n500 0\n"
