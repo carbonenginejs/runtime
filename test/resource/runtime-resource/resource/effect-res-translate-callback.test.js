@@ -7,7 +7,7 @@ import { buildSyntheticDescription, SYNTHETIC_PERMUTATIONS } from "../format/car
 import { BlueResMan } from "../../../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { Tr2EffectRes } from "../../../../npm/dist/trinity/shader/Tr2EffectRes.js";
-import { EFFECT_TRANSLATORS, TRANSLATE_EFFECT_CALLBACK, TranslateEffect } from "../../../../npm/dist/resource/formats/effectTranslateCallbacks.js";
+import { EFFECT_TRANSLATORS, TRANSLATE_EFFECT_CALLBACK, TranslateEffect } from "../../../../npm/dist/resource/shader/effectTranslateCallbacks.js";
 import { getWgslDeviceFeatures } from "../../../../npm/dist/resource/format/carbonEffect/wgslDeviceFeatures.js";
 import "../../../support/frameLoop.js";
 

@@ -8,8 +8,8 @@
 // BeCallbackMan's worker slots. A worker imports this module the first time
 // the job runs there; Update mode imports it on the main thread. Registered
 // through EFFECT_TRANSLATE_CALLBACK_MODULES.
-import { CjsWebgpuFormat } from "./webgpu/CjsWebgpuFormat.js";
-import { CjsWebglFormat } from "./webgl/CjsWebglFormat.js";
+import { CjsWebgpuFormat } from "../formats/webgpu/CjsWebgpuFormat.js";
+import { CjsWebglFormat } from "../formats/webgl/CjsWebglFormat.js";
 import { setWgslDeviceFeatures } from "../format/carbonEffect/wgslDeviceFeatures.js";
 
 /** The job's name on BeCallbackMan. */

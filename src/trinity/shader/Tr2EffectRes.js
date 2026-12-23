@@ -17,7 +17,7 @@ import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 import { BeCallbackMan, BlueCallbackMan } from "../../blue/services/BlueCallbackMan.js";
-import { EFFECT_TRANSLATORS, TRANSLATE_EFFECT_CALLBACK, TranslatedEffectOf } from "#resource/formats/effect-translate-callbacks";
+import { EFFECT_TRANSLATORS, TRANSLATE_EFFECT_CALLBACK, TranslatedEffectOf } from "#resource/shader/effect-translate-callbacks";
 import { getWgslDeviceFeatures } from "#resource/format/wgsl-device-features";
 
 const globalEffectOptions = [];
@@ -479,7 +479,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    * @param {object} backend The committed backend.
    * @param {Uint8Array|ArrayBuffer} data The shipped container.
    * @param {object} options The source path, and the permutation or `mode: "all"`.
-   * @returns {import("#resource/formats/effect-translate-callbacks").TranslatedEffect|Promise<import("#resource/formats/effect-translate-callbacks").TranslatedEffect>}
+   * @returns {import("#resource/shader/effect-translate-callbacks").TranslatedEffect|Promise<import("#resource/shader/effect-translate-callbacks").TranslatedEffect>}
    *   The translation; a promise when BeCallbackMan translates.
    */
   static _Translate(backend, data, options)
