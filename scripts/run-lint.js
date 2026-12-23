@@ -27,6 +27,7 @@ const STEPS = [
     "lint:carbon-methods",
     "lint:exposure-bags",
     "lint:exposure-chains",
+    "lint:member-types",
     "lint:class-shape",
     "lint:base-methods",
     "lint:destruct-hooks",

@@ -300,6 +300,7 @@
     "lint:carbon-methods": "node scripts/trinity/lint-native-method-parity.js",
     "lint:exposure-bags": "node scripts/lint-exposure-bags.js",
     "lint:exposure-chains": "node scripts/lint-exposure-chains.js",
+    "lint:member-types": "node scripts/lint-member-types.js",
     "lint:optional-calls": "node scripts/lint-optional-calls.js",
     "lint:undeclared-fields": "node scripts/lint-undeclared-fields.js",
     "lint:layers": "node scripts/lint-layering.js",
