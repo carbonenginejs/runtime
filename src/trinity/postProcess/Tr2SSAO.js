@@ -298,7 +298,11 @@ export class Tr2SSAO extends IRoot
    * the render context, which holds Tr2Renderer's camera state in this
    * runtime. Carbon's GPU regions are not ported.
    *
-   * @adapted not yet ported: GPU regions; view, projection and clip planes come from the render context.
+   * @adapted not yet ported: GPU regions. No scope guards: finally frees the pool textures Carbon's handles free. The
+   *   constant buffer is created on the render context passed in where Carbon uses its primary render context, and
+   *   binds at the PER_OBJECT_VS constant where Carbon calls Tr2Renderer::GetPerObjectVSStartRegister. Carbon's lock
+   *   block is the method _FillCortaoPerObjectData. Returns an empty handle when Lock answers no data, as well as when
+   *   it fails.
    * @param {object} depthBuffer The scene depth.
    * @param {object} normalBuffer The normal map.
    * @param {object} gpuResourcePool The driver's pool.

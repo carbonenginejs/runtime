@@ -1067,7 +1067,8 @@ export class Tr2PostProcessRenderer extends IRoot
    * Takes ownership of `src` and frees it after the first pass, as Carbon's
    * `src = {}` does (cpp:940).
    *
-   * @adapted no scope guards: finally clears each TEMP_PARAM and releases the pool textures; GPU regions are not yet ported.
+   * @adapted no scope guards: finally clears each TEMP_PARAM and releases the pool textures; the renderer whose blitter
+   *   draws is a parameter where Carbon's Tr2Renderer is static; GPU regions are not yet ported.
    * @param {GpuResourceHandle} src The texture to blur, owned from here on.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -1443,7 +1444,8 @@ export class Tr2PostProcessRenderer extends IRoot
   /**
    * Half-resolution R32_FLOAT depth (cpp:948-954).
    *
-   * @adapted no scope guards: finally clears the TEMP_PARAM Carbon's destructor restores.
+   * @adapted no scope guards: finally clears the TEMP_PARAM Carbon's destructor restores; the renderer whose blitter
+   *   draws is a parameter where Carbon's Tr2Renderer is static.
    * @param {object} depth The scene depth.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -1566,7 +1568,11 @@ export class Tr2PostProcessRenderer extends IRoot
    * Carbon RenderUpscaling (cpp:1287-1390).
    * Carbon declaration: Tr2PostProcessRenderer::RenderUpscaling (trinity/trinity/PostProcess/Tr2PostProcessRenderer.h:213).
    *
-   * @notImplemented not yet ported: builds the exposure, reactive and transparency inputs and dispatches the upscaling context into a display-size texture
+   * @notImplemented not yet ported: applies the fullscreen states, takes a display-size output texture in a
+   *   UAV-compatible format from the pool, sets up the exposure conversion, builds the exposure, reactive and
+   *   transparency inputs the context's dispatch requirements ask for, fills the camera, projection, reprojection,
+   *   clip, field-of-view and frame-time dispatch parameters, dispatches the upscaling context, logs a result that is
+   *   not OK and differs from the last one, and returns the output texture; Carbon's nine parameters are not taken
    * @carbon
    */
   RenderUpscaling()
