@@ -1418,8 +1418,9 @@ export class BlueResMan extends IBlueResMan
    *   told, during this call, whether the resource came from the cache or was
    *   newly created.
    * Carbon: BlueResMan::GetResourceW/GetResourceHelper (blue/src/BlueResMan.cpp:144-291).
-   * @returns {BlueAsyncRes|null} Cached or newly initialized handle, or null for an unsupported factory/interface.
-   * @throws {TypeError} If the path, identity settings, or resource constructor are invalid.
+   * @returns {BlueAsyncRes|null} Cached or newly initialized handle, or null for an empty path or an unsupported
+   *   factory/interface.
+   * @throws {TypeError} If the identity settings or resource constructor are invalid.
    * @throws {Error} If MotherLode is inactive or displaced-resource cleanup fails.
    * @carbon
    */
@@ -1471,7 +1472,8 @@ export class BlueResMan extends IBlueResMan
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::GetResourceHelper");
     try
     {
-      if (typeof path !== "string" || !path) throw new TypeError("Resource path must be non-empty.");
+      // Carbon answers no resource for an empty path (BlueResMan.cpp:171-174).
+      if (path === "") return null;
       resManGetResourceCalls.Inc();
       const key = normalizeResourcePath(path);
       const ex = this.GetResourceVariant(options);

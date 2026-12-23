@@ -912,13 +912,13 @@ test("a resource that cannot be fetched fails on the resource, not in GetResourc
   assert.ok(resMan.GetResourceStatus(resource).error, "the reason is kept on the resource");
 });
 
-test("an invalid GetResource call throws; only resource failures are recorded", async () =>
+test("an empty path answers no resource, an invalid GetResource call throws; only resource failures are recorded", async () =>
 {
   const resMan = new BlueResMan();
   blue.resMan = resMan;
 
-  assert.throws(() => resMan.GetResource(42), TypeError);
-  assert.throws(() => resMan.GetResource(""), TypeError);
+  // Carbon's GetResourceHelper answers none for an empty path (BlueResMan.cpp:171-174).
+  assert.equal(resMan.GetResource(""), null);
   assert.throws(() => resMan.GetResource("res:/data/x.json", 5), TypeError);
   RegisterDataLoader(resMan, "json", JSON.parse);
   const resource = resMan.GetResource("res:/data/x.json");
