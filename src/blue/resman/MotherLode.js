@@ -19,7 +19,10 @@ import { BlueResMan } from "./BlueResMan.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "../services/BlueStatistics.js";
 
-/** `s_ml = CCP_LOG_DEFINE_CHANNEL( "MotherLode" )` (MotherLode.cpp:36): the cache's log channel. */
+/**
+ * `s_ml = CCP_LOG_DEFINE_CHANNEL( "MotherLode" )` (MotherLode.cpp:36): the cache's log channel. Its messages are
+ * Carbon's, with the entry's key where Carbon prints the object's address (`%p`), as JavaScript has no address.
+ */
 const s_ml = CcpLog.CCP_LOG_DEFINE_CHANNEL("MotherLode", "blue");
 
 /** Bytes in one megabyte, for the cache sizes below. */
@@ -320,7 +323,7 @@ export class MotherLode extends IMotherLode
         this._TouchRecord(updated, options);
         Object.assign(existing, updated);
         this._UpdateRecord(existing, options);
-        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object inserted at %S", key);
+        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, inserted at %S", key, key);
         return MotherLode._createInsertResult(key, resource, false, false, null);
       }
       if (existing && options.replace === false)
@@ -336,7 +339,7 @@ export class MotherLode extends IMotherLode
         this._CleanupRecord(existing, "replace");
       }
       this._entries.set(key, record);
-      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object inserted at %S", key);
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, inserted at %S", key, key);
 
       return MotherLode._createInsertResult(key, resource, true, Boolean(existing), existing === null ? null : existing.resource);
     }
@@ -404,7 +407,7 @@ export class MotherLode extends IMotherLode
     {
       this._Uncache(record);
       this._TouchRecord(record, EMPTY_ACTIVITY);
-      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object, Lookup succeeded %sat %S", fromCache ? "from cache " : "", key);
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, Lookup succeeded %s at %S", key, fromCache ? "from cache " : "", key);
     }
     else if (this.verbose)
     {
@@ -848,11 +851,12 @@ export class MotherLode extends IMotherLode
         const cacheable = MotherLode._QueryCacheable(record.resource);
         if (!cacheable.IsMemoryUsageKnown()) continue;
         const reported = cacheable.GetMemoryUsage();
-        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size=%u", record.key, reported);
+        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, size=%u", record.key, reported);
         size = this._AcceptedSize(reported);
-        if (this.verbose && reported > this._cacheSize)
+        if (this.verbose && this._cacheSize && reported > this._cacheSize)
         {
-          CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
+          CcpLog.CCP_LOG_CH(s_ml, "Object %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
+          CcpLog.CCP_LOG_CH(s_ml, "key = %S", record.key);
         }
       }
       catch (cause)
@@ -893,7 +897,7 @@ export class MotherLode extends IMotherLode
       {
         if (bytes <= this._cacheSize) break;
         const recordBytes = record.bytes;
-        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, clearing object with mem %u", record.key, recordBytes);
+        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, clearing object with mem %u", record.key, recordBytes);
         if (!this._EvictCached(record, evictedKeys, failedKeys, errors)) continue;
         bytes -= recordBytes;
         evictedBytes += recordBytes;
@@ -934,25 +938,26 @@ export class MotherLode extends IMotherLode
    */
   _WeakRefNotify(record)
   {
-    if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, attempting to cache", record.key);
+    if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S at %S, attempting to cache", record.key, record.key);
 
     const cacheable = record.cacheable && this._cacheSize ? MotherLode._QueryCacheable(record.resource) : null;
     if (!cacheable)
     {
-      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, this._cacheSize ? "Object at %S, not cacheable" : "Caching disabled", record.key);
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, this._cacheSize ? "Object %S, not cacheable" : "Caching disabled", record.key);
       return false;
     }
 
     if (cacheable.IsMemoryUsageKnown())
     {
       const reported = cacheable.GetMemoryUsage();
-      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size = %u", record.key, reported);
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, size = %u", record.key, reported);
       const size = this._AcceptedSize(reported);
       if (!size)
       {
         if (this.verbose && reported > this._cacheSize)
         {
-          CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
+          CcpLog.CCP_LOG_CH(s_ml, "Object %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
+          CcpLog.CCP_LOG_CH(s_ml, "key = %S", record.key);
         }
         return false;
       }
@@ -961,7 +966,7 @@ export class MotherLode extends IMotherLode
     }
     else
     {
-      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S size pending", record.key);
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S size pending", record.key);
       record.bytes = 0;
       record.pending = true;
     }
@@ -1848,7 +1853,7 @@ function defaultNow()
 // The method rows: MotherLode_Blue.cpp:45-125 (the MAP_METHOD_AS_METHOD rows are not ported).
 meta.decorateField(MotherLode, "verbose", type.boolean);
 meta.decorateField(MotherLode, "memUsage", type.int64);
-meta.decorateField(MotherLode, "maxMemUsage", type.int64);
+meta.decorateField(MotherLode, "maxMemUsage", type.uint64);
 be.define({
   name: "MotherLode",
   // MotherLode.h:50-52: the C++ base list, in Carbon's order.

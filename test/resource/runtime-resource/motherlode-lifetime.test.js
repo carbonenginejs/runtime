@@ -480,8 +480,8 @@ test("verbose logs what the cache does to the MotherLode channel (MotherLode.cpp
   expire(motherLode);
   motherLode.Lookup__Result(loud.key, { value: null });
 
-  assert.deepEqual(messages.slice(0, 2), [ `Object inserted at ${loud.key}`, "Lookup failed for res:/data/missing.bin" ]);
-  assert.ok(messages.includes(`Object at ${quiet.key}, attempting to cache`));
-  assert.ok(messages.includes(`Object at ${loud.key}, size = 200`));
-  assert.equal(messages.at(-1), `Object, Lookup succeeded from cache at ${loud.key}`);
+  assert.deepEqual(messages.slice(0, 2), [ `Object ${loud.key}, inserted at ${loud.key}`, "Lookup failed for res:/data/missing.bin" ]);
+  assert.ok(messages.includes(`Object ${quiet.key} at ${quiet.key}, attempting to cache`));
+  assert.ok(messages.includes(`Object ${loud.key}, size = 200`));
+  assert.equal(messages.at(-1), `Object ${loud.key}, Lookup succeeded from cache  at ${loud.key}`);
 });
