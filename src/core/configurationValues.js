@@ -5,6 +5,7 @@ import { ICjsBlueResOutput } from "../blue/interfaces/ICjsBlueResOutput.js";
 import { IBlueDynamicResourceConstructor } from "../blue/interfaces/IBlueDynamicResourceConstructor.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ValidateBackendOptions } from "./platform/backendOptions.js";
+import { normalizeResourceExtension } from "#utils/path";
 
 /**
  * Copies configuration containers, preserving borrowed providers and executable identities.
@@ -104,6 +105,18 @@ export function ValidateConfiguration(configuration)
       else if (section === "resMan") valid = options.has(key) && value !== undefined;
       if (!valid) throw new TypeError(`Invalid configuration entry: ${section}.${key}`);
     }
+  }
+
+  // A resource class reads its own extension's bytes, so an object loader for that extension would never run.
+  const routes = new Map(Object.entries({ ...DefaultConfiguration.extensions, ...configuration.extensions })
+    .map(([ key, value ]) => [ normalizeResourceExtension(key), typeof value === "function" ? value : value.Handler ]));
+  for (const value of Object.values({ ...DefaultConfiguration.formats, ...configuration.formats }))
+    if (value.routes) for (const { extension, ex = "", Res } of value.routes) routes.set(normalizeResourceExtension(extension + ex), Res);
+  for (const key of Object.keys(configuration.objectLoaders || {}))
+  {
+    const Handler = routes.get(normalizeResourceExtension(key));
+    if (Handler !== undefined && Handler.resourceHandlerMode === ResourceHandlerMode.RESOURCE)
+      throw new TypeError(`Invalid configuration entry: objectLoaders.${key}, which ${Handler.name} reads itself`);
   }
 }
 

@@ -221,6 +221,7 @@ test("each start installs the reader policy it is given, on existing or fresh re
   await cjs.Shutdown();
 
   const loader = () => null;
+  await assert.rejects(initialize(owners, { objectLoaders: { dds: loader } }), /objectLoaders\.dds, which TriTextureRes reads itself/);
   await initialize(owners, { objectLoaders: { custom: loader } });
   assert.equal(CjsLoadingObject.getObjectLoader("custom"), loader, "initialization applies the reader registration");
   await cjs.Shutdown();
