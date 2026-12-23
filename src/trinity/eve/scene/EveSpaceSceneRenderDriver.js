@@ -972,7 +972,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * anti-aliasing is on, and the post process draws it into the destination.
    *
    * Rendering-disabled is not a no-op in Carbon either: the scene still
-   * updates, so simulation keeps running while nothing is drawn (cpp:408-419).
+   * updates, so simulation keeps running while nothing is drawn (cpp:498-510).
    *
    * Each section of the frame is timed under the root timer, as Carbon's
    * TimeSections over m_timers (cpp:480-628 at trinity 2387352d). The scene's
@@ -999,7 +999,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     const target = Array.isArray(destinations) ? destinations[0] ?? null : destinations;
 
-    // RENDERING DISABLED (cpp:408-419): camera onto the renderer and the scene
+    // RENDERING DISABLED (cpp:498-510): camera onto the renderer and the scene
     // update, so simulation keeps running - and nothing else. No target borrow,
     // no clear, no camera update.
     if (!this.enableRendering)
@@ -1018,7 +1018,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     reflectionCorrectionMap.KeepAlive();
     Tr2VariableStore.globalStore().RegisterVariableInternal("EveSpaceSceneReflectionCorrectionLookupTable", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, reflectionCorrectionMap);
 
-    // The previous frame's camera, for motion vectors (cpp:431-432).
+    // The previous frame's camera, for motion vectors (cpp:520-521).
     mat4.copy(this.scene.viewLast, this._viewLast);
     mat4.copy(this.scene.projectionLast, this._projectionLast);
 
@@ -1034,21 +1034,21 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // pass samples it when SSAO is off (RenderSSAO, cpp:445-463).
     this._RegisterSSAOMap(EveSpaceSceneRenderDriver.getEmptySSAO(this._gpuResourcePool));
 
-    // THE SCENE RENDERS INTO ITS OWN COLOUR AND DEPTH (cpp:461, 471), and the
-    // post process draws the result into the destination (cpp:602-609).
+    // THE SCENE RENDERS INTO ITS OWN COLOUR AND DEPTH (cpp:554, RenderView cpp:704), and the
+    // post process draws the result into the destination (cpp:595-598).
     // Carbon always has a destination; a null one - which tests use - keeps
     // drawing into whatever is bound, with no post process.
     const offscreen = target ? this._BeginOffscreen(target, renderContext) : null;
 
-    // Carbon's pool handles are RAII locals (cpp:461, 471) and release on any
-    // exit; the post process owns them once it is called (cpp:608).
+    // Carbon's pool handles are RAII locals (cpp:554, 704) and release on any
+    // exit; the post process owns them once it is called (cpp:597).
     let handedOff = false;
 
     // The caller's targets are saved for the frame and restored on every exit
-    // (cpp:450-457): colour slots 0 and 1, and the depth stencil.
+    // (cpp:538-545): colour slots 0 and 1, and the depth stencil.
     const esm = renderContext.GetEffectStateManager();
 
-    // REVERSE-Z FOR THE WHOLE FRAME (cpp:446-447): the depth test is inverted
+    // REVERSE-Z FOR THE WHOLE FRAME (cpp:535-536): the depth test is inverted
     // and depth clears to 0, and the scene hands shaders the reversed-depth
     // projection. Carbon's post passes (fog, depth of field, god rays) read
     // the depth buffer under that convention.
@@ -1057,13 +1057,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     esm.PushRenderTarget__Current(1);
     esm.PushDepthStencilBuffer__Current();
 
-    // cpp:459. Carbon's Tr2Renderer::SetUpscalingContextID static lives on
-    // the render context here, as TriStepSetUpscalingContextID calls it.
+    // Carbon's driver set this before the EveSceneView split (cpp:459 at trinity 2387352d); current Carbon's
+    // does not, and only TriStepSetUpscalingContextID sets it (TriStepSetUpscalingContextID.cpp:29). Carbon's
+    // Tr2Renderer::SetUpscalingContextID static lives on the render context here.
     renderContext.SetUpscalingContextID(this._upscalingContext ? this._upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
 
     try
     {
-      // EveSpaceSceneRenderDriver.cpp:463-468: background has no depth and
+      // RenderView (cpp:691-698): background has no depth and
       // starts with a target-only clear before executing into scene colour.
       if (offscreen && this.background)
       {
@@ -1079,12 +1080,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         this._BeginRenderPass(esm, [ offscreen.color.Get() ], offscreen.depth.Get());
       }
 
-      // EveSpaceSceneRenderDriver.cpp:474: preserve the authored background.
+      // RenderView (cpp:708): preserve the authored background.
       renderContext.Clear({ clearColor: !this.background, clearDepth: true, color: this.clearColor, depth: 0 });
 
-      // AFTER the scene target is bound (cpp:473-476), because the projection
-      // and frustum read the bound viewport; BEFORE the update, so the scene's
-      // own update reads this frame's view (cpp:476 -> 479).
+      // AFTER the scene target is bound, because the projection and frustum read the bound viewport, as
+      // Carbon did before the EveSceneView split (cpp:473-476 at trinity 2387352d); BEFORE the update, so
+      // the scene's own update reads this frame's view, as UpdateSceneFrame applies the camera first (cpp:374-383).
       this._SetCameraToRenderer(renderContext);
       this._StampFrustum(renderContext);
 
@@ -1093,7 +1094,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.update, updateSection, renderContext);
       this.UpdateGpuParticleSystem(renderContext);
 
-      // THE SCENE DEPTH IS A GLOBAL, "DepthMap" (cpp:494): TAA, the circle of
+      // THE SCENE DEPTH IS A GLOBAL, "DepthMap" (RenderView, cpp:715): TAA, the circle of
       // confusion and the fog composite sample it by name. A texture variable
       // holds a provider, not a bare AL texture, so the depth goes in through
       // this driver's reference, as the blitter publishes BlitSource.
@@ -1107,7 +1108,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // (RenderView, cpp:746); the shadow pass fills them for the main pass only (cpp:771, 778).
       EveSpaceScene.registerWithVariableStore(EveSpaceSceneRenderDriver._noShadowResources, this._gpuResourcePool);
 
-      // THE DISTORTION MAP (cpp:551-562): borrowed before the main pass, which
+      // THE DISTORTION MAP (RenderView, cpp:773, 780-785): borrowed before the main pass, which
       // draws the DISTORTION batches into it, then applied to the scene colour
       // when the setting is on and anything was drawn.
       if (offscreen) offscreen.distortion = this._GetDistortionMapIfNeeded(offscreen.size);
@@ -1119,10 +1120,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         this._ApplyDistortion(offscreen.color.Get(), offscreen.distortion.Get(), renderContext);
       }
 
-      // cpp:565 - SSAOMap is emptied after the main pass.
+      // cpp:786 - SSAOMap is emptied after the main pass.
       this._RegisterSSAOMap(null);
 
-      // EveSpaceSceneRenderDriver.cpp:579-583: outside the main-pass gate,
+      // RenderView (cpp:800-804): outside the main-pass gate,
       // after its opaque copy and distortion, before normal-map retirement.
       if (offscreen && this.sceneOverlay)
       {
@@ -1130,7 +1131,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           [], realTime, simTime, rootTimer, renderContext);
       }
 
-      // EveSpaceSceneRenderDriver.cpp:584-585: the overlay is the last reader.
+      // RenderView (cpp:805-806): the overlay is the last reader.
       this._normalMapReference.SetTexture(null);
       if (offscreen && offscreen.normal)
       {
@@ -1138,7 +1139,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         offscreen.normal = null;
       }
 
-      // LENS-FLARE OCCLUSION (cpp:587-592), after the main pass on the scene
+      // LENS-FLARE OCCLUSION (RenderView, cpp:808-815), after the main pass on the scene
       // target with read-only depth: each lensflare's queries, then the
       // occlusion buffer's Clear/CopyCounters compute - which the god rays
       // read through FlareOcclusionBuffer.
@@ -1150,7 +1151,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         renderContext.SetReadOnlyDepth(false);
       }
 
-      // EndRender's last-frame store, handed back out to this driver (cpp:597-598).
+      // EndRender's last-frame store, handed back out to this driver (cpp:587-588).
       const endRenderSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.endRender, "EndRender", rootTimer, renderContext);
       this.scene.EndRender(renderContext);
       EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.endRender, endRenderSection, renderContext);
@@ -1189,7 +1190,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       esm.SetInvertedDepthTest(false);
 
       // Carbon restores the empty SSAO and empties DepthMap at the frame's end
-      // (cpp:625-626); the pool reclaims the depth texture after this.
+      // (cpp:615-616); the pool reclaims the depth texture after this.
       this._RegisterSSAOMap(EveSpaceSceneRenderDriver.getEmptySSAO(this._gpuResourcePool));
       this._depthMapReference.SetTexture(null);
 
@@ -1201,7 +1202,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
       this._normalMapReference.SetTexture(null);
 
-      // The normal map is an Execute local in Carbon (cpp:514), never handed
+      // The normal map is a RenderView local in Carbon (cpp:736), never handed
       // to the post process.
       if (offscreen && offscreen.normal)
       {
@@ -1209,7 +1210,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         offscreen.normal = null;
       }
 
-      // So is the custom stencil (cpp:516), emptied as a global first (cpp:523).
+      // So was the custom stencil before the EveSceneView split (cpp:516, 523 at trinity 2387352d); current
+      // Carbon keeps it in the view's targets and publishes it again for the post process (cpp:737, 744, 592-593).
       this._customStencilReference.SetTexture(null);
       if (offscreen && offscreen.customStencil)
       {
@@ -1217,14 +1219,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         offscreen.customStencil = null;
       }
 
-      // So is the distortion map (cpp:499, 552).
+      // So is the distortion map (RenderView, cpp:719, 773).
       if (offscreen && offscreen.distortion)
       {
         this._gpuResourcePool.Free(offscreen.distortion);
         offscreen.distortion = null;
       }
 
-      // So are the shadow resources (cpp:526).
+      // So are the shadow resources (RenderView, cpp:746).
       for (const handle of Object.values(offscreen && offscreen.shadows ? offscreen.shadows : {}))
       {
         if (handle.IsValid()) this._gpuResourcePool.Free(handle);
