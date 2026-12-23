@@ -28,6 +28,13 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   static vertexBufferSize = (TR2_MAX_BONES_PER_MESHAREA * 3 + 5 + 4) * 16;
 
   /**
+   * Ours: a float view of each mapped AL buffer `UpdateVertexShaderCBMirror` writes, taken once: a constant buffer maps
+   * the same shadow copy at every lock, and this runs for every skinned draw.
+   * @type {WeakMap<Uint8Array, Float32Array>}
+   */
+  static _mirrorViews = new WeakMap();
+
+  /**
    * m_jointCount: number of matrices in the borrowed animation palette.
    *
    * @carbon
@@ -192,7 +199,12 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    */
   UpdateVertexShaderCBMirror(destination, _renderContext)
   {
-    const floats = new Float32Array(destination.buffer, destination.byteOffset, destination.byteLength / 4); // alloc: view of the AL's mapped shader buffer
+    let floats = Tr2PerObjectDataSkinned._mirrorViews.get(destination);
+    if (floats === undefined)
+    {
+      floats = new Float32Array(destination.buffer, destination.byteOffset, destination.byteLength / 4); // alloc: view of the AL's mapped shader buffer, kept for it
+      Tr2PerObjectDataSkinned._mirrorViews.set(destination, floats);
+    }
     floats.set(this._worldMat, TR2_MAX_BONES_PER_MESHAREA * 12);
     floats.set(this._mirrorMatrix, TR2_MAX_BONES_PER_MESHAREA * 12 + 20);
   }
