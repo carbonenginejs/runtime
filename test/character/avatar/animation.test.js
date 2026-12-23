@@ -350,7 +350,7 @@ test("a skeleton reload keeps each layer's mask, clip and base: the avatar, a no
     assert.equal(updater.IsDestructed(), true);
 });
 
-test("a secondary reload keeps each layer's clip and base: the avatar plays the names it resolved at setup, queued while the clips load", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("a secondary reload keeps each layer's clip and base: the avatar plays the names it resolved at setup once the clips are prepared again", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const resMan = await Content(t);
     const device = Device(t);
@@ -392,11 +392,15 @@ test("a secondary reload keeps each layer's clip and base: the avatar plays the 
 
     Drive(device, scene, 4, 4);
     assert.equal(updater.IsInitialized(), true, "the rig is built again while the clips load");
-    assert.deepEqual(playing(), clips, "each layer plays its clip again, by the name resolved at setup");
-    assert.ok(layers.some(name => updater.GetAnimationLayer(name).queue[0].animation === null), "a play waits for its clip by name");
+    // The avatar sets its layers up once its clips are prepared too: a play made while one reloads would wait on its
+    // layer for the next build of the rig, which the clip's arrival does not cause (Tr2GrannyAnimation.cpp:1487-1495,
+    // :519-546; CE-412).
+    const queued = () => layers.map(name => updater.GetAnimationLayer(name)._animationQueue.length);
+    assert.deepEqual(queued(), layers.map(() => 0), "nothing is queued while the clips load");
+    assert.deepEqual(playing(), layers.map(() => []), "and nothing plays");
 
     let frame = 5;
-    for (; frame < 6000 && layers.some(name => updater.GetAnimationLayer(name).queue[0].animation === null); frame++)
+    for (; frame < 6000 && layers.some(name => updater.GetAnimationLayer(name).queue.length === 0); frame++)
     {
         Drive(device, scene, frame, frame);
         await new Promise(resolve => setTimeout(resolve, 5));

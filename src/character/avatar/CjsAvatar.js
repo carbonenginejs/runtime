@@ -101,10 +101,25 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * Each row's clip and base animation names, resolved once when the layers are set (`SetAnimationLayers`), and
      * played again after each rig build. The updater names a secondary's clips only once the resource has loaded, so it
      * answers "" while one reloads (`GetSecondaryAnimationName`, which asks the reloading resource as Carbon's does,
-     * `Tr2GrannyAnimation.cpp:1288-1297`), while a play by name made then queues until the clip loads (cpp:1482-1495).
+     * `Tr2GrannyAnimation.cpp:1288-1297`).
      * @type {Array<{ clip: string, base: string }>}
      */
     _animationNames = [];
+
+    /**
+     * Ours: the secondary resource paths the avatar's rows made its updater's (each row's clip and base when the layers
+     * are set, and each clip a layer plays since, `SetAnimationLayerClip`), which a setup waits on
+     * (`_SetupAnimationLayersWhenPrepared`).
+     * @type {string[]}
+     */
+    _animationPaths = [];
+
+    /**
+     * Ours: whether the layers are to be set up once the updater's resources are prepared; `PrePhysicsUpdate` asks again
+     * while it is (`_SetupAnimationLayersWhenPrepared`).
+     * @type {boolean}
+     */
+    _animationSetupDue = false;
 
     /**
      * The animation's graph instances, one per graph the layer rows name, each holding its graph's parameter objects
@@ -380,6 +395,14 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             };
         });
 
+        this._animationPaths = [];
+        for (const layer of layers)
+        {
+            const clip = layer.clips.find(value => value.name === layer.clip);
+            if (!this._animationPaths.includes(clip.path)) this._animationPaths.push(clip.path);
+            if (layer.base !== null && !this._animationPaths.includes(layer.base.path)) this._animationPaths.push(layer.base.path);
+        }
+
         this._layerParameters = [];
         for (const layer of layers)
         {
@@ -390,20 +413,22 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         }
 
         updater.AddNotifyTarget(this);
-        this._SetupAnimationLayers();
+        this._SetupAnimationLayersWhenPrepared();
     }
 
     /**
      * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`), told by the updater once its rig is built again
      * (`Tr2GrannyAnimation.cpp:695-698, 838-841`). The cleanup before the rebuild stopped every clip (the layers'
      * sequencers are reset, `Tr2GrannyAnimationLayer.cpp:924`) and the rebuild set each named mask bone back to 0
-     * (CE-170, `Tr2GrannyAnimationLayer.cpp:112-119`), so the avatar sets the layers up again as it did at build.
+     * (CE-170, `Tr2GrannyAnimationLayer.cpp:112-119`), so the avatar sets the layers up again as it did at build, once
+     * its clips and bases are prepared too (`_SetupAnimationLayersWhenPrepared`): the rig can be built again while they
+     * reload.
      * @param {BlueAsyncRes} resource The updater's skeleton.
      * @returns {void}
      */
     RebuildCachedData(resource)
     {
-        this._SetupAnimationLayers();
+        this._SetupAnimationLayersWhenPrepared();
     }
 
     /**
@@ -427,6 +452,27 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     RemoveCachedData(resource)
     {
         this.ReleaseCachedData(resource);
+    }
+
+    /**
+     * Ours: sets the layers up (`_SetupAnimationLayers`) once the updater's rig and every secondary the avatar's rows made
+     * its own are prepared, the test Carbon's play doors make before they play rather than queue
+     * (`Tr2GrannyAnimation.cpp:1482-1495`); until then the setup stays due and `PrePhysicsUpdate` asks again. A play
+     * queued while a clip reloads waits for the next build of the rig, which the clip's arrival does not cause (Carbon
+     * known defect CE-412), so the avatar does not play then. Each secondary is asked through resMan's "raw" route, as
+     * Carbon's updater loads it (`Tr2GrannyAnimation.cpp:354`), so it is the resource the updater holds.
+     * @returns {void}
+     */
+    _SetupAnimationLayersWhenPrepared()
+    {
+        const grannyRes = this.animationUpdater.grannyRes;
+        let prepared = grannyRes !== null && grannyRes.IsPrepared();
+        for (let i = 0; i < this._animationPaths.length && prepared; i++)
+        {
+            prepared = blue.resMan.GetResource(this._animationPaths[i], { ex: "raw" }).IsPrepared();
+        }
+        this._animationSetupDue = !prepared;
+        if (prepared) this._SetupAnimationLayers();
     }
 
     /**
@@ -511,6 +557,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
         const updater = this.animationUpdater;
         updater.AddSecondaryResPath(clip.path);
+        if (!this._animationPaths.includes(clip.path)) this._animationPaths.push(clip.path);
         layer.clip = clip.name;
         this._animationNames[index].clip = updater.GetSecondaryAnimationName(clip.path, clip.index);
         this._PlayAnimationLayerClip(index);
@@ -797,6 +844,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             this._front.Update(time);
         }
 
+        // A setup waiting on the updater's resources, before anything this update plays on a layer.
+        if (this._animationSetupDue) this._SetupAnimationLayersWhenPrepared();
+
         // Carbon's space object updates its controllers in its update (EveSpaceObject2.cpp:654-657); full detail.
         for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Update(1);
 
@@ -839,6 +889,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this._updateables = [];
         this._animationLayers = [];
         this._animationNames = [];
+        this._animationPaths = [];
         this._layerParameters = [];
     }
 
