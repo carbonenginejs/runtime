@@ -1042,7 +1042,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * adapters leave the established extraction algorithm unchanged.
    * Captures an authored post-process graph as an attribute set, enabling only the attributes whose source effect passed its own availability gate; the LUT slot is taken from the highest-sorted available LUT.
    *
-   * @adapted Ours: also carries the depth-of-field layers member and, behind its setting, the foreground blur flag (CE-230).
+   * @adapted Ours: also carries the depth-of-field layers member and, behind its setting, the foreground blur flag
+   *   (CE-230); intensity, priority and the desaturate intensity are coerced with Number(), priority also with | 0,
+   *   which Carbon does not do.
    * @param {object} postProcess source graph, read through its Get*IfAvailable accessors; null leaves a reset attribute set
    * @param {number} priority the priority band this volume competes in
    * @param {number} intensity this volume's weight within its band
@@ -1526,7 +1528,10 @@ export class Tr2PostProcessAttributes extends IRoot
    * Adapts the native PriorityBlend LUT accumulator to JavaScript value records
    * and the existing optional debug-observer interface.
    *
-   * @adapted no templates: PriorityBlend's MaxNWeightsAccumulator<BlueSharedString, 4> accumulation is written out for LUT paths.
+   * @adapted no templates: PriorityBlend's Accumulate with MaxNWeightsAccumulator<BlueSharedString, 4> is written out
+   *   for LUT paths; returns only the kept entries where Carbon returns four slots and a count; while fewer than four
+   *   are kept it sorts only those, where Carbon sorts all four slots; each source's intensity is coerced with
+   *   Number(), which Carbon does not do.
    * @param {Array} sources The sources, ordered by priority; runs of equal priority are one band.
    * @param {?object} [observer=null] The debug observer, or null.
    * @returns {Array<{value: string, weight: number}>} the kept paths, weights renormalized to sum to 1
