@@ -506,7 +506,7 @@ export class EveEffectRoot2 extends IWorldPosition
    * (EveEffectRoot2.cpp:358-397).
    *
    * @adapted static scratch values replace Carbon's stack locals, and the curves' Be::Time overloads have their own
-   *   names.
+   *   names; returns the world transform, where Carbon returns void.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {mat4} The root's own world transform, valid until the next call.
    * @carbon
@@ -923,7 +923,8 @@ export class EveEffectRoot2 extends IWorldPosition
    * Unregisters this root as a secondary light source (EveEffectRoot2.cpp:530-533),
    * by the same translation view it registered with.
    *
-   * @adapted no raw pointers: a translation view of the world transform is the registration key.
+   * @adapted no raw pointers: a translation view of the world transform is the registration key; returns what the
+   *   manager returns, where Carbon returns void.
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @returns {boolean} Whether the manager removed it.
    * @carbon
