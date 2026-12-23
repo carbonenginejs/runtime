@@ -551,11 +551,6 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   {
     if (!this._texture) return null;
     if (viewDimension === undefined) viewDimension = VIEW_DIMENSION_OF_TYPE[this._desc.GetType()] ?? "2d";
-    // A view this texture cannot give (a cube of a 2D texture: content binds
-    // deathless_hangar_scene_02a_ref.dds, a 2D DXT5, as a scene cube map) is
-    // null, so the set binds the dummy. D3D11 fails that SRV the same way and
-    // the slot reads zero; an invalid WebGPU view would void the whole pass.
-    if (!CanView(this._texture, viewDimension)) return null;
 
     // A translated filtered read uses Carbon's R32_FLOAT view, which is the
     // float copy. A depth comparison takes the depth itself, and so does an
@@ -564,6 +559,18 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     const direct = sampleType === "depth" || (sampleType === "unfilterable-float" && !attached);
     const useShadow = this._sampledDepth && !direct;
     const useDepth = sampleType === "depth" || (this._sampledDepth && direct);
+    const srgb = colorSpace !== 0 && this._srgbFormat !== null;
+    const key = ViewKey(viewDimension, srgb, useDepth);
+    let view = this._views.get(key) ?? null;
+
+    // A view this texture cannot give (a cube of a 2D texture: content binds
+    // deathless_hangar_scene_02a_ref.dds, a 2D DXT5, as a scene cube map) is
+    // null, so the set binds the dummy. D3D11 fails that SRV the same way and
+    // the slot reads zero; an invalid WebGPU view would void the whole pass.
+    // The check reads GPUTexture attributes, each a call into the browser, so
+    // it runs only before a view is made; `_Reset` empties the cache with the texture.
+    if (!view && !CanView(this._texture, viewDimension)) return null;
+
     if (useShadow && !this._depthShadow) this._CreateDepthShadow();
     const source = useShadow ? this._depthShadow.texture : this._texture;
     const format = useShadow ? "r32float" : this._format;
@@ -572,9 +579,6 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     {
       throw new Error(`WebGPU filtered ${format} binding for "${this._name || "Tr2TextureAL"}" requires active float32-filterable. Enable webgpuFloat32Filterable before creating the next WebGPU device, subject to adapter support.`);
     }
-    const srgb = colorSpace !== 0 && this._srgbFormat !== null;
-    const key = ViewKey(viewDimension, srgb, useDepth);
-    let view = this._views.get(key) ?? null;
 
     if (!view)
     {
