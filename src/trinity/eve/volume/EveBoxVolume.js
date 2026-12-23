@@ -248,7 +248,7 @@ export class EveBoxVolume extends IEveVolume
   /**
    * Appends random points expressed in box-local space, centred on the box rather than offset by its position, choosing between the inner box and the six shell zones in proportion to their volumes and biasing shell samples outward by fallOffFactor. Generates nothing when any scaling axis is zero.
    *
-   * @adapted
+   * @adapted no size_t: the count is truncated to a non-negative integer, and each point is pushed as a new vec3.
    * @param points Caller-owned array the new points are pushed onto.
    * @param {number} howManyToAdd How many points to append; truncated to an integer.
    * @param excludeInnerVolume Drops the inner box from the choice, keeping every point in the shell.
@@ -339,7 +339,7 @@ export class EveBoxVolume extends IEveVolume
    * Registers a callback fired whenever the volume changes, returning the id
    * needed to unregister it again.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Function} callback Called with no arguments after each change.
    * @returns {number} The id to unregister with.

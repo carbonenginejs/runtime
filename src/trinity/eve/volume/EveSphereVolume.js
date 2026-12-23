@@ -73,7 +73,7 @@ export class EveSphereVolume extends IEveVolume
   /**
    * Returns a fresh sphere centred on the volume position with its outer radius.
    *
-   * @adapted
+   * @adapted Carbon returns CcpMath::Sphere by value; a new { center, radius } record stands in.
    * @carbon
    * @returns {{center: vec3, radius: number}} A new sphere record.
    */
@@ -115,7 +115,8 @@ export class EveSphereVolume extends IEveVolume
   /**
    * Appends random points expressed relative to the sphere centre rather than offset by its position, spread in direction uniformly over the sphere and in distance between the inner and outer radius as shaped by fallOffFactor.
    *
-   * @adapted
+   * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draws; the count is truncated
+   *   to an integer.
    * @param points Caller-owned array the new points are pushed onto.
    * @param {number} howManyToAdd How many points to append; truncated to an integer.
    * @param excludeInnerVolume Keeps every point outside the inner radius.
@@ -164,7 +165,7 @@ export class EveSphereVolume extends IEveVolume
    * Registers a callback fired whenever the volume changes, returning the id
    * needed to unregister it again.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Function} callback Called with no arguments after each change.
    * @returns {number} The id to unregister with.
