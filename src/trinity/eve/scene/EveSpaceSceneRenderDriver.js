@@ -1575,6 +1575,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     esm.BeginManagedRendering();
     try
     {
+      // The colour pass holds the depth read-only throughout (cpp:2658, :2737): the depth pass wrote it.
+      renderContext.SetReadOnlyDepth(true);
 
       // THE VELOCITY SCOPE (EveSpaceScene.cpp:2666-2682): the velocity map is
       // colour slot 1 for the opaque family, cleared by the pass hint to (0, 0)
@@ -1637,11 +1639,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // EveSpaceScene.cpp:2699-2702: the screen-space subsurface scattering. This is the normal view, whose
       // subsurfaceScattering is on (EveSceneView.cpp:36); the reflection pass, whose view turns it off (:55), does not
       // come here. Without gathered batches Carbon's primary batches are empty and the pass returns at once.
-      // The depth is read-only, as Carbon's whole colour pass holds it (cpp:2658, :2737): the screen quads draw at
-      // the near plane under the opaque states, and would otherwise write it over the scene depth.
       if (offscreen && subsurfaceBatches)
       {
-        renderContext.SetReadOnlyDepth(true);
         const scattering = this.scene.subSurfaceScattering;
         if (this.subSurfaceScatteringMode === SubSurfaceScatteringMode.TR2SSSSS)
         {
@@ -1654,7 +1653,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           vec4.copy(this.skinScatter.subSurfaceFrontScatterColor, scattering.subSurfaceFrontScatterColor);
           this.skinScatter.SetupScreenSpaceSubSurfaceScattering(renderContext, subsurfaceBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
         }
-        renderContext.SetReadOnlyDepth(false);
         subsurfaceBatches.Clear();
       }
 
@@ -1677,13 +1675,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           ? this._RenderDepthOfFieldLayers(map, offscreen, renderContext)
           : this._SubmitTransparent(map, renderContext)) || submitted;
 
-        // THE DISTORTION BATCHES (EveSpaceScene.cpp:2723-2726), into the distortion
-        // map with the depth read-only, as Carbon's whole colour pass holds it.
+        // THE DISTORTION BATCHES (EveSpaceScene.cpp:2723-2726), into the distortion map.
         if (offscreen && offscreen.distortion && map)
         {
-          renderContext.SetReadOnlyDepth(true);
           offscreen.hasDistortion = this.scene.RenderDistortionBatches(map.accumulators, offscreen.distortion.Get(), offscreen.depth.Get(), renderContext);
-          renderContext.SetReadOnlyDepth(false);
         }
 
         // THE GPU PARTICLES (EveSpaceScene.cpp:2728-2732), after the transparent
@@ -1705,6 +1700,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     }
     finally
     {
+      renderContext.SetReadOnlyDepth(false);
       esm.EndManagedRendering();
       TelemetryZone.end(renderMainPassZone);
     }
@@ -2174,11 +2170,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * Carbon's RenderTransparentBatches (EveSpaceScene.cpp:1156-1178): the
    * transparent accumulator under RM_ALPHA, then the additive one under
    * RM_ALPHA_ADDITIVE. Transparent batches were sorted back to front at
-   * collection. Carbon's whole colour pass runs with read-only depth
-   * (cpp:2710, 2771); ours makes the transparent family read-only, so these
-   * test against the scene depth without writing it.
+   * collection. They test against the scene depth without writing it: the
+   * colour pass holds the depth read-only (cpp:2658, :2737).
    *
-   * Distortion (cpp:2759-2762) follows, in _RenderMainPass.
+   * Distortion (cpp:2723-2726) follows, in _RenderMainPass.
    *
    * @param {object|null} map The batch map `_Collect` produced.
    * @param {object} renderContext Recording render context.
@@ -2191,21 +2186,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     const esm = renderContext.GetEffectStateManager();
     let submitted = false;
 
-    renderContext.SetReadOnlyDepth(true);
-    try
+    for (const [ batchType, renderingMode ] of EveSpaceSceneRenderDriver._transparentFamily)
     {
-      for (const [ batchType, renderingMode ] of EveSpaceSceneRenderDriver._transparentFamily)
-      {
-        const accumulator = map.GetAccumulator(batchType);
-        if (!accumulator) continue;
+      const accumulator = map.GetAccumulator(batchType);
+      if (!accumulator) continue;
 
-        esm.ApplyStandardStates(renderingMode);
-        submitted = renderContext.RenderBatches(accumulator) || submitted;
-      }
-    }
-    finally
-    {
-      renderContext.SetReadOnlyDepth(false);
+      esm.ApplyStandardStates(renderingMode);
+      submitted = renderContext.RenderBatches(accumulator) || submitted;
     }
 
     return submitted;
@@ -2292,34 +2279,30 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       {
         renderContext.Clear({ clearColor: true, color: [ 0, 0, 0, 0 ] });
 
-        // Colour, testing the opaque depth without writing it.
-        renderContext.SetReadOnlyDepth(true);
-        try
+        // Colour, testing the opaque depth without writing it, as the colour pass holds it.
+        esm.ApplyStandardStates(renderingMode);
+        submitted = renderContext.RenderBatches(accumulator) || submitted;
+
+        // The transmittance mask: white times one minus each alpha.
+        if (mask)
         {
+          esm.SetRenderTarget(0, mask.Get());
+          renderContext.Clear({ clearColor: true, color: [ 1, 1, 1, 1 ] });
+          renderContext.SetDepthOfFieldLayerPass(CjsDofLayerPass.LAYER_MASK);
           esm.ApplyStandardStates(renderingMode);
-          submitted = renderContext.RenderBatches(accumulator) || submitted;
-
-          // The transmittance mask: white times one minus each alpha.
-          if (mask)
-          {
-            esm.SetRenderTarget(0, mask.Get());
-            renderContext.Clear({ clearColor: true, color: [ 1, 1, 1, 1 ] });
-            renderContext.SetDepthOfFieldLayerPass(CjsDofLayerPass.LAYER_MASK);
-            esm.ApplyStandardStates(renderingMode);
-            renderContext.RenderBatches(accumulator);
-            renderContext.SetDepthOfFieldLayerPass(CjsDofLayerPass.NONE);
-          }
-        }
-        finally
-        {
-          renderContext.SetReadOnlyDepth(false);
+          renderContext.RenderBatches(accumulator);
+          renderContext.SetDepthOfFieldLayerPass(CjsDofLayerPass.NONE);
         }
 
-        // The coverage depth: the same batches, depth only, where visible.
+        // The coverage depth: the same batches, depth only, where visible, writing the layer's own depth copy. The
+        // read-only state is put back as found, as Carbon's RenderPlanets does (EveSpaceScene.cpp:3895-3900).
+        const oldReadOnlyDepth = renderContext.GetRenderContextAL().GetReadOnlyDepth();
+        renderContext.SetReadOnlyDepth(false);
         renderContext.SetDepthOfFieldLayerPass(CjsDofLayerPass.COVERAGE_DEPTH);
         renderContext.SetCoverageDiscard(discard);
         esm.ApplyStandardStates(renderingMode);
         renderContext.RenderBatches(accumulator);
+        renderContext.SetReadOnlyDepth(oldReadOnlyDepth);
       }
       finally
       {

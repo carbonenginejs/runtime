@@ -352,7 +352,7 @@ test("opaque and decal are submitted, in that order", () =>
   assert.deepEqual(submissions.map(call => call.batches.id), [ "opaque", "decal" ]);
 });
 
-test("transparent then additive follow the opaque family, under RM_ALPHA and RM_ALPHA_ADDITIVE with read-only depth (EveSpaceScene.cpp:1156-1178)", () =>
+test("transparent then additive follow the opaque family, under RM_ALPHA and RM_ALPHA_ADDITIVE, all with the depth read-only (EveSpaceScene.cpp:1156-1178, :2658, :2737)", () =>
 {
   const { context, calls } = recordingContext();
   const driver = driverOver([]);
@@ -376,10 +376,14 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
     call.type === "render-batches" ? call.batches.id
       : call.type === "states" ? `states:${call.mode}`
         : call.type === "readOnly" ? `readOnly:${call.enable}` : null).filter(Boolean);
-  const afterDecal = trace.slice(trace.indexOf("decal") + 1);
+  const start = trace.lastIndexOf("readOnly:true", trace.indexOf("opaque"));
 
-  assert.deepEqual(afterDecal.slice(0, 6), [
+  assert.deepEqual(trace.slice(start, start + 10), [
     "readOnly:true",
+    `states:${RenderingMode.RM_OPAQUE}`,
+    "opaque",
+    `states:${RenderingMode.RM_DECAL}`,
+    "decal",
     `states:${RenderingMode.RM_ALPHA}`,
     "transparent",
     `states:${RenderingMode.RM_ALPHA_ADDITIVE}`,
@@ -486,6 +490,7 @@ function depthOfFieldFrame(t, transparentDepth)
   t.mock.method(al, "SetDepthOfFieldLayerPass", pass => { state.pass = pass; });
   t.mock.method(al, "SetCoverageDiscard", mode => { state.discard = mode; });
   t.mock.method(al, "SetReadOnlyDepth", enable => { state.readOnly = enable; });
+  t.mock.method(al, "GetReadOnlyDepth", () => state.readOnly);
   context.RenderBatchesInOrder = batches => { draws.push({ id: batches.id, ...state, target: bound() }); return 0; };
 
   const drawTexture = Tr2Renderer.drawTexture;
