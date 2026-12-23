@@ -107,6 +107,10 @@ const TRANSPARENT_CENTER = vec3.create();
 const SECONDARY_AABB_MIN = vec3.create();
 const SECONDARY_AABB_MAX = vec3.create();
 const BOUNDING_CENTER_SCRATCH = vec3.create();
+// CalculateSkinnedBoundingBoxFromTransform's local box and corner, read within the call.
+const SKINNED_LOCAL_MIN = vec3.create();
+const SKINNED_LOCAL_MAX = vec3.create();
+const SKINNED_CORNER = vec3.create();
 
 /**
  * The hull of an EVE space object - its mesh, locators, locator sets, decals,
@@ -3579,16 +3583,16 @@ export class EveSpaceObject2 extends IInitialize
   CalculateSkinnedBoundingBoxFromTransform(transform)
   {
     // BoundingBoxInitialize (Utilities/BoundingBox.cpp:118-127).
-    const min = vec3.fromValues(FLOAT_MAX, FLOAT_MAX, FLOAT_MAX);
-    const max = vec3.fromValues(-FLOAT_MAX, -FLOAT_MAX, -FLOAT_MAX);
+    const min = vec3.fromValues(FLOAT_MAX, FLOAT_MAX, FLOAT_MAX); // alloc: the returned box's
+    const max = vec3.fromValues(-FLOAT_MAX, -FLOAT_MAX, -FLOAT_MAX); // alloc: the returned box's
     if (this.dynamicBoundingSphereEnabled)
     {
       if (this._geometryResFromMesh.IsUsingCMF())
       {
-        const localMin = vec3.create();
-        const localMax = vec3.create();
+        const localMin = SKINNED_LOCAL_MIN;
+        const localMax = SKINNED_LOCAL_MAX;
         this.GetLocalBoundingBox(localMin, localMax);
-        const corner = vec3.create();
+        const corner = SKINNED_CORNER;
         for (let index = 0; index < 8; index++)
         {
           vec3.set(
