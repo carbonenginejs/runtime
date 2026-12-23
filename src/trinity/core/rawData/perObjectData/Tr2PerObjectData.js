@@ -201,8 +201,8 @@ export class Tr2PerObjectData
    * Adapted: Tr2IndirectDrawBufferWriter is unported and nothing on this path draws
    * indirectly; Carbon's base asserts here too.
    *
-   * @adapted Carbon's base body is only CCP_ASSERT( false ), which a release build compiles out: the body throws where
-   *   release Carbon does nothing, and declares neither parameter
+   * @adapted Tr2IndirectDrawBufferWriter is not ported, so neither of Carbon's parameters is declared; throws where
+   *   Carbon's base body is only CCP_ASSERT( false ), which a release build compiles out
    * @carbon
    */
   ApplyConstantBuffers()
