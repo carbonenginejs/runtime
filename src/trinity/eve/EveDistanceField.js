@@ -149,6 +149,11 @@ export class EveDistanceField extends IListNotify
    * curve set.
    *
    * @adapted
+   * @param {vec3} dimensions The field's extent, copied.
+   * @param {vec3} position The field's midpoint, copied.
+   * @param {number} distanceThreshold The distance beyond which an object is left out of the field bounds.
+   * @param {number} timeAdjustmentSecondsOut How long the distance takes to settle when it grows.
+   * @param {number} timeAdjustmentSecondsIn How long the distance takes to settle when it shrinks.
    */
   SetupStaticDistanceField(dimensions, position, distanceThreshold, timeAdjustmentSecondsOut, timeAdjustmentSecondsIn)
   {
@@ -169,6 +174,9 @@ export class EveDistanceField extends IListNotify
    *
    * @implemented
    * @invalidates _dirty
+   * @param {number} distanceThreshold The distance beyond which an object is left out of the field bounds.
+   * @param {number} timeAdjustmentSecondsOut How long the distance takes to settle when it grows.
+   * @param {number} timeAdjustmentSecondsIn How long the distance takes to settle when it shrinks.
    */
   SetupDynamicDistanceField(distanceThreshold, timeAdjustmentSecondsOut, timeAdjustmentSecondsIn)
   {
@@ -189,6 +197,7 @@ export class EveDistanceField extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time, delta time and origin shift.
    */
   Update(updateContext)
   {
@@ -269,6 +278,8 @@ export class EveDistanceField extends IListNotify
    * @invalidates _updateDistanceCurve
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -287,6 +298,11 @@ export class EveDistanceField extends IListNotify
    * @adapted
    * @carbon
    * @invalidates _dirty
+   * @param {number} event The list event flags; the low four bits name the change.
+   * @param {number} _key Unused.
+   * @param {number} _key2 Unused.
+   * @param {*} _value Unused.
+   * @param {BlueList} list The list that changed; only the objects list is handled.
    */
   OnListModified(event, _key = 0, _key2 = 0, _value = null, list = this.objects)
   {
@@ -447,6 +463,10 @@ export class EveDistanceField extends IListNotify
    * the minimum Y ratio.
    *
    * @carbon
+   * @param {number} time The time to sample the tracked objects at.
+   * @param {vec3} cameraPosition The camera position to measure from.
+   * @param {vec3} originShift The frame's origin shift, added to the midpoint when there are no objects.
+   * @returns {number} The distance to the nearest tracked object, capped at the maximum distance; with no objects, the camera's distance from the origin.
    */
   _CalculateFieldCoverageAndDistance(time, cameraPosition, originShift)
   {

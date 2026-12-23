@@ -236,6 +236,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -250,6 +251,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -265,6 +267,12 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer that receives the quads.
+   * @param {mat4} world The parent's world transform.
+   * @param {number} activation The parent's activation strength; multiplied by the set intensity.
+   * @param {number} boosterGain The booster gain, weighted by each spotlight's influence.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
    */
   AddToQuadRenderer(quadRenderer, world, activation, boosterGain, bones, boneCount)
   {
@@ -325,6 +333,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {Tr2Effect|null} The cone effect.
    */
   GetConeEffect()
   {
@@ -336,6 +345,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The cone effect, or null.
    */
   SetConeEffect(effect)
   {
@@ -348,6 +358,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {Tr2Effect|null} The glow effect.
    */
   GetGlowEffect()
   {
@@ -359,6 +370,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The glow effect, or null.
    */
   SetGlowEffect(effect)
   {
@@ -374,6 +386,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterQuadRendererCone(quadRenderer)
   {
@@ -393,6 +406,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterQuadRendererGlow(quadRenderer)
   {
@@ -406,13 +420,21 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
     );
   }
 
-  /** The built ConePoolVertex declaration (nested-struct static in Carbon). */
+  /**
+   * The built ConePoolVertex declaration (nested-struct static in Carbon).
+   *
+   * @returns {Tr2VertexDefinition} The cone vertex definition.
+   */
   static getConeDefinition()
   {
     return CONE_POOL_VERTEX_DEFINITION;
   }
 
-  /** The built GlowPoolVertex declaration (nested-struct static in Carbon). */
+  /**
+   * The built GlowPoolVertex declaration (nested-struct static in Carbon).
+   *
+   * @returns {Tr2VertexDefinition} The glow vertex definition.
+   */
   static getGlowDefinition()
   {
     return GLOW_POOL_VERTEX_DEFINITION;
@@ -424,6 +446,10 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {box3} out Receives the bounds.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {box3} out
    */
   GetAabb(out, bones = null, boneCount = 0)
   {
@@ -443,6 +469,11 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum.
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {boolean} Whether the set's box is in the frustum.
    */
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
@@ -462,6 +493,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {boolean} skinned Whether the spotlights ride bones.
    */
   SetSkinned(skinned)
   {
@@ -473,6 +505,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {string} The set name.
    */
   GetName()
   {
@@ -484,6 +517,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {string|null} name The set name; empty when missing.
    */
   SetName(name)
   {
@@ -495,6 +529,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {Array<EveSpotlightSetItem>} The spotlight items.
    */
   GetSpotlightItems()
   {
@@ -507,6 +542,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveSpotlightSetItem} item The spotlight item.
    */
   AddSpotlightItem(item)
   {
@@ -519,6 +555,8 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -701,6 +739,11 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @param {number} activationStrength The parent's activation strength, stored for GetLights.
+   * @param {number} boosterGain The booster gain, stored for GetLights.
    */
   UpdateLights(parentTransform, bones, boneCount, activationStrength, boosterGain = 0)
   {
@@ -736,6 +779,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js conventions.
    * @carbon
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights.
    */
   GetLights(lightManager)
   {

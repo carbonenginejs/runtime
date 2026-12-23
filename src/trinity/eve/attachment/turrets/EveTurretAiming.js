@@ -105,6 +105,8 @@ export class EveTurretAiming
    *
    * @implemented
    * @carbon
+   * @param {number} bone A SystemBones value.
+   * @returns {string} The skeleton bone name.
    */
   static getSystemBoneName(bone)
   {
@@ -122,11 +124,11 @@ export class EveTurretAiming
    * normalized target height. `position` and `rotation` mutate in place.
    *
    * @implemented
-   * @param {Number} bone - a SystemBones value
+   * @param {number} bone - a SystemBones value
    * @param {Float32Array} target - target position in turret space
    * @param {Float32Array|null} localTransform - the bone's world-of-pose
    *   transform, only ever passed for the main pitch bones
-   * @param {Number} trackingInfluence - 0..1 blend applied to every angle
+   * @param {number} trackingInfluence - 0..1 blend applied to every angle
    * @param {Float32Array} position - the bone position to modify
    * @param {Float32Array} rotation - the bone rotation to modify
    * @carbon
@@ -193,6 +195,13 @@ export class EveTurretAiming
    *
    * @implemented
    * @carbon
+   * @param {vec3} target The target position in turret space.
+   * @param {number} minPitch The lowest pitch, in radians.
+   * @param {number} maxPitch The highest pitch, in radians.
+   * @param {number} boneIndex A SystemBones value; picks the pitch factor and offset.
+   * @param {mat4|null} localTransform The bone's pose transform, or null.
+   * @param {number} trackingInfluence 0..1 blend applied to the angle.
+   * @param {quat} rotation The bone rotation to modify.
    */
   CalcTransformForPitchBone(target, minPitch, maxPitch, boneIndex, localTransform, trackingInfluence, rotation)
   {
@@ -238,6 +247,8 @@ export class EveTurretAiming
    *
    * @implemented
    * @carbon
+   * @param {number} boneIndex A SystemBones value.
+   * @returns {number} The pitch factor.
    */
   GetBonePitchFactor(boneIndex)
   {
@@ -264,6 +275,8 @@ export class EveTurretAiming
    *
    * @implemented
    * @carbon
+   * @param {number} boneIndex A SystemBones value.
+   * @returns {number} The pitch offset in degrees.
    */
   GetBonePitchOffset(boneIndex)
   {

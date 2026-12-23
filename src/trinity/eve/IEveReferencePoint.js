@@ -17,6 +17,8 @@ export class IEveReferencePoint extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} _time The time to evaluate.
+   * @param {vec3} _out Receives the reference point.
    */
   @be.abstract
   GetReferencePoint(_time, _out)

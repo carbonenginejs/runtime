@@ -171,6 +171,11 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @param {number} activationStrength The parent's activation strength, stored for GetLights.
+   * @param {number} _boosterGain Unused.
    */
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
   {
@@ -216,6 +221,10 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * carries its meaning (docs 22d1237). Adapted: returns the new item.
    *
    * @adapted
+   * @param {vec3} pos The sprite position.
+   * @param {number} scale The sprite scale, used as both the minimum and maximum scale.
+   * @param {vec4} color The sprite colour.
+   * @param {vec4} warpColor The sprite colour in warp.
    * @returns {EveSpriteSetItem}
    * @carbon
    */
@@ -230,6 +239,14 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * blink parameters that carry its meaning. Adapted: returns the new item.
    *
    * @adapted
+   * @param {vec3} pos The sprite position.
+   * @param {number} blinkRate The blink rate.
+   * @param {number} blinkPhase The blink phase.
+   * @param {number} minScale The scale between blinks.
+   * @param {number} maxScale The scale at the blink peak.
+   * @param {number} falloff The sprite falloff.
+   * @param {vec4} color The sprite colour.
+   * @param {vec4} warpColor The sprite colour in warp.
    * @returns {EveSpriteSetItem}
    * @carbon
    */
@@ -238,7 +255,19 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
     return this._AddItem(pos, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor);
   }
 
-  /** Builds and appends one item; the shared body of Add__Scale and Add__Blink. */
+  /**
+   * Builds and appends one item; the shared body of Add__Scale and Add__Blink.
+   *
+   * @param {vec3} pos The sprite position.
+   * @param {number} blinkRate The blink rate.
+   * @param {number} blinkPhase The blink phase.
+   * @param {number} minScale The scale between blinks.
+   * @param {number} maxScale The scale at the blink peak.
+   * @param {number} falloff The sprite falloff.
+   * @param {vec4} color The sprite colour.
+   * @param {vec4} warpColor The sprite colour in warp.
+   * @returns {EveSpriteSetItem} The new item, on bone 0.
+   */
   _AddItem(pos, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
   {
     const item = new EveSpriteSetItem();
@@ -260,6 +289,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {Array<EveSpriteSetItem>} The sprite items.
    */
   GetSprites()
   {
@@ -271,6 +301,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {string} The set name.
    */
   GetName()
   {
@@ -282,6 +313,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {string|null} name The set name; empty when missing.
    */
   SetName(name)
   {
@@ -293,6 +325,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {Tr2Effect|null} The effect.
    */
   GetEffect()
   {
@@ -304,6 +337,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The effect, or null.
    */
   SetEffect(effect)
   {
@@ -316,6 +350,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {boolean} skinned Whether the sprites ride bones.
    */
   SetSkinned(skinned)
   {
@@ -408,6 +443,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer; nothing registers without an effect.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -487,6 +523,10 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer that receives the quads.
+   * @param {mat4} world The booster's world transform.
+   * @param {number} boosterGain The booster gain, written as a byte.
+   * @param {number} warpIntensity The warp intensity, written as a byte.
    */
   AddBoosterGlowToQuadRenderer(quadRenderer, world, boosterGain, warpIntensity)
   {
@@ -513,7 +553,11 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
     quadRenderer.AddQuads(this._effectKey, this._poolBuffer, this.sprites.length);
   }
 
-  /** Carbon PoolVertex::GetDefinition (cpp:18-33), the instance layout. */
+  /**
+   * Carbon PoolVertex::GetDefinition (cpp:18-33), the instance layout.
+   *
+   * @returns {Tr2VertexDefinition} The instance vertex definition.
+   */
   static getDefinition()
   {
     return POOL_VERTEX_DEFINITION;
@@ -522,7 +566,11 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   /** Carbon sizeof( PoolVertex ): bytes per instance, shared with EveSpriteLineSet. */
   static poolVertexSize = POOL_VERTEX_SIZE;
 
-  /** The unskinned XMVector3TransformCoordStream (cpp:184-191 / cpp:101-107). */
+  /**
+   * The unskinned XMVector3TransformCoordStream (cpp:184-191 / cpp:101-107).
+   *
+   * @param {mat4} transform The transform applied to every sprite position.
+   */
   _TransformPositions(transform)
   {
     const position = EveSpriteSet._positionScratch;
@@ -533,7 +581,12 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
     }
   }
 
-  /** Writes one sprite position as three little-endian floats in the vertex pool. */
+  /**
+   * Writes one sprite position as three little-endian floats in the vertex pool.
+   *
+   * @param {number} index The sprite's index in the pool.
+   * @param {vec3} position The position to write.
+   */
   _WritePosition(index, position)
   {
     const base = index * POOL_VERTEX_SIZE;
@@ -548,6 +601,10 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {box3} out Receives the bounds.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {box3} out
    */
   GetAabb(out, bones = null, boneCount = 0)
   {
@@ -568,6 +625,11 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum.
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {boolean} Whether the set's box is in the frustum.
    */
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
@@ -587,6 +649,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -634,6 +697,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js.
    * @carbon
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights.
    */
   GetLights(lightManager)
   {

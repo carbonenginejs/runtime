@@ -25,6 +25,10 @@ export class IEveShadowCaster extends IRoot
    * argument only because JavaScript cannot overload.
    *
    * @adapted
+   * @param {TriFrustum} cameraFrustum The camera frustum.
+   * @param {*} second A shadow frustum, or a Vector3 position for the position and radius form.
+   * @param {*} third The render reason for the shadow-frustum form, or the radius for the position form.
+   * @param {*} fourth The size-in-shadow out value for the shadow-frustum form, or the render reason for the position form.
    * @returns {boolean}
    * @carbon
    */
@@ -40,6 +44,10 @@ export class IEveShadowCaster extends IRoot
    * sizeInShadow ) (h:144), used for the cascaded shadow map. Pure virtual.
    *
    * @abstract
+   * @param {TriFrustum} _cameraFrustum The camera frustum.
+   * @param {IEveShadowFrustum} _shadowFrustum The shadow frustum to test against.
+   * @param {number} _renderReason A Tr2RenderReason value.
+   * @param {Array<number>|null} _sizeInShadow Receives the object's pixel size in the shadow map, Carbon's float& out-parameter.
    * @returns {boolean}
    * @carbon
    */
@@ -52,6 +60,10 @@ export class IEveShadowCaster extends IRoot
    * (h:145): false unless a caster overrides it.
    *
    * @implemented
+   * @param {TriFrustum} _cameraFrustum The camera frustum.
+   * @param {vec3} _position The sphere centre.
+   * @param {number} _radius The sphere radius.
+   * @param {number} _renderReason A Tr2RenderReason value.
    * @returns {boolean}
    * @carbon
    */
@@ -65,6 +77,9 @@ export class IEveShadowCaster extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {ITriRenderBatchAccumulator} _batches The accumulator that receives the shadow batches.
+   * @param {Tr2PerObjectData} _perObjectData The per-object data for the batches.
+   * @param {number} _shadowPixelSize The object's pixel size in the shadow map.
    */
   GetShadowBatches(_batches, _perObjectData, _shadowPixelSize)
   {
@@ -75,6 +90,7 @@ export class IEveShadowCaster extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {ITriRenderBatchAccumulator} _accumulator The accumulator the per-object data is allocated for.
    */
   GetShadowPerObjectData(_accumulator)
   {
@@ -85,6 +101,7 @@ export class IEveShadowCaster extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {Tr2RaytracingManager} _raytracingManager The manager that receives the raytracing geometry.
    */
   PushRtGeometry(_raytracingManager)
   {
@@ -105,6 +122,7 @@ export class IEveShadowCaster extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always false.
    */
   IsShadowCastingDirty()
   {

@@ -68,6 +68,9 @@ export class EveModularObjectModifier extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveSpaceObject2} object The object to edit.
+   * @param {EveSOF} sof The SOF service that builds hulls.
+   * @returns {EveModularObjectModifier} This modifier.
    */
   Create(object, sof)
   {
@@ -93,6 +96,13 @@ export class EveModularObjectModifier extends IRoot
    *
    * @adapted async SOF acquisition requires serialization per owner so IDs
    *   and composed graphs cannot be overwritten by concurrent edit sessions.
+   * @param {string} hullName The SOF hull name.
+   * @param {string} factionName The SOF faction; empty uses the part data's faction.
+   * @param {string} raceName The SOF race; empty uses the part data's race.
+   * @param {ArrayLike<number>} position The part's position (vec3).
+   * @param {ArrayLike<number>} rotation The part's rotation (quat).
+   * @param {ArrayLike<number>} scale The part's scale (vec3).
+   * @returns {Promise<number>} The part's tag, or `INVALID_PART_TAG` when the hull could not be built.
    */
   async AddHull(hullName, factionName, raceName, position, rotation, scale)
   {
@@ -108,6 +118,13 @@ export class EveModularObjectModifier extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {string} hullName The SOF hull name.
+   * @param {string} factionName The SOF faction; empty uses the part data's faction.
+   * @param {string} raceName The SOF race; empty uses the part data's race.
+   * @param {ArrayLike<number>} position The part's position (vec3).
+   * @param {ArrayLike<number>} rotation The part's rotation (quat).
+   * @param {ArrayLike<number>} scale The part's scale (vec3).
+   * @returns {Promise<number>} The part's tag, or `INVALID_PART_TAG` when the hull could not be built.
    */
   async _AddHull(hullName, factionName, raceName, position, rotation, scale)
   {
@@ -176,6 +193,11 @@ export class EveModularObjectModifier extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {string} resourcePath The child's file.
+   * @param {ArrayLike<number>} position The part's position (vec3).
+   * @param {ArrayLike<number>} rotation The part's rotation (quat).
+   * @param {ArrayLike<number>} scale The part's scale (vec3).
+   * @returns {Promise<number>} The part's tag, or `INVALID_PART_TAG` when the file gives no child.
    */
   async _AddChild(resourcePath, position, rotation, scale)
   {
@@ -205,6 +227,9 @@ export class EveModularObjectModifier extends IRoot
    * Serializes asynchronous edits without retaining rejected operations.
    * Custom: native edits cannot suspend, while JS must allocate a tag and
    * read the current owner only after preceding edits have finished.
+   *
+   * @param {Function} edit The edit to run once the owner's earlier edits have settled.
+   * @returns {Promise<*>} The edit's result.
    */
   _QueueEdit(edit)
   {
@@ -226,6 +251,8 @@ export class EveModularObjectModifier extends IRoot
    * Removes a modular part and every child carrying its tag.
    *
    * @implemented
+   * @param {number} partId The part's tag.
+   * @returns {boolean} Always true; an unknown tag throws.
    */
   Remove(partId)
   {
@@ -253,6 +280,11 @@ export class EveModularObjectModifier extends IRoot
    * Replaces a modular part transform and updates its attached children.
    *
    * @adapted
+   * @param {number} partId The part's tag.
+   * @param {vec3} position The part's new position.
+   * @param {quat} rotation The part's new rotation.
+   * @param {vec3} scale The part's new scale.
+   * @returns {boolean} Always true; an unknown tag or a singular old transform throws.
    */
   SetTransform(partId, position, rotation, scale)
   {
@@ -306,6 +338,7 @@ export class EveModularObjectModifier extends IRoot
    * (EveModularObjectModifier.cpp:46-69).
    *
    * @adapted Asynchronous JS edits also apply bounds on completion, before explicit teardown.
+   * @returns {vec4} The merged bounding sphere handed to the object, as (x, y, z, radius).
    */
   ApplyBounds()
   {
@@ -351,6 +384,9 @@ export class EveModularObjectModifier extends IRoot
    * Copies a modular part's authored position.
    *
    * @implemented
+   * @param {number} partId The part's tag.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} out
    */
   GetPosition(partId, out)
   {
@@ -361,6 +397,9 @@ export class EveModularObjectModifier extends IRoot
    * Copies a modular part's authored rotation.
    *
    * @implemented
+   * @param {number} partId The part's tag.
+   * @param {quat} out Receives the rotation.
+   * @returns {quat} out
    */
   GetRotation(partId, out)
   {
@@ -371,13 +410,18 @@ export class EveModularObjectModifier extends IRoot
    * Copies a modular part's authored scale.
    *
    * @implemented
+   * @param {number} partId The part's tag.
+   * @param {vec3} out Receives the scale.
+   * @returns {vec3} out
    */
   GetScale(partId, out)
   {
     return vec3.copy(out, this._GetPart(partId).scale);
   }
 
-  /** Throws until the modifier has an object, part data and SOF service. */
+  /**
+   * Throws until the modifier has an object, part data and SOF service.
+   */
   _AssertReady()
   {
     // Another session's SOF composition can replace nested record identities.
@@ -393,7 +437,12 @@ export class EveModularObjectModifier extends IRoot
     }
   }
 
-  /** Resolves a modular part by its unsigned part tag. */
+  /**
+   * Resolves a modular part by its unsigned part tag.
+   *
+   * @param {number} partId The part's tag, read as an unsigned 32-bit number.
+   * @returns {EveChildPartDataPartData} The part record; an unknown tag throws.
+   */
   _GetPart(partId)
   {
     this._AssertReady();
@@ -407,6 +456,7 @@ export class EveModularObjectModifier extends IRoot
    * Finds an unused nonzero tag across recorded parts and attached children.
    *
    * @carbon
+   * @returns {number} The new tag.
    */
   _AllocatePartId()
   {
@@ -439,6 +489,10 @@ export class EveModularObjectModifier extends IRoot
 /**
  * Creates an empty modular station after the injected SOF catalog is ready.
  * @adapted Awaits the JavaScript SOF startup using the existing Blue services.
+ * @param {EveSOF} sof The SOF service; initialised before the object is built.
+ * @param {string} factionName The faction stored in the part data.
+ * @param {string} raceName The race stored in the part data.
+ * @returns {Promise<Array>} The new EveStation2 and a modifier opened on it.
  */
 export async function CreateModularObject(sof, factionName = "", raceName = "")
 {
@@ -453,14 +507,24 @@ export async function CreateModularObject(sof, factionName = "", raceName = "")
 }
 
 
-/** Opens a modular edit session on an existing object. */
+/**
+ * Opens a modular edit session on an existing object.
+ *
+ * @param {EveSpaceObject2} object The object to edit.
+ * @param {EveSOF} sof The SOF service that builds hulls.
+ * @returns {EveModularObjectModifier} The new modifier.
+ */
 export function ModifyModularObject(object, sof)
 {
   return new EveModularObjectModifier().Create(object, sof);
 }
 
 
-/** Returns Carbon's reserved invalid modular-part tag. */
+/**
+ * Returns Carbon's reserved invalid modular-part tag.
+ *
+ * @returns {number} `INVALID_PART_TAG`, 0xffffffff.
+ */
 export function GetInvalidPartTag()
 {
   return EveModularObjectModifier.INVALID_PART_TAG;

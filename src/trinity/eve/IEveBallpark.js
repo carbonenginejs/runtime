@@ -13,6 +13,9 @@ export class IEveBallpark extends IEveReferencePoint
    *
    * @abstract
    * @carbon
+   * @param {number} _time The time to evaluate.
+   * @param {vec3} _referencePoint Receives the reference-point delta.
+   * @param {vec3} _smoothedReferencePoint Receives the smoothed reference-point delta.
    */
   @be.abstract
   Delta(_time, _referencePoint, _smoothedReferencePoint)
@@ -24,6 +27,8 @@ export class IEveBallpark extends IEveReferencePoint
    *
    * @abstract
    * @carbon
+   * @param {number} _time The time to evaluate.
+   * @param {vec3} _velocity Receives the velocity delta.
    */
   @be.abstract
   DeltaVel(_time, _velocity)
@@ -46,6 +51,7 @@ export class IEveBallpark extends IEveReferencePoint
    *
    * @abstract
    * @carbon
+   * @param {number} _unit The new unit scale.
    */
   @be.abstract
   SetUnitBase(_unit)

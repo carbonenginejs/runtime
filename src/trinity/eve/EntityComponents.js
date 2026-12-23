@@ -106,8 +106,8 @@ export class EntityComponents
    * Carbon EntityComponents::ShouldReflect (EveEntity.cpp:13-33): whether an
    * entity with the given per-entity ReflectionMode registers as
    * "ReflectionRenderable" under the scene's ReflectionSetting, g_eveReflectionMode (`blue.settings.eveReflectionSetting`).
-   * @param {Number} mode - a ReflectionMode value
-   * @returns {Boolean}
+   * @param {number} mode - a ReflectionMode value
+   * @returns {boolean}
    */
   static shouldReflect(mode)
   {

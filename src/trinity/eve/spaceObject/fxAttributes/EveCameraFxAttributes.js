@@ -67,6 +67,8 @@ export class EveCameraFxAttributes extends IEveFxAttribute
    *   return their result rather than filling a reference, and a missing
    *   localToWorldTransform reads as the identity.
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @param {EveChildUpdateParams} params The child update parameters; supplies the space-object parent and transform.
    */
   UpdateAsyncronous(updateContext, params)
   {

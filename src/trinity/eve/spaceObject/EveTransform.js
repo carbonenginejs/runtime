@@ -198,6 +198,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -249,6 +250,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @param {number|EveUpdateContext} timeOrContext
+   * @returns {void} Neither overload returns a value.
    * @carbon
    */
   Update(timeOrContext)
@@ -266,6 +268,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _context Unused.
    */
   UpdateSyncronous(_context)
   {
@@ -285,6 +288,7 @@ export class EveTransform extends Tr2Transform
    *   of Carbon's ITr2GenericEmitter::UpdateArguments, one reused static object
    *   each, rather than stack-constructed structures (cpp:145, 153).
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the time, delta time, GPU particle system and origin shift.
    */
   UpdateAsyncronous(context)
   {
@@ -332,6 +336,8 @@ export class EveTransform extends Tr2Transform
    * Refreshes the world transform, then derives visibility and LOD from the mesh bounding sphere: the sphere is frustum-tested and its on-screen size in pixels is compared against the context's medium and low detail thresholds for the LOD level and against visibilityThreshold for visibility; a node with no mesh is always visible, any particle system forces high LOD, and children's LOD levels are merged in.
    *
    * @implemented
+   * @param {EveUpdateContext} context The frame's update context; supplies the frustum and detail thresholds.
+   * @param {mat4} parentTransform The parent's world transform; identity by default.
    * @returns {boolean} Whether this node itself is visible.
    * @carbon
    */
@@ -377,6 +383,8 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {Array} out The list the renderables are appended to.
+   * @returns {Array} out
    */
   GetRenderables(out)
   {
@@ -390,6 +398,9 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {Array} out The list the renderables are appended to.
+   * @param {object|null} _impostors The impostor manager; unused.
+   * @returns {Array} out
    */
   GetRenderables__Impostors(out, _impostors)
   {
@@ -412,6 +423,7 @@ export class EveTransform extends Tr2Transform
    * @adapted Trinity allocates the catalogued record and encodes its matrix
    *   fields into the canonical stored layout; the engine owns GPU allocation,
    *   upload, and binding.
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the record is allocated from.
    * @returns {object} The allocated record, owned by the accumulator.
    * @carbon
    */
@@ -456,8 +468,9 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @param {Object} batches - the picking accumulator
-   * @param {Number} pickTypes - a Tr2PickType mask
+   * @param {number} pickTypes - a Tr2PickType mask
    * @param {Object} perObjectData - this transform's per-object record
+   * @returns {boolean} Always true.
    * @carbon
    */
   GetPickingBatches(batches, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
@@ -486,7 +499,7 @@ export class EveTransform extends Tr2Transform
    * to this transform, so the area index is deliberately ignored.
    *
    * @implemented
-   * @param {Number} [_areaID] - the picked area, unused by this class
+   * @param {number} [_areaID] - the picked area, unused by this class
    * @returns {EveTransform} this
    * @carbon
    */
@@ -500,6 +513,9 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {vec3} min Receives the box minimum.
+   * @param {vec3} max Receives the box maximum.
+   * @returns {boolean} True when override bounds exist or the mesh gives a box.
    */
   GetLocalBoundingBox(min, max)
   {
@@ -516,6 +532,9 @@ export class EveTransform extends Tr2Transform
    * Writes the direct local bounds transformed by the current world matrix.
    *
    * @implemented
+   * @param {vec3} min Receives the box minimum.
+   * @param {vec3} max Receives the box maximum.
+   * @returns {boolean} False when there are no local bounds; otherwise true.
    */
   GetWorldBoundingBox(min, max)
   {
@@ -533,6 +552,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @returns {boolean} What GetLocalBoundingBox returns.
    */
   IsBoundingBoxReady()
   {
@@ -544,6 +564,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @param {vec4} out Caller-owned sphere; left untouched when no source produced one.
+   * @param {number} query The bounding sphere query; non-zero also unions the children's spheres.
    * @returns {boolean} Whether a sphere was written.
    * @carbon
    */
@@ -596,6 +617,8 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {quat} [out] Receives the rotation when given.
+   * @returns {quat} out, or the live rotation field when out is not given.
    */
   GetWorldRotation(out)
   {
@@ -744,6 +767,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @returns {number} A Tr2Lod value.
    */
   GetLODLevel()
   {
@@ -755,6 +779,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {boolean} value Whether the node is displayed.
    */
   SetDisplay(value)
   {
@@ -778,6 +803,8 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
+   * @param {string} rangeName The time range to play; empty plays the whole set.
    */
   PlayCurveSet(name, rangeName = "")
   {
@@ -801,6 +828,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
    */
   StopCurveSet(name)
   {
@@ -813,6 +841,8 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
+   * @returns {number} The longest duration; 0 when nothing matches.
    */
   GetCurveSetDuration(name)
   {
@@ -827,6 +857,9 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
+   * @param {string} rangeName The time range name.
+   * @returns {number} The longest range duration; 0 when nothing matches.
    */
   GetRangeDuration(name, rangeName)
   {
@@ -842,6 +875,8 @@ export class EveTransform extends Tr2Transform
    *
    * @adapted
    * @carbon
+   * @param {vec3} position Receives the world translation.
+   * @param {number} t The time to update to, in Blue ticks.
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -858,6 +893,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {vec3} position Receives the world translation.
    */
   GetModelCenterWorldPosition(position)
   {
@@ -869,6 +905,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform Receives the world matrix.
    */
   GetLocalToWorldTransform(transform)
   {

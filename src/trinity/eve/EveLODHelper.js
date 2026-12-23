@@ -25,6 +25,9 @@ export class EveLODHelper
    *
    * @implemented
    * @carbon
+   * @param {number} lod A Tr2Lod value.
+   * @param {number} timeSinceUpdate Seconds since the object's last update.
+   * @returns {boolean} True when the object should update now.
    */
   static ShouldUpdate(lod, timeSinceUpdate)
   {
@@ -45,9 +48,9 @@ export class EveLODHelper
    * detail levels, treating unspecified as no opinion.
    *
    * @implemented
-   * @param {Number} lod0
-   * @param {Number} lod1
-   * @returns {Number}
+   * @param {number} lod0
+   * @param {number} lod1
+   * @returns {number}
    * @carbon
    */
   static MergeLOD(lod0, lod1)
@@ -67,10 +70,10 @@ export class EveLODHelper
    * against the context's low and medium detail thresholds, then merged.
    *
    * @implemented
-   * @param {Number} lod0
+   * @param {number} lod0
    * @param {Float32Array} sphere - packed (x, y, z, radius)
    * @param {EveUpdateContext} updateContext
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   static MergeLOD__SphereUpdateContext(lod0, sphere, updateContext)

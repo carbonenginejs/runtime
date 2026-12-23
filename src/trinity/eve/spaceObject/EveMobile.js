@@ -73,6 +73,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -89,6 +90,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
    */
   PrepareShaderData(updateContext)
   {
@@ -103,6 +105,11 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {number} event The list event flags.
+   * @param {number} key The changed index.
+   * @param {number} key2 The secondary index.
+   * @param {*} value The inserted or removed item.
+   * @param {BlueList} list The list that changed; turret-set changes are handled here.
    */
   OnListModified(event, key = 0, key2 = 0, value = null, list = null)
   {
@@ -173,6 +180,9 @@ export class EveMobile extends EveSpaceObject2
    * slot has no binding.
    *
    * @implemented
+   * @param {number} turretSetIndex The turret set's index.
+   * @param {number} slotIndex The slot's index in the set.
+   * @returns {number} The locator index, or 0.
    */
   GetTurretLocatorIndex(turretSetIndex, slotIndex)
   {
@@ -186,6 +196,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @adapted an index holder and caller-owned matrix replace native out pointers;
    *   the existing JS return reports completion.
+   * @returns {boolean} Always true.
    */
   RebuildTurretPositions()
   {
@@ -257,6 +268,7 @@ export class EveMobile extends EveSpaceObject2
    * bitsets when b exists; trailing name text after a/b is accepted.
    *
    * @implemented
+   * @returns {number} The number of consecutive turret slots from 1, or 0 when the a and b sets do not match.
    */
   GetTurretLocatorCount()
   {
@@ -289,6 +301,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {number} The active turret set count.
    */
   GetActiveTurretCount()
   {
@@ -302,6 +315,8 @@ export class EveMobile extends EveSpaceObject2
    * @adapted base typed locator lookup copies into a reusable output matrix
    *   and the existing JS update returns completion.
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context.
+   * @returns {boolean} Always true.
    */
   UpdateSyncronous(context)
   {
@@ -335,6 +350,8 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context.
+   * @returns {boolean} What UpdateTurretsAsyncronous returns.
    */
   UpdateAsyncronous(context)
   {
@@ -349,6 +366,8 @@ export class EveMobile extends EveSpaceObject2
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context.
+   * @returns {boolean} Always true.
    */
   UpdateTurretsAsyncronous(context)
   {
@@ -370,6 +389,9 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context.
+   * @param {mat4} _parentTransform The parent transform handed to the base pass; identity by default.
+   * @returns {boolean} False when not displayed; otherwise what the base pass returns.
    */
   UpdateVisibility(context, _parentTransform = EveMobile._identity)
   {
@@ -386,6 +408,9 @@ export class EveMobile extends EveSpaceObject2
    *
    * @adapted
    * @carbon
+   * @param {Array} out The list the renderables are appended to.
+   * @param {object|null} _impostors The impostor manager; unused.
+   * @returns {Array} out
    */
   GetRenderables__Impostors(out, _impostors)
   {
@@ -402,6 +427,9 @@ export class EveMobile extends EveSpaceObject2
    *
    * @adapted
    * @carbon
+   * @param {vec3} [outMin] Receives the box minimum.
+   * @param {vec3} [outMax] Receives the box maximum.
+   * @returns {boolean|object} False when the base has no box; true when both outputs were given; otherwise { min, max }.
    */
   GetLocalBoundingBox(outMin, outMax)
   {
@@ -426,6 +454,8 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {string} name The variable name.
+   * @param {number} value The variable value.
    */
   SetControllerVariable(name, value)
   {
@@ -438,6 +468,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {string} name The event name.
    */
   HandleControllerEvent(name)
   {
@@ -463,6 +494,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the activation strength is above 0.5.
    */
   DisplayChildren()
   {
@@ -474,6 +506,8 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -486,6 +520,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -498,6 +533,8 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -511,6 +548,8 @@ export class EveMobile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {number} _turretSetIndex Unused.
+   * @returns {mat4} The live world transform.
    */
   GetTurretTransform(_turretSetIndex = 0)
   {
@@ -523,6 +562,7 @@ export class EveMobile extends EveSpaceObject2
    * its total from the digit that follows the prefix.
    *
    * @carbon
+   * @param {boolean} updateTotal Whether to recompute each prefix's total.
    */
   _ResetTurretLocatorCounter(updateTotal)
   {
@@ -552,6 +592,8 @@ export class EveMobile extends EveSpaceObject2
    * that prefix's total, or null when the prefix is unknown.
    *
    * @carbon
+   * @param {string} name The locator name prefix.
+   * @returns {object|null} { current, total }, or null for an unknown prefix.
    */
   _GetTurretLocatorCountingInfo(name)
   {

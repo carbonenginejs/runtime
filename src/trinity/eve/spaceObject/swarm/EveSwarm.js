@@ -406,6 +406,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {TriGeometryRes} asyncRes The geometry that finished loading.
    */
   RebuildCachedData(asyncRes)
   {
@@ -421,6 +422,8 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
+   * @returns {*} What the base UpdateSyncronous returns.
    */
   UpdateSyncronous(updateContext)
   {
@@ -485,6 +488,8 @@ export class EveSwarm extends EveShip2
    *
    * @adapted EveMobile's reusable parent-data record is refilled per set instead of a fresh zeroed stack record.
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @returns {boolean} Always true.
    */
   UpdateTurretsAsyncronous(updateContext)
   {
@@ -510,6 +515,8 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time and delta time.
+   * @returns {*} What the base UpdateAsyncronous returns.
    */
   UpdateAsyncronous(updateContext)
   {
@@ -757,6 +764,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -777,6 +785,8 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -822,6 +832,9 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @param {mat4} parentTransform The parent transform handed to the base pass.
+   * @returns {boolean} What the base pass returns.
    */
   UpdateVisibility(updateContext, parentTransform)
   {
@@ -842,6 +855,7 @@ export class EveSwarm extends EveShip2
    * root of the fighter count while swarming, roughly one fighter's share.
    *
    * @implemented
+   * @param {TriFrustum} frustum The frame's frustum.
    * @returns {number} the estimate
    * @carbon
    */
@@ -883,6 +897,9 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {vec4} sphere Receives the sphere as (x, y, z, radius).
+   * @param {number} query The bounding sphere query, handed to the base.
+   * @returns {boolean} Always true.
    */
   GetBoundingSphere(sphere, query = 0)
   {
@@ -922,6 +939,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {vec3} out Receives the model centre in world space.
    */
   GetModelCenterWorldPosition(out)
   {
@@ -988,6 +1006,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -1005,6 +1024,8 @@ export class EveSwarm extends EveShip2
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName = null)
   {
@@ -1191,6 +1212,10 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @param {vec3} outPosition Receives the locator position in the target fighter's space.
+   * @param {vec3} outDirection Receives the locator direction in the target fighter's space.
+   * @param {Locator} locator The locator to resolve.
+   * @param {number} mergedDamageIndex The locator's index in the merged damage set; -1 by default.
    */
   GetLocatorInObjectSpace(outPosition, outDirection, locator, mergedDamageIndex = -1)
   {
@@ -1267,6 +1292,15 @@ export class EveSwarm extends EveShip2
    * Formation places vehicle 0 ahead and the rest in a V behind it, odd indices to one side, even to the other.
    *
    * @adapted the force is written to out, which is returned.
+   * @param {number} i0 The index of the vehicle the force acts on.
+   * @param {Array<SwarmVehicle>} swarmers Every vehicle in the swarm.
+   * @param {vec3} followPosition The anchor position.
+   * @param {vec3} centerOfMass The swarm's centre of mass.
+   * @param {vec3} alignment The swarm's alignment vector.
+   * @param {vec3} formationDirection The formation's forward direction.
+   * @param {vec3} formationSide The formation's side direction.
+   * @param {number} timeSeconds The time step in seconds.
+   * @param {vec3} out Receives the force.
    * @returns {vec3} out
    * @carbon
    */
@@ -1341,6 +1375,9 @@ export class EveSwarm extends EveShip2
    * Carbon Calculate_Cohesion (EveSwarm.cpp:1196-1199): the vector from p0 to p1.
    *
    * @adapted written to out, which is returned.
+   * @param {vec3} p0 The start position.
+   * @param {vec3} p1 The end position.
+   * @param {vec3} out Receives p1 minus p0.
    * @returns {vec3} out
    * @carbon
    */
@@ -1356,6 +1393,9 @@ export class EveSwarm extends EveShip2
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @param {vec3} p0 The position pushed away.
+   * @param {vec3} p1 The position pushed from.
+   * @param {vec3} out Receives the separation force.
    * @returns {vec3} out
    * @carbon
    */
@@ -1383,6 +1423,12 @@ export class EveSwarm extends EveShip2
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @param {SwarmVehicle} s The vehicle; its wander target is updated.
+   * @param {number} wanderDistance How far ahead of the vehicle the wander sphere sits.
+   * @param {number} radius The wander sphere's radius.
+   * @param {number} fluctuation How fast the wander target drifts.
+   * @param {number} t The time step in seconds.
+   * @param {vec3} out Receives the wander force.
    * @returns {vec3} out
    * @carbon
    */

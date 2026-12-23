@@ -135,6 +135,7 @@ export class EveTriggerVolume extends IWorldPosition
    * callback(name, entered); pass null to clear it.
    *
    * @implemented
+   * @param {Function|null} callback The function to call as callback(name, entered); anything that is not a function clears it.
    */
   SetCallback(callback)
   {
@@ -147,6 +148,7 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @adapted a JS function and CcpLog replace BlueScriptCallback and its status.
    * @carbon
+   * @param {boolean} entered True when the tracked position entered, false when it left.
    */
   _InvokeCallback(entered)
   {
@@ -169,6 +171,7 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {number} time The time to sample the curves at, in Blue ticks.
    */
   _UpdateWorldTransform(time)
   {
@@ -238,6 +241,9 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {Iterable<IEveVolume>} volumes The volumes to test.
+   * @param {vec3} position The position in object space.
+   * @returns {number} The highest intensity, from 0 to 1.
    */
   static _GetMaxIntensity(volumes, position)
   {
@@ -257,6 +263,7 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @adapted
    * @carbon
+   * @param {number} time The time to sample the tracked position curve at, in Blue ticks.
    */
   _UpdateTriggerState(time)
   {
@@ -301,6 +308,7 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
    */
   UpdateSyncronous(updateContext = null)
   {
@@ -317,6 +325,7 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext Unused.
    */
   UpdateAsyncronous(_updateContext = null)
   {
@@ -327,6 +336,8 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext Unused.
+   * @param {mat4} _parentTransform Unused.
    */
   UpdateVisibility(_updateContext = null, _parentTransform = null)
   {
@@ -337,6 +348,8 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {Array} _renderables Unused; nothing is added.
+   * @param {object|null} _impostors The impostor manager; unused.
    */
   GetRenderables__Impostors(_renderables, _impostors)
   {
@@ -348,6 +361,9 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {vec4} sphere Receives the world-space sphere as (x, y, z, radius).
+   * @param {number} _query The bounding sphere query; unused.
+   * @returns {boolean} Always true.
    */
   GetBoundingSphere(sphere, _query = 0)
   {
@@ -363,6 +379,9 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {vec3} position Receives the model centre in world space.
+   * @param {number} time The time to update the transform to, in Blue ticks.
+   * @returns {vec3} position
    */
   UpdateModelCenterWorldPosition(position, time = 0)
   {
@@ -375,6 +394,8 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {vec3} position Receives the model centre in world space.
+   * @returns {vec3} position
    */
   GetModelCenterWorldPosition(position)
   {
@@ -387,6 +408,9 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {vec3} min Receives the box minimum.
+   * @param {vec3} max Receives the box maximum.
+   * @returns {boolean} Always true.
    */
   GetLocalBoundingBox(min, max)
   {
@@ -407,6 +431,8 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform Receives the world transform.
+   * @returns {mat4} transform
    */
   GetLocalToWorldTransform(transform)
   {
@@ -418,6 +444,8 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {vec3} out Receives the world translation.
+   * @returns {vec3} out
    */
   GetWorldPosition(out)
   {
@@ -430,6 +458,8 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @param {quat} out Receives the world rotation.
+   * @returns {quat} out
    */
   GetWorldRotation(out)
   {
@@ -442,6 +472,7 @@ export class EveTriggerVolume extends IWorldPosition
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -531,13 +562,22 @@ export class EveTriggerVolume extends IWorldPosition
    * READ-only Blue attribute for programmatic consumers.
    *
    * @implemented
+   * @returns {boolean} The isInside flag.
    */
   IsInside()
   {
     return this.isInside;
   }
 
-  /** Reports whether sphere `b` fits entirely inside sphere `a` (Carbon Sphere_inline.h:119-133). */
+  /**
+   * Reports whether sphere `b` fits entirely inside sphere `a` (Carbon Sphere_inline.h:119-133).
+   *
+   * @param {vec3} aCenter The centre of sphere a.
+   * @param {number} aRadius The radius of sphere a.
+   * @param {vec3} bCenter The centre of sphere b.
+   * @param {number} bRadius The radius of sphere b.
+   * @returns {boolean} True when b lies inside a.
+   */
   static _IsSphereInside(aCenter, aRadius, bCenter, bRadius)
   {
     if (aRadius < bRadius) return false;

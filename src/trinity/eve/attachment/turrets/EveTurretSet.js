@@ -194,6 +194,7 @@ export class EveTurretSet extends IInitialize
    * the muzzle joints.
    *
    * @implemented
+   * @returns {EveTurretFiringFX|null} The firing effect.
    */
   @type.rootRef("EveTurretFiringFX")
   get firingEffect()
@@ -205,6 +206,7 @@ export class EveTurretSet extends IInitialize
    * Transfers registration and binds the replacement's authored muzzle joints.
    *
    * @implemented
+   * @param {EveTurretFiringFX|null} value The new firing effect.
    */
   set firingEffect(value)
   {
@@ -225,6 +227,7 @@ export class EveTurretSet extends IInitialize
    * (EveTurretSet_Blue.cpp:122): the setter rebuilds the distributed instances.
    *
    * @implemented
+   * @returns {EveSpaceObjectChild|null} The ambient effect.
    */
   @type.rootRef("EveSpaceObjectChild")
   get ambientEffect()
@@ -236,6 +239,7 @@ export class EveTurretSet extends IInitialize
    * Replaces ambient content through its native owner method.
    *
    * @implemented
+   * @param {EveSpaceObjectChild|null} value The new ambient effect.
    */
   set ambientEffect(value)
   {
@@ -247,6 +251,7 @@ export class EveTurretSet extends IInitialize
    * (EveTurretSet_Blue.cpp:78); validation stays with EveTurretTarget.
    *
    * @implemented
+   * @returns {ITriTargetable|null} The target object.
    */
   @type.rootRef("ITriTargetable")
   get targetObject()
@@ -258,6 +263,7 @@ export class EveTurretSet extends IInitialize
    * Offers the replacement to the existing target admission contract.
    *
    * @implemented
+   * @param {ITriTargetable|null} value The new target object.
    */
   set targetObject(value)
   {
@@ -663,6 +669,7 @@ export class EveTurretSet extends IInitialize
    * @adapted the allocation's own parent stands in for g_sharedBuffer, since
    *   the shared buffer here is per render context (TriGeometryResAllocations).
    * @carbon
+   * @param {number} _storage The storage to release; unused.
    */
   ReleaseResources(_storage)
   {
@@ -679,6 +686,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} False when the vertex declaration cannot be made; otherwise true.
    */
   _OnPrepareResources()
   {
@@ -695,6 +703,7 @@ export class EveTurretSet extends IInitialize
    * Rebuilds mesh-zero bounds only when geometry has meshes (cpp:3197-3203).
    *
    * @adapted returns whether the existing resource output operation succeeded.
+   * @returns {boolean} False without geometry meshes or when the resource gives no sphere; otherwise true.
    */
   RebuildBoundingSphere()
   {
@@ -709,6 +718,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} A State value.
    */
   GetState()
   {
@@ -720,6 +730,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {string} The locator name prefix.
    */
   GetLocatorName()
   {
@@ -731,6 +742,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The slot number.
    */
   GetSlotNumber()
   {
@@ -742,6 +754,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The swarm id.
    */
   GetSwarmID()
   {
@@ -753,6 +766,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {EveTurretFiringFX|null} The firing effect.
    */
   GetFiringEffect()
   {
@@ -764,6 +778,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {EveSpaceObjectChild|null} The ambient effect.
    */
   GetAmbientEffect()
   {
@@ -819,6 +834,8 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -832,6 +849,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Tr2Effect|null} The turret effect.
    */
   GetShader()
   {
@@ -846,6 +864,7 @@ export class EveTurretSet extends IInitialize
    * run identical math.
    *
    * @adapted Carbon's by-value embed becomes an accessor because the pose pipeline (the aiming consumer) lives behind the animation seam.
+   * @returns {EveTurretAiming} The shared aiming object, updated from this set's fields.
    */
   GetAiming()
   {
@@ -872,6 +891,9 @@ export class EveTurretSet extends IInitialize
    * to its nominal vector-parameter path when no constants are authored.
    *
    * Adapted: The combined runtime keeps SOF independently importable by putting the nominal Tr2Effect application boundary on the owning turret class.
+   *
+   * @param {Function} resolveParameter Maps a parameter name to a vec4, or null.
+   * @returns {boolean} False without a turret effect; otherwise true.
    */
   ApplySofTurretMaterial(resolveParameter)
   {
@@ -891,7 +913,7 @@ export class EveTurretSet extends IInitialize
    * stays in SOF, which cannot import this layer.
    * @param {Object} effect - a Tr2Effect
    * @param {Function} resolveParameter - parameter name -> vec4 or null
-   * @returns {Boolean} true
+   * @returns {boolean} true
    */
   static applyFactionToTurretShader(effect, resolveParameter)
   {
@@ -940,6 +962,7 @@ export class EveTurretSet extends IInitialize
    * Carbon method GetShotTimeVariance (EveTurretSet.h:223-226).
    *
    * @implemented
+   * @returns {number} EVE_TURRET_RANDOM_DELAY_MAX.
    */
   GetShotTimeVariance()
   {
@@ -950,6 +973,7 @@ export class EveTurretSet extends IInitialize
    * Carbon method MissQueueSize (EveTurretSet.cpp:3597-3600).
    *
    * @implemented
+   * @returns {number} The target's miss queue length.
    */
   MissQueueSize()
   {
@@ -960,6 +984,7 @@ export class EveTurretSet extends IInitialize
    * Carbon method GetLastShotTime (EveTurretSet.cpp:3606-3609).
    *
    * @implemented
+   * @returns {number} The target's last shot time.
    */
   GetLastShotTime()
   {
@@ -1008,6 +1033,7 @@ export class EveTurretSet extends IInitialize
    * @adapted Carbon's geometry/animation selection is represented by portable turret records and controller forwarding.
    *   SetupFiringState owns ambient baseline/selected writes; the final state assignment
    *   does not broadcast. JS retains its Boolean success return for the native void method.
+   * @returns {boolean|undefined} False when SetupFiringState fails; true when a looping effect keeps firing; otherwise nothing.
    */
   EnterStateFiring()
   {
@@ -1133,6 +1159,7 @@ export class EveTurretSet extends IInitialize
    * Carbon method HandleControllerEvent (MAP_METHOD_AND_WRAP).
    *
    * @adapted Controller ownership is represented by direct firing/ambient child forwarding.
+   * @param {string} name The event name.
    */
   HandleControllerEvent(name)
   {
@@ -1147,6 +1174,9 @@ export class EveTurretSet extends IInitialize
    * The optional JS output array avoids a native matrix return allocation.
    *
    * @adapted
+   * @param {number} muzzle The muzzle index; 0 by default.
+   * @param {mat4} out Receives the transform.
+   * @returns {mat4} out
    */
   GetFiringBoneWorldTransform(muzzle = 0, out)
   {
@@ -1167,6 +1197,10 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} turretIndex The turret index.
+   * @param {number} boneID The bone id, or INVALID_INDEX.
+   * @param {mat4} out Receives the transform.
+   * @returns {mat4} out
    */
   GetTurretBoneTransform(turretIndex, boneID, out) // alloc: returned native matrix value belongs to the caller; hot-path callers provide out
   {
@@ -1204,6 +1238,8 @@ export class EveTurretSet extends IInitialize
    * Carbon method SetControllerVariable (MAP_METHOD_AND_WRAP).
    *
    * @adapted Controller ownership is represented by direct firing/ambient child forwarding.
+   * @param {string} name The variable name.
+   * @param {number} value The variable value.
    */
   SetControllerVariable(name, value)
   {
@@ -1216,6 +1252,7 @@ export class EveTurretSet extends IInitialize
    * Carbon method SetShotMissed (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {boolean} missed Whether the shot will miss.
    */
   SetShotMissed(missed)
   {
@@ -1241,6 +1278,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -1259,6 +1297,8 @@ export class EveTurretSet extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -1316,6 +1356,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveSpaceObjectChild|null} ambientEffect The new ambient effect.
    */
   SetAmbientEffect(ambientEffect)
   {
@@ -1361,6 +1402,9 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} index The turret index.
+   * @param {string} name The variable name.
+   * @param {number} value The variable value.
    */
   SetAmbientEffectControllerVariableOnInstance(index, name, value)
   {
@@ -1374,6 +1418,8 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {object|null} cmfData The decoded CMF data; read from the geometry resource when null.
+   * @param {object|null} skeleton The skeleton; this set's skeleton when null.
    */
   InitializeDynamicBounds(cmfData = null, skeleton = null)
   {
@@ -1421,6 +1467,8 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {object|null} fi The Granny shared info; read from the geometry resource when null.
+   * @param {object|null} skeleton The skeleton; this set's skeleton when null.
    */
   InitializeGrannyDynamicBounds(fi = null, skeleton = null)
   {
@@ -1464,6 +1512,11 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {object} turret The turret record.
+   * @param {vec4|null} boundingSphere Receives the bounding sphere when given.
+   * @param {vec3|null} aabbMin Receives the box minimum when given with aabbMax.
+   * @param {vec3|null} aabbMax Receives the box maximum when given with aabbMin.
+   * @returns {boolean} False without bone bounds, geometry or a sequencer; otherwise true.
    */
   GetDynamicBounds(turret, boundingSphere = null, aabbMin = null, aabbMax = null)
   {
@@ -1510,6 +1563,9 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} aabbMin Receives the box minimum.
+   * @param {vec3} aabbMax Receives the box maximum.
+   * @returns {boolean} True when any turret gave bounds.
    */
   GetLocalBoundingBox(aabbMin, aabbMax)
   {
@@ -1627,6 +1683,8 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the visibility threshold.
+   * @returns {boolean} True when the LOD level changed.
    */
   UpdateLOD(context)
   {
@@ -1678,6 +1736,7 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {TriGeometryRes} resource The geometry that finished loading.
    */
   RebuildCachedData(resource)
   {
@@ -1796,6 +1855,11 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} turretIndex The turret index.
+   * @param {string} animName The one-shot animation; empty for none.
+   * @param {string} animNameIdle The looping idle animation that follows; empty for none.
+   * @param {number} delay The delay before playback starts.
+   * @returns {number} The one-shot's duration, or 0 when nothing was played.
    */
   PlayAnimation(turretIndex, animName, animNameIdle = "", delay = 0)
   {
@@ -1833,6 +1897,8 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} turretIndex The turret index.
+   * @param {number} delay The delay before playback stops.
    */
   StopAnimation(turretIndex, delay = 0)
   {
@@ -1898,6 +1964,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriGeometryRes} _resource Unused.
    */
   ReleaseCachedData(_resource)
   {
@@ -1972,6 +2039,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveTurretFiringFX|null} effect The new firing effect.
    */
   SetFiringEffect(effect)
   {
@@ -1992,6 +2060,8 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriTargetable|null} object The object to target; null keeps the current target.
+   * @returns {boolean} Whether the target accepted the object; false for null.
    */
   SetTargetObject(object)
   {
@@ -2015,6 +2085,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {ITriTargetable|null} The target object.
    */
   GetTargetObject()
   {
@@ -2036,6 +2107,8 @@ export class EveTurretSet extends IInitialize
   /**
    * The live turret record list; the records are mutated in place by
    * UpdateTurretTransforms, so this is not a snapshot.
+   *
+   * @returns {Array<EveTurretSetSingleTurretData>} The turret records.
    */
   GetTurrets()
   {
@@ -2050,6 +2123,9 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} turretIndex The turret index, read as an unsigned 32-bit integer.
+   * @param {mat4} localMatrix The locator matrix.
+   * @returns {boolean} False when the index is at or above MAX_TURRETS_PER_SET; otherwise true.
    */
   SetLocalTransform(turretIndex, localMatrix)
   {
@@ -2084,6 +2160,8 @@ export class EveTurretSet extends IInitialize
   /**
    * Stores the hull transform and immediately recomputes every turret's world
    * matrix from it.
+   *
+   * @param {mat4} transform The hull's world transform.
    */
   SetParentTransform(transform)
   {
@@ -2097,6 +2175,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {mat4} parentTransform The hull's world transform.
    */
   UpdateTurretTransforms(parentTransform)
   {
@@ -2113,6 +2192,7 @@ export class EveTurretSet extends IInitialize
    * convenience wraps native GetClosestTurretAndLocator (cpp:3252).
    *
    * @adapted The closest portable turret is selected from its world up-axis and the target tracking position.
+   * @returns {number} The turret index.
    */
   GetClosestTurret()
   {
@@ -2124,6 +2204,9 @@ export class EveTurretSet extends IInitialize
    * the stored parent transform.
    *
    * Adapted: This combined browser convenience update runs Carbon's explicit synchronous and asynchronous phases in order.
+   *
+   * @param {EveUpdateContext} context The frame's update context.
+   * @returns {boolean} Always true.
    */
   Update(context)
   {
@@ -2141,6 +2224,7 @@ export class EveTurretSet extends IInitialize
    * @adapted The existing sampler and explicit phase calls replace native renderer-clock task dispatch.
    * @param {object} context Owner update context.
    * @param {ArrayLike<number>} _parentMatrix Unused parent transform in this resource notification path.
+   * @returns {boolean|undefined} True after a full update; nothing when destroyed or without turrets.
    * @carbon
    */
   UpdateSyncronous(context, _parentMatrix)
@@ -2196,6 +2280,9 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted JS update deltas replace the renderer animation clock; the sampler modifier phase owns pose aiming.
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the delta time.
+   * @param {IEveSpaceObject2ParentData} parentData The parent's data, copied.
+   * @returns {boolean} Always true.
    */
   UpdateAsyncronous(context, parentData)
   {
@@ -2279,6 +2366,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -2292,6 +2380,8 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -2307,6 +2397,9 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {Array} out The list the renderables are appended to.
+   * @param {Float32Array|null} shLighting The hull's SH coefficients, kept for GetPerObjectData.
+   * @returns {Array} out
    */
   GetRenderables(out, shLighting = null)
   {
@@ -2328,6 +2421,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether the ambient effect is drawn.
    */
   IsAmbientVisible()
   {
@@ -2341,6 +2435,7 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the frustum.
    */
   UpdateVisibility(context)
   {
@@ -2413,6 +2508,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always false.
    */
   HasTransparentBatches()
   {
@@ -2427,6 +2523,11 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batch.
+   * @param {number} batchType A TriBatchType value; only opaque draws.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {number} _reason A Tr2RenderReason value; unused.
+   * @returns {boolean} False when nothing is drawn; otherwise what Commit returns.
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -2454,6 +2555,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 1.
    */
   GetSortValue()
   {
@@ -2474,6 +2576,11 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted The length-1 out array replaces the float& out-param; the shadow math is ported, including exactly which paths write the out value.
    * @carbon
+   * @param {TriFrustum} cameraFrustum The camera frustum.
+   * @param {IEveShadowFrustum} shadowFrustum The shadow frustum to test against.
+   * @param {number} renderReason A Tr2RenderReason value; a reflection casts nothing.
+   * @param {Array<number>|null} sizeInShadowOut Receives the largest pixel size in the shadow map.
+   * @returns {boolean} True when the largest size is above 5.
    */
   IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadowOut = null)
   {
@@ -2515,6 +2622,10 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batch.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data set on the batch.
+   * @param {number} _shadowPixelSize Unused.
+   * @returns {boolean} False when nothing is drawn; otherwise what Commit returns.
    */
   GetShadowBatches(batches, perObjectData, _shadowPixelSize)
   {
@@ -2549,6 +2660,8 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator|null} accumulator The accumulator the constant data is allocated from.
+   * @returns {object|null} The { vs, ps } record, with the bone block when one is used; null without good geometry or an accumulator.
    */
   GetPerObjectData(accumulator = null)
   {
@@ -2657,6 +2770,8 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator|null} accumulator The accumulator the constant data is allocated from.
+   * @returns {object|null} What GetPerObjectData returns.
    */
   GetShadowPerObjectData(accumulator = null)
   {
@@ -2688,6 +2803,7 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted
    * @carbon
+   * @returns {boolean} False when deactivated; otherwise true.
    */
   SetupFiringState()
   {
@@ -2848,6 +2964,11 @@ export class EveTurretSet extends IInitialize
   /**
    * Plays an animation on every turret and returns the longest duration
    * reported.
+   *
+   * @param {string} animation The one-shot animation; empty for none.
+   * @param {string} loop The idle animation that follows, passed as PlayAnimation's animNameIdle.
+   * @param {number} delay The delay before playback starts.
+   * @returns {number} The longest duration.
    */
   _playAll(animation, loop, delay)
   {
@@ -2858,6 +2979,12 @@ export class EveTurretSet extends IInitialize
 
   /**
    * Routes the existing internal call sites to native PlayAnimation.
+   *
+   * @param {number} index The turret index.
+   * @param {string} animation The one-shot animation; empty for none.
+   * @param {string} loop The idle animation that follows, passed as PlayAnimation's animNameIdle.
+   * @param {number} delay The delay before playback starts.
+   * @returns {number} What PlayAnimation returns.
    */
   _playTurret(index, animation, loop, delay)
   {
@@ -2871,6 +2998,7 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {EveSpaceObjectChild|EveChildInstanceContainer|null} The ambient effect in force.
    */
   GetAmbientEffectOrGeneratedEffect()
   {

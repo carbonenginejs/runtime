@@ -70,6 +70,7 @@ export class EveMissile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -81,6 +82,8 @@ export class EveMissile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -93,6 +96,7 @@ export class EveMissile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -107,6 +111,8 @@ export class EveMissile extends EveSpaceObject2
    * emitting.
    *
    * @implemented
+   * @param {vec3} shipVelocity The launching ship's velocity, copied.
+   * @param {number} estimatedFlyingTime The estimated flight time in seconds; 0 when not a number.
    */
   Start(shipVelocity, estimatedFlyingTime)
   {
@@ -127,6 +133,8 @@ export class EveMissile extends EveSpaceObject2
    *
    * @adapted Target and curve output parameters are out-last; the optional script callback uses the existing JavaScript callback adapter at invocation.
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the time, delta time and origin shift.
+   * @returns {boolean} Always true.
    */
   UpdateSyncronous(context)
   {
@@ -199,6 +207,9 @@ export class EveMissile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context.
+   * @param {mat4} parentTransform The parent transform; identity by default.
+   * @returns {boolean} Always true.
    */
   UpdateVisibility(context, parentTransform = EveMissile._identity)
   {
@@ -218,6 +229,9 @@ export class EveMissile extends EveSpaceObject2
    * @adapted returns the caller's output array; the existing collectors do not
    *   represent Carbon's impostor-manager argument.
    * @carbon
+   * @param {Array} out The list the renderables are appended to.
+   * @param {object|null} _impostors The impostor manager; unused.
+   * @returns {Array} out
    */
   GetRenderables__Impostors(out, _impostors)
   {
@@ -232,6 +246,8 @@ export class EveMissile extends EveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the world-space sphere as (x, y, z, radius).
+   * @returns {boolean} Always true.
    */
   GetBoundingSphere(out)
   {
@@ -245,6 +261,7 @@ export class EveMissile extends EveSpaceObject2
    * local spheres.
    *
    * @implemented
+   * @returns {boolean} Always true.
    */
   RebuildMissileBoundingSphere()
   {
@@ -265,6 +282,7 @@ export class EveMissile extends EveSpaceObject2
    *
    * @adapted The missile owns no renderable; its warheads publish their own backend-neutral records.
    * @carbon
+   * @returns {null} Always null.
    */
   GetPerObjectData()
   {

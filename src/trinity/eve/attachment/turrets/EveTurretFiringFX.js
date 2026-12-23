@@ -494,6 +494,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -533,6 +534,8 @@ export class EveTurretFiringFX extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -573,6 +576,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} muzzleID The muzzle slot, 0 to 11.
+   * @param {number} boneID The parent bone id, read as an unsigned 32-bit integer.
    */
   SetMuzzleBoneID(muzzleID, boneID)
   {
@@ -585,6 +590,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} muzzleID The muzzle slot, 0 to 11.
+   * @param {mat4} transform The muzzle's world transform.
    */
   SetMuzzleTransform(muzzleID, transform)
   {
@@ -609,6 +616,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} value The end position.
    */
   SetEndPosition(value)
   {
@@ -623,6 +631,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} radius The target radius.
    */
   SetScaleByRadius(radius)
   {
@@ -699,6 +708,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The longest curve duration; 0 without elements.
    */
   GetCurveDuration()
   {
@@ -743,6 +753,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The firing duration.
    */
   GetFiringDuration()
   {
@@ -755,6 +766,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The firing peak time.
    */
   GetFiringPeakTime()
   {
@@ -767,6 +779,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {string} The bone name.
    */
   GetFiringBoneName()
   {
@@ -780,6 +793,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} muzzleID The muzzle slot.
+   * @returns {boolean} False when the muzzle has no record or no element; otherwise true.
    */
   StartMuzzleEffect(muzzleID)
   {
@@ -822,6 +837,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when a muzzle is ready to fire.
    */
   ReadyToFire()
   {
@@ -837,6 +853,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the delta time and time.
+   * @returns {boolean} Whether a muzzle started firing.
    */
   UpdateAsynchronous(context)
   {
@@ -888,6 +906,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context.
+   * @returns {boolean} Always true.
    */
   UpdateSynchronous(context)
   {
@@ -903,6 +923,9 @@ export class EveTurretFiringFX extends IInitialize
   /**
    * Runs the asynchronous then synchronous phase in order and reports whether a
    * muzzle started firing.
+   *
+   * @param {EveUpdateContext} context The frame's update context.
+   * @returns {boolean} Whether a muzzle started firing.
    */
   Update(context)
   {
@@ -919,6 +942,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the frustum.
    */
   UpdateVisibility(context)
   {
@@ -957,6 +981,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {Array} out The list the renderables are appended to.
+   * @returns {Array} out
    */
   GetRenderables(out)
   {
@@ -975,6 +1001,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -986,6 +1013,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -1005,6 +1034,7 @@ export class EveTurretFiringFX extends IInitialize
    * stretch elements rather than the twelve-muzzle maximum.
    *
    * @implemented
+   * @returns {number} The number of stretch elements.
    */
   GetPerMuzzleEffectCount()
   {
@@ -1017,6 +1047,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} muzzleID The muzzle slot.
+   * @returns {number} The bone id, or INVALID_INDEX.
    */
   GetPerMuzzleBoneID(muzzleID)
   {
@@ -1030,6 +1062,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} The isLoopFiring flag.
    */
   IsLooping()
   {
@@ -1042,6 +1075,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {boolean} display Whether the destination end is drawn.
    */
   SetDisplayDestObject(display)
   {
@@ -1053,6 +1087,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether the destination end is drawn.
    */
   GetDisplayDestObject()
   {
@@ -1065,6 +1100,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {boolean} display Whether the source end is drawn.
    */
   SetDisplaySourceObject(display)
   {
@@ -1076,6 +1112,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether the source end is drawn.
    */
   GetDisplaySourceObject()
   {
@@ -1087,6 +1124,8 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The variable name.
+   * @param {number} value The variable value.
    */
   SetControllerVariable(name, value)
   {
@@ -1104,6 +1143,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The event name.
    */
   HandleControllerEvent(name)
   {
@@ -1241,6 +1281,7 @@ export class EveTurretFiringFX extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} configuration An ImpactConfiguration value.
    */
   SetImpactConfiguration(configuration)
   {

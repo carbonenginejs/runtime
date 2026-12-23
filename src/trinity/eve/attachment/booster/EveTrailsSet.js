@@ -137,6 +137,7 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -181,6 +182,7 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The effect, or null.
    */
   SetEffect(effect)
   {
@@ -192,6 +194,7 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} path The trail mesh path; empty when missing.
    */
   SetMeshResPath(path)
   {
@@ -207,6 +210,7 @@ export class EveTrailsSet extends IInitialize
    * @adapted the decoded mesh keeps no declaration handle, so its elements
    *   are read directly, as EveSpaceObjectDecal does.
    * @carbon
+   * @param {TriGeometryRes} resource The mesh that finished loading.
    */
   RebuildCachedData(resource)
   {
@@ -229,6 +233,7 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriGeometryRes} _resource Unused.
    */
   ReleaseCachedData(_resource)
   {
@@ -273,6 +278,8 @@ export class EveTrailsSet extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -285,6 +292,7 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} _time Unused.
    */
   Update(_time)
   {
@@ -307,6 +315,8 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {mat4} localMatrix The booster's transform; sixteen values.
+   * @param {number} size The trail size; 0 when not a number.
    */
   Add(localMatrix, size)
   {
@@ -325,6 +335,7 @@ export class EveTrailsSet extends IInitialize
    *
    * @adapted Frees through the allocation's parent because shared buffers are per render context.
    * @carbon
+   * @param {number} _storage The storage to release; unused.
    */
   ReleaseResources(_storage)
   {
@@ -343,6 +354,7 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} False when the vertex declaration cannot be made; otherwise true.
    */
   _OnPrepareResources()
   {
@@ -429,13 +441,18 @@ export class EveTrailsSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The fade speed.
    */
   GetFadeSpeed()
   {
     return this.fadeSpeed;
   }
 
-  /** The trail placements as copies, for diagnostics. */
+  /**
+   * The trail placements as copies, for diagnostics.
+   *
+   * @returns {Array<object>} One { transform, size } record per trail.
+   */
   GetTrailData()
   {
     return this.trailData.map(trail => ({ transform: mat4.clone(trail.transform), size: trail.size }));

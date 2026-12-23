@@ -130,6 +130,7 @@ export class EveSwarmRenderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform The new world transform.
    */
   SetWorldTransform(transform)
   {
@@ -157,6 +158,7 @@ export class EveSwarmRenderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {number} intensity The booster glow, written to shipData.x.
    */
   SetBoosterIntensity(intensity)
   {
@@ -305,8 +307,8 @@ export class EveSwarmRenderable extends ITr2Renderable
    * Forwards an authored shader option to the fighter mesh, if one is bound.
    *
    * @adapted
-   * @param {String} name - option name
-   * @param {String|Number} value - option value
+   * @param {string} name - option name
+   * @param {string|number} value - option value
    * @carbon
    */
   SetShaderOption(name, value)
@@ -325,6 +327,11 @@ export class EveSwarmRenderable extends ITr2Renderable
    * @adapted the transparent sort is written out here rather than through Carbon's
    *   GetSortedBatchesFromMeshAreaVector. Returns whether a batch was committed.
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType A TriBatchType value.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
+   * @param {number} _reason A Tr2RenderReason value; unused.
+   * @returns {boolean} Whether a batch was committed; false without a mesh.
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -387,6 +394,7 @@ export class EveSwarmRenderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the mesh has transparent areas.
    */
   HasTransparentBatches()
   {
@@ -399,6 +407,7 @@ export class EveSwarmRenderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {number} The distance from the view position to the fighter.
    */
   GetSortValue()
   {
@@ -439,6 +448,11 @@ export class EveSwarmRenderable extends ITr2Renderable
    *
    * @adapted Carbon's float& out-param becomes the optional trailing length-1 array; which paths write it is kept.
    * @carbon
+   * @param {TriFrustum} cameraFrustum The camera frustum.
+   * @param {IEveShadowFrustum} shadowFrustum The shadow frustum to test against.
+   * @param {number} renderReason A Tr2RenderReason value; a reflection casts nothing.
+   * @param {Array<number>|null} sizeInShadowOut Receives the pixel size in the shadow map.
+   * @returns {boolean} True when the size is above 15.
    */
   IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadowOut = null)
   {
@@ -488,6 +502,10 @@ export class EveSwarmRenderable extends ITr2Renderable
    * @adapted the geometry IsGood and GetMeshLod steps (cpp:276-286) run inside Tr2MeshBase.GetBatches rather than
    *   here, as for EveChildMesh. Returns whether any batch was committed; Carbon returns void.
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
+   * @param {number} shadowPixelSize The pixel size in the shadow map; selects the LOD.
+   * @returns {boolean} Whether any batch was committed.
    */
   GetShadowBatches(batches, perObjectData, shadowPixelSize)
   {
@@ -505,6 +523,8 @@ export class EveSwarmRenderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator|null} _accumulator Unused.
+   * @returns {Tr2PerObjectDataStandard} A handle over the two persistent records.
    */
   GetPerObjectData(_accumulator = null)
   {
@@ -520,6 +540,8 @@ export class EveSwarmRenderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator|null} accumulator Handed to GetPerObjectData.
+   * @returns {Tr2PerObjectDataStandard} What GetPerObjectData returns.
    */
   GetShadowPerObjectData(accumulator = null)
   {

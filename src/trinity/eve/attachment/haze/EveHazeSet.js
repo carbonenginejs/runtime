@@ -238,6 +238,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The effect, or null.
    */
   Setup(effect)
   {
@@ -251,6 +252,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
    *   holds no device objects.
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -279,6 +281,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @adapted the allocation's own parent stands in for g_sharedBuffer, since
    *   the shared buffer here is per render context (TriGeometryResAllocations).
    * @carbon
+   * @param {number} _storage The storage to release; unused.
    */
   ReleaseResources(_storage)
   {
@@ -295,6 +298,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {boolean} False when the declaration or the allocation fails; otherwise true.
    */
   _OnPrepareResources()
   {
@@ -360,6 +364,10 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batch.
+   * @param {number} batchType A TriBatchType value; only additive draws.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {number} reason A Tr2RenderReason value; a reflection draws nothing.
    */
   GetBatches(accumulator, batchType, perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -406,6 +414,11 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum.
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {boolean} Whether the set's box is in the frustum.
    */
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
@@ -433,6 +446,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveHazeSetItem} item The haze item.
    */
   AddHazeItem(item)
   {
@@ -556,6 +570,8 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -606,6 +622,11 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @param {number} activationStrength The parent's activation strength, stored for GetLights.
+   * @param {number} boosterGain The booster gain, stored for GetLights.
    */
   UpdateLights(parentTransform, bones, boneCount, activationStrength, boosterGain = 0)
   {
@@ -639,6 +660,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js conventions.
    * @carbon
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights.
    */
   GetLights(lightManager)
   {

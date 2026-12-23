@@ -74,6 +74,15 @@ export class EveCustomMask extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {vec3} position The mask position; the origin when missing.
+   * @param {vec3} scaling The mask scaling; one when missing.
+   * @param {quat} rotation The mask rotation; identity when missing.
+   * @param {boolean} isMirrored Whether the mask is mirrored.
+   * @param {boolean} clampU Whether the mask clamps U.
+   * @param {boolean} clampV Whether the mask clamps V.
+   * @param {number} sourceMaterialID The source material index; only the low eight bits are kept.
+   * @param {vec4} targets The target material weights; all ones when missing.
+   * @returns {boolean} Always true.
    */
   Setup(position, scaling, rotation, isMirrored, clampU, clampV, sourceMaterialID, targets)
   {
@@ -93,6 +102,7 @@ export class EveCustomMask extends IRoot
    *
    * @adapted
    * @param {Array} out - caller-owned mat4
+   * @param {number} objectRadius The owner's radius; 0 when missing.
    * @returns {Array} out
    * @carbon
    */
@@ -107,8 +117,10 @@ export class EveCustomMask extends IRoot
    * Writes this mask into one of the two custom-mask slots of the per-object value structs: the transposed inverse placement plus the enable and mirror flags for the vertex stage, and the source material ID, target weights and UV clamps for the pixel stage. These are CPU-side value records; nothing is uploaded here.
    *
    * @adapted
-   * @param {Number} index - custom-mask slot, 0 or 1
-   * @returns {Boolean} false for an out-of-range slot, a missing struct, or a placement that cannot be inverted
+   * @param {number} index - custom-mask slot, 0 or 1
+   * @param {RawData} vsData The vertex-stage per-object values.
+   * @param {RawData} psData The pixel-stage per-object values.
+   * @returns {boolean} false for an out-of-range slot, a missing struct, or a placement that cannot be inverted
    * @carbon
    */
   FillPerObjectData(index, vsData, psData)
@@ -144,8 +156,10 @@ export class EveCustomMask extends IRoot
    * Clears a custom-mask slot in the per-object value structs so the slot contributes nothing; the UV clamp values are left as they were.
    *
    * @adapted
-   * @param {Number} index - custom-mask slot, 0 or 1
-   * @returns {Boolean} false for an out-of-range slot or a missing struct
+   * @param {number} index - custom-mask slot, 0 or 1
+   * @param {RawData} vsData The vertex-stage per-object values.
+   * @param {RawData} psData The pixel-stage per-object values.
+   * @returns {boolean} false for an out-of-range slot or a missing struct
    * @carbon
    */
   static ZeroPerObjectData(index, vsData, psData)
@@ -164,7 +178,12 @@ export class EveCustomMask extends IRoot
     return true;
   }
 
-  /** Whether an index addresses one of the two custom-mask slots. */
+  /**
+   * Whether an index addresses one of the two custom-mask slots.
+   *
+   * @param {number} index The slot index.
+   * @returns {boolean} True for an integer from 0 to CUSTOM_MASK_COUNT - 1.
+   */
   static _isValidSlot(index)
   {
     return Number.isInteger(index) && index >= 0 && index < EveCustomMask.CUSTOM_MASK_COUNT;

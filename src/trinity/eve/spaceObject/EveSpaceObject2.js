@@ -726,6 +726,7 @@ export class EveSpaceObject2 extends IInitialize
    * Wwise spatial-audio geometry interface.
    *
    * @implemented
+   * @returns {ITr2AudGeometry|null} The audio geometry interface.
    */
   @type.rootRef("ITr2AudGeometry")
   get audioGeometry()
@@ -737,6 +738,7 @@ export class EveSpaceObject2 extends IInitialize
    * Replaces the audio geometry interface.
    *
    * @implemented
+   * @param {ITr2AudGeometry|null} value The new audio geometry interface.
    */
   set audioGeometry(value)
   {
@@ -1096,6 +1098,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -1136,6 +1139,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Tr2MeshBase|null} The hull mesh.
    */
   GetMesh()
   {
@@ -1148,6 +1152,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {Tr2MeshBase|null} mesh The new mesh; missing means null.
    */
   SetMesh(mesh)
   {
@@ -1187,6 +1192,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {BlueList} The overlay effect list.
    */
   GetOverlayEffects()
   {
@@ -1199,6 +1205,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveMeshOverlayEffect} overlayEffect The overlay effect to append.
    */
   AddOverlayEffect(overlayEffect)
   {
@@ -1210,6 +1217,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveMeshOverlayEffect} overlayEffect The overlay effect to remove.
    */
   RemoveOverlayEffect(overlayEffect)
   {
@@ -1223,6 +1231,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string|null} name The overlay name.
+   * @returns {EveMeshOverlayEffect|null} The first match, or null.
    */
   GetOverlayEffectByName(name)
   {
@@ -1235,6 +1245,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} The isAnimated flag.
    */
   IsAnimated()
   {
@@ -1246,6 +1257,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {boolean} isAnimated Whether the hull is animated.
    */
   SetIsAnimated(isAnimated)
   {
@@ -1391,6 +1403,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITr2Controller} controller The controller to append.
+   * @returns {ITr2Controller} The controller.
    */
   AddController(controller)
   {
@@ -1406,6 +1420,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriObserverLocal} observer The observer to append.
+   * @returns {TriObserverLocal} The observer.
    */
   AddObserver(observer)
   {
@@ -1420,6 +1436,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Array<vec4>|null} colorSet The colours in SOF property order.
    */
   SetInheritProperties(colorSet)
   {
@@ -1431,7 +1448,9 @@ export class EveSpaceObject2 extends IInitialize
     this._PropagateInheritProperties();
   }
 
-  /** Pushes the current inherited properties to every effect child and light. */
+  /**
+   * Pushes the current inherited properties to every effect child and light.
+   */
   _PropagateInheritProperties()
   {
     const properties = this.inheritProperties.GetProperties();
@@ -1451,6 +1470,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The child name.
+   * @returns {EveSpaceObjectChild|null} The first child with that name, or null.
    */
   GetEffectChildByName(name)
   {
@@ -1483,6 +1504,11 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} event The list event flags.
+   * @param {number} key The changed index.
+   * @param {number} key2 The secondary index, for swaps and moves.
+   * @param {*} value The inserted or removed item.
+   * @param {BlueList} list The list that changed.
    */
   OnListModified(event, key = 0, key2 = 0, value = null, list = null)
   {
@@ -1581,6 +1607,8 @@ export class EveSpaceObject2 extends IInitialize
    * Carbon cpp:416-435: the LightOwner component follows the list EDGES - the
    * first light registers it, the last removal or an unload drops it. The same
    * size rule RegisterComponents applies at registration time.
+   *
+   * @param {number} masked The list event, masked to its change bits.
    */
   _OnLightListModified(masked)
   {
@@ -1601,6 +1629,10 @@ export class EveSpaceObject2 extends IInitialize
    * change renumbers from the affected position. The append special case is
    * Carbon's own comment - "in case someone calls the append function of
    * bluelist from python" - and it renumbers the last entry alone.
+   *
+   * @param {number} masked The list event, masked to its change bits.
+   * @param {number} key The changed index.
+   * @param {number} key2 The secondary index, for swaps and moves.
    */
   _OnDecalListModified(masked, key, key2)
   {
@@ -1636,6 +1668,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveSpaceObjectChild} child The child to append.
+   * @returns {EveSpaceObjectChild} The child.
    */
   AddToEffectChildrenList(child)
   {
@@ -1651,6 +1685,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2Light} light The light to append.
    */
   AddLight(light)
   {
@@ -1679,6 +1714,7 @@ export class EveSpaceObject2 extends IInitialize
    * @adapted the unregistration is left to OnListModified's REMOVED arm, where Carbon also unregisters the child here
    *   before the Remove (EveSpaceObject2.cpp:3434-3448); a removal invalidates the merged locators
    * @carbon
+   * @param {EveSpaceObjectChild} child The child to remove.
    */
   RemoveFromEffectChildrenList(child)
   {
@@ -1696,6 +1732,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriQuaternionFunction|null} curve The model rotation curve; missing means null.
    */
   SetModelRotationCurve(curve)
   {
@@ -1707,6 +1744,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {ITriQuaternionFunction|null} The model rotation curve.
    */
   GetModelRotationCurve()
   {
@@ -1719,6 +1757,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriVectorFunction|null} curve The model translation curve; missing means null.
    */
   SetModelTranslationCurve(curve)
   {
@@ -1730,6 +1769,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {ITriVectorFunction|null} The model translation curve.
    */
   GetModelTranslationCurve()
   {
@@ -1851,6 +1891,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context, handed to the impact overlay.
    */
   PrepareShaderData(updateContext = null)
   {
@@ -1896,6 +1937,7 @@ export class EveSpaceObject2 extends IInitialize
    * @implemented
    * @param {Object} manager - Tr2ShLightingManager
    * @param {Object} [updateContext] - frame context, for the detail thresholds
+   * @returns {boolean} False when the hull is below the low-detail threshold; otherwise true.
    * @carbon
    */
   UpdateShLighting(manager, updateContext = null)
@@ -1978,6 +2020,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   ClearShLighting()
   {
@@ -1994,6 +2037,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @param {Object} out - caller-owned record, refreshed in place
+   * @returns {object} out
    * @carbon
    */
   GetParentData(out)
@@ -2019,6 +2063,8 @@ export class EveSpaceObject2 extends IInitialize
    * PS record as Carbon does.
    *
    * @implemented
+   * @param {RawData} vsData Receives a copy of the vertex-stage record; a new record by default.
+   * @param {RawData} psData Receives a copy of the pixel-stage record; a new record by default.
    * @returns {{vs: RawData, ps: RawData}} independent copies, not live records
    * @carbon
    */
@@ -2035,6 +2081,7 @@ export class EveSpaceObject2 extends IInitialize
    * Effect children borrow the root bone palette (cpp:594).
    *
    * @adapted the CPU animation updater advances by the context delta instead of the native clock.
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
    * @returns {boolean} False when the update flag is off; the world transform is refreshed either way.
    * @carbon
    */
@@ -2106,6 +2153,7 @@ export class EveSpaceObject2 extends IInitialize
    * at cpp:719.
    *
    * @adapted JS runs this phase serially and returns the controller frequency; the native method is void.
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the high-detail threshold.
    * @returns {number} The controller update frequency in 0..1, which is also handed to the effect children; 0 when the hull is not visible or the update flag is off.
    * @carbon
    */
@@ -2236,6 +2284,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted raytracing mesh updates are not ported.
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum and thresholds.
+   * @param {mat4} _parentTransform Unused; identity by default.
+   * @returns {boolean} Whether the hull is visible.
    */
   UpdateVisibility(updateContext = null, _parentTransform = EveSpaceObject2._identityTransform)
   {
@@ -2472,6 +2523,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITr2ImpostorSourceImpostorHash} oldHash The hash the impostor was captured with.
+   * @param {ITr2ImpostorSourceImpostorHash} newHash The current hash.
+   * @returns {number} The larger of 1 minus the view-direction dot and 1 minus the up-direction dot.
    */
   GetRenderPriority(oldHash, newHash)
   {
@@ -2485,6 +2539,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec4} sphere Receives the sphere as (x, y, z, radius).
+   * @returns {boolean} What GetBoundingSphere returns.
    */
   GetImpostorBoundingSphere(sphere)
   {
@@ -2496,6 +2552,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec4} sphere Receives the sphere as (x, y, z, radius).
    */
   GetLastImpostorBoundingSphere(sphere)
   {
@@ -2579,6 +2636,11 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType A TriBatchType value.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
+   * @param {number} reason A Tr2RenderReason value.
+   * @returns {boolean} Whether any batch was committed.
    */
   GetBatches(batches, batchType, perObjectData, reason)
   {
@@ -2639,6 +2701,10 @@ export class EveSpaceObject2 extends IInitialize
    * squared distance from the view position to each area's world-space
    * bounding-box center and falling back to the object origin when the geometry
    * resource cannot supply a box.
+   *
+   * @param {Array} areas The mesh's transparent areas.
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
    */
   _GetSortedTransparentBatches(areas, batches, perObjectData)
   {
@@ -2773,8 +2839,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @param {Object} batches - the picking accumulator
-   * @param {Number} pickTypes - a Tr2PickType mask
+   * @param {number} pickTypes - a Tr2PickType mask
    * @param {Object} perObjectData - this hull's per-object record
+   * @returns {boolean} Always true.
    * @carbon
    */
   GetPickingBatches(batches, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
@@ -2821,7 +2888,7 @@ export class EveSpaceObject2 extends IInitialize
    * the hull itself, so the area index is deliberately ignored.
    *
    * @implemented
-   * @param {Number} [_areaID] - the picked area, unused by this class
+   * @param {number} [_areaID] - the picked area, unused by this class
    * @returns {EveSpaceObject2} this
    * @carbon
    */
@@ -2840,6 +2907,10 @@ export class EveSpaceObject2 extends IInitialize
    * @adapted LOD draw args are left as a geometry source descriptor and primitive-count
    *   gating is not ported yet; Carbon bakes both here.
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
+   * @param {number} _shadowPixelSize Unused.
+   * @returns {boolean} Whether any batch was committed.
    */
   GetShadowBatches(batches, perObjectData, _shadowPixelSize)
   {
@@ -2886,6 +2957,11 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted Returns whether a batch was committed; cached blocks are rebuilt lazily.
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
+   * @param {number} batchType A TriBatchType value.
+   * @param {Tr2MeshBase|null} mesh The mesh whose area blocks are drawn over.
+   * @returns {boolean} Whether any batch was committed.
    */
   GetBatchesFromOverlayVector(batches, perObjectData, batchType, mesh)
   {
@@ -2922,6 +2998,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted Portable mesh area access replaces Carbon's native mesh-area vectors.
    * @carbon
+   * @returns {boolean} True when the mesh or an overlay effect has transparent areas.
    */
   HasTransparentBatches()
   {
@@ -2941,6 +3018,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The distance from the view position to the hull.
    */
   GetSortValue()
   {
@@ -2965,6 +3043,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator|null} _accumulator Unused.
+   * @returns {Tr2PerObjectDataStandard} The per-object data over the two persistent records.
    */
   GetPerObjectData(_accumulator = null)
   {
@@ -2999,6 +3079,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator|null} accumulator Handed to GetPerObjectData.
+   * @returns {Tr2PerObjectDataStandard} What GetPerObjectData returns.
    */
   GetShadowPerObjectData(accumulator = null)
   {
@@ -3017,6 +3099,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights.
    */
   GetLights(lightManager)
   {
@@ -3045,6 +3128,11 @@ export class EveSpaceObject2 extends IInitialize
    * @adapted The optional length-one array replaces Carbon's float& sizeInShadow
    *   out-parameter.
    * @carbon
+   * @param {TriFrustum} cameraFrustum The camera frustum.
+   * @param {IEveShadowFrustum} shadowFrustum The shadow frustum to test against.
+   * @param {number} renderReason A Tr2RenderReason value.
+   * @param {Array<number>|null} sizeInShadowOut Receives the pixel size in the shadow map.
+   * @returns {boolean} True when the size is above 15.
    */
   IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadowOut = null)
   {
@@ -3191,6 +3279,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   DisplayChildren()
   {
@@ -3256,6 +3345,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} out Receives the model centre in world space.
    */
   GetModelCenterWorldPosition(out)
   {
@@ -3282,6 +3372,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {quat} The live ball rotation.
    */
   GetWorldRotation()
   {
@@ -3295,6 +3386,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The observer name.
+   * @returns {*} The emitter, or null.
    */
   FindSoundEmitter(name)
   {
@@ -3328,6 +3421,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {boolean} mute Whether sound is muted.
    */
   SetMute(mute)
   {
@@ -3347,6 +3441,11 @@ export class EveSpaceObject2 extends IInitialize
    * (Carbon PlayAnimationEx, MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @adapted
+   * @param {string} animName The animation name.
+   * @param {number} loopCount How many times to loop.
+   * @param {number} start The start time.
+   * @param {number} speed The playback speed.
+   * @param {boolean} clearWhenDone Whether to clear the animation when it ends; true by default.
    */
   PlayAnimationEx(animName, loopCount, start, speed, clearWhenDone = true)
   {
@@ -3360,6 +3459,8 @@ export class EveSpaceObject2 extends IInitialize
    * bounds are disabled, as Carbon's BoundingBoxInitialize does.
    *
    * @adapted
+   * @param {mat4} transform The transform applied to the box corners.
+   * @returns {object} The { min, max } box.
    */
   CalculateSkinnedBoundingBoxFromTransform(transform)
   {
@@ -3392,6 +3493,8 @@ export class EveSpaceObject2 extends IInitialize
    * are disabled.
    *
    * @adapted
+   * @param {vec4} out Receives the sphere as (x, y, z, radius).
+   * @returns {vec4} out
    */
   CalculateSkinnedBoundingSphere(out)
   {
@@ -3409,6 +3512,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} reason The invalidation reason; "structure" by default.
    */
   InvalidateMergedLocators(reason = "structure")
   {
@@ -3513,6 +3617,8 @@ export class EveSpaceObject2 extends IInitialize
    * (Carbon CollectOccluders, EveSpaceObject2.cpp:1960-2028): occluders carry
    * areaStart/areaCount ranges into the shared _damageFilterAreas pool, and
    * records with no matching areas are skipped rather than raycast whole.
+   *
+   * @returns {boolean} False when a geometry is not prepared yet; otherwise true.
    */
   _CollectDamageFilterOccluders()
   {
@@ -3586,7 +3692,11 @@ export class EveSpaceObject2 extends IInitialize
     }
   }
 
-  /** Reports whether all pending raycast sessions are ready or failed. */
+  /**
+   * Reports whether all pending raycast sessions are ready or failed.
+   *
+   * @returns {boolean} False while a session is still preparing; otherwise true.
+   */
   _AreDamageFilterOccludersReady()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::AreOccludersReadyForRaycasts");
@@ -3616,6 +3726,7 @@ export class EveSpaceObject2 extends IInitialize
    * Rebuilds the enabled mask by testing each locator ray against occluders.
    *
    * @carbon
+   * @param {Array<Locator>} damageLocators The damage locators to test.
    */
   _RefreshDamageLocatorMask(damageLocators)
   {
@@ -3767,6 +3878,11 @@ export class EveSpaceObject2 extends IInitialize
    * Creates an impact facing a position on the closest facing damage locator.
    *
    * @implemented
+   * @param {vec3} position The world position the impact faces.
+   * @param {vec3} direction The impact direction.
+   * @param {number} lifeTime The impact lifetime in seconds.
+   * @param {number} size The impact size.
+   * @returns {number} What CreateImpact returns.
    */
   CreateImpactFromPosition(position, direction, lifeTime, size)
   {
@@ -3778,6 +3894,11 @@ export class EveSpaceObject2 extends IInitialize
    * Creates an impact effect on a damage locator through the impact overlay.
    *
    * @adapted
+   * @param {number} damageLocatorIndex The damage locator that was hit.
+   * @param {vec3} direction The impact direction.
+   * @param {number} lifeTime The impact lifetime in seconds.
+   * @param {number} size The impact size.
+   * @returns {number} The impact index, or -1 when no impact was created.
    */
   CreateImpact(damageLocatorIndex, direction, lifeTime, size)
   {
@@ -3850,6 +3971,7 @@ export class EveSpaceObject2 extends IInitialize
    * Gets the number of damage locators on this object.
    *
    * @implemented
+   * @returns {number} The number of damage locators.
    */
   GetDamageLocatorCount()
   {
@@ -3899,6 +4021,8 @@ export class EveSpaceObject2 extends IInitialize
    * Gets the number of locators in a named locator set.
    *
    * @implemented
+   * @param {string} locatorSetName The locator set name.
+   * @returns {number} The number of locators; 0 for a missing set.
    */
   GetLocatorCount(locatorSetName)
   {
@@ -3912,6 +4036,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} locatorSetName The locator set name.
+   * @returns {BlueStructureList|null} The set's locators, or null when no set has that name.
    */
   GetLocatorsForSet(locatorSetName)
   {
@@ -3932,6 +4058,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveLocatorSets} locatorSet The locator set to merge.
    */
   MergeToLocatorSet(locatorSet)
   {
@@ -3953,6 +4080,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The set name.
+   * @param {Iterable<Locator>} locators The locators to add.
+   * @returns {EveLocatorSets} The new set.
    */
   AddLocatorSet(name, locators)
   {
@@ -3980,6 +4110,9 @@ export class EveSpaceObject2 extends IInitialize
    * facing. Returns -1 when the set is missing or empty.
    *
    * @implemented
+   * @param {vec3} position The world position.
+   * @param {string} locatorSetName The locator set name.
+   * @returns {number} The closest locator index, or -1.
    */
   GetCloseLocatorIndex(position, locatorSetName)
   {
@@ -4016,6 +4149,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {vec3} position The world position.
+   * @param {string} locatorSetName The locator set name.
+   * @returns {number} What GetCloseLocatorIndex returns.
    */
   GetGoodLocatorIndex(position, locatorSetName)
   {
@@ -4070,6 +4206,10 @@ export class EveSpaceObject2 extends IInitialize
    * @adapted CarbonEngineJS keeps output parameters last and returns a validity flag for
    *   targetable callers.
    * @carbon
+   * @param {number} index The damage locator index.
+   * @param {boolean} inWorldSpace Whether to write a world position rather than an object-space one.
+   * @param {vec3} out Receives the position.
+   * @returns {boolean} False for a missing set or an index out of range; otherwise true.
    */
   GetDamageLocatorPosition(index, inWorldSpace, out)
   {
@@ -4092,6 +4232,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} index The damage locator index.
+   * @param {vec3} out Receives the bind position.
+   * @returns {boolean} False for a missing set or an index out of range; otherwise true.
    */
   GetDamageLocatorBindPosition(index, out)
   {
@@ -4110,6 +4253,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The world position.
+   * @returns {number} What GetClosestLocatorIndex returns.
    */
   GetClosestDamageLocatorIndex(position)
   {
@@ -4123,6 +4268,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {vec3} position The world position.
+   * @returns {number} The chosen locator index; 0 without damage locators.
    */
   GetGoodDamageLocatorIndex(position)
   {
@@ -4180,6 +4327,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The bounding-sphere radius.
    */
   GetRadius()
   {
@@ -4191,6 +4339,10 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} hit The hit position.
+   * @param {vec3} source The firing position.
+   * @param {vec3} out Receives the miss position.
+   * @returns {vec3} out
    */
   GetMissPosition(hit, source, out)
   {
@@ -4221,6 +4373,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} An ImpactConfiguration value.
    */
   GetImpactConfiguration()
   {
@@ -4234,6 +4387,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveImpactOverlay|null} overlay The new impact overlay.
    */
   SetImpactOverlay(overlay)
   {
@@ -4245,6 +4399,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {EveImpactOverlay|null} The impact overlay.
    */
   GetImpactOverlay()
   {
@@ -4256,6 +4411,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when an overlay uses the shield ellipsoid and the configuration is shield.
    */
   HasImpactConfigurationShield()
   {
@@ -4269,6 +4425,12 @@ export class EveSpaceObject2 extends IInitialize
    * @adapted CarbonEngineJS uses an out-last signature; the ellipsoid intersection is
    *   otherwise source-faithful CPU math.
    * @carbon
+   * @param {number} locator The damage locator index.
+   * @param {vec3} posPrev The projectile's previous position.
+   * @param {vec3} posNow The projectile's current position.
+   * @param {number} epsilon The squared distance that counts as a hit on the locator path.
+   * @param {vec3} out Receives the impact position.
+   * @returns {boolean} True when the projectile hit.
    */
   GetImpactPosition(locator, posPrev, posNow, epsilon, out)
   {
@@ -4301,6 +4463,10 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} out Receives the impact position.
+   * @param {vec3} direction The impact direction.
+   * @param {number} impactIndex The impact index.
+   * @returns {boolean} True when the impact is live.
    */
   UpdateImpact(out, direction, impactIndex)
   {
@@ -4321,6 +4487,9 @@ export class EveSpaceObject2 extends IInitialize
    * indices out of range.
    *
    * @implemented
+   * @param {number} index The damage locator index.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} out
    */
   GetDamageLocator(index, out)
   {
@@ -4339,6 +4508,9 @@ export class EveSpaceObject2 extends IInitialize
    * indices out of range (returned untransformed, as Carbon does).
    *
    * @implemented
+   * @param {number} index The damage locator index.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} out
    */
   GetTransformedDamageLocator(index, out)
   {
@@ -4365,6 +4537,7 @@ export class EveSpaceObject2 extends IInitialize
    * raises the flag is unported, so this reports the default until then.
    *
    * @adapted
+   * @returns {boolean} The impostor flag.
    */
   IsImpostor()
   {
@@ -4376,6 +4549,9 @@ export class EveSpaceObject2 extends IInitialize
    * position by value, through GetLocatorPosition.
    *
    * @implemented
+   * @param {number} index The locator index.
+   * @param {boolean} inWorldSpace Whether to return a world position.
+   * @param {string} locatorSetName The locator set name.
    * @returns {vec3} a new vector
    */
   GetLocatorPositionFromSet(index, inWorldSpace, locatorSetName)
@@ -4428,6 +4604,9 @@ export class EveSpaceObject2 extends IInitialize
    * direction by value, through GetLocatorDirection.
    *
    * @implemented
+   * @param {number} index The locator index.
+   * @param {boolean} inWorldSpace Whether to return a world direction.
+   * @param {string} locatorSetName The locator set name.
    * @returns {vec3} a new vector
    */
   GetLocatorRotationFromSet(index, inWorldSpace, locatorSetName)
@@ -4467,7 +4646,11 @@ export class EveSpaceObject2 extends IInitialize
     return true;
   }
 
-  /** The curve-set-owning children and effect children, in Carbon's visiting order (children first). */
+  /**
+   * The curve-set-owning children and effect children, in Carbon's visiting order (children first).
+   *
+   * @yields {ITr2CurveSetOwner} Each child or effect child that owns curve sets.
+   */
   *_CurveSetOwners()
   {
     for (const list of [ this.children, this.effectChildren ])
@@ -4485,6 +4668,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
+   * @param {number} time The time to sample at.
    */
   UpdateCurveSet(name, time)
   {
@@ -4500,6 +4685,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
+   * @param {string} rangeName The time range to play; empty plays the whole set.
    */
   PlayCurveSet(name, rangeName = "")
   {
@@ -4524,6 +4711,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
    */
   StopCurveSet(name)
   {
@@ -4539,6 +4727,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
+   * @returns {number} The longest duration; 0 when nothing matches.
    */
   GetCurveSetDuration(name)
   {
@@ -4556,6 +4746,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name.
+   * @param {string} rangeName The time range name.
+   * @returns {number} The longest range duration; 0 when nothing matches.
    */
   GetRangeDuration(name, rangeName)
   {
@@ -4573,6 +4766,7 @@ export class EveSpaceObject2 extends IInitialize
    * to the effect children and overlay effects.
    *
    * @implemented
+   * @param {string} name The event name.
    */
   HandleControllerEvent(name)
   {
@@ -4595,6 +4789,7 @@ export class EveSpaceObject2 extends IInitialize
    * Carbon's PlayAnimationOnce, exposed as "PlayAnimation": plays an animation once, replacing the current one.
    *
    * @adapted
+   * @param {string} animName The animation name.
    */
   PlayAnimationOnce(animName)
   {
@@ -4605,6 +4800,7 @@ export class EveSpaceObject2 extends IInitialize
    * Chains an animation once after the current one (Carbon ChainAnimation).
    *
    * @implemented
+   * @param {string} animName The animation name.
    */
   ChainAnimation(animName)
   {
@@ -4616,6 +4812,10 @@ export class EveSpaceObject2 extends IInitialize
    * (Carbon ChainAnimationEx).
    *
    * @implemented
+   * @param {string} animName The animation name.
+   * @param {number} loopCount How many times to loop.
+   * @param {number} start The start time.
+   * @param {number} speed The playback speed.
    */
   ChainAnimationEx(animName, loopCount, start, speed)
   {
@@ -4631,6 +4831,12 @@ export class EveSpaceObject2 extends IInitialize
    * animation state; a hull without an updater does nothing, as in Carbon.
    *
    * @carbon
+   * @param {string} animName The animation name.
+   * @param {boolean} replace Whether to replace the current animation rather than chain after it.
+   * @param {number} loopCount How many times to loop.
+   * @param {number} delay The start time, Carbon's start argument.
+   * @param {number} speed The playback speed.
+   * @param {boolean} clearWhenDone Whether to clear the animation when it ends.
    */
   _PlayAnimation(animName, replace, loopCount, delay, speed, clearWhenDone)
   {
@@ -4642,6 +4848,7 @@ export class EveSpaceObject2 extends IInitialize
    * resource. Fails when no mesh or ready geometry resource is attached.
    *
    * @adapted
+   * @returns {boolean} False without a mesh or a good geometry resource; otherwise true.
    */
   RebuildBoundingSphereInformation()
   {
@@ -4669,6 +4876,8 @@ export class EveSpaceObject2 extends IInitialize
    * @adapted Carbon's CcpMath::Sphere is represented by core-math sph3; object-shaped
    *   center/radius input is accepted at adapter boundaries.
    * @carbon
+   * @param {vec4|object} sphere A sph3, or an object with center and radius.
+   * @returns {EveSpaceObject2} This object.
    */
   SetBoundingSphereInformation(sphere)
   {
@@ -4689,6 +4898,7 @@ export class EveSpaceObject2 extends IInitialize
    * stamped on this hull.
    *
    * @implemented
+   * @returns {object} The variables by name.
    */
   GetControllerVariables()
   {
@@ -4700,6 +4910,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @adapted Geometry resources without multi-LOD support expose their sole browser LOD as
    *   index zero.
+   * @returns {number} The LOD index; -1 without geometry, 0 when LOD selection is off.
    */
   GetLastUsedMeshLod()
   {
@@ -4861,6 +5072,9 @@ export class EveSpaceObject2 extends IInitialize
    * returns { min, max }.
    *
    * @adapted
+   * @param {vec3} [minBounds] Receives the box minimum.
+   * @param {vec3} [maxBounds] Receives the box maximum.
+   * @returns {boolean|object} True when both outputs were given; otherwise { min, max }.
    */
   GetLocalBoundingBox(minBounds, maxBounds)
   {
@@ -4897,6 +5111,9 @@ export class EveSpaceObject2 extends IInitialize
    * Gets Carbon's cached local box transformed into a world-axis-aligned box.
    *
    * @adapted
+   * @param {vec3} [minBounds] Receives the box minimum.
+   * @param {vec3} [maxBounds] Receives the box maximum.
+   * @returns {boolean|object} True when both outputs were given; otherwise { min, max }.
    */
   GetWorldBoundingBox(minBounds, maxBounds)
   {
@@ -4914,6 +5131,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the mesh's geometry resource is good.
    */
   IsBoundingBoxReady()
   {
@@ -4928,6 +5146,9 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the sphere as (x, y, z, radius).
+   * @param {number} query The bounding sphere query; non-zero also unions the children.
+   * @returns {boolean} False when no radius is set; otherwise true.
    */
   GetBoundingSphere(out, query = 0)
   {
@@ -4958,6 +5179,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @returns {number} The estimated pixel diameter, also stored on the object.
    */
   EstimatePixelDiameter(frustum)
   {
@@ -4985,6 +5208,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} velocity Receives the velocity.
+   * @returns {vec3} velocity
    */
   GetWorldVelocity(velocity)
   {
@@ -4997,6 +5222,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} The isPickable flag.
    */
   IsPickable()
   {
@@ -5008,6 +5234,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum and visibility threshold.
+   * @returns {boolean} True when the sphere is in the frustum and large enough on screen.
    */
   IsVisible(updateContext)
   {
@@ -5022,6 +5250,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether the hull was in the frustum at the last visibility update.
    */
   IsInFrustum()
   {
@@ -5033,6 +5262,8 @@ export class EveSpaceObject2 extends IInitialize
    * when one is published.
    *
    * @implemented
+   * @param {vec3} out Receives the centre.
+   * @returns {vec3} out
    */
   GetBoundingSphereCenter(out)
   {
@@ -5048,6 +5279,7 @@ export class EveSpaceObject2 extends IInitialize
    * skinned sphere when one is published.
    *
    * @implemented
+   * @returns {number} The radius.
    */
   GetBoundingSphereRadius()
   {
@@ -5064,6 +5296,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Tr2GrannyAnimation|null} The animation updater.
    */
   GetAnimationController()
   {
@@ -5112,6 +5345,7 @@ export class EveSpaceObject2 extends IInitialize
    * updater unchecked; CarbonEngineJS reports 0 when none is attached.
    *
    * @adapted
+   * @returns {number} The bone count; 0 without an updater or mesh binding.
    */
   GetBoneCount()
   {
@@ -5143,6 +5377,10 @@ export class EveSpaceObject2 extends IInitialize
    * variables so bound effects follow.
    *
    * @adapted
+   * @param {number} shield The shield level, 0 to 1.
+   * @param {number} armor The armour level, 0 to 1.
+   * @param {number} hull The hull level, 0 to 1.
+   * @param {boolean} doCreateArmorImpacts Whether armour impacts may be created; true by default.
    */
   SetImpactDamageState(shield, armor, hull, doCreateArmorImpacts = true)
   {
@@ -5166,6 +5404,9 @@ export class EveSpaceObject2 extends IInitialize
    * Toggles a named impact-overlay animation (boosters, hardeners, ...).
    *
    * @implemented
+   * @param {string} name The effect name.
+   * @param {boolean} enable Whether to fade the effect in.
+   * @param {number} duration The fade duration in seconds.
    */
   SetImpactAnimation(name, enable, duration)
   {
@@ -5184,6 +5425,8 @@ export class EveSpaceObject2 extends IInitialize
    * Creates and synchronizes the damage overlay owned by one child-locator range.
    *
    * @carbon
+   * @param {object} range The merged damage locator range.
+   * @returns {EveDamageOverlay} The range's damage overlay.
    */
   EnsureChildDamageOverlay(range)
   {
@@ -5217,6 +5460,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Array} out The list the [overlay, start] pairs are appended to.
+   * @returns {Array} out
    */
   CollectPartDamageOverlays(out)
   {
@@ -5271,6 +5516,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -5287,6 +5534,8 @@ export class EveSpaceObject2 extends IInitialize
    * controllers and children added later.
    *
    * @implemented
+   * @param {string} name The variable name.
+   * @param {number} value The variable value.
    */
   SetControllerVariable(name, value)
   {
@@ -5312,6 +5561,8 @@ export class EveSpaceObject2 extends IInitialize
    * itself keeps no copy.
    *
    * @implemented
+   * @param {string} name The variable name.
+   * @param {number} value The variable value.
    */
   SetProceduralContainerVariable(name, value)
   {
@@ -5352,6 +5603,8 @@ export class EveSpaceObject2 extends IInitialize
    * tuple shape it returns.
    *
    * @adapted
+   * @param {Array} locators Locator records or [position, rotation, boneIndex] tuples.
+   * @returns {Array} One [position, rotation, boneIndex] tuple per locator.
    */
   TransformLocators(locators = [])
   {
@@ -5381,6 +5634,8 @@ export class EveSpaceObject2 extends IInitialize
    * PyGetTransformedLocatorsFromSet, EveSpaceObject2_Blue.cpp:146-181).
    *
    * @implemented
+   * @param {string} locatorSetName The locator set name.
+   * @returns {Array} One [position, rotation, boneIndex] tuple per locator.
    */
   GetTransformedLocatorsFromSet(locatorSetName)
   {
@@ -5406,6 +5661,10 @@ export class EveSpaceObject2 extends IInitialize
    * Applies the mesh bone matrix to a locator position and rotation for
    * bone-attached locators; the authored values pass through unchanged when
    * there is no usable bone data.
+   *
+   * @param {vec3} position The locator position, transformed in place.
+   * @param {quat} rotation The locator rotation, transformed in place.
+   * @param {number} boneIndex The bone index; 0 or less leaves the locator alone.
    */
   _TransformLocator(position, rotation, boneIndex)
   {
@@ -5431,6 +5690,9 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Applies the model translation and rotation curves to a locator position and rotation, sampled through their
    * Be::Time overloads at Be::Time() zero without advancing playback (EveSpaceObject2_Blue.cpp:48-63).
+   *
+   * @param {vec3} position The locator position, offset in place.
+   * @param {quat} rotation The locator rotation, rotated in place.
    */
   _ApplyModelTransform(position, rotation)
   {
@@ -5465,6 +5727,10 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} outPosition Receives the object-space position.
+   * @param {vec3} outDirection Receives the object-space direction.
+   * @param {Locator} locator The locator to resolve.
+   * @param {number} mergedDamageIndex The locator's index in the merged damage set; -1 by default.
    */
   GetLocatorInObjectSpace(outPosition, outDirection, locator, mergedDamageIndex = -1)
   {
@@ -5500,6 +5766,9 @@ export class EveSpaceObject2 extends IInitialize
    * position.
    *
    * @carbon
+   * @param {vec3} position The world position.
+   * @param {string} locatorSetName The locator set name.
+   * @returns {number} The locator index; 0 for a missing set, -1 when none faces the position.
    */
   GetClosestLocatorIndex(position, locatorSetName)
   {
@@ -5536,6 +5805,10 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Reports whether a locator faces a position, by testing that stepping the
    * object-space position back along the locator direction shortens it.
+   *
+   * @param {vec3} locatorDirection The locator direction.
+   * @param {vec3} posInObjectSpace The position in object space.
+   * @returns {boolean} True when the locator faces the position.
    */
   static _IsLocatorFacingPosition(locatorDirection, posInObjectSpace)
   {
@@ -5543,7 +5816,14 @@ export class EveSpaceObject2 extends IInitialize
     return vec3.squaredLength(moved) < vec3.squaredLength(posInObjectSpace);
   }
 
-  /** Rotates a direction by a matrix's rotation basis, ignoring its translation. */
+  /**
+   * Rotates a direction by a matrix's rotation basis, ignoring its translation.
+   *
+   * @param {vec3} out Receives the result.
+   * @param {vec3} direction The direction to rotate.
+   * @param {mat4} matrix The matrix.
+   * @returns {vec3} out
+   */
   static _TransformNormal(out, direction, matrix)
   {
     const x = direction[0];
@@ -5560,6 +5840,8 @@ export class EveSpaceObject2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} outCenter Receives the ellipsoid centre.
+   * @param {vec3} outRadii Receives the ellipsoid radii.
    */
   GetShapeEllipsoid(outCenter, outRadii)
   {
@@ -5588,6 +5870,10 @@ export class EveSpaceObject2 extends IInitialize
    * Maps the negated dot product of a locator direction and an offset direction
    * onto Carbon's square-root fit score, the ranking used to pick a varied
    * damage locator.
+   *
+   * @param {vec3} v0 The locator direction.
+   * @param {vec3} v1 The offset direction.
+   * @returns {number} The fit score, from 0 to 1.
    */
   static _GetDirectionFit(v0, v1)
   {
@@ -5599,6 +5885,12 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Intersects a ray with an axis-aligned ellipsoid in the ellipsoid's own space and writes the hit point into out.
+   *
+   * @param {vec3} out Receives the hit point.
+   * @param {vec3} center The ellipsoid centre.
+   * @param {vec3} radii The ellipsoid radii.
+   * @param {vec3} origin The ray origin.
+   * @param {vec3} direction The ray direction.
    * @returns {number|null} The ray parameter at the hit, or null when the ray is degenerate or misses.
    */
   static _IntersectEllipsoidRay(out, center, radii, origin, direction)
@@ -5622,7 +5914,14 @@ export class EveSpaceObject2 extends IInitialize
     return t;
   }
 
-  /** Reports whether a point lies inside an axis-aligned ellipsoid. */
+  /**
+   * Reports whether a point lies inside an axis-aligned ellipsoid.
+   *
+   * @param {vec3} center The ellipsoid centre.
+   * @param {vec3} radii The ellipsoid radii.
+   * @param {vec3} point The point to test.
+   * @returns {boolean} True when the point is inside or on the ellipsoid.
+   */
   static _IsPointInsideEllipsoid(center, radii, point)
   {
     const x = (point[0] - center[0]) / radii[0];
@@ -5641,6 +5940,10 @@ export class EveSpaceObject2 extends IInitialize
    * The palette is Carbon's storage - one contiguous Float4x3 buffer, stride
    * 12 - so a bone is expanded rather than borrowed. Carbon does the same at
    * every read site with TriMatrixCopyFrom3x4.
+   *
+   * @param {Tr2GrannyAnimation} updater The animation updater.
+   * @param {number} boneIndex The bone index.
+   * @returns {mat4|null} A new matrix, or null for an index out of range.
    */
   static _GetBoneMatrix(updater, boneIndex)
   {
@@ -5658,6 +5961,10 @@ export class EveSpaceObject2 extends IInitialize
    * Replays every stored controller variable onto a newly added controller or
    * effect child through the named setter, so late additions start with the same
    * state.
+   *
+   * @param {object} target The controller or effect child that receives the variables.
+   * @param {Map<string, number>} variables The stored variables.
+   * @param {string} methodName The setter to call on target.
    */
   static _ApplyControllerVariables(target, variables, methodName)
   {
@@ -5667,7 +5974,14 @@ export class EveSpaceObject2 extends IInitialize
     }
   }
 
-  /** Writes a center and radius into a caller-owned sph3. */
+  /**
+   * Writes a center and radius into a caller-owned sph3.
+   *
+   * @param {vec4} out Receives the sphere.
+   * @param {vec3} center The centre.
+   * @param {number} radius The radius.
+   * @returns {vec4} out
+   */
   static _SetSphere(out, center, radius)
   {
     return sph3.set(out, center[0], center[1], center[2], radius);

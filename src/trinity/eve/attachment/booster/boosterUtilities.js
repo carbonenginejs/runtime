@@ -84,19 +84,31 @@ function GetStarVB(renderContext)
   return SharedGeometryBuffer(renderContext).Allocate(20, 16, new Float32Array(BOOSTER_STAR_VERTICES), renderContext);
 }
 
-/** Carbon MakeChildBoosterBoxBuffer (cpp:91-94). */
+/**
+ * Carbon MakeChildBoosterBoxBuffer (cpp:91-94).
+ *
+ * @returns {Tr2ProceduralBuffer} A procedural buffer that builds the child booster box.
+ */
 export function MakeChildBoosterBoxBuffer()
 {
   return new Tr2ProceduralBuffer(CHILD_BOOSTER_BOX_BUFFER_NAME, renderContext => GetBoxVB(3, renderContext));
 }
 
-/** Carbon MakeBoosterBoxBuffer (cpp:96-99). */
+/**
+ * Carbon MakeBoosterBoxBuffer (cpp:96-99).
+ *
+ * @returns {Tr2ProceduralBuffer} A procedural buffer that builds the booster box.
+ */
 export function MakeBoosterBoxBuffer()
 {
   return new Tr2ProceduralBuffer(BOOSTER_BOX_BUFFER_NAME, renderContext => GetBoxVB(5, renderContext));
 }
 
-/** Carbon MakeBoosterStarBuffer (cpp:101-104). */
+/**
+ * Carbon MakeBoosterStarBuffer (cpp:101-104).
+ *
+ * @returns {Tr2ProceduralBuffer} A procedural buffer that builds the booster star.
+ */
 export function MakeBoosterStarBuffer()
 {
   return new Tr2ProceduralBuffer(BOOSTER_STAR_BUFFER_NAME, GetStarVB);
@@ -154,6 +166,12 @@ function AddBoosterFlare(glows, position, direction, distance, blinkRate, blinkP
  * (EveBoosterUtilities.cpp:148-163): two noise samples around the phased
  * time, lerped with C truncation (Math.trunc, not floor) picking the
  * samples, spanning [1 - amplitude, 1 + amplitude].
+ *
+ * @param {number} phase The booster's light phase.
+ * @param {number} amplitude The flicker amplitude.
+ * @param {number} frequency The flicker frequency.
+ * @param {number} animationTime The animation clock.
+ * @returns {number} The flicker factor, from 1 - amplitude to 1 + amplitude.
  */
 export function ComputeBoosterLightFlicker(phase, amplitude, frequency, animationTime)
 {
@@ -184,11 +202,11 @@ export { GenerateBoosterLightPhase };
  * @param {Tr2LightManager} lightManager - manager receiving the point light
  * @param {Iterable} items - records with lightPhase, lightPosition, lightRadius
  * @param {Float32Array} transform - lifts item light positions to world
- * @param {Number} intensity - the set's overall intensity
- * @param {Number} warpIntensity - 0..1 warp blend
+ * @param {number} intensity - the set's overall intensity
+ * @param {number} warpIntensity - 0..1 warp blend
  * @param {Object} params - {lightRadius, lightColor, lightWarpRadius,
  *   lightWarpColor, lightFlickerAmplitude, lightFlickerFrequency}
- * @param {Number} animationTime - the frame's animation clock
+ * @param {number} animationTime - the frame's animation clock
  */
 export function AddBoosterLights(lightManager, items, transform, intensity, warpIntensity, params, animationTime)
 {

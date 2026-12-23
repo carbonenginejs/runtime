@@ -20,6 +20,11 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The frame's update context.
+   * @param {mat4} _parentTransform The parent's world transform.
+   * @param {Float32Array|null} _bones Packed Float4x3 bone matrices.
+   * @param {number} _boneCount The number of bones.
+   * @returns {boolean} False by default.
    */
   UpdateVisibility(_updateContext, _parentTransform, _bones, _boneCount)
   {
@@ -31,6 +36,10 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} _batches The accumulator that receives the batches.
+   * @param {number} _batchType A TriBatchType value.
+   * @param {Tr2PerObjectData} _perObjectData The per-object data for the batches.
+   * @param {number} _reason A Tr2RenderReason value; normal by default.
    */
   GetBatches(_batches, _batchType, _perObjectData, _reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -41,6 +50,7 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Tr2QuadRenderer} _quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(_quadRenderer)
   {
@@ -51,6 +61,12 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Tr2QuadRenderer} _quadRenderer The quad renderer.
+   * @param {mat4} _parentTransform The parent's world transform.
+   * @param {number} _activation The parent's activation strength.
+   * @param {number} _boosterGain The booster gain.
+   * @param {Float32Array|null} _bones Packed Float4x3 bone matrices.
+   * @param {number} _boneCount The number of bones.
    */
   AddToQuadRenderer(_quadRenderer, _parentTransform, _activation, _boosterGain, _bones, _boneCount)
   {
@@ -61,6 +77,7 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Set<string>} _options The caller-owned option set.
    */
   GetDebugOptions(_options)
   {
@@ -71,6 +88,10 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {ITr2DebugRenderer2} _renderer The debug renderer.
+   * @param {mat4} _parentTransform The parent's world transform.
+   * @param {Float32Array|null} _bones Packed Float4x3 bone matrices.
+   * @param {number} _boneCount The number of bones.
    */
   RenderDebugInfo(_renderer, _parentTransform, _bones, _boneCount)
   {
@@ -81,6 +102,8 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {string} _name The shader option name.
+   * @param {string} _value The shader option value.
    */
   SetShaderOption(_name, _value)
   {
@@ -91,6 +114,11 @@ export class IEveSpaceObjectAttachment extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {mat4} _parentTransform The parent's world transform.
+   * @param {Float32Array|null} _bones Packed Float4x3 bone matrices.
+   * @param {number} _boneCount The number of bones.
+   * @param {number} _parentStrength The parent's activation strength.
+   * @param {number} _boosterGain The booster gain.
    */
   UpdateLights(_parentTransform, _bones, _boneCount, _parentStrength, _boosterGain)
   {

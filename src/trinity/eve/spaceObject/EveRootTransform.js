@@ -71,6 +71,8 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted Curve outputs use CarbonEngineJS's time-first, output-second convention.
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
+   * @returns {boolean} Always true.
    */
   UpdateSyncronous(updateContext = null)
   {
@@ -108,6 +110,7 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext Unused.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -118,6 +121,7 @@ export class EveRootTransform extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
    */
   Update__UpdateContext(updateContext)
   {
@@ -130,6 +134,9 @@ export class EveRootTransform extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @param {mat4} _parentTransform Unused; the root's own matrix is used instead.
+   * @returns {mat4} What the base pass returns.
    */
   UpdateViewDependentData(frustum, _parentTransform)
   {
@@ -141,6 +148,7 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted
    * @carbon
+   * @returns {number} Always 0.
    */
   GetDamageLocatorCount()
   {
@@ -153,6 +161,10 @@ export class EveRootTransform extends EveTransform
    * @adapted CarbonEngineJS uses output parameters last and returns the targetable validity
    *   flag.
    * @carbon
+   * @param {number} _index Unused.
+   * @param {boolean} _inWorldSpace Unused.
+   * @param {vec3} out Receives the root's world translation.
+   * @returns {boolean} Always true.
    */
   GetDamageLocatorPosition(_index, _inWorldSpace, out)
   {
@@ -166,6 +178,10 @@ export class EveRootTransform extends EveTransform
    * @adapted CarbonEngineJS uses output parameters last and returns the targetable validity
    *   flag.
    * @carbon
+   * @param {number} _index Unused.
+   * @param {boolean} _inWorldSpace Unused.
+   * @param {vec3} out Receives (0, 1, 0).
+   * @returns {boolean} Always true.
    */
   GetDamageLocatorDirection(_index, _inWorldSpace, out)
   {
@@ -178,6 +194,12 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted CarbonEngineJS uses an out-last signature for output parameters.
    * @carbon
+   * @param {number} locator The damage locator index.
+   * @param {vec3} _posPrev Unused.
+   * @param {vec3} posNow The projectile's current position.
+   * @param {number} epsilon The squared distance that counts as a hit.
+   * @param {vec3} out Receives the target point.
+   * @returns {boolean} True when posNow is within epsilon of the target point.
    */
   GetImpactPosition(locator, _posPrev, posNow, epsilon, out)
   {
@@ -190,6 +212,7 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always false.
    */
   HasImpactConfigurationShield()
   {
@@ -201,6 +224,8 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position Unused.
+   * @returns {number} Always 0.
    */
   GetClosestDamageLocatorIndex(_position)
   {
@@ -212,6 +237,8 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position Unused.
+   * @returns {number} Always 0.
    */
   GetGoodDamageLocatorIndex(_position)
   {
@@ -223,6 +250,7 @@ export class EveRootTransform extends EveTransform
    *
    * @implemented
    * @carbon
+   * @returns {number} The bounding-sphere radius.
    */
   GetRadius()
   {
@@ -234,6 +262,11 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted
    * @carbon
+   * @param {number} _damageLocatorIndex Unused.
+   * @param {vec3} _direction Unused.
+   * @param {number} _lifeTime Unused.
+   * @param {number} _size Unused.
+   * @returns {number} Always -1.
    */
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
   {
@@ -245,6 +278,10 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted
    * @carbon
+   * @param {vec3} _out Unused.
+   * @param {vec3} _direction Unused.
+   * @param {number} _impactIndex Unused.
+   * @returns {boolean} Always false.
    */
   UpdateImpact(_out, _direction, _impactIndex)
   {
@@ -256,6 +293,10 @@ export class EveRootTransform extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {vec3} hit The hit position.
+   * @param {vec3} source The firing position.
+   * @param {vec3} out Receives the miss position.
+   * @returns {vec3} out
    */
   GetMissPosition(hit, source, out)
   {
@@ -280,6 +321,7 @@ export class EveRootTransform extends EveTransform
    * Returns the authored bounding-sphere radius.
    *
    * @implemented
+   * @returns {number} The bounding-sphere radius.
    */
   GetBoundingSphereRadius()
   {

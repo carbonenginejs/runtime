@@ -19,6 +19,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} _scale The destination object's scale.
    */
   @be.abstract
   SetDestObjectScale(_scale)
@@ -52,6 +53,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} _delay The delay before firing starts, in seconds.
    */
   @be.abstract
   StartFiring(_delay)
@@ -74,6 +76,8 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {mat4|vec3} _source The source transform, or the source position.
+   * @param {vec3} _destination The destination position.
    */
   @be.abstract
   SetFiringTransform(_source, _destination)
@@ -85,6 +89,8 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {boolean} _displaySource Whether the source endpoint is displayed.
+   * @param {boolean} _displayDestination Whether the destination endpoint is displayed.
    */
   @be.abstract
   DisplayEndPoints(_displaySource, _displayDestination)
@@ -96,6 +102,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {EveUpdateContext} _updateContext The frame's update context.
    */
   @be.abstract
   UpdateEffectAsync(_updateContext)
@@ -107,6 +114,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {EveUpdateContext} _updateContext The frame's update context.
    */
   @be.abstract
   UpdateEffectSync(_updateContext)
@@ -118,6 +126,8 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {EveUpdateContext} _updateContext The frame's update context.
+   * @param {mat4} _parentTransform The parent's world transform.
    */
   @be.abstract
   UpdateVisibility(_updateContext, _parentTransform)
@@ -129,6 +139,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {Array<ITr2Renderable>} _renderables The list the element appends its renderables to.
    */
   @be.abstract
   GetRenderables(_renderables)
@@ -140,6 +151,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The frame's update context; unused by default.
    */
   Update(_updateContext)
   {
@@ -150,6 +162,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Tr2QuadRenderer} _quadRenderer The quad renderer; unused by default.
    */
   RegisterWithQuadRenderer(_quadRenderer)
   {
@@ -160,6 +173,8 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {TriFrustum} _frustum The frame's frustum; unused by default.
+   * @param {Tr2QuadRenderer} _quadRenderer The quad renderer; unused by default.
    */
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
@@ -170,6 +185,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {number} _intensity The intensity multiplier; unused by default.
    */
   SetIntensity(_intensity)
   {
@@ -180,6 +196,7 @@ export class IEveFiringEffectElement extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {boolean} _display Whether the element is displayed; unused by default.
    */
   SetDisplay(_display)
   {

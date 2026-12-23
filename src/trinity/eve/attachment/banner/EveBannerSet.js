@@ -213,6 +213,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {number} _storage The storage to release; unused.
    */
   ReleaseResources(_storage)
   {
@@ -312,6 +313,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   _OnPrepareResources()
   {
@@ -340,6 +342,10 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batch.
+   * @param {number} batchType A TriBatchType value; only additive and picking draw.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {number} _reason A Tr2RenderReason value; unused.
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -370,6 +376,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Array<object>} vertices The vertex list the banner's vertices are appended to.
+   * @param {Array<number>} indices The index list the banner's indices are appended to.
+   * @param {EveBannerItem} item The banner.
    */
   CreateBannerGeometry(vertices, indices, item)
   {
@@ -386,6 +395,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Array<object>} vertices The vertex list the banner's vertices are appended to.
+   * @param {Array<number>} indices The index list the banner's indices are appended to.
+   * @param {EveBannerItem} item The banner.
    */
   CreateFlatBannerGeometry(vertices, indices, item)
   {
@@ -406,6 +418,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Array<object>} vertices The vertex list the banner's vertices are appended to.
+   * @param {Array<number>} indices The index list the banner's indices are appended to.
+   * @param {EveBannerItem} item The banner.
    */
   CreateVerticalCurvedBannerGeometry(vertices, indices, item)
   {
@@ -448,6 +463,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Array<object>} vertices The vertex list the banner's vertices are appended to.
+   * @param {Array<number>} indices The index list the banner's indices are appended to.
+   * @param {EveBannerItem} item The banner.
    */
   CreateHorizontalCurvedBannerGeometry(vertices, indices, item)
   {
@@ -491,6 +509,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Array<object>} vertices The vertex list the banner's vertices are appended to.
+   * @param {Array<number>} indices The index list the banner's indices are appended to.
+   * @param {EveBannerItem} item The banner.
    */
   CreateCurvedBannerGeometry(vertices, indices, item)
   {
@@ -539,13 +560,23 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
     }
   }
 
-  /** Carbon TransformationMatrix( scaling, rotation, position ). */
+  /**
+   * Carbon TransformationMatrix( scaling, rotation, position ).
+   *
+   * @param {EveBannerItem} item The banner.
+   * @returns {mat4} A new matrix from the banner's scaling, rotation and position.
+   */
   static _Transform(item)
   {
     return mat4.fromRotationTranslationScale(mat4.create(), item.rotation, item.position, item.scaling);
   }
 
-  /** Carbon Inverse( Transpose( transform ) ). */
+  /**
+   * Carbon Inverse( Transpose( transform ) ).
+   *
+   * @param {mat4} transform The banner transform.
+   * @returns {mat4|null} A new matrix, or null when the transform cannot be inverted.
+   */
   static _NormalTransform(transform)
   {
     const out = mat4.transpose(mat4.create(), transform);
@@ -558,6 +589,10 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {box3} out Receives the bounds.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {box3} out
    */
   GetAabb(out, bones = null, boneCount = 0)
   {
@@ -569,6 +604,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @adapted Carbon reads the m_maxBannerRadius member directly; JavaScript exposes it
    *   through an accessor.
+   * @returns {number} The largest banner half-diagonal.
    */
   GetMaxBannerRadius()
   {
@@ -580,6 +616,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @adapted Carbon reads the m_isVisible member directly; JavaScript exposes it through an
    *   accessor.
+   * @returns {boolean} Whether the set was visible at the last update.
    */
   GetVisibility()
   {
@@ -602,6 +639,11 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum and visibility threshold.
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {boolean} Whether the set is visible.
    */
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
@@ -791,6 +833,8 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * picked banner back to its authored slot.
    *
    * @implemented
+   * @param {number} index The banner's index.
+   * @returns {number} The banner's reference id.
    */
   GetReference(index)
   {
@@ -805,6 +849,8 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveBannerItem} banner The banner to measure.
+   * @returns {number} The banner's width divided by its height.
    */
   static GetBannerAspectRatio(banner)
   {
@@ -858,6 +904,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
    *   holds no device objects.
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -871,6 +918,8 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {object} banner The banner description to copy.
+   * @returns {EveBannerItem} The stored copy.
    */
   AddBanner(banner)
   {
@@ -896,6 +945,12 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Adapted: JS represents the native structure list as an array; child mutations forward to
    * its native owner callback. Unload arrives before array clearing, so it clears the
    * derived bounds directly.
+   *
+   * @param {number} event The list event flags.
+   * @param {number} _key Unused.
+   * @param {number} _key2 Unused.
+   * @param {*} _value Unused.
+   * @param {BlueList} list The list that changed; only the banner list is handled.
    */
   OnListModified(event, _key, _key2, _value, list)
   {
@@ -915,6 +970,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The effect, or null.
    */
   SetEffect(effect)
   {
@@ -926,6 +982,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {number} key The banner key, read as a 32-bit integer.
    */
   SetKey(key)
   {
@@ -937,6 +994,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @returns {number} 101 plus the key, as an unsigned 32-bit number.
    */
   GetPickingID()
   {
@@ -949,6 +1007,8 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -964,6 +1024,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @adapted
    * @carbon
+   * @param {TriTextureParameter|null} parameter The texture parameter, or null.
    */
   SetPrimaryTextureParameter(parameter)
   {
@@ -1012,6 +1073,11 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @param {number} activationStrength The parent's activation strength, stored for GetLights.
+   * @param {number} _boosterGain Unused.
    */
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
   {
@@ -1081,6 +1147,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @adapted The light manager receives a JavaScript light record carrying the profile
    *   reference; average colour is read through the texture resource contract.
    * @carbon
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights.
    */
   GetLights(lightManager)
   {
@@ -1170,6 +1237,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   /**
    * Clamps an authored curvature angle to the 0..180 degree range the arc
    * measurement assumes.
+   *
+   * @param {number} angle The angle in degrees.
+   * @returns {number} The angle clamped to 0..180.
    */
   static _clampBannerAngle(angle)
   {
@@ -1180,6 +1250,13 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Sums the transformed chord lengths of the horizontal curvature arc, sampled
    * at roughly one segment per five degrees, giving the banner's real U length
    * as the generated geometry would have it.
+   *
+   * @param {mat4} transform The banner transform.
+   * @param {number} angle The curvature angle in degrees.
+   * @param {number} halfAngle Half the angle, in radians.
+   * @param {number} scaleX The arc's X scale.
+   * @param {number} scaleZ The arc's Z scale.
+   * @returns {number} The arc length.
    */
   static _measureHorizontalArc(transform, angle, halfAngle, scaleX, scaleZ)
   {
@@ -1209,6 +1286,13 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Sums the transformed chord lengths of the vertical curvature arc, sampled at
    * roughly one segment per five degrees, giving the banner's real V length as
    * the generated geometry would have it.
+   *
+   * @param {mat4} transform The banner transform.
+   * @param {number} angle The curvature angle in degrees.
+   * @param {number} halfAngle Half the angle, in radians.
+   * @param {number} scaleY The arc's Y scale.
+   * @param {number} scaleZ The arc's Z scale.
+   * @returns {number} The arc length.
    */
   static _measureVerticalArc(transform, angle, halfAngle, scaleY, scaleZ)
   {
@@ -1237,6 +1321,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   /**
    * Builds an EveBannerItem from a loose banner description, leaving the item's
    * own default in place for every field the source omits.
+   *
+   * @param {object|null} source The banner description; null gives a default item.
+   * @returns {EveBannerItem} The new item.
    */
   static _copyBanner(source)
   {

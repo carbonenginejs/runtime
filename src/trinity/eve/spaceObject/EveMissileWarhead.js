@@ -151,6 +151,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -162,6 +163,8 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} _frustum Unused.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
   {
@@ -208,6 +211,7 @@ export class EveMissileWarhead extends EveTransform
    * delayed state.
    *
    * @implemented
+   * @param {mat4} startTransform The launch transform in the missile's space.
    */
   Launch(startTransform)
   {
@@ -226,6 +230,8 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {mat4} endTransform The destination transform; only its translation is read.
+   * @param {boolean} switchLocators Whether the target locator changed.
    */
   UpdateEndTransform(endTransform, switchLocators)
   {
@@ -241,6 +247,9 @@ export class EveMissileWarhead extends EveTransform
    * Advances the delayed/launch/ejecting/tracking state machine by one frame, picking a damage locator when tracking begins and again at the spread-to-final switch.
    *
    * @implemented
+   * @param {number} deltaTime Seconds since the last update.
+   * @param {number} estimatedTotalAliveTime The missile's estimated flight time in seconds.
+   * @param {ITriTargetable|null} target The target; null flies a bomb path.
    * @returns {number} The state-change event the missile must act on, or EVT_NONE.
    * @carbon
    */
@@ -305,6 +314,9 @@ export class EveMissileWarhead extends EveTransform
    *
    * @adapted the targetable's output position is its last argument instead of
    *   its first, because JavaScript has no reference parameters.
+   * @param {number} deltaTime Seconds since the last update.
+   * @param {number} estimatedTotalAliveTime The missile's estimated flight time in seconds.
+   * @param {ITriTargetable|null} target The target; null detonates at once.
    * @returns {number} EVT_EXPLODE when the warhead detonated this frame, otherwise EVT_NONE.
    * @carbon
    */
@@ -347,6 +359,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @adapted Carbon's pointer-derived Perlin phase is replaced with a stable per-instance 12-bit sequence.
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the origin shift.
    */
   Update__UpdateContext(context)
   {
@@ -369,6 +382,13 @@ export class EveMissileWarhead extends EveTransform
    *
    * @adapted Flight produces only the offset transform; visibility publishes world placement. Per-object data uses fresh CPU records instead of persistent native buffer invalidation.
    * @carbon
+   * @param {number} deltaTime Seconds since the last update; 0 when not a number.
+   * @param {number} estimatedTotalAliveTime The missile's estimated flight time in seconds.
+   * @param {vec3} currentBallVelocity The missile ball's velocity.
+   * @param {vec3} currentInheritedVelocity The velocity inherited from the launching ship.
+   * @param {mat4} inverseBallRotation The inverse of the missile ball's rotation.
+   * @param {mat4} missileTransform The missile's world transform.
+   * @param {vec3} originShift The frame's origin shift; zero by default.
    */
   UpdateWarhead(deltaTime, estimatedTotalAliveTime, currentBallVelocity, currentInheritedVelocity, inverseBallRotation, missileTransform, originShift = EveMissileWarhead._zero)
   {
@@ -427,6 +447,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {boolean} enable Whether the shared GPU emitters emit.
    */
   EnableParticleEmitting(enable)
   {
@@ -456,6 +477,9 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context The frame's update context; supplies the frustum and detail thresholds.
+   * @param {mat4} parentTransform The parent transform for the view-dependent data.
+   * @returns {boolean} Whether the warhead is visible.
    */
   UpdateVisibility(context, parentTransform)
   {
@@ -490,6 +514,9 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {Array} out The list the warhead is appended to.
+   * @param {object|null} _impostors The impostor manager; unused.
+   * @returns {Array} out
    */
   GetRenderables__Impostors(out, _impostors)
   {
@@ -504,6 +531,8 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the world-space sphere as (x, y, z, radius).
+   * @returns {boolean} Always true.
    */
   GetBoundingSphere(out)
   {
@@ -518,6 +547,8 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the sphere in the missile's space as (x, y, z, radius).
+   * @returns {boolean} Always true.
    */
   GetLocalBoundingSphere(out)
   {
@@ -532,6 +563,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @returns {mat4} The live offset transform.
    */
   GetCurrentOffsetTransform()
   {
@@ -544,6 +576,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @returns {number} The damage locator index, or -1.
    */
   GetTargetLocator()
   {
@@ -555,6 +588,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {number} locator The damage locator index, read as a 32-bit integer.
    */
   SetTargetLocator(locator)
   {
@@ -566,6 +600,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @returns {number} An EveMissileWarhead.State value.
    */
   GetState()
   {
@@ -578,6 +613,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @returns {number} The warhead id.
    */
   GetWarheadID()
   {
@@ -591,6 +627,8 @@ export class EveMissileWarhead extends EveTransform
    *
    * @adapted A fresh CPU record encodes the world and missile size fields instead of invalidating persistent native per-object buffers.
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the record is allocated from.
+   * @returns {EveMissileWarheadPerObjectData} The filled record.
    */
   GetPerObjectData(accumulator)
   {
@@ -609,6 +647,8 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @carbon
+   * @param {number} shaderType A ShaderType value.
+   * @returns {number} 0 for the pixel stage, otherwise 80.
    */
   GetPerObjectDataSize(shaderType)
   {

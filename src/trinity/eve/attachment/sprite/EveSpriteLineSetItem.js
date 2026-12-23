@@ -136,6 +136,7 @@ export class EveSpriteLineSetItem extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The bone index.
    */
   GetBoneIndex()
   {
@@ -153,6 +154,7 @@ export class EveSpriteLineSetItem extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {Array<vec3>} One new vector per sprite.
    */
   GetPositions()
   {

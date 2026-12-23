@@ -62,6 +62,7 @@ export class EveEntity extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True while a registry is set.
    */
   IsInRegistry()
   {
@@ -76,6 +77,7 @@ export class EveEntity extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveComponentRegistry|null} registry The registry to join, or null to only leave the current one.
    */
   Register(registry)
   {
@@ -101,6 +103,7 @@ export class EveEntity extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveComponentRegistry|null} registry The registry to leave; ignored unless it is this entity's registry.
    */
   UnRegister(registry)
   {
@@ -131,6 +134,7 @@ export class EveEntity extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {EveComponentRegistry|null} The current registry, or null.
    */
   GetComponentRegistry()
   {
@@ -143,6 +147,8 @@ export class EveEntity extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} componentBit The component type's bit.
+   * @returns {number|undefined} The recorded slot index, or undefined when none is recorded.
    */
   GetComponentIndex(componentBit)
   {
@@ -155,6 +161,8 @@ export class EveEntity extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} componentBit The component type's bit.
+   * @param {number} index The slot index the registry assigned.
    */
   SetComponentState(componentBit, index)
   {
@@ -167,6 +175,7 @@ export class EveEntity extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} componentBit The component type's bit.
    */
   RemoveComponentState(componentBit)
   {

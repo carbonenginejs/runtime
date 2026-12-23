@@ -71,6 +71,8 @@ export class EveSpotlightSetItem extends IRoot
    * @adapted Carbon returns AxisAlignedBox by value; JavaScript fills a caller-supplied
    *   box3.
    * @carbon
+   * @param {box3} out Receives the spotlight's box in set space.
+   * @returns {box3} out
    */
   GetBounds(out)
   {
@@ -82,6 +84,7 @@ export class EveSpotlightSetItem extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The bone index.
    */
   GetBoneIndex()
   {

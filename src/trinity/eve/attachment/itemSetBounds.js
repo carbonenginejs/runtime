@@ -35,7 +35,7 @@ const BONE_BOUNDS = box3.create();
  *
  * @param {box3} staticBounds - receives the unskinned union
  * @param {Array} boneBounds - receives [{ boneIndex, bounds }], ascending
- * @param {Boolean} skinned
+ * @param {boolean} skinned
  * @param {Array} items - the set's items
  * @returns {Array} boneBounds
  */
@@ -90,7 +90,7 @@ export function CreateItemSetBoundingBoxes(staticBounds, boneBounds, skinned, it
  * @param {box3} staticBounds
  * @param {Array} boneBounds - [{ boneIndex, bounds }]
  * @param {Float32Array} [bones] - flat Float4x3 list, stride 12
- * @param {Number} [boneCount]
+ * @param {number} [boneCount]
  * @returns {box3} out
  */
 export function GetItemSetAabb(out, staticBounds, boneBounds, bones = null, boneCount = 0)

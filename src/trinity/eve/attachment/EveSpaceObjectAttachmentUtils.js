@@ -28,7 +28,14 @@ export class EveSpaceObjectAttachmentUtils
    * under 0.0001 becomes 1 (tiny rates degenerate to one full-cycle ramp); ramp
    * 0->1 over [0, peak), 1->0 over [peak, 4*peak), 0 after; lerped into
    * [minScale, maxScale]. Phase is added AFTER the rate multiply (contrast
-   * FadeIn). */
+   * FadeIn).
+   *
+   * @param {number} blinkRate Blinks per second; 0 returns minScale.
+   * @param {number} blinkPhase Phase offset, in cycles.
+   * @param {number} minScale The value between flashes.
+   * @param {number} maxScale The value at the flash peak.
+   * @returns {number} The blink value, from minScale to maxScale.
+   */
   static blink(blinkRate, blinkPhase, minScale, maxScale)
   {
     if (blinkRate === 0)
@@ -59,20 +66,37 @@ export class EveSpaceObjectAttachmentUtils
   }
 
   /** Carbon FadeIn (cpp:42-46): frac((time + phase) * rate) - the phase is
-   * added BEFORE the rate multiply, unlike Blink. */
+   * added BEFORE the rate multiply, unlike Blink.
+   *
+   * @param {number} blinkRate Cycles per second.
+   * @param {number} blinkPhase Phase offset, in seconds.
+   * @returns {number} A ramp from 0 towards 1.
+   */
   static fadeIn(blinkRate, blinkPhase)
   {
     const value = (Tr2Renderer.GetAnimationTime() + blinkPhase) * blinkRate;
     return value - Math.floor(value);
   }
 
-  /** Carbon FadeOut (cpp:48-51). */
+  /**
+   * Carbon FadeOut (cpp:48-51).
+   *
+   * @param {number} blinkRate Cycles per second.
+   * @param {number} blinkPhase Phase offset, in seconds.
+   * @returns {number} One minus fadeIn.
+   */
   static fadeOut(blinkRate, blinkPhase)
   {
     return 1 - EveSpaceObjectAttachmentUtils.fadeIn(blinkRate, blinkPhase);
   }
 
-  /** Carbon FadeInOut (cpp:53-57): (sin(fmod(time*rate*2pi, 2pi) + phase*2pi) + 1) / 2. */
+  /**
+   * Carbon FadeInOut (cpp:53-57): (sin(fmod(time*rate*2pi, 2pi) + phase*2pi) + 1) / 2.
+   *
+   * @param {number} blinkRate Cycles per second.
+   * @param {number} blinkPhase Phase offset, in cycles.
+   * @returns {number} A sine wave from 0 to 1.
+   */
   static fadeInOut(blinkRate, blinkPhase)
   {
     const twoPi = 2 * Math.PI;
@@ -80,7 +104,14 @@ export class EveSpaceObjectAttachmentUtils
     return (Math.sin(timeModPi + blinkPhase * twoPi) + 1) / 2;
   }
 
-  /** Carbon Fade (cpp:59-75): FT_NONE (and anything unknown) is full intensity. */
+  /**
+   * Carbon Fade (cpp:59-75): FT_NONE (and anything unknown) is full intensity.
+   *
+   * @param {number} type A FadeType value.
+   * @param {number} blinkRate The rate handed to the fade.
+   * @param {number} blinkPhase The phase handed to the fade.
+   * @returns {number} The fade value; 1 for FT_NONE and unknown types.
+   */
   static fade(type, blinkRate, blinkPhase)
   {
     switch (type)
@@ -103,7 +134,13 @@ export class EveSpaceObjectAttachmentUtils
    * gray (i,i,i,alpha) toward the color by max(0, saturation) - values above 1
    * EXTRAPOLATE (only the low side clamps); alpha rides the lerp with the
    * original alpha on both endpoints (i.e. unchanged). Writes into out
-   * (length-4) and returns it. */
+   * (length-4) and returns it.
+   *
+   * @param {vec4} out Receives the colour.
+   * @param {vec4} color The source colour.
+   * @param {number} saturation The saturation; 1 passes the colour through.
+   * @returns {vec4} out
+   */
   static saturate(out, color, saturation)
   {
     if (saturation === 1)

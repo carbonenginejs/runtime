@@ -46,6 +46,7 @@ export class EveShip2 extends EveMobile
    * Live booster property; persistence reads and writes the backing member directly.
    *
    * @implemented
+   * @returns {EveBoosterSet2|null} The booster set.
    */
   @type.rootRef("EveBoosterSet2")
   get boosters()
@@ -57,6 +58,7 @@ export class EveShip2 extends EveMobile
    * Replaces the booster set through Carbon's component-registration setter.
    *
    * @implemented
+   * @param {EveBoosterSet2|null} boosters The new booster set.
    */
   set boosters(boosters)
   {
@@ -84,6 +86,7 @@ export class EveShip2 extends EveMobile
    * parameter fed the ship's speed every update.
    *
    * @implemented
+   * @returns {object|null} The bound audio parameter.
    */
   @type.rootRef("IRoot")
   get audioSpeedParameter()
@@ -95,6 +98,7 @@ export class EveShip2 extends EveMobile
    * Rebinds the speed feed to the replacement audio parameter.
    *
    * @implemented
+   * @param {object|null} value The audio parameter, or null to unbind.
    */
   set audioSpeedParameter(value)
   {
@@ -124,6 +128,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
    */
   UpdateSyncronous(updateContext)
   {
@@ -156,6 +161,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
    */
   UpdateAsyncronous(updateContext)
   {
@@ -172,6 +178,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time and delta time.
    */
   UpdateBoosters(updateContext)
   {
@@ -197,6 +204,8 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @param {mat4} parentTransform The parent transform handed to the base pass.
    */
   UpdateVisibility(updateContext, parentTransform)
   {
@@ -216,6 +225,9 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {Array} out The list the renderables are appended to.
+   * @param {object|null} _impostors The impostor manager; unused.
+   * @returns {Array} out
    */
   GetRenderables__Impostors(out, _impostors)
   {
@@ -236,6 +248,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -251,6 +264,8 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frame's frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -270,6 +285,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @returns {EveBoosterSet2|null} The booster set, or null.
    */
   GetBoosters()
   {
@@ -285,6 +301,7 @@ export class EveShip2 extends EveMobile
    *
    * @adapted
    * @carbon
+   * @param {EveBoosterSet2|null} boosters The new booster set; missing means null.
    */
   SetBoosters(boosters)
   {
@@ -341,6 +358,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the ship has boosters and DisplayChildren allows them.
    */
   DisplayBoosters()
   {
@@ -369,6 +387,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @returns {number} The displayed kill count.
    */
   GetKillCounterValue()
   {
@@ -395,6 +414,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @returns {number} The maximum speed.
    */
   GetMaxSpeed()
   {
@@ -456,6 +476,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {TriGeometryRes} asyncRes The geometry that finished loading.
    */
   RebuildCachedData(asyncRes)
   {
@@ -492,6 +513,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -507,6 +529,8 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator|null} accumulator The accumulator the records are allocated from.
+   * @returns {object} The base per-object record, with shipData restamped in its vs and ps records.
    */
   GetPerObjectData(accumulator = null)
   {
@@ -522,7 +546,11 @@ export class EveShip2 extends EveMobile
     return data;
   }
 
-  /** The vs/ps ship constants (x = booster glow intensity). */
+  /**
+   * The vs/ps ship constants (x = booster glow intensity).
+   *
+   * @returns {vec4} The live ship data vector.
+   */
   GetSpaceObjectShipData()
   {
     return this.spaceObjectShipData;

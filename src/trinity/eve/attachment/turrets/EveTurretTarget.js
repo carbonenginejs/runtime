@@ -104,6 +104,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {ITriTargetable|null} The target, or null.
    */
   GetTargetable()
   {
@@ -118,6 +119,8 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {ITriTargetable|null} object The object to follow; null clears the target.
+   * @returns {boolean} True when the object was accepted or the target cleared.
    */
   SetTargetable(object)
   {
@@ -145,6 +148,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The damage locator index, or -1.
    */
   GetLocator()
   {
@@ -158,6 +162,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {boolean} fade Whether locator changes blend the aim.
    */
   SetFadeOnLocatorChange(fade)
   {
@@ -175,6 +180,10 @@ export class EveTurretTarget extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {number} locator The damage locator index, read as a 32-bit integer.
+   * @param {number} delay Seconds until the impact is created; 0 creates it now.
+   * @param {number} length The impact lifetime; negative values become 0.
+   * @param {vec3} source The firing position; the origin by default.
    */
   StartFireAtLocator(locator, delay, length, source = EveTurretTarget._zero)
   {
@@ -245,6 +254,9 @@ export class EveTurretTarget extends IRoot
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
+   * @param {vec3} source The firing position.
+   * @param {vec3} out Receives the impact point.
+   * @returns {vec3} out
    */
   GetImpactPosition(source, out)
   {
@@ -281,6 +293,9 @@ export class EveTurretTarget extends IRoot
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
+   * @param {number} deltaTime Seconds since the last update; 0 when not a number.
+   * @param {vec3} source The firing position; the origin by default.
+   * @returns {vec3} The live tracking position.
    */
   Update(deltaTime, source = EveTurretTarget._zero)
   {
@@ -334,6 +349,8 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {vec3} [out] Receives the position when given.
+   * @returns {vec3} out, or the live buffer when out is not given.
    */
   GetTrackingPosition(out)
   {
@@ -347,6 +364,8 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {vec3} [out] Receives the position when given.
+   * @returns {vec3} out, or the live buffer when out is not given.
    */
   GetTargetPosition(out)
   {
@@ -360,6 +379,9 @@ export class EveTurretTarget extends IRoot
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
+   * @param {vec3} source The position to measure from.
+   * @param {vec3} out Receives the locator's world position.
+   * @returns {number} The locator index, or -1.
    */
   FindClosestLocator(source, out)
   {
@@ -376,6 +398,9 @@ export class EveTurretTarget extends IRoot
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
+   * @param {vec3} source The position handed to the target's locator queries.
+   * @param {vec3} out Receives the locator's world position.
+   * @returns {number} The locator index, or -1.
    */
   FindRandomValidLocator(source, out)
   {
@@ -395,6 +420,10 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {boolean} laserMiss Whether misses use laser behaviour.
+   * @param {boolean} projectileMiss Whether misses use projectile behaviour.
+   * @param {number} impactSize The impact size; 0 suppresses impacts.
+   * @param {number} impactBehaviour An ImpactBehaviour value.
    */
   SetBehaviour(laserMiss, projectileMiss, impactSize, impactBehaviour)
   {
@@ -409,6 +438,8 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} impactSize The impact size; 0 suppresses impacts.
+   * @param {number} impactBehaviour An ImpactBehaviour value, read as a 32-bit integer.
    */
   SetImpactBehaviour(impactSize, impactBehaviour)
   {
@@ -422,6 +453,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether the popped shot is a miss.
    */
   PopShotMissed()
   {
@@ -435,6 +467,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether the last popped shot is a miss.
    */
   GetShotMissed()
   {
@@ -459,6 +492,7 @@ export class EveTurretTarget extends IRoot
    * The timestamp stamped by the most recent SetShotMissed, in seconds.
    *
    * @implemented
+   * @returns {number} The time of the last SetShotMissed, in seconds.
    */
   GetLastShotTime()
   {
@@ -469,6 +503,7 @@ export class EveTurretTarget extends IRoot
    * The number of queued shot results not yet popped.
    *
    * @implemented
+   * @returns {number} The queue length.
    */
   MissQueueSize()
   {
@@ -479,6 +514,7 @@ export class EveTurretTarget extends IRoot
    * The maximum firing-time variance between turrets (Carbon EveTurretTarget.h:62-65).
    *
    * @implemented
+   * @returns {number} EVE_TURRET_RANDOM_DELAY_MAX.
    */
   GetShotTimeVariance()
   {
@@ -491,6 +527,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The target's radius, or -1.
    */
   GetRadius()
   {
@@ -504,6 +541,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} An ImpactConfiguration value.
    */
   GetImpactConfiguration()
   {
@@ -517,6 +555,7 @@ export class EveTurretTarget extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether the destination end is drawn.
    */
   ShowDestObject()
   {

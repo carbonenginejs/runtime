@@ -285,6 +285,8 @@ export class EveSpaceObjectDecal extends IInitialize
   /**
    * Property form of HasStaticIndexBuffers: whether any LOD carries decal
    * triangle indices.
+   *
+   * @returns {boolean} What HasStaticIndexBuffers returns.
    */
   @type.boolean
   get hasStaticIndexBuffers()
@@ -300,6 +302,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
    *   holds no device objects.
    * @carbon
+   * @returns {boolean} False when the composed matrix cannot be inverted; otherwise true.
    */
   Initialize()
   {
@@ -314,6 +317,8 @@ export class EveSpaceObjectDecal extends IInitialize
    * @invalidates _decalGeometry
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -354,6 +359,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} out
    */
   GetPosition(out)
   {
@@ -367,6 +374,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} value The new position.
    */
   SetPosition(value)
   {
@@ -379,6 +387,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {quat} out Receives the rotation.
+   * @returns {quat} out
    */
   GetRotation(out)
   {
@@ -392,6 +402,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {quat} value The new rotation.
    */
   SetRotation(value)
   {
@@ -404,6 +415,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the scaling.
+   * @returns {vec3} out
    */
   GetScaling(out)
   {
@@ -415,6 +428,8 @@ export class EveSpaceObjectDecal extends IInitialize
    * of the last Initialize, OnModified or placement setter.
    *
    * @adapted
+   * @param {mat4} out Receives the decal matrix.
+   * @returns {mat4} out
    */
   GetDecalMatrix(out)
   {
@@ -426,6 +441,8 @@ export class EveSpaceObjectDecal extends IInitialize
    * maps hull-space positions into the decal's unit cube.
    *
    * @adapted
+   * @param {mat4} out Receives the inverse decal matrix.
+   * @returns {mat4} out
    */
   GetInverseDecalMatrix(out)
   {
@@ -439,6 +456,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} value The new scaling.
    */
   SetScaling(value)
   {
@@ -451,6 +469,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @returns {number} The parent bone index, or -1.
    */
   GetBoneIndex()
   {
@@ -463,6 +482,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} index The parent bone index, read as a 32-bit integer; -1 for none.
+   * @returns {boolean} Always true.
    */
   SetBoneIndex(index)
   {
@@ -476,6 +497,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {Array<ArrayLike<number>>|null} indices One triangle index list per LOD.
+   * @returns {boolean} Always true.
    */
   SetIndices(indices)
   {
@@ -488,6 +511,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * the stored buffers.
    *
    * @adapted
+   * @returns {Array<Array<number>>} One copied index list per LOD.
    */
   GetStaticIndexBuffers()
   {
@@ -500,6 +524,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @returns {boolean} True when any LOD has indices.
    */
   HasStaticIndexBuffers()
   {
@@ -510,6 +535,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * The triangle count per LOD, being each index list's length divided by three.
    *
    * @adapted
+   * @returns {Array<number>} One triangle count per LOD.
    */
   GetDecalPrimitiveCounts()
   {
@@ -522,6 +548,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} value The minimum screen size in pixels; 0 when not a number.
+   * @returns {boolean} Always true.
    */
   SetMinScreenSize(value)
   {
@@ -534,6 +562,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {Tr2Effect|null} effect The effect, or null.
+   * @returns {boolean} Always true.
    */
   SetEffect(effect)
   {
@@ -547,6 +577,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -559,6 +591,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} value A TriBatchType value, read as a 32-bit integer.
+   * @returns {boolean} Always true.
    */
   SetBatchType(value)
   {
@@ -572,6 +606,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} value The priority, read as an unsigned 32-bit integer.
+   * @returns {boolean} Always true.
    */
   SetPriority(value)
   {
@@ -587,6 +623,9 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted returns whether a matrix was copied for existing JS callers;
    *   the native method returns void.
    * @carbon
+   * @param {Float32Array} boneMatrices Packed Float4x3 bone matrices.
+   * @param {number} boneMatrixCount The number of bones.
+   * @returns {boolean} True when a bone matrix was copied.
    */
   SetBoneMatrix(boneMatrices, boneMatrixCount)
   {
@@ -612,6 +651,9 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum and LOD factor.
+   * @param {IEveSpaceObject2ParentData|null} parentData The parent's data; copied when the decal is visible.
+   * @returns {boolean} Whether the decal is visible.
    */
   UpdateVisibility(updateContext, parentData)
   {
@@ -705,6 +747,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted Carbon reads the m_isVisible member directly; JavaScript exposes the private runtime value through an
    *   accessor.
+   * @returns {number} The visibility fade, from 0 to 1.
    */
   GetVisibility()
   {
@@ -716,6 +759,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   HasTransparentBatches()
   {
@@ -727,6 +771,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 1.
    */
   GetSortValue()
   {
@@ -739,6 +784,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} _areaId The picked area; unused.
+   * @returns {EveSpaceObjectDecal} This decal.
    */
   GetID(_areaId)
   {
@@ -759,6 +806,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the record is allocated from.
+   * @returns {EveDecalPerObjectData} The filled per-object record.
    */
   GetPerObjectData(accumulator)
   {
@@ -953,6 +1002,8 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {boolean} isFrozen Whether the decal geometry is frozen.
+   * @returns {boolean} Always true.
    */
   SetHighDetailDecalState(isFrozen)
   {
@@ -981,6 +1032,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * @param {object} batches The accumulator batches are committed to.
    * @param {number} batchType The batch type being collected.
    * @param {object} perObjectData This decal's per-object data.
+   * @param {number} _reason A Tr2RenderReason value; unused.
    * @returns {void}
    * @carbon
    */
@@ -1046,6 +1098,9 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} pickTypes The Tr2PickType flags being collected.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
    */
   GetPickingBatches(batches, pickTypes, perObjectData)
   {
@@ -1059,6 +1114,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * and inverts it; returns whether the inverse existed.
    *
    * @carbon
+   * @returns {boolean} True when the inverse exists.
    */
   _UpdateDecalMatrix()
   {

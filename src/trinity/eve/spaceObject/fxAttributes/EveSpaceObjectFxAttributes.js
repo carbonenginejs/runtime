@@ -149,6 +149,8 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
    * @adapted Carbon BlueCastPtr checks become JavaScript instanceof checks; native out
    *   parameters are typed-array copy-outs.
    * @carbon
+   * @param {EveUpdateContext} _updateContext Unused.
+   * @param {EveChildUpdateParams} params The child update parameters; supplies the space-object parent.
    */
   UpdateAsyncronous(_updateContext, params)
   {

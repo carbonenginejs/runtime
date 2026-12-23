@@ -89,6 +89,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_READONLY "seed" over GetSeed.
    *
    * @implemented
+   * @returns {number} The damage overlay's seed.
    */
   @type.uint32
   get seed()
@@ -100,6 +101,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_READONLY "configuration" over GetImpactConfiguration.
    *
    * @implemented
+   * @returns {number} The ImpactConfiguration value.
    */
   @type.int32
   @type.enum("trinity.ITriTargetable.ImpactConfiguration")
@@ -112,6 +114,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_READONLY "impactDataNextIdx" over GetImpactDataNextIdx.
    *
    * @implemented
+   * @returns {number} The next shared impact index.
    */
   @type.int32
   get impactDataNextIdx()
@@ -123,6 +126,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_READONLY "armorImpactGoalCount" over GetArmorImpactGoalCount.
    *
    * @implemented
+   * @returns {number} The target number of live armour impacts.
    */
   @type.uint64
   get armorImpactGoalCount()
@@ -134,6 +138,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_READONLY "armorImpactParentSize" over GetArmorImpactParentSize.
    *
    * @implemented
+   * @returns {number} The parent size used to scale armour impacts.
    */
   @type.float32
   get armorImpactParentSize()
@@ -145,6 +150,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY "debugForceSpawnDebris" over Get/SetDebugForceSpawnDebris.
    *
    * @implemented
+   * @returns {boolean} Whether debris is forced for every armour impact.
    */
   @type.boolean
   get debugForceSpawnDebris()
@@ -152,7 +158,11 @@ export class EveImpactOverlay extends IInitialize
     return this.GetDebugForceSpawnDebris();
   }
 
-  /** Assigns the debris override through the native setter. */
+  /**
+   * Assigns the debris override through the native setter.
+   *
+   * @param {boolean} value Whether every armour impact requests debris.
+   */
   set debugForceSpawnDebris(value)
   {
     this.SetDebugForceSpawnDebris(value);
@@ -162,6 +172,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_READONLY "renderPriority" over GetRenderPriority.
    *
    * @implemented
+   * @returns {number} The damage overlay's render priority.
    */
   @type.float32
   get renderPriority()
@@ -173,6 +184,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_READONLY "dataTextureBlockID" over GetDataTextureBlockID.
    *
    * @implemented
+   * @returns {number} The shared data-texture block identifier.
    */
   @type.int32
   get dataTextureBlockID()
@@ -184,6 +196,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_PERSISTED "armorDamageShader" over Get/SetArmorDamageShaderEffect.
    *
    * @implemented
+   * @returns {Tr2Effect|null} The armour damage effect.
    */
   @type.rootRef("Tr2Effect")
   get armorDamageShader()
@@ -191,7 +204,11 @@ export class EveImpactOverlay extends IInitialize
     return this.GetArmorDamageShaderEffect();
   }
 
-  /** Assigns the armour damage effect through the native setter. */
+  /**
+   * Assigns the armour damage effect through the native setter.
+   *
+   * @param {Tr2Effect|null} value The new armour damage effect.
+   */
   set armorDamageShader(value)
   {
     this.SetArmorDamageShaderEffect(value);
@@ -201,6 +218,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY "armorRepairing" over Get/SetArmorRepairing.
    *
    * @implemented
+   * @returns {Tr2ScalarFader} The armour repair fader.
    */
   @type.rootRef("Tr2ScalarFader")
   get armorRepairing()
@@ -208,7 +226,11 @@ export class EveImpactOverlay extends IInitialize
     return this.GetArmorRepairing();
   }
 
-  /** Assigns the armour repair fader through the native setter. */
+  /**
+   * Assigns the armour repair fader through the native setter.
+   *
+   * @param {Tr2ScalarFader} value The new armour repair fader.
+   */
   set armorRepairing(value)
   {
     this.SetArmorRepairing(value);
@@ -218,6 +240,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY "armorHardening" over Get/SetArmorHardening.
    *
    * @implemented
+   * @returns {Tr2ScalarFader} The armour hardening fader.
    */
   @type.rootRef("Tr2ScalarFader")
   get armorHardening()
@@ -225,7 +248,11 @@ export class EveImpactOverlay extends IInitialize
     return this.GetArmorHardening();
   }
 
-  /** Assigns the armour hardening fader through the native setter. */
+  /**
+   * Assigns the armour hardening fader through the native setter.
+   *
+   * @param {Tr2ScalarFader} value The new armour hardening fader.
+   */
   set armorHardening(value)
   {
     this.SetArmorHardening(value);
@@ -235,6 +262,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY "hullRepairing" over Get/SetHullRepairing.
    *
    * @implemented
+   * @returns {Tr2ScalarFader} The hull repair fader.
    */
   @type.rootRef("Tr2ScalarFader")
   get hullRepairing()
@@ -242,7 +270,11 @@ export class EveImpactOverlay extends IInitialize
     return this.GetHullRepairing();
   }
 
-  /** Assigns the hull repair fader through the native setter. */
+  /**
+   * Assigns the hull repair fader through the native setter.
+   *
+   * @param {Tr2ScalarFader} value The new hull repair fader.
+   */
   set hullRepairing(value)
   {
     this.SetHullRepairing(value);
@@ -252,6 +284,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY_PERSISTED "hullDamageFlickerCurve" over Get/SetHullDamageFlickerCurve.
    *
    * @implemented
+   * @returns {TriPerlinCurve|null} The hull damage flicker curve.
    */
   @type.rootRef("TriPerlinCurve")
   get hullDamageFlickerCurve()
@@ -259,7 +292,11 @@ export class EveImpactOverlay extends IInitialize
     return this.GetHullDamageFlickerCurve();
   }
 
-  /** Assigns the hull damage flicker curve through the native setter. */
+  /**
+   * Assigns the hull damage flicker curve through the native setter.
+   *
+   * @param {TriPerlinCurve|null} value The new hull damage flicker curve.
+   */
   set hullDamageFlickerCurve(value)
   {
     this.SetHullDamageFlickerCurve(value);
@@ -269,6 +306,7 @@ export class EveImpactOverlay extends IInitialize
    * MAP_PROPERTY "hullDamageFactor" over Get/SetHullDamageFactor.
    *
    * @implemented
+   * @returns {number} The hull damage factor.
    */
   @type.float32
   get hullDamageFactor()
@@ -276,7 +314,11 @@ export class EveImpactOverlay extends IInitialize
     return this.GetHullDamageFactor();
   }
 
-  /** Assigns the hull damage factor through the native setter. */
+  /**
+   * Assigns the hull damage factor through the native setter.
+   *
+   * @param {number} value The new hull damage factor.
+   */
   set hullDamageFactor(value)
   {
     this.SetHullDamageFactor(value);
@@ -339,6 +381,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -351,6 +394,12 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriPerlinCurve|null} hullDamageFlickerCurve The hull flicker curve, handed to the damage overlay.
+   * @param {Tr2GpuUniqueEmitter|null} armorDamageEmitter The emitter for armour impact debris.
+   * @param {Tr2GpuUniqueEmitter|null} hullImpactEmitter The emitter for hull impact debris.
+   * @param {Tr2Effect|null} armorDamageShader The armour damage effect, handed to the damage overlay.
+   * @param {Tr2MeshBase|null} shieldImpactMesh The mesh shield impacts are drawn with.
+   * @param {boolean} shieldIsEllipsoid Whether the shield is a generated ellipsoid.
    */
   Set(hullDamageFlickerCurve, armorDamageEmitter, hullImpactEmitter, armorDamageShader, shieldImpactMesh, shieldIsEllipsoid)
   {
@@ -368,6 +417,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} seed The seed, handed to the damage overlay.
    */
   SetSeed(seed)
   {
@@ -381,6 +431,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} count The number of damage locators, handed to the damage overlay.
    */
   SetDamageLocatorCount(count)
   {
@@ -391,6 +442,7 @@ export class EveImpactOverlay extends IInitialize
    * Seconds an armour impact stays alive before it is retired.
    *
    * @implemented
+   * @returns {number} The armour impact lifetime in seconds.
    */
   GetArmorImpactLifeTime()
   {
@@ -415,6 +467,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @returns {number} The row offset, or -1 without a block.
    */
   GetDataTextureOffset()
   {
@@ -426,6 +479,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @returns {number} The ImpactConfiguration value.
    */
   GetImpactConfiguration()
   {
@@ -438,6 +492,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @returns {boolean} The shieldIsEllipsoid flag.
    */
   HasShieldEllipsoid()
   {
@@ -475,6 +530,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {EveDamageOverlay} The damage overlay.
    */
   GetDamageOverlay()
   {
@@ -486,6 +542,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The next shared impact index.
    */
   GetImpactDataNextIdx()
   {
@@ -497,6 +554,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The seed.
    */
   GetSeed()
   {
@@ -508,6 +566,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The target number of live armour impacts.
    */
   GetArmorImpactGoalCount()
   {
@@ -519,6 +578,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The parent size used to scale armour impacts.
    */
   GetArmorImpactParentSize()
   {
@@ -530,6 +590,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether debris is forced.
    */
   GetDebugForceSpawnDebris()
   {
@@ -541,6 +602,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {boolean} value Whether every armour impact requests debris.
    */
   SetDebugForceSpawnDebris(value)
   {
@@ -552,6 +614,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The render priority.
    */
   GetRenderPriority()
   {
@@ -563,6 +626,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The block identifier.
    */
   GetDataTextureBlockID()
   {
@@ -574,6 +638,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The hull damage multiplier.
    */
   GetHullDamageFactor()
   {
@@ -585,6 +650,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} value The new hull damage multiplier.
    */
   SetHullDamageFactor(value)
   {
@@ -596,6 +662,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Tr2Effect|null} The armour damage effect.
    */
   GetArmorDamageShaderEffect()
   {
@@ -607,6 +674,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} value The new armour damage effect.
    */
   SetArmorDamageShaderEffect(value)
   {
@@ -618,6 +686,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {TriPerlinCurve|null} The flicker curve.
    */
   GetHullDamageFlickerCurve()
   {
@@ -629,6 +698,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriPerlinCurve|null} value The new flicker curve.
    */
   SetHullDamageFlickerCurve(value)
   {
@@ -640,6 +710,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Tr2ScalarFader} The armour repair fader.
    */
   GetArmorRepairing()
   {
@@ -651,6 +722,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2ScalarFader} value The new armour repair fader.
    */
   SetArmorRepairing(value)
   {
@@ -662,6 +734,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Tr2ScalarFader} The armour hardening fader.
    */
   GetArmorHardening()
   {
@@ -673,6 +746,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2ScalarFader} value The new armour hardening fader.
    */
   SetArmorHardening(value)
   {
@@ -684,6 +758,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Tr2ScalarFader} The hull repair fader.
    */
   GetHullRepairing()
   {
@@ -695,6 +770,7 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2ScalarFader} value The new hull repair fader.
    */
   SetHullRepairing(value)
   {
@@ -707,6 +783,10 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} shield The shield level, 0 to 1.
+   * @param {number} armor The armour level, 0 to 1.
+   * @param {number} hull The hull level, 0 to 1.
+   * @param {boolean} doCreateArmorImpacts Whether the damage overlay may create armour impacts.
    */
   SetDamageState(shield, armor, hull, doCreateArmorImpacts)
   {
@@ -731,6 +811,14 @@ export class EveImpactOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} damageLocatorIndex The damage locator that was hit.
+   * @param {vec3} direction The impact direction.
+   * @param {number} lifeTime The impact lifetime in seconds.
+   * @param {number} size The impact size.
+   * @param {number} intensity The impact intensity; 1 by default.
+   * @param {number} lod A Tr2Lod value; low detail creates no shield impact and asks for no debris.
+   * @param {EveSpaceObject2|null} parent The space object that was hit.
+   * @returns {number} The impact index, or -1 when no impact was created.
    */
   CreateImpact(damageLocatorIndex, direction, lifeTime, size, intensity = 1, lod = Tr2Lod.TR2_LOD_HIGH, parent = null)
   {
@@ -760,6 +848,13 @@ export class EveImpactOverlay extends IInitialize
    * CreateImpact so the surface matches Carbon's; behaviour unchanged.
    *
    * @carbon
+   * @param {number} damageLocatorIndex The damage locator that was hit.
+   * @param {vec3} direction The impact direction.
+   * @param {number} lifeTime The impact lifetime in seconds.
+   * @param {number} size The impact size.
+   * @param {number} intensity The impact intensity.
+   * @param {EveSpaceObject2} parent The space object that was hit.
+   * @returns {number} The index of the reused or new impact, or -1 at the cap with no impact to reuse.
    */
   _CreateShieldImpact(damageLocatorIndex, direction, lifeTime, size, intensity, parent)
   {
@@ -842,6 +937,13 @@ export class EveImpactOverlay extends IInitialize
    * Carbon does; the module-level helper carries the math.
    *
    * @carbon
+   * @param {mat4} parentInverseWorldTransform The inverse of the parent's world transform.
+   * @param {vec3} damageLocatorPositionWorld The damage locator position in world space.
+   * @param {vec3} impactDirection The impact direction in world space.
+   * @param {vec3} ellipsoidCenter The shield ellipsoid centre.
+   * @param {vec3} ellipsoidRadii The shield ellipsoid radii.
+   * @param {vec3} out Receives the position in object space.
+   * @returns {vec3} out
    */
   _GetShieldImpactPosition(parentInverseWorldTransform, damageLocatorPositionWorld, impactDirection, ellipsoidCenter, ellipsoidRadii, out)
   {
@@ -855,6 +957,10 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} out Receives a shield impact's intercept position.
+   * @param {vec3} direction The impact's new direction; stored on a shield impact.
+   * @param {number} impactIndex The impact index.
+   * @returns {boolean} True when the impact is live; false for -1 or an unknown index.
    */
   UpdateImpact(out, direction, impactIndex)
   {
@@ -870,6 +976,7 @@ export class EveImpactOverlay extends IInitialize
    * Reports whether any shield impact or shield fader is active.
    *
    * @carbon
+   * @returns {boolean} True when impacts are enabled and a shield impact or fader is active.
    */
   HasShieldActivity()
   {
@@ -882,6 +989,7 @@ export class EveImpactOverlay extends IInitialize
    * Reports whether armour damage or its faders are active.
    *
    * @carbon
+   * @returns {boolean} What the damage overlay reports.
    */
   HasArmorActivity()
   {
@@ -892,6 +1000,7 @@ export class EveImpactOverlay extends IInitialize
    * Reports whether hull damage or its fader is active.
    *
    * @carbon
+   * @returns {boolean} What the damage overlay reports.
    */
   HasHullActivity()
   {
@@ -902,6 +1011,7 @@ export class EveImpactOverlay extends IInitialize
    * Reports whether any shield, armour or hull effect is active.
    *
    * @carbon
+   * @returns {boolean} True when any effect is active.
    */
   HasGeneralActivity()
   {
@@ -913,6 +1023,8 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @returns {number} The damage overlay's activation strength.
    */
   GetActivationStrength(updateContext)
   {
@@ -924,6 +1036,8 @@ export class EveImpactOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @param {EveSpaceObject2} parent The space object this overlay belongs to.
    */
   UpdateSyncronous(updateContext, parent)
   {
@@ -946,6 +1060,8 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the GPU particle system, time and origin shift.
+   * @param {EveSpaceObject2} parent The space object this overlay belongs to.
    */
   SpawnImpactDebris(updateContext, parent)
   {
@@ -1001,6 +1117,8 @@ export class EveImpactOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @param {EveSpaceObject2} parent The space object this overlay belongs to.
    */
   UpdateAsyncronous(updateContext, parent)
   {
@@ -1071,6 +1189,11 @@ export class EveImpactOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batches.
+   * @param {number} batchType A TriBatchType value.
+   * @param {Tr2PerObjectData} perObjectData The per-object data for the batches.
+   * @param {number} screenSize The object's size on screen.
+   * @returns {boolean} False when nothing is drawn; otherwise what the mesh's GetBatches returns.
    */
   GetBatches(accumulator, batchType, perObjectData, screenSize)
   {
@@ -1087,6 +1210,8 @@ export class EveImpactOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} batchType A TriBatchType value.
+   * @returns {Tr2Effect|null} The damage overlay's armour damage effect for that batch type.
    */
   GetArmorDamageShader(batchType)
   {

@@ -83,6 +83,8 @@ export class EveSpriteSetItem extends IRoot
    * @adapted Carbon returns Sphere by value; JavaScript follows the runtime sphere
    *   out-parameter convention.
    * @carbon
+   * @param {box3} out Receives the box around the sprite at its maximum scale.
+   * @returns {box3} out
    */
   GetBounds(out)
   {
@@ -94,6 +96,7 @@ export class EveSpriteSetItem extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The bone index.
    */
   GetBoneIndex()
   {

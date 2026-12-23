@@ -102,6 +102,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {number} value The world-to-render scale.
    */
   SetRenderScale(value)
   {
@@ -112,6 +113,9 @@ export class EvePlanet extends EveEffectRoot2
    * Writes the render-scaled world-space bounds of the planet sphere.
    *
    * @implemented
+   * @param {vec3} min Receives the box minimum.
+   * @param {vec3} max Receives the box maximum.
+   * @returns {boolean} False when the radius is not positive; otherwise true.
    */
   GetWorldBoundingBox(min, max)
   {
@@ -132,6 +136,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the radius is positive.
    */
   IsBoundingBoxReady()
   {
@@ -150,6 +155,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
    */
   UpdateZOnlyVisibility(updateContext)
   {
@@ -168,6 +174,9 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @param {mat4} worldTransform The planet's world transform.
+   * @param {number} renderScale The world-to-render scale.
    */
   UpdateEffectChildren(updateContext, worldTransform, renderScale)
   {
@@ -194,6 +203,8 @@ export class EvePlanet extends EveEffectRoot2
    * @adapted curve outputs are out-last and the explicit context carries renderer
    *   state to curve sets; JavaScript runs the native work sequentially.
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
+   * @param {number} renderScale The world-to-render scale.
    */
   UpdatePlanetSyncronous(updateContext, renderScale)
   {
@@ -221,6 +232,10 @@ export class EvePlanet extends EveEffectRoot2
    * @adapted gl-matrix reverses the operands, including the translation scale;
    *   the caller owns the output matrix instead of receiving a C++ value.
    * @carbon
+   * @param {mat4} worldTransform The planet's world transform.
+   * @param {number} renderScale The world-to-render scale.
+   * @param {mat4} out Receives the scaled transform.
+   * @returns {mat4} out
    */
   _CalculatePlanetScaleTransform(worldTransform, renderScale, out)
   {
@@ -238,6 +253,8 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @param {number} renderScale The world-to-render scale.
    */
   UpdatePlanetVisibility(updateContext, renderScale)
   {
@@ -262,6 +279,10 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {vec3} center The planet centre in render space.
+   * @param {number} tanFOV The tangent of half the field of view.
+   * @param {number} scale The world-to-render scale.
+   * @returns {number} The estimated pixel diameter.
    */
   _EstimatePixelDiameterPos(center, tanFOV, scale)
   {
@@ -273,6 +294,10 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {number} distance The distance from the view, floored at 1e-5.
+   * @param {number} tanFOV The tangent of half the field of view.
+   * @param {number} scale The world-to-render scale.
+   * @returns {number} The estimated pixel diameter; 0 for a radius below 1e-5.
    */
   _EstimatePixelDiameterDist(distance, tanFOV, scale)
   {
@@ -288,6 +313,8 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables The list the child renderables are appended to.
+   * @returns {Array} renderables
    */
   GetRenderables(renderables)
   {
@@ -304,6 +331,8 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables The list the depth proxy's renderables are appended to.
+   * @returns {Array} renderables
    */
   GetZOnlyRenderables(renderables)
   {
@@ -319,6 +348,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @returns {number} The estimated pixel diameter.
    */
   GetEstimatedPixelDiameter()
   {
@@ -330,6 +360,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @returns {ITriVectorFunction|null} The translation curve.
    */
   GetTranslationCurve()
   {
@@ -353,6 +384,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {number} lod A Tr2Lod value.
    */
   _SetLod(lod)
   {
@@ -366,6 +398,8 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @adapted
    * @carbon
+   * @param {quat} out Receives the authored rotation.
+   * @returns {quat} out
    */
   GetWorldRotation(out) // alloc: optional output is a caller-owned return value.
   {
@@ -378,6 +412,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @returns {number} The planet radius.
    */
   GetRadius()
   {
@@ -389,6 +424,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 1.
    */
   GetDamageLocatorCount()
   {
@@ -400,6 +436,10 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @adapted
    * @carbon
+   * @param {number} _index Unused.
+   * @param {boolean} inWorldSpace Whether to write the world position rather than the local origin.
+   * @param {vec3} out Receives the position.
+   * @returns {boolean} Always true.
    */
   GetDamageLocatorPosition(_index, inWorldSpace, out)
   {
@@ -413,6 +453,10 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @adapted
    * @carbon
+   * @param {vec3} _hit Unused.
+   * @param {vec3} _source Unused.
+   * @param {vec3} out Receives the planet centre.
+   * @returns {vec3} out
    */
   GetMissPosition(_hit, _source, out) // alloc: optional output is a caller-owned return value.
   {
@@ -424,6 +468,11 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {number} _damageLocatorIndex Unused.
+   * @param {vec3} _direction Unused.
+   * @param {number} _lifeTime Unused.
+   * @param {number} _size Unused.
+   * @returns {number} Always 0.
    */
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
   {
@@ -435,6 +484,12 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    * @carbon
+   * @param {number} _locator Unused.
+   * @param {vec3} _posPrev Unused.
+   * @param {vec3} _posNow Unused.
+   * @param {number} _epsilon Unused.
+   * @param {vec3} _out Unused.
+   * @returns {boolean} Always false.
    */
   GetImpactPosition(_locator, _posPrev, _posNow, _epsilon, _out)
   {

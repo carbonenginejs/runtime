@@ -197,6 +197,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -210,6 +211,12 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer that receives the quads.
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {number} activation The parent's activation strength.
+   * @param {number} _boosterGain Unused.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
    */
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain, bones, boneCount)
   {
@@ -256,6 +263,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -269,6 +277,10 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {box3} out Receives the bounds.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {box3} out
    */
   GetAabb(out, bones = null, boneCount = 0)
   {
@@ -288,6 +300,11 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum.
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @returns {boolean} Whether the set's box is in the frustum.
    */
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
@@ -306,6 +323,8 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The effect, or null.
+   * @param {boolean} isSkinned Whether the sprite lines ride bones.
    */
   Setup(effect, isSkinned)
   {
@@ -319,6 +338,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {EveSpriteLineSetItem} item The sprite line item.
    */
   Add(item)
   {
@@ -330,6 +350,8 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The shader option value.
    */
   SetShaderOption(name, value)
   {
@@ -510,6 +532,11 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
+   * @param {mat4} parentTransform The parent's world transform.
+   * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
+   * @param {number} boneCount The number of bones.
+   * @param {number} activationStrength The parent's activation strength, stored for GetLights.
+   * @param {number} _boosterGain Unused.
    */
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
   {
@@ -542,6 +569,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js.
    * @carbon
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights.
    */
   GetLights(lightManager)
   {

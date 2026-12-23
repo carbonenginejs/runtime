@@ -181,7 +181,7 @@ export class EveUpdateContext
    * Current frame time in raw 100ns ticks (Carbon EveUpdateContext::GetTime).
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetTime()
@@ -194,7 +194,7 @@ export class EveUpdateContext
    * (Carbon EveUpdateContext::SetTime).
    *
    * @implemented
-   * @param {Number} time Frame timestamp in 100ns ticks.
+   * @param {number} time Frame timestamp in 100ns ticks.
    * @carbon
    */
   SetTime(time)
@@ -209,7 +209,7 @@ export class EveUpdateContext
    * through TimeAsFloat; the result is zero while the previous timestamp is zero.
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetDeltaT()
@@ -375,7 +375,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::SetVisibilityThreshold (h:126-129).
    *
    * @implemented
-   * @param {Number} visibilityThreshold
+   * @param {number} visibilityThreshold
    * @carbon
    */
   SetVisibilityThreshold(visibilityThreshold)
@@ -387,7 +387,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::GetVisibilityThreshold (h:131-134).
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetVisibilityThreshold()
@@ -399,7 +399,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::SetHighDetailThreshold (h:136-139).
    *
    * @implemented
-   * @param {Number} highDetailThreshold
+   * @param {number} highDetailThreshold
    * @carbon
    */
   SetHighDetailThreshold(highDetailThreshold)
@@ -411,7 +411,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::GetHighDetailThreshold (h:141-144).
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetHighDetailThreshold()
@@ -423,7 +423,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::SetMediumDetailThreshold (h:146-149).
    *
    * @implemented
-   * @param {Number} mediumDetailThreshold
+   * @param {number} mediumDetailThreshold
    * @carbon
    */
   SetMediumDetailThreshold(mediumDetailThreshold)
@@ -435,7 +435,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::GetMediumDetailThreshold (h:151-154).
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetMediumDetailThreshold()
@@ -447,7 +447,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::SetLowDetailThreshold (h:156-159).
    *
    * @implemented
-   * @param {Number} lowDetailThreshold
+   * @param {number} lowDetailThreshold
    * @carbon
    */
   SetLowDetailThreshold(lowDetailThreshold)
@@ -459,7 +459,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::GetLowDetailThreshold (h:161-164).
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetLowDetailThreshold()
@@ -472,7 +472,7 @@ export class EveUpdateContext
    * invariant invLodFactor = 1 / lodFactor (no zero guard, matching Carbon).
    *
    * @implemented
-   * @param {Number} lodFactor
+   * @param {number} lodFactor
    * @carbon
    */
   SetLodFactor(lodFactor)
@@ -485,7 +485,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::GetLodFactor (h:172-175).
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetLodFactor()
@@ -497,7 +497,7 @@ export class EveUpdateContext
    * Carbon EveUpdateContext::GetInvLodFactor (h:177-180).
    *
    * @implemented
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetInvLodFactor()

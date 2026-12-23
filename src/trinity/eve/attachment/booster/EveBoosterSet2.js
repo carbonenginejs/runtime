@@ -429,6 +429,7 @@ export class EveBoosterSet2 extends IInitialize
    *   prepares here: the first use (IsGood) does, so a build that fails or is
    *   never drawn holds no device objects.
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -447,6 +448,7 @@ export class EveBoosterSet2 extends IInitialize
    * @adapted the allocation's own parent stands in for g_sharedBuffer, since
    *   the shared buffer here is per render context (TriGeometryResAllocations).
    * @carbon
+   * @param {number} _storage The storage to release; unused.
    */
   ReleaseResources(_storage)
   {
@@ -461,6 +463,7 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} False when the vertex declaration cannot be made; otherwise true.
    */
   _OnPrepareResources()
   {
@@ -488,6 +491,7 @@ export class EveBoosterSet2 extends IInitialize
    *   ReleaseResources), and Allocate returns a new Allocation rather than
    *   filling m_instanceBuffer in place.
    * @carbon
+   * @param {Tr2RenderContext} renderContext The render context whose shared buffer receives the instances.
    */
   RebuildInstanceData(renderContext)
   {
@@ -513,7 +517,11 @@ export class EveBoosterSet2 extends IInitialize
     if (allocation) this._instanceBuffer = allocation;
   }
 
-  /** Carbon's function-local static s_boosterInstancedVertex (cpp:906-919). */
+  /**
+   * Carbon's function-local static s_boosterInstancedVertex (cpp:906-919).
+   *
+   * @returns {Tr2VertexDefinition} The shared instanced vertex definition, built on first call.
+   */
   static _BoosterInstancedVertex()
   {
     if (!EveBoosterSet2._boosterInstancedVertex)
@@ -543,6 +551,8 @@ export class EveBoosterSet2 extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} propertyName The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -575,6 +585,8 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} count The number of instances wanted; at least one is kept.
+   * @returns {number} The resulting instance count.
    */
   SetCount(count)
   {
@@ -604,6 +616,14 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} deltaTime Seconds since the last update.
+   * @param {number} time The current time, in Blue ticks.
+   * @param {mat4} parentMatrix The parent's world transform.
+   * @param {number} parentSpeed The parent's speed.
+   * @param {vec3} parentAcceleration The parent's acceleration.
+   * @param {quat} parentRotation The parent's rotation.
+   * @param {number} boosterInstance The index of the instance to update.
+   * @returns {boolean} False when boosterInstance is out of range; otherwise true.
    */
   Update(
     deltaTime,
@@ -641,6 +661,9 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {number} deltaTime Seconds since the last update.
+   * @param {number} time The current time, in Blue ticks.
+   * @returns {boolean} False without a trail set or with trails turned off; otherwise whether any instance updated its trail.
    */
   UpdateTrails(deltaTime, time)
   {
@@ -685,6 +708,12 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {mat4} localMatrix The booster's transform in the set's space; sixteen values.
+   * @param {vec4|null} functionality The booster's functionality values; (0, 1, 1, 1) when missing.
+   * @param {boolean} hasTrail Whether the booster gets a trail.
+   * @param {number} atlasIndex0 The first texture atlas index.
+   * @param {number} atlasIndex1 The second texture atlas index.
+   * @param {number} lightScale The light radius multiplier; 1 by default.
    */
   Add(
     localMatrix,
@@ -731,6 +760,8 @@ export class EveBoosterSet2 extends IInitialize
    * Re-derives from the booster records what Add derives beside them: the
    * flares (cleared and recreated), the bounding sphere and the max size.
    * The trails keep their own records.
+   *
+   * @param {EveBoosterSet2} owner The set to derive for.
    */
   static _DeriveFromBoosters(owner)
   {
@@ -752,7 +783,12 @@ export class EveBoosterSet2 extends IInitialize
     }
   }
 
-  /** The larger of a booster transform's X and Y basis lengths (cpp:785). */
+  /**
+   * The larger of a booster transform's X and Y basis lengths (cpp:785).
+   *
+   * @param {mat4} transform The booster transform.
+   * @returns {number} The larger basis length.
+   */
   static _GetBoosterScale(transform)
   {
     return Math.max(
@@ -768,6 +804,15 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} glowScale The glow scale.
+   * @param {vec4} glowColor The glow colour.
+   * @param {vec4} warpGlowColor The glow colour in warp.
+   * @param {number} symHaloScale The symmetric halo scale.
+   * @param {number} haloScaleX The halo's X scale.
+   * @param {number} haloScaleY The halo's Y scale.
+   * @param {vec4} haloColor The halo colour.
+   * @param {vec4} warpHaloColor The halo colour in warp.
+   * @param {boolean} alwaysOn Whether the boosters are always on.
    */
   SetData(
     glowScale,
@@ -798,6 +843,13 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} offset How far the light sits back along the booster's -Z axis.
+   * @param {number} flickerAmplitude The flicker amplitude.
+   * @param {number} flickerFrequency The flicker frequency.
+   * @param {number} radius The light radius.
+   * @param {vec4} color The light colour.
+   * @param {number} warpRadius The light radius in warp.
+   * @param {vec4} warpColor The light colour in warp.
    */
   SetLightData(offset, flickerAmplitude, flickerFrequency, radius, color, warpRadius, warpColor)
   {
@@ -816,6 +868,8 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The near effect.
+   * @param {Tr2Effect|null} effectFar The far effect.
    */
   SetEffect(effect, effectFar)
   {
@@ -829,6 +883,7 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveSpriteSet|null} glow The sprite set, or null.
    */
   SetGlow(glow)
   {
@@ -841,6 +896,7 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveTrailsSet|null} trail The trails set, or null.
    */
   SetTrail(trail)
   {
@@ -940,6 +996,8 @@ export class EveBoosterSet2 extends IInitialize
    * @adapted Carbon EveBoosterSet2.cpp:1115–1124 aggregates renderable spheres; JS writes the result to the caller's
    *   output array.
    * @carbon
+   * @param {vec4} out Receives the sphere as (x, y, z, radius).
+   * @returns {vec4} out
    */
   GetBoundingSphere(out)
   {
@@ -958,6 +1016,7 @@ export class EveBoosterSet2 extends IInitialize
    * adapter to keep.
    *
    * @adapted
+   * @returns {Array<object>} One copied record per booster.
    */
   GetBoosterData()
   {
@@ -979,6 +1038,7 @@ export class EveBoosterSet2 extends IInitialize
    * transform (its locator), not a bone, so no bone palette is passed (cpp:1001).
    *
    * @adapted returns m_glowsVisible; Carbon returns void.
+   * @param {EveUpdateContext} updateContext The frame's update context.
    * @returns {boolean} whether a glow is on screen
    * @carbon
    */
@@ -1056,6 +1116,8 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Array} out The list the visible renderables are appended to.
+   * @returns {Array} out
    */
   GetRenderables(out)
   {
@@ -1104,6 +1166,7 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights; nothing is added without one.
    */
   GetLights(lightManager)
   {
@@ -1147,6 +1210,8 @@ export class EveBoosterSet2 extends IInitialize
    * EveBoosterFlareParams shape (EveBoosterSet2.cpp:739-742).
    *
    * @carbon
+   * @param {EveBoosterSet2} owner The set to read.
+   * @returns {object} The flare parameters.
    */
   static _GetFlareParams(owner)
   {
@@ -1165,6 +1230,9 @@ export class EveBoosterSet2 extends IInitialize
   /**
    * Grows the set bounding sphere just far enough to include one booster
    * position, leaving it unchanged when the position already falls inside.
+   *
+   * @param {EveBoosterSet2} owner The set whose sphere grows.
+   * @param {vec3} position The booster position.
    */
   static _UpdateBoundingSphere(owner, position)
   {
@@ -1184,6 +1252,8 @@ export class EveBoosterSet2 extends IInitialize
   /**
    * Redistributes the five static trail control offsets evenly backwards along
    * -Z across staticTrailLength and clears the staticTrailOffsets flag.
+   *
+   * @param {EveBoosterSet2} owner The set whose offsets are respaced.
    */
   static _UpdateStaticTrailOffsets(owner)
   {

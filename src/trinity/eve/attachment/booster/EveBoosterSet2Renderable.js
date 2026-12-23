@@ -171,6 +171,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * and light data it draws.
    *
    * @adapted
+   * @param {EveBoosterSet2|null} boosterSet The booster set, or null.
    */
   SetBoosterSet(boosterSet)
   {
@@ -185,6 +186,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {vec3|null} acceleration The parent's acceleration; zero when missing.
+   * @returns {number} The intensity, at most 2.
    */
   CalculateIntensity(acceleration)
   {
@@ -215,6 +218,13 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {number} deltaTime Seconds since the last update.
+   * @param {number} _time Unused.
+   * @param {mat4} parentMatrix The parent's world transform.
+   * @param {number} parentSpeed The parent's speed; used only when the set is destiny-driven.
+   * @param {vec3} parentAcceleration The parent's acceleration.
+   * @param {quat} parentRotation The parent's rotation.
+   * @returns {number} The overall intensity.
    */
   Update(deltaTime, _time, parentMatrix, parentSpeed, parentAcceleration, parentRotation)
   {
@@ -244,6 +254,9 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @adapted
    * @carbon
+   * @param {number} deltaTime Seconds since the last update.
+   * @param {number} _time Unused.
+   * @returns {boolean} Always true.
    */
   UpdateTrails(deltaTime, _time = 0)
   {
@@ -295,6 +308,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * factors, plus total length, intensity and world bounds.
    *
    * @adapted
+   * @returns {object} The spline snapshot.
    */
   GetTrailSplineData()
   {
@@ -323,6 +337,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {number} The overall intensity.
    */
   GetIntensity()
   {
@@ -335,6 +350,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always false.
    */
   HasTransparentBatches()
   {
@@ -346,6 +362,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 1.
    */
   GetSortValue()
   {
@@ -360,6 +377,10 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType A TriBatchType value; only additive draws.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
+   * @param {number} _reason A Tr2RenderReason value; unused.
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -413,7 +434,11 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
     }
   }
 
-  /** The shape every booster site picks from the shader model (cpp:77, :196, :929). */
+  /**
+   * The shape every booster site picks from the shader model (cpp:77, :196, :929).
+   *
+   * @returns {number} An EveBoosterSet2.Shape value: BOX at shader model 3.0 high or above, STAR below.
+   */
   static _Shape()
   {
     return Tr2Renderer.GetShaderModel() >= TR2SHADERMODEL.TR2SM_3_0_HI
@@ -435,6 +460,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the constant data is allocated from.
+   * @returns {object} The vertex and pixel stage data, as { vs, ps }.
    */
   GetPerObjectData(accumulator)
   {
@@ -484,6 +511,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the frustum and detail thresholds.
+   * @returns {boolean} Whether the instance is visible.
    */
   UpdateVisibility(updateContext)
   {
@@ -532,6 +561,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {Array} out The list this instance is appended to when visible.
+   * @returns {Array} out
    */
   GetRenderables(out)
   {
@@ -550,6 +581,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @adapted Exposes the stored parent transform through an accessor where Carbon reads the
    *   member directly.
+   * @returns {mat4} The stored parent transform.
    */
   GetParentTransform()
   {
@@ -568,6 +600,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the sphere as (x, y, z, radius).
+   * @returns {vec4} out
    */
   GetBoundingSphere(out)
   {
@@ -589,6 +623,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * returns false for a non-positive delta.
    *
    * @carbon
+   * @param {number} deltaTime Seconds since the last update.
+   * @returns {boolean} False for a non-positive delta; otherwise true.
    */
   CalculateSplineData(deltaTime)
   {
@@ -649,6 +685,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * ~16.7 ms steps, taking a separate bulk path once twenty or more steps are
    * owed in a single frame so a stalled or teleported ship does not walk the
    * ring one entry at a time.
+   *
+   * @param {number} deltaTime Seconds since the last update.
    */
   _UpdatePhysicsTrailOffsets(deltaTime)
   {
@@ -836,6 +874,9 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   /**
    * The booster set's five authored static trail offsets gathered into an array
    * in control-point order.
+   *
+   * @param {EveBoosterSet2} boosterSet The booster set.
+   * @returns {Array<vec3>} The set's static trail offsets.
    */
   static _GetStaticOffsets(boosterSet)
   {
@@ -846,6 +887,9 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   /**
    * Maps 0..1 through a sine ease so a trail length fade starts and ends flat
    * instead of stepping.
+   *
+   * @param {number} value A value from 0 to 1.
+   * @returns {number} The eased value, from 0 to 1.
    */
   static _SinSmooth(value)
   {
@@ -855,6 +899,11 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   /**
    * Applies only a transform's upper 3x3 rotation and scale to a vector, leaving
    * its translation out, so a direction stays a direction.
+   *
+   * @param {vec3} out Receives the result.
+   * @param {vec3} value The vector to transform.
+   * @param {mat4} transform The transform.
+   * @returns {vec3} out
    */
   static _TransformNormal(out, value, transform)
   {
@@ -870,6 +919,9 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   /**
    * Wraps an index into the 300-entry trail offset ring, handling negative
    * values so the ring can be walked backwards.
+   *
+   * @param {number} index The index to wrap; may be negative.
+   * @returns {number} The index wrapped into 0..299.
    */
   static _WrapOffsetIndex(index)
   {

@@ -16,6 +16,7 @@ export class IEveFxAttribute extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {EveUpdateContext} _updateContext The frame's update context.
    */
   @be.abstract
   UpdateAsyncronous(_updateContext)

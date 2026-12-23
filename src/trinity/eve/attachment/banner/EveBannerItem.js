@@ -66,6 +66,8 @@ export class EveBannerItem
    *
    * @adapted Carbon inlines the per-banner box inside the set rebuild; the port moves it
    *   onto the item so the shared item-set builder can read it.
+   * @param {box3} out Receives the banner's box in set space.
+   * @returns {box3} out
    */
   GetBounds(out)
   {
@@ -84,6 +86,7 @@ export class EveBannerItem
    *
    * @adapted Accessor for the shared item-set bounds builder; Carbon reads jt->bone
    *   directly.
+   * @returns {number} The bone index, or -1 for none.
    */
   GetBoneIndex()
   {

@@ -99,6 +99,7 @@ export class AudioGameObject extends IWorldPosition
    * whether the emitter accepted initialization.
    *
    * @carbon
+   * @returns {boolean} True once the object has an emitter; false when no AudEmitter class is registered.
    */
   Initialize()
   {
@@ -117,6 +118,7 @@ export class AudioGameObject extends IWorldPosition
    * Post-hydration hook; runs Initialize.
    *
    * @adapted
+   * @returns {boolean} What Initialize returns.
    */
   __init__()
   {
@@ -127,6 +129,7 @@ export class AudioGameObject extends IWorldPosition
    * The emitter this object drives, or null before Initialize has run.
    *
    * @implemented
+   * @returns {ITr2AudEmitter|null} The emitter, or null before Initialize has run.
    */
   GetAudioEmitter()
   {
@@ -138,6 +141,7 @@ export class AudioGameObject extends IWorldPosition
    * field.
    *
    * @implemented
+   * @param {string} name The new emitter name.
    */
   SetEmitterName(name)
   {
@@ -149,6 +153,8 @@ export class AudioGameObject extends IWorldPosition
    * or 0 when there is no emitter or no event name.
    *
    * @implemented
+   * @param {string} eventName The audio event to trigger.
+   * @returns {number} The playing id the emitter returns, or 0 when there is no emitter or no event name.
    */
   PlayAudioEvent(eventName)
   {
@@ -162,6 +168,8 @@ export class AudioGameObject extends IWorldPosition
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} value The changed member, matched by name with IsMatch.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(value = null)
   {
@@ -185,6 +193,7 @@ export class AudioGameObject extends IWorldPosition
    * position and orientation to the emitter, unless the object is muted.
    *
    * @carbon
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
    */
   UpdateSyncronous(updateContext = null)
   {
@@ -200,6 +209,7 @@ export class AudioGameObject extends IWorldPosition
    * synchronously.
    *
    * @carbon
+   * @param {EveUpdateContext} _updateContext Unused.
    */
   UpdateAsyncronous(_updateContext = null)
   {
@@ -209,6 +219,8 @@ export class AudioGameObject extends IWorldPosition
    * IEveSpaceObject2 hook; an audio object has nothing to cull.
    *
    * @carbon
+   * @param {EveUpdateContext} _updateContext Unused.
+   * @param {mat4} _parentTransform Unused.
    */
   UpdateVisibility(_updateContext, _parentTransform)
   {
@@ -219,6 +231,8 @@ export class AudioGameObject extends IWorldPosition
    *
    * @adapted
    * @carbon
+   * @param {Array} _renderables Unused; nothing is added.
+   * @param {object|null} _impostors The impostor manager; unused.
    */
   GetRenderables__Impostors(_renderables, _impostors)
   {
@@ -227,6 +241,7 @@ export class AudioGameObject extends IWorldPosition
   /**
    * Reports a unit sphere at the object's world position, so scene traversal has something to place it by.
    * @param {Array} out - caller-owned packed (x, y, z, radius), overwritten
+   * @returns {boolean} Always true.
    * @carbon
    */
   GetBoundingSphere(out)
@@ -274,6 +289,9 @@ export class AudioGameObject extends IWorldPosition
    * expects a box.
    *
    * @carbon
+   * @param {vec3} outMin Receives (-1, -1, -1).
+   * @param {vec3} outMax Receives (1, 1, 1).
+   * @returns {boolean} Always true.
    */
   GetLocalBoundingBox(outMin, outMax)
   {
@@ -284,6 +302,8 @@ export class AudioGameObject extends IWorldPosition
 
   /**
    * Rebuilds the world transform from the authored translation and rotation after letting the transform curves overwrite them at the given time.
+   *
+   * @param {number} time The time to sample the curves at, in Blue ticks.
    * @returns {Array} the object's own matrix, valid only until the next call
    * @carbon
    */
@@ -402,6 +422,8 @@ export class AudioGameObject extends IWorldPosition
    *
    * @adapted
    * @carbon
+   * @param {object} _vsData The vertex shader per-object data; left untouched.
+   * @param {object} _psData The pixel shader per-object data; left untouched.
    */
   GetPerObjectStructs(_vsData, _psData)
   {
@@ -411,6 +433,8 @@ export class AudioGameObject extends IWorldPosition
    * Pushes a position to the emitter together with the object's front and top
    * axes rotated into world space, which is what gives the sound its
    * orientation.
+   *
+   * @param {vec3} position The world position to send.
    */
   _SetEmitterPosition(position)
   {
