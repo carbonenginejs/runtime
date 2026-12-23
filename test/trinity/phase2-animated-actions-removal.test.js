@@ -15,6 +15,7 @@ import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2ActionAnimateValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateValue.js";
 import { Tr2ActionAnimateCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateCurveSet.js";
 import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetExternalControllerVariable.js";
+import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { listHolders } from "../support/listMembers.js";
 
 const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
@@ -151,10 +152,10 @@ test("External preserves destination cache until notified and excludes its weak 
 {
   const action = new Tr2ActionSetExternalControllerVariable();
   const calls = [];
-  const first = { IsDestructed: () => false, StartControllers: () => calls.push("start"), SetControllerVariable: (name, value) => calls.push([name, value]) };
-  const second = { IsDestructed: () => false, SetControllerVariable: () => {} };
+  const first = Object.assign(new EveChildContainer(), { StartControllers: () => calls.push("start"), SetControllerVariable: (name, value) => calls.push([name, value]) });
+  const second = Object.assign(new EveChildContainer(), { SetControllerVariable: () => {} });
   let roots = { CHILD: first };
-  const controller = { GetOwner: () => ({ GetBindingRoots: out => Object.assign(out, roots) }), GetFloatVariableByName: () => 5 };
+  const controller = { GetOwner: () => Object.assign(new EveChildContainer(), { GetBindingRoots: out => Object.assign(out, roots) }), GetFloatVariableByName: () => 5 };
   action.destinationOwner = "child";
   assert.equal(action.destinationIsValid, false);
   action.Link(controller);

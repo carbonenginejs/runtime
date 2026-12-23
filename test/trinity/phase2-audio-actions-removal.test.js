@@ -10,10 +10,12 @@ import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
-import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { Tr2ActionPlaySound } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlaySound.js";
 import { Tr2ActionSetAudioSwitch } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAudioSwitch.js";
 import { Tr2ActionBindRTPC } from "../../npm/dist/trinity/controllers/action/Tr2ActionBindRTPC.js";
+import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
+import { EveMultiEffect } from "../../npm/dist/trinity/eve/effect/multiEffect/EveMultiEffect.js";
+import { EveMultiEffectParameter } from "../../npm/dist/trinity/eve/effect/multiEffect/EveMultiEffectParameter.js";
 import { listHolders } from "../support/listMembers.js";
 
 const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
@@ -45,11 +47,10 @@ for (const [Type, values, extra] of [
   });
 }
 
+/** A child container, which maps ITr2SoundEmitterOwner, answering every emitter name with `emitter`. */
 function SoundOwner(emitter)
 {
-  const owner = new ITr2SoundEmitterOwner();
-  owner.FindSoundEmitter = () => emitter;
-  return owner;
+  return Object.assign(new EveChildContainer(), { FindSoundEmitter: () => emitter });
 }
 
 test("Switch uses nominal owners, wide strings and required emitter methods without audio output", () =>
@@ -58,7 +59,8 @@ test("Switch uses nominal owners, wide strings and required emitter methods with
   action.switchGroup = "船";
   action.switchState = "航行";
   const emitter = { SetSwitch: (...args) => calls.push(args) };
-  action.Start({ GetOwner: () => ({ FindSoundEmitter: () => emitter }) });
+  // An owner that does not map ITr2SoundEmitterOwner is refused, whatever it holds.
+  action.Start({ GetOwner: () => Object.assign(new EveMultiEffect(), { FindSoundEmitter: () => emitter }) });
   assert.deepEqual(calls, []);
   action.Start({ GetOwner: () => SoundOwner(emitter) });
   assert.deepEqual(calls, [["船", "航行"]]);
@@ -70,7 +72,7 @@ test("Switch uses nominal owners, wide strings and required emitter methods with
     assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ActionSetAudioSwitch, name)), "wstring");
 });
 
-test("PlaySound preserves target adapters while requiring SendEvent on a returned emitter", () =>
+test("PlaySound casts its owner, a named multi-effect parameter's object or a named effect child, and requires SendEvent on a returned emitter", () =>
 {
   const action = new Tr2ActionPlaySound(), calls = [];
   const owner = SoundOwner({ SendEvent: (...args) => calls.push(args) });
@@ -78,10 +80,11 @@ test("PlaySound preserves target adapters while requiring SendEvent on a returne
   action.bypassPrefix = true;
   action.Start({ GetOwner: () => owner });
   action.target = "speaker";
-  action.Start({ GetOwner: () => ({ GetParameterByName: () => ({ GetParameterObject: () => owner }) }) });
-  action.Start({ GetOwner: () => ({ GetEffectChildByName: () => owner }) });
+  const parameter = Object.assign(new EveMultiEffectParameter(), { GetParameterObject: () => owner });
+  action.Start({ GetOwner: () => Object.assign(new EveMultiEffect(), { GetParameterByName: () => parameter }) });
+  action.Start({ GetOwner: () => Object.assign(new EveChildContainer(), { GetEffectChildByName: () => owner }) });
   assert.deepEqual(calls, [["event", true], ["event", true], ["event", true]]);
-  action.Start({ GetOwner: () => ({ GetParameterByName: () => null }) });
+  action.Start({ GetOwner: () => Object.assign(new EveMultiEffect(), { GetParameterByName: () => null }) });
   assert.equal(calls.length, 3);
   action.target = "";
   assert.throws(() => action.Start({ GetOwner: () => SoundOwner({}) }), TypeError);

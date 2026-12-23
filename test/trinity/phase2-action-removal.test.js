@@ -18,8 +18,9 @@ import { Tr2ActionSetAudioEmitterPrefix } from "../../npm/dist/trinity/controlle
 import { Tr2ActionSetAttenuationScaling } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAttenuationScaling.js";
 import { Tr2ActionResetClipSphereCenter } from "../../npm/dist/trinity/controllers/action/Tr2ActionResetClipSphereCenter.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
+import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
+import { EveMultiEffect } from "../../npm/dist/trinity/eve/effect/multiEffect/EveMultiEffect.js";
 import { Tr2ActionSetShaderOption } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetShaderOption.js";
-import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { ResetBehavior } from "../../npm/dist/trinity/controllers/enums.js";
 import { listHolders } from "../support/listMembers.js";
 
@@ -77,7 +78,7 @@ test("callback skips an empty name and requires the native controller method oth
 
 function SoundOwner(emitter)
 {
-  const owner = new ITr2SoundEmitterOwner();
+  const owner = new EveChildContainer();
   owner.FindSoundEmitter = name => {
     assert.equal(name, "main");
     return emitter;
@@ -92,7 +93,8 @@ test("prefix requires a nominal sound owner and calls the emitter contract direc
   action.prefix = "船";
   const calls = [];
   const emitter = { SetPrefix(value) { calls.push(value); } };
-  action.Start({ GetOwner: () => ({ FindSoundEmitter: () => emitter }) });
+  // An owner that does not map ITr2SoundEmitterOwner is refused, whatever it holds.
+  action.Start({ GetOwner: () => Object.assign(new EveMultiEffect(), { FindSoundEmitter: () => emitter }) });
   assert.deepEqual(calls, []);
   action.Start({ GetOwner: () => SoundOwner(emitter) });
   assert.deepEqual(calls, ["船"]);
@@ -126,7 +128,7 @@ test("attenuation uses Link for its variable source and Start only for the targe
   const before = reads;
   action.Start({ GetOwner: () => null });
   action.Start({ GetOwner: () => SoundOwner(null) });
-  action.Start({ GetOwner: () => ({ FindSoundEmitter() { throw new Error("duck owner called"); } }) });
+  action.Start({ GetOwner: () => Object.assign(new EveMultiEffect(), { FindSoundEmitter() { throw new Error("duck owner called"); } }) });
   assert.equal(reads, before);
   action.Unlink();
   assert.equal(action.finalScalingFactor, 2);
@@ -137,14 +139,14 @@ test("attenuation uses Link for its variable source and Start only for the targe
   assert.throws(() => action.StartWithController(null), TypeError);
 });
 
-test("shader option preserves its documented owner adapter during base removal", () =>
+test("shader option casts its owner to IShaderConfigurer (Tr2ActionSetShaderOption.cpp:8-16)", () =>
 {
   const action = new Tr2ActionSetShaderOption(), calls = [];
   action.key = "key";
   action.value = "value";
   action.Start({ GetOwner: () => null });
-  action.Start({ GetOwner: () => ({}) });
-  action.Start({ GetOwner: () => ({ SetShaderOption(...args) { calls.push(args); } }) });
+  action.Start({ GetOwner: () => Object.assign(new EveMultiEffect(), { SetShaderOption(...args) { calls.push(args); } }) });
+  action.Start({ GetOwner: () => Object.assign(new EveSpaceObject2(), { SetShaderOption(...args) { calls.push(args); } }) });
   assert.deepEqual(calls, [["key", "value"]]);
 });
 

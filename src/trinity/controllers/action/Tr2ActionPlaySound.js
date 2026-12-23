@@ -3,7 +3,12 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlaySound.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlaySound_Blue.cpp
 import { type } from "#schema";
+import { BlueClasses } from "#blue";
+import * as CcpLog from "#logging";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
+import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
+import { IEveEffectChildrenOwner } from "../../eve/child/IEveEffectChildrenOwner.js";
+import { EveMultiEffect } from "../../eve/effect/multiEffect/EveMultiEffect.js";
 
 
 /**
@@ -42,26 +47,54 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
   bypassPrefix = false;
 
   /**
-   * Plays a sound event on the resolved audio emitter.
+   * Sends the event on the named emitter of the controller's owner cast to ITr2SoundEmitterOwner; with a target, on that
+   * of the multi-effect parameter's object, or of the named effect child, that the target names (cpp:19-50).
    *
-   * @adapted retains the existing structural owner/target lookup instead of
-   *   native EveMultiEffect, IEveEffectChildrenOwner and ITr2SoundEmitterOwner
-   *   casts. IEveEffectChildrenOwner has no shared JS contract yet; this batch
-   *   does not invent one. A returned emitter must implement SendEvent. JavaScript
-   *   strings replace the native narrow-to-wide conversion, and absent owners
-   *   remain silent rather than emitting the native diagnostic.
+   * @implemented
    * @param {object} controller The driving action controller; its owner holds the emitter.
    * @carbon
    */
   Start(controller)
   {
-    const owner = Tr2ActionPlaySound._resolveOwner(ITr2ControllerAction.getOwner(controller), this.target);
-    const emitter = ITr2ControllerAction.findSoundEmitter(owner, this.emitter);
-    if (!emitter)
+    const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
+    const controllerOwner = controller.GetOwner();
+    let owner = controllerOwner === null ? null : controllerOwner.QueryInterface(ITr2SoundEmitterOwner, silent);
+
+    if (this.target)
     {
-      return;
+      const multiEffect = controllerOwner === null ? null : controllerOwner.QueryInterface(EveMultiEffect, silent);
+      if (multiEffect !== null)
+      {
+        const mep = multiEffect.GetParameterByName(this.target);
+        if (mep !== null)
+        {
+          const object = mep.GetParameterObject();
+          owner = object === null ? null : object.QueryInterface(ITr2SoundEmitterOwner, silent);
+        }
+      }
+      else
+      {
+        const childEffectOwner = controllerOwner === null ? null : controllerOwner.QueryInterface(IEveEffectChildrenOwner, silent);
+        if (childEffectOwner !== null)
+        {
+          const child = childEffectOwner.GetEffectChildByName(this.target);
+          owner = child === null ? null : child.QueryInterface(ITr2SoundEmitterOwner, silent);
+        }
+      }
     }
-    emitter.SendEvent(this.event, this.bypassPrefix);
+
+    if (owner !== null)
+    {
+      const emitter = owner.FindSoundEmitter(this.emitter);
+      if (emitter)
+      {
+        emitter.SendEvent(this.event, this.bypassPrefix);
+      }
+    }
+    else
+    {
+      CcpLog.CCP_LOGERR("Tr2ActionPlaySound failed to find an owner! The target must be derived from ITr2SoundEmitterOwner.");
+    }
   }
 
   /**
@@ -75,37 +108,6 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
   StartWithController(controller)
   {
     this.Start(ITr2ControllerAction.requireController(controller, "StartWithController"));
-  }
-
-  /**
-   * Redirects to the object named by `target`, preferring a named parameter
-   * owner and otherwise a named effect child; an empty target keeps the
-   * controller owner.
-   * Custom: extracted structural target adapter. Unlike native Start, a missing
-   * multi-effect parameter returns null rather than retaining the initial sound
-   * owner. Parameter object/property alternatives remain supported, and a method
-   * lookup takes precedence over effect-child lookup. Native cast/target parity
-   * requires the separate owner-contract migration.
-   *
-   * @param {object|null} owner The controller's owner.
-   * @param {string} target The parameter or effect-child name; empty keeps the owner.
-   * @returns {object|null} The object to look the emitter up on, or null.
-   */
-  static _resolveOwner(owner, target)
-  {
-    if (!owner || !target)
-    {
-      return owner;
-    }
-    if (ITr2ControllerAction.hasFunction(owner, "GetParameterByName"))
-    {
-      return ITr2ControllerAction.getParameterOwner(owner, target);
-    }
-    if (ITr2ControllerAction.hasFunction(owner, "GetEffectChildByName"))
-    {
-      return ITr2ControllerAction.asObject(owner.GetEffectChildByName(target));
-    }
-    return owner;
   }
 }
 

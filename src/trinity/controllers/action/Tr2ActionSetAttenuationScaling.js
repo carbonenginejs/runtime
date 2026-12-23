@@ -1,9 +1,9 @@
-import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
+import { BlueClasses } from "#blue";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
 
@@ -90,9 +90,10 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    */
   Start(controller)
   {
-    const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2SoundEmitterOwner);
-    if (!owner) return;
-    const emitter = owner.FindSoundEmitter(this.emitter);
+    const controllerOwner = controller.GetOwner();
+    const emitters = controllerOwner === null ? null : controllerOwner.QueryInterface(ITr2SoundEmitterOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (emitters === null) return;
+    const emitter = emitters.FindSoundEmitter(this.emitter);
     if (emitter) emitter.SetAttenuationScalingFactor(this.GetScalingFactor());
   }
 

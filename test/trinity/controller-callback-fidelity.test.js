@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2TimelineController } from "../../npm/dist/trinity/controllers/timeline/Tr2TimelineController.js";
 import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetExternalControllerVariable.js";
+import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { BlueScriptCallback } from "../../npm/dist/blue/index.js";
 import { TrinityTelemetryCategory } from "../../npm/dist/global/statistics/trinityTelemetryCategory.js";
@@ -146,11 +147,7 @@ test("external variable action starts before sampling and forwards empty variabl
 {
   const events = [];
   let source = 1;
-  const destination = {
-    IsDestructed()
-    {
-      return false;
-    },
+  const destination = Object.assign(new EveChildContainer(), {
     StartControllers()
     {
       events.push("start");
@@ -160,11 +157,11 @@ test("external variable action starts before sampling and forwards empty variabl
     {
       events.push([name, value]);
     }
-  };
+  });
   const controller = {
     GetOwner()
     {
-      return { GetBindingRoots: out => Object.assign(out, { Child: destination }) };
+      return Object.assign(new EveChildContainer(), { GetBindingRoots: out => Object.assign(out, { Child: destination }) });
     },
     GetFloatVariableByName()
     {
@@ -192,7 +189,7 @@ test("external variable action starts before sampling and forwards empty variabl
 test("an ended destination reads as none, and Start links the destination owner again, as Carbon's cleared weak ref", () =>
 {
   const events = [];
-  const make = name => ({
+  const make = name => Object.assign(new EveChildContainer(), {
     ended: false,
     IsDestructed() { return this.ended; },
     StartControllers() {},
@@ -201,7 +198,7 @@ test("an ended destination reads as none, and Start links the destination owner 
   const first = make("first"), second = make("second");
   let current = first;
   const controller = {
-    GetOwner: () => ({ GetBindingRoots: out => Object.assign(out, { Child: current }) }),
+    GetOwner: () => Object.assign(new EveChildContainer(), { GetBindingRoots: out => Object.assign(out, { Child: current }) }),
     GetFloatVariableByName: () => undefined
   };
   const action = new Tr2ActionSetExternalControllerVariable();

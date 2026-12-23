@@ -122,20 +122,6 @@ export class ITr2ControllerAction extends IRoot
   }
 
   /**
-   * Calls a method on a duck-typed target if it exists, returning undefined
-   * rather than throwing when the target does not implement it.
-   *
-   * @param {*} target The target to call.
-   * @param {string} methodName The method's name.
-   * @param {...*} args The arguments passed to the method.
-   * @returns {*} The method's result, or undefined when the target lacks it.
-   */
-  static callTarget(target, methodName, ...args)
-  {
-    return this.hasFunction(target, methodName) ? target[methodName](...args) : undefined;
-  }
-
-  /**
    * Converts a value to a finite number, substituting the fallback for NaN and
    * infinities.
    *
@@ -147,99 +133,6 @@ export class ITr2ControllerAction extends IRoot
   {
     const number = Number(value);
     return Number.isFinite(number) ? number : fallback;
-  }
-
-  /**
-   * Checks whether a value is an object carrying the named key, including
-   * inherited keys.
-   *
-   * @param {*} value The value to check.
-   * @param {string} key The key's name.
-   * @returns {boolean} Whether the value is an object with the key.
-   */
-  static hasProperty(value, key)
-  {
-    return !!value && typeof value === "object" && key in value;
-  }
-
-  /**
-   * Checks whether a value is an object whose named key is callable.
-   *
-   * @param {*} value The value to check.
-   * @param {string} key The key's name.
-   * @returns {boolean} Whether the key holds a function.
-   */
-  static hasFunction(value, key)
-  {
-    return this.hasProperty(value, key) && typeof value[key] === "function";
-  }
-
-  /**
-   * Narrows a value to an object reference, returning null for primitives and
-   * nullish values.
-   *
-   * @param {*} value The value to narrow.
-   * @returns {object|null} The value when it is an object, otherwise null.
-   */
-  static asObject(value)
-  {
-    return value && typeof value === "object" ? value : null;
-  }
-
-  /**
-   * Reads a property from a duck-typed target, returning undefined when the
-   * target is not an object or lacks the key.
-   *
-   * @param {*} target The target to read.
-   * @param {string} propertyName The property's name.
-   * @returns {*} The property's value, or undefined.
-   */
-  static getProperty(target, propertyName)
-  {
-    return this.hasProperty(target, propertyName) ? target[propertyName] : undefined;
-  }
-
-  /**
-   * Resolves the object held by an owner's named parameter, accepting
-   * GetParameterObject, parameterObject or object as the payload accessor.
-   *
-   * @param {*} owner The owner whose parameter is looked up by GetParameterByName.
-   * @param {string} name The parameter's name.
-   * @returns {object|null} The parameter's object, or null.
-   */
-  static getParameterOwner(owner, name)
-  {
-    const parameter = this.callTarget(owner, "GetParameterByName", name);
-    if (!parameter)
-    {
-      return null;
-    }
-    return this.asObject(this.callTarget(parameter, "GetParameterObject") ?? this.getProperty(parameter, "parameterObject") ?? this.getProperty(parameter, "object"));
-  }
-
-  /**
-   * Finds a named sound emitter on the owner, or null when the owner exposes no
-   * emitter lookup.
-   *
-   * @param {*} owner The owner to search.
-   * @param {string} name The emitter's name.
-   * @returns {object|null} The emitter, or null.
-   */
-  static findSoundEmitter(owner, name)
-  {
-    return this.callTarget(owner, "FindSoundEmitter", name) ?? null;
-  }
-
-  /**
-   * Resolves an owner's animation controller from either the
-   * GetAnimationController method or the animationController property.
-   *
-   * @param {*} owner The owner to read.
-   * @returns {object|null} The animation controller, or null.
-   */
-  static getAnimationController(owner)
-  {
-    return this.callTarget(owner, "GetAnimationController") ?? this.getProperty(owner, "animationController") ?? null;
   }
 }
 

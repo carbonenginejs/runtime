@@ -12,8 +12,10 @@ import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { blue, BlueResManQueue, DictReader, IBlueCallbackMan, INotify } from "../../npm/dist/blue/index.js";
-import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
+import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
+import { EveMultiEffect } from "../../npm/dist/trinity/eve/effect/multiEffect/EveMultiEffect.js";
+import { EveMultiEffectParameter } from "../../npm/dist/trinity/eve/effect/multiEffect/EveMultiEffectParameter.js";
 import { MarkerTag } from "../support/markerTags.js";
 const { fieldRow, memberRows, methodRow, rowsOf } = classRows(ClassInfo);
 
@@ -101,7 +103,7 @@ test("promoted controller families expose source-backed Carbon metadata", () =>
     new ctor();
   }
   assertEquals(getRegisteredConstructor("Tr2Controller"), Tr2Controller);
-  const sourceBackedMethods = [[Tr2ActionAnimateCurveSet, "Link", "adapted"], [Tr2ActionAnimateCurveSet, "Unlink", "adapted"], [Tr2ActionAnimateCurveSet, "Start", "adapted"], [Tr2ActionAnimateCurveSet, "Stop", "adapted"], [Tr2ActionAnimateCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionAnimateCurveSet, "Update", "adapted"], [Tr2ActionAnimateCurveSet, "_OnNotifyMember", "adapted"], [Tr2ActionAnimateCurveSet, "IsExpressionValid", "adapted"], [Tr2ActionAnimateCurveSet, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateCurveSet, "EvaluateExpression", "adapted"], [Tr2ActionAnimateValue, "Link", "adapted"], [Tr2ActionAnimateValue, "Unlink", "adapted"], [Tr2ActionAnimateValue, "Start", "adapted"], [Tr2ActionAnimateValue, "Stop", "adapted"], [Tr2ActionAnimateValue, "RebaseSimTime", "implemented"], [Tr2ActionAnimateValue, "Update", "adapted"], [Tr2ActionAnimateValue, "_OnNotifyMember", "adapted"], [Tr2ActionAnimateValue, "IsBindingValid", "implemented"], [Tr2ActionAnimateValue, "IsExpressionValid", "adapted"], [Tr2ActionAnimateValue, "GetCurveValue", "adapted"], [Tr2ActionAnimateValue, "GetDestination", "implemented"], [Tr2ActionAnimateValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateValue, "EvaluateExpression", "adapted"], [Tr2ActionBindRTPC, "Link", "adapted"], [Tr2ActionBindRTPC, "Unlink", "adapted"], [Tr2ActionBindRTPC, "Start", "adapted"], [Tr2ActionBindRTPC, "StartWithController", "adapted"], [Tr2ActionBindRTPC, "Stop", "adapted"], [Tr2ActionBindRTPC, "StopWithController", "adapted"], [Tr2ActionBindRTPC, "Update", "adapted"], [Tr2ActionBindRTPC, "_OnNotifyMember", "adapted"], [Tr2ActionBindRTPC, "IsExpressionValid", "adapted"], [Tr2ActionBindRTPC, "GetCurveValue", "implemented"], [Tr2ActionBindRTPC, "GetExpressionTermInfo", "adapted"], [Tr2ActionBindRTPC, "EvaluateExpression", "adapted"], [Tr2ActionCallback, "Start", "implemented"], [Tr2ActionChildEffect, "Link", "implemented"], [Tr2ActionChildEffect, "Start", "adapted"], [Tr2ActionChildEffect, "Stop", "adapted"], [Tr2ActionOverlay, "Start", "adapted"], [Tr2ActionOverlay, "Stop", "adapted"], [Tr2ActionPlayCurveSet, "Start", "implemented"], [Tr2ActionPlayCurveSet, "Stop", "implemented"], [Tr2ActionPlayCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionPlayCurveSet, "CanTransition", "implemented"], [Tr2ActionPlayCurveSet, "Update", "implemented"], [Tr2ActionPlayMeshAnimation, "Link", "adapted"], [Tr2ActionPlayMeshAnimation, "Unlink", "implemented"], [Tr2ActionPlayMeshAnimation, "Start", "adapted"], [Tr2ActionPlayMeshAnimation, "Stop", "adapted"], [Tr2ActionPlayMeshAnimation, "_OnNotifyMember", "adapted"], [Tr2ActionPlayMeshAnimation, "IsBindingValid", "adapted"], [Tr2ActionPlayMeshAnimation, "GetDestination", "adapted"], [Tr2ActionPlaySound, "Start", "adapted"], [Tr2ActionPlaySound, "StartWithController", "adapted"], [Tr2ActionResetClipSphereCenter, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "Link", "implemented"], [Tr2ActionSetAttenuationScaling, "Unlink", "implemented"], [Tr2ActionSetAttenuationScaling, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "StartWithController", "adapted"], [Tr2ActionSetAttenuationScaling, "GetScalingFactor", "adapted"], [Tr2ActionSetAudioEmitterPrefix, "Start", "implemented"], [Tr2ActionSetAudioEmitterPrefix, "StartWithController", "adapted"], [Tr2ActionSetAudioSwitch, "Start", "implemented"], [Tr2ActionSetAudioSwitch, "StartWithController", "adapted"], [Tr2ActionSetExternalControllerVariable, "Link", "adapted"], [Tr2ActionSetExternalControllerVariable, "Unlink", "implemented"], [Tr2ActionSetExternalControllerVariable, "Start", "adapted"], [Tr2ActionSetExternalControllerVariable, "_OnNotifyMember", "adapted"], [Tr2ActionSetExternalControllerVariable, "IsDestinationValid", "adapted"], [Tr2ActionSetShaderOption, "Start", "adapted"], [Tr2ActionSetValue, "Link", "adapted"], [Tr2ActionSetValue, "Unlink", "implemented"], [Tr2ActionSetValue, "Start", "adapted"], [Tr2ActionSetValue, "_OnNotifyMember", "adapted"], [Tr2ActionSetValue, "IsBindingValid", "implemented"], [Tr2ActionSetValue, "IsExpressionValid", "implemented"], [Tr2ActionSetValue, "GetDestination", "implemented"], [Tr2ActionSetValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionSetValue, "EvaluateExpression", "adapted"], [Tr2ActionSpawnParticles, "Start", "adapted"], [Tr2BindingPoint, "Link", "implemented"], [Tr2BindingPoint, "Unlink", "implemented"], [Tr2BindingPoint, "IsValid", "implemented"], [Tr2BindingPoint, "SetValue", "adapted"], [Tr2BindingPoint, "GetValue", "adapted"], [Tr2BindingPoint, "GetBoundObject", "implemented"], [Tr2BindingPoint, "SetDestination", "implemented"], [Tr2ControllerExpression, "SetExpr", "adapted"], [Tr2ControllerExpression, "Eval", "adapted"], [Tr2ControllerExpression, "Clear", "adapted"], [Tr2ControllerExpression, "IsExpressionValid", "implemented"], [Tr2ControllerExpression, "GetVariableMask", "implemented"], [Tr2ControllerExpression, "GetExpressionTermInfo", "adapted"], [Tr2ControllerReference, "Initialize", "adapted"], [Tr2ControllerReference, "_OnNotifyMember", "adapted"], [Tr2ControllerReference, "Link", "adapted"], [Tr2ControllerReference, "Unlink", "adapted"], [Tr2ControllerReference, "IsLinked", "implemented"], [Tr2ControllerReference, "Start", "adapted"], [Tr2ControllerReference, "Stop", "adapted"], [Tr2ControllerReference, "Update", "implemented"], [Tr2ControllerReference, "SetVariable", "adapted"], [Tr2ControllerReference, "HandleEvent", "implemented"], [Tr2ControllerReference, "GetOwner", "implemented"], [Tr2SyncToAnimation, "CanTransition", "adapted"], [Tr2TimelineController, "Link", "adapted"], [Tr2TimelineController, "Unlink", "implemented"], [Tr2TimelineController, "IsLinked", "implemented"], [Tr2TimelineController, "Start", "adapted"], [Tr2TimelineController, "Stop", "adapted"], [Tr2TimelineController, "Update", "adapted"], [Tr2TimelineController, "SetVariable", "implemented"], [Tr2TimelineController, "HandleEvent", "implemented"], [Tr2TimelineController, "GetOwner", "implemented"], [Tr2TimelineController, "Callback", "adapted"], [Tr2TimelineController, "RegisterUpdateable", "implemented"], [Tr2TimelineController, "UnRegisterUpdateable", "implemented"], [Tr2TimelineController, "GetBindingPathRoots", "adapted"], [Tr2TimelineController, "GetFloatVariableByName", "implemented"], [Tr2TimelineController, "GetExpressionTermInfo", "implemented"], [Tr2TimelineController, "GetVariableView", "implemented"], [Tr2TimelineController, "GetVariableBuffer", "implemented"], [Tr2TimelineController, "EnsureTempArenaSize", "implemented"], [Tr2TimelineController, "GetTempArena", "implemented"], [Tr2TimelineController, "OnSimClockRebase", "adapted"], [Tr2TimelineController, "GetActionCount", "implemented"], [Tr2TimelineController, "GetAction", "adapted"], [Tr2TimelineController, "GetActionStartTime", "adapted"], [Tr2TimelineController, "GetActionEndTime", "adapted"], [Tr2TimelineController, "GetActionTrackID", "adapted"], [Tr2TimelineController, "SetActionStartTime", "adapted"], [Tr2TimelineController, "SetActionEndTime", "adapted"], [Tr2TimelineController, "SetActionTrackID", "adapted"], [Tr2TimelineController, "AddAction", "adapted"], [Tr2TimelineController, "RemoveAction", "adapted"], [Tr2TimelineController, "IsActionEnabled", "implemented"], [Tr2TimelineController, "IsTrackEnabled", "implemented"], [Tr2TimelineController, "EnableTrack", "adapted"], [Tr2TimelineController, "RegisterCallback", "implemented"], [Tr2TimelineController, "ClearCallbacks", "implemented"], [Tr2TimelineController, "GetTime", "implemented"], [Tr2TimelineController, "SetTime", "adapted"], [Tr2TimelineController, "Pause", "implemented"], [Tr2TimelineController, "Resume", "implemented"], [Tr2TimelineController, "ReLink", "implemented"]];
+  const sourceBackedMethods = [[Tr2ActionAnimateCurveSet, "Link", "adapted"], [Tr2ActionAnimateCurveSet, "Unlink", "adapted"], [Tr2ActionAnimateCurveSet, "Start", "adapted"], [Tr2ActionAnimateCurveSet, "Stop", "adapted"], [Tr2ActionAnimateCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionAnimateCurveSet, "Update", "adapted"], [Tr2ActionAnimateCurveSet, "_OnNotifyMember", "adapted"], [Tr2ActionAnimateCurveSet, "IsExpressionValid", "adapted"], [Tr2ActionAnimateCurveSet, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateCurveSet, "EvaluateExpression", "adapted"], [Tr2ActionAnimateValue, "Link", "adapted"], [Tr2ActionAnimateValue, "Unlink", "adapted"], [Tr2ActionAnimateValue, "Start", "adapted"], [Tr2ActionAnimateValue, "Stop", "adapted"], [Tr2ActionAnimateValue, "RebaseSimTime", "implemented"], [Tr2ActionAnimateValue, "Update", "adapted"], [Tr2ActionAnimateValue, "_OnNotifyMember", "adapted"], [Tr2ActionAnimateValue, "IsBindingValid", "implemented"], [Tr2ActionAnimateValue, "IsExpressionValid", "adapted"], [Tr2ActionAnimateValue, "GetCurveValue", "adapted"], [Tr2ActionAnimateValue, "GetDestination", "implemented"], [Tr2ActionAnimateValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateValue, "EvaluateExpression", "adapted"], [Tr2ActionBindRTPC, "Link", "adapted"], [Tr2ActionBindRTPC, "Unlink", "adapted"], [Tr2ActionBindRTPC, "Start", "adapted"], [Tr2ActionBindRTPC, "StartWithController", "adapted"], [Tr2ActionBindRTPC, "Stop", "adapted"], [Tr2ActionBindRTPC, "StopWithController", "adapted"], [Tr2ActionBindRTPC, "Update", "adapted"], [Tr2ActionBindRTPC, "_OnNotifyMember", "adapted"], [Tr2ActionBindRTPC, "IsExpressionValid", "adapted"], [Tr2ActionBindRTPC, "GetCurveValue", "implemented"], [Tr2ActionBindRTPC, "GetExpressionTermInfo", "adapted"], [Tr2ActionBindRTPC, "EvaluateExpression", "adapted"], [Tr2ActionCallback, "Start", "implemented"], [Tr2ActionChildEffect, "Link", "implemented"], [Tr2ActionChildEffect, "Start", "adapted"], [Tr2ActionChildEffect, "Stop", "adapted"], [Tr2ActionOverlay, "Start", "adapted"], [Tr2ActionOverlay, "Stop", "adapted"], [Tr2ActionPlayCurveSet, "Start", "implemented"], [Tr2ActionPlayCurveSet, "Stop", "implemented"], [Tr2ActionPlayCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionPlayCurveSet, "CanTransition", "implemented"], [Tr2ActionPlayCurveSet, "Update", "implemented"], [Tr2ActionPlayMeshAnimation, "Link", "adapted"], [Tr2ActionPlayMeshAnimation, "Unlink", "implemented"], [Tr2ActionPlayMeshAnimation, "Start", "adapted"], [Tr2ActionPlayMeshAnimation, "Stop", "adapted"], [Tr2ActionPlayMeshAnimation, "_OnNotifyMember", "adapted"], [Tr2ActionPlayMeshAnimation, "IsBindingValid", "adapted"], [Tr2ActionPlayMeshAnimation, "GetDestination", "adapted"], [Tr2ActionPlaySound, "Start", "implemented"], [Tr2ActionPlaySound, "StartWithController", "adapted"], [Tr2ActionResetClipSphereCenter, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "Link", "implemented"], [Tr2ActionSetAttenuationScaling, "Unlink", "implemented"], [Tr2ActionSetAttenuationScaling, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "StartWithController", "adapted"], [Tr2ActionSetAttenuationScaling, "GetScalingFactor", "adapted"], [Tr2ActionSetAudioEmitterPrefix, "Start", "implemented"], [Tr2ActionSetAudioEmitterPrefix, "StartWithController", "adapted"], [Tr2ActionSetAudioSwitch, "Start", "implemented"], [Tr2ActionSetAudioSwitch, "StartWithController", "adapted"], [Tr2ActionSetExternalControllerVariable, "Link", "implemented"], [Tr2ActionSetExternalControllerVariable, "Unlink", "implemented"], [Tr2ActionSetExternalControllerVariable, "Start", "implemented"], [Tr2ActionSetExternalControllerVariable, "_OnNotifyMember", "adapted"], [Tr2ActionSetExternalControllerVariable, "IsDestinationValid", "adapted"], [Tr2ActionSetShaderOption, "Start", "implemented"], [Tr2ActionSetValue, "Link", "adapted"], [Tr2ActionSetValue, "Unlink", "implemented"], [Tr2ActionSetValue, "Start", "adapted"], [Tr2ActionSetValue, "_OnNotifyMember", "adapted"], [Tr2ActionSetValue, "IsBindingValid", "implemented"], [Tr2ActionSetValue, "IsExpressionValid", "implemented"], [Tr2ActionSetValue, "GetDestination", "implemented"], [Tr2ActionSetValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionSetValue, "EvaluateExpression", "adapted"], [Tr2ActionSpawnParticles, "Start", "adapted"], [Tr2BindingPoint, "Link", "implemented"], [Tr2BindingPoint, "Unlink", "implemented"], [Tr2BindingPoint, "IsValid", "implemented"], [Tr2BindingPoint, "SetValue", "adapted"], [Tr2BindingPoint, "GetValue", "adapted"], [Tr2BindingPoint, "GetBoundObject", "implemented"], [Tr2BindingPoint, "SetDestination", "implemented"], [Tr2ControllerExpression, "SetExpr", "adapted"], [Tr2ControllerExpression, "Eval", "adapted"], [Tr2ControllerExpression, "Clear", "adapted"], [Tr2ControllerExpression, "IsExpressionValid", "implemented"], [Tr2ControllerExpression, "GetVariableMask", "implemented"], [Tr2ControllerExpression, "GetExpressionTermInfo", "adapted"], [Tr2ControllerReference, "Initialize", "adapted"], [Tr2ControllerReference, "_OnNotifyMember", "adapted"], [Tr2ControllerReference, "Link", "adapted"], [Tr2ControllerReference, "Unlink", "adapted"], [Tr2ControllerReference, "IsLinked", "implemented"], [Tr2ControllerReference, "Start", "adapted"], [Tr2ControllerReference, "Stop", "adapted"], [Tr2ControllerReference, "Update", "implemented"], [Tr2ControllerReference, "SetVariable", "adapted"], [Tr2ControllerReference, "HandleEvent", "implemented"], [Tr2ControllerReference, "GetOwner", "implemented"], [Tr2SyncToAnimation, "CanTransition", "adapted"], [Tr2TimelineController, "Link", "adapted"], [Tr2TimelineController, "Unlink", "implemented"], [Tr2TimelineController, "IsLinked", "implemented"], [Tr2TimelineController, "Start", "adapted"], [Tr2TimelineController, "Stop", "adapted"], [Tr2TimelineController, "Update", "adapted"], [Tr2TimelineController, "SetVariable", "implemented"], [Tr2TimelineController, "HandleEvent", "implemented"], [Tr2TimelineController, "GetOwner", "implemented"], [Tr2TimelineController, "Callback", "adapted"], [Tr2TimelineController, "RegisterUpdateable", "implemented"], [Tr2TimelineController, "UnRegisterUpdateable", "implemented"], [Tr2TimelineController, "GetBindingPathRoots", "adapted"], [Tr2TimelineController, "GetFloatVariableByName", "implemented"], [Tr2TimelineController, "GetExpressionTermInfo", "implemented"], [Tr2TimelineController, "GetVariableView", "implemented"], [Tr2TimelineController, "GetVariableBuffer", "implemented"], [Tr2TimelineController, "EnsureTempArenaSize", "implemented"], [Tr2TimelineController, "GetTempArena", "implemented"], [Tr2TimelineController, "OnSimClockRebase", "adapted"], [Tr2TimelineController, "GetActionCount", "implemented"], [Tr2TimelineController, "GetAction", "adapted"], [Tr2TimelineController, "GetActionStartTime", "adapted"], [Tr2TimelineController, "GetActionEndTime", "adapted"], [Tr2TimelineController, "GetActionTrackID", "adapted"], [Tr2TimelineController, "SetActionStartTime", "adapted"], [Tr2TimelineController, "SetActionEndTime", "adapted"], [Tr2TimelineController, "SetActionTrackID", "adapted"], [Tr2TimelineController, "AddAction", "adapted"], [Tr2TimelineController, "RemoveAction", "adapted"], [Tr2TimelineController, "IsActionEnabled", "implemented"], [Tr2TimelineController, "IsTrackEnabled", "implemented"], [Tr2TimelineController, "EnableTrack", "adapted"], [Tr2TimelineController, "RegisterCallback", "implemented"], [Tr2TimelineController, "ClearCallbacks", "implemented"], [Tr2TimelineController, "GetTime", "implemented"], [Tr2TimelineController, "SetTime", "adapted"], [Tr2TimelineController, "Pause", "implemented"], [Tr2TimelineController, "Resume", "implemented"], [Tr2TimelineController, "ReLink", "implemented"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
     assertCarbonMethod(ctor, methodName, status);
@@ -1122,12 +1124,12 @@ test("Tr2ActionPlayMeshAnimation uses Carbon animation layer calls", () =>
   const controller = {
     GetOwner()
     {
-      return {
+      return Object.assign(new EveSpaceObject2(), {
         GetAnimationController()
         {
           return animationController;
         }
-      };
+      });
     }
   };
   const action = new Tr2ActionPlayMeshAnimation();
@@ -1273,7 +1275,7 @@ test("Tr2ActionPlaySound follows Carbon emitter dispatch", () =>
       events.push("bad:play-sound");
     }
   };
-  const owner = {
+  const owner = Object.assign(new EveSpaceObject2(), {
     FindSoundEmitter(name)
     {
       events.push(`find:${name}`);
@@ -1284,7 +1286,7 @@ test("Tr2ActionPlaySound follows Carbon emitter dispatch", () =>
       events.push("bad:get-sound-emitter");
       return emitter;
     }
-  };
+  });
   const controller = {
     GetOwner()
     {
@@ -1298,24 +1300,24 @@ test("Tr2ActionPlaySound follows Carbon emitter dispatch", () =>
   assertEquals(events.join(","), "find:main,send:ship_start:true");
   assertThrows(() => action.StartWithController(null), "StartWithController expects a Tr2Controller");
   events.length = 0;
-  const targetOwner = {
+  const targetOwner = Object.assign(new EveSpaceObject2(), {
     FindSoundEmitter(name)
     {
       events.push(`target-find:${name}`);
       return emitter;
     }
-  };
-  const parameterRoot = {
+  });
+  const parameterRoot = Object.assign(new EveMultiEffect(), {
     GetParameterByName(name)
     {
-      return name === "speaker" ? {
+      return name === "speaker" ? Object.assign(new EveMultiEffectParameter(), {
         GetParameterObject()
         {
           return targetOwner;
         }
-      } : null;
+      }) : null;
     }
-  };
+  });
   action.target = "speaker";
   action.Start({
     GetOwner()
@@ -1325,7 +1327,7 @@ test("Tr2ActionPlaySound follows Carbon emitter dispatch", () =>
   });
   assertEquals(events.join(","), "target-find:main,send:ship_start:true");
   events.length = 0;
-  const childRoot = {
+  const childRoot = Object.assign(new EveSpaceObject2(), {
     FindSoundEmitter()
     {
       events.push("bad:root-find");
@@ -1335,7 +1337,7 @@ test("Tr2ActionPlaySound follows Carbon emitter dispatch", () =>
     {
       return null;
     }
-  };
+  });
   action.target = "missing";
   action.Start({
     GetOwner()
@@ -1398,7 +1400,7 @@ test("Tr2ActionBindRTPC caches Carbon emitter and expression state", t =>
     }
   };
   let resolvedEmitter = emitter;
-  const owner = {
+  const owner = Object.assign(new EveSpaceObject2(), {
     FindSoundEmitter(name)
     {
       events.push(`find:${name}`);
@@ -1409,7 +1411,7 @@ test("Tr2ActionBindRTPC caches Carbon emitter and expression state", t =>
       events.push("bad:get-sound-emitter");
       return lateEmitter;
     }
-  };
+  });
   const controller = {
     GetOwner()
     {
@@ -1449,23 +1451,23 @@ test("Tr2ActionBindRTPC caches Carbon emitter and expression state", t =>
 });
 test("Tr2ActionSetExternalControllerVariable only relinks destination owner edits", () =>
 {
-  const firstDestination = {
+  const firstDestination = Object.assign(new EveChildContainer(), {
     SetControllerVariable()
     {
     }
-  };
-  const secondDestination = {
+  });
+  const secondDestination = Object.assign(new EveChildContainer(), {
     SetControllerVariable()
     {
     }
-  };
+  });
   let roots = { Child: firstDestination };
-  const owner = {
+  const owner = Object.assign(new EveSpaceObject2(), {
     GetBindingRoots(out)
     {
       return Object.assign(out, roots);
     }
-  };
+  });
   const controller = {
     GetOwner()
     {
@@ -1515,7 +1517,7 @@ test("audio controller actions use Carbon emitter APIs only", () =>
       events.push("bad:attenuation-alias");
     }
   };
-  const owner = Object.assign(new ITr2SoundEmitterOwner(), {
+  const owner = Object.assign(new EveChildContainer(), {
     FindSoundEmitter(name)
     {
       events.push(`find:${name}`);
@@ -1525,8 +1527,7 @@ test("audio controller actions use Carbon emitter APIs only", () =>
     {
       events.push("bad:get-sound-emitter");
       return emitter;
-    },
-    emitters: [emitter]
+    }
   });
   const controller = {
     GetOwner()
@@ -1696,12 +1697,12 @@ test("controller actions match Carbon reset and attenuation edge cases", () =>
   shaderAction.Start({
     GetOwner()
     {
-      return {
+      return Object.assign(new EveSpaceObject2(), {
         SetShaderOption(name, value)
         {
           shaderEvents.push(`${name}:${value}`);
         }
-      };
+      });
     }
   });
   assertEquals(shaderEvents.join(","), "SPACE_OBJECT_CLIPPING:SOC_ENABLED");
@@ -1754,7 +1755,7 @@ test("controller actions match Carbon reset and attenuation edge cases", () =>
   const attenuationController = {
     GetOwner()
     {
-      return Object.assign(new ITr2SoundEmitterOwner(), {
+      return Object.assign(new EveChildContainer(), {
         FindSoundEmitter()
         {
           return emitter;
@@ -1776,11 +1777,7 @@ test("controller actions match Carbon reset and attenuation edge cases", () =>
   scale.controllerVariable = "boost";
   assertEquals(scale.GetScalingFactor(), 6);
   const order = [];
-  const destination = {
-    IsDestructed()
-    {
-      return false;
-    },
+  const destination = Object.assign(new EveChildContainer(), {
     StartControllers()
     {
       order.push("start");
@@ -1789,16 +1786,16 @@ test("controller actions match Carbon reset and attenuation edge cases", () =>
     {
       order.push(`${name}:${value}`);
     }
-  };
+  });
   const externalController = {
     GetOwner()
     {
-      return {
+      return Object.assign(new EveSpaceObject2(), {
         GetBindingRoots(out)
         {
           return Object.assign(out, { Child: destination });
         }
-      };
+      });
     },
     GetFloatVariableByName(name)
     {

@@ -1,9 +1,9 @@
-import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
+import { BlueClasses } from "#blue";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
 
@@ -48,7 +48,7 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
   switchState = "";
 
   /**
-   * Sets a Wwise-style switch on a named emitter.
+   * Sets the switch on the named emitter of the controller's owner cast to ITr2SoundEmitterOwner (cpp:14-23).
    *
    * @implemented
    * @param {object} controller The driving action controller; its owner holds the emitter.
@@ -56,9 +56,10 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    */
   Start(controller)
   {
-    const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2SoundEmitterOwner);
-    if (!owner) return;
-    const emitter = owner.FindSoundEmitter(this.emitter);
+    const controllerOwner = controller.GetOwner();
+    const emitters = controllerOwner === null ? null : controllerOwner.QueryInterface(ITr2SoundEmitterOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (emitters === null) return;
+    const emitter = emitters.FindSoundEmitter(this.emitter);
     if (emitter) emitter.SetSwitch(this.switchGroup, this.switchState);
   }
 

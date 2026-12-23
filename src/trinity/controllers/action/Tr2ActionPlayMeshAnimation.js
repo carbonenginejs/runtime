@@ -2,12 +2,13 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayMeshAnimation.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayMeshAnimation_Blue.cpp
 import { exposure as be } from "#be";
-import { IsMatch } from "#blue";
+import { IsMatch, BlueClasses } from "#blue";
 import { INotify } from "#exposure/interfaces/INotify";
 import { type } from "#schema";
 import { DestinationType, PlayAction, StopAction } from "../enums.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { Tr2BindingPoint } from "../expression/Tr2BindingPoint.js";
+import { ITr2GrannyAnimationOwner } from "../../core/animation/ITr2GrannyAnimationOwner.js";
 
 
 /**
@@ -180,97 +181,77 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
   }
 
   /**
-   * Starts or queues a mesh animation.
+   * Plays the animation on the destination's animation controller when the destination casts to
+   * ITr2GrannyAnimationOwner, on the mask's layer, which it adds first, or on the base layer without one (cpp:35-59).
    *
-   * @adapted preserves structural owner/controller lookup and legacy animation
-   *   dispatch alternatives. ITr2GrannyAnimationOwner and the native controller's
-   *   AddAnimationLayerWithTrackMask are not implemented by the shared JS domain.
-   *   Native Start only rebinds delayed destinations; this adapter retains lazy
-   *   resolution and optional linked-controller invocation.
+   * @adapted GetDestination's resolved object stands in for Carbon's embedded binding point
    * @param {object|null} [controller] The driving action controller; the linked one by default.
    * @carbon
    */
   Start(controller = this._controller)
   {
+    if (!this.animation)
+    {
+      return;
+    }
     const destination = this.GetDestination(controller);
-    const animationController = ITr2ControllerAction.getAnimationController(destination);
-    if (!animationController || !this.animation)
+    const owner = destination === null ? null : destination.QueryInterface(ITr2GrannyAnimationOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (owner === null)
     {
       return;
     }
-    const layerName = this.mask || null;
-    if (this.mask && ITr2ControllerAction.hasFunction(animationController, "AddAnimationLayerWithTrackMask"))
+    const ac = owner.GetAnimationController();
+    if (ac === null)
     {
-      animationController.AddAnimationLayerWithTrackMask(this.mask, this.mask);
-    }
-    if (ITr2ControllerAction.hasFunction(animationController, "PlayLayerAnimationByName"))
-    {
-      animationController.PlayLayerAnimationByName(layerName, this.animation, this.playAction === PlayAction.PLAY, Math.max(this.loops, 0), this.delay, this.speed, false);
       return;
     }
-    const methodName = this.playAction === PlayAction.ENQUEUE_PLAY ? "EnqueueAnimation" : "PlayAnimation";
-    if (ITr2ControllerAction.hasFunction(animationController, methodName))
+    if (this.mask)
     {
-      animationController[methodName](this.animation, layerName, this.speed, this.delay, this.loops);
-      return;
+      ac.AddAnimationLayerWithTrackMask(this.mask, this.mask);
     }
-    if (ITr2ControllerAction.hasFunction(animationController, "Play"))
-    {
-      animationController.Play(this.animation);
-    }
+    ac.PlayLayerAnimationByName(this.mask ? this.mask : null, this.animation, this.playAction === PlayAction.PLAY, Math.max(this.loops, 0), this.delay, this.speed, false);
   }
 
   /**
-   * Stops or queues a stop for the mesh animation.
+   * Clears the mask's layer, or the base layer without one, or ends its animation after the current one, on the
+   * destination's animation controller when the destination casts to ITr2GrannyAnimationOwner (cpp:61-95).
    *
-   * @adapted retains structural animation lookup, legacy stop alternatives,
-   *   lazy destination resolution and optional linked-controller invocation.
-   *   Native Stop observes the already-bound child and does not rebind it. A
-   *   returned animation layer supplies its required ClearAnimations/EndAnimation.
+   * @adapted GetDestination's resolved object stands in for Carbon's embedded binding point
    * @param {object|null} [controller] The driving action controller; the linked one by default.
    * @carbon
    */
   Stop(controller = this._controller)
   {
-    if (this.stopAction === StopAction.NONE)
+    if (!this.animation)
     {
       return;
     }
     const destination = this.GetDestination(controller);
-    const animationController = ITr2ControllerAction.getAnimationController(destination);
-    if (!animationController || !this.animation)
+    const owner = destination === null ? null : destination.QueryInterface(ITr2GrannyAnimationOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (owner === null)
     {
       return;
     }
-    const layerName = this.mask || null;
-    if (ITr2ControllerAction.hasFunction(animationController, "GetAnimationLayer"))
+    const ac = owner.GetAnimationController();
+    if (ac === null)
     {
-      const layer = animationController.GetAnimationLayer(layerName);
-      if (!layer)
-      {
-        return;
-      }
-      if (this.stopAction === StopAction.STOP)
-      {
+      return;
+    }
+    const layer = ac.GetAnimationLayer(this.mask ? this.mask : null);
+    if (!layer)
+    {
+      return;
+    }
+    switch (this.stopAction)
+    {
+      case StopAction.STOP:
         layer.ClearAnimations();
-        return;
-      }
-      if (this.stopAction === StopAction.ENQUEUE_STOP)
-      {
+        break;
+      case StopAction.ENQUEUE_STOP:
         layer.EndAnimation();
-        return;
-      }
-      return;
-    }
-    const methodName = this.stopAction === StopAction.ENQUEUE_STOP ? "EnqueueStopAnimation" : "StopAnimation";
-    if (ITr2ControllerAction.hasFunction(animationController, methodName))
-    {
-      animationController[methodName](this.animation, layerName);
-      return;
-    }
-    if (ITr2ControllerAction.hasFunction(animationController, "Stop"))
-    {
-      animationController.Stop(this.animation);
+        break;
+      default:
+        break;
     }
   }
 

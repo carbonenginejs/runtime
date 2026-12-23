@@ -3,7 +3,9 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetShaderOption.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetShaderOption_Blue.cpp
 import { type } from "#schema";
+import { BlueClasses } from "#blue";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
+import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 
 
 /**
@@ -37,17 +39,17 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
   value = "";
 
   /**
-   * Sets a shader option on the controller owner when supported.
+   * Sets the shader option on the controller's owner when it casts to IShaderConfigurer (cpp:8-16).
    *
-   * @adapted preserves the existing owner adapter until the native
-   *   IShaderConfigurer contract is ported; this is not a native BlueCast check.
+   * @implemented
    * @param {object} controller The driving action controller; its owner takes the shader option.
    * @carbon
    */
   Start(controller)
   {
-    const owner = ITr2ControllerAction.getOwner(controller);
-    if (!ITr2ControllerAction.hasFunction(owner, "SetShaderOption"))
+    const controllerOwner = controller.GetOwner();
+    const owner = controllerOwner === null ? null : controllerOwner.QueryInterface(IShaderConfigurer, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (owner === null)
     {
       return;
     }

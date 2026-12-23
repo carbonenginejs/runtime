@@ -3,10 +3,11 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionBindRTPC_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IsMatch, blue, INotify } from "#blue";
+import { IsMatch, blue, INotify, BlueClasses } from "#blue";
 import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
 import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpressionProgram.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
+import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
 
 
@@ -118,9 +119,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
   /**
    * Starts RTPC updates.
    *
-   * @adapted retains optional-controller and owner lookup helpers, updates the
-   *   JS controller/last time, and resolves or clears the target before registering.
-   *   Native registers first and retains an old target if lookup finds none.
+   * @adapted takes the linked controller by default, and keeps it and the last time on the runtime state
    * @param {object} [controller] The driving action controller; the linked one by default, and nothing happens without
    *   one.
    * @carbon
@@ -134,8 +133,18 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
     this._runtime.controller = controller;
     this._runtime.startTime = blue.os.GetCurrentFrameTime();
     this._runtime.lastTime = this._runtime.startTime;
-    this._emitter = ITr2ControllerAction.findSoundEmitter(ITr2ControllerAction.getOwner(controller), this.emitter);
     controller.RegisterUpdateable(this);
+
+    const controllerOwner = controller.GetOwner();
+    const emitters = controllerOwner === null ? null : controllerOwner.QueryInterface(ITr2SoundEmitterOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (emitters !== null)
+    {
+      const emitter = emitters.FindSoundEmitter(this.emitter);
+      if (emitter)
+      {
+        this._emitter = emitter;
+      }
+    }
   }
 
   /**

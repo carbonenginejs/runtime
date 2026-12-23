@@ -2,9 +2,10 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetExternalControllerVariable.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetExternalControllerVariable_Blue.cpp
 import { exposure as be } from "#be";
-import { IsMatch, INotify } from "#blue";
+import { IsMatch, INotify, BlueClasses } from "#blue";
 import { type } from "#schema";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
+import { ITr2ControllerOwner } from "../ITr2ControllerOwner.js";
 
 
 /**
@@ -93,9 +94,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   /**
    * Links to the destination owner.
    *
-   * @adapted retains the existing binding-roots adapter. Native checks
-   *   ITr2ControllerOwner on the owner, GetRootObject result and selected target;
-   *   those nominal owner declarations are incomplete in the current domain.
+   * @implemented
    * @param {object} controller The driving action controller.
    * @carbon
    */
@@ -118,38 +117,44 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   }
 
   /**
-   * Starts the destination if requested, then samples and writes its variable.
+   * Links the destination again if it is not valid, then, on a destination that casts to ITr2ControllerOwner, starts
+   * its controllers if asked and sets its variable to the linked controller's source variable, or to `value` without
+   * one (cpp:34-62).
    *
-   * @adapted Uses the existing JavaScript owner-binding adapter rather than native
-   *   interface casts. A supplied controller refreshes the stored link. Missing
-   *   source values use the authored constant; nonfinite source values are copied.
-   *   Native Start keeps Link's controller rather than replacing it. That existing
-   *   no-argument/refresh convenience remains outside this model-base removal.
-   * @param {object} [controller] The driving action controller; the linked one by default, and nothing happens without
-   *   one.
+   * @implemented
+   * @param {object} _controller The driving action controller; Carbon reads the linked one.
    * @carbon
    */
-  Start(controller = this._controller)
+  Start(_controller)
   {
-    if (!controller)
-    {
-      return;
-    }
-    this._controller = controller;
     if (!this.IsDestinationValid())
     {
       this._LinkToDestinationOwner();
     }
-    if (!this.IsDestinationValid())
+
+    if (this.IsDestinationValid())
     {
-      return;
+      const dest = this.destination.QueryInterface(ITr2ControllerOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (dest === null)
+      {
+        return;
+      }
+      if (this.startControllers)
+      {
+        dest.StartControllers();
+      }
+      let value = this.value;
+      if (this.sourceVariable)
+      {
+        const variable = this._controller.GetFloatVariableByName(this.sourceVariable);
+        if (variable !== undefined)
+        {
+          value = variable;
+        }
+      }
+
+      dest.SetControllerVariable(this.variable, value);
     }
-    if (this.startControllers)
-    {
-      ITr2ControllerAction.callTarget(this.destination, "StartControllers");
-    }
-    const value = this.sourceVariable ? this._controller.GetFloatVariableByName(this.sourceVariable) ?? this.value : this.value;
-    Tr2ActionSetExternalControllerVariable._setControllerVariable(this.destination, this.variable, value);
   }
 
   /**
@@ -194,12 +199,10 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   }
 
   /**
-   * Resolves `destination` (cpp:80-117): takes the first of the controller owner's binding roots whose name matches
-   * destinationOwner case-insensitively. Carbon also returns unless the owner and its root object cast to
-   * ITr2ControllerOwner, and skips a matching root that does not; here an owner without GetBindingRoots gives no
-   * roots, and a matching root is taken whatever it is.
+   * Resolves `destination` (cpp:80-117): when the controller's owner casts to ITr2ControllerOwner, takes the first of
+   * its binding roots whose name matches destinationOwner case-insensitively and that casts to ITr2ControllerOwner.
    *
-   * @adapted
+   * @adapted the unordered_map is a plain object; an object is its own root object, whose cast has passed
    * @carbon
    */
   _LinkToDestinationOwner()
@@ -211,41 +214,28 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
       return;
     }
     const bindingPathRoots = {};
-    const owner = this._controller.GetOwner();
-    ITr2ControllerAction.callTarget(owner, "GetBindingRoots", bindingPathRoots);
+    const controllerOwner = this._controller.GetOwner();
+    const owner = controllerOwner === null ? null : controllerOwner.QueryInterface(ITr2ControllerOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (owner === null)
+    {
+      return;
+    }
+    owner.GetBindingRoots(bindingPathRoots);
     const destOwner = this.destinationOwner.toLowerCase();
 
-    for (const [name, root] of Object.entries(bindingPathRoots))
+    for (const key in bindingPathRoots)
     {
-      if (name.toLowerCase() === destOwner)
+      if (key.toLowerCase() === destOwner)
       {
-        this.destination = root;
-        return;
+        const root = bindingPathRoots[key];
+        const target = root === null ? null : root.QueryInterface(ITr2ControllerOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (target !== null)
+        {
+          this.destination = target;
+          return;
+        }
       }
     }
-  }
-
-  /**
-   * Writes the value through the destination's SetControllerVariable, returning
-   * false when the destination or the method is absent. Empty names are forwarded.
-   *
-   * @param {object|null} destination The object whose controller variable is set.
-   * @param {string} variable The variable's name.
-   * @param {number} value The value.
-   * @returns {boolean} Whether the destination has SetControllerVariable and it was called.
-   */
-  static _setControllerVariable(destination, variable, value)
-  {
-    if (!destination)
-    {
-      return false;
-    }
-    if (ITr2ControllerAction.hasFunction(destination, "SetControllerVariable"))
-    {
-      destination.SetControllerVariable(variable, value);
-      return true;
-    }
-    return false;
   }
 }
 
