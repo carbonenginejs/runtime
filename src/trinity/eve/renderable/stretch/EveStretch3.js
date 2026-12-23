@@ -1402,7 +1402,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    * when the primary object fails the native cast, even if a primary lookup returns null.
    * Audio constructors are resolved by registration to preserve the optional service boundary.
    *
-   * @adapted Ours: Tr2AudioStretchBase is resolved by registered name for the cast, not imported.
+   * @adapted Ours: Tr2AudioStretchBase is resolved by registered name for the cast, not imported; when it is not
+   *   registered the cast is skipped and only stretchAudio is asked.
    * @carbon
    * @param {string} name The emitter name.
    * @returns {*} The emitter the audio object finds, or null.
