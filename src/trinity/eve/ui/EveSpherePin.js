@@ -648,7 +648,7 @@ export class EveSpherePin extends IInitialize
     // Ask everything before drawing, so nothing is left unrenewed while another loads.
     let good = true;
     if (!geometry || !geometry.IsGood()) good = false;
-    if (!effect || !effect.IsGood()) good = false;
+    if (!effect.IsGood()) good = false;
     // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood). Before the index buffer check: preparing builds it.
     if (!this.IsGood()) good = false;
     if (!good || geometry.GetMeshCount() < 1) return;

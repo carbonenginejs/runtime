@@ -457,7 +457,9 @@ test("EveSpaceObject2 propagates Carbon inherit properties to existing and futur
   // so the child is already in the list when it is told.
   assert.equal(childWasInserted, true);
   assert.equal(object.effectChildren.at(-1), futureChild);
-  assert.deepEqual(futureChildCalls, [stored]);
+  // Carbon sets them before the Append (EveSpaceObject2.cpp:3403-3414) and again in the list's INSERTED arm
+  // (cpp:386-396), so the child is told twice.
+  assert.deepEqual(futureChildCalls, [stored, stored]);
 
   let lightWasInserted = null;
   const futureLightCalls = [];
@@ -480,7 +482,7 @@ test("EveSpaceObject2 propagates Carbon inherit properties to existing and futur
   assert.deepEqual(Array.from(stored[0]), replacement[0]);
   assert.deepEqual(existingChildCalls, [stored, stored]);
   assert.deepEqual(existingLightCalls, [stored, stored]);
-  assert.deepEqual(futureChildCalls, [stored, stored]);
+  assert.deepEqual(futureChildCalls, [stored, stored, stored]);
   assert.deepEqual(futureLightCalls, [stored, stored]);
   assert.deepEqual(ordinaryChildCalls, []);
 
@@ -1208,18 +1210,22 @@ test("EveSpaceObject2 bounds follow Carbon dynamic-sphere and cached-box rules",
   // Skinned bounds report disabled markers until dynamic bounds are enabled.
   assertVecNear(object.CalculateSkinnedBoundingSphere(vec4.create()), [0, 0, 0, -1]);
   const box = object.CalculateSkinnedBoundingBoxFromTransform(mat4.create());
-  assert.equal(box.min[0], Infinity);
-  assert.equal(box.max[0], -Infinity);
+  // BoundingBoxInitialize's FLT_MAX and -FLT_MAX (Utilities/BoundingBox.cpp:118-127).
+  assert.equal(box.min[0], 3.4028234663852886e38);
+  assert.equal(box.max[0], -3.4028234663852886e38);
 
+  const geometry = {
+    IsUsingCMF()
+    {
+      return true;
+    }
+  };
+  // The box path reads Carbon's m_geometryResFromMesh, the resource PrepareForAnimation borrowed from the mesh.
+  object._geometryResFromMesh = geometry;
   object.mesh = {
     GetGeometryResource()
     {
-      return {
-        IsUsingCMF()
-        {
-          return true;
-        }
-      };
+      return geometry;
     },
     GetBoundingBox(min, max)
     {
@@ -1461,6 +1467,19 @@ test("EveSpaceObject2 routes impact effects through the impact overlay", () =>
     ["clear"],
     ["toggle", "hardener", false, 0.5]
   ]);
+});
+
+test("GetGoodDamageLocatorIndex keeps Carbon's 0/0 distance fit for equidistant facing locators", () =>
+{
+  // Both locators face +Y and sit 10 from the target, so maxDistance - minDistance is 0 and every distance fit is
+  // 0/0 = NaN (EveSpaceObject2.cpp:2671-2686): no locator wins the fit, and the closest facing locator, the first
+  // of the tie, is returned. A guarded fit would pick locator 1, whose direction fit is 1 against locator 0's 0.
+  const object = new EveSpaceObject2();
+  object.AddLocatorSet("damage", [
+    { position: [0, 20, 0], direction: [0, 0, 0, 1], boneIndex: 0 },
+    { position: [0, 0, 0], direction: [0, 0, 0, 1], boneIndex: 0 }
+  ]);
+  assert.equal(object.GetGoodDamageLocatorIndex([0, 10, 0]), 0);
 });
 
 test("EveSpaceObject2 transforms locator records and freezes high detail meshes", () =>

@@ -114,15 +114,15 @@ export class EveSocketParameterString extends IEveSocketParameter
   /**
    * Records a matching external parameter after capturing its current value as a default; strings are held directly instead of through a value binding, and propagation writes to them.
    *
-   * @adapted
-   * @param {Tr2ExternalParameter|null} externalParameter The external parameter to record.
+   * @implemented
+   * @param {Tr2ExternalParameter} externalParameter The external parameter to record.
    * @returns {boolean} True when the external parameter was valid, name-matched and stored.
    * @carbon
    */
   BindToExternalParameter(externalParameter)
   {
     this.Initialize();
-    if (!externalParameter || !externalParameter.IsValid() || externalParameter.GetName() !== this.name) return false;
+    if (!externalParameter.IsValid() || externalParameter.GetName() !== this.name) return false;
     if (!this.ExtractDefault(externalParameter)) return false;
     this.externalParameters.push(externalParameter);
     return true;
@@ -175,17 +175,19 @@ export class EveSocketParameterString extends IEveSocketParameter
 
   /**
    * Reads the current value through `valueExposure` and writes it into every
-   * bound external parameter.
+   * bound external parameter; does nothing before `Initialize` has created
+   * `valueExposure`.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Propagate()
   {
-    this.Initialize();
-    if (!this.valueExposure.IsValid()) return;
-    const value = this.valueExposure.GetValue();
-    for (const externalParameter of this.externalParameters) externalParameter.SetValue(value);
+    if (this.valueExposure !== null && this.valueExposure.IsValid())
+    {
+      const value = this.valueExposure.GetValue();
+      for (const externalParameter of this.externalParameters) externalParameter.SetValue(value);
+    }
   }
 
 }

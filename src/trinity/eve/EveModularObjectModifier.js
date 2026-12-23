@@ -284,7 +284,7 @@ export class EveModularObjectModifier extends IRoot
    * @param {vec3} position The part's new position.
    * @param {quat} rotation The part's new rotation.
    * @param {vec3} scale The part's new scale.
-   * @returns {boolean} Always true; an unknown tag or a singular old transform throws.
+   * @returns {boolean} Always true; an unknown tag throws.
    */
   SetTransform(partId, position, rotation, scale)
   {
@@ -293,11 +293,7 @@ export class EveModularObjectModifier extends IRoot
       mat4.create(), part.rotation, part.position, part.scale);
     const newTransform = mat4.fromRotationTranslationScale(
       mat4.create(), rotation, position, scale);
-    const inverseOld = mat4.create();
-    if (!mat4.invert(inverseOld, oldTransform))
-    {
-      throw new Error(`Modular part ${part.partId} has a singular transform.`);
-    }
+    const inverseOld = mat4.inverseCarbon(mat4.create(), oldTransform);
 
     // Part-owned locators follow their child's transform through the merge
     // (the PartMoved invalidation below); Carbon stopped moving them here in

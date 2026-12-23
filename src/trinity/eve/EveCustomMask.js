@@ -69,31 +69,30 @@ export class EveCustomMask extends IRoot
 
   /**
    * Assigns the mask's placement, mirroring, UV clamping, source material index
-   * and target material weights in one call, substituting neutral defaults for
-   * any argument that is missing.
+   * and target material weights in one call.
    *
    * @adapted
    * @carbon
-   * @param {vec3} position The mask position; the origin when missing.
-   * @param {vec3} scaling The mask scaling; one when missing.
-   * @param {quat} rotation The mask rotation; identity when missing.
+   * @param {vec3} position The mask position.
+   * @param {vec3} scaling The mask scaling.
+   * @param {quat} rotation The mask rotation.
    * @param {boolean} isMirrored Whether the mask is mirrored.
    * @param {boolean} clampU Whether the mask clamps U.
    * @param {boolean} clampV Whether the mask clamps V.
    * @param {number} sourceMaterialID The source material index; only the low eight bits are kept.
-   * @param {vec4} targets The target material weights; all ones when missing.
+   * @param {vec4} targets The target material weights.
    * @returns {boolean} Always true.
    */
   Setup(position, scaling, rotation, isMirrored, clampU, clampV, sourceMaterialID, targets)
   {
-    vec3.copy(this.position, position || EveCustomMask._zero);
-    vec3.copy(this.scaling, scaling || EveCustomMask._one);
-    quat.copy(this.rotation, rotation || EveCustomMask._identityRotation);
+    vec3.copy(this.position, position);
+    vec3.copy(this.scaling, scaling);
+    quat.copy(this.rotation, rotation);
     this.isMirrored = !!isMirrored;
     this.clampU = !!clampU;
     this.clampV = !!clampV;
     this.materialIndex = Number(sourceMaterialID) & 0xff;
-    vec4.copy(this.targetMaterials, targets || EveCustomMask._one4);
+    vec4.copy(this.targetMaterials, targets);
     return true;
   }
 
@@ -102,13 +101,13 @@ export class EveCustomMask extends IRoot
    *
    * @adapted
    * @param {Array} out - caller-owned mat4
-   * @param {number} objectRadius The owner's radius; 0 when missing.
+   * @param {number} objectRadius The owner's radius.
    * @returns {Array} out
    * @carbon
    */
-  GetDebugDrawMatrix(out, objectRadius = 0)
+  GetDebugDrawMatrix(out, objectRadius)
   {
-    const radius = Number(objectRadius) || 0;
+    const radius = Number(objectRadius);
     const scale = vec3.fromValues(0.1 * radius, this.scaling[1] * radius, this.scaling[2] * radius);
     return mat4.fromRotationTranslationScale(out, this.rotation, this.position, scale);
   }
@@ -120,23 +119,15 @@ export class EveCustomMask extends IRoot
    * @param {number} index - custom-mask slot, 0 or 1
    * @param {RawData} vsData The vertex-stage per-object values.
    * @param {RawData} psData The pixel-stage per-object values.
-   * @returns {boolean} false for an out-of-range slot, a missing struct, or a placement that cannot be inverted
+   * @returns {boolean} Always true.
    * @carbon
    */
   FillPerObjectData(index, vsData, psData)
   {
-    if (!EveCustomMask._isValidSlot(index) || !vsData || !psData)
-    {
-      return false;
-    }
     // Carbon TransformationMatrix(scaling, rotation, position); gl takes
     // (rotation, translation, scale) - the same matrix, different argument order.
     const transform = mat4.fromRotationTranslationScale(mat4.create(), this.rotation, this.position, this.scaling);
-    const inverse = mat4.invert(mat4.create(), transform);
-    if (!inverse)
-    {
-      return false;
-    }
+    const inverse = mat4.inverseCarbon(mat4.create(), transform);
     // Carbon stores Transpose(invCustomMaskTransform); SetAndTranspose performs
     // that, so the LOGICAL inverse is what gets passed.
     vsData.SetAndTransposeIndex("customMaskMatrix", index, inverse);
@@ -159,15 +150,11 @@ export class EveCustomMask extends IRoot
    * @param {number} index - custom-mask slot, 0 or 1
    * @param {RawData} vsData The vertex-stage per-object values.
    * @param {RawData} psData The pixel-stage per-object values.
-   * @returns {boolean} false for an out-of-range slot or a missing struct
+   * @returns {boolean} Always true.
    * @carbon
    */
   static ZeroPerObjectData(index, vsData, psData)
   {
-    if (!EveCustomMask._isValidSlot(index) || !vsData || !psData)
-    {
-      return false;
-    }
     // Carbon quirk (EveCustomMask.cpp:88-93): the zeroing path clears the
     // matrix, data, material IDs and targets but NOT customMaskClamps, so a
     // slot that stops being filled keeps its last clamp lanes. Reproduced.
@@ -178,28 +165,9 @@ export class EveCustomMask extends IRoot
     return true;
   }
 
-  /**
-   * Whether an index addresses one of the two custom-mask slots.
-   *
-   * @param {number} index The slot index.
-   * @returns {boolean} True for an integer from 0 to CUSTOM_MASK_COUNT - 1.
-   */
-  static _isValidSlot(index)
-  {
-    return Number.isInteger(index) && index >= 0 && index < EveCustomMask.CUSTOM_MASK_COUNT;
-  }
-
   /** A zeroed vec4, for the slot-clearing writes. */
   static _zero4 = vec4.create();
 
   /** Identity, for the cleared custom-mask matrix slot. */
   static _identity = mat4.create();
-
-  static _zero = vec3.create();
-
-  static _one = vec3.fromValues(1, 1, 1);
-
-  static _identityRotation = quat.create();
-
-  static _one4 = vec4.fromValues(1, 1, 1, 1);
 }

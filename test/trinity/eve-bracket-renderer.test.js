@@ -70,19 +70,34 @@ test("brackets compact visible loaded icons, preserving native UVs, colour, clip
   assert.equal(batch._vertexBuffer.data, null);
 });
 
-test("hidden/loading batches do not draw; atlas violations unmap before throwing", () =>
+test("hidden/loading batches do not draw; an icon from another atlas draws with the first atlas", () =>
 {
   const { batch, renderer, calls, bracket } = fixture();
   batch.brackets.push(bracket({ loading: true }));
   batch.GatherSprites(renderer);
   assert.equal(calls.length, 0);
-  batch.brackets.push(bracket(), bracket({ texture: {} }));
-  assert.throws(() => batch.GatherSprites(renderer), /share one texture atlas/);
+  // Carbon only asserts that the icons share one atlas (EveSprite2dBracketRenderer.cpp:152).
+  const first = bracket();
+  batch.brackets.push(first, bracket({ texture: {} }));
+  batch.GatherSprites(renderer);
+  assert.deepEqual(calls.map(call => call[0]), [ "texture", "draw" ]);
+  assert.equal(calls[0][2], first.icon);
+  assert.equal(calls[1][2], 8);
   assert.equal(batch._vertexBuffer.unmaps, 2);
   batch.display = false;
   batch.GatherSprites(renderer);
   assert.equal(batch._vertexBuffer.unmaps, 2);
   assert.equal(batch.PickPoint(0, 0, renderer), null);
+});
+
+test("bracket indices are unsigned short and wrap past 16384 brackets, as Carbon's", () =>
+{
+  // EveSprite2dBracketRenderer.cpp:97-103: bracket 16384's first vertex index is 65536, stored as 0.
+  const { batch, renderer } = fixture();
+  const hidden = { IsDisplay: () => false };
+  for (let i = 0; i < 16385; i++) Array.prototype.push.call(batch.brackets, hidden);
+  batch.GatherSprites(renderer);
+  assert.deepEqual(Array.from(new Uint16Array(batch._indexBuffer.data.buffer).slice(16384 * 6, 16385 * 6)), [ 0, 1, 3, 3, 1, 2 ]);
 });
 
 test("buffer submission follows Carbon order: flush, bind buffers, draw, restore the ring index buffer", t =>

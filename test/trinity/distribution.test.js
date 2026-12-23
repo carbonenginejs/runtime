@@ -110,6 +110,11 @@ test("locator distributions rebuild and consume Carbon placement pools", () =>
   assert.deepEqual(calls.at(-1), ["variable", "Intensity", 0.5]);
   // Carbon tests only index >= size, so an unknown id (index -1) reads before the list (cpp:432; CE-403).
   assert.throws(() => distribution.GetInitialPlacementData(99), TypeError);
+  // RegeneratePlacementData never clears the id-to-index map (cpp:47-62): after the pool shrinks to one placement,
+  // id 1 keeps index 0, which the trigger above left it at, and resolves to id 0's placement.
+  generator.locators.Remove(1);
+  distribution.RegeneratePlacementData();
+  assert.equal(distribution.GetInitialPlacementData(1).uniqueID, 0);
   assert.equal(MarkerTag("EveBaseDistributionMethod", "AddEntity"), "implemented");
   assert.equal(MarkerTag("EveBaseDistributionMethod", "RegeneratePlacementData"), "adapted");
 });

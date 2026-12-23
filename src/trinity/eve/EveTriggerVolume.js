@@ -26,6 +26,7 @@ import * as CcpLog from "#logging";
 const WORLD_CENTER_SCRATCH = vec3.create();
 const TRACKED_POSITION_SCRATCH = vec3.create();
 const OBJECT_POSITION_SCRATCH = vec3.create();
+const TRANSFORMED_SCRATCH = vec4.create();
 const INVERSE_WORLD_SCRATCH = mat4.create();
 const CURVE_TRANSLATION_SCRATCH = vec3.create();
 const CURVE_ROTATION_SCRATCH = quat.create();
@@ -261,25 +262,29 @@ export class EveTriggerVolume extends IWorldPosition
    * the callback on transitions (Carbon cpp:124-158). The intensity resets
    * to 0 every call; the callback fires only on threshold-crossing edges.
    *
-   * @adapted
+   * @implemented
    * @carbon
-   * @param {number} time The time to sample the tracked position curve at, in Blue ticks.
+   * @param {EveUpdateContext} updateContext The frame's update context; supplies the time the tracked position curve is sampled at.
    */
-  _UpdateTriggerState(time)
+  _UpdateTriggerState(updateContext)
   {
     this.intensity = 0;
 
     let inside = false;
     if (this.trackedPositionCurve && this.volumes.length)
     {
-      this.trackedPositionCurve.Update__Ticks(time, TRACKED_POSITION_SCRATCH);
+      this.trackedPositionCurve.Update__Ticks(updateContext.GetTime(), TRACKED_POSITION_SCRATCH);
 
-      if (!mat4.invert(INVERSE_WORLD_SCRATCH, this._worldTransform))
-      {
-        mat4.identity(INVERSE_WORLD_SCRATCH);
-      }
-      vec3.transformMat4(OBJECT_POSITION_SCRATCH, TRACKED_POSITION_SCRATCH, INVERSE_WORLD_SCRATCH);
+      // Inverse( m_worldTransform ), unconditional: a singular matrix comes back as itself.
+      mat4.inverseCarbon(INVERSE_WORLD_SCRATCH, this._worldTransform);
+      // Transform( trackedPosition, inverseWorldTransform ).GetXYZ() (Matrix_inline.h:599-606): w is 1 and nothing
+      // divides by the result's w.
+      const transformed = vec4.set(TRANSFORMED_SCRATCH,
+        TRACKED_POSITION_SCRATCH[0], TRACKED_POSITION_SCRATCH[1], TRACKED_POSITION_SCRATCH[2], 1);
+      vec4.transformMat4(transformed, transformed, INVERSE_WORLD_SCRATCH);
+      vec3.set(OBJECT_POSITION_SCRATCH, transformed[0], transformed[1], transformed[2]);
 
+      // m_boundingSphere.IsPointInside, inline (Sphere_inline.h:107-117).
       if (this._boundingSphereInitialized &&
         vec3.squaredDistance(OBJECT_POSITION_SCRATCH, this._boundingSphereCenter) <=
           this._boundingSphereRadius * this._boundingSphereRadius + SPHERE_RADIUS_EPSILON)
@@ -310,13 +315,12 @@ export class EveTriggerVolume extends IWorldPosition
    * @carbon
    * @param {EveUpdateContext} updateContext The frame's update context; supplies the time.
    */
-  UpdateSyncronous(updateContext = null)
+  UpdateSyncronous(updateContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveTriggerVolume::UpdateSyncronous");
-    const time = updateContext.GetTime();
-    this._UpdateWorldTransform(time);
+    this._UpdateWorldTransform(updateContext.GetTime());
     this._RebuildBoundingSphere();
-    this._UpdateTriggerState(time);
+    this._UpdateTriggerState(updateContext);
     TelemetryZone.end(zone);
   }
 

@@ -1142,8 +1142,11 @@ export class EveSpaceObject2 extends IInitialize
    */
   Initialize()
   {
-    // Carbon cpp:259-264.
+    // Carbon cpp:257-284.
+    this._allowLodSelection = true;
     if (this.mesh) this.PrepareForAnimation();
+
+    for (const child of this.effectChildren) child.SetOwner(this);
 
     for (const controller of this.controllers)
     {
@@ -1152,6 +1155,12 @@ export class EveSpaceObject2 extends IInitialize
         controller.Link(this);
       }
     }
+
+    for (let i = 0; i < this.decals.length; i++)
+    {
+      this.decals[i].SetPriority(i);
+    }
+
     // Authored inherit properties propagate as part of the lifecycle so a
     // field-populated graph (values import, document hydration) matches the
     // SetInheritProperties authoring path.
@@ -1159,8 +1168,6 @@ export class EveSpaceObject2 extends IInitialize
     {
       this._PropagateInheritProperties();
     }
-
-    for (const child of this.effectChildren) child.SetOwner(this);
 
     this.InvalidateMergedLocators("structure");
     // Carbon derives the impact overlay's damage locator count from the
@@ -1715,8 +1722,14 @@ export class EveSpaceObject2 extends IInitialize
    */
   AddToEffectChildrenList(child)
   {
-    // The ownership, the inherited properties and the variable replay are the
-    // INSERTED arm's (cpp:322-342), reached through the list's notify.
+    // Carbon cpp:3403-3414 sets the inherited properties here, and the list's
+    // INSERTED arm sets them again (cpp:386-396); the ownership and the
+    // variable replay are the arm's (cpp:322-342).
+    if (this.inheritProperties)
+    {
+      if (BeClasses.DynamicCast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(this.inheritProperties.GetProperties());
+    }
+
     this.effectChildren.Append(child);
     this.InvalidateMergedLocators("structure");
     return child;
@@ -1890,10 +1903,8 @@ export class EveSpaceObject2 extends IInitialize
       this.worldTransform[14] = this.worldPosition[2];
     }
 
-    if (!mat4.invert(this.inverseWorldTransform, this.worldTransform))
-    {
-      mat4.identity(this.inverseWorldTransform);
-    }
+    // Inverse( m_worldTransform ), unconditional: a singular matrix comes back as itself.
+    mat4.inverseCarbon(this.inverseWorldTransform, this.worldTransform);
     return true;
   }
 
@@ -3563,24 +3574,29 @@ export class EveSpaceObject2 extends IInitialize
    */
   CalculateSkinnedBoundingBoxFromTransform(transform)
   {
-    const min = vec3.fromValues(Infinity, Infinity, Infinity);
-    const max = vec3.fromValues(-Infinity, -Infinity, -Infinity);
-    const geometry = this.mesh !== null ? this.mesh.GetGeometryResource() : null;
-    if (this.dynamicBoundingSphereEnabled && geometry && geometry.IsUsingCMF())
+    // BoundingBoxInitialize (Utilities/BoundingBox.cpp:118-127).
+    const min = vec3.fromValues(FLOAT_MAX, FLOAT_MAX, FLOAT_MAX);
+    const max = vec3.fromValues(-FLOAT_MAX, -FLOAT_MAX, -FLOAT_MAX);
+    if (this.dynamicBoundingSphereEnabled)
     {
-      const { min: localMin, max: localMax } = this.GetLocalBoundingBox();
-      const corner = vec3.create();
-      for (let index = 0; index < 8; index++)
+      if (this._geometryResFromMesh.IsUsingCMF())
       {
-        vec3.set(
-          corner,
-          index & 1 ? localMax[0] : localMin[0],
-          index & 2 ? localMax[1] : localMin[1],
-          index & 4 ? localMax[2] : localMin[2]
-        );
-        vec3.transformMat4(corner, corner, transform);
-        vec3.min(min, min, corner);
-        vec3.max(max, max, corner);
+        const localMin = vec3.create();
+        const localMax = vec3.create();
+        this.GetLocalBoundingBox(localMin, localMax);
+        const corner = vec3.create();
+        for (let index = 0; index < 8; index++)
+        {
+          vec3.set(
+            corner,
+            index & 1 ? localMax[0] : localMin[0],
+            index & 2 ? localMax[1] : localMin[1],
+            index & 4 ? localMax[2] : localMin[2]
+          );
+          vec3.transformMat4(corner, corner, transform);
+          vec3.min(min, min, corner);
+          vec3.max(max, max, corner);
+        }
       }
     }
     return { min, max };
@@ -3597,11 +3613,13 @@ export class EveSpaceObject2 extends IInitialize
    */
   CalculateSkinnedBoundingSphere(out)
   {
-    const geometry = this.mesh !== null ? this.mesh.GetGeometryResource() : null;
-    if (this.dynamicBoundingSphereEnabled && geometry && geometry.IsUsingCMF())
+    if (this.dynamicBoundingSphereEnabled)
     {
-      const center = this.GetBoundingSphereCenter(BOUNDING_CENTER_SCRATCH);
-      return vec4.set(out, center[0], center[1], center[2], this.GetBoundingSphereRadius());
+      if (this.mesh.GetGeometryResource().IsUsingCMF())
+      {
+        const center = this.GetBoundingSphereCenter(BOUNDING_CENTER_SCRATCH);
+        return vec4.set(out, center[0], center[1], center[2], this.GetBoundingSphereRadius());
+      }
     }
     return vec4.set(out, 0, 0, 0, -1);
   }
@@ -3990,9 +4008,11 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Creates an impact effect on a damage locator through the impact overlay.
+   * Creates an impact effect on a damage locator through the impact overlay;
+   * an armour or hull impact at a locator a part owns goes to that part's own
+   * damage overlay.
    *
-   * @adapted
+   * @implemented
    * @param {number} damageLocatorIndex The damage locator that was hit.
    * @param {vec3} direction The impact direction.
    * @param {number} lifeTime The impact lifetime in seconds.
@@ -4010,12 +4030,18 @@ export class EveSpaceObject2 extends IInitialize
         this.EnsureChildLocatorMerged();
         for (const range of this._mergedDamageLocatorSources)
         {
-          if (damageLocatorIndex < range.start || damageLocatorIndex >= range.start + range.count) continue;
-          // Carbon EveSpaceObject2.cpp:3644-3651: parts honour the impact
-          // switch here, and spawn debris except at low LOD.
-          if (!EveDamageOverlay.impactEffectEnabled) return -1;
-          return this.EnsureChildDamageOverlay(range).CreateImpact(
-            damageLocatorIndex - range.start, size, this.lodLevel !== Tr2Lod.TR2_LOD_LOW);
+          if (range.owner !== null && damageLocatorIndex >= range.start && damageLocatorIndex < range.start + range.count)
+          {
+            // Carbon EveSpaceObject2.cpp:3633-3643: parts honour the impact
+            // switch here, and spawn debris except at low LOD.
+            if (!EveDamageOverlay.impactEffectEnabled) return -1;
+            const overlay = this.EnsureChildDamageOverlay(range);
+            if (overlay !== null)
+            {
+              return overlay.CreateImpact(
+                damageLocatorIndex - range.start, size, this.lodLevel !== Tr2Lod.TR2_LOD_LOW);
+            }
+          }
         }
       }
       return this.impactOverlay.CreateImpact(
@@ -4395,8 +4421,10 @@ export class EveSpaceObject2 extends IInitialize
       if (!EveSpaceObject2._IsLocatorFacingPosition(EveSpaceObject2._locatorDirection, objectPosition)) continue;
       vec3.subtract(EveSpaceObject2._locatorOffset, EveSpaceObject2._locatorPosition, objectPosition);
       const distance = vec3.length(EveSpaceObject2._locatorOffset);
-      const range = maxDistance - minDistance;
-      let scale = range > 0 ? 1 - (distance - minDistance) / range : 1;
+      // Quirk (EveSpaceObject2.cpp:2671-2686; Carbon known defect CE-423) GetDistanceFit divides by
+      // maxDistance - minDistance unguarded: when every facing locator is at the same distance (one facing locator,
+      // say) each fit is 0/0 = NaN, no locator beats bestFit, and the closest facing locator is returned below.
+      const scale = 1 - (distance - minDistance) / (maxDistance - minDistance);
       let value = 2 * scale - 1;
       value = value < 0 ? 1 - Math.sqrt(Math.abs(value)) : Math.sqrt(Math.abs(value)) + 1;
       value *= 0.5;
@@ -5058,9 +5086,9 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Finds a name in the animation skeleton's bone order, not its mesh palette.
-   * JS writes Carbon's reference out parameter to caller-owned indexOut.index
-   * only on success, using the animation updater's public bone-name list.
+   * Finds a name in the animation skeleton's bone order, not its mesh palette,
+   * through the updater's FindBoneByName. JS writes Carbon's reference out
+   * parameter to caller-owned indexOut.index only on success.
    *
    * @adapted JavaScript has no reference parameters: the index is written to indexOut.index.
    * @param {string} name
@@ -5071,7 +5099,7 @@ export class EveSpaceObject2 extends IInitialize
   FindLocatorJointByName(name, indexOut)
   {
     if (!this.animationUpdater) return false;
-    const index = this.animationUpdater.GetAnimationBoneList().indexOf(name);
+    const index = this.animationUpdater.FindBoneByName(name);
     if (index === -1) return false;
     indexOut.index = index;
     return true;
@@ -5433,19 +5461,15 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Gets the number of mesh-bound bones. Carbon dereferences the animation
-   * updater unchecked; CarbonEngineJS reports 0 when none is attached.
+   * Gets the number of mesh-bound bones.
    *
-   * @adapted
-   * @returns {number} The bone count; 0 without an updater or mesh binding.
+   * @adapted there is no Granny SDK in JavaScript: the Granny arm reads the updater's mesh bone count in place of
+   *   GrannyGetMeshBindingBoneCount( m_meshBinding ).
+   * @returns {number} The bone count; 0 without a mesh binding.
    */
   GetBoneCount()
   {
     const updater = this.animationUpdater;
-    if (!updater)
-    {
-      return 0;
-    }
     if (updater.IsUsingCMF())
     {
       if (!updater.HasMeshBinding())
@@ -5468,23 +5492,30 @@ export class EveSpaceObject2 extends IInitialize
    * mirrors them into the ShieldDamage, ArmorDamage and HullDamage controller
    * variables so bound effects follow.
    *
-   * @adapted
+   * @implemented
    * @param {number} shield The shield level, 0 to 1.
    * @param {number} armor The armour level, 0 to 1.
    * @param {number} hull The hull level, 0 to 1.
-   * @param {boolean} doCreateArmorImpacts Whether armour impacts may be created; true by default.
+   * @param {boolean} doCreateArmorImpacts Whether armour impacts may be created.
    */
-  SetImpactDamageState(shield, armor, hull, doCreateArmorImpacts = true)
+  SetImpactDamageState(shield, armor, hull, doCreateArmorImpacts)
   {
     if (this.impactOverlay)
     {
       this.impactOverlay.GetDamageOverlay().SetEnabledDamageLocators(this._damageLocatorEnabled);
       this.impactOverlay.SetDamageState(shield, armor, hull, doCreateArmorImpacts);
+
       this.EnsureChildLocatorMerged();
       for (const range of this._mergedDamageLocatorSources)
       {
-        this.EnsureChildDamageOverlay(range).SetDamageState(
-          shield, armor, hull, doCreateArmorImpacts);
+        if (range.owner !== null)
+        {
+          const overlay = this.EnsureChildDamageOverlay(range);
+          if (overlay !== null)
+          {
+            overlay.SetDamageState(shield, armor, hull, doCreateArmorImpacts);
+          }
+        }
       }
     }
     this.SetControllerVariable("ShieldDamage", shield);
@@ -5698,17 +5729,17 @@ export class EveSpaceObject2 extends IInitialize
    * @param {Array} locators Locator records or [position, rotation, boneIndex] tuples.
    * @returns {Array} One [position, rotation, boneIndex] tuple per locator.
    */
-  TransformLocators(locators = [])
+  TransformLocators(locators)
   {
     const result = [];
-    for (const locator of locators ?? [])
+    for (const locator of locators)
     {
       const record = Array.isArray(locator)
         ? { position: locator[0], rotation: locator[1], boneIndex: locator[2] }
-        : { position: locator.position, rotation: locator.direction ?? locator.rotation, boneIndex: locator.boneIndex };
-      const position = vec3.clone(record.position ?? EveSpaceObject2._zero);
-      const rotation = quat.clone(record.rotation ?? EveSpaceObject2._identityRotation);
-      const boneIndex = Number(record.boneIndex ?? 0);
+        : { position: locator.position, rotation: locator.direction, boneIndex: locator.boneIndex };
+      const position = vec3.clone(record.position);
+      const rotation = quat.clone(record.rotation);
+      const boneIndex = Number(record.boneIndex);
       this._TransformLocator(position, rotation, boneIndex);
       if (this.modelTranslationCurve || this.modelRotationCurve)
       {
@@ -6080,12 +6111,6 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Zero-vector fallback for missing translation curves.
-   * @type {Array<number>}
-   */
-  static _zero = [0, 0, 0];
-
-  /**
    * Local up axis used to derive locator directions.
    * @type {Array<number>}
    */
@@ -6191,12 +6216,6 @@ export class EveSpaceObject2 extends IInitialize
    * @type {Float32Array}
    */
   static _worldBox = box3.create();
-
-  /**
-   * Identity quaternion used when no rotation curve or locator rotation is supplied.
-   * @type {Array<number>}
-   */
-  static _identityRotation = [0, 0, 0, 1];
 
   /**
    * Identity matrix retained as the default parent-transform argument for visibility updates.

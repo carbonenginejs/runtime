@@ -568,15 +568,15 @@ export class EveStretch3 extends IEveFiringEffectElement
    * dynamic-binding lists - linking on insert, unlinking on remove, unlinking
    * every controller on unload - and ignores events flagged as loading.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} event The list event, a BLUELISTEVENT value with its flags.
-   * @param {number} [_key=0] The index of the changed entry; unused.
-   * @param {number} [_key2=0] The second index of a swap or move; unused.
-   * @param {*} [value=null] The inserted or removed entry.
-   * @param {BlueList|null} [list=null] The list that changed: the controllers or the dynamic bindings.
+   * @param {number} _key The index of the changed entry; unused.
+   * @param {number} _key2 The second index of a swap or move; unused.
+   * @param {*} value The inserted or removed entry.
+   * @param {BlueList} list The list that changed: the controllers or the dynamic bindings.
    */
-  OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
+  OnListModified(event, _key, _key2, value, list)
   {
     if ((event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
     const maskedEvent = event & BLUELISTEVENT.BELIST_EVENTMASK;

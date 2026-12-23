@@ -295,7 +295,7 @@ export class EveDistanceField extends IListNotify
    * midpoint and extent once the last one is removed; events for other lists are
    * ignored.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @invalidates _dirty
    * @param {number} event The list event flags; the low four bits name the change.
@@ -304,7 +304,7 @@ export class EveDistanceField extends IListNotify
    * @param {*} _value Unused.
    * @param {BlueList} list The list that changed; only the objects list is handled.
    */
-  OnListModified(event, _key = 0, _key2 = 0, _value = null, list = this.objects)
+  OnListModified(event, _key, _key2, _value, list)
   {
     if (list !== this.objects)
     {

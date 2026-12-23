@@ -137,8 +137,6 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
       if (!this.display || !this.brackets.length) return;
 
       const count = this.brackets.length;
-      // Carbon's index buffer is uint16. Reject overflow instead of wrapping indices.
-      if (count > 16384) throw new RangeError("Bracket batch exceeds uint16 vertex capacity");
 
       const context = Tr2RenderContext_GetMainThreadRenderContext();
       if (this._bracketCountInBuffers !== count)
@@ -154,6 +152,9 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
         try
         {
           const indices = new DataView(mapping.data.buffer, mapping.data.byteOffset, mapping.data.byteLength);
+          // Bug (EveSprite2dBracketRenderer.cpp:97-103; Carbon known defect CE-425) the indices are unsigned short:
+          // past 16384 brackets the vertex index wraps modulo 65536, so later brackets draw earlier brackets'
+          // vertices. setUint16 wraps the same way.
           for (let i = 0; i < count; i++)
           {
             const base = i * 4, offset = i * 12;
@@ -186,12 +187,12 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
         {
           if (!bracket.IsDisplay()) continue;
 
+          // Carbon only asserts that a displayed bracket has an icon (cpp:137), and that every icon comes from the
+          // first icon's atlas (cpp:152); past the asserts an icon from another atlas draws with the first atlas.
           const icon = bracket.GetIcon();
-          if (!icon) throw new Error("Displayed bracket requires an atlas icon");
           if (icon.IsLoading()) continue;
 
           this.iconAtlas ??= icon;
-          if (icon.GetTexture() !== this.iconAtlas.GetTexture()) throw new Error("Bracket icons must share one texture atlas");
 
           icon.GetTextureWindow(this._textureWindow);
           const [u, v, du, dv] = this._textureWindow;

@@ -151,7 +151,7 @@ test("EveSpaceObject2 fills and zeroes the custom-mask slots", () =>
   const object = new EveSpaceObject2();
   const mask = new EveCustomMask();
 
-  mask.Setup(vec3.fromValues(1, 2, 3), vec3.fromValues(2, 2, 2), quat.create(), false, true, true, 3, null);
+  mask.Setup(vec3.fromValues(1, 2, 3), vec3.fromValues(2, 2, 2), quat.create(), false, true, true, 3, [ 1, 1, 1, 1 ]);
   object.customMasks.push(mask);
   updated(object);
 

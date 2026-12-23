@@ -93,7 +93,14 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
       let amount = 1;
       if (this.tansitionTime > 0)
       {
-        amount = Math.max(0, Math.min(1, this._transitionCurve.GetValue(this._localTime / this.tansitionTime)));
+        if (this._transitionCurve !== null)
+        {
+          amount = Math.max(0, Math.min(1, this._transitionCurve.GetValue(this._localTime / this.tansitionTime)));
+        }
+        else
+        {
+          amount = Math.max(0, Math.min(1, this._localTime / this.tansitionTime));
+        }
       }
       const { vec3_0, vec3_1, vec3_2, vec3_3 } = EveVirtualCameraTransitionLerp.scratch;
       this.transitionCamera.UpdateExternal(

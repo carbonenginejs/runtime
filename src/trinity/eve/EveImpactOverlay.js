@@ -809,22 +809,22 @@ export class EveImpactOverlay extends IInitialize
   /**
    * Creates a shield impact or forwards an armour/hull impact.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} damageLocatorIndex The damage locator that was hit.
    * @param {vec3} direction The impact direction.
    * @param {number} lifeTime The impact lifetime in seconds.
    * @param {number} size The impact size.
-   * @param {number} intensity The impact intensity; 1 by default.
+   * @param {number} intensity The impact intensity.
    * @param {number} lod A Tr2Lod value; low detail creates no shield impact and asks for no debris.
-   * @param {EveSpaceObject2|null} parent The space object that was hit.
+   * @param {EveSpaceObject2} parent The space object that was hit.
    * @returns {number} The impact index, or -1 when no impact was created.
    */
-  CreateImpact(damageLocatorIndex, direction, lifeTime, size, intensity = 1, lod = Tr2Lod.TR2_LOD_HIGH, parent = null)
+  CreateImpact(damageLocatorIndex, direction, lifeTime, size, intensity, lod, parent)
   {
     if (!EveDamageOverlay.impactEffectEnabled) return -1;
 
-    const configuration = this.GetImpactConfiguration();
+    const configuration = this.damageOverlay.GetImpactConfiguration();
     if (configuration === ImpactConfiguration.IMPACT_SHIELD && lod !== Tr2Lod.TR2_LOD_LOW)
     {
       return this._CreateShieldImpact(damageLocatorIndex, direction, lifeTime, size, intensity, parent);
@@ -1202,7 +1202,7 @@ export class EveImpactOverlay extends IInitialize
       this.damageOverlay.GetDataTextureOffset() === -1 ||
       !this.HasShieldActivity()) return false;
     return this.mesh.GetBatches(
-      accumulator, this.mesh.GetAreas(batchType), perObjectData, screenSize, false);
+      accumulator, this.mesh.GetAreas(batchType), perObjectData, screenSize);
   }
 
   /**

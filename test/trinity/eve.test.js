@@ -341,7 +341,6 @@ test("EveCustomMask fills and clears both Carbon per-object mask slots", () =>
   assertVec4(ps.GetIndex("customMaskTargets", 1), [0, 0, 0, 0]);
   // Carbon's zeroing path leaves the clamp lanes alone.
   assertVec4(ps.Get("customMaskClamps"), [0, 0, 1, 0]);
-  assertEquals(mask.FillPerObjectData(2, vs, ps), false);
 });
 
 test("EveSpaceObjectDecal keeps Carbon graph state and private SOF indices CPU-only", () =>
@@ -1751,7 +1750,7 @@ test("EveDistanceField follows Carbon static and dynamic CPU coverage", () =>
   assertEquals(dynamicKeys[0].time, 7);
   assertEquals(dynamicKeys[1].time, 80);
   dynamic.objects = [];
-  dynamic.OnListModified(0x09);
+  dynamic.OnListModified(0x09, 0, 0, null, dynamic.objects);
   assertVec3(dynamic.midpoint, [0, 0, 0]);
   assertVec3(dynamic.dimensions, [0, 0, 0]);
   assertEquals(VarEntry.typeNameOf(fieldRow(EveDistanceField, "objects")), "list");
