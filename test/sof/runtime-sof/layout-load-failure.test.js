@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
-import { factionRecord, hullRecord, locatorSet, race } from "../../support/sofResMan.js";
+import { factionRecord, hullRecord, layoutRecord, locatorSet, race } from "../../support/sofResMan.js";
 
 const base = "res:/dx9/model/spaceobjectfactory";
 const missing = base + "/hulls/missing.black";
@@ -20,8 +20,10 @@ async function fixture({ indexed = false } = {})
     [base + "/hulls/after.black", hull("after")],
     [base + "/factions/faction.black", factionRecord({ name: "faction" })],
     [base + "/races/race.black", race({ name: "race" })],
-    [base + "/layouts/hangar.black", { name: "hangar", seed: 1, placements:
-      ["before", "missing", "after"].map(name => ({ name, locatorSetName: "spots", descriptor: { hull: name }, isInstanced: false, isShared: false })) }]
+    [base + "/layouts/hangar.black", layoutRecord({ name: "hangar", seed: 1, placements:
+      // No distribution, so the parts share the one locator.
+      ["before", "missing", "after"].map(name => ({ name, locatorSetName: "spots", descriptor: { hull: name }, distribution: null,
+        isInstanced: false, isShared: false })) })]
   ]);
   const failures = new Map();
   const reads = [];
@@ -137,14 +139,15 @@ test("a layout placement whose extension DNA is invalid is logged and skipped", 
 test("a layout part's missing hull, faction or race logs the setup's error, then the placement's, once per build", async () =>
 {
   const { sof, records } = (await fixture({ indexed: true }));
-  const placement = (name, descriptor) => ({ name, locatorSetName: "spots", descriptor, isInstanced: false, isShared: false });
-  records.set(base + "/layouts/hangar.black", { name: "hangar", seed: 1, placements: [
+  const placement = (name, descriptor) => ({ name, locatorSetName: "spots", descriptor, distribution: null, isInstanced: false,
+    isShared: false });
+  records.set(base + "/layouts/hangar.black", layoutRecord({ name: "hangar", seed: 1, placements: [
     placement("unknown hull", { hull: "missing" }),
     placement("no hull", { hull: "" }),
     placement("unknown faction", { hull: "before", faction: "nofaction" }),
     placement("unknown race", { hull: "before", race: "norace" }),
     placement("placed", { hull: "after" })
-  ] });
+  ] }));
   const errors = [];
   const echo = (channel, type, userData, message) => errors.push(message);
   RegisterLogEcho(echo, LogType.LOGTYPE_ERR);

@@ -13,6 +13,7 @@ import { StringUtils } from "./StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
 import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
+import { EveSOFDataLayout } from "./layout/EveSOFDataLayout.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
@@ -1854,7 +1855,12 @@ export class EveSOFDNA extends IRoot
     const pattern = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
     if (pattern !== null && pattern.length) this.patternData = this._GetPatternData(pattern[0]);
     const layouts = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_LAYOUT);
-    if (layouts) this.layoutData = dataMgr.GetLayoutData__Vector(layouts);
+    // The manager gives the layout records, from which the DNA keeps their LayoutData, as Carbon's does.
+    if (layouts)
+    {
+      const records = dataMgr.GetLayoutData__Vector(layouts);
+      this.layoutData = records.map(layout => EveSOFDataLayout.generateLayoutData(layout));
+    }
     this.genericData = dataMgr.GetGenericData();
 
     if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_VARIANT)) this._SetupCustomData();
@@ -1944,7 +1950,12 @@ export class EveSOFDNA extends IRoot
     const pattern = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
     if (pattern) this.patternData = this._GetPatternData(pattern[0]);
     const layouts = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_LAYOUT);
-    if (layouts) this.layoutData = dataMgr.GetLayoutData__Vector(layouts);
+    // The manager gives the layout records, from which the DNA keeps their LayoutData, as Carbon's does.
+    if (layouts)
+    {
+      const records = dataMgr.GetLayoutData__Vector(layouts);
+      this.layoutData = records.map(layout => EveSOFDataLayout.generateLayoutData(layout));
+    }
     this.genericData = dataMgr.GetGenericData();
     if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_VARIANT)) this._SetupCustomData();
 

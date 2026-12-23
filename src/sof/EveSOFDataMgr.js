@@ -175,7 +175,7 @@ export class EveSOFDataMgr extends IRoot
     if (!indexNamed(data.race, this._raceData, null)) return false;
     if (!indexNamed(data.material, this._materialData, null)) return false;
     if (!indexNamed(data.pattern, this._patternData, null)) return false;
-    if (!indexNamed(data.layout, this._layoutData, projectLayout)) return false;
+    if (!indexNamed(data.layout, this._layoutData, null)) return false;
     if (!data.generic) return false;
     this._genericData = createGenericData(data.generic);
     this._hasGenericData = true;
@@ -346,15 +346,16 @@ export class EveSOFDataMgr extends IRoot
   /**
    * Carbon's GetLayoutData( name ) (EveSOFDataMgr.cpp:321): one layout, or null.
    *
-   * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   * @adapted Returns the layout record, which callers read directly; Carbon returns the LayoutData it generated at load (EveSOFDataLayout.generateLayoutData).
    * @param {string} name The layout's name.
-   * @returns {object|null} The prepared layout projection, or null when no layout has that name.
+   * @returns {import("./layout/EveSOFDataLayout.js").EveSOFDataLayout|null} The layout record, or null when no layout
+   *   has that name.
    * @carbon
    */
   GetLayoutData(name)
   {
-    return getProjection(this._layoutData.get(String(name)));
+    const entry = this._layoutData.get(String(name));
+    return entry !== undefined ? entry.record : null;
   }
 
   /**
@@ -362,9 +363,9 @@ export class EveSOFDataMgr extends IRoot
    * (EveSOFDataMgr.cpp:335): the named layouts in request order, skipping
    * missing names and keeping duplicates.
    *
-   * @implemented
-   * @param {string[]} names
-   * @returns {object[]}
+   * @adapted Returns the layout records, as GetLayoutData does.
+   * @param {string[]} names The layouts' names.
+   * @returns {Array<import("./layout/EveSOFDataLayout.js").EveSOFDataLayout>} The layout records found.
    * @carbon
    */
   GetLayoutData__Vector(names)
@@ -373,7 +374,7 @@ export class EveSOFDataMgr extends IRoot
     for (const name of names)
     {
       const layout = this.GetLayoutData(name);
-      if (layout) result.push(layout);
+      if (layout !== null) result.push(layout);
     }
     return result;
   }
@@ -612,7 +613,7 @@ export class EveSOFDataMgr extends IRoot
   UpdateLayout(name, value)
   {
     if (!value) return false;
-    return updateNamed(this._layoutData, name, value, projectLayout);
+    return updateNamed(this._layoutData, name, value, null);
   }
 
   /**
@@ -893,12 +894,6 @@ function projectHull(value)
   };
 }
 
-function getStableClassName(value)
-{
-  const info = ClassInfo.getData(value.constructor);
-  return info !== null ? info.classId : String(value._sourceClassName ?? "");
-}
-
 function projectTextureMap(values)
 {
   const result = new Map();
@@ -907,162 +902,6 @@ function projectTextureMap(values)
     if (value) result.set(String(value.name ?? ""), { resFilePath: String(value.resFilePath ?? "") });
   }
   return new Map([...result].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-function projectLayout(value)
-{
-  return {
-    name: String(value.name ?? ""),
-    seed: Number(value.seed ?? 1337) >>> 0,
-    scrambleSeed: value.randomizeSeedOnLoad === true,
-    placements: projectExtensionPlacements(value.placements),
-    depletionCounters: projectDepletionCounters(value.depletionCounters)
-  };
-}
-
-function projectExtensionPlacements(values)
-{
-  return (Array.isArray(values) ? values : [])
-    .filter(Boolean)
-    .map(projectExtensionPlacement);
-}
-
-function projectExtensionPlacement(value)
-{
-  if (isExtensionPlacementGroup(value))
-  {
-    return {
-      name: String(value.name ?? ""),
-      enabled: value.enabled !== false,
-      isAGroup: true,
-      depletionCounters: projectDepletionCounters(value.depletionCounters),
-      placements: projectExtensionPlacements(value.placements),
-      placementConditions: projectDistributionConditions(value.distributionConditions)
-    };
-  }
-
-  return {
-    name: String(value.name ?? ""),
-    enabled: value.enabled !== false,
-    offset: copyArray(value.offset, [0, 0, 0]),
-    locatorSetName: String(value.locatorSetName ?? ""),
-    descriptor: projectDnaDescriptor(value.descriptor),
-    isInstanced: value.isInstanced !== false,
-    isShared: value.isShared === true,
-    extendsBoundingSphere: value.extendsBoundingSphere !== false,
-    extendsShieldEllipsoid: value.extendsShieldEllipsoid !== false,
-    hasDistribution: value.distribution != null,
-    distribution: projectPlacementDistribution(value.distribution),
-    placementConditions: projectDistributionConditions(value.distributionConditions),
-    isAGroup: false,
-    depletionCounters: [],
-    placements: []
-  };
-}
-
-function isExtensionPlacementGroup(value)
-{
-  const className = getStableClassName(value);
-  // Carbon's unpacker currently casts Bucket through its concrete Placement
-  // lineage, so it does not recurse into Bucket. JavaScript deliberately keeps
-  // Bucket group-like because the authored type owns `placements`; retain this
-  // compatibility repair until authored data or a native fixture proves the
-  // native leaf behavior is required.
-  if (className === "EveSOFDataHullExtensionBucket") return true;
-  if (className === "EveSOFDataHullExtensionPlacementGroup") return true;
-  if (className === "EveSOFDataHullExtensionPlacement") return false;
-  return Array.isArray(value.placements)
-    && !Object.hasOwn(value, "descriptor")
-    && !Object.hasOwn(value, "locatorSetName");
-}
-
-function projectDnaDescriptor(value)
-{
-  if (!value) value = {};
-  return {
-    hull: String(value.hull ?? ""),
-    faction: String(value.faction ?? ""),
-    race: String(value.race ?? ""),
-    pattern: String(value.pattern ?? ""),
-    material1: String(value.material1 ?? ""),
-    material2: String(value.material2 ?? ""),
-    material3: String(value.material3 ?? ""),
-    material4: String(value.material4 ?? ""),
-    layout: String(value.layout ?? ""),
-    seed: String(value.seed ?? "")
-  };
-}
-
-function projectPlacementDistribution(value)
-{
-  if (!value) value = {};
-  return {
-    completeness: Number(value.completeness ?? 1),
-    placementBias: copyArray(value.placementBias, [0, 0, 0]),
-    centerBias: Number(value.centerBias ?? 0),
-    cap: Number(value.cap ?? 0) | 0,
-    randomRotationStepSizeYPR: copyArray(
-      value.randomRotationStepSizeYPR,
-      [0.008802, 0.0086497, 0.0086497, 0.9998864]
-    ),
-    randomRotationMaxSteps: copyArray(value.randomRotationMaxSteps, [0, 0, 0]),
-    randomScaleMin: copyArray(value.randomScaleMin, [1, 1, 1]),
-    randomScaleMax: copyArray(value.randomScaleMax, [1, 1, 1]),
-    uniformScaling: value.uniformScale !== false,
-    occupyLocators: value.occupyLocators !== false
-  };
-}
-
-function projectDistributionConditions(values)
-{
-  return (Array.isArray(values) ? values : [])
-    .filter(Boolean)
-    .map(projectDistributionCondition);
-}
-
-function projectDistributionCondition(value)
-{
-  const className = getStableClassName(value);
-  const result = {
-    distributionType: EveSOFDataMgr.DistributionMethod.RANDOM_INCLUCION,
-    seed: 0,
-    spaceObjectParentDescriptor: projectDnaDescriptor(null),
-    depletionCounters: [],
-    triggerChance: 0,
-    displayModifier: 0
-  };
-
-  if (className.endsWith("ParentMatch") || Object.hasOwn(value, "parentDescriptor"))
-  {
-    result.distributionType = EveSOFDataMgr.DistributionMethod.PARENT_MATCH;
-    result.spaceObjectParentDescriptor = projectDnaDescriptor(value.parentDescriptor);
-  }
-  else if (className.endsWith("DepletionCounter") || Object.hasOwn(value, "depletionCounters"))
-  {
-    result.distributionType = EveSOFDataMgr.DistributionMethod.DEPLETION_COUNTER;
-    result.depletionCounters = projectDepletionCounters(value.depletionCounters);
-  }
-  else if (className.endsWith("MapGraphicSettings") || Object.hasOwn(value, "displayFilter"))
-  {
-    result.distributionType = EveSOFDataMgr.DistributionMethod.GRAPHIC_SETTING_MAP;
-    result.displayModifier = Number(value.displayFilter ?? 5) | 0;
-  }
-  else if (className.endsWith("RandomChance") || Object.hasOwn(value, "chanceOfUsage"))
-  {
-    result.triggerChance = Number(value.chanceOfUsage ?? 1);
-  }
-
-  return result;
-}
-
-function projectDepletionCounters(values)
-{
-  return (Array.isArray(values) ? values : [])
-    .filter(Boolean)
-    .map(value => ({
-      counterName: String(value.name ?? value.counterName ?? ""),
-      counterValue: Number(value.value ?? value.counterValue ?? 1) | 0
-    }));
 }
 
 /**

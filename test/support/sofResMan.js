@@ -194,6 +194,58 @@ export function factionPlaneSet(values)
   return documentObject({ _type: "EveSOFDataFactionPlaneSet", ...values });
 }
 
+/**
+ * A layout record, as resMan reads one from a layout file. Its placements become records (placementRecord) and its
+ * depletion counters too; a placement already built stays as it is.
+ *
+ * @param {object} values The layout's fields.
+ * @returns {object} The EveSOFDataLayout.
+ */
+export function layoutRecord(values)
+{
+  return Object.assign(new (getRegisteredConstructor("EveSOFDataLayout"))(), values, {
+    placements: (values.placements ?? []).map(placementRecord),
+    depletionCounters: (values.depletionCounters ?? []).map(depletionCounterRecord)
+  });
+}
+
+/**
+ * A layout placement record. A placement and its conditions that name no class take the one their fields have, as
+ * an authored file names it: a placement with placements and no descriptor or locator set is a group, and a condition
+ * is a parent match, depletion counter, graphic settings map or random chance by its field. A built placement stays.
+ *
+ * @param {object} values The placement's fields, or a built placement.
+ * @returns {object} The placement record.
+ */
+export function placementRecord(values)
+{
+  return Object.getPrototypeOf(values) === Object.prototype ? documentObject(placementValues(values)) : values;
+}
+
+/** A layout depletion counter record. @param {object} values @returns {object} */
+export function depletionCounterRecord(values)
+{
+  return documentObject({ _type: "EveSOFDataDistributionDepletionCounter", ...values });
+}
+
+function placementValues(values)
+{
+  const isGroup = Array.isArray(values.placements) && values.descriptor === undefined && values.locatorSetName === undefined;
+  const result = { _type: isGroup ? "EveSOFDataHullExtensionPlacementGroup" : "EveSOFDataHullExtensionPlacement", ...values };
+  if (values.placements) result.placements = values.placements.map(placementValues);
+  if (values.distributionConditions) result.distributionConditions = values.distributionConditions.map(conditionValues);
+  return result;
+}
+
+function conditionValues(values)
+{
+  const type = "parentDescriptor" in values ? "EveSOFDataHullExtensionPlacementDistributionParentMatch"
+    : "depletionCounters" in values ? "EveSOFDataHullExtensionPlacementDistributionDepletionCounter"
+      : "displayFilter" in values ? "EveSOFDataHullExtensionPlacementDistributionMapGraphicSettings"
+        : "EveSOFDataHullExtensionPlacementDistributionRandomChance";
+  return { _type: type, ...values };
+}
+
 /** A pattern record, as resMan reads one from a pattern file, its layers and projections with it. @param {object} values @returns {object} */
 export function patternRecord(values)
 {

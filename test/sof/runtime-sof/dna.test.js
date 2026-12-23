@@ -7,7 +7,7 @@ import {
   hullController, hullRecord, hullSoundEmitter, installSofResMan, instancedMesh, lightSet, locatorSet, locatorSetGroup,
   material, race, raceBooster, raceDamage,
   factionAreaTypes, factionChild, factionColorSet, factionLogoSet, factionPlaneSet, factionRecord, factionSpotlightSet,
-  factionVisibilityGroupSet, patternLayerRecord, patternRecord,
+  factionVisibilityGroupSet, patternLayerRecord, patternRecord, layoutRecord, placementRecord, depletionCounterRecord,
   planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -39,6 +39,8 @@ import { EveSOFDataArea } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataDecalIndexBuffer } from "../../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { EveSOFDataFaction } from "../../../npm/dist/sof/faction/EveSOFDataFaction.js";
+import { EveSOFDataLayout } from "../../../npm/dist/sof/layout/EveSOFDataLayout.js";
+import { IEveSOFDataHullExtensionPlacementDistribution } from "../../../npm/dist/sof/layout/IEveSOFDataHullExtensionPlacementDistribution.js";
 import { EveSOFDataTexture } from "../../../npm/dist/sof/shared/EveSOFDataTexture.js";
 import { EveSOFDataParameter } from "../../../npm/dist/sof/shared/EveSOFDataParameter.js";
 import { EveSOFDataHullArea } from "../../../npm/dist/sof/hull/EveSOFDataHullArea.js";
@@ -120,7 +122,7 @@ function createData()
       material({ name: "paint", parameters: [] }),
     ],
     pattern: [patternRecord({ name: "stripes" })],
-    layout: [{ name: "antennae" }, { name: "cargo" }],
+    layout: [layoutRecord({ name: "antennae" }), layoutRecord({ name: "cargo" })],
     generic: {
       materialPrefixes: [{ str: "Mtl1" }, { str: "Mtl2" }],
       variants: [{ name: "transparent", isTransparent: true, hullArea: { shader: "glass" } }],
@@ -230,7 +232,7 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
       pattern: "stripes",
       layout: "cargo",
     },
-  }];
+  }].map(placementRecord);
   // The hull FetchHull is asked for is the record resMan builds, which has GetValues.
   const rifter = data.hull[0];
   const records = new Map([
@@ -746,10 +748,12 @@ test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers",
       }, {
         name: "defaulted",
         locatorSetName: "hardpoints",
+        // A placement's constructor makes a distribution (EveSOFData.cpp:1098); a file can write none.
+        distribution: null,
       }],
     }],
   };
-  data.layout = [layout];
+  data.layout = [layoutRecord(layout)];
 
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
@@ -760,7 +764,7 @@ test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers",
     GRAPHIC_SETTING_MAP: 3,
   });
 
-  const projected = manager.GetLayoutData("deep");
+  const projected = EveSOFDataLayout.generateLayoutData(manager.GetLayoutData("deep"));
   const group = projected.placements[0];
   const leaf = group.placements[0];
   assert.equal(projected.seed, 0xffffffff);
@@ -791,7 +795,8 @@ test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers",
   });
   assert.equal(leaf.distribution.uniformScaling, false);
   assert.equal(leaf.distribution.occupyLocators, false);
-  assert.deepEqual(leaf.distribution.randomScaleMax, [1.5, 1.6, 1.7]);
+  // The distribution record holds float32 vectors.
+  assert.deepEqual(leaf.distribution.randomScaleMax, [1.5, 1.6, 1.7].map(Math.fround));
   assert.deepEqual(
     leaf.placementConditions.map(value => value.distributionType),
     [1, 2, 0, 3],
@@ -800,10 +805,12 @@ test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers",
   assert.deepEqual(leaf.placementConditions[1].depletionCounters, [
     { counterName: "leaf", counterValue: 4 },
   ]);
-  assert.equal(leaf.placementConditions[2].triggerChance, 0.6);
+  assert.equal(leaf.placementConditions[2].triggerChance, Math.fround(0.6));
   assert.equal(leaf.placementConditions[3].displayModifier, 3);
   assert.equal(group.placements[1].hasDistribution, false);
-  assert.deepEqual(group.placements[1].distribution.randomScaleMin, [1, 1, 1]);
+  // Carbon's value-initialized ExtensionPlacementDistribution (EveSOFDataMgr.h:128-140), unread while hasDistribution
+  // is false.
+  assert.deepEqual(group.placements[1].distribution.randomScaleMin, [0, 0, 0]);
 
   layout.depletionCounters[0].value = 99;
   layout.placements[0].placements[0].descriptor.hull = "mutated";
@@ -812,14 +819,14 @@ test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers",
   assert.equal(leaf.descriptor.hull, "rifter2");
   assert.equal(leaf.distribution.randomScaleMax[0], 1.5);
 
-  assert.equal(manager.UpdateLayout("deep", {
+  assert.equal(manager.UpdateLayout("deep", layoutRecord({
     name: "deep",
     seed: 9,
     placements: [{ name: "replacement", locatorSetName: "hardpoints" }],
-  }), true);
-  assert.equal(manager.GetLayoutData("deep").placements[0].name, "replacement");
+  })), true);
+  assert.equal(EveSOFDataLayout.generateLayoutData(manager.GetLayoutData("deep")).placements[0].name, "replacement");
 
-  manager.UpdateLayout("deep", layout);
+  manager.UpdateLayout("deep", layoutRecord(layout));
   const dna = new EveSOFDNA();
   dna.Setup("rifter:minmatar:minmatar:layout?deep", manager);
   assert.equal(dna.GetLayoutCount(), 1);
@@ -832,22 +839,22 @@ test("EveSOFDataMgr recognizes Carbon extension buckets after placement inherita
   const data = createData();
   const bucket = new EveSOFDataHullExtensionBucket();
   bucket.name = "bucket";
-  bucket.depletionCounters.push({ name: "remaining", value: 2 });
-  bucket.placements.push({
+  bucket.depletionCounters.push(depletionCounterRecord({ name: "remaining", value: 2 }));
+  bucket.placements.push(placementRecord({
     name: "leaf",
     locatorSetName: "hardpoints",
     descriptor: { hull: "rifter2" },
-  });
-  data.layout = [{
+  }));
+  data.layout = [layoutRecord({
     name: "bucket-layout",
     seed: 1337,
     placements: [bucket],
     depletionCounters: [],
-  }];
+  })];
 
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
-  const projected = manager.GetLayoutData("bucket-layout").placements[0];
+  const projected = EveSOFDataLayout.generateLayoutData(manager.GetLayoutData("bucket-layout")).placements[0];
   assert.equal(projected.isAGroup, true);
   assert.equal(projected.name, "bucket");
   assert.deepEqual(projected.depletionCounters, [{
@@ -913,19 +920,19 @@ test("EveSOF plans Carbon layout RNG, occupancy, and deterministic scramble offs
       occupyLocators: true,
     },
   });
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "deterministic",
     seed: 1337,
     placements: [
       distributed("first", "hardpoints"),
       { name: "occupied", locatorSetName: "hardpoints", descriptor: { hull: "rifter2" } },
     ],
-  }, {
+  }), layoutRecord({
     name: "scrambled",
     seed: 1337,
     randomizeSeedOnLoad: true,
     placements: [distributed("second-layout", "utility")],
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -968,7 +975,7 @@ test("EveSOF composes randomized locator rotations in Carbon quaternion order", 
       boneIndex: 1,
     }],
   })];
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "random-rotation",
     seed: 1337,
     placements: [{
@@ -988,7 +995,7 @@ test("EveSOF composes randomized locator rotations in Carbon quaternion order", 
         occupyLocators: true,
       },
     }],
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -1011,13 +1018,18 @@ test("EveSOF layout planning preserves Carbon condition quirks and nested transf
     name: "nested",
     locators: [{ position: [0, 0, 3], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 7 }],
   })];
+  // No distribution, so the parts share the one locator (a placement's constructor makes one, EveSOFData.cpp:1098).
   const leaf = (name, conditions = []) => ({
     name,
     locatorSetName: "root",
     descriptor: { hull: "rifter2" },
+    distribution: null,
     distributionConditions: conditions,
   });
-  data.layout = [{
+  // A condition of no known class: the base class, which none of Carbon's casts matches.
+  const unknown = placementRecord(leaf("unknown"));
+  unknown.distributionConditions.push(new IEveSOFDataHullExtensionPlacementDistribution());
+  data.layout = [layoutRecord({
     name: "parent",
     seed: 1337,
     placements: [
@@ -1026,23 +1038,25 @@ test("EveSOF layout planning preserves Carbon condition quirks and nested transf
       leaf("ignored-parent-fields", [{ parentDescriptor: { hull: "ignored", faction: "minmatar" } }]),
       leaf("depletion", [{ depletionCounters: [{ name: "unused", value: 1 }] }]),
       leaf("high", [{ displayFilter: 4 }]),
-      leaf("unknown", [{}]),
+      unknown,
       {
         name: "nested-request",
         locatorSetName: "root",
         offset: [0, 2, 0],
         descriptor: { hull: "rifter2", layout: "nested" },
+        distribution: null,
       },
     ],
-  }, {
+  }), layoutRecord({
     name: "nested",
     seed: 5,
     placements: [{
       name: "nested-leaf",
       locatorSetName: "nested",
       descriptor: { hull: "rifter" },
+      distribution: null,
     }],
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -1184,7 +1198,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
     transparencyTextureName: "",
   }];
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "graph",
     seed: 7,
     placements: [{
@@ -1220,7 +1234,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
       extendsBoundingSphere: false,
       extendsShieldEllipsoid: false,
     }],
-  }];
+  })];
 
   const sof = new EveSOF();
   (await sof.SetChildResourceResolver(path => path === "res:/layout-child.red" ? {
@@ -1475,7 +1489,7 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
       }],
     })],
   });
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "locator-transform",
     placements: [{
       name: "placed",
@@ -1485,7 +1499,7 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
       isInstanced: false,
       isShared: false,
     }],
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -1599,7 +1613,7 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
       }],
     })],
   });
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "placed-transforms",
     placements: [{
       name: "placed",
@@ -1608,7 +1622,7 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
       isInstanced: true,
       isShared: false,
     }],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.faction[0].colorSet = factionColorSet({ Primary: [1, 1, 1, 1] });
 
@@ -2325,11 +2339,11 @@ test("SOF async collection skips hidden, build-filtered, and unplaced-layout dep
   data.hull[1].childSets = [childSet({ items: [{ redFilePath: "res:/unplaced.red" }] })];
   data.hull[0].locatorSets = [locatorSet({ name: "empty", locators: [] })];
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "skip",
     seed: 1,
     placements: [{ name: "unplaced", locatorSetName: "empty", descriptor: { hull: "rifter2" } }],
-  }];
+  })];
 
   const requests = installSofResMan(() => documentObject(modelValues("EveTransform", { children: [] }))).requests;
   const sof = new EveSOF();
@@ -4585,7 +4599,7 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
     doGenerateDepthArea: false,
     transparencyTextureName: "",
   }];
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "extension-layout",
     seed: 1,
     placements: [{
@@ -4605,7 +4619,7 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
       extendsBoundingSphere: false,
       extendsShieldEllipsoid: false,
     }],
-  }];
+  })];
   data.faction[0].colorSet = factionColorSet({
     Primary: [1, 0, 0, 1],
     PrimaryHologram: [22, 122, 222, 1],
@@ -5673,7 +5687,7 @@ test("banners only attach to space-object roots, never layout children", async (
   data.hull[1].geometryResFilePath = "res:/model/child.gr2";
   data.hull[1].banners = [banner({ usage: 3, visibilityGroup: "primary" })];
   data.hull[1].bannerSets = [bannerSet({ visibilityGroup: "primary", banners: [{ usage: 3 }] })];
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "graph",
     seed: 1,
     placements: [{
@@ -5685,7 +5699,7 @@ test("banners only attach to space-object roots, never layout children", async (
       extendsBoundingSphere: false,
       extendsShieldEllipsoid: false,
     }],
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -5732,7 +5746,7 @@ test("editor mode records Carbon placement metadata on layout children", async (
       textures: [],
       parameters: [],
     }];
-    data.layout = [{
+    data.layout = [layoutRecord({
       name: "graph",
       seed: 1,
       placements: [{
@@ -5752,7 +5766,7 @@ test("editor mode records Carbon placement metadata on layout children", async (
         extendsBoundingSphere: false,
         extendsShieldEllipsoid: false,
       }],
-    }];
+    })];
     return data;
   };
 
@@ -6022,7 +6036,7 @@ test("BuildChild places animated and nested layout children in one modular place
       }],
     })],
   });
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "modular",
     placements: [{
       name: "nested",
@@ -6031,7 +6045,7 @@ test("BuildChild places animated and nested layout children in one modular place
       isInstanced: false,
       isShared: false,
     }],
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6118,10 +6132,10 @@ test("a mirrored placement keeps its mirroring apart from a proper rotation", as
   });
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
-  data.layout = [{
+  data.layout = [layoutRecord({
     name: "mirrored",
     placements: [{ name: "part", locatorSetName: "mirrored", descriptor: { hull: "rifter2" }, isInstanced: true, isShared: false }],
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6164,7 +6178,7 @@ test("a layout placement keeps its effects when nothing else needs its container
   for (const placement of [{ isInstanced: false, isShared: false }, { isInstanced: true, isShared: true }])
   {
     const data = createEffectLayoutData();
-    data.layout = [{ name: "effects", placements: [{ name: "pad", locatorSetName: "pads", descriptor: { hull: "rifter2" }, ...placement }] }];
+    data.layout = [layoutRecord({ name: "effects", placements: [{ name: "pad", locatorSetName: "pads", descriptor: { hull: "rifter2" }, ...placement }] })];
     const sof = new EveSOF();
     assert.equal(sof.dataMgr.SetData(data), true);
     await sof.SetChildResourceResolver(() => ({ kind: "EveChildParticleSystem" }));
@@ -6182,14 +6196,14 @@ test("a layout placement whose sphere encloses the hull's leaves the hull's sphe
   const data = createEffectLayoutData();
   data.hull[0].boundingSphere = [0, 0, 0, 1];
   data.hull[1].boundingSphere = [0, 0, 0, 30];
-  data.layout = [{ name: "effects", placements: [{
+  data.layout = [layoutRecord({ name: "effects", placements: [{
     name: "pad",
     locatorSetName: "pads",
     descriptor: { hull: "rifter2" },
     isInstanced: false,
     isShared: false,
     extendsBoundingSphere: true,
-  }] }];
+  }] })];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   await sof.SetChildResourceResolver(() => ({ kind: "EveChildParticleSystem" }));

@@ -1,4 +1,4 @@
-import { factionRecord, material, patternRecord, race } from "../../support/sofResMan.js";
+import { factionRecord, layoutRecord, material, patternRecord, race } from "../../support/sofResMan.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -1013,7 +1013,7 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
         }],
       }),
     ],
-    layout: [{ name: "ANTENNAE" }],
+    layout: [layoutRecord({ name: "ANTENNAE" })],
     generic: { materialPrefixes: [], variants: [] },
   };
   const manager = new EveSOFDataMgr();

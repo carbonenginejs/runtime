@@ -4,6 +4,7 @@ import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { CjsSOFUpdater } from "./CjsSOFUpdater.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
+import { EveSOFDataLayout } from "./layout/EveSOFDataLayout.js";
 
 
 /** The space-object-factory folder: data.black, generic.black and one folder of record files per kind. */
@@ -492,7 +493,7 @@ export class CjsLibrarySOF
     await this._Need("layout", name);
     const layout = this.factory.dataMgr.GetLayoutData(name);
     if (layout === null) return;
-    await this._NeedPlacements(layout.placements, factionName, raceName, visited);
+    await this._NeedPlacements(EveSOFDataLayout.generateLayoutData(layout).placements, factionName, raceName, visited);
   }
 
   /**
@@ -500,7 +501,7 @@ export class CjsLibrarySOF
    * (EveSOFDNA.cpp:339-450): its hulls, its faction and race or the parent's when empty, its materials, its
    * pattern and its nested layout.
    *
-   * @param {object[]} placements The layout's prepared placements.
+   * @param {object[]} placements The layout's unpacked placements (EveSOFDataLayout.generateLayoutData).
    * @param {string} factionName The parent's faction.
    * @param {string} raceName The parent's race.
    * @param {Set<string>} visited As `_NeedLayout`.

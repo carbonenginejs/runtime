@@ -7,7 +7,7 @@ import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.j
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
   banner, bannerSet, decalSet, factionRecord, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet,
-  material, patternRecord, planeSet, race, spotlightSet, spriteLineSet, spriteSet
+  layoutRecord, material, patternRecord, planeSet, race, spotlightSet, spriteLineSet, spriteSet
 } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
@@ -755,6 +755,7 @@ async function Fixture(configure = null, dna = originalDna)
   }));
   options.data.faction = options.data.faction.map(factionRecord);
   options.data.pattern = options.data.pattern.map(patternRecord);
+  options.data.layout = options.data.layout.map(layoutRecord);
   options.data.material = options.data.material.map(material);
   options.data.race = options.data.race.map(race);
   const sof = await EveSOF.Create(options);

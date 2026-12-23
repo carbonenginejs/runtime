@@ -5005,12 +5005,12 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetPatternData(name);
   }
 
-  /** Acquires one layout before returning its normalized projection; the async
-   * form of EveSOFDataMgr.GetLayoutData.
+  /** Acquires one layout before returning its record; the async form of EveSOFDataMgr.GetLayoutData, and
+   * EveSOFDataLayout.generateLayoutData gives its LayoutData.
    *
    * @param {string} name The layout's name.
    * @param {object} [options={}] Catalog readiness options.
-   * @returns {Promise<object|null>} The layout projection, or null for an unknown layout.
+   * @returns {Promise<object|null>} The layout record, or null for an unknown layout.
    */
   async GetLayoutData(name, options = {})
   {
@@ -5019,13 +5019,12 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetLayoutData(name);
   }
 
-  /** Acquires selected layouts before returning their normalized projections,
-   * in request order with duplicates kept; the async form of
-   * EveSOFDataMgr.GetLayoutData__Vector.
+  /** Acquires selected layouts before returning their records, in request order with duplicates kept; the async
+   * form of EveSOFDataMgr.GetLayoutData__Vector.
    *
    * @param {Array<string>} names The layouts' names.
    * @param {object} [options={}] Catalog readiness options.
-   * @returns {Promise<Array<object>>} The layout projections; unknown names are skipped.
+   * @returns {Promise<Array<object>>} The layout records; unknown names are skipped.
    */
   async GetLayoutData__Vector(names, options = {})
   {
