@@ -1530,6 +1530,8 @@ function projectRace(value)
 
 function projectRaceBooster(value)
 {
+  // Bug (EveSOFDataMgr.cpp:1414, :1432; Carbon known defect CE-386): a race with no booster leaves RaceBoosterData's
+  // scalar members uninitialized, and SetupBoosters reads them (EveSOF.cpp:2966). Here they take these defaults.
   if (!value) value = {};
   return {
     scale: copyArray(value.scale, [1, 1, 1, 1]),

@@ -4185,6 +4185,21 @@ test("EveSOF composes multi-hull bounds, mesh indices, and locator graphs", asyn
   );
 });
 
+test("a multi-hull sphere keeps the first hull's when a later hull's encloses it (CE-385, Sphere_inline.h:83-87)", async () => {
+  const data = createData();
+  data.hull[0].boundingSphere = [0, 0, 0, 10];
+  data.hull[1].boundingSphere = [0, 0, 0, 50];
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const dna = (await sof.CreateDna("rifter;rifter2:minmatar:minmatar"));
+  assert.deepEqual(dna.GetHullBoundingSphere(), [0, 0, 0, 10], "Carbon does not grow a sphere that lies inside the added one");
+
+  data.hull[0].boundingSphere = [0, 0, 0, 50];
+  data.hull[1].boundingSphere = [0, 0, 0, 10];
+  assert.equal(sof.dataMgr.SetData(data), true);
+  assert.deepEqual((await sof.CreateDna("rifter;rifter2:minmatar:minmatar")).GetHullBoundingSphere(), [0, 0, 0, 50]);
+});
+
 test("EveSOF emits mesh areas, effects, parameters, resources, and depth clones", async () => {
   const data = createData();
   data.hull[0].opaqueAreas = [{
