@@ -1203,10 +1203,9 @@ export class Tr2ParticleSystem extends IInitialize
   }
 
   /**
-   * Returns the current particle bounds, or Carbon's zero box when empty.
+   * Returns the current particle bounds, or the default empty box (min FLT_MAX, max -FLT_MAX) when no particle is alive.
    *
-   * @adapted no value returns for math types: fills and returns a reused bounds record; an empty system gives a zero
-   *   box where Carbon returns a default AxisAlignedBox, min FLT_MAX and max -FLT_MAX.
+   * @adapted no value returns for math types: fills and returns a reused bounds record.
    * @param {number} [_bufferIndex=0] The instance buffer index; unused.
    * @returns {object} The reused bounds record, its min and max vec3 filled.
    * @carbon
@@ -1220,8 +1219,9 @@ export class Tr2ParticleSystem extends IInitialize
     }
     else
     {
-      vec3.set(this._instanceBounds.min, 0, 0, 0);
-      vec3.set(this._instanceBounds.max, 0, 0, 0);
+      // CcpMath::AxisAlignedBox() (math/include/AxisAlignedBox_inline.h:12-16): min FLT_MAX, max -FLT_MAX.
+      vec3.set(this._instanceBounds.min, 3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38);
+      vec3.set(this._instanceBounds.max, -3.4028234663852886e38, -3.4028234663852886e38, -3.4028234663852886e38);
     }
     return this._instanceBounds;
   }
