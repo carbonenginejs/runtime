@@ -680,7 +680,8 @@ export class Tr2FontMeasurer extends IRoot
   /**
    * Writes to a mapped texture and always releases the mapping.
    *
-   * @adapted no out-parameters or scope guards: MapForWriting returns a mapping record, and finally unmaps.
+   * @adapted no out-parameters or scope guards: MapForWriting returns a mapping record, and finally unmaps. A failed
+   *   map returns without CR_RETURN's error report.
    * @param {object} resource The TriTextureRes; nothing is drawn when it is missing or its texture is invalid or not
    *   four bytes per pixel.
    */
@@ -707,7 +708,8 @@ export class Tr2FontMeasurer extends IRoot
   /**
    * Draws through the native atlas lock contract, expressed as a JS result record.
    *
-   * @adapted no out-parameters: LockBuffer returns a mapping record, and finally unlocks.
+   * @adapted no out-parameters: LockBuffer returns a mapping record. Unlocks in a finally, where Carbon unlocks after
+   *   DrawToBuffer with no scope guard.
    * @param {object} texture The Tr2AtlasTexture; nothing is drawn when it is missing or cannot be locked.
    */
   DrawToAtlasTexture(texture)

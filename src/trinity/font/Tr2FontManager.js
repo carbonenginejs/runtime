@@ -146,7 +146,9 @@ export class Tr2FontManager extends IRoot
    * m_glyphCacheBudget (size_t) [READWRITE], default 512 KiB (Tr2FontManager.cpp:101).
    * Browser meaning: the byte budget of the CPU sbit cache (see TrimGlyphCache).
    *
-   * @adapted the browser rasterizer keeps a CPU sbit cache: this is its byte budget.
+   * @adapted no idle glyph-texture cache, as JavaScript cannot resurrect a dying texture: this is the byte budget of
+   *   the CPU sbit cache, which counts every cached sbit's coverage bytes, in use or idle, where Carbon's cache
+   *   counts idle glyph textures' memory.
    */
   @type.uint64
   glyphCacheBudget = 524288;
@@ -165,7 +167,8 @@ export class Tr2FontManager extends IRoot
    * m_totalGlyphsCachedSize (size_t) [READ].
    * Browser meaning: bytes held by the CPU sbit cache (see TrimGlyphCache).
    *
-   * @adapted the browser rasterizer keeps a CPU sbit cache: this counts the bytes it holds.
+   * @adapted no idle glyph-texture cache, as JavaScript cannot resurrect a dying texture: this counts the coverage
+   *   bytes of every sbit in the CPU sbit cache, in use or idle, where Carbon's counts idle glyph textures' memory.
    */
   @type.uint64
   totalGlyphsCachedSize = 0;
