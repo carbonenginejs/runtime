@@ -209,8 +209,8 @@ export class CjsLibrary
       {
         // Effects are committed together, once: the tree `/effect/` paths
         // resolve into is the tree Tr2EffectRes translates from.
-        const { source = null, target = null, translator = null, permutations } = entries;
-        if (source !== null && target !== null) Tr2EffectRes.CommitBackend({ source, target, translator, permutations });
+        const { source = null, target = null, translator = null, translatorOptions, permutations } = entries;
+        if (source !== null && target !== null) Tr2EffectRes.CommitBackend({ source, target, translator, translatorOptions, permutations });
         SetEffectPathDefaults({ platformName: source, shaderModel: this.graphics.shaderModel });
         Tr2Renderer.SetShaderModel(SHADER_MODELS[this.graphics.shaderModel]);
         continue;

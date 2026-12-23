@@ -96,6 +96,7 @@ export function ValidateConfiguration(configuration)
       {
         if (key === "source" || key === "target") valid = typeof value === "string" && /^[a-z0-9_]+$/u.test(value);
         else if (key === "translator") valid = value === null || (value !== undefined && typeof value.buildEffect === "function");
+        else if (key === "translatorOptions") valid = plain(value);
         else if (key === "permutations") valid = value === "onDemand" || value === "all";
         else valid = false;
       }

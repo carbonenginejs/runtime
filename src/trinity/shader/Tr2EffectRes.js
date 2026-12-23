@@ -16,6 +16,9 @@ import { EffectCarriesBackendBlock, EffectPlatformFromPath } from "#utils/effect
 import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
+import { BeCallbackMan, BlueCallbackMan } from "../../blue/services/BlueCallbackMan.js";
+import { EFFECT_TRANSLATORS, TRANSLATE_EFFECT_CALLBACK, TranslatedEffectOf } from "#resource/formats/effect-translate-callbacks";
+import { getWgslDeviceFeatures } from "#resource/format/wgsl-device-features";
 
 const globalEffectOptions = [];
 
@@ -23,7 +26,7 @@ const globalEffectOptions = [];
  * What this instance's effects are prepared for, committed once by the
  * orchestrator (`Tr2EffectRes.CommitBackend`); null until then.
  *
- * @type {?{source: string, target: string, translator: ?{buildEffect: Function}, permutations: string}}
+ * @type {?{source: string, target: string, translator: ?{buildEffect: Function}, translatorOptions: object, permutations: string}}
  */
 let effectBackend = null;
 
@@ -64,6 +67,12 @@ export class Tr2EffectRes extends BlueAsyncRes
   /** Readers for permutations translated after the load, by permutation index. */
   _permutationReaders = new Map();
 
+  /** Permutations being translated on BeCallbackMan, by the index asked for, to the translation's promise. */
+  _pendingPermutations = new Map();
+
+  /** Why a permutation translated on BeCallbackMan has no body, by the index asked for. */
+  _permutationErrors = new Map();
+
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2EffectRes.h:27-30).
   // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
@@ -90,8 +99,9 @@ export class Tr2EffectRes extends BlueAsyncRes
    * Carbon DoLoad (Tr2EffectRes.cpp:137-243). Keep the container reader for lazy
    * permutations; browser backend translation occurs before adopting the reader.
    *
-   * @adapted
-   * @returns {number} Native LoadingResult.
+   * @adapted A container in the committed source tree is translated first: on BeCallbackMan, and so awaited, when
+   *   its job runs the committed translator; inline otherwise.
+   * @returns {number|Promise<number>} Native LoadingResult.
    * @carbon
    */
   _DoLoad()
@@ -111,6 +121,11 @@ export class Tr2EffectRes extends BlueAsyncRes
     this._ClearPermutationTranslator();
     if (backend !== null && backend.source !== backend.target && EffectPlatformFromPath(path) === backend.source)
     {
+      if (Tr2EffectRes._CallbackTranslatorId(backend) !== null)
+      {
+        TelemetryZone.end(zone);
+        return this._LoadTranslated(data, backend);
+      }
       bytes = this._TranslateOnLoad(data, backend);
       this._carriesBackendBlock = true;
     }
@@ -119,6 +134,38 @@ export class Tr2EffectRes extends BlueAsyncRes
       this._carriesBackendBlock = EffectCarriesBackendBlock(path);
     }
 
+    this._AdoptContainer(bytes);
+    TelemetryZone.end(zone);
+    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+  }
+
+  /**
+   * DoLoad for a container translated on BeCallbackMan: awaits the
+   * translation, then adopts it, unless a newer load has started meanwhile.
+   *
+   * @param {Uint8Array|ArrayBuffer} data The shipped container.
+   * @param {object} backend The committed backend.
+   * @returns {Promise<number>} Native LoadingResult.
+   */
+  async _LoadTranslated(data, backend)
+  {
+    const attempt = blueService.resMan._GetResourceLoad(this);
+    const bytes = await this._TranslateOnLoad(data, backend);
+    blueService.resMan._AssertResourceLoad(this, attempt);
+    this._carriesBackendBlock = true;
+    this._AdoptContainer(bytes);
+    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+  }
+
+  /**
+   * Holds a container's reader and the permutation axes it declares, dropping
+   * shaders built from the previous one.
+   *
+   * @param {Uint8Array|ArrayBuffer} bytes The container.
+   * @returns {void}
+   */
+  _AdoptContainer(bytes)
+  {
     const reader = CjsCarbonEffectFormat.read(bytes, { emit: "raw" });
     this._shaders.clear();
     this._permutationReaders.clear();
@@ -132,8 +179,6 @@ export class Tr2EffectRes extends BlueAsyncRes
         type: axis.type
       }))
     };
-    TelemetryZone.end(zone);
-    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
   }
 
 
@@ -262,7 +307,8 @@ export class Tr2EffectRes extends BlueAsyncRes
    *
    * @implemented
    * @param {number} index Exact non-negative permutation index.
-   * @returns {Tr2Shader|null} The shader, or null when the index is past the end.
+   * @returns {Tr2Shader|null} The shader, or null when the index is past the end or its permutation is still being
+   *   translated.
    */
   GetShaderByIndex(index)
   {
@@ -289,7 +335,13 @@ export class Tr2EffectRes extends BlueAsyncRes
       return null;
     }
 
-    const shader = Tr2Shader.fromCarbonBinary(this._ReaderFor(index), index, this._carriesBackendBlock);
+    const reader = this._ReaderFor(index);
+    if (reader === null)
+    {
+      return null;
+    }
+
+    const shader = Tr2Shader.fromCarbonBinary(reader, index, this._carriesBackendBlock);
     this._shaders.set(index, shader);
     return shader;
   }
@@ -306,7 +358,11 @@ export class Tr2EffectRes extends BlueAsyncRes
    * Called by `_TranslateOnLoad` during `DoLoad`, which clears any earlier
    * translator first, so a container loaded as stored never keeps one.
    *
-   * @param {(permutation: Array<{name: string, value: string}>) => {bytes: Uint8Array, indices: number[]}} translate
+   * A translator that runs on BeCallbackMan answers with a promise. Until it
+   * settles, the permutation has no shader, as before a load; then this
+   * resource notifies its targets to rebuild, as a load does.
+   *
+   * @param {(permutation: Array<{name: string, value: string}>) => ({bytes: Uint8Array, indices: number[]}|Promise<{bytes: Uint8Array, indices: number[]}>)} translate
    *   Translates the named permutation and reports every index the result carries a body for.
    * @param {number[]} translatedIndices Indices the loaded container already carries a body for.
    * @returns {void}
@@ -316,6 +372,8 @@ export class Tr2EffectRes extends BlueAsyncRes
     this._translatePermutation = translate;
     this._translatedIndices = new Set(translatedIndices);
     this._permutationReaders.clear();
+    this._pendingPermutations.clear();
+    this._permutationErrors.clear();
   }
 
   /**
@@ -338,9 +396,11 @@ export class Tr2EffectRes extends BlueAsyncRes
    * @param {string} backend.source Effect tree of the shipped containers.
    * @param {string} backend.target Effect tree of the running backend.
    * @param {?{buildEffect: Function}} [backend.translator] Converts a source container into the target's; null when source is target.
+   *   A translator that BeCallbackMan's translation job runs (`EFFECT_TRANSLATORS`) is named to it by its format id.
+   * @param {object} [backend.translatorOptions] Plain options merged into every build's.
    * @param {"onDemand"|"all"} [backend.permutations] Translate the default permutation at load and the rest on first use, or all at load.
    */
-  static CommitBackend({ source, target, translator = null, permutations = "onDemand" })
+  static CommitBackend({ source, target, translator = null, translatorOptions = {}, permutations = "onDemand" })
   {
     for (const [ name, value ] of [ [ "source", source ], [ "target", target ] ])
     {
@@ -364,12 +424,13 @@ export class Tr2EffectRes extends BlueAsyncRes
     if (effectBackend !== null)
     {
       const same = effectBackend.source === source && effectBackend.target === target
-        && effectBackend.translator === translator && effectBackend.permutations === permutations;
+        && effectBackend.translator === translator && effectBackend.permutations === permutations
+        && JSON.stringify(effectBackend.translatorOptions) === JSON.stringify(translatorOptions);
       if (same) return;
       throw new Error(`Tr2EffectRes.CommitBackend: effects are committed to ${effectBackend.source} -> ${effectBackend.target}; `
         + "a resource holds one container per path, so changing it needs a new instance.");
     }
-    effectBackend = { source, target, translator, permutations };
+    effectBackend = { source, target, translator, translatorOptions, permutations };
   }
 
   /**
@@ -390,19 +451,65 @@ export class Tr2EffectRes extends BlueAsyncRes
    *
    * @param {Uint8Array|ArrayBuffer} data The shipped container.
    * @param {object} backend The committed backend.
-   * @returns {Uint8Array} The translated container.
+   * @returns {Uint8Array|Promise<Uint8Array>} The translated container; a promise when BeCallbackMan translates.
    */
   _TranslateOnLoad(data, backend)
   {
     const source = this.GetPath();
     if (backend.permutations === "all")
     {
-      return backend.translator.buildEffect(data, { source, mode: "all" }).bytes;
+      const all = Tr2EffectRes._Translate(backend, data, { source, mode: "all" });
+      return all instanceof Promise ? all.then(translated => translated.bytes) : all.bytes;
     }
-    const translate = permutation => BuiltPermutation(backend.translator.buildEffect(data, { source, permutation }));
+    const translate = permutation => Tr2EffectRes._Translate(backend, data, { source, permutation });
+    const adopt = loaded =>
+    {
+      this.SetPermutationTranslator(translate, loaded.indices);
+      return loaded.bytes;
+    };
     const loaded = translate([]);
-    this.SetPermutationTranslator(translate, loaded.indices);
-    return loaded.bytes;
+    return loaded instanceof Promise ? loaded.then(adopt) : adopt(loaded);
+  }
+
+  /**
+   * Runs the committed translator on a shipped container: on BeCallbackMan when
+   * its job runs that translator, as Carbon's resMan runs a resource's DoLoad
+   * on its background queue; here otherwise.
+   *
+   * @param {object} backend The committed backend.
+   * @param {Uint8Array|ArrayBuffer} data The shipped container.
+   * @param {object} options The source path, and the permutation or `mode: "all"`.
+   * @returns {import("#resource/formats/effect-translate-callbacks").TranslatedEffect|Promise<import("#resource/formats/effect-translate-callbacks").TranslatedEffect>}
+   *   The translation; a promise when BeCallbackMan translates.
+   */
+  static _Translate(backend, data, options)
+  {
+    const request = { ...backend.translatorOptions, ...options };
+    const translator = Tr2EffectRes._CallbackTranslatorId(backend);
+    if (translator === null)
+    {
+      return TranslatedEffectOf(backend.translator.buildEffect(data, request), request);
+    }
+    return BeCallbackMan.Add__Name(TRANSLATE_EFFECT_CALLBACK,
+      { translator, input: data, options: request, deviceFeatures: getWgslDeviceFeatures() }, BlueCallbackMan.BCBF_NONE);
+  }
+
+  /**
+   * The id BeCallbackMan's translation job knows the committed translator by,
+   * or null when it is to run here: the job's module is not registered, or
+   * the job does not run that translator (a tool's or a test's own).
+   *
+   * @param {object} backend The committed backend.
+   * @returns {string|null} The translator's format id, or null.
+   */
+  static _CallbackTranslatorId(backend)
+  {
+    if (!BeCallbackMan.HasCallbackModule(TRANSLATE_EFFECT_CALLBACK)) return null;
+    for (const [ id, Translator ] of EFFECT_TRANSLATORS)
+    {
+      if (Translator === backend.translator) return id;
+    }
+    return null;
   }
 
   /**
@@ -415,6 +522,8 @@ export class Tr2EffectRes extends BlueAsyncRes
     this._translatePermutation = null;
     this._translatedIndices = null;
     this._permutationReaders.clear();
+    this._pendingPermutations.clear();
+    this._permutationErrors.clear();
   }
 
   /**
@@ -422,7 +531,8 @@ export class Tr2EffectRes extends BlueAsyncRes
    * container lacks it.
    *
    * @param {number} index Permutation index below the variant count.
-   * @returns {CjsCarbonEffectReader}
+   * @returns {CjsCarbonEffectReader|null} The reader, or null while BeCallbackMan translates the permutation.
+   * @throws {Error} When the permutation's translation failed, or produced no body for it.
    */
   _ReaderFor(index)
   {
@@ -430,8 +540,63 @@ export class Tr2EffectRes extends BlueAsyncRes
     {
       return this._permutationReaders.get(index) ?? this._reader;
     }
+    if (this._permutationErrors.has(index))
+    {
+      throw this._permutationErrors.get(index);
+    }
+    if (this._pendingPermutations.has(index))
+    {
+      return null;
+    }
 
-    const result = this._translatePermutation(this._PermutationOf(index));
+    const translate = this._translatePermutation;
+    const result = translate(this._PermutationOf(index));
+    if (result instanceof Promise)
+    {
+      this._pendingPermutations.set(index, result);
+      result.then(translated => this._SettlePermutation(translate, index, () => this._AdoptPermutation(index, translated)),
+        error => this._SettlePermutation(translate, index, () => { throw error; }));
+      return null;
+    }
+    this._AdoptPermutation(index, result);
+    return this._permutationReaders.get(index);
+  }
+
+  /**
+   * Records a permutation BeCallbackMan finished translating, or why it has no
+   * body, and notifies the targets to rebuild, as a load does. A translation
+   * for a translator this resource no longer holds (a newer load) is dropped.
+   *
+   * @param {Function} translate The translator the translation was asked of.
+   * @param {number} index The index asked for.
+   * @param {() => void} adopt Adopts the translation; throws when it has no body.
+   * @returns {void}
+   */
+  _SettlePermutation(translate, index, adopt)
+  {
+    if (this._translatePermutation !== translate) return;
+    this._pendingPermutations.delete(index);
+    try
+    {
+      adopt();
+    }
+    catch (error)
+    {
+      this._permutationErrors.set(index, error);
+    }
+    this._NotifyRebuildCachedData();
+  }
+
+  /**
+   * Holds a translated permutation's reader for every index its body serves.
+   *
+   * @param {number} index The index asked for.
+   * @param {{bytes: Uint8Array, indices: number[]}} result The translation.
+   * @returns {void}
+   * @throws {Error} When the translation carries no body for `index`.
+   */
+  _AdoptPermutation(index, result)
+  {
     const reader = CjsCarbonEffectFormat.read(result.bytes, { emit: "raw" });
 
     for (const translated of result.indices)
@@ -444,7 +609,6 @@ export class Tr2EffectRes extends BlueAsyncRes
     {
       throw new Error(`Tr2EffectRes ${this.GetPath()}: translating permutation ${index} produced no body for it`);
     }
-    return this._permutationReaders.get(index);
   }
 
   /**
@@ -624,24 +788,6 @@ export class Tr2EffectRes extends BlueAsyncRes
   {
     return Tr2DeviceResource.prototype.PrepareResources.call(this);
   }
-}
-
-/**
- * A selected-mode build's container and every permutation index it carries a
- * body for - all the indices that share the translated body.
- *
- * @param {object} built `buildEffect` result.
- * @returns {{bytes: Uint8Array, indices: number[]}}
- */
-function BuiltPermutation(built)
-{
-  const { variants } = built.permutationGraph;
-  const bodyKey = variants.find(variant => variant.permutationIndex === built.metadata.bodyIndex).bodyKey;
-
-  return {
-    bytes: built.bytes,
-    indices: variants.filter(variant => variant.bodyKey === bodyKey).map(variant => variant.permutationIndex)
-  };
 }
 
 /**

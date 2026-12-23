@@ -19,6 +19,7 @@ import { Tr2ClothingRes } from "../character/trinity/resources/Tr2ClothingRes.js
 import { CjsCharacterClothConstructor } from "../character/cloth/CjsCharacterClothConstructor.js";
 import { BCN_CALLBACK_MODULES } from "#resource/codecs/bcn";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "#resource/imageio/decode-callbacks";
+import { EFFECT_TRANSLATE_CALLBACK_MODULES } from "#resource/formats/effect-translate-callbacks";
 
 // Carbon stores these declarations with each Res class. CjsLibrary consumes
 // this data through its existing configuration path; importing it registers nothing.
@@ -94,7 +95,7 @@ export const DefaultConfiguration = {
 
   // BeCallbackMan's callback modules, by callback name; see
   // BlueCallbackMan.RegisterCallbackModule.
-  callbackModules: { ...BCN_CALLBACK_MODULES, ...IMAGE_DECODE_CALLBACK_MODULES },
+  callbackModules: { ...BCN_CALLBACK_MODULES, ...IMAGE_DECODE_CALLBACK_MODULES, ...EFFECT_TRANSLATE_CALLBACK_MODULES },
 
   // BeCallbackMan's worker entry: `workerModule` overrides the default one, for bundled builds. How it starts
   // (workers, thread count, main-thread slice) is its settings (BlueCallbackMan's `callbackMan*`).

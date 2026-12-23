@@ -6,28 +6,21 @@ import { Failed } from "../trinityal/ALResult.js";
 import { CompressedFormatsFromProofs } from "./platform/formatProofs.js";
 
 /**
- * Dx11 effects lowered to GLSL with packed lights, within the texture units the
- * device reports for each stage. `LightProfileArray` stays its own sampler
- * array, the packager's default, and is dropped only where a stage would not
- * fit. `packedLightProfiles` stays off: it reads profiles from a region of the
- * packed light texture that the WebGL2 AL does not fill.
+ * The options dx11 effects are lowered to GLSL with: packed lights, within the
+ * texture units the device reports for each stage. `LightProfileArray` stays
+ * its own sampler array, the packager's default, and is dropped only where a
+ * stage would not fit. `packedLightProfiles` stays off: it reads profiles from
+ * a region of the packed light texture that the WebGL2 AL does not fill. Plain
+ * data, so a translation in a worker takes them with its request.
  *
- * @adapted Existing browser translation uses the selected WebGL stage budget and packing.
  * @param {{vertex: number, pixel: number}} textureUnitBudget The device's
  *   MAX_VERTEX_TEXTURE_IMAGE_UNITS and MAX_TEXTURE_IMAGE_UNITS.
- * @returns {{buildEffect: Function}} The translator.
+ * @returns {object} The translator options.
  */
-function Webgl2Translator(textureUnitBudget)
+function Webgl2TranslatorOptions(textureUnitBudget)
 {
-  return {
-    /** @adapted Existing browser effect translation applies this device's stage budget. */
-    buildEffect(bytes, options)
-    {
-      return CjsWebglFormat.buildEffect(bytes, { ...options,
-        localLights: "packed-texture", textureUnitBudget,
-        emitterOptions: { lightPackedTexture: { dataTexelBase: 2097152 }, packedLightProfiles: false, depthRange: "forward", clipYFlip: true } });
-    }
-  };
+  return { localLights: "packed-texture", textureUnitBudget,
+    emitterOptions: { lightPackedTexture: { dataTexelBase: 2097152 }, packedLightProfiles: false, depthRange: "forward", clipYFlip: true } };
 }
 
 
@@ -142,7 +135,7 @@ export class CjsLibraryBackendWebgl
      */
     static getEffectConfiguration(entry)
     {
-        return { source: "dx11", target: "webgl", translator: Webgl2Translator(entry.configuration.textureUnitBudget),
-            permutations: "onDemand" };
+        return { source: "dx11", target: "webgl", translator: CjsWebglFormat,
+            translatorOptions: Webgl2TranslatorOptions(entry.configuration.textureUnitBudget), permutations: "onDemand" };
     }
 }

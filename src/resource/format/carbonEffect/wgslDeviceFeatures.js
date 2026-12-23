@@ -16,6 +16,17 @@ export function setWgslDeviceFeatures(features)
 }
 
 /**
+ * The features `setWgslDeviceFeatures` recorded. A translation that runs in a
+ * worker, which has no device, takes them with its request.
+ *
+ * @returns {string[]} The feature names.
+ */
+export function getWgslDeviceFeatures()
+{
+  return [ ...deviceFeatures ];
+}
+
+/**
  * Refuses a translation the device could not run. WebGPU rejects such a shader at
  * pipeline creation, so the permutation is better not selected at all.
  *

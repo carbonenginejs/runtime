@@ -52,7 +52,12 @@ test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resi
         assert.notEqual(trinity.device, null);
         assert.equal(Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL(), al);
         assert.deepEqual(Tr2EffectRes.GetBackend(), {
-            source: "dx11", target: "webgl", translator: CjsWebglFormat, permutations: "onDemand"
+            source: "dx11", target: "webgl", translator: CjsWebglFormat, permutations: "onDemand",
+            // The selected backend's translator options, with this device's texture-unit budget.
+            translatorOptions: {
+                localLights: "packed-texture", textureUnitBudget: { vertex: 16, pixel: 16 },
+                emitterOptions: { lightPackedTexture: { dataTexelBase: 2097152 }, packedLightProfiles: false, depthRange: "forward", clipYFlip: true }
+            }
         });
         assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "high" });
 

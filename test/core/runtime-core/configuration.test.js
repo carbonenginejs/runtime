@@ -242,7 +242,7 @@ test("effects commit the source tree, target and translator at startup", async t
   t.after(() => SetEffectPathDefaults(null));
   assert.equal(Tr2EffectRes.GetBackend(), null, "nothing is committed before startup");
   await initialize(services(), { effects: { source: "dx11", target: "webgpu", translator } });
-  assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, permutations: "onDemand" });
+  assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, translatorOptions: {}, permutations: "onDemand" });
   assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "high" });
 });
 

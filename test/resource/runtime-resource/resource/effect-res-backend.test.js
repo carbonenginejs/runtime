@@ -55,7 +55,9 @@ test("the commitment is validated, and holds once", () =>
 
   Tr2EffectRes.CommitBackend({ source: "dx11", target: "webgpu", translator });
   Tr2EffectRes.CommitBackend({ source: "dx11", target: "webgpu", translator });
-  assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, permutations: "onDemand" });
+  assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, translatorOptions: {}, permutations: "onDemand" });
+  assert.throws(() => Tr2EffectRes.CommitBackend({ source: "dx11", target: "webgpu", translator, translatorOptions: { budget: 1 } }), /new instance/u,
+    "the options are part of the commitment");
 
   // effect.dx11/ can only ever hold one translation per instance.
   assert.throws(() => Tr2EffectRes.CommitBackend({ source: "dx11", target: "webgl2", translator }), /committed to dx11 -> webgpu/u);
