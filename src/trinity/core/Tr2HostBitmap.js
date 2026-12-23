@@ -80,12 +80,12 @@ function parseIntTuple(tuple, count)
     [ be.METHOD, "GetMipRawData", undefined, "_PyGetMipRawData" ],
     [ be.METHOD, "SetMipRawData", undefined, "_PySetMipRawData" ],
     [ be.METHOD, "PopulateMargin", be.WRAP ],
-    [ be.ATTR, "name", be.READWRITE | be.PERSIST, "_name" ],
-    [ be.ATTR, "width", be.READ, "_width" ],
-    [ be.ATTR, "height", be.READ, "_height" ],
-    [ be.ATTR, "mipCount", be.READ, "_mipCount" ],
-    [ be.ATTR, "imageType", be.READ, "_type" ],
-    [ be.ATTR_CHOOSER, "format", be.READ, "trinity.ImageIO.PixelFormat", "_format" ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "width", be.READ ],
+    [ be.ATTR, "height", be.READ ],
+    [ be.ATTR, "mipCount", be.READ ],
+    [ be.ATTR, "imageType", be.READ ],
+    [ be.ATTR_CHOOSER, "format", be.READ, "trinity.ImageIO.PixelFormat" ],
     [ be.PROP_RO, "isValid" ],
     [ be.METHOD, "__init__" ],
     [ be.METHOD, "Save" ],
@@ -109,15 +109,14 @@ function parseIntTuple(tuple, count)
 export class Tr2HostBitmap extends IRoot
 {
   // Inherited from BitmapDimensions (imageio/include/BitmapDimensions.h:69-75), HostBitmap's base. Its constructor's
-  // initializer list (h:85-94) gives these values. Tr2HostBitmap_Blue.cpp:550-555 maps width, height, mipCount,
-  // imageType and format, so their types are on these copies.
+  // initializer list (h:85-94) gives these values. HostBitmap's methods read and write these fields by their `_` names;
+  // the rows Tr2HostBitmap_Blue.cpp:550-555 maps (width, height, mipCount, imageType, format) sit on the getters below.
 
   /**
    * `m_width`: width of mip zero.
    * @type {number}
    * @carbon
    */
-  @type.uint32
   _width = 0;
 
   /**
@@ -125,7 +124,6 @@ export class Tr2HostBitmap extends IRoot
    * @type {number}
    * @carbon
    */
-  @type.uint32
   _height = 0;
 
   /**
@@ -140,7 +138,6 @@ export class Tr2HostBitmap extends IRoot
    * @type {number}
    * @carbon
    */
-  @type.uint32
   _mipCount = 0;
 
   /**
@@ -155,8 +152,6 @@ export class Tr2HostBitmap extends IRoot
    * @type {number}
    * @carbon
    */
-  @type.int32
-  @type.enum("trinity.ImageIO.TextureType")
   _type = TextureType.TEX_TYPE_INVALID;
 
   /**
@@ -164,19 +159,16 @@ export class Tr2HostBitmap extends IRoot
    * @type {number}
    * @carbon
    */
-  @type.int32
-  @type.enum("trinity.ImageIO.PixelFormat")
   _format = PixelFormat.PIXEL_FORMAT_UNKNOWN;
 
   // Inherited from HostBitmap (imageio/include/HostBitmap.h:66-68). Its constructor is empty (HostBitmap.cpp:47-49).
-  // Tr2HostBitmap_Blue.cpp:548 maps name, so its type is on this copy.
+  // Tr2HostBitmap_Blue.cpp:548 maps name, whose row sits on the name accessor below.
 
   /**
    * `m_name`: never set by ImageIO; only swapped by the moves.
    * @type {string}
    * @carbon
    */
-  @type.string
   _name = "";
 
   /**
@@ -256,37 +248,45 @@ export class Tr2HostBitmap extends IRoot
     HostBitmap.prototype.Destroy.call(this);
   }
 
-  /** Native bitmap format storage. */
+  /** Native bitmap format storage: the "format" row (Tr2HostBitmap_Blue.cpp:555). */
+  @type.int32
+  @type.enum("trinity.ImageIO.PixelFormat")
   get format()
   {
     return this._format;
   }
 
-  /** Native mip-zero width. */
+  /** Native mip-zero width: the "width" row (Tr2HostBitmap_Blue.cpp:550). */
+  @type.uint32
   get width()
   {
     return this._width;
   }
 
-  /** Native mip-zero height. */
+  /** Native mip-zero height: the "height" row (Tr2HostBitmap_Blue.cpp:551). */
+  @type.uint32
   get height()
   {
     return this._height;
   }
 
-  /** Native declared mip count. */
+  /** Native declared mip count: the "mipCount" row (Tr2HostBitmap_Blue.cpp:552). */
+  @type.uint32
   get mipCount()
   {
     return this._mipCount;
   }
 
-  /** Native texture dimensionality. */
+  /** Native texture dimensionality: the "imageType" row (Tr2HostBitmap_Blue.cpp:553). */
+  @type.int32
+  @type.enum("trinity.ImageIO.TextureType")
   get imageType()
   {
     return this._type;
   }
 
-  /** Native diagnostic name storage. */
+  /** Native diagnostic name storage: the "name" row (Tr2HostBitmap_Blue.cpp:548). */
+  @type.string
   get name()
   {
     return this._name;

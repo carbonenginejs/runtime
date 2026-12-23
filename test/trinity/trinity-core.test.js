@@ -85,7 +85,9 @@ test("generated Trinity value records use source-backed types, defaults, and acc
   assertEquals(bitmap.width, 0);
   assertEquals(bitmap.height, 0);
   assertEquals(bitmap.imageType, Tr2HostBitmap.TextureType.TEX_TYPE_INVALID);
-  assertEquals((memberRows(Tr2HostBitmap).find(member => member.name === "format") && VarEntry.typeNameOf(memberRows(Tr2HostBitmap).find(member => member.name === "format"))), "int32");
+  // The format row sits on the format getter, so it is not among memberRows: read the Blue rows.
+  const formatRow = ClassInfo.exposeToBlue(Tr2HostBitmap).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE).find(member => member.name === "format");
+  assertEquals(VarEntry.typeNameOf(formatRow), "int32");
 
   const bracket = new Tr2ProjectBoundingBoxBracket();
   assertEquals(bracket.screenMargin, 0);
