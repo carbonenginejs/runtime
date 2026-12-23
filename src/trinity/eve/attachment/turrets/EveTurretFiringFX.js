@@ -551,7 +551,9 @@ export class EveTurretFiringFX extends IInitialize
    * Registers inserted or removed firing elements after a live stretch-list mutation.
    * Loading events are ignored; the list owner dispatches notifications after mutation.
    *
-   * @adapted JavaScript has no pointer casts, so BlueCastPtr is a QueryThisInterface call.
+   * @adapted JavaScript has no pointer casts, so BlueCastPtr is a QueryThisInterface call; the cast and the registry
+   *   lookup come before the event test, where Carbon makes them inside each case; the key, value and list parameters
+   *   have defaults Carbon's signature lacks
    * @param {number} event Native BLUELISTEVENT flags.
    * @param {number} _key Changed index.
    * @param {number} _key2 Secondary index.
@@ -1278,7 +1280,8 @@ export class EveTurretFiringFX extends IInitialize
    * anything other than armor or hull is sent as Shield, including
    * IMPACT_INVALID. JS resolves the nominal emitter type through Audio registration.
    *
-   * @adapted JavaScript has no dynamic_cast, so the emitter interface is looked up by its registered name.
+   * @adapted ITr2AudEmitter belongs to the audio layer, which this layer does not import: its constructor is looked up
+   *   by registered name for the cast, and no switch is sent when it is not registered
    * @carbon
    * @param {number} configuration An ImpactConfiguration value.
    */
