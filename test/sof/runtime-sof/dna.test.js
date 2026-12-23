@@ -6160,6 +6160,29 @@ test("a layout placement keeps its effects when nothing else needs its container
   }
 });
 
+test("a layout placement whose sphere encloses the hull's leaves the hull's sphere as it is (CE-385, EveSOF.cpp:4048)", async () => {
+  const data = createEffectLayoutData();
+  data.hull[0].boundingSphere = [0, 0, 0, 1];
+  data.hull[1].boundingSphere = [0, 0, 0, 30];
+  data.layout = [{ name: "effects", placements: [{
+    name: "pad",
+    locatorSetName: "pads",
+    descriptor: { hull: "rifter2" },
+    isInstanced: false,
+    isShared: false,
+    extendsBoundingSphere: true,
+  }] }];
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  await sof.SetChildResourceResolver(() => ({ kind: "EveChildParticleSystem" }));
+
+  const values = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?effects"));
+
+  // Both placement spheres, at x 10 and x 20 with radius 30, enclose the hull's, so Carbon grows nothing.
+  assert.deepEqual(values.boundingSphereCenter, [0, 0, 0]);
+  assert.equal(values.boundingSphereRadius, 1);
+});
+
 test("an extension root keeps its effects when nothing else needs its container", async () => {
   const data = createEffectLayoutData();
   data.hull[1].buildClass = EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION;

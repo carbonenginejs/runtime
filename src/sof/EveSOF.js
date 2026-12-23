@@ -5973,10 +5973,10 @@ function includeLayoutSphere(current, next)
   const dy = next[1] - current[1];
   const dz = next[2] - current[2];
   const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (current[3] >= distance + next[3]) return current;
-  if (next[3] >= distance + current[3]) return next.slice();
+  // Bug (math/include/Sphere_inline.h:83-87; Carbon known defect CE-385): when the current sphere lies inside the
+  // placement's, Carbon returns without growing it, so the smaller sphere is kept (EveSOF.cpp:4048).
+  if (current[3] >= distance + next[3] || next[3] >= distance + current[3]) return current;
   const radius = (distance + current[3] + next[3]) * 0.5;
-  if (distance === 0) return [current[0], current[1], current[2], radius];
   const factor = (radius - current[3]) / distance;
   return [
     current[0] + dx * factor,

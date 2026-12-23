@@ -2111,7 +2111,6 @@ function includeSphere(current, next)
   // added one, Carbon returns without growing it, so the smaller sphere is kept.
   if (current[3] >= distance + next[3] || next[3] >= distance + current[3]) return current;
   const radius = (distance + current[3] + next[3]) * 0.5;
-  if (distance === 0) return [current[0], current[1], current[2], radius];
   const factor = (radius - current[3]) / distance;
   return [
     current[0] + dx * factor,
