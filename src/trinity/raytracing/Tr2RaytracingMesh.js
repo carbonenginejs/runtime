@@ -140,7 +140,8 @@ export class Tr2RaytracingMesh
   /**
    * A typed-array view replaces the native Float4x3 pointer; packed bytes are copied without composition, and offset-only edits do not dirty the mesh (cpp:207-227).
    *
-   * @adapted no raw pointers: a typed-array view supplies the packed Float4x3 bytes.
+   * @adapted no raw pointers: a typed-array view supplies the packed Float4x3 bytes; a value that is not a view, or a
+   *   view shorter than count records, throws a TypeError.
    * @param {number} count The bone count; twelve floats each.
    * @param {ArrayBufferView} transforms The packed Float4x3 records, at least count records long.
    * @param {number} offset The transform allocation offset.
@@ -168,7 +169,8 @@ export class Tr2RaytracingMesh
   /**
    * Copies packed uint32-index/float-weight records (Tr2RingBuffer.h:10-17); a byte view replaces the native struct pointer.
    *
-   * @adapted no raw pointers: a byte view supplies the packed Tr2MorphTargetAnimationData records.
+   * @adapted no raw pointers: a byte view supplies the packed Tr2MorphTargetAnimationData records; a value that is not
+   *   a view, or a view shorter than count records, throws a TypeError.
    * @param {number} count The record count; eight bytes each.
    * @param {ArrayBufferView} morphTargets The packed records, at least count records long.
    * @param {number} offset The morph animation data offset.
