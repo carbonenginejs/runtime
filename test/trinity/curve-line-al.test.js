@@ -60,7 +60,7 @@ test('width notification updates mapped bytes once and a suppressed callback lea
   const calls=fill.mock.calls.length;lines.OnModified('pickEffect');assert.equal(fill.mock.calls.length,calls);
 });
 
-test('curve and sphere tessellation preserve extrapolated neighbors and native sphere-box quirk',t=>{
+test('curve and sphere tessellation preserve extrapolated neighbors and box a sphered line by its arc',t=>{
   setup(t);const lines=new Tr2CurveLineSet();lines.PrepareResources();
   lines.AddCurvedLineCrt([0,0,0],[1,0,0,1],[2,0,0],[0,0,1,1],[1,2,0],1,2);lines.SubmitChanges();
   const curve=bytes(lines);
@@ -71,11 +71,12 @@ test('curve and sphere tessellation preserve extrapolated neighbors and native s
   lines.ChangeLineSegmentation(id,2);lines.SubmitChanges();const arc=bytes(lines);
   near(floats(arc,160,3),[2+Math.SQRT1_2,Math.SQRT1_2,0]);
   near(floats(arc,56,3),[2+Math.SQRT1_2,-Math.SQRT1_2,0]);
-  near(Array.from(lines.minBounds),[2,0,0]);near(Array.from(lines.maxBounds),[2,0,0]);
+  // Carbon boxes a sphered line by its centre alone (cpp:489-491); the port fixes Carbon known defect CE-463.
+  near(Array.from(lines.minBounds),[2,0,0]);near(Array.from(lines.maxBounds),[3,1,0]);
   assert.ok(lines.boundingSphere[3]>1);assert.equal(lines.currentSubmittedLineCount,2);
 });
 
-test('particle packing keeps native fourth-color asymmetry and a shared random value per quad',t=>{
+test('particle packing swizzles every vertex colour and shares one random value per quad',t=>{
   setup(t);t.mock.method(carbonRandom,'triFloatRandom01',()=>0.25);const lines=new Tr2CurveLineSet();lines.PrepareResources();const id=straight(lines);
   lines.lines[id].type=Tr2CurveLineSet.LineType.LINETYPE_PARTICLE;lines.lines[id].numOfSegments=2;
   lines.ChangeLineIntermediateCrt(id,[7,8,9]);lines.SubmitChanges();const data=bytes(lines);
@@ -85,7 +86,8 @@ test('particle packing keeps native fourth-color asymmetry and a shared random v
     assert.equal(floats(data,i*80+36,1)[0],0.25);assert.equal(floats(data,i*80+40,1)[0],0);
   }
   assert.deepEqual(Array.from(data.slice(68,72)),[255,128,0,255]);
-  assert.deepEqual(Array.from(data.slice(308,312)),[0,128,255,255]);
+  // Carbon leaves the fourth vertex unswizzled (cpp:328); the port fixes Carbon known defect CE-462.
+  assert.deepEqual(Array.from(data.slice(308,312)),[255,128,0,255]);
   assert.equal(floats(data,480+32,1)[0],0.5);
 });
 
@@ -114,7 +116,7 @@ test('buffer capacity, allocation/map failures and device recreation follow nati
   near(Array.from(lines.boundingSphere),[0,0,0,0]);lines.Destruct();assert.ok(!TriDevice.GetResourcesRegistered().includes(lines));
 });
 
-test('line batch categories dispatch real nonindexed draws and camera depth uses the native local bound',t=>{
+test('line batch categories dispatch real nonindexed draws and camera depth uses the transformed bound',t=>{
   const {context,effect,draws}=setup(t);const lines=new Tr2CurveLineSet();lines.PrepareResources();straight(lines);lines.SubmitChanges();lines.SetLineEffect(effect);lines.SetPickEffect(effect);
   assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_OPAQUE).length,0);assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_ADDITIVE).length,0);
   lines.SetAdditiveFlag(true);assert.equal(collect(lines).length,0);assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_ADDITIVE).length,1);
@@ -122,10 +124,12 @@ test('line batch categories dispatch real nonindexed draws and camera depth uses
   context.RenderBatches({GetBatches:()=>picking});assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,4),[6,1,0,0]);
   lines.display=false;assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_PICKING).length,0);lines.display=true;
   Tr2Renderer.SetProjectionTransform(mat4.perspective(mat4.create(),Math.PI/3,1.5,1,100));Tr2Renderer.SetViewTransform(mat4.create());
-  lines.boundingSphere.set([0,0,0,1]);lines.depthOffset=0;lines.worldTransform[12]=1000;
+  // Carbon packs the depth from the local centre (cpp:1122-1124); the port fixes Carbon known defect CE-464 and uses
+  // GetSortValue's world-space distance (:655-664).
+  lines.boundingSphere.set([0,0,0,1]);lines.depthOffset=0;
   assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_PICKING)[0].depth,268435456);
-  lines.depthOffset=Tr2Renderer.GetFrustumRadius()/2;assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_PICKING)[0].depth,134217728);
-  lines.depthOffset=Tr2Renderer.GetFrustumRadius()*2;assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_PICKING)[0].depth,0);
+  lines.worldTransform[12]=Tr2Renderer.GetFrustumRadius()/2;assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_PICKING)[0].depth,134217728);
+  lines.depthOffset=Tr2Renderer.GetFrustumRadius()/2;assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_PICKING)[0].depth,0);
 });
 
 test('frustum radius follows inverse-projected corner and projection stack restoration',()=>{

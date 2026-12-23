@@ -833,9 +833,11 @@ export class Tr2CurveLineSet extends ITr2Renderable
             offset += 6 * LINE_STRIDE;
             includePoint(this.boundingSphere, points[1]);
             includePoint(this.boundingSphere, points[2]);
-            // Native quirk cpp:489-491: sphere-line AABB includes only the center.
-            includeBox(this.minBounds, this.maxBounds, curved ? vec3_4 : line.intermediatePosition);
-            includeBox(this.minBounds, this.maxBounds, curved ? vec3_5 : line.intermediatePosition);
+            // Fix (Tr2CurveLineSet.cpp:489-491; Carbon known defect CE-463): Carbon grows a sphered line's box by
+            // its centre twice, so the box is a point while the sphere holds the arc; the port grows it by the
+            // segment's ends.
+            includeBox(this.minBounds, this.maxBounds, curved ? vec3_4 : points[1]);
+            includeBox(this.minBounds, this.maxBounds, curved ? vec3_5 : points[2]);
             vec3.copy(vec3_3, vec3_4);
             vec3.copy(vec3_4, vec3_5);
             vec3.copy(vec3_5, vec3_6);
@@ -955,8 +957,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
       buffer.setFloat32(offset + 32, end ? length2 : length1, true);
       buffer.setFloat32(offset + 36, random, true);
       buffer.setFloat32(offset + 40, length2 - length1, true);
-      // Native quirk cpp:328: the fourth vertex omits the color swizzle.
-      buffer.setUint32(offset + 68, corner === 3 ? color.toARGB(col1) : end ? color2 : color1, true);
+      // Fix (Tr2CurveLineSet.cpp:328; Carbon known defect CE-462): Carbon writes the fourth vertex's colour without
+      // SwizzleColor, so red and blue swap on that corner; the port swizzles all six.
+      buffer.setUint32(offset + 68, end ? color2 : color1, true);
       buffer.setUint32(offset + 72, multi, true);
       buffer.setUint32(offset + 76, overlay, true);
     }
@@ -1000,8 +1003,11 @@ export class Tr2CurveLineSet extends ITr2Renderable
 
   /**
    * Submits the native non-indexed triangle batch. Renderer camera state lives
-   * on the main context in JS. Native cpp:1117 uses the LOCAL sphere center for
-   * packed depth, unlike GetSortValue's transformed center; preserve that quirk.
+   * on the main context in JS.
+   *
+   * Fix (Tr2CurveLineSet.cpp:1122-1124, :655-664; Carbon known defect CE-464): Carbon packs the depth from the local
+   * sphere centre, where GetSortValue transforms it to world space, so a moved set sorts by the wrong distance; the
+   * port packs it from GetSortValue's distance.
    *
    * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batch.
    * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
@@ -1021,10 +1027,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
     batch.SetMaterial(effect);
     batch.SetPerObjectData(perObjectData);
     // cpp:1114-1117.
-    const view = Tr2Renderer.GetViewPosition();
-    const dx = this.boundingSphere[0] - view[0], dy = this.boundingSphere[1] - view[1], dz = this.boundingSphere[2] - view[2];
-    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    const z = Math.min(Math.max(Math.fround((distance + this.depthOffset) / Tr2Renderer.GetFrustumRadius()), 0), 1);
+    const z = Math.min(Math.max(Math.fround(this.GetSortValue() / Tr2Renderer.GetFrustumRadius()), 0), 1);
     batch.depth = Math.fround(Math.fround(0xFFFFFFF) * Math.fround(1 - z)) >>> 0;
     batch.SetVertexDeclaration(this._vertexDeclHandle);
     batch.SetStreamSource(0, this._vertexBuffer, LINE_STRIDE);
