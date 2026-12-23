@@ -113,10 +113,11 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
    *
    * Carbon EveDistributionSpawnerTriggerPlane::UpdateSyncronous (cpp:60-108).
    *
-   * Bug (EveDistributionSpawnerTriggerPlane.cpp:78, :94; Carbon known defect CE-404): a spawner
-   * whose placements were empty at Reset keeps an empty sorted list, and the update indexes it; here that throws.
+   * Fix (EveDistributionSpawnerTriggerPlane.cpp:78, :94; Carbon known defect CE-404): Carbon indexes the sorted list
+   * without testing it, so a spawner whose placements were empty at Reset reads past its empty list; the port returns
+   * early for an empty list.
    *
-   * @adapted JavaScript has no out-of-bounds read: indexing the empty list throws where Carbon reads past it.
+   * @adapted fixes Carbon known defect CE-404: an empty sorted list updates nothing.
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta time.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.
@@ -124,7 +125,8 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
    */
   UpdateSyncronous(updateContext, _params, owner)
   {
-    if (this._currentPlayTime >= this.playDuration + this.delayBeforeActivation)
+    if (this._distSortedIndexes.length === 0
+      || this._currentPlayTime >= this.playDuration + this.delayBeforeActivation)
     {
       return;
     }

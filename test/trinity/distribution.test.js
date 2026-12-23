@@ -108,8 +108,9 @@ test("locator distributions rebuild and consume Carbon placement pools", () =>
 
   distribution.SetControllerVariable("Intensity", 0.5);
   assert.deepEqual(calls.at(-1), ["variable", "Intensity", 0.5]);
-  // Carbon tests only index >= size, so an unknown id (index -1) reads before the list (cpp:432; CE-403).
-  assert.throws(() => distribution.GetInitialPlacementData(99), TypeError);
+  // Carbon tests only index >= size, so an unknown id (index -1) reads before the list (cpp:432); the port fixes
+  // Carbon known defect CE-403 and answers null.
+  assert.equal(distribution.GetInitialPlacementData(99), null);
   // CE-424, fixed: Carbon's RegeneratePlacementData never clears the id-to-index map (cpp:47-62), so after the pool
   // shrinks to one placement id 1 would keep index 0 and resolve to id 0's placement; ours forgets it.
   generator.locators.Remove(1);
@@ -514,6 +515,19 @@ test("sphere and plane trigger spawners follow Carbon sorted trigger progress", 
     plane.UpdateSyncronous({ GetDeltaT: () => 5 }, {}, planeOwner);
     plane.UpdateSyncronous({ GetDeltaT: () => 5 }, {}, planeOwner);
     assert.deepEqual(planeCalls, [30, 20, 10]);
+
+    // Carbon indexes an empty sorted list (EveDistributionSpawnerTriggerSphere.cpp:72,
+    // EveDistributionSpawnerTriggerPlane.cpp:78); the port fixes Carbon known defect CE-404, so an empty spawner
+    // updates nothing.
+    const emptyCalls = [];
+    const emptyOwner = { TriggerEntityByID: id => emptyCalls.push(id) };
+    const emptySphere = new EveDistributionSpawnerTriggerSphere();
+    emptySphere.Reset([]);
+    emptySphere.UpdateSyncronous({ GetDeltaT: () => 1 }, {}, emptyOwner);
+    const emptyPlane = new EveDistributionSpawnerTriggerPlane();
+    emptyPlane.Reset([]);
+    emptyPlane.UpdateSyncronous({ GetDeltaT: () => 1 }, {}, emptyOwner);
+    assert.deepEqual(emptyCalls, []);
   }
   finally
   {

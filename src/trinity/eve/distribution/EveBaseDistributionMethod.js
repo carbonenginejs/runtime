@@ -486,18 +486,19 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Carbon EveBaseDistributionMethod::GetInitialPlacementData (cpp:428-437): the pooled placement carrying this unique
    * id; this is the pool entry itself, not a copy.
    *
-   * Bug (EveBaseDistributionMethod.cpp:432; Carbon known defect CE-403): only `index >= size` is tested, so an unknown
-   * id, whose index is -1, reads before the list where the other callers test `< 0` (cpp:241, :328, :395); here it throws.
+   * Fix (EveBaseDistributionMethod.cpp:432; Carbon known defect CE-403): Carbon tests only `index >= size`, so an
+   * unknown id, whose index is -1, reads before the list, where the other callers test `< 0` (cpp:241, :328, :395); the
+   * port tests the lower bound too and answers null.
    *
-   * @adapted JavaScript has no out-of-bounds read: an unknown id throws where Carbon reads before the list.
+   * @adapted fixes Carbon known defect CE-403: an unknown id answers null.
    * @carbon
    * @param {number} uniqueID The unique id of the pooled placement.
-   * @returns {PlacementDataWithIdentifier|null} The pooled placement, or null past the end.
+   * @returns {PlacementDataWithIdentifier|null} The pooled placement, or null for an unknown id.
    */
   GetInitialPlacementData(uniqueID)
   {
     const index = this._GetInitialPlacementIndexByID(uniqueID);
-    if (index >= this._initialPlacements.length)
+    if (index < 0 || index >= this._initialPlacements.length)
     {
       return null;
     }
