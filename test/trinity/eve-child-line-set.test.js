@@ -134,11 +134,11 @@ test('child constants copy the root then encode current, previous and inverse ma
   near(pod.vsData.Get('worldTransformLast'),mat4.transpose(mat4.create(),expected));
 });
 
-test('visibility culls world bounds but measures local bounds and still visits all paths',t=>{
+test('visibility culls and measures the world bounds (fixes CE-01) and still visits all paths',t=>{
   setup(t);const c=child(t),f=frame(),seen=[];c._boundingSphere.set([1,2,3,4]);
   mat4.fromRotationTranslationScale(c.worldTransform,quat.create(),[10,20,30],[2,3,4]);
   f.frustum.IsSphereVisible=s=>{seen.push(Array.from(s));return true;};
-  f.frustum.GetPixelSizeAccross=s=>{near(s,[1,2,3,4]);return 9;};c.minScreenSize=10;
+  f.frustum.GetPixelSizeAccross=s=>{near(s,[12,26,42,16]);return 9;};c.minScreenSize=10;
   const path=t.mock.method(c.lines[0],'UpdateVisibility');c.UpdateVisibility(f.update,mat4.create(),2);
   near(seen[0],[12,26,42,16]);assert.equal(c.currentScreenSize,9);assert.equal(c.IsUpdating(),false);assert.equal(c.isUpdating,false);assert.equal(path.mock.callCount(),1);
   f.frustum.IsSphereVisible=()=>false;c.UpdateVisibility(f.update,mat4.create(),2);assert.equal(path.mock.callCount(),2);

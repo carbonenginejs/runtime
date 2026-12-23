@@ -372,12 +372,17 @@ export class EveChildLineSet extends EveSpaceObjectChild
   }
 
   /**
-   * Uses gl-matrix sphere transformation for Carbon's world cull and local pixel-size threshold.
+   * Culls the world bounding sphere and measures its pixel size against minScreenSize, then refreshes the line set's and
+   * each path's visibility.
+   *
+   * Fix (EveChildLineSet.cpp:197-203; Carbon known defect CE-01): Carbon culls the world sphere but measures the pixel
+   * size of the local one, so an authored minScreenSize hides or shows the set by the camera's distance to the local
+   * sphere's centre, not to the set. Here the world sphere is measured.
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum.
    * @param {mat4} _parentTransform Parent-to-world transform; unused.
    * @param {number} parentLod LOD of the owner space object, passed to each path.
-   * @implemented
+   * @adapted fixes CE-01 (the world sphere is measured)
    * @carbon
    */
   UpdateVisibility(updateContext, _parentTransform, parentLod)
@@ -389,7 +394,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
     const frustum = updateContext.GetFrustum();
     if (frustum.IsSphereVisible(vec4_0))
     {
-      this.currentScreenSize = frustum.GetPixelSizeAccross(this._boundingSphere);
+      this.currentScreenSize = frustum.GetPixelSizeAccross(vec4_0);
       if (this.currentScreenSize >= this.minScreenSize) this._isVisible = true;
     }
     if (this.lineSet) this.lineSet.UpdateVisibility(updateContext, this.worldTransform);
