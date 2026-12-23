@@ -108,7 +108,10 @@ export class Tr2ImageRes extends BlueAsyncRes
    * adapted: Carbon returns a `Color`; this returns `{r, g, b, a}` in 0..1,
    * the shape `HostBitmap.GetPixel` already answers in.
    *
-   * @adapted no raw pixel pointer: reads through HostBitmap.GetPixel and returns {r, g, b, a} in 0..1 for Carbon's Color.
+   * @adapted no raw pixel pointer: reads through HostBitmap.GetPixel and returns {r, g, b, a} in 0..1 for Carbon's
+   *   Color; whatever GetPixel refuses is transparent, so Carbon's answer of alpha 1 for a BGRX bitmap with no raw data
+   *   is absent, a bitmap that is not 2D is transparent, and negative coordinates are not tested here; x and y default
+   *   to 0
    * @param {number} x Pixel column.
    * @param {number} y Pixel row.
    * @returns {{r: number, g: number, b: number, a: number}} The colour.
