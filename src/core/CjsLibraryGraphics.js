@@ -35,7 +35,7 @@ export class CjsLibraryGraphics
   _subSurfaceScatteringWidth = 0.0015;
 
   /** The value of `subSurfaceScatteringMode`. */
-  _subSurfaceScatteringMode = EveSpaceSceneRenderDriver.SubSurfaceScatteringMode.TR2SSSSS;
+  _subSurfaceScatteringMode = EveSpaceSceneRenderDriver.SubSurfaceScatteringMode.SKIN_SCATTER;
 
   /** The value of `skinScatterWidth`. */
   _skinScatterWidth = 0.003;
@@ -180,9 +180,9 @@ export class CjsLibraryGraphics
   }
 
   /**
-   * The main view's skin scattering (`EveSpaceSceneRenderDriver.SubSurfaceScatteringMode`): Carbon's Tr2SSSSS, the
-   * default; our skin scatter filter (CjsSkinScatter); or none, which still adds the skin's highlights back. Both
-   * scatter at the scene Tr2SSSSS's front scatter colour.
+   * The main view's skin scattering (`EveSpaceSceneRenderDriver.SubSurfaceScatteringMode`): our skin scatter filter
+   * (CjsSkinScatter), the default; Carbon's Tr2SSSSS, which a driver uses until it is the main one; or none, which
+   * still adds the skin's highlights back. Both scatter at the scene Tr2SSSSS's front scatter colour.
    * Ours: Carbon scatters with the scene's Tr2SSSSS alone.
    *
    * @type {number}
