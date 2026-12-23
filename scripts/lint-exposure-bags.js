@@ -104,6 +104,7 @@ async function main()
     }
     const parsed = reports.map(file => JSON.parse(readFileSync(file, "utf8")));
     const carbon = readCarbonExposures(parsed);
+    const methods = readCarbonMethods(parsed);
     readOptionalArgCounts(carbon, process.env.CARBON_ROOT ?? parsed[0].carbonRoot);
 
     const findings = new Map();
@@ -115,7 +116,7 @@ async function main()
         for (const bag of readBags(source, file))
         {
             bagCount++;
-            for (const finding of compareBag(bag, carbon.get(bag.replaces ?? bag.name)))
+            for (const finding of compareBag(bag, carbon.get(bag.replaces ?? bag.name), methods.get(bag.replaces ?? bag.name)))
                 findings.set(`${bag.name}#${finding.key}`, finding.detail);
         }
     }
@@ -146,6 +147,38 @@ export function readCarbonExposures(reports)
         }
     }
     return exposures;
+}
+
+/**
+ * Each class's C++ method names, its own and its bases' as the reports record them, so a glue row can tell whether
+ * its exposed name is already a method's.
+ *
+ * @param {object[]} reports carbon-blue reports.
+ * @returns {Map<string, Set<string>>} Method names by class.
+ */
+export function readCarbonMethods(reports)
+{
+    const records = new Map();
+    for (const report of reports)
+    {
+        for (const record of report.classes)
+        {
+            if (!records.has(record.name)) records.set(record.name, { methods: new Set(), bases: [] });
+            const entry = records.get(record.name);
+            for (const method of record.methods || []) entry.methods.add(method.name);
+            for (const base of record.bases || []) if (!entry.bases.includes(base)) entry.bases.push(base);
+        }
+    }
+    const collect = (name, into, seen) =>
+    {
+        const entry = records.get(name.split("<")[0].split("::").pop());
+        if (entry === undefined || seen.has(entry)) return into;
+        seen.add(entry);
+        for (const method of entry.methods) into.add(method);
+        for (const base of entry.bases) collect(base, into, seen);
+        return into;
+    };
+    return new Map([ ...records.keys() ].map(name => [ name, collect(name, new Set(), new Set()) ]));
 }
 
 /**
@@ -324,7 +357,7 @@ function flagValue(node)
  * @param {object[]|undefined} rows Carbon's rows for the class (readCarbonExposures), or undefined when Carbon exposes no such class.
  * @returns {Array<{key: string, detail: string}>} Each difference: `key` is stable across Carbon line moves, `detail` cites the line.
  */
-export function compareBag(bag, rows)
+export function compareBag(bag, rows, methods = new Set())
 {
     const findings = bag.problems.map(problem => ({ key: `unreadable ${problem}`, detail: `the bag cannot be read: ${problem}` }));
     if (!rows)
@@ -350,7 +383,7 @@ export function compareBag(bag, rows)
     // Member rows, paired by family and exposed name, in order of occurrence.
     const carbonMembers = rows
         .filter(row => [ "ATTR", "PROP", "METHOD", "ICACHEABLE" ].includes(row.kind) && !(row.kind === "METHOD" && isPythonConstruction(row.name, row.target)))
-        .map(row => ({ ...carbonRow(row), row }));
+        .map(row => ({ ...carbonRow(row, methods), row }));
     for (const carbon of carbonMembers) if (carbon.family === "ATTR") carbon.keys = attributeKeys(carbon);
     // One member under a second exposed name (EveChildSpherePin m_pinColor as "pinColor", then "color": _Blue.cpp:17-18) lands on the
     // key of the member's first row.
@@ -412,8 +445,15 @@ export function compareBag(bag, rows)
     return findings;
 }
 
-/** A scanned Carbon row as the bag would write it: its family, bag kind (null when the bag has none), flags and acceptable JS keys. */
-export function carbonRow(row)
+/**
+ * A scanned Carbon row as the bag would write it: its family, bag kind (null when the bag has none), flags and acceptable
+ * JS keys.
+ *
+ * @param {object} row The scanned row.
+ * @param {Set<string>} [methods] The class's C++ method names, its bases' included (readCarbonMethods).
+ * @returns {object} The row as the bag would write it.
+ */
+export function carbonRow(row, methods = new Set())
 {
     if (row.kind === "ICACHEABLE") return { family: "ICACHEABLE", kind: "ICACHEABLE_METHODS", name: null, label: "ICACHEABLE_METHODS" };
     if (row.kind === "PROP")
@@ -425,16 +465,19 @@ export function carbonRow(row)
     {
         const mode = row.macro === "MAP_METHOD" ? null : Object.keys(METHOD_MODES).find(key => METHOD_MODES[key] === row.macro);
         // A method lands on the C++ method Carbon's row maps, under its Carbon name (SetPosition for "SetPlacement",
-        // AudEmitter_Blue.cpp:88-91), `_` first for a private one (Tr2HostBitmap.h:54-72). Where that method is Python glue,
-        // it may land on the exposed name instead, which the glue takes when no other method has it: RegisterResource for
-        // PyRegisterResource (TriDevice_Blue.cpp:353-355). Glue that converts between two JavaScript forms, under a name another
-        // method already has, keeps its Py name (BlueStructureList's PyAppend beside Append).
+        // AudEmitter_Blue.cpp:88-91), `_` first for a private one (Tr2HostBitmap.h:54-72). Python glue takes the exposed name
+        // instead: RegisterResource for PyRegisterResource (TriDevice_Blue.cpp:353-355). Where another C++ method of the class or a
+        // base already has that name, the glue keeps its Py name when the two convert between forms that differ in JavaScript
+        // (BlueStructureList's PyAppend beside Append), and is that method otherwise (BlueResMan's GetResource): either key.
         const target = row.target ? row.target.split("::").pop() : null;
         const glue = target !== null && GLUE_METHOD.test(target);
+        const keepsPyName = glue && methods.has(row.name);
         return {
             family: "METHOD", kind: mode === undefined ? null : "METHOD", mode: mode ?? null, name: row.name, label: `method ${row.name}`,
-            keys: target ? [ target, `_${target}`, ...(glue ? [ row.name ] : []) ] : undefined,
-            source: glue ? `glue method ${target}, or the exposed name` : `method ${target}`, numOptional: row.numOptional
+            keys: target === null ? undefined : !glue ? [ target, `_${target}` ] : keepsPyName ? [ target, `_${target}`, row.name ] : [ row.name ],
+            source: !glue ? `method ${target}` : keepsPyName ? `glue method ${target}, or the method ${row.name}`
+                : `the exposed name, for glue method ${target}`,
+            numOptional: row.numOptional
         };
     }
     const flags = (row.flags ?? []).reduce((value, flag) => value | (EDIT_FLAGS[flag] ?? NaN), 0);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compareBag, readBags, readCarbonExposures } from "../../scripts/lint-exposure-bags.js";
+import { compareBag, readBags, readCarbonExposures, readCarbonMethods } from "../../scripts/lint-exposure-bags.js";
 
 let order = 0;
 const row = (kind, fields) => ({ kind, source: "eve/Fixture_Blue.cpp", line: 10 + order, order: order++, condition: null, ...fields });
@@ -123,16 +123,30 @@ test("a method lands on Carbon's C++ method name", () =>
     assert.deepEqual(keys(bagSource({ rows })), [ "method IsReady key" ]);
 });
 
-test("a method that maps Python glue lands on the glue, or on its exposed name", () =>
+test("a method that maps Python glue lands on its exposed name, or, where a C++ method has that name, on either", () =>
 {
     const glue = target => [ row("METHOD", { name: "Register", target, macro: "MAP_METHOD_AND_WRAP" }) ];
     const source = key => bagSource({ rows: [ `[ be.METHOD, "Register", be.WRAP${key ? `, "${key}"` : ""} ]` ], interfaces: "[]", chainTo: null });
+    const keysWith = (bag, rows, methods) => compareBag(readBags(bag)[0], rows, methods).map(finding => finding.key);
+    const named = new Set([ "Register" ]);
     for (const target of [ "PyRegister", "_PyRegister", "RegisterFromScript", "RegisterPython" ])
     {
         assert.deepEqual(keys(source(null), glue(target)), [], target);
-        assert.deepEqual(keys(source(target), glue(target)), [], target);
+        assert.deepEqual(keys(source(target), glue(target)), [ "method Register key" ], `${target}: no other method is called Register`);
+        assert.deepEqual(keysWith(source(target), glue(target), named), [], `${target}: beside a C++ Register`);
+        assert.deepEqual(keysWith(source(null), glue(target), named), [], `${target}: merged into the C++ Register`);
         assert.deepEqual(keys(source("Registration"), glue(target)), [ "method Register key" ], target);
     }
+});
+
+test("a class's C++ methods include its bases' methods", () =>
+{
+    const methods = readCarbonMethods([ { classes: [
+        { name: "Derived", bases: [ "Base" ], methods: [ { name: "Own" } ] },
+        { name: "Base", bases: [], methods: [ { name: "Append" } ] }
+    ] } ]);
+    assert.deepEqual([ ...methods.get("Derived") ].sort(), [ "Append", "Own" ]);
+    assert.deepEqual([ ...methods.get("Base") ], [ "Append" ]);
 });
 
 test("a private C++ method lands on its name after an underscore", () =>
