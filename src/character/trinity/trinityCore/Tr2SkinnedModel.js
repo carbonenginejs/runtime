@@ -107,7 +107,7 @@ export class Tr2SkinnedModel extends Tr2Model
         areaData.SetJointCount(count);
         for (let joint = 0; joint < count; joint++)
         {
-          areaData.SetJointTransform(joint, skinnedData.GetSkinningMatrix(mapping[joint]));
+          areaData.SetJointTransform(joint, skinnedData.GetSkinningMatrix(mapping[joint]), 0);
         }
       }
       else
@@ -116,7 +116,7 @@ export class Tr2SkinnedModel extends Tr2Model
         const { mat4_0 } = Tr2SkinnedModel.scratch;
         mat4.identity(mat4_0);
         // The first twelve identity lanes match the native packed identity.
-        for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) areaData.SetJointTransform(joint, mat4_0);
+        for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) areaData.SetJointTransform(joint, mat4_0, 0);
       }
       areaData.SetPerObjectData(skinnedData);
       const batch = mesh.CreateGeometryBatch(geometry, area, areaData, false, lod);

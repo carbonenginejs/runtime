@@ -91,6 +91,9 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   @type.object.ref("Tr2VariableStore")
   variableStore = null;
 
+  /** Ours: each drawn area's data, by area, kept from commit to commit (`GetBatches`). */
+  _areaData = new WeakMap();
+
   /**
    * m_currentPosition (Vector3): the last position SetPosition applied (Tr2IntSkinnedObject.h:116).
    *
@@ -297,8 +300,11 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   /**
    * Carbon GetBatches (h:76, cpp:195-313), including interior transparent depth.
    *
-   * @adapted uses the shared lazy geometry allocator and JS area objects in
-   *   place of native arena allocations. Scratch bounds start at zero rather
+   * @adapted uses the shared lazy geometry allocator, and keeps one area data
+   *   object per area, filled again at every commit, in place of Carbon's
+   *   per-commit accumulator allocation (cpp:266): an interior scene's passes
+   *   each gather, draw and clear before the next gathers, so no batch reads an
+   *   area's data after a later commit. Scratch bounds start at zero rather
    *   than retaining a previous object's data if a producer has no valid bounds.
    *   Each area's data also copies the object's user data, as Carbon's objectId
    *   picking revision did (92483097^, cpp:272): our objectId picking reads it
@@ -332,21 +338,30 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
         if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
-        const data = new Tr2PerAreaDataSkinned();
+        let data = this._areaData.get(area);
+        if (data === undefined) this._areaData.set(area, data = new Tr2PerAreaDataSkinned());
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
         const mapping = area.GetJointMappingAnimRig();
+        const unbound = Tr2PerObjectDataSkinned.unboundJoint;
         if (this.visualModel.GetSkeleton() !== null && mapping !== null)
         {
+          // Each joint's GetSkinningMatrix (cpp:288-292; Tr2PerObjectData.cpp:141-144) as the palette and its offset;
+          // an unbound joint is the identity, as GetSkinningMatrix answers for it.
+          const palette = perObjectData.GetSkinningMatrices();
           data.SetJointCount(count);
-          for (let joint = 0; joint < count; joint++) data.SetJointTransform(joint, perObjectData.GetSkinningMatrix(mapping[joint]));
+          for (let joint = 0; joint < count; joint++)
+          {
+            const rig = mapping[joint];
+            if (rig === 0xffffffff) data.SetJointTransform(joint, unbound, 0);
+            else data.SetJointTransform(joint, palette, rig * 12);
+          }
         }
         else
         {
+          // The packed identity Carbon builds as idMatrix (cpp:297-304).
           data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
-          const { mat4_0 } = Tr2IntSkinnedObject.scratch;
-          mat4.identity(mat4_0);
-          for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, mat4_0);
+          for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, unbound, 0);
         }
         data.SetPerObjectData(perObjectData);
         const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod);

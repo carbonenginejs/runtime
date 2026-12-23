@@ -55,17 +55,19 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
   /**
    * Copies one packed matrix into the area's palette (cpp:207-212).
    *
-   * @adapted Carbon's CCP_ASSERT on the slot (cpp:209) throws a RangeError here.
+   * @adapted Carbon's pointer to the twelve floats (cpp:211) is an array and an offset, as a view per joint would
+   *   allocate; Carbon's CCP_ASSERT on the slot (cpp:209) throws a RangeError here.
    * @param {number} ix The joint's slot in the area's palette.
-   * @param {Float32Array} data The joint's packed 3x4 matrix: twelve floats.
+   * @param {Float32Array} data The array holding the joint's packed 3x4 matrix.
+   * @param {number} offset Where the twelve floats start in `data`.
    * @throws {RangeError} When `ix` is outside the per-area palette.
    * @carbon
    */
-  SetJointTransform(ix, data)
+  SetJointTransform(ix, data, offset)
   {
     if (ix < 0 || ix >= TR2_MAX_BONES_PER_MESHAREA) throw new RangeError("Skinned joint index exceeds the per-area palette.");
-    const offset = ix * 12;
-    for (let i = 0; i < 12; i++) this._jointTransforms[offset + i] = data[i];
+    const at = ix * 12, joints = this._jointTransforms;
+    for (let i = 0; i < 12; i++) joints[at + i] = data[offset + i];
   }
 
   /**
