@@ -1123,7 +1123,7 @@ export class BlueVariable
    * Carbon: ConvertFromPython<IROOTPTR> (blueexposure/BlueVariable.cpp:352-401): None clears the member; otherwise
    * an object, which must have the row's interface when the row names one.
    *
-   * @adapted Update ends the object an accepted replacement overwrites, through its supplied manager, before storing it; null only takes the old one out, alive; raw conversion keeps direct reference assignment.
+   * @adapted Update ends the object an accepted replacement overwrites, through its supplied manager, before storing it; a reader or setattr hands it to the desMan after storing; null only takes the old one out, alive.
    *   The member takes the object, as the smart pointer's assignment locks it: a pending object is claimed; a weak
    *   member takes nothing.
    *   The interface test reads the object's compiled interfaces, Carbon's QueryInterface.
@@ -1139,19 +1139,21 @@ export class BlueVariable
   static convertFromValues__IROOTPTR(entry, holder, key, value, options)
   {
     if (value !== null && (typeof value !== "object" || !BlueVariable._hasInterface(value, entry.iid))) return false;
-    if (options !== undefined && options.pointerUpdate !== undefined)
+    const old = holder[key];
+    // Null only takes the old object out; another object overwrites it, so it ends.
+    const overwritten = old != null && value !== null && old !== value;
+    const update = options !== undefined && options.pointerUpdate !== undefined;
+    if (update && overwritten)
     {
-      const old = holder[key];
-      // Null only takes the old object out; another object overwrites it, so it ends.
-      if (old != null && value !== null && old !== value)
-      {
-        const { desMan, parent, member, index } = options.pointerUpdate;
-        if (desMan === null || desMan === undefined) throw new TypeError(`Pointer update for ${member} requires a destruction manager.`);
-        if (!desMan.DestructItem({ parent, member, index, item: old, skipNotify: true })) return false;
-      }
+      const { desMan, parent, member, index } = options.pointerUpdate;
+      if (desMan === null || desMan === undefined) throw new TypeError(`Pointer update for ${member} requires a destruction manager.`);
+      if (!desMan.DestructItem({ parent, member, index, item: old, skipNotify: true })) return false;
     }
     if (value !== null && entry.edgeKind !== "weak") BeClasses.graph.desMan.Claim(value);
     holder[key] = value;
+    // A reader or a setattr assigns into the member's BluePtr, which releases what it held (BlueSmartPtr.h:119-132): the
+    // old object goes to the desMan's ReleaseChild, as copy__IROOTPTR's does, and stays while another owner holds it.
+    if (!update && overwritten) BeClasses.graph.desMan.ReleaseChild(entry, old);
     return true;
   }
 

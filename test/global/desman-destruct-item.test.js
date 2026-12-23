@@ -72,6 +72,28 @@ test("DestructItem clears the actual parent slot, then waits for claims", async 
   assert.equal(child.IsDestructed(), true);
 });
 
+test("a reader that overwrites a pointer member hands the old object to the desMan, as Carbon's BluePtr releases it", async () =>
+{
+  // The reader assigns into the member's smart pointer, which releases what it held (BlueSmartPtr.h:119-132).
+  const manager = asDoor(await makeManager()), parent = new Holder(), first = parent.child = new Child(), second = new Child();
+  const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+  const rows = ClassInfo.exposeToBlue(Holder).GetAllObjectMembers(mask);
+  const row = key => rows.find(entry => entry.key === key && entry.index === -1);
+  assert.equal(row("child").variable.ConvertFromCarbon(row("child"), parent, "child", second), true);
+  assert.equal(parent.child, second);
+  assert.equal(first.IsPendingDestruct(), true);
+  manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
+  assert.equal(first.IsDestructed(), true);
+  assert.equal(second.IsDestructed(), false);
+
+  // A member that does not own its object lets go of nothing; null takes the object out, alive.
+  const lent = parent.borrowed = new Child();
+  row("borrowed").variable.ConvertFromCarbon(row("borrowed"), parent, "borrowed", new Child());
+  assert.equal(lent.IsPendingDestruct(), false);
+  row("child").variable.ConvertFromCarbon(row("child"), parent, "child", null);
+  assert.equal(second.IsPendingDestruct(), false);
+});
+
 test("a null or already absent link does nothing, without clearing another target", async () =>
 {
   const manager = await makeManager(), parent = new Holder(), child = new Child(), replacement = parent.child = new Child();
