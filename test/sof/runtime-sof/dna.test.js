@@ -3,8 +3,9 @@ import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
-  banner, bannerSet, child as hullChild, childSet, decalSet, documentObject, hazeSet, hullRecord, installSofResMan, instancedMesh,
-  lightSet, locatorSet, locatorSetGroup, planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
+  banner, bannerSet, child as hullChild, childSet, decalSet, documentObject, hazeSet, hullAnimation, hullBooster,
+  hullController, hullRecord, hullSoundEmitter, installSofResMan, instancedMesh, lightSet, locatorSet, locatorSetGroup,
+  planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 
@@ -564,7 +565,7 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
       name: "discarded",
       locators: [{ position: [1, 2, 3] }],
     })],
-    booster: { items: [{ transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 7, 8, 9, 1] }] },
+    booster: hullBooster({ items: [{ transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 7, 8, 9, 1] }] }),
   });
   data.generic.variants[0].hullArea = {
     shader: "glass.fx",
@@ -599,7 +600,7 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
   assert.deepEqual(custom.decalAreas, []);
   assert.deepEqual(custom.children, []);
   assert.equal(EveSOFDataHull.getLocatorSets(custom).size, 0);
-  assert.deepEqual(custom.boosters.items, []);
+  assert.deepEqual(EveSOFDataHull.getBoosters(custom).items, []);
   assert.equal(custom.category, "");
   assert.equal(custom.sof6, false);
   assert.equal(custom.name, undefined);
@@ -1107,17 +1108,17 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
         buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT,
       }],
     })],
-    soundEmitters: [{
+    soundEmitters: [hullSoundEmitter({
       name: "placed-audio",
       prefix: "layout_",
       position: [1, 0, 0],
       rotation: [0, 0, 0, 1],
       attenuationScalingFactor: 3,
-    }],
-    controllers: [{
+    })],
+    controllers: [hullController({
       path: "res:/layout-controller.red",
       buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT,
-    }],
+    })],
   }));
   data.hull[1].geometryResFilePath = "res:/model/extension.gr2";
   data.hull[1].isSkinned = false;
@@ -1574,13 +1575,13 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
         },
       }],
     })],
-    soundEmitters: [{
+    soundEmitters: [hullSoundEmitter({
       name: "placed-audio",
       prefix: "placed_",
       position: [0, 0, 0],
       rotation: [halfSqrt, 0, 0, halfSqrt],
       attenuationScalingFactor: 1,
-    }],
+    })],
     instancedMeshes: [instancedMesh({
       name: "placed-instance",
       displayModifier: EveSOFDataInstancedMesh.DisplayQualityModifier.SHADER_ALL,
@@ -1760,7 +1761,7 @@ test("SOF projects first-hull legacy children, faction visibility, and animation
     }),
   ];
   data.hull[0].animations = [
-    {
+    hullAnimation({
       name: "spin-and-rate",
       id: 7,
       startRate: 2,
@@ -1773,11 +1774,11 @@ test("SOF projects first-hull legacy children, faction visibility, and animation
       endTranslationTime: 2,
       startTranslationValue: [1, 0, 0],
       endTranslationValue: [2, 0, 0],
-    },
-    { name: "empty", id: -1, startRate: -1, startRotationTime: -1 },
+    }),
+    hullAnimation({ name: "empty", id: -1, startRate: -1, startRotationTime: -1 }),
   ];
   data.hull[1].children = [hullChild({ redFilePath: "res:/ignored-second-hull.red" })];
-  data.hull[1].animations = [{ name: "ignored-second-hull" }];
+  data.hull[1].animations = [hullAnimation({ name: "ignored-second-hull" })];
   data.faction[0].children = [
     { groupIndex: 10, name: "first", isVisible: false },
     { groupIndex: 10, name: "last-wins", isVisible: true },
@@ -1846,7 +1847,7 @@ test("SOF6 child sets apply primary visibility and standalone filters", async ()
     childSet({ visibilityGroup: "hidden", items: [{ redFilePath: "res:/hidden.red" }] }),
   ];
   data.hull[0].children = [hullChild({ redFilePath: "res:/legacy-ignored.red" })];
-  data.hull[0].animations = [{ name: "legacy-animation-ignored" }];
+  data.hull[0].animations = [hullAnimation({ name: "legacy-animation-ignored" })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
 
   const sof = new EveSOF();
@@ -1901,7 +1902,7 @@ test("SOF booster trails take the injected volumetric trail path", async () => {
   // defaults to the empty string (EveSOF.cpp:64-65,2720).
   const makeData = () => {
     const data = createData();
-    data.hull[0].booster = { hasTrails: true, alwaysOn: false, items: [{}] };
+    data.hull[0].booster = hullBooster({ hasTrails: true, alwaysOn: false, items: [{}] });
     data.race[0].booster = { trailSize: [1, 2, 3, 4], trailColor: [5, 6, 7, 8] };
     return data;
   };
@@ -1969,8 +1970,8 @@ test("SOF async builds resolve selected direct documents and existence probes de
   ];
   data.faction[0].children = [{ groupIndex: 9, isVisible: false }];
   data.hull[0].controllers = [
-    { path: "RES:\\CONTROLLER.RED" },
-    { path: "res:/filtered-controller.red", buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT },
+    hullController({ path: "RES:\\CONTROLLER.RED" }),
+    hullController({ path: "res:/filtered-controller.red", buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT }),
   ];
   data.hull[0].modelRotationCurvePath = "res:/rotation.red";
   data.hull[0].modelTranslationCurvePath = "res:/translation.red";
@@ -2061,7 +2062,7 @@ test("SOF async builds resolve selected direct documents and existence probes de
 test("SOF async document requests deduplicate one normalized path across consumer roles", async () => {
   const data = createData();
   data.hull[0].children = [hullChild({ redFilePath: "RES:\\SHARED.RED" })];
-  data.hull[0].controllers = [{ path: "res:/shared.red" }];
+  data.hull[0].controllers = [hullController({ path: "res:/shared.red" })];
   let loads = 0;
   installSofResMan(path => {
     loads += 1;
@@ -2098,7 +2099,7 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
     hullChild({ redFilePath: "res:/wrong.red" }),
     hullChild({ redFilePath: "res:/after.red" }),
   ];
-  data.hull[0].animations = [{ id: -1, name: "anim", startRotationTime: 0, startRotationValue: [0, 0, 0, 1], endRotationTime: 1, endRotationValue: [0, 0, 0, 1], startRate: -1 }];
+  data.hull[0].animations = [hullAnimation({ id: -1, name: "anim", startRotationTime: 0, startRotationValue: [0, 0, 0, 1], endRotationTime: 1, endRotationValue: [0, 0, 0, 1], startRate: -1 })];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const resolved = [];
@@ -2262,7 +2263,7 @@ test("SOF async builds isolate concurrent descriptor and existence results", asy
 test("SOF async dependency failures are stable and null remains optional", async () => {
   const data = createData();
   data.hull[0].children = [hullChild({ redFilePath: "res:/optional.red" })];
-  data.hull[0].controllers = [{ path: "RES:\\BROKEN.RED" }];
+  data.hull[0].controllers = [hullController({ path: "RES:\\BROKEN.RED" })];
   const cause = new Error("adapter failed");
   // resMan answers a document it cannot load with null, having logged it, as Carbon's LoadObject does
   // (BlueResMan.cpp:754-759, 788-793); the build goes on without it (EveSOF.cpp:2257-2264).
@@ -2312,10 +2313,10 @@ test("SOF async collection skips hidden, build-filtered, and unplaced-layout dep
     childSet({ visibilityGroup: "primary", items: [{ redFilePath: "res:/selected.red" }] }),
     childSet({ visibilityGroup: "hidden", items: [{ redFilePath: "res:/hidden.red" }] }),
   ];
-  data.hull[0].controllers = [{
+  data.hull[0].controllers = [hullController({
     path: "res:/filtered-controller.red",
     buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT,
-  }];
+  })];
   data.hull[1].childSets = [childSet({ items: [{ redFilePath: "res:/unplaced.red" }] })];
   data.hull[0].locatorSets = [locatorSet({ name: "empty", locators: [] })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
@@ -2511,7 +2512,7 @@ test("SOF rejects malformed self-describing model-values fragments", async () =>
 test("SOF async values builds inline the documents resMan loads, as model values", async () => {
   const data = createData();
   data.hull[0].children = [hullChild({ redFilePath: "res:/child-values.red" })];
-  data.hull[0].controllers = [{ path: "res:/controller-values.red" }];
+  data.hull[0].controllers = [hullController({ path: "res:/controller-values.red" })];
   data.hull[0].modelRotationCurvePath = "res:/rotation-values.red";
   data.hull[0].modelTranslationCurvePath = "res:/translation-values.red";
   const documents = new Map([
@@ -2537,7 +2538,7 @@ test("SOF async values builds inline the documents resMan loads, as model values
 test("legacy child animations bind through self-describing model-values fragments", async () => {
   const data = createData();
   data.hull[0].children = [hullChild({ redFilePath: "res:/particles-values.red", id: 4 })];
-  data.hull[0].animations = [{ name: "rate", id: 4, startRate: 1, endRate: 9 }];
+  data.hull[0].animations = [hullAnimation({ name: "rate", id: 4, startRate: 1, endRate: 9 })];
   const fragment = {
     _type: "EveChildContainer",
     objects: [{
@@ -2566,28 +2567,28 @@ test("SOF emits first-hull audio, filtered controllers, and model curve resource
   skip: !hasHydrationConsumerBundles,
 }, async () => {
   const data = createData();
-  data.hull[0].soundEmitters = [{
+  data.hull[0].soundEmitters = [hullSoundEmitter({
     name: "engine",
     prefix: "ship_",
     position: [1, 2, 3],
     rotation: [0, 1, 0, 0],
     attenuationScalingFactor: 2.5,
-  }];
+  })];
   data.hull[0].controllers = [
-    { path: "res:/standalone-controller.red" },
-    { path: "res:/placement-controller.red", buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT },
+    hullController({ path: "res:/standalone-controller.red" }),
+    hullController({ path: "res:/placement-controller.red", buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT }),
   ];
   data.hull[0].modelRotationCurvePath = "res:/rotation.red";
   data.hull[0].modelTranslationCurvePath = "res:/translation.red";
-  data.hull[0].animations = [{
+  data.hull[0].animations = [hullAnimation({
     name: "authored-rotation",
     startRotationTime: 0,
     endRotationTime: 1,
     startRotationValue: [0, 0, 0, 1],
     endRotationValue: [0, 0, 1, 0],
-  }];
-  data.hull[1].soundEmitters = [{ name: "ignored" }];
-  data.hull[1].controllers = [{ path: "res:/ignored.red" }];
+  })];
+  data.hull[1].soundEmitters = [hullSoundEmitter({ name: "ignored" })];
+  data.hull[1].controllers = [hullController({ path: "res:/ignored.red" })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -2653,8 +2654,8 @@ test("SOF controllers are filtered by their visibility group, primary by default
   // defaults to "primary" (EveSOFData.cpp:300-302). A faction without the primary group drops the default controllers.
   const data = createData();
   data.hull[0].controllers = [
-    { path: "res:/primary-controller.red" },
-    { path: "res:/other-controller.red", visibilityGroup: "other" },
+    hullController({ path: "res:/primary-controller.red" }),
+    hullController({ path: "res:/other-controller.red", visibilityGroup: "other" }),
   ];
   const built = async groups => {
     data.faction[0].visibilityGroupSet = { visibilityGroups: groups.map(str => ({ str })) };
@@ -2676,15 +2677,15 @@ test("SOF controllers are filtered by their visibility group, primary by default
 
 test("SOF object resource resolution is explicit and synchronous", async () => {
   const data = createData();
-  data.hull[0].controllers = [{ path: "res:/controller.red" }];
+  data.hull[0].controllers = [hullController({ path: "res:/controller.red" })];
   data.hull[0].modelRotationCurvePath = "res:/missing-rotation.red";
-  data.hull[0].animations = [{
+  data.hull[0].animations = [hullAnimation({
     name: "fallback",
     startRotationTime: 0,
     endRotationTime: 1,
     startRotationValue: [0, 0, 0, 1],
     endRotationValue: [0, 0, 1, 0],
-  }];
+  })];
   const requests = installSofResMan(() => null).requests;
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -4815,23 +4816,23 @@ test("EveSOF routes animated extension children through Solo Placement", {
     translation: [3, 4, 5],
     buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT,
   })];
-  data.hull[0].animations = [{
+  data.hull[0].animations = [hullAnimation({
     name: "extension-animation",
     startRotationTime: 0,
     endRotationTime: 1,
     startRotationValue: [0, 0, 0, 1],
     endRotationValue: [0, 0, 1, 0],
-  }];
-  data.hull[0].controllers = [{
+  })];
+  data.hull[0].controllers = [hullController({
     path: "res:/extension-controller.red",
     buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT,
-  }];
-  data.hull[0].soundEmitters = [{
+  })];
+  data.hull[0].soundEmitters = [hullSoundEmitter({
     name: "extension-audio",
     prefix: "extension_",
     position: [2, 3, 4],
     rotation: [0, 0, 0, 1],
-  }];
+  })];
 
   const sof = new EveSOF();
   (await sof.SetChildResourceResolver(path => {
@@ -5257,7 +5258,7 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
   skip: !hasHydrationConsumerBundles,
 }, async () => {
   const data = createData();
-  data.hull[0].booster = {
+  data.hull[0].booster = hullBooster({
     alwaysOn: true,
     hasTrails: false,
     items: [{
@@ -5273,19 +5274,19 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
       atlasIndex1: 5,
       lightScale: 1.5,
     }],
-  };
+  });
   data.hull[0].locatorSets = [locatorSet({
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }],
   })];
-  data.hull[1].booster = {
+  data.hull[1].booster = hullBooster({
     alwaysOn: false,
     hasTrails: true,
     driveName: "ThrustCustom",
     effectPath: "res:/booster/custom.fx",
     parameters: [
-      { name: "CustomScalar", value: 3 },
-      { name: "CustomColor", value: [1, 2, 3, 4] },
+      { _type: "EveSOFDataParameterFloat", name: "CustomScalar", value: 3 },
+      { _type: "EveSOFDataParameter", name: "CustomColor", value: [1, 2, 3, 4] },
     ],
     textures: [{ name: "CustomMap", resFilePath: "res:/booster/custom.dds" }],
     items: [{
@@ -5301,7 +5302,7 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
       atlasIndex1: 7,
       lightScale: 2,
     }],
-  };
+  });
   const shape = (speed, color) => ({
     noiseFunction: 9,
     noiseSpeed: speed,
@@ -5349,19 +5350,20 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
   // Per-hull booster overrides (Carbon EveSOFData.h:1088-1092) project
   // through; the scalar parameter broadcasts like the typed GetValue does,
   // and hulls without overrides project empty defaults.
-  const hullBooster = dna.GetHullBoosterData(1);
-  assert.equal(hullBooster.driveName, "ThrustCustom");
-  assert.equal(hullBooster.effectPath, "res:/booster/custom.fx");
-  assert.deepEqual(hullBooster.parameters.get("CustomScalar"), [3, 3, 3, 3]);
-  assert.deepEqual(hullBooster.parameters.get("CustomColor"), [1, 2, 3, 4]);
-  assert.deepEqual(hullBooster.textures.get("CustomMap"), { resFilePath: "res:/booster/custom.dds" });
+  const hullBoosterData = dna.GetHullBoosterData(1);
+  assert.equal(hullBoosterData.driveName, "ThrustCustom");
+  assert.equal(hullBoosterData.effectPath, "res:/booster/custom.fx");
+  assert.deepEqual(hullBoosterData.parameters.get("CustomScalar"), [3, 3, 3, 3]);
+  assert.deepEqual(hullBoosterData.parameters.get("CustomColor"), [1, 2, 3, 4]);
+  assert.deepEqual(hullBoosterData.textures.get("CustomMap"), { resFilePath: "res:/booster/custom.dds" });
   assert.equal(dna.GetHullBoosterData(0).driveName, "");
   assert.equal(dna.GetHullBoosterData(0).effectPath, "");
   assert.equal(dna.GetHullBoosterData(0).parameters.size, 0);
 
   data.race[0].booster.glowColor[0] = 99;
-  data.hull[0].booster.items[0].transform[12] = 99;
   assert.equal(dna.GetRaceBoosterData().glowColor[0], 0.1);
+  // The hull booster data is built from the record on each call and holds copies, so editing it leaves the record.
+  dna.GetHullBoosterData(0).items[0].transform[12] = 99;
   assert.equal(dna.GetHullBoosterData(0).items[0].transform[12], 1);
 
   const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
@@ -5804,13 +5806,13 @@ test("editor mode records Carbon placement metadata on layout children", async (
 // input again.
 test("values build with no registry, because SOF emits JSON and JSON needs no classes", async () => {
   const data = createData();
-  data.hull[0].soundEmitters = [{
+  data.hull[0].soundEmitters = [hullSoundEmitter({
     name: "engine",
     prefix: "ship_",
     position: [1, 2, 3],
     rotation: [0, 1, 0, 0],
     attenuationScalingFactor: 2.5,
-  }];
+  })];
   data.hull[0].spriteSets = [
     spriteSet({ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] }),
     spriteSet({ visibilityGroup: "primary", items: [{ position: [2, 0, 0], colorType: 0 }] }),
@@ -6052,7 +6054,7 @@ test("BuildChild builds a part's attachments, sounds and effects inside its plac
     boundingSphere: [0, 0, 0, 1],
     opaqueAreas: [],
     planeSets: [planeSet({ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] })],
-    soundEmitters: [{ name: "hum", prefix: "", position: [0, 2, 0], rotation: [0, 0, 0, 1], attenuationScalingFactor: 1 }],
+    soundEmitters: [hullSoundEmitter({ name: "hum", prefix: "", position: [0, 2, 0], rotation: [0, 0, 0, 1], attenuationScalingFactor: 1 })],
     childSets: [childSet({
       visibilityGroup: "primary",
       items: [
@@ -6250,13 +6252,13 @@ test("values projection carries the audio emitter as a declared node", {
   skip: !hasHydrationConsumerBundles,
 }, async () => {
   const data = createData();
-  data.hull[0].soundEmitters = [{
+  data.hull[0].soundEmitters = [hullSoundEmitter({
     name: "engine",
     prefix: "ship_",
     position: [1, 2, 3],
     rotation: [0, 1, 0, 0],
     attenuationScalingFactor: 2.5,
-  }];
+  })];
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6284,7 +6286,7 @@ test("SOF builds load documents through resMan and diagnose failed resolution", 
   // with BeResMan->LoadObject (EveSOF.cpp:2006, 2169); one resMan cannot load is skipped, as Carbon's null is.
   const data = createData();
   data.hull[0].children = [hullChild({ redFilePath: "res:/child.red", id: 3, translation: [1, 2, 3] })];
-  data.hull[0].controllers = [{ path: "res:/controller.red" }];
+  data.hull[0].controllers = [hullController({ path: "res:/controller.red" })];
   data.hull[0].modelTranslationCurvePath = "res:/translation.red";
   const requests = installSofResMan(() => null).requests;
   const sof = new EveSOF();
@@ -6729,7 +6731,7 @@ test("typed EveSOFDataParameter subclasses flatten with Carbon's GetValue rules"
 test("BuildChildValues emits the child booster set into the placement container", async () => {
   const data = createData();
   data.hull[0].boundingSphere = [0, 0, 0, 4];
-  data.hull[0].booster = {
+  data.hull[0].booster = hullBooster({
     alwaysOn: false,
     hasTrails: false,
     driveName: "",
@@ -6747,7 +6749,7 @@ test("BuildChildValues emits the child booster set into the placement container"
       atlasIndex1: 7,
       lightScale: 1.25,
     }],
-  };
+  });
   const shape = (speed, color) => ({
     noiseFunction: 1,
     noiseSpeed: speed,

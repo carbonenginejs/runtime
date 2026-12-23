@@ -880,10 +880,6 @@ function projectHull(value)
       center: copyArray(value.shapeEllipsoidCenter, [0, 0, 0]),
       radius: copyArray(value.shapeEllipsoidRadius, [-1, -1, -1])
     },
-    animations: projectHullAnimations(value.animations),
-    soundEmitters: projectHullSoundEmitters(value.soundEmitters),
-    controllers: projectHullControllers(value.controllers),
-    boosters: projectHullBooster(value.booster),
     modelRotationCurvePath: String(value.modelRotationCurvePath ?? ""),
     modelTranslationCurvePath: String(value.modelTranslationCurvePath ?? ""),
     locatorTurrets: (Array.isArray(value.locatorTurrets) ? value.locatorTurrets : []).map(locator => ({
@@ -892,69 +888,6 @@ function projectHull(value)
     })),
     audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
     defaultPattern: projectPatternProjection(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
-  };
-}
-
-function projectHullAnimations(values)
-{
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => ({
-    name: String(value.name ?? ""),
-    startRotationValue: copyArray(value.startRotationValue, [0, 0, 0, 1]),
-    endRotationValue: copyArray(value.endRotationValue, [0, 0, 0, 1]),
-    startRotationTime: Number(value.startRotationTime ?? -1),
-    endRotationTime: Number(value.endRotationTime ?? -1),
-    startTranslationValue: copyArray(value.startTranslationValue, [0, 0, 0]),
-    endTranslationValue: copyArray(value.endTranslationValue, [0, 0, 0]),
-    startTranslationTime: Number(value.startTranslationTime ?? -1),
-    endTranslationTime: Number(value.endTranslationTime ?? -1),
-    id: Number(value.id ?? -1),
-    startRate: Number(value.startRate ?? -1),
-    endRate: Number(value.endRate ?? -1)
-  }));
-}
-
-function projectHullSoundEmitters(values)
-{
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => ({
-    name: String(value.name ?? ""),
-    prefix: String(value.prefix ?? ""),
-    position: copyArray(value.position, [0, 0, 0]),
-    rotation: copyArray(value.rotation, [0, 0, 0, 1]),
-    attenuationScalingFactor: Number(value.attenuationScalingFactor ?? 1)
-  }));
-}
-
-function projectHullControllers(values)
-{
-  // Carbon: EveSOFDataMgr.cpp:1191-1197; the group hashed with CcpHashFNV1, "primary" by default (EveSOFData.cpp:9, :300-302).
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => ({
-    path: String(value.path ?? ""),
-    buildFilter: Number(value.buildFilter ?? 0xffffffff) >>> 0,
-    visibilityGroup: ccpHashFnv1(String(value.visibilityGroup ?? "primary"))
-  }));
-}
-
-function projectHullBooster(value)
-{
-  if (!value) value = {};
-  return {
-    alwaysOn: value.alwaysOn === true,
-    hasTrails: value.hasTrails !== false,
-    // Per-hull booster overrides (Carbon EveSOFDataHullBooster,
-    // EveSOFData.h:1088-1092; read at EveSOFDataMgr.cpp:695-709): empty
-    // strings mean the EveChildBoosterSet defaults apply.
-    driveName: String(value.driveName ?? ""),
-    effectPath: String(value.effectPath ?? ""),
-    parameters: projectParameterMap(value.parameters),
-    textures: projectTextureMap(value.textures),
-    items: (Array.isArray(value.items) ? value.items : []).filter(Boolean).map(item => ({
-      transform: copyArray(item.transform, identityMatrix()),
-      functionality: copyArray(item.functionality, [0, 1, 1, 1]),
-      hasTrail: item.hasTrail !== false,
-      atlasIndex0: Number(item.atlasIndex0 ?? 0) >>> 0,
-      atlasIndex1: Number(item.atlasIndex1 ?? 0) >>> 0,
-      lightScale: Number(item.lightScale ?? 1)
-    }))
   };
 }
 

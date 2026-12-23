@@ -78,6 +78,9 @@ export class EveSOFDataInstancedMesh extends IRoot
     SHADER_ALL: 5
   };
 
+  /** Scratch for `getData`, whose matrix and points are read into plain arrays before it returns. */
+  static scratch = { mat4_0: mat4.create(), vec3_0: vec3.create(), vec3_1: vec3.create() };
+
   /**
    * The mesh as Carbon's data manager keeps it (HullInstancedMesh, EveSOFDataMgr.cpp:1112-1151): each instance's
    * transform packed into three rows, the last-frame rows equal to them, the bounds of every instance's scaled box, and
@@ -90,14 +93,16 @@ export class EveSOFDataInstancedMesh extends IRoot
    */
   static getData(mesh)
   {
+    const scratch = EveSOFDataInstancedMesh.scratch, mat4_0 = scratch.mat4_0;
+    const vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1;
     const bounds = createEmptyBounds();
     const instances = [];
     for (let index = 0; index < mesh.instances.length; index++)
     {
       const item = mesh.instances[index];
       const scaling = Array.from(item.scaling);
-      const matrix = mat4.fromRotationTranslationScale(scratch.mat4_0, item.rotation, item.translation, scaling);
-      includeTransformedScalingBounds(bounds, matrix, scaling);
+      const matrix = mat4.fromRotationTranslationScale(mat4_0, item.rotation, item.translation, scaling);
+      includeTransformedScalingBounds(bounds, matrix, scaling, vec3_0, vec3_1);
       const transform0 = [ matrix[0], matrix[4], matrix[8], matrix[12] ];
       const transform1 = [ matrix[1], matrix[5], matrix[9], matrix[13] ];
       const transform2 = [ matrix[2], matrix[6], matrix[10], matrix[14] ];
@@ -130,9 +135,6 @@ export class EveSOFDataInstancedMesh extends IRoot
 
 }
 
-/** Module scratch for `getData`, whose matrix and points are read into plain arrays before it returns. */
-const scratch = { mat4_0: mat4.create(), vec3_0: vec3.create(), vec3_1: vec3.create() };
-
 function createEmptyBounds()
 {
   return {
@@ -144,7 +146,7 @@ function createEmptyBounds()
 
 // Carbon's AxisAlignedBox( -scaling, scaling ) transformed by the instance's matrix and included
 // (EveSOFDataMgr.cpp:1135-1137).
-function includeTransformedScalingBounds(bounds, matrix, scaling)
+function includeTransformedScalingBounds(bounds, matrix, scaling, vec3_0, vec3_1)
 {
   const extent = scaling.map(Math.abs);
   for (const x of [ -extent[0], extent[0] ])
@@ -153,7 +155,7 @@ function includeTransformedScalingBounds(bounds, matrix, scaling)
     {
       for (const z of [ -extent[2], extent[2] ])
       {
-        const point = vec3.transformMat4(scratch.vec3_0, vec3.set(scratch.vec3_1, x, y, z), matrix);
+        const point = vec3.transformMat4(vec3_0, vec3.set(vec3_1, x, y, z), matrix);
         for (let axis = 0; axis < 3; axis++)
         {
           bounds.min[axis] = Math.min(bounds.min[axis], point[axis]);

@@ -29,6 +29,8 @@ import { EveSOFDataHullLocatorSet } from "./EveSOFDataHullLocatorSet.js";
 import { EveSOFDataHullLocatorSetGroup } from "./EveSOFDataHullLocatorSetGroup.js";
 import { BeClasses } from "#exposure/registry";
 import { ccpHashFnv1 } from "#utils";
+import { EveSOFDataHullBooster } from "./EveSOFDataHullBooster.js";
+import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
 
 /**
  * One locator as Carbon's data manager keeps it: the fields LoadLocatorData fills
@@ -396,6 +398,49 @@ export class EveSOFDataHull extends IRoot
   }
 
   /**
+   * The hull's booster data as Carbon's data manager keeps it (HullBoosterData, EveSOFDataMgr.cpp:690-728): its flags,
+   * overrides, parameters and textures by name, and its items.
+   *
+   * Ours: Carbon's data manager stores this in its prepared copy; ours reads the hull's own booster record.
+   * @param {EveSOFDataHull} hull The hull.
+   * @returns {object} The hull's alwaysOn, hasTrails, driveName, effectPath, parameters, textures and items.
+   */
+  static getBoosters(hull)
+  {
+    // Latent bug (EveSOFDataMgr.h HullBoosterData; Carbon known defect CE-374): a hull with no booster keeps a default
+    // HullBoosterData whose alwaysOn and hasTrails are never initialized. Ours takes the booster record's defaults.
+    const booster = hull.booster !== null ? hull.booster : new EveSOFDataHullBooster();
+    const items = [];
+    for (let index = 0; index < booster.items.length; index++)
+    {
+      const item = booster.items[index];
+      items.push({
+        transform: Array.from(item.transform),
+        functionality: Array.from(item.functionality),
+        hasTrail: item.hasTrail,
+        atlasIndex0: item.atlasIndex0,
+        atlasIndex1: item.atlasIndex1,
+        lightScale: item.lightScale
+      });
+    }
+    // Each texture as Carbon's TextureData, its resource path.
+    const textures = new Map();
+    for (let index = 0; index < booster.textures.length; index++)
+    {
+      textures.set(booster.textures[index].name, { resFilePath: booster.textures[index].resFilePath });
+    }
+    return {
+      alwaysOn: booster.alwaysOn,
+      hasTrails: booster.hasTrails,
+      driveName: booster.driveName,
+      effectPath: booster.effectPath,
+      parameters: sortByName(EveSOFDataParameter.getMapByName(booster.parameters)),
+      textures: sortByName(textures),
+      items
+    };
+  }
+
+  /**
    * A banner's EveBannerItem as Carbon's data manager fills it (EveSOFDataMgr.cpp:884-890, :922-928).
    *
    * @param {object} banner An EveSOFDataHullBanner or EveSOFDataHullBannerSetItem.
@@ -456,6 +501,12 @@ export class EveSOFDataHull extends IRoot
     return uniqueID;
   }
 
+}
+
+// A by-name map in key order, as Carbon's std::map keeps it.
+function sortByName(map)
+{
+  return new Map([ ...map ].sort(([ left ], [ right ]) => left.localeCompare(right)));
 }
 
 // Native chooser labels and selection; the enum object retains all C++ members.

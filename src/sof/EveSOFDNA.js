@@ -570,8 +570,9 @@ export class EveSOFDNA extends IRoot
   /**
    * Returns legacy animation declarations from Carbon's first hull.
    *
-   * @implemented
-   * @returns {Array<object>} The first hull's animations; the stored array, not a copy.
+   * @adapted Carbon returns the data manager's copy of each animation (HullAnimation,
+   *   EveSOFDataMgr.cpp:1153-1177); ours returns the first hull's own records.
+   * @returns {Array<object>} The first hull's animations; the stored list, not a copy.
    * @carbon
    */
   GetHullAnimations()
@@ -580,11 +581,11 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the first hull record's live sound-emitter declarations, or an empty
-   * list.
+   * Returns the first hull's sound-emitter declarations.
    *
-   * @implemented
-   * @returns {Array<object>} The first hull's sound emitters; the stored array, not a copy.
+   * @adapted Carbon returns the data manager's copy of each emitter (HullSoundEmitter,
+   *   EveSOFDataMgr.cpp:1179-1189); ours returns the first hull's own records.
+   * @returns {Array<object>} The first hull's sound emitters; the stored list, not a copy.
    * @carbon
    */
   GetHullSoundEmitters()
@@ -593,11 +594,12 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the first hull record's live controller declarations, or an empty
-   * list.
+   * Returns the first hull's controller declarations.
    *
-   * @implemented
-   * @returns {Array<object>} The first hull's controllers; the stored array, not a copy.
+   * @adapted Carbon returns the data manager's copy of each controller (HullController, EveSOFDataMgr.cpp:1191-1197);
+   *   ours returns the first hull's own records, whose readers hash the group through
+   *   EveSOFDataMgr.getVisibilityGroupHash.
+   * @returns {Array<object>} The first hull's controllers; the stored list, not a copy.
    * @carbon
    */
   GetHullControllers()
@@ -1023,16 +1025,17 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live booster settings.
+   * Returns the selected hull's booster settings.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's stored HullBoosterData; ours builds it from the hull's own booster
+   *   record on each call (EveSOFDataHull.getBoosters).
    * @param {number} [hullIndex=0] The hull's index in the DNA.
    * @returns {object} The hull's booster data.
    * @carbon
    */
   GetHullBoosterData(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex].boosters;
+    return EveSOFDataHull.getBoosters(this.hullDatas[hullIndex]);
   }
 
   /**
@@ -1045,7 +1048,13 @@ export class EveSOFDNA extends IRoot
    */
   GetHullBoosterCount()
   {
-    return this.hullDatas.reduce((count, hull) => count + hull.boosters.items.length, 0);
+    let count = 0;
+    for (let index = 0; index < this.hullDatas.length; index++)
+    {
+      const booster = this.hullDatas[index].booster;
+      if (booster !== null) count += booster.items.length;
+    }
+    return count;
   }
 
   /**
@@ -1991,8 +2000,9 @@ export class EveSOFDNA extends IRoot
 
 // Bug (EveSOFDNA.cpp:489-531; Carbon known defect CE-366): Carbon's SetupCustomData copies only the build class,
 // geometry, bounds, skinning, shadow and audio fields; the mesh-index lookup stays empty, the locator sets empty, and
-// sof6, isUsingDecalSets, impactEffectType, defaultPattern and the booster flags are never written. Ours gives those
-// their zero values.
+// sof6, isUsingDecalSets, impactEffectType, defaultPattern and the booster flags are never written. Ours gives the
+// first four their zero values and the hull no booster, whose flags then read as the booster record's defaults
+// (EveSOFDataHull.getBoosters).
 function createCustomHullData(source, variant)
 {
   const shapeCenter = copyArrayValue(
@@ -2042,11 +2052,7 @@ function createCustomHullData(source, variant)
     transparentAreas: [],
     additiveAreas: [],
     distortionAreas: [],
-    boosters: {
-      alwaysOn: false,
-      hasTrails: false,
-      items: []
-    },
+    booster: null,
     locatorTurrets: [],
     locatorSets: [],
     children: [],

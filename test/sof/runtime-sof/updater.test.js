@@ -6,8 +6,8 @@ import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/expo
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
-  banner, bannerSet, decalSet, hazeSet, hullRecord, installSofResMan, lightSet, locatorSet, planeSet, spotlightSet,
-  spriteLineSet, spriteSet
+  banner, bannerSet, decalSet, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet, planeSet,
+  spotlightSet, spriteLineSet, spriteSet
 } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
@@ -750,7 +750,8 @@ async function Fixture(configure = null, dna = originalDna)
     hazeSets: (hull.hazeSets ?? []).map(hazeSet),
     lightSets: (hull.lightSets ?? []).map(lightSet),
     banners: (hull.banners ?? []).map(banner),
-    bannerSets: (hull.bannerSets ?? []).map(bannerSet)
+    bannerSets: (hull.bannerSets ?? []).map(bannerSet),
+    booster: hull.booster ? hullBooster(hull.booster) : null
   }));
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });

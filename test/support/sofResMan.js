@@ -105,6 +105,36 @@ export function hazeSet(values)
   return documentObject({ _type: "EveSOFDataHullHazeSet", ...values });
 }
 
+/** A hull animation record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function hullAnimation(values)
+{
+  return documentObject({ _type: "EveSOFDataHullAnimation", ...values });
+}
+
+/** A hull sound emitter record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function hullSoundEmitter(values)
+{
+  return documentObject({ _type: "EveSOFDataHullSoundEmitter", ...values });
+}
+
+/** A hull controller record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function hullController(values)
+{
+  return documentObject({ _type: "EveSOFDataHullController", ...values });
+}
+
+/**
+ * A hull booster record, as resMan reads one from a hull file. Its parameters name their class (`_type`), as the
+ * parameter list holds several.
+ *
+ * @param {object} values The booster's flags, overrides, parameters, textures and items.
+ * @returns {object} The EveSOFDataHullBooster.
+ */
+export function hullBooster(values)
+{
+  return documentObject({ _type: "EveSOFDataHullBooster", ...values });
+}
+
 /** A hull child record, as resMan reads one from a hull file. @param {object} values @returns {object} */
 export function child(values)
 {
