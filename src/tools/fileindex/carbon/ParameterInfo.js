@@ -74,10 +74,8 @@ export class ParameterInfo
     /**
      * `GetParameterInfo` (ParameterVersion.cpp:52-55): the record for a parameter.
      *
-     * Carbon's is a namespace function over `s_paramToInfo`, filled by each
-     * record's constructor; here the table is a static built once.
-     *
-     * @adapted
+     * @adapted a static over a table built once, where Carbon's is a namespace function over
+     *   `s_paramToInfo`, filled by each record's constructor.
      * @param {number} parameter `Parameter`.
      * @returns {ParameterInfo|null} The record, or `null` where Carbon's map yields a null pointer.
      */
@@ -91,7 +89,7 @@ export class ParameterInfo
      * carries the parameter at this document version, introduced `<=` version
      * `<` deprecated, using VersionInternal's own `<=` and `>`.
      *
-     * @adapted
+     * @adapted a static on ParameterInfo, where Carbon's is a namespace function.
      * @param {number} parameter `Parameter`.
      * @param {string} context Construct name.
      * @param {VersionInternal} version Document version.
@@ -118,7 +116,7 @@ export class ParameterInfo
      * expected and not optional; where not expected, required only if no
      * context introduced it in a newer minor version of the same major.
      *
-     * @adapted
+     * @adapted a static on ParameterInfo, where Carbon's is a namespace function.
      * @param {number} parameter `Parameter`.
      * @param {string} context Construct name.
      * @param {VersionInternal} version Document version.

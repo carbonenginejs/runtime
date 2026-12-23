@@ -109,7 +109,8 @@ export class ResourceGroup
     /**
      * Native import facade, awaiting the caller's injected reader before ending progress.
      *
-     * @adapted
+     * @adapted returns a Promise and ends the status scope once the injected reader settles,
+     *   where Carbon reads the file synchronously.
      * @param {import('./ResourceGroupImportFromFileParams.js').ResourceGroupImportFromFileParams} params Caller-owned operation parameters.
      * @returns {Promise<import('./Result.js').Result>} Native success or failure result; output references may be mutated.
      * @throws {TypeError} If the required reader or writer was not injected.
@@ -123,7 +124,8 @@ export class ResourceGroup
     /**
      * Native export facade, awaiting the caller's injected writer before ending progress.
      *
-     * @adapted
+     * @adapted returns a Promise and ends the status scope once the injected writer settles,
+     *   where Carbon writes the file synchronously.
      * @param {import('./ResourceGroupExportToFileParams.js').ResourceGroupExportToFileParams} params Caller-owned operation parameters.
      * @returns {Promise<import('./Result.js').Result>} Native success or failure result; output references may be mutated.
      * @throws {TypeError} If the required reader or writer was not injected.

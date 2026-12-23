@@ -47,7 +47,7 @@ export class VersionInternal
      * 0.1.0 > 1.0.0. `LessThanOrEqual` negates it; `GreaterThanOrEqual` is
      * lexicographic; the four operators disagree.
      *
-     * @adapted
+     * @implemented
      * @renamed operator>
      * @param {import('./VersionInternal.js').VersionInternal} value Version to compare against.
      * @returns {boolean} Whether the documented condition or parse succeeds.
@@ -62,7 +62,7 @@ export class VersionInternal
      *
      * Quirk, reproduced (CE-41): true when any one component is less.
      *
-     * @adapted
+     * @implemented
      * @renamed operator<
      * @param {import('./VersionInternal.js').VersionInternal} value Version to compare against.
      * @returns {boolean} Whether the documented condition or parse succeeds.
@@ -75,7 +75,7 @@ export class VersionInternal
     /**
      * `operator>=` (VersionInternal.cpp:64-97), which is lexicographic.
      *
-     * @adapted
+     * @implemented
      * @renamed operator>=
      * @param {import('./VersionInternal.js').VersionInternal} value Version to compare against.
      * @returns {boolean} Whether the documented condition or parse succeeds.
@@ -89,7 +89,7 @@ export class VersionInternal
     /**
      * `operator<=` (VersionInternal.cpp:119-122): `!(this > value)`, over the quirky `>`.
      *
-     * @adapted
+     * @implemented
      * @renamed operator<=
      * @param {import('./VersionInternal.js').VersionInternal} value Version to compare against.
      * @returns {boolean} Whether the documented condition or parse succeeds.
@@ -102,7 +102,7 @@ export class VersionInternal
     /**
      * `operator==` (VersionInternal.cpp:99-117).
      *
-     * @adapted
+     * @implemented
      * @renamed operator==
      * @param {import('./VersionInternal.js').VersionInternal} value Version to compare against.
      * @returns {boolean} Whether the documented condition or parse succeeds.

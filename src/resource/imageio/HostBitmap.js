@@ -12,7 +12,7 @@
 // an uncompressed level is width * bytes-per-pixel. A compressed level rounds
 // each dimension up to a whole 4x4 block, never below one block.
 //
-// JAVASCRIPT DIFFERENCES, each marked `adapted:` at its site:
+// JAVASCRIPT DIFFERENCES, each marked `@adapted` or `adapted:` at its site:
 // - `m_data` is a Uint8Array, and a raw pointer becomes a view into it
 //   (`subarray`) that runs to the end of the buffer, as the pointer does.
 // - Out-parameters (`GetAverageColor`, `GetPixel`) return an object, or null
@@ -340,7 +340,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * diverged: height and depth are validated; Carbon checks width only (Carbon known defect CE-35).
    *
-   * @adapted
+   * @adapted also refuses a zero height or depth, where Carbon checks only the width.
    * @param {number} width Width of mip 0.
    * @param {number} height Height of mip 0.
    * @param {number} depth Depth of mip 0.
@@ -458,7 +458,8 @@ export class HostBitmap extends BitmapDimensions
    * Compressed formats are refused here, as in Carbon. The browser conversions
    * that decode and encode block formats are layered on top in resource/imageio.
    *
-   * @adapted
+   * @adapted R8 output keeps the red byte and a BGRX source gets an opaque alpha, where
+   *   Carbon keeps blue and carries the X byte over as alpha (see the diverged comments in the body).
    * @param {number} format A `PixelFormat` value.
    * @returns {boolean} Whether the conversion was done.
    * @carbon
@@ -572,11 +573,10 @@ export class HostBitmap extends BitmapDimensions
   /**
    * Whether another description can take this bitmap's data (HostBitmap.cpp:405-435).
    *
-   * adapted: Carbon returns bool and writes `alphaConvert` through a
-   * reference; JavaScript returns both. Protected in Carbon and unused in
-   * imageio.
+   * Protected in Carbon and unused in imageio.
    *
-   * @adapted
+   * @adapted returns both answers, where Carbon returns bool and writes `alphaConvert`
+   *   through a reference.
    * @param {BitmapDimensions} bd Description to compare with.
    * @param {boolean} checkDimensions Whether width and height must match.
    * @param {string} _log Prefix included in diagnostic messages.
@@ -618,14 +618,12 @@ export class HostBitmap extends BitmapDimensions
   /**
    * The bytes of one mip of one array element (HostBitmap.cpp:437-470).
    *
-   * adapted: returns a view from that mip to the end of the buffer, as the
-   * pointer Carbon returns does, or null.
-   *
    * quirk: a compressed offset adds `GetMipHeight(i) / 4` block rows per level
    * (448-453), and assumes every array element is `size / arraySize` bytes
    * (Carbon's own comment: "is it safe to assume this?").
    *
-   * @adapted
+   * @adapted returns a view from that mip to the end of the buffer, or null, where Carbon
+   *   returns a pointer that runs to the end of its buffer.
    * @param {number} level Mip level.
    * @param {number} [arrayIndex=0] Array element.
    * @returns {Uint8Array|null} View of the mip's bytes onward.
@@ -685,13 +683,11 @@ export class HostBitmap extends BitmapDimensions
    * The bytes, or a view from one pixel of mip 0 onward
    * (HostBitmap.cpp:491-522).
    *
-   * adapted: Carbon's two overloads - `GetRawData()` and `GetRawData(x, y)` -
-   * are one method told apart by argument count.
-   *
    * quirk: for a compressed format `y` indexes block rows while `x` advances a
    * quarter block per pixel (517-519); ported as written.
    *
-   * @adapted
+   * @adapted Carbon's two overloads, `GetRawData()` and `GetRawData(x, y)`, are one method
+   *   told apart by argument count.
    * @param {number} [x] Column.
    * @param {number} [y] Row.
    * @returns {Uint8Array|null} The bytes, a view into them, or null.
@@ -859,7 +855,8 @@ export class HostBitmap extends BitmapDimensions
    *
    * quirk: SNORM and SINT bytes are averaged as unsigned (716-719).
    *
-   * @adapted
+   * @adapted counts levels from the true mip count, where Carbon's `m_mipCount - 1` wraps
+   *   for a full-chain bitmap (see the diverged comment in the body).
    * @returns {boolean} Whether it was downsampled.
    * @carbon
    */
@@ -944,7 +941,7 @@ export class HostBitmap extends BitmapDimensions
    * diverged: an empty rectangle returns false and leaves the bitmap intact;
    * Carbon Destroy()s it and returns true (758-762, Carbon known defect CE-35).
    *
-   * @adapted
+   * @adapted an empty rectangle returns false and keeps the bitmap, where Carbon destroys it.
    * @param {number} left Left column.
    * @param {number} top Top row.
    * @param {number} right Right column, exclusive.
@@ -995,7 +992,7 @@ export class HostBitmap extends BitmapDimensions
    * diverged: requires exactly one mip level; Carbon's `GetMipCount() > 1`
    * lets a full-chain bitmap (mip count 0) through (795, Carbon known defect CE-35).
    *
-   * @adapted
+   * @adapted requires exactly one mip level, where Carbon lets a full-chain bitmap through.
    * @param {number} face Array element.
    * @param {number} times Quarter turns.
    * @returns {boolean} Whether it was rotated.
@@ -1152,7 +1149,7 @@ export class HostBitmap extends BitmapDimensions
    * `GetPitch() / GetWidth() * cubeSize` (991) and its per-line copy are wrong
    * for block rows, so it produced a corrupt volume (Carbon known defect CE-35).
    *
-   * @adapted
+   * @adapted refuses a block-compressed bitmap, which Carbon converts into a corrupt volume.
    * @returns {boolean} Whether it was converted.
    * @carbon
    */
@@ -1214,7 +1211,7 @@ export class HostBitmap extends BitmapDimensions
    * diverged: checks validity, and leaves the mip count untouched when it
    * refuses; Carbon has no validity check and leaves it at 0 (1036-1080, Carbon known defect CE-35).
    *
-   * @adapted
+   * @adapted checks validity and restores the mip count when it refuses, where Carbon does neither.
    * @param {number} [levels=0] Total levels to keep; 0 means the full chain.
    * @returns {boolean} Whether the mips were generated.
    * @carbon
@@ -1374,9 +1371,6 @@ export class HostBitmap extends BitmapDimensions
    * The average colour of a single 2D image, sampled on a grid over its
    * smallest mip (HostBitmap.cpp:1200-1301). BGRX, BGRA, BC1 and BC3 only.
    *
-   * adapted: returns `{r, g, b, a}` in 0..1, or null where Carbon returns
-   * false and writes nothing.
-   *
    * quirk: it samples the SMALLEST mip level, a cheap average by design.
    *
    * diverged: the level is `GetTrueMipCount() - 1` and the average divides by
@@ -1384,7 +1378,8 @@ export class HostBitmap extends BitmapDimensions
    * full-chain bitmap so it always fails, and it divides by the whole grid even
    * when samples were skipped (1217, 1292, Carbon known defect CE-35).
    *
-   * @adapted
+   * @adapted returns `{r, g, b, a}` in 0..1, or null where Carbon returns false and writes
+   *   nothing, and takes the level and divisor as diverged above.
    * @returns {{r: number, g: number, b: number, a: number}|null} The colour.
    * @carbon
    */
@@ -1471,13 +1466,12 @@ export class HostBitmap extends BitmapDimensions
    * One pixel of mip 0 of a 2D image, as 0..1 floats (HostBitmap.cpp:1303-1357).
    * BGRX, BGRA, BC1 and BC3 only.
    *
-   * adapted: returns `{r, g, b, a}`, or null where Carbon returns false.
-   *
    * diverged: the bounds test is `>=`, and R8 is accepted; Carbon tests
    * `x > width || y > height` (1324), reading one past the row, and its R8 case
    * (1332) is unreachable behind the format guard (Carbon known defect CE-35).
    *
-   * @adapted
+   * @adapted returns `{r, g, b, a}`, or null where Carbon returns false, and tests bounds
+   *   and accepts R8 as diverged above.
    * @param {number} x Column.
    * @param {number} y Row.
    * @returns {{r: number, g: number, b: number, a: number}|null} The colour.

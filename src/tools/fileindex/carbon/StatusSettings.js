@@ -125,7 +125,7 @@ export class StatusSettings
     /**
      * Carbon's destructor (StatusSettings.cpp:15-21): reports the end unless progress reached 100.
      *
-     * @adapted
+     * @adapted JavaScript has no destructor, so the caller ends the scope with `Dispose()` in a `finally`.
      */
     Dispose()
     {

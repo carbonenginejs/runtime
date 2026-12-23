@@ -127,7 +127,8 @@ export class ResourceInfo
     /**
      * `GetRelativePath` - the relative path into `out.value`; RESOURCE_VALUE_NOT_SET when unset.
      *
-     * @adapted
+     * @adapted writes into a caller-owned `{ value }` box, where Carbon writes a
+     *   `std::filesystem::path&`; the path is a string.
      * @carbon
      * @param {{value?: string}} out Receives the relative path.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -140,7 +141,7 @@ export class ResourceInfo
     /**
      * `GetType` - the type name into `out.value`.
      *
-     * @adapted
+     * @adapted writes into a caller-owned `{ value }` box, where Carbon writes a `std::string&`.
      * @carbon
      * @param {{value?: string}} out Receives the type name.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -153,7 +154,7 @@ export class ResourceInfo
     /**
      * `GetChecksum` - the checksum into `out.value`.
      *
-     * @adapted
+     * @adapted writes into a caller-owned `{ value }` box, where Carbon writes a `std::string&`.
      * @carbon
      * @param {{value?: string}} out Receives the checksum.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -166,7 +167,7 @@ export class ResourceInfo
     /**
      * `GetPrefix` - the prefix into `out.value`.
      *
-     * @adapted
+     * @adapted writes into a caller-owned `{ value }` box, where Carbon writes a `std::string&`.
      * @carbon
      * @param {{value?: string}} out Receives the prefix.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -179,7 +180,7 @@ export class ResourceInfo
     /**
      * `GetBinaryOperation` - the binary operation into `out.value`.
      *
-     * @adapted
+     * @adapted writes into a caller-owned `{ value }` box, where Carbon writes an `unsigned int&`.
      * @carbon
      * @param {{value?: number}} out Receives the binary operation.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -192,7 +193,7 @@ export class ResourceInfo
     /**
      * `GetCompressedSize` - the compressed size (BigInt) into `out.value`.
      *
-     * @adapted
+     * @adapted writes a BigInt into a caller-owned `{ value }` box, where Carbon writes a `uintmax_t&`.
      * @carbon
      * @param {{value?: bigint}} out Receives the compressed size.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -205,7 +206,7 @@ export class ResourceInfo
     /**
      * `GetUncompressedSize` - the uncompressed size (BigInt) into `out.value`.
      *
-     * @adapted
+     * @adapted writes a BigInt into a caller-owned `{ value }` box, where Carbon writes a `uintmax_t&`.
      * @carbon
      * @param {{value?: bigint}} out Receives the uncompressed size.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -218,7 +219,7 @@ export class ResourceInfo
     /**
      * `GetLocation` - the stored location's text into `out.value`.
      *
-     * @adapted
+     * @adapted writes into a caller-owned `{ value }` box, where Carbon writes a `std::string&`.
      * @carbon
      * @param {{value?: string}} out Receives the location's text.
      * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
@@ -307,7 +308,8 @@ export class ResourceInfo
      * `operator==` - the same relative path; data is not compared
      * (ResourceInfo.cpp:1037-1049). Paths compare as `std::filesystem::path`.
      *
-     * @adapted
+     * @adapted relative paths are strings, so `comparePaths` compares them element by element,
+     *   as `std::filesystem::path` does.
      * @renamed operator==
      * @carbon
      * @param {ResourceInfo} other The resource to compare with.
@@ -327,7 +329,8 @@ export class ResourceInfo
      * Quirk, reproduced: with neither path set, the answer is false; with only
      * this one unset it is true; with only the other unset it is also true.
      *
-     * @adapted
+     * @adapted relative paths are strings, so `comparePaths` orders them element by element,
+     *   as `std::filesystem::path` does.
      * @renamed operator<
      * @param {ResourceInfo} other The resource to compare with.
      * @returns {boolean} Whether this resource sorts before `other`.
@@ -414,7 +417,7 @@ export class ResourceInfo
      * and `,operation` when set (ResourceInfo.cpp:1290-1360). Backslashes in the
      * path become slashes. The document version is not consulted, as in Carbon.
      *
-     * @adapted
+     * @adapted writes the line into a caller-owned `{ value }` box, where Carbon writes a `std::string&`.
      * @carbon
      * @param {{value?: string}} out Receives the CSV line on success.
      * @param {import('./VersionInternal.js').VersionInternal} _documentVersion Unused.
@@ -447,7 +450,7 @@ export class ResourceInfo
      * MALFORMED_RESOURCE_INPUT; a missing binary operation or compressed size
      * is unset; a missing prefix leaves the prefix as it was.
      *
-     * @adapted
+     * @adapted reads a plain object of wire tag to scalar text, where Carbon reads a yaml-cpp node.
      * @param {Object<string, string>} resource Wire tag to scalar source text.
      * @param {import('./VersionInternal.js').VersionInternal} documentVersion The group's document version, unclamped, as Carbon passes it.
      * @returns {Result} The result.
@@ -503,7 +506,8 @@ export class ResourceInfo
      * UncompressedSize, then CompressedSize, BinaryOperation and Prefix when
      * set (ResourceInfo.cpp:1164-1266).
      *
-     * @adapted
+     * @adapted fills a plain object keyed by wire tag, in emit order, where Carbon streams to a
+     *   yaml-cpp emitter.
      * @param {Object<string, unknown>} out Wire tag to value, filled in emit order.
      * @param {import('./VersionInternal.js').VersionInternal} documentVersion Output document version.
      * @returns {Result} The result.

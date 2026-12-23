@@ -65,10 +65,8 @@ export class LoadParameters
    * Only images larger than 8x8 skip; a chain of three or fewer mips cannot be
    * skipped below three; a mip count of 0 (driver-generated mips) skips none.
    *
-   * adapted: Carbon writes both through references, reading `mipCount` in;
-   * JavaScript takes `mipCount` and returns both.
-   *
-   * @adapted
+   * @adapted takes `mipCount` and returns both counts, where Carbon writes both through
+   *   references, reading `mipCount` in.
    * @param {number} width Width of mip 0.
    * @param {number} height Height of mip 0.
    * @param {number} mipCount The source's mip count.

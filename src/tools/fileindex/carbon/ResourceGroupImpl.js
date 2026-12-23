@@ -246,7 +246,8 @@ export class ResourceGroupImpl
      * Quirk, reproduced: the clamped version the warning computes is never
      * used. Resources are read against the document's own version.
      *
-     * @adapted
+     * @adapted reads a parsed plain object, where Carbon reads a yaml-cpp node, and sends no
+     *   per-resource progress update (ResourceGroupImpl.cpp:1655-1669).
      * @param {object} document The parsed YAML document, every scalar a string.
      * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
      * @returns {Result} Success, or the first failure in the order above.
@@ -312,7 +313,8 @@ export class ResourceGroupImpl
      * MALFORMED_RESOURCE with Carbon's message. It is read against the group's
      * unclamped document version, as Carbon passes it.
      *
-     * @adapted
+     * @adapted throws for the bundle, patch and group resource types Carbon's factory creates,
+     *   which are not ported; the node is a parsed plain object.
      * @throws {Error} For a type Carbon knows and this port does not: the bundle and patch resource classes.
      * @param {object} node The resource's parsed YAML node.
      * @param {{value?: ResourceInfo}} out Receives the new resource on success.
@@ -438,7 +440,8 @@ export class ResourceGroupImpl
      * Quirk, reproduced: Carbon sorts the group's own list by relative path
      * inside this const method, so exporting reorders the group.
      *
-     * @adapted
+     * @adapted appends to a caller-owned `{ value }` box, and sends none of Carbon's nested
+     *   progress updates (ResourceGroupImpl.cpp:1847-1869).
      * @param {VersionInternal} version The output version; anything but 0.0.0 is UNSUPPORTED_FILE_FORMAT.
      * @param {{value: string}} out Receives the lines, appended to its existing text.
      * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
@@ -509,8 +512,9 @@ export class ResourceGroupImpl
      * `CreateResourceFromResource` (ResourceGroupImpl.cpp:1465-1532): a copy
      * through SetParametersFromResource at the group's version.
      *
-     * @adapted
-     * @throws {Error} For the patch and bundle resource types, which are not ported.
+     * @adapted throws for every type but Resource, where Carbon also copies patch and bundle
+     *   resources and returns success with no copy for any other type.
+     * @throws {Error} For any type but Resource, including the patch and bundle resource types, which are not ported.
      * @param {ResourceInfo} resource The resource to copy.
      * @param {{value?: ResourceInfo}} out Receives the copy.
      * @returns {Result} The failure from reading the resource's type, or the result of SetParametersFromResource.
@@ -630,7 +634,8 @@ export class ResourceGroupImpl
     /**
      * `GetLargestResourceSize` (ResourceGroupImpl.cpp:3002-3025): the largest uncompressed size into `out.value`.
      *
-     * @adapted
+     * @adapted writes a BigInt into a caller-owned `{ value }` box, where Carbon writes a
+     *   `uintmax_t&`.
      * @param {{value?: bigint}} out Receives the largest uncompressed size; 0n for an empty group.
      * @returns {Result} Success, or the failure from reading a size.
      */
