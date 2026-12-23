@@ -27,11 +27,12 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
 {
 
   /**
-   * Carbon's grouped source/parameter bindings.
+   * m_sources (std::vector<Source>, Tr2RenderNodeEffect.h:41): Carbon's grouped source/parameter bindings, one
+   * Tr2RenderNodeEffect::Source record (h:25-40) per source.
    *
    * @carbon
    */
-  @type.array("Tr2RenderNodeEffectSource")
+  @type.array({ kind: "rawStruct", className: "Tr2RenderNodeEffect::Source" })
   sources = [];
 
   /**

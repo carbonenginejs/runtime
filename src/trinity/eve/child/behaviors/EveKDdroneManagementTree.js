@@ -43,7 +43,7 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-  @type.rootRef("Agent")
+  @type.rawStruct("EveKDdroneManagementTree::AgentRef")
   tree = { agent: null, planeType: 0, b: 0, e: 0, left: null, right: null };
 
   /**
@@ -83,7 +83,7 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-  @type.array("Agent")
+  @type.array({ kind: "rawStruct", className: "EveKDdroneManagementTree::AgentRef" })
   agentRefs = [];
 
   /**
