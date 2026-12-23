@@ -627,7 +627,7 @@ test("interior light sets and sort keys expose only their real source surface", 
   lights.PopulateLightData(lightData);
   assert.equal(new Int32Array(lightData.GetData().buffer, lightData.GetData().byteOffset, 1)[0], 2);
   assert.equal(MarkerTag("Tr2InteriorLightSet", "AddLight"), "implemented");
-  assert.equal(MarkerTag("Tr2InteriorLightSet", "Clear"), "implemented");
+  assert.equal(MarkerTag("Tr2InteriorLightSet", "Clear"), "adapted");
   assert.equal(MarkerTag("Tr2InteriorLightSet", "GetNumOfActiveLights"), "implemented");
   assert.equal(MarkerTag("Tr2InteriorLightSet", "PopulateLightData"), "adapted");
   lights.Clear();

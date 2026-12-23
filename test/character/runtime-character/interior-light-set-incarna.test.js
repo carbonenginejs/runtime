@@ -22,3 +22,18 @@ test("Incarna AddInstancedLight appends a source and independent native transfor
   set.Clear();
   assert.equal(set.GetNumOfActiveLights(), 0);
 });
+
+test("Clear keeps the light records, which the next adds refill", () =>
+{
+  const set = new Tr2InteriorLightSet(), first = new Tr2InteriorLightSource(), second = new Tr2InteriorLightSource();
+  set.AddInstancedLight(first, [ 0, 0, 0 ], mat4.create());
+  const record = set._lightInstances[0];
+  record.lightDataValid = true;
+  set.Clear();
+  set.AddLight(second, [ 0, 0, 0 ]);
+  assert.equal(set.GetNumOfActiveLights(), 1);
+  assert.equal(set._lightInstances[0], record, "the record is kept");
+  assert.equal(record.lightSource, second);
+  assert.equal(record.lightDataValid, false, "its data is populated again");
+  assert.equal(record.mirrorToWorldMatrix, null, "a plain light has no mirror transform");
+});

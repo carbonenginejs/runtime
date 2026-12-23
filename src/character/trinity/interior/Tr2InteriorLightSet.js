@@ -14,8 +14,17 @@ import { Tr2InteriorLightSource } from "./Tr2InteriorLightSource.js";
 export class Tr2InteriorLightSet
 {
 
-  /** @carbon */
+  /**
+   * m_lightInstances: the set's light records, the first `_lightInstanceCount` of them in the set.
+   *
+   * @adapted the records outlive `Clear` and are refilled by the next adds, where Carbon's std::list makes a node per
+   *   add (Interior/Tr2InteriorLightSet.h:55): the set is cleared and filled again for every query, each frame.
+   * @carbon
+   */
   _lightInstances = [];
+
+  /** Ours: how many of `_lightInstances` are in the set (Carbon's list size). */
+  _lightInstanceCount = 0;
 
   /**
    * Adds one native light identity to the transient active-light set.
@@ -28,11 +37,29 @@ export class Tr2InteriorLightSet
    */
   AddLight(lightSource, _viewPosition)
   {
-    this._lightInstances.push({
-      lightSource,
-      lightDataValid: false,
-      lightData: new Tr2InteriorPerObjectLightData()
-    });
+    this._AddInstance(lightSource);
+  }
+
+  /**
+   * Ours: the next light record, a kept one refilled or a new one, set to the light with its data not yet populated
+   * and no mirror transform.
+   * @param {ITr2InteriorLight} lightSource The light source.
+   * @returns {{lightSource: ITr2InteriorLight, lightDataValid: boolean, lightData: Tr2InteriorPerObjectLightData, mirrorToWorldMatrix: ?mat4}}
+   *   The record.
+   */
+  _AddInstance(lightSource)
+  {
+    let instance = this._lightInstances[this._lightInstanceCount];
+    if (instance === undefined)
+    {
+      instance = { lightSource: null, lightDataValid: false, lightData: new Tr2InteriorPerObjectLightData(), mirrorToWorldMatrix: null };
+      this._lightInstances.push(instance);
+    }
+    instance.lightSource = lightSource;
+    instance.lightDataValid = false;
+    instance.mirrorToWorldMatrix = null;
+    this._lightInstanceCount++;
+    return instance;
   }
 
   /**
@@ -48,23 +75,18 @@ export class Tr2InteriorLightSet
    */
   AddInstancedLight(lightSource, viewPosition, mirrorToWorld)
   {
-    this._lightInstances.push({
-      mirrorToWorldMatrix: mat4.clone(mirrorToWorld), // alloc: the instance owns its native matrix value.
-      lightSource,
-      lightDataValid: false,
-      lightData: new Tr2InteriorPerObjectLightData()
-    });
+    this._AddInstance(lightSource).mirrorToWorldMatrix = mat4.clone(mirrorToWorld); // alloc: the instance owns its native matrix value.
   }
 
   /**
    * Clears every transient light instance.
    *
-   * @implemented
+   * @adapted keeps the records for the next adds (see `_lightInstances`).
    * @carbon
    */
   Clear()
   {
-    this._lightInstances.length = 0;
+    this._lightInstanceCount = 0;
   }
 
   /**
@@ -76,7 +98,7 @@ export class Tr2InteriorLightSet
    */
   GetNumOfActiveLights()
   {
-    return this._lightInstances.length;
+    return this._lightInstanceCount;
   }
 
   /**
@@ -95,7 +117,7 @@ export class Tr2InteriorLightSet
   {
     perObjectPSData.Set("lightCount", this.GetNumOfActiveLights());
     const lights = perObjectPSData.Get("pointLights");
-    const count = Math.min(10, this._lightInstances.length);
+    const count = Math.min(10, this._lightInstanceCount);
     for (let i = 0; i < count; i++)
     {
       const instance = this._lightInstances[i];
