@@ -17,7 +17,7 @@
 // This remains a non-exported, non-instantiable disposition record. Reconsider a
 // live status object only if a consumer needs a deferred transferable call outcome
 // rather than local try/catch; ordinary synchronous reporting does not require it.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
 /** Carbon's private `Status` enum; the whole state the class discriminates on. */
 export const BLUE_SCRIPT_CALLBACK_STATUS = Object.freeze({
@@ -27,7 +27,6 @@ export const BLUE_SCRIPT_CALLBACK_STATUS = Object.freeze({
 });
 
 /** The call outcome Carbon returns from every script callback invocation; dropped because JavaScript propagates the exception itself. */
-@meta.define({ className: "BlueScriptCallbackStatus", carbon: "BlueScriptCallbackStatus" })
 export class BlueScriptCallbackStatus
 {
 

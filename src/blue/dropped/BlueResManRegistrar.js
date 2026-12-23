@@ -17,14 +17,8 @@
 // The REGISTRATION survives and is not dropped - it is
 // `RegisterExtension` on the manager. `RegisterResourceConstructor` is a
 // separate registry, used by gradient and colour textures for `dynamic:/<name>`.
-import { meta } from "#schema";
-
 /** Carbon's file-extension registrar; dropped because a module body registers directly. */
 export class BlueResManRegistrar
 {
 
 }
-
-meta.define(BlueResManRegistrar, {
-  className: "BlueResManRegistrar", carbon: "BlueResManRegistrar", fields: {}
-});

@@ -1,8 +1,8 @@
 // Source: imageio/include/BitmapDimensions.h
 //
 // `ImageIO::BitmapDimensions`. The abstraction layer knows it by its own alias,
-// `Tr2BitmapDimensions` (`Tr2RenderContextEnum.h:435`), which
-// `trinityal/Tr2BitmapDimensions.js` re-exports; it is the type every texture
+// `Tr2BitmapDimensions` (`Tr2RenderContextEnum.h:435`), under which
+// `trinityal/index.js` exports it; it is the type every texture
 // create, map and copy is described in, and the base of `HostBitmap`. It is
 // part of Carbon's image library, which both the resource layer and the
 // abstraction layer use. It holds the seven
