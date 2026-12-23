@@ -23,7 +23,7 @@ test("a transparent batch's sort key is Tr2IntSkinnedObject's, its box placed at
     dynamic.depthOffset = 0.25;
     const renderable = new CjsSpaceInteriorDynamicRenderable();
     renderable.InitializeRenderable(null, dynamic);
-    renderable.Update(mat4.fromTranslation(mat4.create(), [ 0, 0, -10 ]));
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.fromTranslation(mat4.create(), [ 0, 0, -10 ]) });
 
     const accumulator = new TriRenderBatchAccumulator();
     const perObjectData = renderable.GetPerObjectData(accumulator);

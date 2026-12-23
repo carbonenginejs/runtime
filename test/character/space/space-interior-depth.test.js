@@ -23,7 +23,7 @@ function Renderable(lists)
 {
     const renderable = new CjsSpaceInteriorDynamicRenderable();
     renderable.InitializeRenderable(null, Dynamic([ Mesh(lists) ]));
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     return renderable;
 }
 

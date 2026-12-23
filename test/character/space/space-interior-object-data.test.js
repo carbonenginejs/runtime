@@ -67,7 +67,7 @@ test("the world transform is the holder's times the dynamic's skinning transform
     const renderable = Renderable(dynamic);
 
     const parent = mat4.fromRotationTranslation(mat4.create(), quat.setAxisAngle(quat.create(), [ 0, 1, 0 ], Math.PI / 2), [ 100, 0, -50 ]);
-    renderable.Update(parent);
+    renderable.UpdateSyncronous(null, { localToWorldTransform: parent });
     const first = mat4.multiply(mat4.create(), parent, skinning);
     const head = vec3.transformMat4(vec3.create(), [ 0, 0, 0 ], first);
     // The quarter turn about y takes the offset's x to -z; with the operands swapped it would stay on x.
@@ -79,7 +79,7 @@ test("the world transform is the holder's times the dynamic's skinning transform
         "the first frame's last world is its own");
 
     const moved = mat4.fromTranslation(mat4.create(), [ 110, 0, -50 ]);
-    renderable.Update(moved);
+    renderable.UpdateSyncronous(null, { localToWorldTransform: moved });
     const second = Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS);
     assert.deepEqual(Array.from(second.subarray(WORLD, WORLD + 16)), Array.from(new Float32Array(mat4.multiply(mat4.create(), moved, skinning))));
     assert.deepEqual(Array.from(second.subarray(WORLD_LAST, WORLD_LAST + 16)), Array.from(new Float32Array(first)), "last world at register 423");
@@ -96,23 +96,23 @@ test("the palette is copied each frame; a new rig starts both frames from its ow
     const renderable = Renderable(dynamic);
     const joints = floats => [ Array.from(floats.subarray(0, 24)), Array.from(floats.subarray(JOINTS_LAST, JOINTS_LAST + 24)) ];
 
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 0)), Array.from(Palette(2, 0)) ],
         "the first frame is its own last frame");
 
     palette.set(Palette(2, 100)); // the animator rewrites its palette in place
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 100)), Array.from(Palette(2, 0)) ],
         "this frame's joints from register 0, last frame's from 216");
 
     dynamic.palette = Palette(2, 500); // a rig swap mid-motion replaces the palette
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 500)), Array.from(Palette(2, 500)) ],
         "the new rig has no last frame of the old one");
 
     renderable.InitializeRenderable(null, dynamic);
     dynamic.palette.set(Palette(2, 900));
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 900)), Array.from(Palette(2, 900)) ],
         "rebinding starts afresh too");
 });
@@ -124,9 +124,9 @@ test("each area copies its own joints through its own mapping, both frames; an u
     const collar = Area("collar", { mapping: Uint32Array.of(1, 2, 0xffffffff) });
     const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ sleeve, collar ] }) ], { palette });
     const renderable = Renderable(dynamic);
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     palette.set(Palette(3, 1000));
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
 
     const joint = (base, ix) => ix === 0xffffffff ? IDENTITY : Array.from(Palette(3, base).subarray(ix * 12, ix * 12 + 12));
     const batches = Collect(renderable, OPAQUE);
@@ -147,7 +147,7 @@ test("a vertex-only technique uploads the vertex block alone; one with a pixel s
 {
     const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ]);
     const renderable = Renderable(dynamic);
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     const batch = Collect(renderable, OPAQUE)[0];
 
     const depth = Upload(batch, VS_BIT);
@@ -164,7 +164,7 @@ test("areas carry the pick identity the scene sets on the per-object data, and t
 {
     const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ], [TRANSPARENT]: [ Area("hair", { mapping: Uint32Array.of(0) }) ] }) ]);
     const renderable = Renderable(dynamic);
-    renderable.Update(mat4.create());
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
 
     const accumulator = new TriRenderBatchAccumulator();
     const data = renderable.GetPerObjectData(accumulator);

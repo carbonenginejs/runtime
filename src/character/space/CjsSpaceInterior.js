@@ -3,7 +3,6 @@ import { meta, type, SettingApplies, SettingCategory } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
-import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
@@ -227,9 +226,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.list("CjsSpaceInteriorDynamicRenderable")
   renderables = new BlueList();
 
-  /** The dynamics' renderables that `UpdateVisibility` found in the frustum, which `GetRenderables__Impostors` hands out. */
-  _visibleObjects = [];
-
   /** Listens to its cells, as `EveSpaceObject2` listens to its effect children (EveSpaceObject2.cpp:219). */
   constructor()
   {
@@ -409,19 +405,21 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, null);
 
-    // Ours: each renderable takes the posed dynamic under this object's world transform, once a frame for all passes.
+    const params = this._syncParams.Copy(CjsSpaceInterior._freshParams);
+    params.spaceObjectParent = this;
+    mat4.copy(params.localToWorldTransform, this._lastUpdateMatrix);
+
+    // Each avatar child takes its posed dynamic under this object's world transform, once a frame for all passes, as
+    // its children take their parameters (EveSpaceObject2.cpp:582-601), and the SH this object hands it.
     const renderables = this.renderables;
     const perInterior = this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
     for (let i = 0; i < renderables.length; i++)
     {
-      renderables[i].Update(this._lastUpdateMatrix);
+      renderables[i].UpdateSyncronous(updateContext, params);
       if (perInterior) renderables[i].SetShaderData(this._shLightingCoefficients);
     }
     this.UpdateSecondaryLighting();
 
-    const params = this._syncParams.Copy(CjsSpaceInterior._freshParams);
-    params.spaceObjectParent = this;
-    mat4.copy(params.localToWorldTransform, this._lastUpdateMatrix);
     for (let i = 0; i < cells.length; i++) cells[i].UpdateSyncronous(updateContext, params);
   }
 
@@ -499,14 +497,14 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Picks each dynamic's model for the frame, then keeps each dynamic (its renderable) in the frustum, as
-   * `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` do (Tr2InteriorScene.cpp:507-581), and runs its cells'
-   * visibility with its world transform, as `EveSpaceObject2::UpdateVisibility` runs its effect children's
-   * (EveSpaceObject2.cpp:1694-1697). The frustum is the update context's, as `EveTransform::UpdateVisibility` takes it
+   * Picks each dynamic's model for the frame, then runs its avatar children's and its cells' visibility with its world
+   * transform, as `EveSpaceObject2::UpdateVisibility` runs its effect children's (EveSpaceObject2.cpp:1694-1697); each
+   * avatar child keeps its dynamic in the frustum, as `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` keep
+   * their dynamics (Tr2InteriorScene.cpp:507-581). The frustum is the update context's, as `EveTransform::UpdateVisibility` takes it
    * (EveTransform.cpp:302-368).
    *
    * @adapted one frustum, the space scene's, serves the LOD choice and the test; the interior scene derives each from
-   *   the renderer's view and projection. A dynamic's box is in this object's space, so it is tested after this
+   *   the renderer's view and projection. A dynamic's box is in this object's space, so its child tests it after this
    *   object's local-to-world transform, in place of the dynamic's own `IsInFrustum`. Its size on screen is estimated
    *   from its members' sphere under that transform, as `EveSpaceObject2::UpdateVisibility` estimates its own
    *   (EveSpaceObject2.cpp:1641-1645). Its cells take the high LOD, as it has no LOD of its own.
@@ -517,8 +515,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   UpdateVisibility(updateContext, _parentTransform)
   {
     const frustum = updateContext.GetFrustum();
-    const cells = this.cells, dynamics = this.dynamics, visible = this._visibleObjects;
-    const { box3_0, sph3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
+    const cells = this.cells, dynamics = this.dynamics, renderables = this.renderables;
+    const { sph3_0 } = CjsSpaceInterior.scratch;
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
 
@@ -529,14 +527,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       this._estimatedPixelDiameterWithChildren = frustum.GetPixelSizeAccrossEst(sph3_0);
     }
 
-    visible.length = 0;
-    for (let i = 0; i < dynamics.length; i++)
-    {
-      if (!dynamics[i].GetWorldBoundingBox(vec3_0, vec3_1)) continue;
-      box3.fromBounds(box3_0, vec3_0, vec3_1);
-      box3.transformMat4(box3_0, box3_0, this._lastUpdateMatrix);
-      if (frustum.IsBoxVisible(box3_0)) visible.push(this.renderables[i]);
-    }
+    for (let i = 0; i < renderables.length; i++) renderables[i].UpdateVisibility(updateContext, this._lastUpdateMatrix);
     for (let i = 0; i < cells.length; i++) cells[i].UpdateVisibility(updateContext, this._lastUpdateMatrix);
   }
 
@@ -879,9 +870,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Appends the dynamics' renderables that `UpdateVisibility` kept, as `EveTransform::GetRenderables` pushes what it
-   * draws (EveTransform.cpp:272-300), then its cells' renderables, as `EveSpaceObject2` adds its effect children's
-   * (EveSpaceObject2.cpp:1559-1567).
+   * Appends its avatar children's renderables, then its cells', as `EveSpaceObject2` adds its effect children's
+   * (EveSpaceObject2.cpp:1559-1567); a child adds itself while `UpdateVisibility` kept it.
    *
    * @param {Array} out Collected renderables.
    * @param {object|null} _impostors The impostor manager; unused, as nothing here is impostored.
@@ -889,8 +879,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   GetRenderables__Impostors(out, _impostors)
   {
-    const visible = this._visibleObjects, cells = this.cells;
-    for (let i = 0; i < visible.length; i++) out.push(visible[i]);
+    const renderables = this.renderables, cells = this.cells;
+    for (let i = 0; i < renderables.length; i++) renderables[i].GetRenderables(out);
     for (let i = 0; i < cells.length; i++) cells[i].GetRenderables(out);
     return out;
   }
@@ -1027,7 +1017,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     vec3_3: vec3.create(),
     vec3_4: vec3.create(),
     vec3_5: vec3.create(),
-    box3_0: box3.create(),
     sph3_0: sph3.create(),
     sph3_1: sph3.create(),
     mat4_0: mat4.create(),

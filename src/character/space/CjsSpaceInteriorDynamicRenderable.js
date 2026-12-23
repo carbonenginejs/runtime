@@ -4,7 +4,9 @@ import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { TriBatchType } from "#consts/graphics";
 import { Tr2PickType } from "#consts/graphics/tr2PickType";
+import { box3 } from "#math/box3";
 import { ITr2Renderable } from "../../trinity/core/ITr2Renderable.js";
+import { EveSpaceObjectChild } from "../../trinity/eve/child/EveSpaceObjectChild.js";
 import { ITr2Pickable } from "../../trinity/core/ITr2Pickable.js";
 import { IEveShadowCaster } from "../../trinity/eve/IEveShadowCaster.js";
 import { EveEntity } from "../../trinity/eve/EveEntity.js";
@@ -28,15 +30,17 @@ const DEPTH_TECHNIQUE = "Depth";
 const SHADOW_TECHNIQUE = "Shadow";
 
 /**
- * The renderable `CjsSpaceInterior` hands the space scene for one dynamic (an avatar) it holds, as `EveSwarm` hands
- * the scene one `EveSwarmRenderable` per member rather than the members (EveSwarm.cpp:916-926, :1000-1014). The
- * avatar, doll and slot are untouched: the renderable reads the dynamic's model, pose and skinning transform, and
- * draws them with per-object data of its own.
+ * The avatar child `CjsSpaceInterior` keeps for one dynamic (an avatar) it holds: an Eve child of the interior, which
+ * updates it with its child parameters, has it cull itself (`UpdateVisibility`) and collects it (`GetRenderables`),
+ * as `EveSpaceObject2` does its effect children (EveSpaceObject2.cpp:582-601), and which it hands the space scene as
+ * `EveSwarm` hands one `EveSwarmRenderable` per member rather than the members (EveSwarm.cpp:916-926, :1000-1014).
+ * The avatar, doll and slot are untouched: the child reads the dynamic's model, pose and skinning transform, and draws
+ * them with per-object data of its own.
  *
  * That data is the space pair the V5 character entries read (`CjsSpaceInteriorPerObjectData`, one per area
  * `CjsSpaceInteriorPerAreaData`): the world transform is the holder's world times the dynamic's skinning transform,
  * and last frame's pose rides with this frame's for the velocity map. The holder advances it once per update
- * (`Update`), so every pass of a frame draws the same pair of poses, and hands it the SH lighting it received
+ * (`UpdateSyncronous`), so every pass of a frame draws the same pair of poses, and hands it the SH lighting it received
  * (`SetShaderData`). Its batches reverse their winding while that world transform is mirrored. It walks the model's
  * areas itself, as `Tr2IntSkinnedObject::GetBatches` does with its own per-area data (Tr2IntSkinnedObject.cpp:195-313).
  *
@@ -54,16 +58,18 @@ const SHADOW_TECHNIQUE = "Shadow";
  *
  * Ours: Carbon has no interior in space.
  *
+ * Modelled on: EveSpaceObjectChild (trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h:60-410)
  * Modelled on: EveSwarmRenderable (trinity/trinity/Eve/SpaceObject/EveSwarm.h:19-95)
  * Modelled on: Tr2IntSkinnedObject::GetBatches (trinity/trinity/Interior/Tr2IntSkinnedObject.cpp:195-313)
  */
 @meta.define({
   name: "CjsSpaceInteriorDynamicRenderable",
-  inherit: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
+  inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
   interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
+  chainTo: EveSpaceObjectChild,
   members: []
 })
-export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
+export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
 {
 
   /** `EveEntity::m_registry`, runtime-only. */
@@ -75,9 +81,6 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   /** `EveEntity::m_indexInRegistry`, runtime-only. */
   indexInRegistry = -1;
 
-  /** The holder it draws for, as `EveSwarmRenderable::m_owner` (EveSwarm.h:79); null once unbound. */
-  _owner = null;
-
   /** This frame's world sphere: the dynamic's box under the holder's transform; a radius of 0 when it has none. */
   _worldBoundingSphere = sph3.create();
 
@@ -88,6 +91,9 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   /** The space per-object data every pass of a frame draws with, as `EveSwarmRenderable` keeps its own (EveSwarm.h:85-86). */
   _perObjectData = new CjsSpaceInteriorPerObjectData();
 
+  /** Whether its dynamic's box was in the frustum at its last `UpdateVisibility`. */
+  _isVisible = false;
+
   /** Whether this frame's world transform is mirrored, so its batches reverse their winding, as `EveChildMesh::m_reverseWinding`. */
   _reverseWinding = false;
 
@@ -95,8 +101,8 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   _areaData = new WeakMap();
 
   /**
-   * Binds its holder and the dynamic it draws; nulls unbind them. Its next update starts both frames of the pose
-   * afresh. Modelled on: EveSwarmRenderable::InitializeRenderable (EveSwarm.cpp:109-113).
+   * Binds its holder, its owner, and the dynamic it draws; nulls unbind them. Its next update starts both frames of the
+   * pose afresh. Modelled on: EveSwarmRenderable::InitializeRenderable (EveSwarm.cpp:109-113).
    *
    * @param {CjsSpaceInterior|null} owner The holder.
    * @param {ITr2InteriorDynamic|null} dynamic The dynamic.
@@ -111,16 +117,17 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
 
   /**
    * Advances the per-object data one frame, after the holder has updated the dynamic: the dynamic's current skinning
-   * transform and palette under the holder's world transform. A mirrored world transform reverses the winding, as
-   * `EveChildMesh::UpdateSyncronous` sets `m_reverseWinding = IsMirrored( m_worldTransform )` (EveChildMesh.cpp:990;
-   * IsMirrored, Utilities/MatrixUtils.cpp:28-31: a negative determinant).
+   * transform and palette under the holder's world transform, its parameters' local-to-world transform. A mirrored world
+   * transform reverses the winding, as `EveChildMesh::UpdateSyncronous` sets `m_reverseWinding = IsMirrored(
+   * m_worldTransform )` (EveChildMesh.cpp:990; IsMirrored, Utilities/MatrixUtils.cpp:28-31: a negative determinant).
    *
-   * @param {mat4} parentTransform The holder's world transform.
+   * @param {object} _updateContext The frame's EveUpdateContext.
+   * @param {EveChildUpdateParams} params Its holder's child parameters.
    * @returns {void}
    */
-  Update(parentTransform)
+  UpdateSyncronous(_updateContext, params)
   {
-    const dynamic = this.dynamic;
+    const dynamic = this.dynamic, parentTransform = params.localToWorldTransform;
     this._perObjectData.Update(parentTransform, dynamic.GetSkinningTransform(), dynamic.GetSkinningMatrices());
     this._reverseWinding = mat4.determinant(this._perObjectData.worldTransform) < 0;
 
@@ -132,6 +139,49 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
       sph3.transformMat4(sphere, sphere, parentTransform);
     }
     else sphere[3] = 0;
+  }
+
+  /**
+   * Whether its dynamic's box, under its holder's transform, is in the frustum, as `CjsSpaceInterior` culled each
+   * character before its characters were children. Modelled on: EveSpaceObjectChild::UpdateVisibility
+   * (EveSpaceObjectChild.h:91-99), which a child overrides to cull itself before `GetRenderables`.
+   *
+   * @param {object} updateContext The frame's EveUpdateContext.
+   * @param {mat4} parentTransform Its holder's world transform.
+   * @param {number} [_parentLod] Its holder's level of detail.
+   * @returns {void}
+   */
+  UpdateVisibility(updateContext, parentTransform, _parentLod)
+  {
+    const { box3_0, vec3_0, vec3_1 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    this._isVisible = false;
+    if (!this.dynamic.GetWorldBoundingBox(vec3_0, vec3_1)) return;
+    box3.fromBounds(box3_0, vec3_0, vec3_1);
+    box3.transformMat4(box3_0, box3_0, parentTransform);
+    this._isVisible = updateContext.GetFrustum().IsBoxVisible(box3_0);
+  }
+
+  /**
+   * Carbon ITr2Renderable::IsVisible's default, inherited unchanged: true.
+   *
+   * @param {EveUpdateContext} updateContext The frame's update context.
+   * @returns {boolean}
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, updateContext);
+  }
+
+  /**
+   * Itself, while it is visible. Modelled on: EveSpaceObjectChild::GetRenderables (EveSpaceObjectChild.h:101-106).
+   *
+   * @param {ITr2Renderable[]} renderables Receives it.
+   * @returns {void}
+   */
+  GetRenderables(renderables)
+  {
+    if (this._isVisible) renderables.push(this);
   }
 
   /**
@@ -683,6 +733,7 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   static scratch = {
     accumulator_0: new TriRenderBatchAccumulator(),
     batch_0: new Tr2RenderBatch(),
+    box3_0: box3.create(),
     vec3_0: vec3.create(),
     vec3_1: vec3.create()
   };
