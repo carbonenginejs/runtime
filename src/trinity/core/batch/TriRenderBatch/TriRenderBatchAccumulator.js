@@ -198,7 +198,8 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * batches: a no-op for the order-preserving key generator, a full bin partition of both vectors for GDPR-enabled
    * ones (the stable partition for a stable-sort generator), and a plain comparator sort otherwise.
    *
-   * @adapted JavaScript has no templates: the sort type is read at run time, and Array.sort being stable serves both sort types
+   * @adapted JavaScript has no templates: the sort type is read at run time, and Array.sort being stable serves both
+   *   sort types; Array.sort takes a three-way comparator, built here from two Less calls
    * @carbon
    */
   Finalize()
