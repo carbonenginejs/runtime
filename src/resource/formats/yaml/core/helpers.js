@@ -33,7 +33,7 @@ const OPTION_KEYS = new Set(Object.keys(DEFAULT_VALUES));
  * @property {string} emit Output to emit: "payload", "json", "raw" or "document".
  * @property {string} tagPolicy Custom-tag policy: "preserve", "reject" or "handle".
  * @property {Array<string>|null} allowedTags Custom tags allowed, or null for any.
- * @property {Object<string, Function>|Map<string, Function>} tagHandlers Handlers keyed by tag.
+ * @property {Object<string, Function>|Map<string, Function>} tagHandlers Handlers keyed by tag; the caller's own map, not a copy.
  * @property {string|null} sourceName Source name used in messages and metadata.
  * @property {number} maxAliasCount Maximum number of aliases accepted.
  * @property {boolean} uniqueKeys True to reject duplicate mapping keys.
@@ -172,7 +172,7 @@ function normalizeTagHandlers(value, readerName)
                 throw new TypeError(`${readerName} tag handler "${tag}" must be a function`);
             }
         }
-        return new Map(value);
+        return value;
     }
     if (!value || typeof value !== "object" || Array.isArray(value))
     {
@@ -185,7 +185,7 @@ function normalizeTagHandlers(value, readerName)
             throw new TypeError(`${readerName} tag handler "${tag}" must be a function`);
         }
     }
-    return { ...value };
+    return value;
 }
 
 function normalizeField(value, name, readerName)
@@ -210,7 +210,8 @@ function normalizeBoolean(value, name, readerName)
  * @param {CjsYamlValues} base Values to start from.
  * @param {object} [options={}] Overrides; only the CjsYamlValues fields are accepted.
  * @param {string} [readerName="CjsYamlFormat"] Name used in error messages.
- * @returns {CjsYamlValues} The normalized values.
+ * @returns {CjsYamlValues} The normalized values; the tag-handler map is the one given, not a copy, so a reader
+ *   built per file shares the caller's map.
  * @throws {TypeError} When options is not an object, has an unknown key, or a field is invalid.
  */
 export function normalizeValues(base, options = {}, readerName = "CjsYamlFormat")
@@ -228,7 +229,7 @@ export function normalizeValues(base, options = {}, readerName = "CjsYamlFormat"
     const values = {
         ...base,
         allowedTags: base.allowedTags ? [ ...base.allowedTags ] : null,
-        tagHandlers: base.tagHandlers instanceof Map ? new Map(base.tagHandlers) : { ...base.tagHandlers }
+        tagHandlers: base.tagHandlers
     };
 
     if (Object.hasOwn(options, "emit")) values.emit = normalizeEmit(options.emit, readerName);

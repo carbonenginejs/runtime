@@ -81,7 +81,9 @@ export class CjsCharacterYamlFormat extends CjsYamlFormat
     }
 
     /**
-     * Applies options; a caller's handler for the metadata tag is given the modifiers decoded (`decodeMetadata`).
+     * Applies options; a caller's handler for the metadata tag is given the modifiers decoded (`decodeMetadata`). The
+     * tag-handler map is the caller's own, so the decoding handler replaces the metadata entry in it, once: a later
+     * format given the same map finds the entry already decoding and leaves it.
      * @param {object} [options={}] Option overrides; any CjsYamlValues field.
      * @returns {CjsCharacterYamlFormat} This format.
      */
