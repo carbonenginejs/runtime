@@ -1566,7 +1566,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Carbon RenderUpscaling (cpp:1287-1390).
    * Carbon declaration: Tr2PostProcessRenderer::RenderUpscaling (trinity/trinity/PostProcess/Tr2PostProcessRenderer.h:213).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: builds the exposure, reactive and transparency inputs and dispatches the upscaling context into a display-size texture
    * @carbon
    */
   RenderUpscaling()
