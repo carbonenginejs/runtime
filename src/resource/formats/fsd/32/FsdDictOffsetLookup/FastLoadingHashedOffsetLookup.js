@@ -1,7 +1,6 @@
 // Source: fsd/FsdDictOffsetLookup.h
 // Source: fsd/FsdDictOffsetLookup.cpp
 import { BinaryLoaderHelper } from "../BinaryLoaderHelper.js";
-import { PyLong_AsLong } from "../pyErr.js";
 import { FooterOffsetSize } from "./FooterOffsetSize.js";
 import { FsdDictOffsetLookup, OFFSET_LOOKUP_RESULT } from "./FsdDictOffsetLookup.js";
 
@@ -57,7 +56,7 @@ export class FastLoadingHashedOffsetLookup extends FsdDictOffsetLookup
     /**
      * Find a key's value offset and size (FsdDictOffsetLookup.cpp:61-77).
      *
-     * The key converts as `PyLong_AsLong` and is then cast to the key type.
+     * The key converts to an integer and is then cast to the key type.
      *
      * @param {number|bigint|boolean} key Lookup key.
      * @param {FooterOffsetSize} fos Filled on success.
@@ -93,28 +92,18 @@ export class FastLoadingHashedOffsetLookup extends FsdDictOffsetLookup
     /**
      * Convert a key as `KEY_TYPE convertedKey(PyLong_AsLong(key))` does.
      *
-     * Adapted: Carbon detects a failed conversion with `PyErr_Occurred`; this
-     * returns undefined.
+     * Adapted: Carbon converts a Python int and detects a failure with `PyErr_Occurred`, so a str finds nothing; a JavaScript
+     * key converts with `Number`, and a string, or anything that is not an integer, returns undefined.
      *
      * @param {unknown} key Lookup key.
      * @returns {number|undefined} The key as `uint32_t` or `int32_t`, or undefined when it does not convert.
      */
     _ConvertKey(key)
     {
-        let value;
-        try
-        {
-            value = PyLong_AsLong(key);
-        }
-        catch
-        {
-            return undefined;
-        }
+        if (typeof key === "string") return undefined;
 
-        if (typeof value === "bigint")
-        {
-            return this._keyConverter === "i" ? Number(BigInt.asIntN(32, value)) : Number(BigInt.asUintN(32, value));
-        }
+        const value = Number(key);
+        if (!Number.isInteger(value)) return undefined;
 
         return this._keyConverter === "i" ? value | 0 : value >>> 0;
     }

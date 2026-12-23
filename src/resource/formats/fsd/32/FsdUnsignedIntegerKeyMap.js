@@ -1,6 +1,6 @@
 // Source: fsd/FsdUnsignedIntegerKeyMap.cpp
 import { BinaryLoaderHelper } from "./BinaryLoaderHelper.js";
-import { PyErr_SetString, PyExc, PyLong_AsLong } from "./pyErr.js";
+import { FsdError } from "./fsdError.js";
 
 /** Bytes per `KeyOffsetSize` record: key, offset and size, each `unsigned`. */
 const KEY_OFFSET_SIZE = 12;
@@ -31,7 +31,7 @@ export class FsdUnsignedIntegerKeyMap
      * repeats keeps its last record.
      *
      * @param {ArrayBuffer|ArrayBufferView} [bytes] Packed records.
-     * @throws {Error} TypeError when `bytes` is not a bytes-like object.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when `bytes` is not a bytes-like object.
      */
     constructor(bytes)
     {
@@ -39,7 +39,7 @@ export class FsdUnsignedIntegerKeyMap
 
         if (!(bytes instanceof ArrayBuffer) && !ArrayBuffer.isView(bytes))
         {
-            PyErr_SetString(PyExc.TypeError, "a bytes-like object is required");
+            throw FsdError("CJS_FSD_32_TYPE_ERROR", "a bytes-like object is required");
         }
 
         const data = bytes instanceof ArrayBuffer
@@ -75,21 +75,20 @@ export class FsdUnsignedIntegerKeyMap
     /**
      * Return a key's (offset, size) (FsdUnsignedIntegerKeyMap.cpp:86-102).
      *
-     * The key converts as `PyLong_AS_LONG` and is cast to `unsigned`, so -1
+     * The key converts to a number and is cast to `unsigned`, as Carbon's
+     * `PyLong_AS_LONG` cast does, so -1
      * finds key 0xFFFFFFFF. Both values come back through `Py_BuildValue("i")`,
      * so values of 2^31 and above read as negative.
      *
      * @param {number|bigint|boolean} key Integer key.
      * @returns {Array<number>} `[offset, size]` as signed 32-bit integers.
-     * @throws {Error} IndexError when the key is absent; TypeError when it is not an integer.
+     * @throws {Error} `CJS_FSD_32_INDEX_ERROR` when the key is absent.
      */
     Get(key)
     {
-        const index = PyLong_AsLong(key);
-        const unsignedKey = typeof index === "bigint" ? Number(BigInt.asUintN(32, index)) : index >>> 0;
-        const f = this._lookup.get(unsignedKey);
+        const f = this._lookup.get(Number(key) >>> 0);
 
-        if (f === undefined) PyErr_SetString(PyExc.IndexError, "Index out of range");
+        if (f === undefined) throw FsdError("CJS_FSD_32_INDEX_ERROR", "Index out of range");
         return [ f.offset | 0, f.size | 0 ];
     }
 

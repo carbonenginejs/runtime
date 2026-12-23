@@ -1,6 +1,6 @@
 // Source: fsd/FsdSchema.h
 // Source: fsd/FsdSchema.cpp
-import { PyErr_SetString, PyExc } from "../pyErr.js";
+import { FsdError } from "../fsdError.js";
 import { PY_SCHEMA_CONSTANTS } from "../PY_SCHEMA_CONSTANTS.js";
 import { SchemaType } from "../schemaTypes.js";
 import { DictSchemaAttributes } from "./DictSchemaAttributes.js";
@@ -76,13 +76,13 @@ export class FsdSchemaAttributes
      * @param {string} dictKey Entry name.
      * @param {number} argID Argument index; unused, as in Carbon's message.
      * @returns {string} The entry.
-     * @throws {Error} TypeError when the entry is missing or not a string.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the entry is missing or not a string.
      */
     static getRequiredStringDictValue(dict, dictKey, argID)
     {
         const out = BlueExtractString(PyDict_GetItemString(dict, dictKey));
 
-        if (out === undefined) PyErr_SetString(PyExc.TypeError, "Schema has no '" + dictKey + "' key");
+        if (out === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema has no '" + dictKey + "' key");
         return out;
     }
 
@@ -93,13 +93,13 @@ export class FsdSchemaAttributes
      * @param {string} dictKey Entry name.
      * @param {number} argID Argument index; unused, as in Carbon's message.
      * @returns {number} The entry, as `int32_t`.
-     * @throws {Error} TypeError when the entry is missing or not an int32.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the entry is missing or not an int32.
      */
     static getRequiredIntDictValue(dict, dictKey, argID)
     {
         const out = BlueExtractInt(PyDict_GetItemString(dict, dictKey));
 
-        if (out === undefined) PyErr_SetString(PyExc.TypeError, "Schema has no '" + dictKey + "' key");
+        if (out === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema has no '" + dictKey + "' key");
         return out;
     }
 
@@ -111,7 +111,7 @@ export class FsdSchemaAttributes
      * @param {number} argID Argument index; unused, as in Carbon's message.
      * @param {string} out Value kept when the entry is absent.
      * @returns {string} The entry, or `out`.
-     * @throws {Error} TypeError when the entry is present but not a string.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the entry is present but not a string.
      */
     static getOptionalStringDictValue(dict, dictKey, argID, out)
     {
@@ -119,7 +119,7 @@ export class FsdSchemaAttributes
         if (item === undefined) return out;
 
         const value = BlueExtractString(item);
-        if (value === undefined) PyErr_SetString(PyExc.TypeError, "Schema key '" + dictKey + "' is not a string");
+        if (value === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema key '" + dictKey + "' is not a string");
         return value;
     }
 
@@ -131,7 +131,7 @@ export class FsdSchemaAttributes
      * @param {number} argID Argument index; unused, as in Carbon's message.
      * @param {number} out Value kept when the entry is absent.
      * @returns {number} The entry, as `int32_t`, or `out`.
-     * @throws {Error} TypeError when the entry is present but not an int32.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the entry is present but not an int32.
      */
     static getOptionalIntDictValue(dict, dictKey, argID, out)
     {
@@ -139,7 +139,7 @@ export class FsdSchemaAttributes
         if (item === undefined) return out;
 
         const value = BlueExtractInt(item);
-        if (value === undefined) PyErr_SetString(PyExc.TypeError, "Schema key '" + dictKey + "' is not a int");
+        if (value === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema key '" + dictKey + "' is not a int");
         return value;
     }
 
@@ -151,7 +151,7 @@ export class FsdSchemaAttributes
      * @param {number} argID Argument index; unused, as in Carbon's message.
      * @param {boolean} out Value kept when the entry is absent.
      * @returns {boolean} The entry, or `out`.
-     * @throws {Error} TypeError when the entry is present but not a bool or int.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the entry is present but not a bool or int.
      */
     static getOptionalBoolDictValue(dict, dictKey, argID, out)
     {
@@ -159,7 +159,7 @@ export class FsdSchemaAttributes
         if (item === undefined) return out;
 
         const value = BlueExtractBool(item);
-        if (value === undefined) PyErr_SetString(PyExc.TypeError, "Schema key '" + dictKey + "' is not a bool");
+        if (value === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema key '" + dictKey + "' is not a bool");
         return value;
     }
 
@@ -172,7 +172,7 @@ export class FsdSchemaAttributes
      * @param {number} argID Argument index; unused, as in Carbon's message.
      * @param {number} out Value kept when the entry is absent.
      * @returns {number} The entry rounded to float32, or `out`.
-     * @throws {Error} TypeError when the entry is present but not a number.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the entry is present but not a number.
      */
     static getOptionalFloatDictValue(dict, dictKey, argID, out)
     {
@@ -180,7 +180,7 @@ export class FsdSchemaAttributes
         if (item === undefined) return out;
 
         const value = BlueExtractDouble(item);
-        if (value === undefined) PyErr_SetString(PyExc.TypeError, "Schema key '" + dictKey + "' is not a float");
+        if (value === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema key '" + dictKey + "' is not a float");
         return Math.fround(value);
     }
 
@@ -193,7 +193,7 @@ export class FsdSchemaAttributes
      * @param {number} argID Argument index; unused, as in Carbon's message.
      * @param {number} out Value kept when the entry is absent.
      * @returns {number} The entry, or `out`.
-     * @throws {Error} TypeError when the entry is present but not a number.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the entry is present but not a number.
      */
     static getOptionalDoubleDictValue(dict, dictKey, argID, out)
     {
@@ -201,7 +201,7 @@ export class FsdSchemaAttributes
         if (item === undefined) return out;
 
         const value = BlueExtractDouble(item);
-        if (value === undefined) PyErr_SetString(PyExc.TypeError, "Schema key '" + dictKey + "' is not a double");
+        if (value === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema key '" + dictKey + "' is not a double");
         return value;
     }
 
@@ -255,7 +255,7 @@ export class FsdSchemaAttributes
      * @param {FsdSchemaAttributes} result Node to fill.
      * @param {number} argID Argument index for messages.
      * @returns {boolean} Always true; a bad bound throws.
-     * @throws {Error} TypeError when `min` or `exclusiveMin` is not an int32.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when `min` or `exclusiveMin` is not an int32.
      */
     static createIntSchema(pySchema, result, argID)
     {
@@ -277,7 +277,7 @@ export class FsdSchemaAttributes
      * @param {FsdSchemaAttributes} result Node to fill.
      * @param {number} argID Argument index for messages.
      * @returns {boolean} Always true; a bad precision throws.
-     * @throws {Error} TypeError when `precision` is not a string.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when `precision` is not a string.
      */
     static createFloatSchema(pySchema, result, argID)
     {
@@ -327,13 +327,13 @@ export class FsdSchemaAttributes
      * indices, narrowed to `uint8_t`.
      *
      * Divergence: an alias index that is not an int32 leaves Carbon's `index`
-     * uninitialised; the port throws TypeError instead.
+     * uninitialised; the port throws `CJS_FSD_32_TYPE_ERROR` instead.
      *
      * @param {FsdPySchema} pySchema Schema dictionary.
      * @param {FsdSchemaAttributes} result Node to fill.
      * @param {number} argID Argument index for messages.
      * @returns {boolean} Always true; a bad entry throws.
-     * @throws {Error} TypeError when `precision` or an alias index has the wrong type.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when `precision` or an alias index has the wrong type.
      */
     static createVectorSchema(pySchema, result, argID)
     {
@@ -381,7 +381,7 @@ export class FsdSchemaAttributes
      * @param {FsdSchemaAttributes} result Node to fill.
      * @param {number} argID Argument index for messages.
      * @returns {boolean} Always true; the nested item schema's result is ignored, as in Carbon.
-     * @throws {Error} TypeError when `itemTypes` is not a dictionary or `length` not an int32.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when `itemTypes` is not a dictionary or `length` not an int32.
      */
     static createListSchema(pySchema, result, argID)
     {
@@ -413,7 +413,7 @@ export class FsdSchemaAttributes
      * @param {FsdSchemaAttributes} result Node to fill.
      * @param {number} argID Argument index for messages.
      * @returns {boolean} Always true; nested results are ignored, as in Carbon.
-     * @throws {Error} TypeError when a child schema is not a dictionary or a flag is not a bool.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when a child schema is not a dictionary or a flag is not a bool.
      */
     static createDictSchema(pySchema, result, argID)
     {
@@ -445,15 +445,15 @@ export class FsdSchemaAttributes
      * dictionary entry reads as empty, as `PyDict_Next(NULL)` does.
      *
      * Divergences: an offset or bit mask that is not an int32 leaves Carbon's
-     * local uninitialised; the port throws TypeError. A missing
+     * local uninitialised; the port throws `CJS_FSD_32_TYPE_ERROR`. A missing
      * `attributesWithVariableOffsets` list fails in Carbon's `PyList_Size`;
-     * the port throws SystemError, CPython's error for a bad internal call.
+     * the port throws `CJS_FSD_32_SYSTEM_ERROR`, after CPython's error for a bad internal call.
      *
      * @param {FsdPySchema} pySchema Schema dictionary.
      * @param {FsdSchemaAttributes} result Node to fill; `hasSize` is already set.
      * @param {number} argID Argument index for messages.
      * @returns {boolean} Always true; nested attribute results are ignored, as in Carbon.
-     * @throws {Error} TypeError or SystemError for a malformed layout entry.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` or SystemError for a malformed layout entry.
      */
     static createObjectSchema(pySchema, result, argID)
     {
@@ -486,7 +486,7 @@ export class FsdSchemaAttributes
         const attributesWithVariableOffset = PyDict_GetItemString(pySchema, PY_SCHEMA_CONSTANTS.OBJECT_ATTRIBUTES_WITH_VARIABLE_OFFSET);
         if (!Array.isArray(attributesWithVariableOffset))
         {
-            PyErr_SetString(PyExc.SystemError, "bad argument to internal function");
+            throw FsdError("CJS_FSD_32_SYSTEM_ERROR", "bad argument to internal function");
         }
 
         for (const attributeNameItem of attributesWithVariableOffset)
@@ -630,13 +630,13 @@ export class FsdSchemaAttributes
      * @param {FsdSchemaAttributes} result Node to fill.
      * @param {number} [argID=0] Argument index for messages.
      * @returns {boolean} False, with nothing thrown, for an unknown type string; otherwise true.
-     * @throws {Error} TypeError when `pySchema` is not a dictionary or an entry has the wrong type.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when `pySchema` is not a dictionary or an entry has the wrong type.
      */
     static createSchema(pySchema, result, argID = 0)
     {
         if (!PyDict_Check(pySchema))
         {
-            PyErr_SetString(PyExc.TypeError, `Could not match pySchema ${argID} to expected type: dictionary.`);
+            throw FsdError("CJS_FSD_32_TYPE_ERROR", `Could not match pySchema ${argID} to expected type: dictionary.`);
         }
 
         const schemaType = FsdSchemaAttributes.getRequiredStringDictValue(pySchema, PY_SCHEMA_CONSTANTS.ATTRIBUTE_TYPE, argID);
@@ -769,18 +769,18 @@ function BlueExtractDouble(value)
 
 /**
  * Extract an int32 whose failure Carbon ignores, leaving its local
- * uninitialised. The port throws TypeError instead.
+ * uninitialised. The port throws `CJS_FSD_32_TYPE_ERROR` instead.
  *
  * @param {unknown} value Candidate.
  * @param {string} dictKey Owning entry name, for the message.
  * @returns {number} The integer.
- * @throws {Error} TypeError when the value is not an int32.
+ * @throws {Error} `CJS_FSD_32_TYPE_ERROR` when the value is not an int32.
  */
 function RequireExtractedInt(value, dictKey)
 {
     const out = BlueExtractInt(value);
 
-    if (out === undefined) PyErr_SetString(PyExc.TypeError, "Schema key '" + dictKey + "' is not a int");
+    if (out === undefined) throw FsdError("CJS_FSD_32_TYPE_ERROR", "Schema key '" + dictKey + "' is not a int");
     return out;
 }
 

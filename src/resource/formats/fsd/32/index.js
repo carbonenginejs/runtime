@@ -13,6 +13,5 @@ export { FsdVector, VectorType } from "./FsdVector.js";
 export { FsdUnsignedIntegerKeyMap } from "./FsdUnsignedIntegerKeyMap.js";
 export { PY_SCHEMA_CONSTANTS } from "./PY_SCHEMA_CONSTANTS.js";
 export { SchemaType, SCHEMA_TYPES } from "./schemaTypes.js";
-export { PyExc } from "./pyErr.js";
 export * from "./FsdSchema/index.js";
 export * from "./FsdDictOffsetLookup/index.js";

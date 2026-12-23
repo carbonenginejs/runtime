@@ -159,7 +159,7 @@ test("FsdUnsignedIntegerKeyMap passes Carbon's test_pyFSD.py", () =>
     assert.deepEqual(two.Get(4), [ 5, 6 ]);
 
     // testMissingElementGet
-    assert.throws(() => new FsdUnsignedIntegerKeyMap().Get(1), error => error.name === "IndexError");
+    assert.throws(() => new FsdUnsignedIntegerKeyMap().Get(1), error => error.code === "CJS_FSD_32_INDEX_ERROR");
 
     // testIteration (assertCountEqual)
     const listed = [ ...new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ], [ 4, 5, 6 ])) ];
@@ -202,8 +202,8 @@ test("vectors are component arrays unless the schema names aliases", () =>
     assert.equal(vector.GetByIndex(2), 3);
     // CE-117: index == length passes Carbon's check and reads the next float.
     assert.equal(vector.GetByIndex(3), 9);
-    assert.throws(() => vector.GetByIndex(4), error => error.name === "IndexError");
-    assert.throws(() => vector.GetByAttribute("w"), error => error.name === "AttributeError");
+    assert.throws(() => vector.GetByIndex(4), error => error.code === "CJS_FSD_32_INDEX_ERROR");
+    assert.throws(() => vector.GetByAttribute("w"), error => error.code === "CJS_FSD_32_ATTRIBUTE_ERROR");
 
     // CE-116: double components are read at a 4-byte stride.
     const doubles = new Bytes().f64(1.5).f64(2.5).bytes();
@@ -226,7 +226,7 @@ test("objects read constant, variable, optional and default attributes", () =>
     assert.ok(fixed instanceof FsdObject);
     assert.equal(fixed.GetAttr("a"), 5);
     assert.equal(fixed.GetAttr("b"), 0.5);
-    assert.throws(() => fixed.GetAttr("u"), error => error.name === "TypeError" && /unsupported schema type .union./.test(error.message));
+    assert.throws(() => fixed.GetAttr("u"), error => error.code === "CJS_FSD_32_TYPE_ERROR" && /unsupported schema type .union./.test(error.message));
 
     // Variable object: id at 0, then the optional bit field, offset table and data.
     const schema = {
@@ -254,11 +254,11 @@ test("objects read constant, variable, optional and default attributes", () =>
     assert.equal(object.GetAttr("name"), "abcd");
     assert.equal(object.GetAttr("extra"), -3);
     assert.equal(object.GetAttr("note"), "none");
-    assert.throws(() => object.GetAttr("missing"), error => error.name === "KeyError");
+    assert.throws(() => object.GetAttr("missing"), error => error.code === "CJS_FSD_32_KEY_ERROR");
 
     const noExtra = read(new Bytes().i32(1).u64(0).u32(0).str("x").bytes(), schema);
     assert.equal(noExtra.GetAttr("name"), "x");
-    assert.throws(() => noExtra.GetAttr("extra"), error => error.name === "AttributeError");
+    assert.throws(() => noExtra.GetAttr("extra"), error => error.code === "CJS_FSD_32_ATTRIBUTE_ERROR");
 });
 
 test("lists index counted, fixed-length and sized-item layouts", () =>
@@ -269,8 +269,8 @@ test("lists index counted, fixed-length and sized-item layouts", () =>
     assert.equal(counted.GetIndex(0), 10);
     assert.equal(counted.GetIndex(-1), 20);
     // CE-117: Carbon lets index == length through to undefined behaviour; the port raises.
-    assert.throws(() => counted.GetIndex(2), error => error.name === "IndexError");
-    assert.throws(() => counted.GetIndex(-3), error => error.name === "IndexError");
+    assert.throws(() => counted.GetIndex(2), error => error.code === "CJS_FSD_32_INDEX_ERROR");
+    assert.throws(() => counted.GetIndex(-3), error => error.code === "CJS_FSD_32_INDEX_ERROR");
 
     const fixed = read(new Bytes().f32(1).f32(2).f32(3).bytes(), { type: "list", length: 3, itemTypes: { type: "float", size: 4 } });
     assert.equal(fixed.GetLength(), 3);
@@ -298,7 +298,7 @@ test("dicts look up integer and string keys through the key footer", () =>
     assert.equal(dict.Contains(7), true);
     assert.equal(dict.Contains(8), false);
     assert.equal(dict.Contains("7"), false);
-    assert.throws(() => dict.GetValue(8), error => error.name === "KeyError" && error.message === "FsdDict 'root': does not have the following key 8");
+    assert.throws(() => dict.GetValue(8), error => error.code === "CJS_FSD_32_KEY_ERROR" && error.message === "FsdDict 'root': does not have the following key 8");
 
     // int32 keys with sizes: a sized value is decoded from a copy.
     const sizedFooter = new Bytes().u32(1).i32(-4).u32(0).u32(8);
@@ -326,7 +326,7 @@ test("dicts look up integer and string keys through the key footer", () =>
     assert.equal(stringDict.GetValue("a"), "first");
     assert.equal(stringDict.GetValue("bé"), "second");
     assert.equal(stringDict.Contains("c"), false);
-    assert.throws(() => stringDict.GetValue("c"), error => error.message.endsWith("key 'c'"));
+    assert.throws(() => stringDict.GetValue("c"), error => error.message.endsWith("key c"));
 
     // CE-120: any other key type gets an index that finds nothing.
     const unicodeDict = read(DictBytes(stringValues, stringFooter), {
@@ -336,7 +336,7 @@ test("dicts look up integer and string keys through the key footer", () =>
         keyFooter: stringFooterSchema,
     });
     assert.equal(unicodeDict.Contains("a"), false);
-    assert.throws(() => unicodeDict.GetValue("a"), error => error.name === "KeyError");
+    assert.throws(() => unicodeDict.GetValue("a"), error => error.code === "CJS_FSD_32_KEY_ERROR");
 });
 
 test("schema parsing follows Carbon's CreateSchema", () =>
@@ -345,7 +345,7 @@ test("schema parsing follows Carbon's CreateSchema", () =>
 
     assert.equal(FsdSchemaAttributes.createSchema({ type: "long" }, result), false);
     assert.equal(result.schemaType, SchemaType.UNKNOWN_SCHEMA_TYPE);
-    assert.throws(() => FsdSchemaAttributes.createSchema([], new FsdSchemaAttributes()), error => error.name === "TypeError");
+    assert.throws(() => FsdSchemaAttributes.createSchema([], new FsdSchemaAttributes()), error => error.code === "CJS_FSD_32_TYPE_ERROR");
     assert.throws(() => FsdSchemaAttributes.createSchema({}, new FsdSchemaAttributes()), error => error.message === "Schema has no 'type' key");
     assert.throws(() => FsdSchemaAttributes.createSchema({ type: "int", min: 0.5 }, new FsdSchemaAttributes()), error => error.message === "Schema key 'min' is not a int");
 

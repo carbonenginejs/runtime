@@ -1,12 +1,12 @@
 import { CjsFormat } from "../../../format/CjsFormat.js";
 import { BinaryLoader } from "./BinaryLoader.js";
+import { FsdError, VARIANT } from "./fsdError.js";
 import { FsdSchemaAttributes } from "./FsdSchema/FsdSchemaAttributes.js";
 
 /** @typedef {import("../64/CjsFsd64Format.js").CjsFsdSupportReport} CjsFsdSupportReport */
 /** @typedef {import("../64/CjsFsd64Format.js").CjsFsdVariantMetadata} CjsFsdVariantMetadata */
 /** @typedef {import("./FsdSchema/FsdSchemaAttributes.js").FsdPySchema} FsdPySchema */
 
-const VARIANT = "fsd32";
 const OUTPUT_PAYLOAD = "payload";
 
 /**
@@ -120,13 +120,13 @@ export class CjsFsd32Format extends CjsFormat
             throw FsdError(
                 "CJS_FSD_32_UNSUPPORTED",
                 `Legacy 32-bit FSD has no ${options.emit} output: Carbon's loader cannot enumerate dict keys.`,
-                options,
+                options.path,
             );
         }
 
         if (!options.schema)
         {
-            throw FsdError("CJS_FSD_32_SCHEMA_REQUIRED", "Legacy 32-bit FSD reading requires options.schema.", options);
+            throw FsdError("CJS_FSD_32_SCHEMA_REQUIRED", "Legacy 32-bit FSD reading requires options.schema.", options.path);
         }
 
         const data = NormalizeBytes(input, options);
@@ -137,7 +137,7 @@ export class CjsFsd32Format extends CjsFormat
             throw FsdError(
                 "CJS_FSD_32_SCHEMA_INVALID",
                 `Legacy 32-bit FSD schema type '${schemaAttributes.schemaTypeAsString}' is not one Carbon's loader reads.`,
-                options,
+                options.path,
             );
         }
 
@@ -170,25 +170,6 @@ export class CjsFsd32Format extends CjsFormat
 }
 
 /**
- * Create a coded legacy FSD error.
- *
- * @param {string} code Error code.
- * @param {string} message Error message.
- * @param {object} options Caller options; `path` is recorded.
- * @returns {Error} The error.
- */
-function FsdError(code, message, options)
-{
-    const error = new Error(message);
-
-    error.code = code;
-    error.variant = VARIANT;
-    error.bitWidth = 32;
-    error.path = options.path ?? null;
-    return error;
-}
-
-/**
  * Normalize input bytes to a `Uint8Array` that keeps a view's offset.
  *
  * @param {unknown} input Candidate bytes.
@@ -202,7 +183,7 @@ function NormalizeBytes(input, options)
     if (input instanceof ArrayBuffer) return new Uint8Array(input); // alloc: view of the input bytes
     if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength); // alloc: view of the input bytes
 
-    const error = FsdError("CJS_FSD_INPUT_INVALID", "Legacy 32-bit FSD input must be an ArrayBuffer or ArrayBufferView.", options);
+    const error = FsdError("CJS_FSD_INPUT_INVALID", "Legacy 32-bit FSD input must be an ArrayBuffer or ArrayBufferView.", options.path);
     Object.setPrototypeOf(error, TypeError.prototype);
     throw error;
 }

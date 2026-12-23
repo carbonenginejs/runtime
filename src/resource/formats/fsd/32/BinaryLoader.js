@@ -6,7 +6,7 @@ import { FsdDict } from "./FsdDict.js";
 import { FsdList } from "./FsdList.js";
 import { FsdObject } from "./FsdObject.js";
 import { FsdVector } from "./FsdVector.js";
-import { PyErr_SetString, PyExc } from "./pyErr.js";
+import { FsdError } from "./fsdError.js";
 import { SchemaType } from "./schemaTypes.js";
 
 /** @typedef {import("./FsdSchema/FsdSchemaAttributes.js").FsdSchemaAttributes} FsdSchemaAttributes */
@@ -44,7 +44,7 @@ export class BinaryLoader
      * @param {FsdSchemaAttributes} schemaAttributes Schema of the value.
      * @param {string} path Logical path, used in nested paths and messages.
      * @returns {unknown} The decoded value or lazy container.
-     * @throws {Error} TypeError for an unsupported schema type, including `union` and unknown types.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` for an unsupported schema type, including `union` and unknown types.
      */
     static loadBinaryFromString(data, offset, schemaAttributes, path)
     {
@@ -83,7 +83,7 @@ export class BinaryLoader
             case SchemaType.DICT_SCHEMA_TYPE:
                 return BinaryLoader.loadDictFromString(data, offset, schemaAttributes, path);
             default:
-                return PyErr_SetString(PyExc.TypeError, "unsupported schema type '" + schemaAttributes.schemaTypeAsString + "'");
+                throw FsdError("CJS_FSD_32_TYPE_ERROR", "unsupported schema type '" + schemaAttributes.schemaTypeAsString + "'");
         }
     }
 
@@ -184,7 +184,7 @@ export class BinaryLoader
      * @param {number} offset Byte offset of the length prefix.
      * @param {string} path Logical path; unused.
      * @returns {string} The decoded string; a leading BOM is kept.
-     * @throws {Error} RuntimeError when the bytes are not valid UTF-8.
+     * @throws {Error} `CJS_FSD_32_RUNTIME_ERROR` when the bytes are not valid UTF-8.
      */
     static cLoadUnicodeStringFromBinaryString(data, offset, path)
     {
@@ -197,7 +197,7 @@ export class BinaryLoader
         }
         catch
         {
-            return PyErr_SetString(PyExc.RuntimeError, "wstring_convert::from_bytes");
+            throw FsdError("CJS_FSD_32_RUNTIME_ERROR", "wstring_convert::from_bytes");
         }
     }
 
@@ -276,7 +276,7 @@ export class BinaryLoader
      * @param {number} offset Byte offset of the length prefix.
      * @param {string} path Logical path; unused.
      * @returns {string} The decoded string; a leading BOM is kept.
-     * @throws {Error} UnicodeDecodeError when the bytes are not valid UTF-8.
+     * @throws {Error} `CJS_FSD_32_UNICODE_DECODE_ERROR` when the bytes are not valid UTF-8.
      */
     static loadStringFromBinaryString(data, offset, path)
     {
@@ -288,7 +288,7 @@ export class BinaryLoader
         }
         catch
         {
-            return PyErr_SetString(PyExc.UnicodeDecodeError, "'utf-8' codec can't decode bytes: invalid data");
+            throw FsdError("CJS_FSD_32_UNICODE_DECODE_ERROR", "'utf-8' codec can't decode bytes: invalid data");
         }
     }
 
@@ -299,7 +299,7 @@ export class BinaryLoader
      * @param {number} offset Byte offset of the length prefix.
      * @param {string} path Logical path; unused.
      * @returns {string} The decoded string.
-     * @throws {Error} RuntimeError when the bytes are not valid UTF-8.
+     * @throws {Error} `CJS_FSD_32_RUNTIME_ERROR` when the bytes are not valid UTF-8.
      */
     static loadUnicodeStringFromBinaryString(data, offset, path)
     {

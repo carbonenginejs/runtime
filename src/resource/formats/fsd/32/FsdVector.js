@@ -2,7 +2,7 @@
 // Source: fsd/FsdVector.cpp
 import { BinaryLoaderHelper } from "./BinaryLoaderHelper.js";
 import { ReadComponents } from "./BinaryLoader.js";
-import { PyErr_SetString, PyExc } from "./pyErr.js";
+import { FsdError } from "./fsdError.js";
 import { SchemaType } from "./schemaTypes.js";
 
 /** @typedef {import("./FsdSchema/FsdSchemaAttributes.js").FsdSchemaAttributes} FsdSchemaAttributes */
@@ -100,7 +100,7 @@ export class FsdVector
      *
      * @param {string} attribute_name Alias or "data".
      * @returns {number|Array<number>} The component, or the component array.
-     * @throws {Error} AttributeError for any other name.
+     * @throws {Error} `CJS_FSD_32_ATTRIBUTE_ERROR` for any other name.
      */
     GetByAttribute(attribute_name)
     {
@@ -109,7 +109,7 @@ export class FsdVector
         if (aliases.has(attribute_name)) return this._GetValueByIndex(aliases.get(attribute_name));
         if (attribute_name === "data") return this._exposedData;
 
-        return PyErr_SetString(PyExc.AttributeError, "Attribute '" + attribute_name + "' does not exist on this instance");
+        throw FsdError("CJS_FSD_32_ATTRIBUTE_ERROR", "Attribute '" + attribute_name + "' does not exist on this instance");
     }
 
     /**
@@ -121,7 +121,7 @@ export class FsdVector
      *
      * @param {number} index Component index.
      * @returns {number} The component.
-     * @throws {Error} IndexError when the index exceeds the length.
+     * @throws {Error} `CJS_FSD_32_INDEX_ERROR` when the index exceeds the length.
      */
     GetByIndex(index)
     {
@@ -131,7 +131,7 @@ export class FsdVector
         index = index & 0xFF;
         if (index > length)
         {
-            PyErr_SetString(PyExc.IndexError, `FsdVector: ${this._schemaAttributes.schemaTypeAsString} trying to get index ${originalIndex} of a vector that is ${length} long.`);
+            throw FsdError("CJS_FSD_32_INDEX_ERROR", `FsdVector: ${this._schemaAttributes.schemaTypeAsString} trying to get index ${originalIndex} of a vector that is ${length} long.`);
         }
 
         return this._GetValueByIndex(index);
@@ -141,7 +141,7 @@ export class FsdVector
      * Return the component count (FsdVector.cpp:96-114).
      *
      * @returns {number} 2, 3 or 4.
-     * @throws {Error} AttributeError for an unknown vector type, which Initialize never leaves.
+     * @throws {Error} `CJS_FSD_32_ATTRIBUTE_ERROR` for an unknown vector type, which Initialize never leaves.
      */
     GetLength()
     {
@@ -157,7 +157,7 @@ export class FsdVector
             case VectorType.FSD_VECTOR4D:
                 return 4;
             default:
-                return PyErr_SetString(PyExc.AttributeError, "pyFSD.FsdVector: Could not determine length of vector with vectorType: " + this._vectorType);
+                throw FsdError("CJS_FSD_32_ATTRIBUTE_ERROR", "pyFSD.FsdVector: Could not determine length of vector with vectorType: " + this._vectorType);
         }
     }
 

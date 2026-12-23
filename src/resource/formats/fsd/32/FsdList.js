@@ -2,7 +2,7 @@
 // Source: fsd/FsdList.cpp
 import { BinaryLoader } from "./BinaryLoader.js";
 import { BinaryLoaderHelper } from "./BinaryLoaderHelper.js";
-import { PyErr_SetString, PyExc } from "./pyErr.js";
+import { FsdError } from "./fsdError.js";
 
 /** @typedef {import("./FsdSchema/FsdSchemaAttributes.js").FsdSchemaAttributes} FsdSchemaAttributes */
 /** @typedef {import("./FsdSchema/ListSchemaAttributes.js").ListSchemaAttributes} ListSchemaAttributes */
@@ -90,13 +90,13 @@ export class FsdList
      *
      * Divergence: Carbon's bound check is `index > length`, so `index ==
      * length` passes and reads one entry past its offset vector, which is
-     * undefined behaviour (CE-117). The port raises the same IndexError for
-     * it. Carbon also sets the IndexError and returns None, which CPython
-     * turns into SystemError (CE-119); the port throws the IndexError.
+     * undefined behaviour (CE-117). The port throws the same
+     * `CJS_FSD_32_INDEX_ERROR` for it. Carbon also sets the IndexError and returns
+     * None, which CPython turns into SystemError (CE-119); the port throws.
      *
      * @param {number} index Item index, narrowed to `int32_t`.
      * @returns {unknown} The decoded item or lazy container.
-     * @throws {Error} IndexError when the index is out of range.
+     * @throws {Error} `CJS_FSD_32_INDEX_ERROR` when the index is out of range.
      */
     GetIndex(index)
     {
@@ -107,7 +107,7 @@ export class FsdList
 
         if ((index >>> 0) > this._listLength || index < 0 || index === this._listLength)
         {
-            PyErr_SetString(PyExc.IndexError, "FsdList: trying to get index " + originalIndex
+            throw FsdError("CJS_FSD_32_INDEX_ERROR", "FsdList: trying to get index " + originalIndex
                 + "from a list that has " + this._listLength + "elements");
         }
 

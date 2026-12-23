@@ -3,7 +3,7 @@
 // Source: fsd/FsdObject_Blue.cpp
 import { BinaryLoader } from "./BinaryLoader.js";
 import { BinaryLoaderHelper } from "./BinaryLoaderHelper.js";
-import { PyErr_SetString, PyExc } from "./pyErr.js";
+import { FsdError } from "./fsdError.js";
 
 /** @typedef {import("./FsdSchema/FsdSchemaAttributes.js").FsdSchemaAttributes} FsdSchemaAttributes */
 /** @typedef {import("./FsdSchema/ObjectSchemaAttributes.js").ObjectSchemaAttributes} ObjectSchemaAttributes */
@@ -86,7 +86,7 @@ export class FsdObject
                 if (optionalAttributesField & attributeBit) continue;
 
                 const index = attributesWithVariableOffset.indexOf(attributeName);
-                if (index === -1) ThrowUnlistedOptional(attributeName, path);
+                if (index === -1) throw FsdError("CJS_FSD_32_SCHEMA_INVALID", `Object: ${path} - optional attribute '${attributeName}' is not in attributesWithVariableOffsets.`);
                 attributesWithVariableOffset.splice(index, 1);
             }
         }
@@ -115,7 +115,7 @@ export class FsdObject
      *
      * @param {string} attributeName Attribute name.
      * @returns {unknown} The decoded value or lazy container.
-     * @throws {Error} KeyError when the schema has no such attribute; AttributeError when this instance lacks it and it has no default.
+     * @throws {Error} `CJS_FSD_32_KEY_ERROR` when the schema has no such attribute; `CJS_FSD_32_ATTRIBUTE_ERROR` when this instance lacks it and it has no default.
      */
     GetAttr(attributeName)
     {
@@ -124,7 +124,7 @@ export class FsdObject
 
         if (!attributes.has(attributeName))
         {
-            PyErr_SetString(PyExc.KeyError, "Object: " + this._path + " - Attribute '" + attributeName
+            throw FsdError("CJS_FSD_32_KEY_ERROR", "Object: " + this._path + " - Attribute '" + attributeName
                 + "' is not in the schema for this object. It may be removed by the 'usage' flag under the build configuration that produced this data.");
         }
 
@@ -143,7 +143,7 @@ export class FsdObject
         const defaultValue = this._GetDefaultValue(attributeName);
         if (defaultValue !== undefined) return defaultValue;
 
-        return PyErr_SetString(PyExc.AttributeError, "Object: " + this._path + " - Attribute '" + attributeName + "' does not exist on this instance");
+        throw FsdError("CJS_FSD_32_ATTRIBUTE_ERROR", "Object: " + this._path + " - Attribute '" + attributeName + "' does not exist on this instance");
     }
 
     /**
@@ -168,21 +168,4 @@ export class FsdObject
 
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "FsdObject";
-}
-
-/**
- * Report an optional attribute that Carbon would erase from outside its list.
- *
- * @param {string} attributeName Optional attribute name.
- * @param {string} path Object path.
- * @returns {never} Always throws.
- * @throws {Error} With code `CJS_FSD_32_SCHEMA_INVALID`.
- */
-function ThrowUnlistedOptional(attributeName, path)
-{
-    const error = new Error(`Object: ${path} - optional attribute '${attributeName}' is not in attributesWithVariableOffsets.`);
-
-    error.code = "CJS_FSD_32_SCHEMA_INVALID";
-    error.variant = "fsd32";
-    throw error;
 }
