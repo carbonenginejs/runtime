@@ -166,8 +166,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * @adapted not yet ported: text label rendering, which throws here before anything is drawn, and the
    *   Tr2Renderer.RenderDebugInfo call. The objects come from GetPickingObjectsToRender, which passes the context to
    *   the manipulator's Update, where Carbon repeats that loop inline; the sort comparator calls GetSortValue per
-   *   comparison where Carbon reads it once per object. Ours: sets the pool allocator on the opaque accumulator on
-   *   every call, where Carbon sets it in the constructor only.
+   *   comparison where Carbon reads it once per object.
    * @carbon
    */
   Render(context)
@@ -180,7 +179,6 @@ export class Tr2PrimitiveScene extends ITr2Scene
     const esm = context.GetEffectStateManager();
     esm.BeginManagedRendering();
 
-    this._opaqueBatches.SetTriPoolAllocator(this._allocator);
     for (const object of objects)
     {
       object.GetBatches(this._opaqueBatches, TriBatchType.TRIBATCHTYPE_OPAQUE, object.GetPerObjectData(this._opaqueBatches));
