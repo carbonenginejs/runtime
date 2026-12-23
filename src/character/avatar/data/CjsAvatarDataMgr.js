@@ -3940,23 +3940,40 @@ export class CjsAvatarDataMgr extends IRoot
      * listing doors (`_ListSources`), and registers the character object builders on Blue's resMan with this index
      * answering each path's kind (`_RegisterBuilders`). Each root is listed once (`BluePaths.Filter`) and every file in
      * it is matched against the excludes and the rows in memory (`BluePaths.filterGlob`), in place of one walk per
-     * pattern; where two rows match a file, the later row's kind is the file's.
+     * pattern; where two rows match a file, the later row's kind is the file's. An expression runs only on a path that
+     * starts and ends with its glob's literal text (`BluePaths.filterGlobLiterals`), which every path it matches does;
+     * a path beyond ASCII skips that test, as the expressions' case folding matches more there.
      * @returns {void}
      */
     _IndexSources()
     {
         if (this._sourceKinds !== null) return;
         const configuration = CjsCharacterLibraryConfiguration.shipped();
-        const rows = configuration.getRows().map(row => ({ kind: row.kind, match: BluePaths.filterGlob(row.match) }));
+        const compile = glob => ({ match: BluePaths.filterGlob(glob), ...BluePaths.filterGlobLiterals(glob) });
+        const rows = configuration.getRows().map(row => ({ kind: row.kind, ...compile(row.match) }));
+        const ascii = /^[\x00-\x7f]*$/u;
 
         const sourceKinds = new Map();
         for (const root of configuration.roots)
         {
-            const excludes = configuration.excludes.map(pattern => BluePaths.filterGlob(root + pattern));
+            const excludes = configuration.excludes.map(pattern => compile(root + pattern));
             for (const path of blue.paths.Filter(root, () => true))
             {
-                if (excludes.some(exclude => exclude.test(path))) continue;
-                for (const row of rows) if (row.match.test(path)) sourceKinds.set(path, row.kind);
+                // The ending first: most globs share their root's start.
+                const literal = ascii.test(path);
+                let excluded = false;
+                for (let i = 0; i < excludes.length && !excluded; i++)
+                {
+                    const exclude = excludes[i];
+                    excluded = (!literal || (path.endsWith(exclude.suffix) && path.startsWith(exclude.prefix))) && exclude.match.test(path);
+                }
+                if (excluded) continue;
+
+                for (let i = 0; i < rows.length; i++)
+                {
+                    const row = rows[i];
+                    if ((!literal || (path.endsWith(row.suffix) && path.startsWith(row.prefix))) && row.match.test(path)) sourceKinds.set(path, row.kind);
+                }
             }
         }
         this._sourceKinds = sourceKinds;

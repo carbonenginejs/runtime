@@ -149,3 +149,12 @@ test("filterGlob compiles Filter's grammar for matching a listing in memory", ()
   assert.equal(BluePaths.filterGlob("res:/a/?.red").test("res:/a/bb.red"), false, "? is one character within a segment");
   assert.throws(() => BluePaths.filterGlob("graphics/*.prs"), TypeError);
 });
+
+test("filterGlobLiterals gives the canonical text every match starts and ends with, empty beyond ASCII", () =>
+{
+  assert.deepEqual(BluePaths.filterGlobLiterals("res:/Graphics//Character/**/*.prs"), { prefix: "res:/graphics/character/", suffix: ".prs" });
+  assert.deepEqual(BluePaths.filterGlobLiterals("res:/a/b/metadata.yaml"), { prefix: "res:/a/b/metadata.yaml", suffix: "res:/a/b/metadata.yaml" }, "no wildcard: the whole glob");
+  assert.deepEqual(BluePaths.filterGlobLiterals("res:/a/?/c*.red"), { prefix: "res:/a/", suffix: ".red" });
+  assert.deepEqual(BluePaths.filterGlobLiterals("res:/a/*/\u017F.red"), { prefix: "res:/a/", suffix: "" }, "U+017F matches s under the expression's case folding");
+  assert.equal(BluePaths.filterGlob("res:/a/*/s.red").test("res:/a/b/\u017F.red"), true, "which is why a literal beyond ASCII is left out");
+});

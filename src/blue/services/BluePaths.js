@@ -841,6 +841,25 @@ export class BluePaths extends IBluePaths
     }
     return new RegExp(source + "$", "iu");
   }
+
+  /**
+   * Ours: the literal text every canonical path that `filterGlob`'s expression matches starts and ends with: the
+   * canonical glob before its first wildcard and after its last, or the whole glob where it has none. Each is empty
+   * where it holds a character beyond ASCII, since the expression's Unicode case folding matches more than a plain
+   * string test there (U+017F matches "s").
+   *
+   * @param {string} glob A rooted res:/ glob.
+   * @returns {{ prefix: string, suffix: string }} The literal start and end.
+   * @throws {TypeError} When the glob is not a rooted res:/ path.
+   */
+  static filterGlobLiterals(glob)
+  {
+    const pattern = BluePaths._filterResPath(glob), ascii = /^[\x00-\x7f]*$/u;
+    const first = pattern.search(/[*?]/u), last = Math.max(pattern.lastIndexOf("*"), pattern.lastIndexOf("?"));
+    const prefix = first === -1 ? pattern : pattern.slice(0, first);
+    const suffix = last === -1 ? pattern : pattern.slice(last + 1);
+    return { prefix: ascii.test(prefix) ? prefix : "", suffix: ascii.test(suffix) ? suffix : "" };
+  }
 }
 
 meta.decorateField(BluePaths, "cacheFileExistance", type.boolean);
