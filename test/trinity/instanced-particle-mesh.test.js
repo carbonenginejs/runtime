@@ -398,7 +398,7 @@ test("runtime instance streams upload, merge native semantics, update and releas
   assert.equal(batches[0].vertexStreams[1],data.buffer);
   assert.equal(batches[0].startInstanceLocation,data.offset/data.stride);
   const before=uploads.length;
-  provider.PySetItemElement(0,0,[2,0,0,33]);assert.equal(provider.UpdateData(),true);
+  provider.SetItemElement(0,0,[2,0,0,33]);assert.equal(provider.UpdateData(),true);
   assert.equal(uploads.length,before+1);assert.deepEqual(uploads.at(-1).args[2],provider.GetData());
   assert.equal(provider.UpdateData(),false);assert.equal(uploads.length,before+1);
   const saved=provider.GetData().slice();
@@ -407,7 +407,7 @@ test("runtime instance streams upload, merge native semantics, update and releas
   assert.equal(sibling.IsInstanceDataReady(),true);assert.equal(siblingData.buffer.IsValid(),true);
   assert.equal(provider.PrepareResources(),true);assert.deepEqual(provider.GetData(),saved);
   assert.equal(collect(mesh,[area]).length,1,"device preparation restores the stream");
-  provider.PySetData([provider.PyGetItem(0)]);assert.equal(provider.IsInstanceDataReady(),false);
+  provider.SetData([provider.GetItem(0)]);assert.equal(provider.IsInstanceDataReady(),false);
   provider.UpdateData();assert.equal(collect(mesh,[area])[0].instanceCount,1);
   provider.DestroyData();assert.equal(provider.IsInstanceDataReady(),false);
   assert.equal(collect(mesh,[area]).length,0);
@@ -431,7 +431,7 @@ test("real Deathless layout runtime instances reach draw submission", {
   for(const authored of meshes) {
     const {layout,rows,...members}=authored.instanceGeometryResource;const provider=Tr2RuntimeInstanceData.from(members);
     // The calls the SOF's ApplyInstanceData makes on built instance data.
-    provider.PySetElementLayout(layout);provider.PySetData(rows);provider.UpdateData();
+    provider.SetElementLayout(layout);provider.SetData(rows);provider.UpdateData();
     const mesh=new Tr2InstancedMesh(),area=new Tr2MeshArea();area.SetMaterial(material);
     // Real authored instance rows and layout; a known triangle isolates the
     // instance-provider contract from external geometry/effect availability.
@@ -460,7 +460,7 @@ test("an unchanged transform stream updates in place: same allocation, same byte
   assert.equal(uploads.length,before+1);
   fresh.SetTransformInstances([{transform:second,previousTransform:first,boneIndex:5},{transform:second}]);
   assert.deepEqual(provider.GetData(),fresh.GetData());
-  assert.deepEqual(provider.PyGetItem(0),fresh.PyGetItem(0));
+  assert.deepEqual(provider.GetItem(0),fresh.GetItem(0));
   assert.deepEqual(Array.from(provider.aabbMin),Array.from(fresh.aabbMin));
   assert.equal(scale,2);
   // A new count repacks.

@@ -469,7 +469,7 @@ test("runtime instance data packs and publishes Carbon SOF records", () =>
     { usage: "TEXCOORD", usageIndex: 13, type: "FLOAT32_4", name: "lastTransform2" },
     { usage: "TEXCOORD", usageIndex: 14, type: "BYTE_4", name: "boneIndex" }
   ];
-  data.PySetElementLayout(layout);
+  data.SetElementLayout(layout);
   assertEquals(data.GetStride(), 100);
 
   const row = {
@@ -481,7 +481,7 @@ test("runtime instance data packs and publishes Carbon SOF records", () =>
     lastTransform2: [21, 22, 23, 24],
     boneIndex: 0x01020304
   };
-  data.PySetData([row]);
+  data.SetData([row]);
   row.transform0[0] = 99;
   row.boneIndex = 0;
 
@@ -498,12 +498,12 @@ test("runtime instance data packs and publishes Carbon SOF records", () =>
   assertEquals(view.getUint8(97), 3);
   assertEquals(view.getUint8(98), 2);
   assertEquals(view.getUint8(99), 1);
-  assertEquals(data.PyGetItemElement(0, 6), 0x01020304);
+  assertEquals(data.GetItemElement(0, 6), 0x01020304);
 
-  const transform = data.PyGetItemElement(0, 0);
+  const transform = data.GetItemElement(0, 0);
   transform[0] = 77;
-  assertEquals(data.PyGetItemElement(0, 0)[0], 1);
-  data.PySetItemElement(0, 0, [2, 3, 4, 5]);
+  assertEquals(data.GetItemElement(0, 0)[0], 1);
+  data.SetItemElement(0, 0, [2, 3, 4, 5]);
   assertAlmostEquals(new DataView(data.GetData().buffer).getFloat32(0, true), 2);
   assertEquals(data.UpdateData(), true);
   assertEquals(data.UpdateData(), false);
@@ -527,7 +527,7 @@ test("runtime instance data builds the standard transform stream", () =>
   assert.equal(maxScale, 4);
   assert.equal(data.GetStride(), 100);
   assert.equal(data.GetCount(), 1);
-  assert.deepEqual(data.PyGetItem(0), [
+  assert.deepEqual(data.GetItem(0), [
     [2, 0, 0, 5],
     [0, 3, 0, 6],
     [0, 0, 4, 7],
@@ -554,10 +554,10 @@ test("runtime instance data preserves explicit bounds and computes position boun
   assertEquals(data.aabbMin.join(","), "0,0,0");
   assertEquals(data.aabbMax.join(","), "0,0,0");
 
-  data.PySetElementLayout([
+  data.SetElementLayout([
     { usage: "POSITION", usageIndex: 0, type: "FLOAT32_3", name: "position" }
   ]);
-  data.PySetData([
+  data.SetData([
     { position: [4, -2, 7] },
     { position: [-3, 5, 1] }
   ]);
@@ -582,7 +582,7 @@ test("runtime instance data preserves explicit bounds and computes position boun
   assertEquals(bounds.min.join(","), "-12,-13,-14");
   assertEquals(bounds.max.join(","), "12,13,14");
 
-  data.PySetElementLayout([[4, 0, 4]]);
+  data.SetElementLayout([[4, 0, 4]]);
   assertEquals(data.GetStride(), 16);
   assertEquals(data.count, 0);
   assertEquals(data.GetData(), null);
@@ -610,14 +610,14 @@ test("runtime instance data spawns Carbon particle declarations from CPU rows", 
 
   const data = new Tr2RuntimeInstanceData();
   data.particleSystem = particleSystem;
-  data.PySetElementLayout([
+  data.SetElementLayout([
     { usage: "TANGENT", usageIndex: 0, type: "FLOAT32_2", name: "lifetime" },
     { usage: "POSITION", usageIndex: 0, type: "FLOAT32_3", name: "position" },
     { usage: "NORMAL", usageIndex: 0, type: "FLOAT32_3", name: "velocity" },
     { usage: "BITANGENT", usageIndex: 0, type: "FLOAT32_1", name: "mass" },
     { usage: "TEXCOORD", usageIndex: 3, type: "FLOAT32_1", name: "heat" }
   ]);
-  data.PySetData([
+  data.SetData([
     [[0.25, 4], [1, 2, 3], [4, 5, 6], 7, 8],
     [[0.5, 9], [10, 11, 12], [13, 14, 15], 16, 17]
   ]);

@@ -470,12 +470,12 @@ export class EveSceneStaticParticles extends IInitialize
       }
     }
 
-    instanceData.PySetElementLayout([
+    instanceData.SetElementLayout([
       { usage: "POSITION", usageIndex: 0, type: "FLOAT32_3", name: "position" },
       { usage: "TEXCOORD", usageIndex: 0, type: "FLOAT32_1", name: "size" },
       { usage: "TEXCOORD", usageIndex: 1, type: "FLOAT32_4", name: "color" }
     ]);
-    instanceData.PySetData(rows);
+    instanceData.SetData(rows);
     instanceData.UpdateBoundingBox();
     instanceData.UpdateData();
 
