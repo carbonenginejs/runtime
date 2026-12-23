@@ -282,6 +282,8 @@ export class Tr2InteriorScene extends IInitialize
       const dynamic = BeClasses.DynamicCast(value, ITr2InteriorDynamic);
       if (!dynamic) return;
       const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
+      // Bug (Tr2InteriorScene.cpp:232-256, :433-448; Carbon known defect CE-338): only a removal leaves the scene; a
+      // cleared list never does, and Update goes on re-adding the dynamics still pending.
       if (masked === BLUELISTEVENT.BELIST_REMOVED)
       {
         dynamic.RemoveFromScene();
@@ -899,6 +901,8 @@ export class Tr2InteriorScene extends IInitialize
       return;
     }
 
+    // Bug (Tr2InteriorScene.cpp:1026-1046, :232-256; Carbon known defect CE-338): the list removal below calls
+    // RemoveFromScene again.
     dynamic.RemoveFromScene();
     // Incarna's scene also took it out of every cell (Interior/Tr2InteriorScene.cpp:1311-1315 at trinity 24d033fa~1).
     for (const cell of this.cells) cell.RemoveDynamic(dynamic);
