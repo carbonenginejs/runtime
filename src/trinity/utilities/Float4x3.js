@@ -44,7 +44,7 @@ export class Float4x3
    * Packs a transform into the twelve floats, writing into `out`. The static
    * helper and optional output buffer adapt the native Matrix constructor.
    *
-   * @adapted
+   * @adapted no value structs: a static packs into the caller's buffer where Carbon constructs from a Matrix.
    * @param {mat4} matrix The transform to pack.
    * @param {Float32Array|number[]} out Receives the twelve floats; must not alias matrix.
    * @returns {Float32Array|number[]} out.
@@ -59,7 +59,7 @@ export class Float4x3
    * Carbon reconstructs as (0, 0, 0, 1); writes into `out`. The static helper
    * and optional output buffer adapt the native Matrix conversion operator.
    *
-   * @adapted
+   * @adapted no conversion operators: a static unpacks into the caller's mat4 where Carbon has operator Matrix.
    * @param {Float32Array|number[]} elements The twelve packed floats.
    * @param {mat4} out Receives the transform; must not alias elements.
    * @returns {mat4} out.

@@ -62,7 +62,7 @@ export class Range extends IRoot
   /**
    * Moves the range while preserving both distances from its center.
    *
-   * @adapted
+   * @implemented
    * @param {number} value The new center point.
    * @carbon
    */
@@ -77,7 +77,7 @@ export class Range extends IRoot
   /**
    * Configures the symmetric range and its slider bounds.
    *
-   * @adapted
+   * @implemented
    * @param {number} rangeCenterPoint The center point.
    * @param {number} rangeDeltaFromCenter The distance of both range points from the center.
    * @param {number} sliderMin The lower slider bound.
@@ -96,7 +96,7 @@ export class Range extends IRoot
   /**
    * Sets the lower range point and mirrors it when uniform.
    *
-   * @adapted
+   * @implemented
    * @param {number} value The lower range point, limited to at most the center point.
    * @carbon
    */
@@ -112,7 +112,7 @@ export class Range extends IRoot
   /**
    * Sets the upper range point and mirrors it when uniform.
    *
-   * @adapted
+   * @implemented
    * @param {number} value The upper range point, limited to at least the center point.
    * @carbon
    */
@@ -140,7 +140,7 @@ export class Range extends IRoot
   /**
    * Preserves Carbon's exact lower-bound comparison behavior.
    *
-   * @adapted
+   * @implemented
    * @returns {number} The smaller of the lower range point and the lower slider bound.
    * @carbon
    */
@@ -153,7 +153,7 @@ export class Range extends IRoot
    * minRangePoint (MAP_PROPERTY_READONLY): Carbon's property over GetMinRangePoint, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Utilities/Range_Blue.cpp:16).
    *
-   * @adapted
+   * @implemented
    * @returns {number} The smaller of the lower range point and the lower slider bound.
    */
   @type.float32
@@ -166,7 +166,7 @@ export class Range extends IRoot
    * Returns the upper range point after Carbon's clamp, which is a min against
    * the slider maximum, not a max (Range.cpp:68-71).
    *
-   * @adapted
+   * @implemented
    * @returns {number} The smaller of the upper range point and the upper slider bound.
    * @carbon
    */
@@ -179,7 +179,7 @@ export class Range extends IRoot
    * maxRangePoint (MAP_PROPERTY_READONLY): Carbon's property over GetMaxRangePoint, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Utilities/Range_Blue.cpp:17).
    *
-   * @adapted
+   * @implemented
    * @returns {number} The smaller of the upper range point and the upper slider bound.
    */
   @type.float32
@@ -254,7 +254,7 @@ export class Range extends IRoot
    * Stores the lower slider bound; the range point getters clamp against it
    * when read.
    *
-   * @adapted
+   * @implemented
    * @param {number} value The lower slider bound.
    * @carbon
    */
@@ -267,7 +267,7 @@ export class Range extends IRoot
    * Stores the upper slider bound; the range point getters clamp against it
    * when read.
    *
-   * @adapted
+   * @implemented
    * @param {number} value The upper slider bound.
    * @carbon
    */
