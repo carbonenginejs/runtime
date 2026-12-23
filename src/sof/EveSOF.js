@@ -1480,26 +1480,25 @@ export class EveSOF extends IRoot
     const buildClass = dna.GetBuildClass();
     const typeName = BUILD_CLASS_TYPES[buildClass];
     if (!typeName) return null;
-    const sphere = dna.GetHullBoundingSphere();
-    const ellipsoid = dna.GetHullShapeEllipsoid();
     const document = new SofValuesBuilder();
     const isExtension = buildClass === EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION;
     const hasShipInterface = typeName === "EveShip2" || typeName === "EveSwarm";
     const swarmBehavior = typeName === "EveSwarm"
       ? createSwarmBehaviorFields(dna.GetGenericSwarmProperties())
       : null;
-    const mesh = isExtension ? document.AddNode("Tr2Mesh", {}) : this.CreateMesh(dna, document);
+    // The space object's fields, which SetupConsts, SetupMesh and the other steps write; an extension keeps these
+    // values but its bounding sphere and mesh.
     const rootFields = {
-      dna: dna.GetDnaString(),
-      boundingSphereCenter: sphere.slice(0, 3),
-      boundingSphereRadius: sphere[3],
-      shapeEllipsoidCenter: isExtension ? [0, 0, 0] : Array.from(ellipsoid.center),
-      shapeEllipsoidRadius: isExtension ? [-1, -1, -1] : Array.from(ellipsoid.radius),
-      dynamicBoundingSphereEnabled: isExtension ? false : dna.DynamicBoundingSphereEnabled(),
-      castShadow: isExtension ? false : dna.CastShadow(),
-      isAnimated: isExtension ? false : dna.IsHullAnimated(),
-      reflectionMode: isExtension ? 3 : dna.GetReflectionMode(),
-      mesh,
+      dna: "",
+      boundingSphereCenter: [0, 0, 0],
+      boundingSphereRadius: -1,
+      shapeEllipsoidCenter: [0, 0, 0],
+      shapeEllipsoidRadius: [-1, -1, -1],
+      dynamicBoundingSphereEnabled: false,
+      castShadow: false,
+      isAnimated: false,
+      reflectionMode: 3,
+      mesh: null,
       effectChildren: [],
       children: [],
       curveSets: [],
@@ -1518,13 +1517,24 @@ export class EveSOF extends IRoot
     };
     if (hasShipInterface) rootFields.boosters = null;
     if (swarmBehavior) Object.assign(rootFields, swarmBehavior);
+
+    // set all easy consts
+    this.SetupConsts(rootFields, dna);
     if (isExtension)
     {
+      // for extension we do things differently: the hull's bounding sphere and an empty mesh (EveSOF.cpp:204-237)
+      const sphere = dna.GetHullBoundingSphere();
+      rootFields.boundingSphereCenter = sphere.slice(0, 3);
+      rootFields.boundingSphereRadius = sphere[3];
+      rootFields.mesh = { _type: "Tr2Mesh" };
       this.SetupExtensionBuild(document, rootFields, dna, options);
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       return document.ToValues(options);
     }
+
+    // get us the base geometry
+    this.SetupMesh(rootFields, dna);
     this.SetupCustomMask(document, rootFields, dna);
     this.SetupDecalSets(document, rootFields, dna);
     this.SetupLocators(document, rootFields, dna);
@@ -1615,7 +1625,7 @@ export class EveSOF extends IRoot
       const childFields = {
         name: dna.GetHullNames()[0],
         partTag,
-        mesh: this.CreateMesh(dna, document),
+        mesh: this.CreateMesh(dna),
         reflectionMode: dna.GetReflectionMode(),
         castShadow: dna.CastShadow(),
         minScreenSize: MIN_MESH_SCREEN_SIZE,
@@ -1767,7 +1777,7 @@ export class EveSOF extends IRoot
     const hullOwnerFields = needsPlacementContainer ? placementFields : extensionFields;
     const childFields = {
       name: "Hull",
-      mesh: this.CreateMesh(dna, document),
+      mesh: this.CreateMesh(dna),
       castShadow: dna.CastShadow(),
       reflectionMode: dna.GetReflectionMode(),
       minScreenSize: MIN_MESH_SCREEN_SIZE,
@@ -1825,20 +1835,66 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Creates the base Tr2Mesh graph and populates its SOF shader areas.
+   * Carbon: EveSOF::SetupConsts (EveSOF.cpp:686-692). The space object's DNA string.
    *
-   * @adapted Creates a Tr2Mesh document node and shader-area references instead of
-   *   allocating a live mesh. Transparent-area records feed depth generation; missing
-   *   shader records produce build diagnostics.
+   * @adapted Writes the space object's plain values, where Carbon calls its setter.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {object} obj The space object's values.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {SofValuesBuilder} document The document being built.
-   * @returns {object} The Tr2Mesh node reference.
    * @carbon
    */
-  CreateMesh(dna, document)
+  SetupConsts(obj, dna)
   {
-    const fields = {
+    // dna dirt
+    obj.dna = dna.GetDnaString();
+  }
+
+  /**
+   * Carbon: EveSOF::SetupMesh (EveSOF.cpp:698-715). The space object's bounding sphere and shape ellipsoid from the
+   * hull, its dynamic bounding sphere, shadow and animation flags, its mesh (CreateMesh) and its reflection mode.
+   *
+   * @adapted Writes the space object's plain values, where Carbon calls its setters.
+   * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {object} obj The space object's values.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @carbon
+   */
+  SetupMesh(obj, dna)
+  {
+    // bounding sphere comes from data, is faster
+    const sphere = dna.GetHullBoundingSphere();
+    obj.boundingSphereCenter = sphere.slice(0, 3);
+    obj.boundingSphereRadius = sphere[3];
+    const ellipsoid = dna.GetHullShapeEllipsoid();
+    obj.shapeEllipsoidCenter = Array.from(ellipsoid.center);
+    obj.shapeEllipsoidRadius = Array.from(ellipsoid.radius);
+    obj.dynamicBoundingSphereEnabled = dna.DynamicBoundingSphereEnabled();
+
+    obj.castShadow = dna.CastShadow();
+    obj.isAnimated = dna.IsHullAnimated();
+
+    // assign mesh to ship
+    obj.mesh = this.CreateMesh(dna);
+
+    // Set the reflectionMode based on the category
+    obj.reflectionMode = dna.GetReflectionMode();
+  }
+
+  /**
+   * Carbon: EveSOF::CreateMesh (EveSOF.cpp:722-738). The hull's mesh: its geometry, the shaders of every hull area
+   * (SetupShaders), then the depth areas its transparent areas ask for (GenerateDepthFromAreaVector).
+   *
+   * @adapted Makes the mesh as plain values, where Carbon creates a Tr2Mesh.
+   * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @returns {object} The Tr2Mesh values.
+   * @carbon
+   */
+  CreateMesh(dna)
+  {
+    // need a mesh
+    const mesh = {
+      _type: "Tr2Mesh",
       geometryResPath: dna.GetHullGeometryResPath(),
       opaqueAreas: [],
       transparentAreas: [],
@@ -1846,104 +1902,90 @@ export class EveSOF extends IRoot
       distortionAreas: [],
       depthAreas: []
     };
-    const transparent = [];
-    // Carbon's CreateMesh never fails: missing shader records degrade to
-    // partially filled area vectors with a build diagnostic (EveSOF.cpp:726-740).
-    this.SetupShaders(dna, document, fields, transparent);
-    this.GenerateDepthFromAreaVector(document, fields.depthAreas, transparent, dna);
-    return document.AddNode("Tr2Mesh", fields);
+    this.SetupShaders(dna, mesh);
+
+    // some areas need an accompanying depth area
+    this.GenerateDepthFromAreaVector(mesh, mesh.transparentAreas, dna);
+    return mesh;
   }
 
   /**
-   * Populates all five Carbon hull-area categories in source order.
+   * Carbon: EveSOF::SetupShaders (EveSOF.cpp:2364-2389). Fills the mesh's areas from each hull of the DNA in turn:
+   * opaque, decal (into the opaque list), transparent, additive and distortion, each hull's mesh indices offset by the
+   * areas of the hulls before it; distortion areas draw from the high LOD only.
    *
-   * @adapted Populates document area-reference arrays and collects transparent-area
-   *   records for depth generation. Category order and accumulated mesh-index offsets
-   *   follow Carbon; the method returns true instead of void.
+   * @adapted Fills the mesh's plain values, where Carbon fills a Tr2MeshBase.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} meshFields The mesh's fields, whose opaque, transparent, additive and distortion area lists
-   *   take the areas.
-   * @param {Array<object>} transparent Receives the transparent areas' build records.
-   * @returns {boolean} Always true.
+   * @param {?object} mesh The Tr2Mesh values; null does nothing.
    * @carbon
    */
-  SetupShaders(dna, document, meshFields, transparent)
+  SetupShaders(dna, mesh)
   {
+    if (mesh === null) return;
+    // multi-hull! so mesh index must be tracked
     let meshIndexOffset = 0;
-    for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
+    // cycle over all hulls in the multi-hull list
+    for (let hullIdx = 0; hullIdx < dna.GetMultiHullCount(); hullIdx++)
     {
-      let count = 0;
-      const fills = [
-        [meshFields.opaqueAreas, TriBatchType.TRIBATCHTYPE_OPAQUE],
-        [meshFields.opaqueAreas, TriBatchType.TRIBATCHTYPE_DECAL],
-        [meshFields.transparentAreas, TriBatchType.TRIBATCHTYPE_TRANSPARENT],
-        [meshFields.additiveAreas, TriBatchType.TRIBATCHTYPE_ADDITIVE],
-        [meshFields.distortionAreas, TriBatchType.TRIBATCHTYPE_DISTORTION]
-      ];
-      for (const [target, batchType] of fills)
-      {
-        const result = this.FillMeshAreaVector(target, batchType, dna, hullIndex, meshIndexOffset, document);
-        count += result.count;
-        if (batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT) transparent.push(...result.areas);
-      }
-      meshIndexOffset += count;
+      let cntr = 0;
+      cntr += this.FillMeshAreaVector(mesh.opaqueAreas, TriBatchType.TRIBATCHTYPE_OPAQUE, dna, hullIdx, meshIndexOffset);
+      cntr += this.FillMeshAreaVector(mesh.opaqueAreas, TriBatchType.TRIBATCHTYPE_DECAL, dna, hullIdx, meshIndexOffset);
+      cntr += this.FillMeshAreaVector(mesh.transparentAreas, TriBatchType.TRIBATCHTYPE_TRANSPARENT, dna, hullIdx, meshIndexOffset);
+      cntr += this.FillMeshAreaVector(mesh.additiveAreas, TriBatchType.TRIBATCHTYPE_ADDITIVE, dna, hullIdx, meshIndexOffset);
+      cntr += this.FillMeshAreaVector(mesh.distortionAreas, TriBatchType.TRIBATCHTYPE_DISTORTION, dna, hullIdx, meshIndexOffset);
+
+      for (const area of mesh.distortionAreas) area.minLod = TR2_LOD_HIGH;
+      meshIndexOffset += cntr;
     }
-    return true;
   }
 
   /**
-   * Converts one Carbon HullAreas vector into Tr2MeshArea/effect graph nodes.
+   * Carbon: EveSOF::FillMeshAreaVector (EveSOF.cpp:778-901). One Tr2MeshArea per hull area of the batch, each with
+   * its own effect, appended to the area list as it is made.
    *
-   * @adapted Creates mesh-area and effect nodes and returns build records alongside
-   *   the source count. Missing shaders produce diagnostics; already produced areas are
-   *   retained while that source contributes zero count. Missing source vectors are empty.
+   * @adapted Makes the areas as plain values, where Carbon creates the objects; a shader with no generic data also
+   *   records a build diagnostic, and the collection pass does not log.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {Array<object>} target The area list that takes the Tr2MeshArea node references.
-   * @param {number} batchType The `TriBatchType` of the hull areas to convert.
+   * @param {Array<object>} meshAreaVector The area list that takes the areas.
+   * @param {number} areaType The `TriBatchType` of the hull areas.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {number} hullIndex The hull within a multi-hull DNA.
-   * @param {number} meshIndexOffset The offset added to each area's index: the area count of the earlier hulls.
-   * @param {SofValuesBuilder} document The document being built.
-   * @returns {{count: number, areas: Array<object>}} The source area count (zero when a shader is missing) and
-   *   the build records of the areas added.
+   * @param {number} hullIdx The hull within a multi-hull DNA.
+   * @param {number} meshIndexOffset Added to each area's index: the area count of the earlier hulls.
+   * @returns {number} The hull's area count for the batch, or 0 when a shader has no generic data; the areas made
+   *   before it stay.
    * @carbon
    */
-  FillMeshAreaVector(target, batchType, dna, hullIndex, meshIndexOffset, document)
+  FillMeshAreaVector(meshAreaVector, areaType, dna, hullIdx, meshIndexOffset)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::FillMeshAreaVector");
     try
     {
-      // A missing source vector cannot occur in Carbon (hull area vectors always
-      // exist for a valid hull index); treat it as empty rather than diagnosing.
-      const source = dna.GetHullMeshAreas(batchType, hullIndex);
-      if (!source) return { count: 0, areas: [] };
-      const pending = [];
-      for (const area of source)
+      const hullAreas = dna.GetHullMeshAreas(areaType, hullIdx);
+      for (const area of hullAreas)
       {
+        // find data on this shader from generics, we need it!
         const shaderData = dna.GetGenericAreaShaderData(area.shader);
-        if (!shaderData)
+        if (shaderData === null)
         {
-          // Carbon logs and returns zero for this source, keeping the areas it
-          // already appended and continuing with the remaining batches and
-          // hulls (EveSOF.cpp:790-795); the build itself never aborts.
+          if (!this._collectingResources)
+          {
+            CcpLog.CCP_LOGERR("EveSOF::FillMeshAreaVector: couldn't find generic info for shader %s", area.shader);
+          }
           this._buildDiagnostics.push({
             code: "missing-generic-shader",
-            batchType,
-            hullIndex,
-            shader: String(area.shader ?? ""),
-            area: String(area.name ?? "")
+            batchType: areaType,
+            hullIndex: hullIdx,
+            shader: area.shader,
+            area: area.name
           });
-          target.push(...pending.map(item => item.ref));
-          return { count: 0, areas: pending };
+          return 0;
         }
-        const built = buildMeshArea(
-          document,
+        meshAreaVector.push(buildMeshArea(
           dna,
           area,
           shaderData,
-          batchType,
+          areaType,
           meshIndexOffset,
           path => dna.ModifyTextureResPath(
             path,
@@ -1951,11 +1993,9 @@ export class EveSOF extends IRoot
             this.allowFileCaching ? this._existingFilesCache : null,
           ),
           this.alphaCutoutShadowsEnabled,
-        );
-        pending.push(built);
+        ));
       }
-      target.push(...pending.map(item => item.ref));
-      return { count: source.length, areas: pending };
+      return hullAreas.length;
     }
     finally
     {
@@ -1964,49 +2004,40 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Emits depth clones for transparent areas requesting Carbon depth generation.
+   * Carbon: EveSOF::GenerateDepthFromAreaVector (EveSOF.cpp:741-772). A depth area for each area that asks for one:
+   * a copy of the area whose effect, when the generic data has the depth-only shader, is that shader with no
+   * parameters and the one resource it reads, the source effect's own transparency texture parameter.
    *
-   * @adapted Creates depth-area and effect nodes from transparent-area records
-   *   instead of copying live objects through Carbon’s class system. The depth effect
-   *   retains the transparency-resource reference selected by the generic depth shader.
+   * @adapted Copies the plain values (structuredClone) where Carbon copies the objects through its class system
+   *   (BeClasses->CopyTo); the transparency parameter is the source's own object, so the two effects share it.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {Array<object>} depthAreas The mesh's depth area list, which takes the new Tr2MeshArea references.
-   * @param {Array<object>} transparentAreas The transparent areas' build records.
+   * @param {object} mesh The Tr2Mesh values, whose depth area list takes the copies.
+   * @param {Array<object>} meshAreaVector The areas to copy from.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
-  GenerateDepthFromAreaVector(document, depthAreas, transparentAreas, dna)
+  GenerateDepthFromAreaVector(mesh, meshAreaVector, dna)
   {
-    const depthShader = dna.GetGenericAreaShaderData("depthonlyv5.fx");
-    for (const source of transparentAreas)
+    const depthAreas = mesh.depthAreas;
+    for (const srcMeshArea of meshAreaVector)
     {
-      if (!source.generateDepthArea) continue;
-      const sourceEffect = document.GetNode(source.effect.$ref);
-      let effectFields = cloneFields(sourceEffect.fields);
-      // Structure records have no identity, so the copy holds records of its own, never a reference to the source's.
-      for (const key of [ "options", "constParameters", "samplerOverrides" ])
+      if (!srcMeshArea.generateDepthArea) continue;
+      const destMeshArea = structuredClone(srcMeshArea);
+      const destShader = destMeshArea.effect;
+      const srcShader = srcMeshArea.effect;
+      const depthOnlyShaderData = dna.GetGenericAreaShaderData("depthonlyv5.fx");
+      if (depthOnlyShaderData !== null)
       {
-        effectFields[key] = effectFields[key].map(handle =>
-        {
-          const record = document.GetNode(handle.$ref);
-          return document.AddNode(record.kind, { ...record.fields });
-        });
+        destShader.effectFilePath = dna.GetCompleteShaderPath("depthonlyv5.fx");
+        // ClearAllParameters (Tr2Effect.cpp:532-539) and ClearAllResources (:542-545)
+        destShader.constParameters = [];
+        destShader.parameters = [];
+        destShader.resources = [];
+
+        const p = getEffectResourceByName(srcShader, depthOnlyShaderData.transparencyTextureName);
+        destShader.resources.push(p);
       }
-      if (depthShader)
-      {
-        const resource = source.resourceRefs.get(depthShader.transparencyTextureName);
-        effectFields = {
-          ...effectFields,
-          effectFilePath: dna.GetCompleteShaderPath("depthonlyv5.fx"),
-          constParameters: [],
-          parameters: [],
-          resources: resource ? [resource] : []
-        };
-      }
-      const effect = document.AddNode("Tr2Effect", effectFields);
-      const areaFields = { ...source.fields, effect };
-      depthAreas.push(document.AddNode("Tr2MeshArea", areaFields));
+      depthAreas.push(destMeshArea);
     }
   }
 
@@ -2949,7 +2980,7 @@ export class EveSOF extends IRoot
             const childFields = {
               name: "Instanced Hull",
               ...(hasPartTag ? { partTag: fixedPartTag } : {}),
-              mesh: built.ref,
+              mesh: built.mesh,
               castShadow: extensionDna.CastShadow(),
               reflectionMode: extensionDna.GetReflectionMode(),
               minScreenSize: MIN_MESH_SCREEN_SIZE,
@@ -2998,7 +3029,7 @@ export class EveSOF extends IRoot
               ...(hasPartTag ? { partTag: fixedPartTag } : {}),
               ownedLocatorSets,
               armorDamageShader: partArmorDamageShader,
-              mesh: this.CreateMesh(extensionDna, document),
+              mesh: this.CreateMesh(extensionDna),
               castShadow: extensionDna.CastShadow(),
               reflectionMode: extensionDna.GetReflectionMode(),
               minScreenSize: MIN_MESH_SCREEN_SIZE,
@@ -3137,8 +3168,7 @@ export class EveSOF extends IRoot
       {
         const shaderData = dna.GetGenericAreaShaderData(area.shader);
         if (!shaderData) continue;
-        const built = buildMeshArea(
-          document,
+        const meshArea = buildMeshArea(
           dna,
           area,
           shaderData,
@@ -3150,21 +3180,20 @@ export class EveSOF extends IRoot
             this.allowFileCaching ? this._existingFilesCache : null,
           ),
           this.alphaCutoutShadowsEnabled,
-          false
         );
-        addEffectShaderOption(document, built.effect, "SPACE_OBJECT_INSTANCED_ATTACHMENT", "SOIA_SHARED");
+        setEffectOption(meshArea.effect, "SPACE_OBJECT_INSTANCED_ATTACHMENT", "SOIA_SHARED");
         result.push(document.AddNode("EveChildInstancedMeshes::MeshArea", {
-          effect: built.effect,
+          effect: meshArea.effect,
           batchType: batchType === TriBatchType.TRIBATCHTYPE_DECAL
             ? TriBatchType.TRIBATCHTYPE_OPAQUE
             : batchType,
-          areaIndex: Number(built.fields.index) >>> 0,
-          areaCount: Number(built.fields.count) >>> 0,
+          areaIndex: meshArea.index,
+          areaCount: meshArea.count,
           // Carbon EveSOF.cpp:434-440/4069-4075 copies the built area's
           // cutout/winding flags so instanced occluder raycasts classify
           // backfaces correctly.
-          alphaCutout: !!built.fields.alphaCutout,
-          reversed: !!built.fields.reversed
+          alphaCutout: meshArea.alphaCutout,
+          reversed: meshArea.reversed
         }));
       }
     }
@@ -3186,8 +3215,7 @@ export class EveSOF extends IRoot
   CreateLayoutInstancedMesh(document, dna, instances)
   {
     if (!instances.length) return null;
-    const ref = this.CreateMesh(dna, document);
-    const node = document.GetNode(ref.$ref);
+    const mesh = this.CreateMesh(dna);
     const bounds = translationBounds(instances);
     const instanceData = document.AddNode("Tr2RuntimeInstanceData", {
       name: "",
@@ -3198,8 +3226,8 @@ export class EveSOF extends IRoot
       aabbMin: bounds.min,
       aabbMax: bounds.max
     });
-    node.kind = "Tr2InstancedMesh";
-    Object.assign(node.fields, {
+    mesh._type = "Tr2InstancedMesh";
+    Object.assign(mesh, {
       boundsMethod: 2,
       instanceGeometryResource: instanceData,
       instanceMeshIndex: 0,
@@ -3207,7 +3235,7 @@ export class EveSOF extends IRoot
       maxBounds: [0, 0, 0],
       maxInstanceSize: maximumInstanceScale(instances)
     });
-    return { ref, instanceData, bounds };
+    return { mesh, instanceData, bounds };
   }
 
   /**
@@ -5651,43 +5679,34 @@ function addBannerSet(document, rootFields, dna, usage, banners, lights, usageCo
   }));
 }
 
-function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffset, resolveTexturePath, alphaCutoutShadowsEnabled = false, emitArea = true)
+// FillMeshAreaVector's area (EveSOF.cpp:783-898): one hull area's Tr2MeshArea and its own effect, as plain values.
+function buildMeshArea(dna, area, shaderData, areaType, meshIndexOffset, resolveTexturePath, alphaCutoutShadowsEnabled)
 {
-  // FillMeshAreaVector's runtime state (EveSOF.cpp:576-592,668-672): opaque
-  // areas cast shadows, decal areas follow the alpha-cutout setting, all other
-  // batch types do not; depth generation comes from the generic shader data.
   let castsShadows = false;
-  if (batchType === TriBatchType.TRIBATCHTYPE_OPAQUE) castsShadows = true;
-  else if (batchType === TriBatchType.TRIBATCHTYPE_DECAL) castsShadows = alphaCutoutShadowsEnabled;
   const options = [];
-  if (batchType === TriBatchType.TRIBATCHTYPE_DECAL)
+  if (areaType === TriBatchType.TRIBATCHTYPE_DECAL)
   {
-    options.push(document.AddNode("Tr2ShaderOption", {
-      name: "SPACE_OBJECT_TRANSPARENCY",
-      value: "SOT_CLIP"
-    }));
+    options.push({ _type: "Tr2ShaderOption", name: "SPACE_OBJECT_TRANSPARENCY", value: "SOT_CLIP" });
+    castsShadows = alphaCutoutShadowsEnabled;
   }
-  else if (batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT)
+  else if (areaType === TriBatchType.TRIBATCHTYPE_TRANSPARENT)
   {
-    options.push(document.AddNode("Tr2ShaderOption", {
-      name: "SPACE_OBJECT_TRANSPARENCY",
-      value: "SOT_TRANSPARENT"
-    }));
+    options.push({ _type: "Tr2ShaderOption", name: "SPACE_OBJECT_TRANSPARENCY", value: "SOT_TRANSPARENT" });
   }
-  else if (batchType === TriBatchType.TRIBATCHTYPE_OPAQUE)
+  else if (areaType === TriBatchType.TRIBATCHTYPE_OPAQUE)
   {
-    options.push(document.AddNode("Tr2ShaderOption", {
-      name: "SPACE_OBJECT_TRANSPARENCY",
-      value: "SOT_OPAQUE"
-    }));
+    options.push({ _type: "Tr2ShaderOption", name: "SPACE_OBJECT_TRANSPARENCY", value: "SOT_OPAQUE" });
+    castsShadows = true;
   }
 
   const patternLayerCount = dna.GetPatternLayerCount();
-  options.push(document.AddNode("Tr2ShaderOption", {
+  options.push({
+    _type: "Tr2ShaderOption",
     name: "SPACE_OBJECT_PPT_ENABLED",
     value: patternLayerCount > 0 ? "SOPPT_ENABLED" : "SOPPT_DISABLED"
-  }));
+  });
 
+  // parameters, then the generic defaults the area does not set
   const constParameters = [];
   const parameterNames = new Set();
   const areaParameters = EveSOFDataParameter.getMapByName(area.parameters);
@@ -5696,34 +5715,33 @@ function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffs
     const value = dna.GetMeshAreaParameter(area.areaType, name, areaParameters, area.blockedMaterials);
     if (value)
     {
-      constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
-        name,
-        value: Array.from(value)
-      }));
+      constParameters.push({ _type: "Tr2ConstantEffectParameter", name, value: Array.from(value) });
       parameterNames.add(name);
     }
   }
   for (const name of sortedKeys(shaderData.defaultParameters))
   {
     if (parameterNames.has(name)) continue;
-    constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
+    constParameters.push({
+      _type: "Tr2ConstantEffectParameter",
       name,
       value: Array.from(shaderData.defaultParameters.get(name))
-    }));
+    });
   }
 
+  // shader textures from the hull data, then pattern textures, then the generic defaults; a name already added stays
   const resources = [];
-  const resourceRefs = new Map();
+  const resourceNames = new Set();
   const areaTextures = EveSOFDataTexture.getMapByName(area.textures);
   for (const name of sortedKeys(areaTextures))
   {
     const textureZone = TelemetryZone.begin(TrinityTelemetryCategory(), "texture");
-    const ref = document.AddNode("TriTextureParameter", {
+    resources.push({
+      _type: "TriTextureParameter",
       name,
       resourcePath: resolveTexturePath(areaTextures.get(name).resFilePath)
     });
-    resourceRefs.set(name, ref);
-    resources.push(ref);
+    resourceNames.add(name);
     TelemetryZone.end(textureZone);
   }
   const samplerOverrides = [];
@@ -5733,20 +5751,18 @@ function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffs
   {
     const layer = dna.GetPatternLayerData(pattern, layerIndex);
     if (!dna.IsPatternLayerApplicableToArea(layer, area.areaType)) continue;
-    if (!resourceRefs.has(layer.textureName))
+    if (!resourceNames.has(layer.textureName))
     {
-      const ref = document.AddNode("TriTextureParameter", {
-        name: layer.textureName,
-        resourcePath: layer.textureResFilePath
-      });
-      resourceRefs.set(layer.textureName, ref);
-      resources.push(ref);
+      resources.push({ _type: "TriTextureParameter", name: layer.textureName, resourcePath: layer.textureResFilePath });
+      resourceNames.add(layer.textureName);
     }
+    // pattern textures almost always require a sampler change: repeat is boring....
     const samplerName = `${layer.textureName}Sampler`;
     if (!samplerNames.has(samplerName))
     {
       samplerNames.add(samplerName);
-      samplerOverrides.push(document.AddNode("Tr2SamplerOverride", {
+      samplerOverrides.push({
+        _type: "Tr2SamplerOverride",
         name: samplerName,
         addressU: layer.projectionAddressModeU,
         addressV: layer.projectionAddressModeV,
@@ -5756,21 +5772,18 @@ function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffs
         lodBias: 0,
         maxMipLevel: 0,
         maxAnisotropy: 4
-      }));
+      });
     }
   }
   for (const name of sortedKeys(shaderData.defaultTextures))
   {
-    if (resourceRefs.has(name)) continue;
-    const ref = document.AddNode("TriTextureParameter", {
-      name,
-      resourcePath: shaderData.defaultTextures.get(name).resFilePath
-    });
-    resourceRefs.set(name, ref);
-    resources.push(ref);
+    if (resourceNames.has(name)) continue;
+    resources.push({ _type: "TriTextureParameter", name, resourcePath: shaderData.defaultTextures.get(name).resFilePath });
+    resourceNames.add(name);
   }
 
-  const effect = document.AddNode("Tr2Effect", {
+  const effect = {
+    _type: "Tr2Effect",
     name: area.name,
     effectFilePath: dna.GetCompleteShaderPath(area.shader),
     options,
@@ -5778,29 +5791,31 @@ function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffs
     parameters: [],
     resources,
     samplerOverrides
-  });
-  const fields = {
+  };
+  // new mesharea; SetupShaders limits distortion areas to the high LOD (EveSOF.cpp:2382-2386)
+  return {
+    _type: "Tr2MeshArea",
     name: area.name,
     index: area.index + meshIndexOffset,
     count: area.count,
     reversed: false,
-    // Decal areas fold into opaque as one-sided alpha cutouts
-    // (Carbon EveSOF.cpp:883); occluder backface tests skip them.
-    alphaCutout: batchType === TriBatchType.TRIBATCHTYPE_DECAL,
+    alphaCutout: areaType === TriBatchType.TRIBATCHTYPE_DECAL,
     useSHLighting: false,
     castsShadows,
-    generateDepthArea: Boolean(shaderData.doGenerateDepthArea),
-    // Carbon limits distortion areas to high LOD after fill (EveSOF.cpp:2379).
-    minLod: batchType === TriBatchType.TRIBATCHTYPE_DISTORTION ? TR2_LOD_HIGH : -1,
+    generateDepthArea: shaderData.doGenerateDepthArea,
+    minLod: -1,
     effect
   };
-  return {
-    ref: emitArea ? document.AddNode("Tr2MeshArea", fields) : null,
-    fields,
-    effect,
-    generateDepthArea: shaderData.doGenerateDepthArea,
-    resourceRefs
-  };
+}
+
+// Tr2Effect::GetResourceByName: the effect's first resource parameter of that name, or null.
+function getEffectResourceByName(effect, name)
+{
+  for (const resource of effect.resources)
+  {
+    if (resource.name === name) return resource;
+  }
+  return null;
 }
 
 function createLayoutContainerFields(name)
@@ -6116,21 +6131,31 @@ function addEffectShaderOption(document, effectRef, name, value)
   }
 }
 
-function addMeshShaderOption(document, meshFields, name, value)
+// Tr2Effect::SetOption (Tr2Effect.cpp:548-567): sets the value of the option of that name, or adds the option.
+function setEffectOption(effect, name, value)
+{
+  for (const option of effect.options)
+  {
+    if (option.name === name)
+    {
+      option.value = value;
+      return;
+    }
+  }
+  effect.options.push({ _type: "Tr2ShaderOption", name, value });
+}
+
+function addMeshShaderOption(mesh, name, value)
 {
   for (const field of ["opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas", "depthAreas"])
   {
-    for (const areaRef of meshFields[field] ?? [])
-    {
-      const area = document.GetNode(areaRef.$ref);
-      addEffectShaderOption(document, area.fields.effect, name, value);
-    }
+    for (const area of mesh[field]) setEffectOption(area.effect, name, value);
   }
 }
 
 function addChildMeshShaderOption(document, childFields, name, value)
 {
-  addMeshShaderOption(document, document.GetNode(childFields.mesh.$ref).fields, name, value);
+  addMeshShaderOption(childFields.mesh, name, value);
   for (const decalRef of childFields.decals ?? [])
   {
     const decal = document.GetNode(decalRef.$ref);

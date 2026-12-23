@@ -10,9 +10,11 @@ import { ApplyInstanceData, CopyChildPartTags, IsModelValuesReference, IsModelVa
  * Assembles one SOF build as model values.
  *
  * The build stages add nodes (`AddNode` returns a `{ $ref }` handle) and link
- * them through those handles; `ToValues` then emits the nested values graph,
- * giving `_id`/`_ref` only to nodes reached more than once. The handles never
- * leave the builder.
+ * them through those handles, or put plain model values (`{ _type, ... }`) in place,
+ * sharing one by putting the same object in each place, as Carbon shares by
+ * pointer; `ToValues` then emits the nested values graph, giving `_id`/`_ref` only
+ * to nodes and model values reached more than once. The handles never leave the
+ * builder.
  */
 export class SofValuesBuilder
 {
@@ -217,11 +219,11 @@ export class SofValuesBuilder
   }
 
   /**
-   * Counts how many times each node is reached from `value`, walking handles, arrays and objects; a node's own
-   * values are walked on its first visit only.
+   * Counts how many times each node or model value is reached from `value`, walking handles, arrays and objects;
+   * their own values are walked on the first visit only.
    *
    * @param {*} value The value to walk.
-   * @param {Map<number, number>} visits Visit counts by node id, added to in place.
+   * @param {Map<number|object, number>} visits Visit counts by node id, or by the model value itself, added to in place.
    */
   _CountVisits(value, visits)
   {
@@ -254,6 +256,14 @@ export class SofValuesBuilder
 
     if (value && typeof value === "object")
     {
+      // A model value a step put in more than one place is shared, as Carbon shares by pointer: it is counted by
+      // identity, and its values are walked on its first visit only.
+      if (Object.hasOwn(value, "_type"))
+      {
+        const seen = visits.get(value) ?? 0;
+        visits.set(value, seen + 1);
+        if (seen) return;
+      }
       for (const item of Object.values(value)) this._CountVisits(item, visits);
     }
   }
@@ -263,8 +273,8 @@ export class SofValuesBuilder
    * first emission, so a later occurrence becomes `{ _ref }`.
    *
    * @param {*} value The value to emit: a handle, array, object or plain value.
-   * @param {Map<number, number>} visits Visit counts by node id, from `_CountVisits`.
-   * @param {Map<number, number>} emitted The `_id` each node already emitted was given, by node id.
+   * @param {Map<number|object, number>} visits Visit counts by node id or model value, from `_CountVisits`.
+   * @param {Map<number|object, number>} emitted The `_id` each node or model value already emitted was given.
    * @param {{nextId: number}} state The next `_id` to allocate, advanced in place.
    * @returns {*} A node as its `_type` and values, with an `_id` when it is reached more than once; a repeat as
    *   `{ _ref }`; arrays and objects emitted item by item; anything else unchanged.
@@ -311,6 +321,19 @@ export class SofValuesBuilder
 
     if (value && typeof value === "object")
     {
+      // A shared model value: an `_id` on its first emission, `{ _ref }` after, numbered with the nodes.
+      if (Object.hasOwn(value, "_type") && (visits.get(value) ?? 0) > 1)
+      {
+        if (emitted.has(value)) return { _ref: emitted.get(value) };
+        const valueId = state.nextId++;
+        emitted.set(value, valueId);
+        const projected = { _type: value._type, _id: valueId };
+        for (const [key, item] of Object.entries(value))
+        {
+          if (key !== "_type") projected[key] = this._EmitValue(item, visits, emitted, state);
+        }
+        return projected;
+      }
       return Object.fromEntries(Object.entries(value)
         .map(([key, item]) => [key, this._EmitValue(item, visits, emitted, state)]));
     }
