@@ -8,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { CjsSkinScatter } from "../../npm/dist/trinity/index.js";
-import { Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
+import { Tr2GpuResourcePool, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
@@ -19,6 +19,8 @@ function stubContext()
   al.CreateDevice({ mode: { width: 256, height: 256 } });
   const context = new Tr2RenderContext();
   context.SetRenderContextAL(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
   return context;
 }
 
@@ -36,7 +38,7 @@ function accumulator(withTechnique)
 function frame(t, scatter)
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const usage = Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE;
   const color = pool.GetTempTexture__WidthHeight("colour", 64, 32, PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, usage);
   const opaque = pool.GetTempTexture__WidthHeight("opaque", 64, 32, PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, usage);

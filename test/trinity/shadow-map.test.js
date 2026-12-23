@@ -315,7 +315,7 @@ test("DrawToShadowMapResult borrows an R8 target the size of the scene depth", (
   // Carbon sizes the shadow factor from the DEPTH MAP, not from the atlas
   // (cpp:281) - the factor is screen-space, the atlas is not.
   const context = stubShadowContext();
-  const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new core.Tr2GpuResourcePool();
   const renderer = new core.Tr2Renderer();
   const shadowMap = new core.Tr2ShadowMap();
 
@@ -339,7 +339,7 @@ test("the shadow effect does not keep the atlas or the scene depth bound", () =>
   // pass cannot inherit them. A texture left bound is a wrong picture rather
   // than a failure.
   const context = stubShadowContext();
-  const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new core.Tr2GpuResourcePool();
   const renderer = new core.Tr2Renderer();
   const shadowMap = new core.Tr2ShadowMap();
 
@@ -369,7 +369,7 @@ test("the push bracket is balanced however the resolve leaves", () =>
   // Carbon pops through two ON_BLOCK_EXITs. A leaked push would leave the next
   // pass drawing into the shadow factor.
   const context = stubShadowContext();
-  const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new core.Tr2GpuResourcePool();
   const renderer = new core.Tr2Renderer();
   const shadowMap = new core.Tr2ShadowMap();
 
@@ -409,6 +409,8 @@ function stubShadowContext()
   const context = new core.Tr2RenderContext();
 
   context.SetRenderContextAL(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  core.Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
   return context;
 }
 
@@ -426,7 +428,7 @@ test("resolving every frame does not grow the effect resource list", () =>
   // res-path parameters instead meant it never found one, so each resolve
   // appended two more resources - unbounded, and invisible until memory.
   const context = stubShadowContext();
-  const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new core.Tr2GpuResourcePool();
   const renderer = new core.Tr2Renderer();
   const shadowMap = new core.Tr2ShadowMap();
 
@@ -461,7 +463,7 @@ function shadowCaster(methods)
 function shadowScene(shadowQuality)
 {
   const context = stubShadowContext();
-  const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new core.Tr2GpuResourcePool();
   const renderer = new core.Tr2Renderer();
   const scene = new trinity.EveSpaceScene();
   const projection = new trinity.TriProjection();

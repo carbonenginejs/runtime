@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 
 // A focused subpath's consumer loads /trinity first: it hands TriDevice its classes.
 import { Tr2Effect } from "../../npm/dist/trinity/index.js";
-import { Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
+import { Tr2GpuResourcePool, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import {
   BlurContext,
   GaussianData,
@@ -54,6 +54,8 @@ function stubContext()
   const context = new Tr2RenderContext();
 
   context.SetRenderContextAL(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
   return context;
 }
 
@@ -65,7 +67,7 @@ function colour(pool, name, format = PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT
 test("Execute runs copy, sharpening and tonemapping for a scene without a post process", () =>
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const postProcess = new Tr2PostProcessRenderer();
 
@@ -107,7 +109,7 @@ test("Execute runs copy, sharpening and tonemapping for a scene without a post p
 function runWith(effects, configure = () => {})
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const postProcess = new Tr2PostProcessRenderer();
   const graph = new Tr2PostProcess2();
@@ -241,7 +243,7 @@ test("scaledSize is Carbon's TextureSize2D * scale: truncated, at least one", ()
 test("an invalid source returns before borrowing anything", () =>
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const held = pool.GetHeldCount();
   const errors = [];
   const sink = (channel, type, userData, message) => errors.push(message);
@@ -409,7 +411,7 @@ test("TAA ping-pongs its persistent accumulators and blends toward Carbon's 0.96
 {
   const taa = new Tr2PPTaaEffect();
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const postProcess = new Tr2PostProcessRenderer();
   const graph = new Tr2PostProcess2();
@@ -446,7 +448,7 @@ test("TAA's Exposure slot stays a buffer slot when dynamic exposure arrives afte
   // buffer slot. A JS null made a TEXTURE slot that shadowed the buffer slot
   // added later, so TAA read exposure 0 and drew black ("AA on, then post on").
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const postProcess = new Tr2PostProcessRenderer();
   const graph = new Tr2PostProcess2();

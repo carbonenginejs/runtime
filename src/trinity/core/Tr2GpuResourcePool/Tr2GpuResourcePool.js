@@ -28,6 +28,7 @@ import { isFunction } from "#utils/is";
 import { TriStorageFlags } from "#consts/graphics";
 import { GpuResourceHandle } from "./GpuResourceHandle.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 
 const allPools = new Set();
 
@@ -86,15 +87,6 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
    */
   _debugMode = false;
 
-  /**
-   * The backend resources are created against.
-   *
-   * Carbon's pool is a `Tr2DeviceResource` and reaches its device that way.
-   * This runtime has no process-wide device, so the context is handed in - the
-   * same arrangement `Tr2EffectStateManager` uses.
-   */
-  _renderContext = null;
-
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
@@ -110,15 +102,15 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   }
 
   /**
-   * Binds the backend resources are created against.
+   * Ours, and no longer has a job: the pool creates and ages its resources on the main-thread context, as Carbon's
+   * does (USE_MAIN_THREAD_RENDER_CONTEXT, Tr2GpuResourcePool.cpp:127, :164, :206, :276). Kept until its last caller
+   * is removed.
    *
-   * @param {object} renderContext A render-context abstraction layer.
+   * @param {object} _renderContext Not read.
    * @returns {Tr2GpuResourcePool} This pool, for chaining.
    */
-  SetRenderContext(renderContext)
+  SetRenderContext(_renderContext)
   {
-    this._renderContext = renderContext;
-
     return this;
   }
 
@@ -227,7 +219,7 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
     const texture = this._CreateTexture(name, desc, gpuUsage, initFunc ? null : initializer, true);
 
     if (!texture) return new GpuResourceHandle();
-    if (initFunc) initFunc(texture, this._renderContext);
+    if (initFunc) initFunc(texture, Tr2RenderContext_GetMainThreadRenderContext());
 
     return new GpuResourceHandle(this._Add(this._persistentTextures, name, description, texture));
   }
@@ -297,7 +289,7 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   ClearUnusedResources(frameThreshold = 3)
   {
     let dropped = 0;
-    const currentFrame = this._renderContext ? this._renderContext.GetRecordingFrameNumber() : 0;
+    const currentFrame = Tr2RenderContext_GetMainThreadRenderContext().GetRecordingFrameNumber();
 
     for (const list of [ this._tempTextures, this._persistentTextures, this._tempBuffers, this._persistentBuffers ])
     {
@@ -330,12 +322,11 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   {
     this.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
     allPools.delete(this);
-    this._renderContext = null;
     this._outer = null;
   }
 
   /**
-   * Clears every pool once per device tick using each bound context clock.
+   * Clears every pool once per device tick by the main-thread context's frame clock.
    *
    * @param {number} [frameThreshold=3] How many frames of disuse to allow, passed to each pool's `ClearUnusedResources`.
    * @carbon
@@ -439,16 +430,14 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
    * @param {Array|null} initialData Initial subresource data for a persistent texture, or null.
    * @param {boolean} persistent Whether to create it the persistent way, with initial data.
    * @returns {Tr2TextureAL|null} The named texture, or null when the backend refuses.
-   * @throws {Error} When no render context is bound.
    */
   _CreateTexture(name, desc, gpuUsage, initialData, persistent)
   {
-    if (!this._renderContext) fail("a pool creates against a render context; none is bound");
-
+    const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     const texture = new Tr2TextureAL();
     const result = persistent
-      ? texture.Create__GpuUsageCpuUsageInitialData(desc, gpuUsage, Tr2CpuUsage.NONE, initialData ?? null, this._renderContext)
-      : texture.Create__GpuUsage(desc, gpuUsage, this._renderContext);
+      ? texture.Create__GpuUsageCpuUsageInitialData(desc, gpuUsage, Tr2CpuUsage.NONE, initialData ?? null, renderContext)
+      : texture.Create__GpuUsage(desc, gpuUsage, renderContext);
 
     if (Failed(result)) return null;
     texture.SetName(name);
@@ -457,24 +446,20 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   }
 
   /**
-   * Creates a stub buffer from the description against the pool's render
-   * context.
+   * Creates a buffer from the description on the main-thread context.
    *
    * @param {object} description The buffer description.
    * @param {*} [initialData=null] Initial buffer contents, or null.
    * @returns {*} The buffer the render context created.
-   * @throws {Error} When no render context is bound.
    */
   _CreateBuffer(description, initialData = null)
   {
-    if (!this._renderContext) fail("a pool creates against a render context; none is bound");
-
     // Through the context, which chooses the backend (see _CreateTexture). The
     // previous form also passed the context as `initialData`, leaving
     // renderContext undefined and throwing a TypeError on the first line of
     // Create that touched it - which is why neither buffer accessor had ever
     // run. Both faults go together.
-    return this._renderContext.CreateBuffer(description, initialData);
+    return Tr2RenderContext_GetMainThreadRenderContext().CreateBuffer(description, initialData);
   }
 
   /**
@@ -518,7 +503,7 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
       && same(record.description, description)
       && (!freeOnly || record.lockCount === 0));
 
-    if (match) match.lastAccessFrame = (this._renderContext ? this._renderContext.GetRecordingFrameNumber() : 0);
+    if (match) match.lastAccessFrame = Tr2RenderContext_GetMainThreadRenderContext().GetRecordingFrameNumber();
 
     return match ?? null;
   }
@@ -535,7 +520,7 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   _Add(list, name, description, resource)
   {
     if (!resource) return null;
-    const record = { resource, name, description, lockCount: 0, lastAccessFrame: (this._renderContext ? this._renderContext.GetRecordingFrameNumber() : 0), poolOwned: true };
+    const record = { resource, name, description, lockCount: 0, lastAccessFrame: Tr2RenderContext_GetMainThreadRenderContext().GetRecordingFrameNumber(), poolOwned: true };
 
     list.push(record);
 

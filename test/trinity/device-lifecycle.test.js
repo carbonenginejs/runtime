@@ -263,7 +263,7 @@ test("device release reaches the occlusion buffer, the global pool and the shado
     assert.ok(slots.length > 0);
     occlusion.clear.length = 0;
 
-    const pool = GetGlobalGpuResourcePool().SetRenderContext(renderContext.GetRenderContextAL());
+    const pool = GetGlobalGpuResourcePool();
     pool.Free(pool.GetTempTexture__WidthHeight("t", 4, 4, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, Tr2GpuUsage.RENDER_TARGET));
     assert.ok(pool.DebugGetAllTempTextures().length > 0);
 

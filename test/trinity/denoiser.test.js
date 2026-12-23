@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 // A focused subpath's consumer loads /trinity first: it hands TriDevice its classes.
 import "../../npm/dist/trinity/index.js";
-import { Tr2Denoiser, Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
+import { Tr2Denoiser, Tr2GpuResourcePool, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub, Tr2TextureAL } from "../../npm/dist/trinityal/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
@@ -20,6 +20,8 @@ function stubContext()
   const context = new Tr2RenderContext();
 
   context.SetRenderContextAL(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
   return context;
 }
 
@@ -53,7 +55,7 @@ test("an invalid source or depth returns nothing rather than borrowing four targ
   // Carbon's first two lines (cpp:61-64). The cost of getting this wrong is not
   // a crash, it is four pool allocations per frame producing nothing.
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const denoiser = new Tr2Denoiser();
 
@@ -69,7 +71,7 @@ test("an invalid source or depth returns nothing rather than borrowing four targ
 test("Apply runs four passes and returns a borrowed result", () =>
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const denoiser = new Tr2Denoiser();
 
@@ -91,7 +93,7 @@ test("the pass bracket is balanced however Apply leaves", () =>
   // Carbon pops through ON_BLOCK_EXIT, which runs on the failure path too. A
   // leaked push would leave the next pass drawing into the denoiser's target.
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const denoiser = new Tr2Denoiser();
 
@@ -116,7 +118,7 @@ test("Radius goes through the uint32 overload: its bits, not a float", () =>
   // Denoise1D loops from -Radius to +Radius on those bits read as an int. As
   // the float 5.0 it read 1084227584, and the loop hung the GPU.
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const denoiser = new Tr2Denoiser();
   const radii = [];
@@ -161,7 +163,7 @@ test("SetRadius and OnModified both re-arm the parameter send", () =>
 test("repeated denoising returns all local handles to the pool", () =>
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = { DrawScreenQuad() {} };
   const denoiser = new Tr2Denoiser();
   const depth = surface(pool, "depth");
@@ -191,7 +193,7 @@ test("each interrupted denoiser pass releases its local handles and restores sta
   for (let failAt = 1; failAt <= 4; failAt++)
   {
     const context = stubContext();
-    const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+    const pool = new Tr2GpuResourcePool();
     const denoiser = new Tr2Denoiser();
     const depth = surface(pool, "depth");
     const baseline = pool.GetHeldCount();
@@ -224,7 +226,7 @@ test("each interrupted denoiser pass releases its local handles and restores sta
 test("invalid depth still releases the source passed by value", () =>
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const denoiser = new Tr2Denoiser();
   const source = surface(pool, "source");
   assert.equal(denoiser.Apply(source, { IsValid: () => false }, NO_NORMALS, [], 1, pool, context, {}), null);

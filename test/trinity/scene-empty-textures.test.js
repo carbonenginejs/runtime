@@ -15,7 +15,7 @@ renderContext.GetRenderContextAL().CreateDevice({ mode: { width: 64, height: 64 
 
 function Pool()
 {
-  return new Tr2GpuResourcePool().SetRenderContext(renderContext);
+  return new Tr2GpuResourcePool();
 }
 
 function Global(name)

@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { Tr2Effect } from "../../npm/dist/trinity/index.js";
-import { Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
+import { Tr2GpuResourcePool, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import {
   GenericEffectInstance,
   Tr2AccumulatedGenericEffects,
@@ -257,6 +257,8 @@ function stubContext()
   al.CreateDevice({ mode: { width: 256, height: 256 } });
   const context = new Tr2RenderContext();
   context.SetRenderContextAL(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
   return context;
 }
 
@@ -268,7 +270,7 @@ function colour(pool, name, format = PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT
 test("Execute draws the generic effects after fog and after the tonemap, and frees what they borrowed (Tr2PostProcessRenderer.cpp:709-724, 869-886)", () =>
 {
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const renderer = new Tr2Renderer();
   const postProcess = new Tr2PostProcessRenderer();
   const graph = new Tr2PostProcess2();

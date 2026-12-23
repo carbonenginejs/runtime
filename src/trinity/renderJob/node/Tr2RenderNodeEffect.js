@@ -4,6 +4,10 @@ import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { RenderingMode } from "#consts/graphics";
+import { Tr2GpuUsage } from "#consts/render-context";
+import { GetGlobalGpuResourcePool } from "../../core/Tr2GpuResourcePool/index.js";
+import { Tr2Renderer } from "../../core/Tr2Renderer.js";
+import { vec2 } from "#math/vec2";
 import { ITr2RenderNode } from "./ITr2RenderNode.js";
 import { BlueList } from "#blue";
 import "#consts/graphics/trinityEnums";
@@ -147,24 +151,90 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
   static RenderingMode = RenderingMode;
 
   /**
-   * Carbon: Tr2RenderNodeEffect::Execute (trinity/trinity/Tr2RenderNodeEffect.h:20), `void Execute( const Span<const Tr2TextureAL>& destinations, const Span<TempOutput>& outputs, Be::Time realTime, Be::Time simTime, const Tr2ProfileTimer& rootTimer, Tr2RenderContext& renderContext ) override`.
+   * Renders each source into a temporary texture and binds it, or the source's named outputs, to the effect, then
+   * draws the effect into the destinations and unbinds the sources (`Tr2RenderNodeEffect.cpp:51-115`).
    *
-   * @notImplemented not yet ported: for each source takes a temporary texture in the first destination's format, sized
-   *   by the viewport or else by that destination, executes the source node into it and sets each of the source's
-   *   effect parameters to it or to the source's named output; binds the destinations as render targets with no depth
-   *   buffer, sets the full-screen viewport or the node's own, applies the rendering mode's standard states and draws
-   *   the effect; then clears those parameters and the sources' output textures
+   * @adapted JavaScript has no destructors: the temporary textures go back to the pool at the end, where Carbon's
+   *   handles return themselves; null stands for the empty Tr2TextureAL.
    * @param {Tr2TextureAL[]} destinations Destination textures.
-   * @param {object[]} outputs Temporary outputs (TempOutput).
+   * @param {object[]} _outputs Temporary outputs (TempOutput); unused.
    * @param {number} realTime Real time (Be::Time).
    * @param {number} simTime Simulation time (Be::Time).
    * @param {import("../../core/Tr2ProfileTimer.js").Tr2ProfileTimer} rootTimer The root profile timer, handed to the sources.
    * @param {Tr2RenderContext} renderContext Render context.
-   * @throws {Error} Always.
+   * @returns {void}
    * @carbon
    */
-  Execute(destinations, outputs, realTime, simTime, rootTimer, renderContext)
+  Execute(destinations, _outputs, realTime, simTime, rootTimer, renderContext)
   {
-    throw new Error("Tr2RenderNodeEffect.Execute is not implemented in CarbonEngineJS.");
+    const tempTextures = [];
+    for (const source of this.sources)
+    {
+      const name = "Tr2RenderNodeUnaryEffect_Source_" + tempTextures.length;
+
+      let width = destinations[0].GetWidth();
+      let height = destinations[0].GetHeight();
+      if (this.viewport)
+      {
+        width = Math.max(0, this.viewport.width);
+        height = Math.max(0, this.viewport.height);
+      }
+
+      const sourceTarget = GetGlobalGpuResourcePool().GetTempTexture__WidthHeight(
+        name,
+        width,
+        height,
+        destinations[0].GetFormat(),
+        Tr2GpuUsage.SHADER_RESOURCE | Tr2GpuUsage.RENDER_TARGET);
+
+      source.node.Execute([ sourceTarget.Get() ], source.outputs, realTime, simTime, rootTimer, renderContext);
+
+      for (const param of source.params)
+      {
+        if (!param.outputName)
+        {
+          this.effect.SetParameter__TextureAL(param.paramName, sourceTarget.Get());
+        }
+        else
+        {
+          this.effect.SetParameter__TextureAL(param.paramName, source.outputs[param.outputIndex].texture);
+        }
+      }
+      tempTextures.push(sourceTarget);
+    }
+    const esm = renderContext.GetEffectStateManager();
+    for (let i = 0; i < destinations.length; ++i)
+    {
+      esm.SetRenderTarget(i, destinations[i]);
+    }
+    esm.SetDepthStencilBuffer(null);
+    esm.SetFullScreenViewport();
+    if (this.viewport)
+    {
+      esm.SetViewport(this.viewport);
+    }
+    esm.ApplyStandardStates(this.renderingMode);
+    Tr2Renderer.DrawTexture__EffectTexCoords(renderContext, this.effect, Tr2RenderNodeEffect.scratch.vec2_0, Tr2RenderNodeEffect.scratch.vec2_1);
+    for (const source of this.sources)
+    {
+      for (const param of source.params)
+      {
+        this.effect.SetParameter__TextureAL(param.paramName, null);
+      }
+    }
+    for (const source of this.sources)
+    {
+      for (const output of source.outputs)
+      {
+        output.texture = null;
+      }
+    }
+    for (const texture of tempTextures)
+    {
+      GetGlobalGpuResourcePool().Free(texture);
+    }
   }
+
+  /** Execute's texture coordinates, Carbon's { 0, 0 } and { 1, 1 } (cpp:100). */
+  static scratch = { vec2_0: vec2.fromValues(0, 0), vec2_1: vec2.fromValues(1, 1) };
 }

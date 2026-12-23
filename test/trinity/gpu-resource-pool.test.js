@@ -4,7 +4,7 @@ import { blue } from "../../npm/dist/blue/index.js";
 
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
 import "../../npm/dist/trinity/index.js";
-import { GpuResourceHandle, TextureSize2D, Tr2GpuResourcePool, GetGlobalGpuResourcePool } from "../../npm/dist/trinity/core/index.js";
+import { GpuResourceHandle, TextureSize2D, Tr2GpuResourcePool, GetGlobalGpuResourcePool, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2BitmapDimensions, Tr2BufferDescriptionAL } from "../../npm/dist/trinityal/index.js";
@@ -16,7 +16,9 @@ const pooled = () =>
 
   al.CreateDevice();
 
-  const pool = new Tr2GpuResourcePool().SetRenderContext(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
+  const pool = new Tr2GpuResourcePool();
   clocks.set(pool, al);
   return pool;
 };
@@ -205,7 +207,8 @@ test("the pool creates through the bound backend rather than a named class", () 
     if (implementationOnly) made.push([ desc, options, created.implementation ]);
     return created;
   };
-  const pool = new Tr2GpuResourcePool().SetRenderContext(backend);
+  Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(backend);
+  const pool = new Tr2GpuResourcePool();
   const handle = pool.GetTempTexture__WidthHeight("t", ...square());
   assert.equal(made.length, 1);
   assert.equal(handle.Get().TrinityALImpl_GetObject(), made[0][2]);

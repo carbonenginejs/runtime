@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Tr2RenderContextALStub,Tr2TextureAL,Tr2BufferAL,Tr2BufferDescriptionAL,Tr2BitmapDimensions,Tr2TextureSubresource,ALResult} from '../../npm/dist/trinityal/index.js';
-import {Tr2TextureReference,Tr2RuntimeGpuBuffer,Tr2Effect,Tr2GpuResourcePool} from '../../npm/dist/trinity/index.js';
+import {Tr2TextureReference,Tr2RuntimeGpuBuffer,Tr2Effect,Tr2GpuResourcePool,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2GpuUsage,Tr2CpuUsage,TextureType,PixelFormat} from '../../npm/dist/trinityal/consts/index.js';
 import {blue} from '../../npm/dist/blue/index.js';
 function context(){const al=new Tr2RenderContextALStub();al.CreateDevice();return al;}
@@ -39,7 +39,7 @@ test('runtime buffer parameter survives caller reset and is released with its ef
  effect.Destruct();assert.equal(implementation.IsValid(),false);assert.equal(implementation.IsRegistered(),false);al.Destroy();
 });
 test('pool handles and escaped values survive explicit pool destruction',()=>{
- const al=context(),pool=new Tr2GpuResourcePool().SetRenderContext(al);
+ const al=context();Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);const pool=new Tr2GpuResourcePool();
  const handle=pool.GetPersistentTexture__WidthHeight('retained',4,4,PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM,Tr2GpuUsage.RENDER_TARGET,null);
  const borrowed=handle.Get(),copy=new Tr2TextureAL({copy:borrowed}),implementation=copy.TrinityALImpl_GetObject();
  blue.desMan.FinalDelete(pool);assert.ok(handle.Get().IsValid());pool.Free(handle);assert.equal(handle.Get(),null);assert.equal(borrowed.IsValid(),false);assert.ok(copy.IsValid());

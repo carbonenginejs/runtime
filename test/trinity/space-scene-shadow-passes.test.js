@@ -39,6 +39,8 @@ function stubShadowContext()
   const context = new core.Tr2RenderContext();
 
   context.SetRenderContextAL(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  core.Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
   return context;
 }
 
@@ -66,7 +68,7 @@ function component(methods)
 function shadowScene()
 {
   const context = stubShadowContext();
-  const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new core.Tr2GpuResourcePool();
   const scene = new trinity.EveSpaceScene();
   const projection = new trinity.TriProjection();
   const view = mat4.create();

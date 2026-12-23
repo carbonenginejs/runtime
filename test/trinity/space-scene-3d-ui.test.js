@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { EveEffectRoot2, EveSpaceScene, Tr2DebugRenderer } from "../../npm/dist/trinity/index.js";
-import { Tr2GpuResourcePool, Tr2QuadRenderer, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
+import { Tr2GpuResourcePool, Tr2QuadRenderer, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
@@ -19,6 +19,8 @@ function stubContext()
   al.CreateDevice({ mode: { width: 256, height: 256 } });
   const context = new Tr2RenderContext();
   context.SetRenderContextAL(al);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
   return context;
 }
 
@@ -65,7 +67,7 @@ test("Render3DUI gathers only the uiObjects and draws them opaque, then transpar
 
   // The destination the post process left bound, as in a frame.
   const context = stubContext();
-  const pool = new Tr2GpuResourcePool().SetRenderContext(context);
+  const pool = new Tr2GpuResourcePool();
   const destination = pool.GetTempTexture__WidthHeight("destination", 64, 32, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM, Tr2GpuUsage.RENDER_TARGET);
   context.GetEffectStateManager().SetRenderTarget(0, destination.Get());
   scene.Render3DUI(context);

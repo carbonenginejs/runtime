@@ -29,7 +29,7 @@ import {
 } from "../../npm/dist/trinity/index.js";
 import { RenderingMode, TriBatchType, TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 import { CjsDofLayerPass, PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
-import { StubContext, StubTarget } from "../support/stubContext.js";
+import { MainStubContext, StubContext, StubTarget } from "../support/stubContext.js";
 import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
 import { withMethods } from "../support/withMethods.js";
 import { meta } from "../../npm/dist/blue/exposure/index.js";
@@ -37,6 +37,10 @@ import { ITr2Scene } from "../../npm/dist/trinity/core/ITr2Scene.js";
 
 // The root timer a render-job step hands the driver (Tr2StepExecuteRenderNode.cpp:49); it captures nothing.
 const rootTimer = new Tr2ProfileTimer();
+
+// The driver's pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127), so that context
+// needs a device whatever context a frame is drawn on.
+MainStubContext();
 
 /**
  * A stub-backed context whose backend calls are recorded in order.
@@ -1392,7 +1396,7 @@ test("GetAllTempTextures wraps every pooled temp texture in a Tr2TextureReferenc
   assert.deepEqual(driver.GetAllTempTextures(), []);
 
   const pool = driver._gpuResourcePool;
-  pool.SetRenderContext(StubContext());
+  MainStubContext();
   const first = pool.GetTempTexture__WidthHeight("first", 4, 4, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE);
   const second = pool.GetTempTexture__WidthHeight("second", 8, 2, PixelFormat.PIXEL_FORMAT_R16G16_FLOAT, Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE);
 

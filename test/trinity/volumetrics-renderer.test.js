@@ -471,7 +471,9 @@ function volumeFixture()
   const al = new Tr2RenderContextALStub();
   al.CreateDevice({ mode: { width: 80, height: 40 } });
   context.SetRenderContextAL(al);
-  const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
+  // The pool creates on the main-thread context, as Carbon's does (Tr2GpuResourcePool.cpp:127).
+  core.Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(al);
+  const pool = new core.Tr2GpuResourcePool();
   const depth = context.CreateTexture(Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R32_FLOAT, 80, 40, 1, 1, 1), { gpuUsage: Tr2GpuUsage.SHADER_RESOURCE | Tr2GpuUsage.RENDER_TARGET });
   return { context, pool, depth, close() { depth.Destroy(); blue.desMan.FinalDelete(pool); context.Destruct(); } };
 }
