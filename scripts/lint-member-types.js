@@ -41,7 +41,8 @@ const VARTYPE_NAME = new Map(Object.entries(VARTYPE).map(([ name, value ]) => [ 
 
 /**
  * BLUE_DEFINE_TYPE_TRAIT's table (BlueTypeTraits.h:50-95), with an element count for a float, double or int array.
- * `int` is int32_t and `unsigned` uint32_t on the compilers Carbon builds with; size_t is 64-bit.
+ * `int` is int32_t and `unsigned` uint32_t on the compilers Carbon builds with. size_t is uint64_t's type there: its
+ * own INT64 trait is for Apple's clang only (:82-86).
  */
 const TRAITS = new Map([
     [ "int64_t", { type: VARTYPE.INT64 } ], [ "uint64_t", { type: VARTYPE.UINT64 } ],
@@ -60,7 +61,7 @@ const TRAITS = new Map([
     [ "Color", { type: VARTYPE.FLOATARRAY, length: 4 } ], [ "Quaternion", { type: VARTYPE.FLOATARRAY, length: 4 } ],
     [ "PyObject*", { type: VARTYPE.PYOBJECTPTR } ], [ "char*", { type: VARTYPE.CSTRING } ], [ "wchar_t*", { type: VARTYPE.WCSTRING } ],
     [ "std::string", { type: VARTYPE.STDSTRING } ], [ "std::wstring", { type: VARTYPE.STDWSTRING } ],
-    [ "size_t", { type: VARTYPE.INT64 } ], [ "ssize_t", { type: VARTYPE.INT64 } ],
+    [ "size_t", { type: VARTYPE.UINT64 } ], [ "ssize_t", { type: VARTYPE.INT64 } ],
     [ "BlueScriptCallback", { type: VARTYPE.SCRIPTCALLBACK } ], [ "BlueSharedString", { type: VARTYPE.SHAREDSTRING } ],
     [ "BlueSharedStringW", { type: VARTYPE.SHAREDSTRINGW } ],
     // Typedefs of the types above (Be::Time is int64_t, BlueTypes.h; DWORD is unsigned long).

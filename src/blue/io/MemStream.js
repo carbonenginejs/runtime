@@ -354,8 +354,9 @@ export class MemStream extends IBlueMemStream
 }
 
 // size_t is INT64 (BlueTypeTraits.h:84).
-meta.decorateField(MemStream, "_size", type.int64);
-meta.decorateField(MemStream, "_position", type.int64);
+// size_t, uint64_t on the platforms Carbon builds for: UINT64 (BlueTypeTraits.h:51, :82-86).
+meta.decorateField(MemStream, "_size", type.uint64);
+meta.decorateField(MemStream, "_position", type.uint64);
 be.define({
   name: "MemStream",
   inherit: [ IBlueMemStream, ICacheable ],
