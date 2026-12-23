@@ -765,7 +765,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * is null when that geometry was read from a CMF file. Adapted because a
    * standalone resource is a decoded payload rather than a granny_file.
    *
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: answers the decoded gr2 read, where Carbon answers a granny_file_info
    * @returns {object|null} The gr2 read.
    * @carbon
    */
@@ -797,7 +797,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * The CMF data this updater animates, or null (Carbon `GetCMFData`,
    * cpp:405-429; adapted as IsUsingCMF is).
    *
-   * @adapted
+   * @adapted a standalone resource here is a decoded gr2 payload, so only borrowed geometry answers CMF data
    * @returns {object|null} The CMF payload.
    * @carbon
    */
@@ -823,7 +823,7 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @param {object} [resource] The resource that changed, on the notify-target path; omitted on a direct call.
    * @returns {boolean} Whether the rig is initialized.
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: the pose is built from the decoded payload, and the bounds cache is invalidated here
    * @carbon
    */
   RebuildCachedData(resource)
@@ -2014,7 +2014,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * @param {number} [speed=1] Playback speed; negative plays backwards.
    * @param {boolean} [clearWhenDone=true] True clears the animation when done, false keeps it playing.
    * @returns {boolean} What `_playLayer` returns for the base layer.
-   * @adapted
+   * @adapted one JavaScript name serves Carbon's C++ PlayAnimation and its script PlayAnimation (PlayAnimationOnce), so the arguments default to the latter's
    * @carbon
    */
   PlayAnimation(animName, replace = true, loopCount = 1, delay = 0, speed = 1, clearWhenDone = true)
@@ -2083,7 +2083,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon method GetAnimationNames (MAP_METHOD_AND_WRAP).
    *
    * @returns {string[]} The names of the primary file's animations, then each loaded secondary file's.
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: names are read from each resource's decoded payload
    */
   GetAnimationNames()
   {
@@ -2353,7 +2353,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * @param {string} boneName The bone name.
    * @param {mat4} out Receives the bone's world transform.
    * @returns {mat4|false} `out`, or false when the bone is not found.
-   * @adapted
+   * @adapted JavaScript has no Granny SDK: the bone is found in the runtime model's name map and its matrix copied out
    * @carbon
    */
   GetBoneWorldTransform(boneName, out)

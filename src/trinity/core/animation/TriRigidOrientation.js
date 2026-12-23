@@ -90,7 +90,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /**
    * Sorts torque keys, resets the sampling cursor and propagates initial states.
    *
-   * @adapted
+   * @adapted not yet ported: TriVectorExponentialDecay and TriVectorExponentialDecayInteger, whose sums are written inline
    */
   Sort()
   {
@@ -258,7 +258,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * Samples and retains orientation for the curve-set update interface.
    * Reuses value as the ignored output instead of native stack-local storage.
    *
-   * @adapted
+   * @adapted JavaScript has no stack values: this.value is the discarded output where Carbon uses a local
    * @param {number} time Seconds relative to the curve start.
    * @returns {void}
    * @carbon
@@ -271,7 +271,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /**
    * Carbon's GetValueAt(Be::Time): samples at the ticks since start, in seconds (cpp:55-60). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: the Be::Time form has its own name
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned quaternion.
    * @returns {Float32Array} out
@@ -285,7 +285,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /**
    * Carbon's Update(Be::Time): samples the Be::Time overload into the retained value (cpp:37-43). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: the Be::Time form has its own name
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned quaternion.
    * @returns {Float32Array} out
@@ -301,7 +301,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * Carbon's Vector3 GetValueDotAt(Be::Time): the angular velocity at the ticks since start, in seconds
    * (cpp:91-96). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: the Be::Time form has its own name
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vector.
    * @returns {Float32Array} out

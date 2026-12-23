@@ -174,7 +174,7 @@ export class GrannyBoneOffset extends IInitialize
    * @param {mat4} boneMatrix The joint's bone transform.
    * @param {mat4} parentMatrix The parent transform.
    * @returns {boolean} False when the joint has no offset, leaving `out` unchanged.
-   * @adapted
+   * @implemented
    * @carbon
    */
   Apply(out, joint, boneMatrix, parentMatrix)
@@ -203,7 +203,7 @@ export class GrannyBoneOffset extends IInitialize
    * @param {quat} rotation The local rotation, changed in place.
    * @param {vec3} position The local position, changed in place.
    * @returns {boolean} False when the joint has no offset.
-   * @adapted
+   * @adapted gl-matrix getRotation and getTranslation stand in for Carbon's Decompose
    * @carbon
    */
   ApplyToLocal(joint, rotation, position)
