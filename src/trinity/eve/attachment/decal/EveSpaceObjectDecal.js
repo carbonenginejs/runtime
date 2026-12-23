@@ -536,14 +536,41 @@ export class EveSpaceObjectDecal extends IInitialize
   }
 
   /**
-   * The triangle count per LOD, being each index list's length divided by three.
+   * The triangle count per LOD: the built geometry's per-LOD primitive counts, or without a build each static
+   * index list's length divided by three, walked by the hull mesh's LODs in their original order.
+   * Carbon: EveSpaceObjectDecal::GetDecalPrimitiveCounts (trinity/trinity/Eve/SpaceObject/Attachments/EveSpaceObjectDecal.cpp:928-956).
    *
-   * @adapted
+   * @implemented
    * @returns {Array<number>} One triangle count per LOD.
    */
   GetDecalPrimitiveCounts()
   {
-    return this.staticIndexBuffers.map(lod => Math.trunc(lod.length / 3));
+    const counts = [];
+    if (this._decalGeometry)
+    {
+      for (const buffer of this._decalGeometry.lods)
+      {
+        counts.push(buffer.primitiveCount);
+      }
+    }
+    else
+    {
+      const meshData = this._baseGeometryResource.GetMeshData(0);
+
+      if (meshData)
+      {
+        for (const lod of meshData.lods)
+        {
+          if (lod.originalLodIndex >= this.staticIndexBuffers.length)
+          {
+            break;
+          }
+          const buffer = this.staticIndexBuffers[lod.originalLodIndex];
+          counts.push(Math.trunc(buffer.length / 3));
+        }
+      }
+    }
+    return counts;
   }
 
   /**
@@ -563,6 +590,7 @@ export class EveSpaceObjectDecal extends IInitialize
 
   /**
    * Sets the effect that draws the decal; a decal without one is never visible.
+   * Carbon: EveSpaceObjectDecal::SetEffect (trinity/trinity/Eve/SpaceObject/Attachments/EveSpaceObjectDecal.cpp:497-500).
    *
    * @adapted
    * @carbon
@@ -571,7 +599,7 @@ export class EveSpaceObjectDecal extends IInitialize
    */
   SetEffect(effect)
   {
-    this.decalEffect = effect ?? null;
+    this.decalEffect = effect;
     return true;
   }
 
@@ -885,7 +913,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * @returns {boolean} Whether the decal was added.
    * @carbon
    */
-  GetRenderables(out, _meshCache = null, geometryResource = null, screenSize = Infinity)
+  GetRenderables(out, _meshCache, geometryResource, screenSize)
   {
     if (this._isVisible <= 0 || !geometryResource) return false;
     // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood).

@@ -236,8 +236,9 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
 
   /**
    * Replaces the two native AL values, then allocates their current count.
+   * Carbon: EveChildBehaviorSystem::OnPrepareResources (trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.cpp:188-197).
    *
-   * @returns {boolean} True when both instance buffers are valid after the rebuild.
+   * @returns {boolean} Always true.
    * @adapted no destructors: both instance buffers are destroyed explicitly before the rebuild.
    * @carbon
    */
@@ -247,7 +248,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     this._boosterInstanceBuffer.Destroy();
     this.ChangeBufferInstanceCount();
     this._CreateInstanceBuffers();
-    return this._shipInstanceBuffer.IsValid() && this._boosterInstanceBuffer.IsValid();
+    return true;
   }
 
   /**
@@ -436,13 +437,21 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   {
     // Carbon chooses the immediate child parent first. Only a direct hull
     // parent supplies inherited per-object values as well as placement.
-    const parent = params.childParent ?? params.spaceObjectParent;
-    const parentTransform = parent ? parent.GetLocalToWorldTransform(EveChildBehaviorSystem._parentTransform) : params.localToWorldTransform;
-    if (!params.childParent && params.spaceObjectParent)
+    const localToWorldTransform = EveChildBehaviorSystem._parentTransform;
+    if (params.childParent)
     {
+      params.childParent.GetLocalToWorldTransform(localToWorldTransform);
+    }
+    else if (params.spaceObjectParent)
+    {
+      params.spaceObjectParent.GetLocalToWorldTransform(localToWorldTransform);
       // Carbon copies the hull records only for a direct space-object parent;
       // unlike EveChildMesh it does not rebase clip data by child translation.
       params.spaceObjectParent.GetPerObjectStructs(this._perObjectData.vs, this._perObjectData.ps);
+    }
+    else
+    {
+      mat4.copy(localToWorldTransform, params.localToWorldTransform);
     }
 
     // cpp:599: the OUTGOING transform becomes worldTransformLast, before the
@@ -450,10 +459,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     this._perObjectData.vs.SetAndTranspose("worldTransformLast", this.worldTransform);
     this._perObjectData.ps.SetAndTranspose("worldTransformLast", this.worldTransform);
 
-    if (parentTransform && parentTransform.length === 16)
-    {
-      this.UpdateTransform(parentTransform);
-    }
+    this.UpdateTransform(localToWorldTransform);
 
     this._perObjectData.vs.SetAndTranspose("worldTransform", this.worldTransform);
     this._perObjectData.ps.SetAndTranspose("worldTransform", this.worldTransform);
@@ -466,11 +472,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     // everywhere else. It is invisible for a rotation-free placement and wrong
     // under a rotated one. Carbon writes it as a plain copy, so this does too
     // and the stored bytes match Carbon's exactly.
-    const inverse = EveChildBehaviorSystem._inverseScratch;
-    if (!mat4.invert(inverse, this.worldTransform))
-    {
-      mat4.identity(inverse);
-    }
+    const inverse = mat4.inverseCarbon(EveChildBehaviorSystem._inverseScratch, this.worldTransform);
     this._perObjectData.vs.SetWithoutTransposing("invWorldTransform", inverse);
 
     // Carbon copies the stored matrix into PS unchanged (cpp:608).

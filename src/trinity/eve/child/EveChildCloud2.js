@@ -1418,13 +1418,14 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::SetCloudShadowMapHandle (cpp:829-835): publish the
+   * Carbon EveChildCloud2::SetCloudShadowMapHandle (cpp:811-817): publish the
    * shadow depth-stencil into the global "DepthShadowMap" variable handle
    * (registered in the Carbon ctor, cpp:115). QUIRK: Carbon dereferences
    * m_shadowMapDS with no null guard - safe only via the
-   * PrepareCloudShadowMap-first call order (see above).
+   * PrepareCloudShadowMap-first call order (see above); here too a null
+   * shadowMapDS throws.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   SetCloudShadowMapHandle()

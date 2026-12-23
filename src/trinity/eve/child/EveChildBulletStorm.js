@@ -280,7 +280,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * PerInstanceVertex on stream 1), the four-corner buffer, the per-instance buffer, and two quads of the shared
    * quad-list index buffer. Adapted: the AL description replaces the native stride/count overload.
    *
-   * @returns {boolean} True when the declaration and the buffers were created.
+   * @returns {boolean} True when the declaration and the corner buffer were created; the Rebuild result is not tested.
    * @adapted JavaScript has no overloads, so the corner buffer is created from an AL description.
    * @carbon
    */
@@ -296,7 +296,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
     }
 
     this.Rebuild();
-    if (!this._CreateInstanceBuffer()) return false;
+    this._CreateInstanceBuffer();
     Tr2Renderer.ReserveQuadListIndexBuffer(2);
     return true;
   }
@@ -532,13 +532,14 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * floored at 4050), refreshes the source object's radius, and - while the clip
    * sphere is still animating - advances it at the storm's travel speed over the
    * total reach, clamped to -1..1.
+   * Carbon: EveChildBulletStorm::UpdateAsyncronous (trinity/trinity/Eve/SpaceObject/Children/EveChildBulletStorm.cpp:248-289).
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
-   * @param {object} [params] EveChildUpdateParams; supplies the space-object parent.
-   * @adapted
+   * @param {object} params EveChildUpdateParams; supplies the space-object parent.
+   * @implemented
    * @carbon
    */
-  UpdateAsyncronous(updateContext, params = {})
+  UpdateAsyncronous(updateContext, params)
   {
     if (params.spaceObjectParent) params.spaceObjectParent.GetLocalToWorldTransform(this.worldTransform);
     this.targetBlobs.length = 0;
@@ -558,9 +559,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
     }
     if (this._changingClipSphere)
     {
-      const deltaTime = updateContext.GetDeltaT();
-      const denominator = this.sourceRadius + this.range;
-      if (denominator) this.clipSphere += this._clipSphereMultiplier * this.speed * deltaTime / denominator;
+      this.clipSphere += this._clipSphereMultiplier * this.speed * updateContext.GetDeltaT() / (this.sourceRadius + this.range);
       this.clipSphere = Math.max(-1, Math.min(1, this.clipSphere));
       this._changingClipSphere = Math.abs(this.clipSphere) !== 1;
     }

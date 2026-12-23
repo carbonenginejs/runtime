@@ -49,7 +49,7 @@ test("EveChildFogVolume adopts the parent world matrix verbatim (cpp:126-131)", 
 
   volume.UpdateTransformFromParent({ localToWorldTransform: parentWorld });
 
-  const out = volume.GetLocalToWorldTransform(mat4.create());
+  const out = volume.worldTransform;
   assert.deepEqual([ out[12], out[13], out[14] ], [ 7, 8, 9 ]);
 });
 

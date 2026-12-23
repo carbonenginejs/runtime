@@ -880,8 +880,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @param {number} meshIndex - index of the mesh within the geometry resource
    * @param {Iterable} areas - area ducks ({effect, batchType, areaIndex, areaCount})
    * @param {Iterable<Float32Array>} instanceTransforms - 16-value matrices; copied, not retained
-   * @param {string} [sofHullName] - SOF hull the instances came from, for picking
-   * @param {string} [sofLocatorSetName] - SOF locator set the instances came from, for picking
+   * @param {string} sofHullName - SOF hull the instances came from, for picking
+   * @param {string} sofLocatorSetName - SOF locator set the instances came from, for picking
    * @param {number} partTag - modular owner shared by every appended instance
    * @param {Iterable} ownedLocatorSets - the part's hull-local EveLocatorSets, merged by the owner per instance
    * @param {Object|null} armorDamageShader - the part's armour damage Tr2Effect
@@ -896,15 +896,15 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     meshIndex,
     areas,
     instanceTransforms,
-    sofHullName = "",
-    sofLocatorSetName = "",
+    sofHullName,
+    sofLocatorSetName,
     partTag = 0,
     ownedLocatorSets = [],
     armorDamageShader = null
   )
   {
-    const sourceAreas = Array.from(areas ?? []);
-    const sourceTransforms = Array.from(instanceTransforms ?? []);
+    const sourceAreas = Array.from(areas);
+    const sourceTransforms = Array.from(instanceTransforms);
     if (!sourceAreas.length || !sourceTransforms.length)
     {
       return false;
@@ -914,13 +914,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     // hit decodes to.
     const pickingMeshIndex = this.meshes.length >>> 0;
     const normalizedAreas = sourceAreas.map(area => EveChildInstancedMeshes._CreateArea(area));
-    for (const transform of sourceTransforms)
-    {
-      if (!transform || transform.length !== 16)
-      {
-        throw new TypeError("EveChildInstancedMeshes instance transforms must contain 16 values");
-      }
-    }
     // Carbon cpp:578-583 and 627-632: the per-instance record. IsMirrored is
     // Determinant( m ) < 0 (MatrixUtils.cpp:28-31); a transpose has the same
     // determinant, so gl-matrix's reads Carbon's bytes unchanged.
@@ -937,10 +930,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
     const path = String(geometryPath ?? "");
     const index = Number(meshIndex) >>> 0;
-    const reflection = reflectionMode === undefined ? 3 : Number(reflectionMode) | 0;
+    const reflection = Number(reflectionMode) | 0;
     const hullName = String(sofHullName ?? "");
     const locatorSetName = String(sofLocatorSetName ?? "");
-    const ownsLocatorSets = Array.from(ownedLocatorSets ?? []).length !== 0;
+    const ownsLocatorSets = Array.from(ownedLocatorSets).length !== 0;
 
     // Carbon cpp:531-606: merge into the first matching mesh.
     for (let existingIndex = 0; existingIndex < this.meshes.length; existingIndex++)
@@ -1031,8 +1024,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     mesh.partTags = instances.map(() => Number(partTag) >>> 0);
     mesh.sofHullName = hullName;
     mesh.sofLocatorSetName = locatorSetName;
-    mesh.ownedLocatorSets = Array.from(ownedLocatorSets ?? []);
-    mesh.armorDamageShader = armorDamageShader ?? null;
+    mesh.ownedLocatorSets = Array.from(ownedLocatorSets);
+    mesh.armorDamageShader = armorDamageShader;
 
     // In the list before its geometry is asked for, as Carbon's emplace_back (cpp:608): a loaded one rebuilds at once.
     this.meshes.push(mesh);
@@ -1702,7 +1695,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @param {object} batches The batch accumulator that receives the overlay batches.
    * @param {number} batchType The TriBatchType being collected.
-   * @param {object|null} [_perObjectData] Per-object data; unused, each instance uses its own pod.
+   * @param {object|null} _perObjectData Per-object data; unused, each instance uses its own pod.
    * @param {number} [reason] The Tr2RenderReason.
    * @returns {boolean} Whether any batch was committed.
    * @adapted Ours: asks the geometry IsGood as its owner, which renews the resource link.
@@ -1711,7 +1704,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   GetBatches(
     batches,
     batchType,
-    _perObjectData = null,
+    _perObjectData,
     reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (!this.hasUpdated) return false;
@@ -1740,13 +1733,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         const pod = mesh.overlayPods[index];
         if (!pod.framePod) continue;
         const sphere = mesh.instanceSpheres[index];
-        if (!sphere) continue;
-        if (this._lastCameraFrustum &&
-          this._lastCameraFrustum.IsSphereVisible__CenterRadius(sphere.center, sphere.radius) === false) continue;
+        if (!this._lastCameraFrustum.IsSphereVisible__CenterRadius(sphere.center, sphere.radius)) continue;
 
-        const screenSize = this._lastCameraFrustum
-          ? this._lastCameraFrustum.GetPixelSizeAccrossEst__CenterRadius(sphere.center, sphere.radius) * this._lastInvLodFactor
-          : Infinity;
+        const screenSize = this._lastCameraFrustum.GetPixelSizeAccrossEst__CenterRadius(sphere.center, sphere.radius) * this._lastInvLodFactor;
         const lod = geometry.GetMeshLod__ScreenSize(mesh.meshIndex, screenSize);
         const reverseWinding = mesh.instances[index].mirrored;
 

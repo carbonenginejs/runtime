@@ -1023,14 +1023,15 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   /**
    * Sets the texture parameter whose average colour replaces the authored colour
    * of every banner light.
+   * Carbon: EveBannerSet::SetPrimaryTextureParameter (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp:342-345).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {TriTextureParameter|null} parameter The texture parameter, or null.
    */
   SetPrimaryTextureParameter(parameter)
   {
-    this.primaryTextureParameter = parameter ?? null;
+    this.primaryTextureParameter = parameter;
   }
 
   /**

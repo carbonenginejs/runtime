@@ -946,16 +946,22 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Names of the mesh's morph targets in index order, or an empty array when the
+   * A copy of the mesh's morph target names in index order, or an empty array when the
    * mesh exposes none; the indices line up with the records GetMorphTargets
    * returns.
+   * Carbon: EveChildMesh::GetMorphTargetNames (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1876-1884).
    *
-   * @returns {Array<string>} The mesh's morph target names, or an empty array without a mesh.
-   * @adapted
+   * @returns {Array<string>} A copy of the mesh's morph target names, or an empty array without a mesh or names.
+   * @implemented
    */
   GetMorphTargetNames()
   {
-    return this.mesh !== null ? this.mesh.GetMorphTargetNames() : [];
+    if (this.mesh === null || !this.mesh.GetMorphTargetNames())
+    {
+      return [];
+    }
+
+    return this.mesh.GetMorphTargetNames().slice();
   }
 
   /**
@@ -1069,35 +1075,35 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Returns detached active indexed morph records for the native filter.
+   * Carbon: EveChildMesh::GetMorphTargets (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1492-1518).
    *
-   * @param {number|string} [filter] 0 or "runtime", 1 or "baked", 2 or "all".
+   * @param {number} filter A MorphTargetAnimationFilter value (EveChildMesh.h:51-56): 0 RUNTIME_EVALUATED, 1 BAKED, 2 ALL.
    * @returns {Array<{index: number, weight: number}>} Copies of the active morph records the filter selects.
    * @adapted no raw pointers: the (pointer, count) pair is an array of copied records.
    * @carbon
    */
-  GetMorphTargets(filter = 2)
+  GetMorphTargets(filter)
   {
-    const normalized = NormalizeMorphFilter(filter);
     let offset = 0;
     let count = 0;
 
-    if (normalized === 2)
+    switch (filter)
     {
-      count = this._morphAnimationOffsets.allCount;
-    }
-    else if (normalized === 0)
-    {
-      offset = this._isMorphsBaked
-        ? this._morphAnimationOffsets.runtimeEvaluatedOffset
-        : 0;
-      count = this._isMorphsBaked
-        ? this._morphAnimationOffsets.runtimeEvaluatedCount
-        : this._morphAnimationOffsets.allCount;
-    }
-    else
-    {
-      offset = this._morphAnimationOffsets.bakedOffset;
-      count = this._morphAnimationOffsets.bakedCount;
+      case 2:
+        count = this._morphAnimationOffsets.allCount;
+        break;
+      case 0:
+        offset = this._isMorphsBaked
+          ? this._morphAnimationOffsets.runtimeEvaluatedOffset
+          : 0;
+        count = this._isMorphsBaked
+          ? this._morphAnimationOffsets.runtimeEvaluatedCount
+          : this._morphAnimationOffsets.allCount;
+        break;
+      case 1:
+        offset = this._morphAnimationOffsets.bakedOffset;
+        count = this._morphAnimationOffsets.bakedCount;
+        break;
     }
 
     return this._morphAnimationBuffer.slice(offset, offset + count)
@@ -1810,7 +1816,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (!this.mesh || (!damageEffect && !this.overlayEffects.length && (!parentOverlays || !parentOverlays.length))) return false;
 
     const geometry = this.mesh.GetGeometryResource();
-    if (!geometry || geometry.IsGood() === false) return false;
+    if (!geometry || !geometry.IsGood()) return false;
 
     if (!this._overlayAreaBlocksBuilt) this.RebuildOverlayAreaBlocks();
 
@@ -2015,17 +2021,17 @@ export class EveChildMesh extends EveSpaceObjectChild
   /**
    * Carbon's IsCastingShadow( cameraFrustum, shadowFrustum, renderReason,
    * sizeInShadow ) (cpp:289-330). Carbon's float& sizeInShadow out-param becomes
-   * the optional trailing length-1 array.
+   * the trailing length-1 array.
    *
    * @adapted JavaScript has no overloads or float& out-parameters: named overload, the size through a length-1 array.
    * @param {Object} cameraFrustum
    * @param {Object} shadowFrustum
    * @param {number} renderReason
-   * @param {Array|null} sizeOut
+   * @param {Array} sizeOut
    * @returns {boolean}
    * @carbon
    */
-  IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeOut = null)
+  IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeOut)
   {
     if (!this.display || !this.castShadow || !this._hasUpdated)
     {
@@ -2040,10 +2046,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     // Carbon (cpp:301-329): shadow-frustum visibility, then the size in the
     // shadow map from the instance sphere nearest the shadow eye (falling back
     // to the whole world sphere).
-    if (sizeOut)
-    {
-      sizeOut[0] = 0;
-    }
+    sizeOut[0] = 0;
 
     if (this._worldBoundingSphere[3] <= 0)
     {
@@ -2059,10 +2062,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       {
         // Carbon: TransformCoord(shadowFrustum.GetEyePos(), Inverse(
         // m_worldTransform)) - single-matrix point transform (no composition).
-        if (!mat4.invert(INVERSE_WORLD_SCRATCH, this.worldTransform))
-        {
-          mat4.identity(INVERSE_WORLD_SCRATCH);
-        }
+        mat4.inverseCarbon(INVERSE_WORLD_SCRATCH, this.worldTransform);
         const eyePos = shadowFrustum.GetEyePos();
         vec3.transformMat4(LOCAL_VIEW_SCRATCH, eyePos, INVERSE_WORLD_SCRATCH);
         const instanceBounds = this.mesh.GetInstanceBoundsClosestToPoint(LOCAL_VIEW_SCRATCH);
@@ -2084,10 +2084,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       sizeInShadow = shadowFrustum.GetSizeInShadow(sphere);
     }
 
-    if (sizeOut)
-    {
-      sizeOut[0] = sizeInShadow;
-    }
+    sizeOut[0] = sizeInShadow;
     return sizeInShadow > 5;
   }
 
@@ -2321,16 +2318,16 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Replaces the locator sets owned by this child and invalidates the owner.
+   * Carbon: EveChildMesh::SetOwnedLocatorSets (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:2011-2015).
    *
-   * @param {Iterable|null} sets The locator sets this child owns; null or undefined clears them.
-   * @adapted
+   * @param {Iterable} sets The locator sets this child owns; copied.
+   * @implemented
    * @carbon
    */
   SetOwnedLocatorSets(sets)
   {
-    this.ownedLocatorSets = Array.from(sets ?? []);
-    const owner = this.GetOwner();
-    if (owner) owner.InvalidateMergedLocators("structure");
+    this.ownedLocatorSets = Array.from(sets);
+    this.InvalidateOwnerMergedLocators("structure");
   }
 
   /**
@@ -2984,21 +2981,6 @@ function ReadMorphWeight(value, name, source)
   }
 
   return weight;
-}
-
-function NormalizeMorphFilter(value)
-{
-  if (typeof value === "string")
-  {
-    const normalized = value.toLowerCase();
-    if (normalized === "runtime" || normalized === "runtime_evaluated") return 0;
-    if (normalized === "baked") return 1;
-    if (normalized === "all") return 2;
-  }
-
-  const filter = Number(value);
-  if (filter === 0 || filter === 1 || filter === 2) return filter;
-  throw new TypeError(`Unsupported EveChildMesh morph target filter "${value}"`);
 }
 
 // EveChildMesh_Blue.cpp: native exposure; unported contracts: IEveSpaceObjectDecalOwner, ITr2GrannyAnimationOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, ITr2Pickable.

@@ -1151,15 +1151,11 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @adapted
    * @carbon
-   * @param {Tr2LightManager} lightManager The light manager that receives the lights; nothing is added without one.
+   * @param {Tr2LightManager} lightManager The light manager that receives the lights.
    */
   GetLights(lightManager)
   {
     if (this.lightRadius <= 0 && this.lightWarpRadius <= 0)
-    {
-      return;
-    }
-    if (!lightManager)
     {
       return;
     }

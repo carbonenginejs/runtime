@@ -634,53 +634,57 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   /**
    * Sets the shared image map texture parameter; its average colour is one of
    * the four factors tinting the plane lights.
+   * Carbon: EvePlaneSet::SetImageMapParameter (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.cpp:479-482).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {TriTextureParameter|null} parameter The texture parameter, or null.
    */
   SetImageMapParameter(parameter)
   {
-    this.imageMapParameter = parameter ?? null;
+    this.imageMapParameter = parameter;
   }
 
   /**
    * Sets the shared first layer map texture parameter; its average colour is one
    * of the four factors tinting the plane lights.
+   * Carbon: EvePlaneSet::SetLayerMap1Parameter (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.cpp:484-487).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {TriTextureParameter|null} parameter The texture parameter, or null.
    */
   SetLayerMap1Parameter(parameter)
   {
-    this.layerMap1Parameter = parameter ?? null;
+    this.layerMap1Parameter = parameter;
   }
 
   /**
    * Sets the shared second layer map texture parameter; its average colour is
    * one of the four factors tinting the plane lights.
+   * Carbon: EvePlaneSet::SetLayerMap2Parameter (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.cpp:489-492).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {TriTextureParameter|null} parameter The texture parameter, or null.
    */
   SetLayerMap2Parameter(parameter)
   {
-    this.layerMap2Parameter = parameter ?? null;
+    this.layerMap2Parameter = parameter;
   }
 
   /**
    * Sets the shared mask map texture parameter; its average colour is one of the
    * four factors tinting the plane lights.
+   * Carbon: EvePlaneSet::SetMaskMapParameter (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.cpp:494-497).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {TriTextureParameter|null} parameter The texture parameter, or null.
    */
   SetMaskMapParameter(parameter)
   {
-    this.maskMapParameter = parameter ?? null;
+    this.maskMapParameter = parameter;
   }
 
   /**

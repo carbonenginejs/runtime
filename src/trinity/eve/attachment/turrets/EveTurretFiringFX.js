@@ -850,8 +850,9 @@ export class EveTurretFiringFX extends IInitialize
    * delay expired, pushes the muzzle and end transforms into their stretch
    * elements, then updates the active curve set and both observers; returns
    * whether a muzzle started firing on this call. JS executes the task phase serially.
+   * Carbon: EveTurretFiringFX::UpdateAsynchronous (trinity/trinity/Eve/Turret/EveTurretFiringFX.cpp:477-569).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} context The frame's update context; supplies the delta time and time.
    * @returns {boolean} Whether a muzzle started firing.
@@ -864,7 +865,6 @@ export class EveTurretFiringFX extends IInitialize
     {
       const data = this._perMuzzleData[index];
       const stretch = this.stretch[index];
-      if (!stretch) continue;
       if (data.started) data.elapsedTime += deltaTime;
       if (!(data.elapsedTime < this.firingDuration || this.isLoopFiring)) continue;
       if (this.isFiring)
@@ -903,8 +903,9 @@ export class EveTurretFiringFX extends IInitialize
   /**
    * Runs the synchronous element update for every muzzle still inside the firing
    * duration, or for all of them when the effect loops. JS executes the task phase serially.
+   * Carbon: EveTurretFiringFX::UpdateSynchronous (trinity/trinity/Eve/Turret/EveTurretFiringFX.cpp:571-583).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} context The frame's update context.
    * @returns {boolean} Always true.
@@ -914,8 +915,7 @@ export class EveTurretFiringFX extends IInitialize
     for (let index = 0; index < this.stretch.length; index++)
     {
       const data = this._perMuzzleData[index];
-      const stretch = this.stretch[index];
-      if (stretch && (data.elapsedTime < this.firingDuration || this.isLoopFiring)) stretch.UpdateEffectSync(context);
+      if (data.elapsedTime < this.firingDuration || this.isLoopFiring) this.stretch[index].UpdateEffectSync(context);
     }
     return true;
   }
@@ -990,8 +990,7 @@ export class EveTurretFiringFX extends IInitialize
     for (let index = 0; index < this.stretch.length; index++)
     {
       const data = this._perMuzzleData[index];
-      const stretch = this.stretch[index];
-      if (stretch && data.started && (data.elapsedTime <= this.firingDuration || this.isLoopFiring)) stretch.GetRenderables(out);
+      if (data.started && (data.elapsedTime <= this.firingDuration || this.isLoopFiring)) this.stretch[index].GetRenderables(out);
     }
     return out;
   }

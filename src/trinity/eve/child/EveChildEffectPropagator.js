@@ -859,19 +859,18 @@ export class EveChildEffectPropagator extends EveChildContainer
 
   /**
    * Carbon EveChildEffectPropagator::ProcessRandomSpreadLocators
-   * (cpp:480-506): uniform points on the unit sphere pushed out by a
+   * (cpp:482-508): uniform points on the unit sphere pushed out by a
    * closeness-biased distance inside [minRangeThreshold, range]; the packed
    * direction quaternion comes from TriQuaternionDirVector.
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   ProcessRandomSpreadLocators()
   {
-    const count = Number(this.numTriggers);
-    for (let index = 0; index < count; index++)
+    for (let index = 0; index < this.numTriggers; index++)
     {
       if (carbonRandom.triRand() > this.completeness)
       {

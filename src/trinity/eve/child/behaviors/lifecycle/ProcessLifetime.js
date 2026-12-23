@@ -262,8 +262,8 @@ export class ProcessLifetime extends IBehavior
    * cpp:94-213).
    *
    * Random draws delegate to the matching generator in global/math/random.js.
-   * Debug force pairs are collected only when group.collectForces is set, to keep
-   * the per-agent loop allocation-free.
+   * Every pulled drone pushes its debug force pair, whatever group.collectForces
+   * holds (cpp:186-190).
    *
    * @adapted
    * @param {Array} agents - DroneAgent records
@@ -272,7 +272,7 @@ export class ProcessLifetime extends IBehavior
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
-   * @returns {Array} debug force pairs when group.collectForces is on
+   * @returns {Array} the debug force pairs
    * @carbon
    */
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
@@ -360,19 +360,10 @@ export class ProcessLifetime extends IBehavior
       }
 
       vec3.normalize(PULL_FORCE, this._desiredVector);
-
-      if (group.collectForces)
-      {
-        vec3.scale(FORCE_OFFSET, PULL_FORCE, group.GetBoundingSphereRadius());
-        forceVectors.push(vec3.add(vec3.create(), drone.position, FORCE_OFFSET));
-      }
-
+      vec3.scale(FORCE_OFFSET, PULL_FORCE, group.GetBoundingSphereRadius());
+      forceVectors.push(vec3.add(vec3.create(), drone.position, FORCE_OFFSET));
       vec3.scale(PULL_FORCE, PULL_FORCE, this.behaviorWeight);
-
-      if (group.collectForces)
-      {
-        forceVectors.push(vec3.clone(PULL_FORCE));
-      }
+      forceVectors.push(vec3.clone(PULL_FORCE));
 
       vec3.add(drone.acceleration, drone.acceleration, PULL_FORCE);
     }

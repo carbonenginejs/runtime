@@ -371,7 +371,10 @@ test("EveSpaceObjectDecal keeps Carbon graph state and private SOF indices CPU-o
   decal.SetIndices(indices);
   indices[0][0] = 99;
   assertEquals(decal.hasStaticIndexBuffers, true);
-  assertEquals(decal.GetDecalPrimitiveCounts().join(","), "2,1");
+  // Unbuilt, the counts walk the hull mesh's LODs by their original index (EveSpaceObjectDecal.cpp:938-953); Carbon reads
+  // the hull geometry with no null test, so a decal that never saw one has no counts to give.
+  decal._baseGeometryResource = { GetMeshData: () => ({ lods: [ { originalLodIndex: 1 }, { originalLodIndex: 0 }, { originalLodIndex: 2 } ] }) };
+  assertEquals(decal.GetDecalPrimitiveCounts().join(","), "1,2");
   const copied = decal.GetStaticIndexBuffers();
   copied[0][0] = 88;
   assertEquals(decal.GetStaticIndexBuffers()[0][0], 0);

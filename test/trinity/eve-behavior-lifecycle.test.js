@@ -400,7 +400,7 @@ test("invWorldTransform holds Carbon's plain Inverse(world), untransposed, in VS
   vec3.set(system.translation, 4, 5, 6);
   system.UpdateAsyncronous(new trinity.EveUpdateContext(), { localToWorldTransform: mat4.create() });
 
-  const expected = mat4.invert(mat4.create(), system.worldTransform);
+  const expected = mat4.inverseCarbon(mat4.create(), system.worldTransform);
   const { vs, ps } = system.GetPerObjectData();
   assert.deepEqual(Array.from(vs.Get("invWorldTransform")), Array.from(new Float32Array(expected)));
   assert.deepEqual(Array.from(ps.Get("invWorldTransform")), Array.from(new Float32Array(expected)));

@@ -269,7 +269,7 @@ export class BackAndForth extends IBehavior
           {
             // Pick a new locator to go to
             const count = this.parent.GetLocatorCount(this.locatorSetName);
-            data.locatorIndex = carbonRandom.triRandInt(Math.max(count, 1));
+            data.locatorIndex = carbonRandom.triRandInt(count);
           }
 
           this._GetOwnerLocatorPosition(this.parent, data);
@@ -281,7 +281,7 @@ export class BackAndForth extends IBehavior
           {
             // Pick a new locator to go to
             const count = this.target.GetLocatorCount(this.locatorSetName);
-            data.locatorIndex = carbonRandom.triRandInt(Math.max(count, 1));
+            data.locatorIndex = carbonRandom.triRandInt(count);
           }
 
           this._GetOwnerLocatorPosition(this.target, data);

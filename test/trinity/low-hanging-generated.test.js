@@ -358,12 +358,12 @@ test("EveChildBulletStorm rebuilds locator instances and transitions its clip sp
   }));
   storm.StartEffect();
   assert.equal(storm.CanChangeState(), false);
-  storm.UpdateAsyncronous({ GetDeltaT: () => 1.05 });
+  storm.UpdateAsyncronous({ GetDeltaT: () => 1.05 }, new EveChildUpdateParams());
   assert.equal(storm.clipSphere, 1);
   assert.equal(storm.CanChangeState(), true);
   assert.equal(storm.targetBlobs[0][3], 4050);
   storm.StopEffect();
-  storm.UpdateAsyncronous({ GetDeltaT: () => 1.05 });
+  storm.UpdateAsyncronous({ GetDeltaT: () => 1.05 }, new EveChildUpdateParams());
   assert.equal(storm.clipSphere, -1);
   assert.equal(storm.CanChangeState(), true);
 

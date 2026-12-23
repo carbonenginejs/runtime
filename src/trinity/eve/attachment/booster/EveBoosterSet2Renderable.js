@@ -260,7 +260,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @param {number} _time Unused.
    * @returns {boolean} Always true.
    */
-  UpdateTrails(deltaTime, _time = 0)
+  UpdateTrails(deltaTime, _time)
   {
     const boosterSet = this._boosterSet;
     this.CalculateSplineData(deltaTime);

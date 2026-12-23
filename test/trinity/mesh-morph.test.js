@@ -99,12 +99,12 @@ test("EveChildMesh merges exact animation morphs and prepares native indexed par
   };
 
   assert.equal(child.UpdateMorphAnimationBuffer(), 2);
-  assert.deepEqual(child.GetMorphTargets("all"), [
+  assert.deepEqual(child.GetMorphTargets(2), [
     { index: 0, weight: 0.9 },
     { index: 1, weight: 0.7 }
   ]);
-  assert.deepEqual(child.GetMorphTargets("baked"), [ { index: 1, weight: 0.7 } ]);
-  assert.deepEqual(child.GetMorphTargets("runtime"), [
+  assert.deepEqual(child.GetMorphTargets(1), [ { index: 1, weight: 0.7 } ]);
+  assert.deepEqual(child.GetMorphTargets(0), [
     { index: 0, weight: 0.9 },
     { index: 1, weight: 0.7 }
   ], "before baking, every active morph remains runtime evaluated");
@@ -118,7 +118,7 @@ test("EveChildMesh merges exact animation morphs and prepares native indexed par
   ]);
 
   child.UpdateAsyncronous({}, new EveChildUpdateParams());
-  assert.equal(child.GetMorphTargets("all").length, 3);
+  assert.equal(child.GetMorphTargets(2).length, 3);
 });
 
 test("duplicate morph names retain indexed slots and use Carbon's last named entry after rebuild", () =>
@@ -151,7 +151,7 @@ test("duplicate morph names retain indexed slots and use Carbon's last named ent
   assert.deepEqual(fresh.GetMorphAnimations().get("PushJacketHigh"), { index: 2, weight: 0 });
 });
 
-test("morph preparation rejects invalid values and unsupported filters", () =>
+test("morph preparation rejects invalid values", () =>
 {
   const mesh = new Tr2Mesh();
 
@@ -166,7 +166,6 @@ test("morph preparation rejects invalid values and unsupported filters", () =>
   };
 
   assert.throws(() => child.UpdateMorphAnimationBuffer(), /must be finite/u);
-  assert.throws(() => child.GetMorphTargets("unknown"), /Unsupported/u);
 });
 
 // Carbon Tr2Mesh::OnModified (cpp:38-58) dispatches on WHICH member changed:

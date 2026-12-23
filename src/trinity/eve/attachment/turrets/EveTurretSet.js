@@ -2401,7 +2401,7 @@ export class EveTurretSet extends IInitialize
    * @param {Float32Array|null} shLighting The hull's SH coefficients, kept for GetPerObjectData.
    * @returns {Array} out
    */
-  GetRenderables(out, shLighting = null)
+  GetRenderables(out, shLighting)
   {
     this._parentShLighting = null;
     if (!this.display) return out;
@@ -2660,12 +2660,12 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted JavaScript has no structs, so the constants are set by name on RawData records.
    * @carbon
-   * @param {ITriRenderBatchAccumulator|null} accumulator The accumulator the constant data is allocated from.
-   * @returns {object|null} The { vs, ps } record, with the bone block when one is used; null without good geometry or an accumulator.
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the constant data is allocated from.
+   * @returns {object|null} The { vs, ps } record, with the bone block when one is used; null without good geometry.
    */
-  GetPerObjectData(accumulator = null)
+  GetPerObjectData(accumulator)
   {
-    if (!this.geometryResource || !this.geometryResource.IsGood() || this.geometryResource.GetMeshCount() < 1 || !accumulator)
+    if (!this.geometryResource || !this.geometryResource.IsGood() || this.geometryResource.GetMeshCount() < 1)
     {
       return null;
     }

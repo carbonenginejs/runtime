@@ -374,51 +374,52 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * is inside the bounding sphere, the strongest volume intensity there
    * (short-circuiting at 1) is scaled by the authored intensity - a camera
    * outside leaves the intensity at zero.
+   * Carbon: EveChildFogVolume::UpdateAsyncronous (trinity/trinity/Eve/SpaceObject/Children/EveChildFogVolume.cpp:91-124).
    *
    * @param {object} updateContext Scene-wide EveUpdateContext.
    * @param {object} params EveChildUpdateParams; supplies localToWorldTransform.
-   * @adapted
+   * @implemented
    * @carbon
    */
   UpdateAsyncronous(updateContext, params)
   {
-    this.UpdateTransform(params.localToWorldTransform);
-    const initialized = this.RebuildBoundingSphere();
+    this.UpdateTransformFromParent(params);
+    this.RebuildBoundingSphere();
+
+    // Global postprocess volumes have no volumes, so they are always on.
     if (this.volumes.length === 0)
     {
       this._fogIntensity = this.intensity;
-      return;
     }
-
-    this._fogIntensity = 0;
-    const viewPosition = Tr2Renderer.GetViewPosition();
-    // Inverse( m_worldTransform ) (EveChildFogVolume.cpp:105), unconditional.
-    const inverse = mat4.inverseCarbon(INVERSE_WORLD, this.worldTransform);
-    if (!initialized) return;
-    vec3.transformMat4(LOCAL_VIEW, viewPosition, inverse);
-    if (vec3.distance(LOCAL_VIEW, this.boundingSphereCenter) > this.boundingSphereRadius) return;
-    for (const volume of this.volumes)
+    else
     {
-      this._fogIntensity = Math.max(this._fogIntensity, volume.GetIntensity(LOCAL_VIEW));
-      if (this._fogIntensity === 1) break;
+      this._fogIntensity = 0;
+
+      const inverse = mat4.inverseCarbon(INVERSE_WORLD, this.worldTransform);
+      vec3.transformMat4(LOCAL_VIEW, Tr2Renderer.GetViewPosition(), inverse);
+
+      // CcpMath::Sphere::IsPointInside (math/include/Sphere_inline.h:107-117): within the radius, squared, plus 1e-4.
+      if (vec3.squaredDistance(LOCAL_VIEW, this.boundingSphereCenter) <= this.boundingSphereRadius * this.boundingSphereRadius + 1e-4)
+      {
+        for (const volume of this.volumes)
+        {
+          this._fogIntensity = Math.max(this._fogIntensity, volume.GetIntensity(LOCAL_VIEW));
+          if (this._fogIntensity === 1) break;
+        }
+        this._fogIntensity *= this.intensity;
+      }
     }
-    this._fogIntensity *= this.intensity;
   }
 
   /**
-   * Copies the child's world transform, as rebuilt by the last async update.
-   * Carbon's body is empty; the JavaScript child contract must return the
-   * transform because owned parent/FX consumers use this method as their
-   * nominal transform boundary.
+   * Carbon's body is empty (EveChildFogVolume.cpp:133-135): the argument is left as it was.
    *
-   * @adapted
-   * @param {Float32Array} out - caller-owned
-   * @returns {Float32Array} out
+   * @param {mat4} _transform Left unchanged.
+   * @implemented
    * @carbon
    */
-  GetLocalToWorldTransform(out)
+  GetLocalToWorldTransform(_transform)
   {
-    return mat4.copy(out, this.worldTransform);
   }
 
   /**

@@ -177,15 +177,16 @@ export class EveTurretTarget extends IRoot
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    * Vector outputs use the org-standard out-last convention.
+   * Carbon: EveTurretTarget::StartFireAtLocator (trinity/trinity/Eve/Turret/EveTurretTarget.cpp:117-162).
    *
    * @adapted
    * @carbon
    * @param {number} locator The damage locator index, read as a 32-bit integer.
    * @param {number} delay Seconds until the impact is created; 0 creates it now.
    * @param {number} length The impact lifetime; negative values become 0.
-   * @param {vec3} source The firing position; the origin by default.
+   * @param {vec3} source The firing position.
    */
-  StartFireAtLocator(locator, delay, length, source = EveTurretTarget._zero)
+  StartFireAtLocator(locator, delay, length, source)
   {
     this.locator = Number(locator) | 0;
     // Carbon EveTurretTarget.cpp:122-126: fading turrets blend out of the
@@ -198,7 +199,7 @@ export class EveTurretTarget extends IRoot
     this._randomMissDistanceOffset = carbonRandom.triFloatRandom01();
     const u = carbonRandom.triFloatRandom01();
     const v = carbonRandom.triFloatRandom01();
-    const phi = u * Math.PI * 2;
+    const phi = u * 3.14159 * 2;
     const theta = Math.acos(1 - Math.sqrt(v)) * 2;
     const sinPhi = Math.sin(phi) * 3;
     vec3.set(this._randomMissPositionOffset, sinPhi * Math.cos(theta), Math.cos(phi) * 3, sinPhi * Math.sin(theta));
