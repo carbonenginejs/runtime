@@ -64,8 +64,7 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @adapted Carbon resizes its vector in place and returns a byte pointer
    *   (EveSOFData.cpp:980-984). A typed array cannot resize, so the existing
    *   storage is reused when it already has the requested length, and replaced
-   *   only when it is null or a different length. An empty typed array also
-   *   avoids the donor's unguarded element-zero access when the vector is empty.
+   *   only when it is null or a different length. For an empty vector, see CE-396 at the return.
    * @param {string} _memberName Ignored, as in Carbon.
    * @param {number} byteSize Nonnegative byte count; incomplete uint32 bytes are discarded.
    * @returns {Uint8Array} A byte view of the backing storage, reused or new.
@@ -75,6 +74,9 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
   {
     const length = Math.floor(byteSize / 4);
     if (this.indexBuffer === null || this.indexBuffer.length !== length) this.indexBuffer = new Uint32Array(length);
+    // Bug (EveSOFData.cpp:983; Carbon known defect CE-396): Carbon returns &m_indexBuffer[0] of a vector that is empty
+    // for a zero size, which is undefined; nothing is read through it at that size, so ours, a zero-length view, gives
+    // what a reader sees there.
     return new Uint8Array(this.indexBuffer.buffer, this.indexBuffer.byteOffset, this.indexBuffer.byteLength); // alloc: byte view
   }
 
@@ -82,8 +84,7 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * Returns a byte view of the index storage.
    *
    * @adapted Carbon writes a raw pointer and size to output parameters
-   *   (EveSOFData.cpp:963-967); JavaScript returns the view. An empty typed array
-   *   avoids the donor's unguarded element-zero access on an empty vector.
+   *   (EveSOFData.cpp:963-967); JavaScript returns the view. For an empty vector, see CE-396 at the return.
    * @param {string} [_propertyName] Ignored, as in Carbon.
    * @returns {Uint8Array} A byte view of the current storage.
    * @carbon
@@ -91,6 +92,8 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
   GetWriteBufferAndSize(_propertyName)
   {
     const buffer = this.indexBuffer;
+    // Bug (EveSOFData.cpp:965; Carbon known defect CE-396): Carbon hands out &m_indexBuffer[0] of a vector that may be
+    // empty, which is undefined; its size is then zero, so ours, a zero-length view, gives what a writer reads there.
     return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength); // alloc: byte view
   }
 

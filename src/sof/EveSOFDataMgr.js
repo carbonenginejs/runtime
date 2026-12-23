@@ -66,6 +66,18 @@ export class EveSOFDataMgr extends IRoot
     GRAPHIC_SETTING_MAP: 3
   });
 
+  /**
+   * Carbon: GetVisibilityGroupHash (EveSOFDataMgr.cpp:10-13), a function local to the data manager's file: the FNV-1
+   * hash a set's visibility group is tested by (EveSOFDNA.IsInVisibilityData).
+   *
+   * @param {string} visibilityGroup A set's authored visibility group.
+   * @returns {number} Its hash.
+   */
+  static getVisibilityGroupHash(visibilityGroup)
+  {
+    return ccpHashFnv1(visibilityGroup);
+  }
+
   /** @carbon */
   _hullData = new Map();
 
@@ -870,7 +882,6 @@ function projectHull(value)
       center: copyArray(value.shapeEllipsoidCenter, [0, 0, 0]),
       radius: copyArray(value.shapeEllipsoidRadius, [-1, -1, -1])
     },
-    hullDecalSets: projectHullDecalSets(value.decalSets),
     hullLightSets: projectHullLightSets(value.lightSets),
     spriteSets: projectHullSpriteSets(value.spriteSets),
     spotlightSets: projectHullSpotlightSets(value.spotlightSets),
@@ -1362,45 +1373,6 @@ function getStableClassName(value)
 {
   const info = ClassInfo.getData(value.constructor);
   return info !== null ? info.classId : String(value._sourceClassName ?? "");
-}
-
-function projectHullDecalSets(values)
-{
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => ({
-    visibilityGroup: ccpHashFnv1(String(value.visibilityGroup ?? "primary")),
-    visibilityGroupName: String(value.visibilityGroup ?? "primary"),
-    items: (Array.isArray(value.items) ? value.items : []).filter(Boolean).map(projectHullDecalSetItem)
-  }));
-}
-
-function projectHullDecalSetItem(value)
-{
-  return {
-    usage: Number(value.usage ?? 0),
-    position: copyArray(value.position, [0, 0, 0]),
-    rotation: copyArray(value.rotation, [0, 0, 0, 1]),
-    scaling: copyArray(value.scaling, [1, 1, 1]),
-    boneIndex: Number(value.boneIndex ?? -1),
-    meshIndex: Number(value.meshIndex ?? -1),
-    glowColorType: Number(value.glowColorType ?? 0),
-    logoType: Number(value.logoType ?? 0),
-    textures: projectTextureMap(value.textures),
-    parameters: projectParameterMap(value.parameters),
-    indexBuffers: projectDecalIndexBuffers(value.indexBuffers),
-    multiHullIndexBuffers: (Array.isArray(value.multiHullIndexBuffers) ? value.multiHullIndexBuffers : [])
-      .filter(Boolean)
-      .map(item => ({
-        combinedGeometryResPath: String(item.combinedGeometryResPath ?? ""),
-        indexBuffers: projectDecalIndexBuffers(item.indexBuffers)
-      }))
-  };
-}
-
-function projectDecalIndexBuffers(values)
-{
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => {
-    return Array.from(value.indexBuffer ?? [], index => Number(index) >>> 0);
-  });
 }
 
 function projectFaction(value)

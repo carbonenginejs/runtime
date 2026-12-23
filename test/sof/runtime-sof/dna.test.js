@@ -2,7 +2,7 @@ import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/classNam
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { documentObject, hullRecord, installSofResMan, locatorSet, locatorSetGroup, sofCatalogue } from "../../support/sofResMan.js";
+import { decalSet, documentObject, hullRecord, installSofResMan, locatorSet, locatorSetGroup, sofCatalogue } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 
 // How EveSOF writes a document resMan loaded, for comparing with a synchronous resolver's.
@@ -1152,7 +1152,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
     textures: [],
     parameters: [],
   }];
-  data.hull[1].decalSets = [{
+  data.hull[1].decalSets = [decalSet({
     name: "extension-decals",
     visibilityGroup: "primary",
     items: [{
@@ -1163,7 +1163,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
       scaling: [1, 1, 1],
       indexBuffers: [{ indexBuffer: new Uint32Array([2, 4, 6]) }],
     }],
-  }];
+  })];
   data.generic.areaShaderLocation = "res:/effect";
   data.generic.shaderPrefix = "static_";
   data.generic.shaderPrefixAnimated = "skinned_";
@@ -2719,7 +2719,7 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
     textures: [{ name: "ParentMap", resFilePath: "res:/parent.dds" }],
     parameters: [],
   }];
-  data.hull[0].decalSets = [{
+  data.hull[0].decalSets = [decalSet({
     name: "discarded",
     visibilityGroup: "primary",
     items: [{
@@ -2737,8 +2737,8 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
         { name: "AMap", resFilePath: "res:/item.dds" },
       ],
       parameters: [
-        { name: "P", value: [1, 2, 3, 4] },
-        { name: "P", value: [5, 6, 7, 8] },
+        { _type: "EveSOFDataParameter", name: "P", value: [1, 2, 3, 4] },
+        { _type: "EveSOFDataParameter", name: "P", value: [5, 6, 7, 8] },
       ],
       indexBuffers: [{ indexBuffer: new Uint32Array([0, 1, 70000]) }],
       multiHullIndexBuffers: [],
@@ -2748,7 +2748,7 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
       indexBuffers: [{ indexBuffer: new Uint32Array([3, 4, 5]) }],
       multiHullIndexBuffers: [],
     }],
-  }];
+  })];
   data.faction[0].colorSet = { Killmark: [0.25, 0.5, 0.75, 1] };
   data.faction[0].logoSet = {
     Primary: {
@@ -2816,7 +2816,7 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
 
 test("SOF selects multi-hull decal indices by the lowercased combined geometry path", async () => {
   const data = createData();
-  data.hull[0].decalSets = [{
+  data.hull[0].decalSets = [decalSet({
     visibilityGroup: "primary",
     items: [
       {
@@ -2836,7 +2836,7 @@ test("SOF selects multi-hull decal indices by the lowercased combined geometry p
         }],
       },
     ],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.generic.decalShaderLocation = "res:/decal";
   data.generic.decalShaders = [];
@@ -6630,8 +6630,8 @@ test("DNA visibility groups report what a faction turns on and off", async () =>
         name: "rifter",
         opaqueAreas: [],
         decalSets: [
-          { name: "standard", visibilityGroup: "primary", items: [] },
-          { name: "holiday", visibilityGroup: "holiday_19", items: [] },
+          decalSet({ name: "standard", visibilityGroup: "primary", items: [] }),
+          decalSet({ name: "holiday", visibilityGroup: "holiday_19", items: [] }),
         ],
         planeSets: [{ name: "glow", visibilityGroup: "police", items: [] }],
       }),

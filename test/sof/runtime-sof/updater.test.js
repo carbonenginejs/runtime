@@ -5,7 +5,7 @@ import { type } from "../../../npm/dist/blue/exposure/index.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { hullRecord, installSofResMan, locatorSet } from "../../support/sofResMan.js";
+import { decalSet, hullRecord, installSofResMan, locatorSet } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
 /** An object made through the values door from a class name and its values. */
@@ -736,8 +736,8 @@ async function Fixture(configure = null, dna = originalDna)
     resFileIndex: ["res:/insert/ship_insert_d.dds"]
   };
   if (configure) configure(options);
-  // The configurations clone and edit plain hulls; SOF takes them as hull records.
-  options.data.hull = options.data.hull.map(hullRecord);
+  // The configurations clone and edit plain hulls; SOF takes them as hull and decal set records.
+  options.data.hull = options.data.hull.map(hull => hullRecord({ ...hull, decalSets: (hull.decalSets ?? []).map(decalSet) }));
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });
   const before = await sof.BuildValuesFromDNA(dna);

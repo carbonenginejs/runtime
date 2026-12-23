@@ -64,6 +64,18 @@ export function hullRecord(values)
 }
 
 /**
+ * A hull decal set record, as resMan reads one from a hull file. Its parameters name their class (`_type`), as the
+ * parameter list holds several.
+ *
+ * @param {object} values The set's name, visibility group and items.
+ * @returns {object} The EveSOFDataHullDecalSet.
+ */
+export function decalSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullDecalSet", ...values });
+}
+
+/**
  * A hull locator set record, as resMan reads one from a hull file.
  *
  * @param {object} values The set's name and locators.

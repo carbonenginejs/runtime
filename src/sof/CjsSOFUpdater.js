@@ -7,6 +7,7 @@ import { IBlueStructureList } from "#exposure/interfaces/IBlueStructureList";
 import { GRAPH_METADATA_KEY } from "#exposure/graphTraits";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
+import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { TriBatchType } from "#consts/graphics";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataParameter } from "./shared/EveSOFDataParameter.js";
@@ -222,8 +223,9 @@ export class CjsSOFUpdater
       for (const set of after.GetHullBannerSets(hull)) if (!visibility(set)) return false;
       for (const set of after.GetHullDecalSets(hull))
       {
-        if (!visibility(set)) return false;
-        if (!after.IsInVisibilityData(set.visibilityGroup)) continue;
+        const group = EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup);
+        if (before.IsInVisibilityData(group) !== after.IsInVisibilityData(group)) return false;
+        if (!after.IsInVisibilityData(group)) continue;
         for (const item of set.items)
           if (Number(item.usage) === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO
             && before.HasLogoSet(item.logoType) !== after.HasLogoSet(item.logoType)) return false;
@@ -362,7 +364,7 @@ export class CjsSOFUpdater
     {
       for (const set of dna.GetHullDecalSets(hull))
       {
-        if (!dna.IsInVisibilityData(set.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         for (const item of set.items)
         {
           const kind = Number(item.usage), shaderName = shaders[kind];
@@ -375,14 +377,16 @@ export class CjsSOFUpdater
           effects.add(effect);
           if (kind !== usage.USAGE_STANDARD && kind !== usage.USAGE_LOGO)
           {
-            const glow = dna.GetColorSet()[item.glowColorType] ?? item.parameters.get("DecalGlowColor") ?? null;
+            const glow = dna.GetColorSet()[item.glowColorType]
+              ?? EveSOFDataParameter.getMapByName(item.parameters).get("DecalGlowColor") ?? null;
             const desired = glow ? [{ name: "DecalGlowColor", value: Array.from(glow) }] : [];
             const values = {};
             if (!this._CollectConstants(effect.constParameters, effect.constParameters.filter(value => value.name === "DecalGlowColor"), desired, values)) return false;
             if (Object.keys(values).length) plan.changes.push({ object: effect, values });
           }
           const shader = dna.GetGenericDecalShaderData(shaderName), wanted = new Map(), logoNames = new Set();
-          for (const [name, value] of item.textures) wanted.set(name, value.resFilePath);
+          const itemTextures = EveSOFDataTexture.getMapByName(item.textures);
+          for (const [name, value] of itemTextures) wanted.set(name, value.resFilePath);
           for (const [name, value] of shader !== null ? shader.defaultTextures : []) if (!wanted.has(name)) wanted.set(name, value.resFilePath);
           if (item.meshIndex !== -1)
             for (const name of shader !== null ? shader.parentTextures : [])
@@ -878,7 +882,7 @@ export class CjsSOFUpdater
     {
       for (const set of dna.GetHullDecalSets(hull))
       {
-        if (!dna.IsInVisibilityData(set.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         for (const item of set.items)
         {
           const name = shaders[Number(item.usage)];
@@ -890,9 +894,10 @@ export class CjsSOFUpdater
             || effect.effectFilePath !== `${dna.GetDecalShaderLocationResPath()}/${dna.GetShaderPrefix(false)}${name}`) return false;
           const shader = dna.GetGenericDecalShaderData(name);
           if (!shader || item.meshIndex === -1) continue;
+          const itemTextures = EveSOFDataTexture.getMapByName(item.textures);
           for (const textureName of shader.parentTextures)
           {
-            if (item.textures.has(textureName) || shader.defaultTextures.has(textureName)) continue;
+            if (itemTextures.has(textureName) || shader.defaultTextures.has(textureName)) continue;
             const path = dna.GetHullTextureWithMeshIndex(textureName, item.meshIndex, hull);
             if (path === null) continue;
             const targets = effect.resources.filter(value => value.name === textureName);

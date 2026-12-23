@@ -822,8 +822,8 @@ export class EveSOF extends IRoot
    * Visibility groups are how a faction turns hull attachment sets on and off,
    * so this answers which groups the selected hulls author, which the faction
    * declares, and which sets pass the visibility-group test. Carbon keeps only the
-   * FNV1 hashes at runtime (EveSOFDataMgr.cpp:1301-1310) and has no equivalent
-   * query; the names come from the catalog projection.
+   * FNV1 hashes at runtime (GetVisibilityGroupHash, EveSOFDataMgr.cpp:10-13) and has no equivalent
+   * query; the names come from the hull records.
    *
    * Custom: Reports authored group names and faction membership from the catalog.
    * Carbon exposes no equivalent query. Other build filters can still exclude sets
@@ -846,9 +846,19 @@ export class EveSOF extends IRoot
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
       const hull = dna.hullDatas[hullIndex];
-      // A gated set is any hull collection whose records carry a visibility
-      // group, so this follows the catalog rather than a second list of the
-      // set kinds Carbon happens to gate today.
+      // Decal sets are the hull's own records, reported under Carbon's HullData name (EveSOFDataMgr.cpp:945-993).
+      for (const value of dna.GetHullDecalSets(hullIndex))
+      {
+        sets.push({
+          kind: "hullDecalSets",
+          name: value.name,
+          hullIndex,
+          visibilityGroup: value.visibilityGroup,
+          visible: declaredSet.has(value.visibilityGroup)
+        });
+      }
+      // The other gated sets are any projected hull collection whose records carry a visibility group, so this
+      // follows the catalog rather than a second list of the set kinds Carbon happens to gate today.
       for (const [field, values] of Object.entries(hull))
       {
         if (!Array.isArray(values)) continue;
@@ -2052,13 +2062,15 @@ export class EveSOF extends IRoot
     {
       for (const decalSet of dna.GetHullDecalSets(hullIndex))
       {
-        if (!dna.IsInVisibilityData(decalSet.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(decalSet.visibilityGroup))) continue;
         for (const item of decalSet.items)
         {
           const usage = Number(item.usage);
           const effectName = DECAL_EFFECT_NAMES[usage];
           if (!effectName) continue;
           if (usage === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType)) continue;
+          const itemParameters = EveSOFDataParameter.getMapByName(item.parameters);
+          const itemTextures = EveSOFDataTexture.getMapByName(item.textures);
 
           const constParameters = [];
           const parameterNames = new Set();
@@ -2074,13 +2086,13 @@ export class EveSOF extends IRoot
               }));
             }
           }
-          for (const name of sortedKeys(item.parameters))
+          for (const name of sortedKeys(itemParameters))
           {
             if (parameterNames.has(name)) continue;
             parameterNames.add(name);
             constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
               name,
-              value: Array.from(item.parameters.get(name))
+              value: Array.from(itemParameters.get(name))
             }));
           }
 
@@ -2091,7 +2103,7 @@ export class EveSOF extends IRoot
             resourceNames.add(name);
             resources.push(document.AddNode("TriTextureParameter", { name, resourcePath }));
           };
-          for (const name of sortedKeys(item.textures)) addResource(name, item.textures.get(name).resFilePath);
+          for (const name of sortedKeys(itemTextures)) addResource(name, itemTextures.get(name).resFilePath);
 
           const shaderData = dna.GetGenericDecalShaderData(effectName);
           if (shaderData)
@@ -2135,6 +2147,8 @@ export class EveSOF extends IRoot
             rotation: arrayValue(item.rotation, [0, 0, 0, 1]),
             scaling: arrayValue(item.scaling, [1, 1, 1]),
             parentBoneIndex: item.boneIndex,
+            // Quirk (EveSOF.cpp:71, :3195, EveSOFDNA.cpp:568-570; Carbon known defect CE-07): every decal takes
+            // MIN_DECAL_SCREEN_SIZE; the generic data's per-usage sizes (GetDecalMinScreenSize) are read nowhere.
             minScreenSize: 10,
             decalEffect: effect,
             staticIndexBuffers: indexBuffers
@@ -6368,17 +6382,23 @@ function sortedKeys(map)
   return [...map.keys()].sort((a, b) => a.localeCompare(b));
 }
 
+// EveSOF.cpp:3197-3214: the first hull's index buffers, or with several hulls those made for the combined geometry;
+// each buffer as Carbon's data manager copies it (EveSOFDataMgr.cpp:966-974, :159-166).
 function selectDecalIndexBuffers(item, hullCount, combinedGeometryPath)
 {
-  if (hullCount === 1) return item.indexBuffers.map(indices => indices.slice());
+  if (hullCount === 1) return decalIndices(item.indexBuffers);
   for (const entry of item.multiHullIndexBuffers)
   {
-    if (entry.combinedGeometryResPath === combinedGeometryPath)
-    {
-      return entry.indexBuffers.map(indices => indices.slice());
-    }
+    if (entry.combinedGeometryResPath === combinedGeometryPath) return decalIndices(entry.indexBuffers);
   }
   return [];
+}
+
+function decalIndices(indexBuffers)
+{
+  const result = [];
+  for (let index = 0; index < indexBuffers.length; index++) result.push(indexBuffers[index].GetIndices());
+  return result;
 }
 
 function effectParameters(document, parameters)

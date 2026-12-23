@@ -364,16 +364,19 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live decal-set list.
+   * Returns the selected hull's decal sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's copy of each set (HullDecalSetData, EveSOFDataMgr.cpp:945-993); ours
+   *   returns the hull's own records, whose readers take the visibility hash through
+   *   EveSOFDataMgr.getVisibilityGroupHash.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's decal sets; the stored array, not a copy.
+   * @returns {Array<import("./hull/EveSOFDataHullDecalSet.js").EveSOFDataHullDecalSet>} The hull's decal sets; the
+   *   stored list, not a copy.
    * @carbon
    */
   GetHullDecalSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex].hullDecalSets;
+    return this.hullDatas[hullIndex].decalSets;
   }
 
   /**
@@ -2000,7 +2003,7 @@ function createCustomHullData(source, variant)
     hazeSets: [],
     banners: [],
     bannerSets: [],
-    hullDecalSets: [],
+    decalSets: [],
     hullLightSets: [],
     childSets: [],
     defaultPattern: {
