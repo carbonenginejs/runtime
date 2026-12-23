@@ -641,14 +641,14 @@ export class DictReader extends IRoot
 
   /**
    * The current source, a sequence of exactly the member's count, for the member's variable to fill the member's
-   * storage in place (`_Store`).
+   * storage in place (`_Store`). Ours: the checks of Carbon's DictReader::ReadFloatArray (DictReader.cpp:370-382),
+   * which `_ReadFloatArray` and the float-array store both use.
    *
    * @adapted returns the sequence; the elements go through the row's variable, which writes the member's storage
    * @param {Float32Array} values The member's array.
    * @param {number} numValues The member's count.
    * @param {object} entry The member's row.
    * @returns {ArrayLike<*>} The values-form source.
-   * @carbon
    */
   _ReadFloatValues(values, numValues, entry)
   {
