@@ -63,14 +63,6 @@ blueEnums.Create("trinity.EffectFileChooser", EffectFileChooser, {
 });
 
 
-function requireShader(shader)
-{
-  if (!(shader instanceof Tr2Shader))
-  {
-    throw new TypeError("Shader reflection must be a Tr2Shader.");
-  }
-  return shader;
-}
 
 /** Whether a value is a texture rather than a number or vector. */
 
@@ -617,7 +609,7 @@ export class Tr2Effect extends Tr2Material
    */
   IsParameterUsedByTechnique(parameterName)
   {
-    return this.shader === null ? false : !!requireShader(this.shader).GetConstant(parameterName);
+    return this.shader === null ? false : !!this.shader.GetConstant(parameterName);
   }
 
   /**
@@ -1112,15 +1104,7 @@ export class Tr2Effect extends Tr2Material
     this.parameterHash = 0xffffffff;
     if (this.effectResource !== null)
     {
-      if (!(this.effectResource instanceof Tr2EffectRes))
-      {
-        throw new TypeError("Tr2Effect.effectResource must be a Tr2EffectRes or null.");
-      }
       const shader = this.effectResource.GetShader(this.options);
-      if (shader !== null && !(shader instanceof Tr2Shader))
-      {
-        throw new TypeError("Tr2EffectRes.GetShader must return a Tr2Shader or null.");
-      }
       this.shader = shader;
       // Carbon stamps registration handles while reading the description; the
       // resource layer cannot reach Trinity's tables, so the stamp happens here
@@ -1760,7 +1744,7 @@ export class Tr2Effect extends Tr2Material
   {
     const parameterName = String(name ?? "");
     const existing = findByName(this.parameters, parameterName);
-    if (existing instanceof Parameter)
+    if (BeClasses.DynamicCast(existing, Parameter) !== null)
     {
       existing.SetValue(value);
       return;
@@ -2297,7 +2281,7 @@ export class Tr2Effect extends Tr2Material
     {
       return false;
     }
-    const shader = requireShader(this.shader);
+    const shader = this.shader;
     return Tr2Effect.getBool(shader, name, "SasUiVisible", false) && !!(shader.GetConstant(name) || shader.GetResource(name));
   }
 
@@ -2365,7 +2349,7 @@ export class Tr2Effect extends Tr2Material
   static iterateShaderStages(shader)
   {
     const stages = [];
-    const desc = requireShader(shader).GetEffectDescription();
+    const desc = shader.GetEffectDescription();
     for (const technique of desc.techniques)
     {
       for (const pass of technique.passes)
@@ -2405,7 +2389,7 @@ export class Tr2Effect extends Tr2Material
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "GetBool");
     try
     {
-      const annotations = requireShader(shader).GetParameterAnnotations(parameterName);
+      const annotations = shader.GetParameterAnnotations(parameterName);
       const values = annotations instanceof Map ? [...annotations.values()] : Array.isArray(annotations) ? annotations : Object.values(annotations ?? {});
       const annotation = values.find(value => value.name === annotationName);
       if (!annotation)

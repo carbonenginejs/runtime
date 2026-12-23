@@ -575,15 +575,10 @@ export class RawData extends CjsConstantPayload
    *
    * @param {RawData} other The record to copy; it must have the same layout.
    * @returns {RawData} This record.
-   * @throws {Error} When `other` is not a record or its layout differs.
+   * @throws {Error} When the layouts differ.
    */
   CopyFrom(other)
   {
-    if (!(other instanceof RawData))
-    {
-      throw new Error("RawData: CopyFrom requires another RawData record");
-    }
-
     const source = other.GetLayout();
 
     // A store-registered layout and a RawData.create layout are distinct

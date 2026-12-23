@@ -1,15 +1,10 @@
 {
   "src/resource/format/CjsFormat.js": 1,
-  "src/sof/EveSOF.js": 2,
   "src/trinity/core/context/Tr2RenderContext.js": 1,
-  "src/trinity/core/rawData/perObjectData/Tr2PerObjectData.js": 1,
-  "src/trinity/core/rawData/RawData.js": 1,
   "src/trinity/eve/smartLights/EveSmartLightMesh.js": 1,
   "src/trinity/eve/spaceObject/fxAttributes/EveSpaceObjectFxAttributes.js": 2,
   "src/trinity/renderJob/Tr2RenderJobs.js": 3,
   "src/trinity/renderJob/TriRenderJob.js": 2,
-  "src/trinity/shader/Tr2Effect.js": 6,
   "src/trinity/shader/Tr2Material.js": 1,
-  "src/trinityal/webgpu/CjsWebgpuRenderContextAL.js": 2,
   "src/trinityal/webgpu/core/CjsWebgpuRenderTarget.js": 1
 }

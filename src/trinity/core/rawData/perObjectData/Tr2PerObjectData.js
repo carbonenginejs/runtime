@@ -314,7 +314,7 @@ export class Tr2PerObjectData
 
     if (!objectData || !mask) return 0;
 
-    if (objectData instanceof CjsConstantPayload) return Tr2PerObjectData._setPayloadToDevice(objectData, buffers, mask, renderContext);
+    if (BeClasses.DynamicCast(objectData, CjsConstantPayload) !== null) return Tr2PerObjectData._setPayloadToDevice(objectData, buffers, mask, renderContext);
 
     let uploaded = 0;
     const owned = BeClasses.DynamicCast(objectData, Tr2PerObjectData);
@@ -434,7 +434,7 @@ export class Tr2PerObjectData
    */
   static _payloadsOf(objectData)
   {
-    if (objectData instanceof CjsConstantPayload) return [ objectData ];
+    if (BeClasses.DynamicCast(objectData, CjsConstantPayload) !== null) return [ objectData ];
 
     const owned = BeClasses.DynamicCast(objectData, Tr2PerObjectData);
 

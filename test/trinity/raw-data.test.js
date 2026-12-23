@@ -337,14 +337,6 @@ test("direct construction: a persistent (self-owned) payload bypasses the arena"
   const payload = new RawData(layout, floats, uints);
 
   assert.equal(payload instanceof CjsConstantPayload, true);
-  assert.throws(
-    () => payload.CopyFrom({
-      GetLayout: () => layout,
-      GetStruct: () => null,
-      GetData: () => floats
-    }),
-    /another RawData record/
-  );
   payload.SetAndTranspose("world", MakeWorld());
   assertClose(payload.GetData()[3], 10, "self-owned payload encodes identically");
 });

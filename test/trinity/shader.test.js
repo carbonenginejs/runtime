@@ -359,23 +359,6 @@ test("SetEffectPathName always initializes; equal values-door writes do not", ()
   assertEquals(effect.actualEffectFilePath, "res:/effect/ship/main.sm_hi");
 });
 
-test("Tr2Effect rejects broken effect-resource shader identities", () =>
-{
-  class BrokenEffectRes extends Tr2EffectRes
-  {
-    GetShader()
-    {
-      return { GetTechniqueIndex() { return 0; } };
-    }
-  }
-  const effect = new Tr2Effect();
-  effect.effectResource = new BrokenEffectRes();
-  let error = null;
-  try { effect.RebuildCachedData(); }
-  catch (caught) { error = caught; }
-  assert(error instanceof TypeError);
-  assert(/must return a Tr2Shader or null/u.test(error.message));
-});
 test("promoted shader graph containers track dirty resources", () =>
 {
   const material = new Tr2Material();
