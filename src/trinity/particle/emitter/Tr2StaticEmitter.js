@@ -253,7 +253,7 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * Both Carbon SpawnParticles overloads are empty for the static emitter -
    * it only spawns once from Update (Tr2StaticEmitter.cpp:293-308).
    *
-   * @adapted
+   * @implemented
    * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments; not read.
    * @param {?vec3} [_position=null] The spawn position; not read.
    * @param {?vec3} [_velocity=null] The spawn velocity; not read.
@@ -267,7 +267,7 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
   /**
    * Carbon's start/end SpawnParticles overload; empty, as above.
    *
-   * @adapted
+   * @adapted no overloading: Carbon's start/end overload under a suffixed name; its call to the empty point overload is left out.
    * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments; not read.
    * @param {?vec3} _positionStart The segment start; not read.
    * @param {?vec3} _positionEnd The segment end; not read.

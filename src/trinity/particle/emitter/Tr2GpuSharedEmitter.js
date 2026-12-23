@@ -254,7 +254,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
   /**
    * Hashes the native parameter bytes and selects the shared parameter ID.
    *
-   * @adapted
+   * @adapted class fields cannot alias struct members: reads the exposed fields into the emitter and parameter records first.
    * @returns {boolean} Always true.
    * @carbon
    */
@@ -289,7 +289,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Turns emission on or off; disabling also clears the spawn-time cursor so
    * re-enabling restarts timing instead of catching up on the idle interval.
    *
-   * @adapted
+   * @implemented
    * @param {boolean} value True to emit.
    * @carbon
    */
@@ -396,7 +396,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * overload is SpawnParticles__StartEnd. A reusable value copy preserves the
    * continuous emitter's direction history.
    *
-   * @adapted
+   * @adapted no overloading: the body is in _SpawnPoint; the exposed fields are read into the records first.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
    * @param {?vec3} [position=null] The local spawn position; the emitter's position when null.
    * @param {?vec3} [velocity=null] The local velocity to inherit; zero when null.
@@ -414,7 +414,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * also exposes Carbon's second overload explicitly for existing JS callers.
    * Formerly SpawnParticlesSegment.
    *
-   * @adapted
+   * @adapted no overloading: Carbon's start/end overload under a suffixed name, its body in _SpawnSegment.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform, origin shift and emit count
    *   factor.
    * @param {?vec3} positionStart The local segment start; the end when null.
@@ -489,7 +489,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
   /**
    * Carbon's protected SpawnParticles overload, with a distinct JS name.
    *
-   * @adapted
+   * @adapted no overloading: Carbon's protected SpawnParticles overload under its own name.
    * @param {object} emitter The emitter record to fill and emit.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
    * @param {vec3} positionStart The world start of the movement.
@@ -526,7 +526,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Emits one scaled burst (cpp:236-276). Reusable scratch replaces native
    * stack value copies; the supplied velocity is already in world coordinates.
    *
-   * @adapted
+   * @adapted no struct value copies: fills reusable scratch copies of the emitter and its parameters.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system and parent transform.
    * @param {vec3} velocity The world velocity of the burst.
    * @param {number} [scale=1] Scales the radius, speeds, sizes and turbulence; a scale other than 1 rehashes the
@@ -581,7 +581,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * cpp:74 uses sizeof(uintptr_t)-1, so the cleared bit is 7, not 63.
    * JS hashes are uint32; the unused high native bits are zero.
    *
-   * @adapted
+   * @adapted hashes are uint32 where Carbon's uintptr_t is 64-bit; the same bit 7 is cleared.
    * @param {number} hash The parameter hash.
    * @returns {number} The hash with bit 7 cleared.
    * @carbon
@@ -608,7 +608,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * native struct memory to hash; integer fields retain their uint32 bit patterns.
    * All bytes in the module scratch buffer are overwritten before each hash.
    *
-   * @adapted
+   * @adapted no struct memory to hash: packs the parameters into their 132 native bytes first.
    * @param {object} params The particle parameter record.
    * @returns {number} The FNV-1 hash.
    * @carbon
@@ -756,7 +756,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
   /**
    * Carbon's GPU emitter thread-safety hook is intentionally empty.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   SetThreadSafeFlag()

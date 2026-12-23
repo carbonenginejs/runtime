@@ -63,7 +63,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
   /**
    * Retains the constructor's unique identity when parameters change.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   GenerateID()
@@ -84,7 +84,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * shared emission (cpp:18-53). Module scratch replaces C++ stack copies;
    * the schema's local attractor and other authored values remain unchanged.
    *
-   * @adapted
+   * @adapted no struct value copies: scaling swaps in scratch copies of the emitter and its parameters, restored in finally.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The frame's system, time, parent transform, origin shift
    *   and emit count factor.
    * @carbon
@@ -120,7 +120,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * overload is SpawnParticles__StartEnd. Scaling uses reusable value copies.
    * As in Carbon, spawning does not update the attractor's world position.
    *
-   * @adapted
+   * @adapted no struct value copies: scaling swaps in scratch copies of the emitter and its parameters, restored in finally.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
    * @param {?vec3} [position=null] The local spawn position; the emitter's position when null.
    * @param {?vec3} [velocity=null] The local velocity to inherit; zero when null.
@@ -153,7 +153,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * shared spawning. The renamed entry remains available to existing callers.
    * Formerly SpawnParticlesSegment.
    *
-   * @adapted
+   * @adapted no overloading: Carbon's start/end overload under a suffixed name; scaling uses scratch copies, restored in finally.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform, origin shift and emit count
    *   factor.
    * @param {?vec3} positionStart The local segment start; the end when null.
