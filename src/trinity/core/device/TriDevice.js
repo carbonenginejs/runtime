@@ -531,7 +531,10 @@ export class TriDevice extends ITriDevice
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
    * @returns {Array<Float32Array>} `[rayDirection, rayStart]`.
-   * @adapted JavaScript has no reference parameters: answers [rayDirection, rayStart], as Carbon's script form does
+   * @adapted JavaScript has no reference parameters: answers [rayDirection, rayStart] in new arrays, as Carbon's script
+   *   form does; the projection coordinates come from the pickRay module's screenToProjection, not this class's
+   *   ScreenToProjection; the ray helper answers a shared record, or null for a matrix with no inverse, so its vectors
+   *   are copied out and null is tested where Carbon ignores the helper's result
    */
   GetPickRayFromViewport(x, y, viewport, view, projection)
   {
@@ -1545,7 +1548,9 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented not yet ported: creates an upscaling context on the render context from the display size and formats and returns its id
+   * @notImplemented not yet ported: creates an upscaling context on the main-thread render context from the display
+   *   size, the source and depth formats and allowFramegen, reusing existingContext when one is given, and returns its
+   *   id, or INVALID_CONTEXT_ID when none is created
    */
   CreateUpscalingContext(...args)
   {
@@ -1569,7 +1574,8 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented not yet ported: returns the upscaling context's render dimensions, or (-1, -1) without upscaling
+   * @notImplemented not yet ported: returns the render dimensions of the upscaling context with the given id, or (-1,
+   *   -1) when the technique is NONE or the context does not exist
    */
   GetRenderResolution(...args)
   {
@@ -1748,7 +1754,8 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented not yet ported: asks Tr2VideoAdapterInfo whether the adapter supports the format as a render target
+   * @notImplemented not yet ported: asks Tr2VideoAdapterInfo whether the format is supported as a render target, on
+   *   mAdapter when the main-thread render context is valid and on DEFAULT_ADAPTER otherwise
    */
   SupportsRenderTargetFormat(...args)
   {
