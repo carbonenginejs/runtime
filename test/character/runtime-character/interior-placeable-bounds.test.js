@@ -49,4 +49,5 @@ test("an overriding box is the local box; the world box and the frustum test go 
 
   placeable.BoundingBoxReset();
   assert.equal(placeable.IsBoundingBoxReady(), false, "without a resource, a reset leaves no box");
+  assert.deepEqual(Array.from(placeable.boundingSphere), [ 0, 0, 0, 0 ], "and no sphere: the zero sphere a placeable starts with");
 });

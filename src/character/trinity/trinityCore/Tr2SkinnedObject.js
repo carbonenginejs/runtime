@@ -51,6 +51,9 @@ import "./TriMatrix.js";
     [ be.ATTR, "worldTransformUpdater", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "visualModel", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "transform", be.READ | be.PERSIST ],
+    [ be.PROP, "translation" ],
+    [ be.PROP, "rotation" ],
+    [ be.PROP, "scaling" ],
     [ be.ATTR, "estimatedPixelDiameter", be.READ ],
     [ be.PROP_RO, "currentLod" ],
     [ be.ATTR, "lowDetailModel", be.READWRITE | be.PERSIST | be.NOTIFY ],
@@ -1030,6 +1033,95 @@ export class Tr2SkinnedObject extends IRoot
     const result = quat.create(); // alloc: the caller owns Carbon's by-value rotation result.
     mat4.decomposeCarbon(this.transform, result, Tr2SkinnedObject.scratch.vec3_3, Tr2SkinnedObject.scratch.vec3_2);
     return result;
+  }
+
+  /**
+   * Writes the transform's translation.
+   *
+   * Carbon: Tr2SkinnedObject::SetPosition (trinity/trinity/Tr2SkinnedObject.cpp:424-429).
+   *
+   * @implemented
+   * @param {vec3} pos The position.
+   * @returns {void}
+   * @carbon
+   */
+  SetPosition(pos)
+  {
+    this.transform[12] = pos[0];
+    this.transform[13] = pos[1];
+    this.transform[14] = pos[2];
+  }
+
+  /**
+   * Rebuilds the transform with a new rotation, keeping its scale and translation.
+   *
+   * Carbon: Tr2SkinnedObject::SetRotation (trinity/trinity/Tr2SkinnedObject.cpp:442-452).
+   *
+   * @implemented
+   * @param {quat} rotQuat The rotation.
+   * @returns {void}
+   * @carbon
+   */
+  SetRotation(rotQuat)
+  {
+    const { vec3_2, vec3_3, quat_0 } = Tr2SkinnedObject.scratch;
+    mat4.decomposeCarbon(this.transform, quat_0, vec3_3, vec3_2);
+    // Carbon TransformationMatrix( tmpScale, rotQuat, tmpTranslation ) on the shared byte layout.
+    mat4.fromRotationTranslationScale(this.transform, rotQuat, vec3_3, vec3_2);
+  }
+
+  /**
+   * Rebuilds the transform with a new scale, keeping its rotation and translation.
+   *
+   * Carbon: Tr2SkinnedObject::SetScaling (trinity/trinity/Tr2SkinnedObject.cpp:465-473).
+   *
+   * @implemented
+   * @param {vec3} scaleVec The scale.
+   * @returns {void}
+   * @carbon
+   */
+  SetScaling(scaleVec)
+  {
+    const { vec3_2, vec3_3, quat_0 } = Tr2SkinnedObject.scratch;
+    mat4.decomposeCarbon(this.transform, quat_0, vec3_3, vec3_2);
+    // Carbon TransformationMatrix( scaleVec, tmpRotation, tmpTranslation ) on the shared byte layout.
+    mat4.fromRotationTranslationScale(this.transform, quat_0, vec3_3, scaleVec);
+  }
+
+  /** MAP_PROPERTY "translation" (Tr2SkinnedObject_Blue.cpp:42): GetPosition and SetPosition. */
+  @type.vec3
+  get translation()
+  {
+    return this.GetPosition();
+  }
+
+  set translation(value)
+  {
+    this.SetPosition(value);
+  }
+
+  /** MAP_PROPERTY "rotation" (Tr2SkinnedObject_Blue.cpp:43): GetRotation and SetRotation. */
+  @type.quat
+  get rotation()
+  {
+    return this.GetRotation();
+  }
+
+  set rotation(value)
+  {
+    this.SetRotation(value);
+  }
+
+  /** MAP_PROPERTY "scaling" (Tr2SkinnedObject_Blue.cpp:44): GetScaling and SetScaling. */
+  @type.vec3
+  get scaling()
+  {
+    return this.GetScaling(vec3.create()); // alloc: Carbon's by-value scale
+  }
+
+  set scaling(value)
+  {
+    this.SetScaling(value);
   }
 }
 

@@ -16,6 +16,7 @@ import { WodPlaceableRes } from "../wod/WodPlaceableRes.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
+import { quat } from "#math/quat";
 import { box3 } from "#math/box3";
 import { sph3 } from "#math/sph3";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
@@ -41,6 +42,9 @@ const FLT_MAX = 3.4028234663852886e38;
     [ be.ATTR, "display", be.READWRITE ],
     [ be.PROP_RO, "boundingSphereCenter" ],
     [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "boundingSphere" ],
+    [ be.PROP, "translation" ],
+    [ be.PROP, "rotation" ],
+    [ be.PROP, "scaling" ],
     [ be.METHOD, "GetBoundingBoxInLocalSpace", be.WRAP ],
     [ be.METHOD, "GetBoundingBoxInWorldSpace", be.WRAP ],
     [ be.METHOD, "BoundingBoxReset", be.WRAP ],
@@ -71,6 +75,24 @@ export class Tr2InteriorPlaceable extends IRoot
 
   @type.mat4.wrapped("TriMatrix")
   transform = mat4.create();
+
+  /** m_currentPosition (Vector3): the last position SetPosition applied (Tr2InteriorPlaceable.h:172). */
+  _currentPosition = vec3.create();
+
+  /** m_currentScaling (Vector3): the last scaling SetScaling applied (h:173). */
+  _currentScaling = vec3.fromValues(1, 1, 1);
+
+  /** m_currentRotation (Quaternion): the last rotation SetRotation applied (h:174). */
+  _currentRotation = quat.create();
+
+  /** m_positionSet (bool): whether SetPosition has applied a position (h:175). */
+  _positionSet = false;
+
+  /** m_scalingSet (bool): whether SetScaling has applied a scaling (h:176). */
+  _scalingSet = false;
+
+  /** m_rotationSet (bool): whether SetRotation has applied a rotation (h:177). */
+  _rotationSet = false;
 
   /** m_placeableRes (WodPlaceableResPtr) [READ] */
   @type.object.ref("WodPlaceableRes")
@@ -515,7 +537,7 @@ export class Tr2InteriorPlaceable extends IRoot
    */
   GetBoundingBoxInLocalSpace()
   {
-    const result = { min: vec3.create(), max: vec3.create() };
+    const result = { min: vec3.create(), max: vec3.create() }; // alloc: Carbon returns the box by value
     this.GetLocalBoundingBox(result.min, result.max);
     return result;
   }
@@ -528,7 +550,7 @@ export class Tr2InteriorPlaceable extends IRoot
    */
   GetBoundingBoxInWorldSpace()
   {
-    const result = { min: vec3.create(), max: vec3.create() };
+    const result = { min: vec3.create(), max: vec3.create() }; // alloc: Carbon returns the box by value
     this.GetWorldBoundingBox(result.min, result.max);
     return result;
   }
@@ -596,28 +618,34 @@ export class Tr2InteriorPlaceable extends IRoot
    * boundingSphere, behind boundingSphereRadius and boundingSphereCenter, from it as BoundingSphereFromBox does
    * (Utilities/BoundingSphere.cpp:182-197).
    *
-   * @adapted the sphere is filled from the box; Carbon's keeps the box in locals and nothing else (CE-383).
+   * @adapted the sphere is filled from the box, or set back to the zero sphere a placeable starts with (cpp:32) when there
+   *   is no box yet; Carbon's keeps the box in locals and nothing else (CE-383).
    * @returns {void}
    * @carbon
    */
   RebuildVolume()
   {
-    const { vec3_0: minBounds, vec3_1: maxBounds } = Tr2InteriorPlaceable.scratch;
-    vec3.set(minBounds, FLT_MAX, FLT_MAX, FLT_MAX);
-    vec3.set(maxBounds, -FLT_MAX, -FLT_MAX, -FLT_MAX);
+    // Carbon's minBounds and maxBounds locals.
+    const { vec3_0, vec3_1 } = Tr2InteriorPlaceable.scratch;
+    vec3.set(vec3_0, FLT_MAX, FLT_MAX, FLT_MAX);
+    vec3.set(vec3_1, -FLT_MAX, -FLT_MAX, -FLT_MAX);
 
-    if (!this.IsBoundingBoxReady()) return;
+    if (!this.IsBoundingBoxReady())
+    {
+      vec4.set(this.boundingSphere, 0, 0, 0, 0);
+      return;
+    }
 
     if (this._isBoundingBoxModified)
     {
-      vec3.copy(minBounds, this._minBounds);
-      vec3.copy(maxBounds, this._maxBounds);
+      vec3.copy(vec3_0, this._minBounds);
+      vec3.copy(vec3_1, this._maxBounds);
     }
     else
     {
-      this.CalculateBoundingBox(minBounds, maxBounds);
+      this.CalculateBoundingBox(vec3_0, vec3_1);
     }
-    sph3.fromBounds(this.boundingSphere, minBounds, maxBounds);
+    sph3.fromBounds(this.boundingSphere, vec3_0, vec3_1);
   }
 
   /**
@@ -848,7 +876,161 @@ export class Tr2InteriorPlaceable extends IRoot
     return frustum.IsBoxVisible__BoundsMinMax(vec3_0, vec3_1);
   }
 
+  /**
+   * Returns the transform's translation storage.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetPosition (Tr2InteriorPlaceable.h:128-131).
+   *
+   * @adapted A typed-array view represents the Vector3 reference into the matrix.
+   * @returns {Float32Array} A view of the transform's translation.
+   * @carbon
+   */
+  GetPosition()
+  {
+    return this.transform.subarray(12, 15); // alloc: the caller holds Carbon's reference into the matrix.
+  }
+
+  /**
+   * Writes the transform's translation when it differs from the last one applied, or none was.
+   *
+   * Carbon: Tr2InteriorPlaceable::SetPosition (Tr2InteriorPlaceable.cpp:410-421).
+   *
+   * @implemented
+   * @param {vec3} pos The position.
+   * @returns {void}
+   * @carbon
+   */
+  SetPosition(pos)
+  {
+    if (!vec3.exactEquals(this._currentPosition, pos) || !this._positionSet)
+    {
+      vec3.copy(this._currentPosition, pos);
+      this._positionSet = true;
+      this.transform[12] = pos[0];
+      this.transform[13] = pos[1];
+      this.transform[14] = pos[2];
+    }
+  }
+
+  /**
+   * Returns the rotation from the transform's decomposition.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetRotation (Tr2InteriorPlaceable.cpp:423-432).
+   *
+   * @adapted A fresh quaternion array represents Carbon's by-value result; the other outputs use scratch storage.
+   * @returns {quat} The decomposed rotation.
+   * @carbon
+   */
+  GetRotation()
+  {
+    const result = quat.create(); // alloc: the caller owns Carbon's by-value rotation result.
+    const { vec3_2, vec3_3 } = Tr2InteriorPlaceable.scratch;
+    mat4.decomposeCarbon(this.transform, result, vec3_3, vec3_2);
+    return result;
+  }
+
+  /**
+   * Rebuilds the transform with a new rotation, keeping its scale and translation, when it differs from the last one
+   * applied, or none was.
+   *
+   * Carbon: Tr2InteriorPlaceable::SetRotation (Tr2InteriorPlaceable.cpp:434-448).
+   *
+   * @implemented
+   * @param {quat} rotQuat The rotation.
+   * @returns {void}
+   * @carbon
+   */
+  SetRotation(rotQuat)
+  {
+    if (!quat.exactEquals(this._currentRotation, rotQuat) || !this._rotationSet)
+    {
+      quat.copy(this._currentRotation, rotQuat);
+      this._rotationSet = true;
+      const { vec3_2, vec3_3, quat_0 } = Tr2InteriorPlaceable.scratch;
+      mat4.decomposeCarbon(this.transform, quat_0, vec3_3, vec3_2);
+      // Carbon TransformationMatrix( tmpScale, rotQuat, tmpTranslation ) on the shared byte layout.
+      mat4.fromRotationTranslationScale(this.transform, rotQuat, vec3_3, vec3_2);
+    }
+  }
+
+  /**
+   * Returns the scale from the transform's decomposition.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetScaling (Tr2InteriorPlaceable.cpp:450-459).
+   *
+   * @implemented
+   * @param {vec3} out Receives the scale.
+   * @returns {vec3} out
+   * @carbon
+   */
+  GetScaling(out)
+  {
+    const { vec3_3, quat_0 } = Tr2InteriorPlaceable.scratch;
+    mat4.decomposeCarbon(this.transform, quat_0, vec3_3, out);
+    return out;
+  }
+
+  /**
+   * Rebuilds the transform with a new scale, keeping its rotation and translation, when it differs from the last one
+   * applied, or none was.
+   *
+   * Carbon: Tr2InteriorPlaceable::SetScaling (Tr2InteriorPlaceable.cpp:461-475).
+   *
+   * @implemented
+   * @param {vec3} scaleVec The scale.
+   * @returns {void}
+   * @carbon
+   */
+  SetScaling(scaleVec)
+  {
+    if (!vec3.exactEquals(this._currentScaling, scaleVec) || !this._scalingSet)
+    {
+      vec3.copy(this._currentScaling, scaleVec);
+      this._scalingSet = true;
+      const { vec3_2, vec3_3, quat_0 } = Tr2InteriorPlaceable.scratch;
+      mat4.decomposeCarbon(this.transform, quat_0, vec3_3, vec3_2);
+      // Carbon TransformationMatrix( scaleVec, tmpRotation, tmpTranslation ) on the shared byte layout.
+      mat4.fromRotationTranslationScale(this.transform, quat_0, vec3_3, scaleVec);
+    }
+  }
+
+  /** MAP_PROPERTY "translation" (Tr2InteriorPlaceable_Blue.cpp:45): GetPosition and SetPosition. */
+  @type.vec3
+  get translation()
+  {
+    return this.GetPosition();
+  }
+
+  set translation(value)
+  {
+    this.SetPosition(value);
+  }
+
+  /** MAP_PROPERTY "rotation" (Tr2InteriorPlaceable_Blue.cpp:46): GetRotation and SetRotation. */
+  @type.quat
+  get rotation()
+  {
+    return this.GetRotation();
+  }
+
+  set rotation(value)
+  {
+    this.SetRotation(value);
+  }
+
+  /** MAP_PROPERTY "scaling" (Tr2InteriorPlaceable_Blue.cpp:47): GetScaling and SetScaling. */
+  @type.vec3
+  get scaling()
+  {
+    return this.GetScaling(vec3.create()); // alloc: Carbon's by-value scale
+  }
+
+  set scaling(value)
+  {
+    this.SetScaling(value);
+  }
+
   /** Scratch slots, written before they are read. */
-  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create() };
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), quat_0: quat.create() };
 }
 
