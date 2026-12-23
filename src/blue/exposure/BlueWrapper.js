@@ -32,6 +32,7 @@ import { ClassInfo } from "./ClassInfo.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { CjsGraphState } from "./graph/CjsGraphState.js";
 import { EDITFLAGS, VARTYPE } from "./consts/index.js";
+import { beMapMemberOffset } from "./blueUtil.js";
 import * as CcpLog from "#logging";
 
 const SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
@@ -202,8 +203,9 @@ export class BlueWrapper
    * `BlueConvertValueToPython(entry, value)` (BluePyWrap.cpp:1062-1072): a member's value, converted by its row's
    * type: a number, string or boolean as stored, a float array as a new plain array, an object as its wrapper.
    *
-   * @adapted Carbon takes the member's address; JavaScript has none, so this takes the object and reads the row's
-   *   key. Each arm is the type's `ConvertToPython` in BlueVariable.cpp, cited inline. A type with none
+   * @adapted Carbon takes the member's address (MapMember of its offset, BluePyWrap.cpp:696-697); JavaScript has
+   *   none, so this takes the object and reads the row's slot in `beMapMemberOffset`'s holder: an element row's own
+   *   element, not its whole array. Each arm is the type's `ConvertToPython` in BlueVariable.cpp, cited inline. A type with none
    *   throws Carbon's default error (cpp:123-127).
    * @param {import("./VarEntry.js").VarEntry} entry The member's row.
    * @param {object} object The object that holds the member.
@@ -211,7 +213,7 @@ export class BlueWrapper
    */
   static blueConvertValueToPython(entry, object)
   {
-    const value = object[entry.key];
+    const value = beMapMemberOffset(object, entry)[entry.slot];
 
     switch (entry.type)
     {
@@ -265,7 +267,8 @@ export class BlueWrapper
    * `BlueConvertValueFromPython(var, value, v)` (BluePyWrap.cpp:1074-1088): writes a value into a member, converted
    * by its row's type; an object is given as its wrapper.
    *
-   * @adapted Carbon takes the member's address; this takes the object and writes the row's key. A number, string,
+   * @adapted Carbon takes the member's address; this takes the object and writes the row's slot in
+   *   `beMapMemberOffset`'s holder, an element row's own element. A number, string,
    *   boolean or array goes through the row's BlueVariable (`ConvertFromValues`, Carbon's ConvertFromPython with
    *   its `BlueExtract*`), so one message stands for each arm's. A failure throws where Carbon returns
    *   false with a Python error set.
@@ -276,6 +279,9 @@ export class BlueWrapper
    */
   static blueConvertValueFromPython(var_, object, v)
   {
+    // The member's address (BluePyWrap.cpp:932): an element row's holder is its array.
+    const holder = beMapMemberOffset(object, var_), slot = var_.slot;
+
     switch (var_.type)
     {
       case VARTYPE.LONG:
@@ -300,7 +306,7 @@ export class BlueWrapper
       case VARTYPE.SHAREDSTRING:
       case VARTYPE.SHAREDSTRINGW:
       {
-        if (!var_.variable.ConvertFromValues(var_, object, var_.key, v)) break;
+        if (!var_.variable.ConvertFromValues(var_, holder, slot, v)) break;
         return true;
       }
 
@@ -308,19 +314,19 @@ export class BlueWrapper
       // given.
       case VARTYPE.PYOBJECT:
       case VARTYPE.SCRIPTCALLBACK:
-        object[var_.key] = v;
+        holder[slot] = v;
         return true;
 
       // ConvertFromPython<PYOBJECTPTR> (BlueVariable.cpp:606-613): no member of ours holds one, so its variable throws.
       case VARTYPE.PYOBJECTPTR:
-        return var_.variable.ConvertFromValues(var_, object, var_.key, v);
+        return var_.variable.ConvertFromValues(var_, holder, slot, v);
 
       // ConvertFromPython<IROOT> (BlueVariable.cpp:318-330): the wrapped object is copied into the member.
       case VARTYPE.IROOT:
       {
         const obj = BlueWrapper.getIRoot(v);
         if (obj === null) throw new TypeError("Value ain't IRoot object");
-        if (BeClasses.CopyTo(obj, object[var_.key]) === null) return BlueWrapper._ConvertFailed(var_, v);
+        if (BeClasses.CopyTo(obj, holder[slot]) === null) return BlueWrapper._ConvertFailed(var_, v);
         return true;
       }
 
@@ -331,7 +337,7 @@ export class BlueWrapper
       {
         if (v === null)
         {
-          object[var_.key] = null;
+          holder[slot] = null;
           return true;
         }
 
@@ -340,7 +346,7 @@ export class BlueWrapper
         if (var_.iid && BeClasses.QueryThisInterface(obj, getRegisteredConstructor(var_.iid), obj.constructor) === null)
           throw new TypeError("value lacks the correct interface");
 
-        object[var_.key] = obj;
+        holder[slot] = obj;
         return true;
       }
 

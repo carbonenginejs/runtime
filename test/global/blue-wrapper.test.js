@@ -121,6 +121,22 @@ test("PyGetAttr converts by the row's type: numbers as stored, floats as a new a
   assert.throws(() => wrap.PyGetAttr("missing"), TypeError);
 });
 
+test("an element row reads and writes its own element, not the whole array (BluePyWrap.cpp:696-697, 932-933)", () =>
+{
+  class SplitHolder extends IRoot { splits = new Float32Array([ 1, 2, 3, 4 ]); }
+  meta.decorateField(SplitHolder, "splits", type.float32.array(4));
+  be.define({
+    name: "BlueWrapperTestSplitHolder",
+    members: [ [ be.ATTR_INDEX, "Split1", be.READWRITE, 1, "splits" ], [ be.ATTR_INDEX, "Split3", be.READWRITE, 3, "splits" ] ]
+  })(SplitHolder);
+  const holder = new SplitHolder(), wrap = BlueWrapper.create(holder);
+
+  assert.equal(wrap.PyGetAttr("Split3"), 4);
+  wrap.PySetAttr("Split1", 9);
+  assert.deepEqual(Array.from(holder.splits), [ 1, 9, 3, 4 ]);
+  assert.equal(wrap.PyGetAttr("Split1"), 9);
+});
+
 test("PySetAttr writes through the row, refuses a read-only member, and calls OnModified for NOTIFY (cpp:747-983)", () =>
 {
   const owner = new Owner();
