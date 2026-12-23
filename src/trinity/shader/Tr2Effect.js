@@ -575,8 +575,6 @@ export class Tr2Effect extends Tr2Material
    * Carbon method PruneParameters (MAP_METHOD_AND_WRAP).
    *
    * @adapted no destructors: providers this effect made for removed slots are released explicitly after the prune.
-   *   Ours: each entry's name is read through getNamedValue, which casts the entry and falls back to its name field,
-   *   where Carbon calls GetParameterName on every entry.
    * @returns {boolean} False without a shader, otherwise true.
    */
   PruneParameters()
@@ -592,7 +590,8 @@ export class Tr2Effect extends Tr2Material
       }
       for (let y = 0; y < this.parameters.length;)
       {
-        if (this._isShaderParameterVisible(getNamedValue(this.parameters[y]))) y++;
+        // Tr2Effect.cpp:1088.
+        if (this._isShaderParameterVisible(this.parameters[y].GetParameterName())) y++;
         else this.parameters.Remove(y);
       }
       // Tr2Effect.cpp:1123-1142: a const parameter stays only when it is SasUiVisible and the shader has a constant
@@ -605,7 +604,8 @@ export class Tr2Effect extends Tr2Material
       }
       for (let y = 0; y < this.resources.length;)
       {
-        if (this._isShaderParameterVisible(getNamedValue(this.resources[y]))) y++;
+        // Tr2Effect.cpp:1148.
+        if (this._isShaderParameterVisible(this.resources[y].GetParameterName())) y++;
         else this.resources.Remove(y);
       }
       this._PruneOwnedProviders();
@@ -756,8 +756,7 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Maps one stage's authored constants onto byte offsets in its CPU mirror
-   * (protected Carbon `MapPassParameters`, Tr2Effect.cpp:1722-2025). Adapted: the descriptor and
-   * context arguments are gone.
+   * (protected Carbon `MapPassParameters`, Tr2Effect.cpp:1752-2057).
    *
    * `registerIndex` and `registerCount` on a stored parameter are BYTE OFFSET
    * and BYTE SIZE, not a register index and count. Carbon's field names are
@@ -774,10 +773,8 @@ export class Tr2Effect extends Tr2Material
    * @adapted not yet ported: rerouting into the mirror, the bindless fallback-texture and sampler constants, and
    *   AddLoddable for a constant bound to a resource. The descriptor, context and shader-type arguments are gone, and
    *   the stage description comes first. The size comes from the stage's GetConstantBufferSize, and Carbon's MAX_PARAMS
-   *   assert and perObjectStart test are absent. Ours: skips a constant with no name; reads a missing constants list or
-   *   default values as empty and copies no more defaults than the mirror holds; returns before AllocateConstants when
-   *   the size is 0; builds the mirror in a temporary array and copies it into the stage's mirror;
-   *   _ResolveResourceValue and _BakeConstantParameters are our own.
+   *   assert and perObjectStart test are absent. Ours: copies at most constantSize bytes of defaults, where Carbon
+   *   copies them all; _ResolveResourceValue and _BakeConstantParameters are our own.
    * @param {object} stage Reflected stage input.
    * @param {object} stageInput Material stage input to populate.
    * @param {PassParametersOwner} passParameters Owning pass parameters.
@@ -790,7 +787,7 @@ export class Tr2Effect extends Tr2Material
     try
     {
       const constantSize = stage.GetConstantBufferSize();
-      const constants = stage.constants ?? [];
+      const constants = stage.constants;
       const constParameters = this.GetConstParameters();
       const bound = new Map();
       let hasVariableParams = false;
@@ -800,7 +797,6 @@ export class Tr2Effect extends Tr2Material
         const constant = constants[index];
         const name = constant.name;
 
-        if (!name) continue;
         // Authored constants are baked into the mirror rather than bound, so
         // they do not make the stage variable.
         if (constParameters.some(parameter => parameter.name === name)) continue;
@@ -818,23 +814,27 @@ export class Tr2Effect extends Tr2Material
         }
       }
 
-      if (constantSize === 0) return;
+      const defaults = stage.constantValues;
 
-      const defaults = stage.constantValues ?? new Uint8Array(0);
-      const mirror = new Uint8Array(constantSize);
-
-      mirror.set(defaults.subarray(0, Math.min(defaults.length, constantSize)));
-      Tr2Effect._BakeConstantParameters(mirror, constants, constParameters);
-
-      if (!hasVariableParams)
+      if (constantSize > 0 && !hasVariableParams)
       {
-        // Fully static: Carbon takes a shared buffer keyed on the contents.
+        // Fully static (Tr2Effect.cpp:1876-1919): Carbon takes a shared buffer keyed on the contents.
+        const mirror = new Uint8Array(constantSize);
+
+        mirror.set(defaults.subarray(0, Math.min(defaults.length, constantSize)));
+        Tr2Effect._BakeConstantParameters(mirror, constants, constParameters);
         stageInput.GetSharedConstantBuffer(mirror, constantSize);
         return;
       }
 
+      // Tr2Effect.cpp:1922-1946: the stage's own buffer, written in place.
       stageInput.AllocateConstants(constantSize);
-      stageInput.constantMirror.set(mirror.subarray(0, stageInput.constantMirror.length));
+      if (constantSize === 0) return;
+
+      const mirror = stageInput.constantMirror;
+
+      mirror.set(defaults.subarray(0, Math.min(defaults.length, constantSize)));
+      Tr2Effect._BakeConstantParameters(mirror, constants, constParameters);
 
       for (const [ index, value ] of bound)
       {
@@ -846,7 +846,7 @@ export class Tr2Effect extends Tr2Material
         parameter.registerIndex = constant.offset;
         parameter.registerCount = constant.size;
 
-        // Carbon casts the found value (Tr2Effect.cpp:1930-1936): a store
+        // Carbon casts the found value (Tr2Effect.cpp:1960-1966): a store
         // variable is not an ITriEffectParameter and is neither rebuilt nor asked.
         const effectParameter = BeClasses.DynamicCast(value, ITriEffectParameter);
         let supportsDirtyNotification = false;
