@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { child, hullRecord, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+import { child, hullRecord, installSofResMan, material, sofCatalogue } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 // The object builds (Build, BuildFromDNA) need every class the SOF names registered, as CjsLibrary's Blue has
 // them; the values builds need none.
@@ -19,7 +19,7 @@ function data()
     hull: [hullRecord({ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 2] })],
     faction: [{ name: "neutral", areaTypes: { Primary: { material1: "paint" } } }],
     race: [{ name: "neutral" }],
-    material: [{ name: "paint", parameters: [{ name: "Diffuse", value: [1, 2, 3, 4] }] }],
+    material: [material({ name: "paint", parameters: [{ name: "Diffuse", value: [1, 2, 3, 4] }] })],
     pattern: [{ name: "pattern" }], layout: [{ name: "layout" }]
   };
 }
@@ -149,14 +149,14 @@ test("supplied faction projections acquire their own material overrides", async 
   const edited = data();
   edited.faction[0].areaTypes.Primary.material1 = "override";
   reference.dataMgr.SetData(edited);
-  const material = gate(), entered = gate();
+  const materialGate = gate(), entered = gate();
   const paths = [];
   const sof = (await new EveSOF().Register({ lazyData: { source: async path => {
     paths.push(path);
     if (path.endsWith("/generic.black")) return catalog.generic;
     if (path.endsWith("/materials/override.black")) {
-      entered.resolve(); await material.promise;
-      return { name: "override", parameters: [{ name: "Diffuse", value: [5, 6, 7, 8] }] };
+      entered.resolve(); await materialGate.promise;
+      return material({ name: "override", parameters: [{ name: "Diffuse", value: [5, 6, 7, 8] }] });
     }
     if (path.endsWith("/factions/neutral.black")) return catalog.faction[0];
     if (path.endsWith("/materials/paint.black")) return catalog.material[0];
@@ -168,7 +168,7 @@ test("supplied faction projections acquire their own material overrides", async 
   assert.equal(await Promise.race([entered.promise.then(() => true), pending.then(() => false)]), true,
     "supplied projection material must be acquired before applying parameters");
   assert.deepEqual(applied, []);
-  material.resolve();
+  materialGate.resolve();
   await pending;
   assert.deepEqual(applied, [[5, 6, 7, 8]]);
   assert.ok(paths.includes(BASE + "/materials/override.black"));

@@ -55,5 +55,18 @@ export class EveSOFDataMaterial extends IRoot
     return out;
   }
 
+  /**
+   * Carbon: EveSOFDataMgr::GenerateMaterialData (EveSOFDataMgr.cpp:1859-1869). The material's MaterialData: each
+   * parameter's value by name, a later parameter of a name replacing an earlier one.
+   *
+   * Ours: Carbon's data manager keeps this for each material from load; ours generates it on each request.
+   * @param {EveSOFDataMaterial} material The material record.
+   * @returns {{parameters: Map<string, number[]>}} The material's parameters by name.
+   */
+  static generateMaterialData(material)
+  {
+    return { parameters: EveSOFDataParameter.getMapByName(material.parameters) };
+  }
+
 }
 

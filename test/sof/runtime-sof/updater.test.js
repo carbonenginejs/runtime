@@ -6,8 +6,8 @@ import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/expo
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
-  banner, bannerSet, decalSet, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet, planeSet,
-  spotlightSet, spriteLineSet, spriteSet
+  banner, bannerSet, decalSet, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet, material,
+  planeSet, spotlightSet, spriteLineSet, spriteSet
 } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
@@ -753,6 +753,7 @@ async function Fixture(configure = null, dna = originalDna)
     bannerSets: (hull.bannerSets ?? []).map(bannerSet),
     booster: hull.booster ? hullBooster(hull.booster) : null
   }));
+  options.data.material = options.data.material.map(material);
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });
   const before = await sof.BuildValuesFromDNA(dna);
@@ -1033,8 +1034,8 @@ test("material DNA edits use current catalog values and preflight late topology 
 {
   const { ship, updater, sof } = await MaterialFixture();
   const nextDna = originalDna + ":material?blue;none";
-  const material = sof.dataMgr.GetMaterialData("blue");
-  material.parameters.get("Diffuse")[2] = 7;
+  // The catalogue's blue material, edited: its Diffuse blue channel becomes 7.
+  sof.dataMgr.UpdateMaterial("blue", material({ name: "blue", parameters: [{ name: "Diffuse", value: [0, 0, 7, 1] }] }));
   assert.ok(await updater.UpdateFromDNA(ship, nextDna));
   assert.equal(ship.mesh.opaqueAreas[0].effect.constParameters[0].value[2], 7);
   const desired = await sof.BuildValuesFromDNA(originalDna + ":material?red;none");

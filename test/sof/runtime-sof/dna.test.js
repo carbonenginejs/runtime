@@ -5,6 +5,7 @@ import { composeStubResMan } from "../../support/stubResMan.js";
 import {
   banner, bannerSet, child as hullChild, childSet, decalSet, documentObject, hazeSet, hullAnimation, hullBooster,
   hullController, hullRecord, hullSoundEmitter, installSofResMan, instancedMesh, lightSet, locatorSet, locatorSetGroup,
+  material,
   planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -112,8 +113,8 @@ function createData()
     faction: [{ name: "minmatar", visibilityGroupSet: { visibilityGroups: [{ str: "primary" }] } }],
     race: [{ name: "minmatar" }],
     material: [
-      { name: "rust", parameters: [] },
-      { name: "paint", parameters: [] },
+      material({ name: "rust", parameters: [] }),
+      material({ name: "paint", parameters: [] }),
     ],
     pattern: [{ name: "stripes" }],
     layout: [{ name: "antennae" }, { name: "cargo" }],
@@ -212,8 +213,8 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   });
   data.generic.genericWreckMaterial = { material1: "wreckcoat" };
   data.material.push(
-    { name: "factioncoat", parameters: [] },
-    { name: "wreckcoat", parameters: [] },
+    material({ name: "factioncoat", parameters: [] }),
+    material({ name: "wreckcoat", parameters: [] }),
   );
   data.layout[0].placements = [{
     name: "nested",
@@ -4230,7 +4231,7 @@ test("EveSOF emits mesh areas, effects, parameters, resources, and depth clones"
     textures: [{ name: "AlbedoMap", resFilePath: "res:/glass.dds" }],
     parameters: [],
   }];
-  data.material[0].parameters = [{ name: "Diffuse", value: [9, 8, 7, 6] }];
+  data.material[0] = material({ name: data.material[0].name, parameters: [{ name: "Diffuse", value: [9, 8, 7, 6] }] });
   data.generic.areaShaderLocation = "res:/effect";
   data.generic.shaderPrefix = "static_";
   data.generic.shaderPrefixAnimated = "skinned_";
@@ -4894,8 +4895,8 @@ test("EveSOF routes animated extension children through Solo Placement", {
 test("EveSOFDNA resolves explicit and faction material parameters in Carbon order", () => {
   const data = createData();
   data.material.push(
-    { name: "explicit", parameters: [{ name: "Diffuse", value: [1, 0, 0, 1] }] },
-    { name: "faction", parameters: [{ name: "Diffuse", value: [0, 1, 0, 1] }] },
+    material({ name: "explicit", parameters: [{ name: "Diffuse", value: [1, 0, 0, 1] }] }),
+    material({ name: "faction", parameters: [{ name: "Diffuse", value: [0, 1, 0, 1] }] }),
   );
   data.faction[0].areaTypes = {
     Primary: { material1: "faction", material2: "", material3: "", material4: "", colorType: 0 },
@@ -4915,9 +4916,9 @@ test("EveSOFDNA remaps turret material slots through faction usage", () => {
   const data = createData();
   data.generic.turretAreaType = EveSOFDataArea.AreaType.TYPE_PRIMARY;
   data.material.push(
-    { name: "explicit0", parameters: [{ name: "Diffuse", value: [1, 0, 0, 1] }] },
-    { name: "explicit1", parameters: [{ name: "Diffuse", value: [0, 1, 0, 1] }] },
-    { name: "faction1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] },
+    material({ name: "explicit0", parameters: [{ name: "Diffuse", value: [1, 0, 0, 1] }] }),
+    material({ name: "explicit1", parameters: [{ name: "Diffuse", value: [0, 1, 0, 1] }] }),
+    material({ name: "faction1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] }),
   );
   data.faction[0].materialUsageMtl1 = 1;
   data.faction[0].areaTypes = {
@@ -4942,9 +4943,9 @@ test("EveSOF applies faction and DNA turret materials to both effect parameter p
   const data = createData();
   data.generic.turretAreaType = EveSOFDataArea.AreaType.TYPE_PRIMARY;
   data.material.push(
-    { name: "explicit0", parameters: [{ name: "Diffuse", value: [1, 0, 0, 1] }] },
-    { name: "explicit1", parameters: [{ name: "Diffuse", value: [0, 1, 0, 1] }] },
-    { name: "faction1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] },
+    material({ name: "explicit0", parameters: [{ name: "Diffuse", value: [1, 0, 0, 1] }] }),
+    material({ name: "explicit1", parameters: [{ name: "Diffuse", value: [0, 1, 0, 1] }] }),
+    material({ name: "faction1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] }),
   );
   data.faction[0].materialUsageMtl1 = 1;
   data.faction[0].areaTypes = {
@@ -4998,8 +4999,8 @@ test("faction turret materials read generic turretAreaType for ship and child tu
   const createTurretData = () => {
     const data = createData();
     data.material.push(
-      { name: "primary1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] },
-      { name: "turret1", parameters: [{ name: "Diffuse", value: [1, 1, 0, 1] }] },
+      material({ name: "primary1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] }),
+      material({ name: "turret1", parameters: [{ name: "Diffuse", value: [1, 1, 0, 1] }] }),
     );
     data.faction[0].materialUsageMtl1 = 1;
     data.faction[0].areaTypes = {
@@ -6512,13 +6513,13 @@ test("faction area materials, colors, and logos survive the decoded data.black s
     layout: [],
     generic: {},
     material: [
-      {
+      material({
         name: "blue_darknavy_enamel",
         parameters: [
           { name: "DiffuseColor", value: [0.1, 0.2, 0.3, 1] },
           { name: "Gloss", value: [0.5, 0, 0, 0] },
         ],
-      },
+      }),
     ],
     faction: [
       {
@@ -6606,7 +6607,7 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
     ],
     race: [{ name: "minmatar" }],
     material: [
-      { name: "rust", parameters: [{ name: "DiffuseColor", value: [0.4, 0.2, 0.1, 1] }] },
+      material({ name: "rust", parameters: [{ name: "DiffuseColor", value: [0.4, 0.2, 0.1, 1] }] }),
     ],
     generic: {
       materialPrefixes: [{ str: "Mtl1" }, { str: "Mtl2" }],
@@ -6623,7 +6624,8 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
   assert.ok(models.length > 0);
   assert.deepEqual(
     parameters.find(([name]) => name === "Mtl1DiffuseColor"),
-    ["Mtl1DiffuseColor", [0.4, 0.2, 0.1, 1]],
+    // The material record keeps Carbon's float Vector4.
+    ["Mtl1DiffuseColor", [0.4, 0.2, 0.1, 1].map(Math.fround)],
   );
 });
 

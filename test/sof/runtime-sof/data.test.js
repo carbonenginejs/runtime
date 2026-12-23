@@ -1,3 +1,4 @@
+import { material } from "../../support/sofResMan.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -938,7 +939,7 @@ test("SOF manager projections copy authored vectors and per-application layers",
     hull: [{ name: "rifter", geometryResFilePath: "res:/model/rifter.gr2", opaqueAreas: [] }],
     faction: [{ name: "minmatar" }],
     race: [{ name: "minmatar" }],
-    material: [{ name: "rust", parameters: [{ name: "PaintColor", value: [1, 2, 3, 4] }] }],
+    material: [material({ name: "rust", parameters: [{ name: "PaintColor", value: [1, 2, 3, 4] }] })],
     pattern: [{
       name: "stripes",
       layer1: { textureName: "PatternTex" },
@@ -958,12 +959,12 @@ test("SOF manager projections copy authored vectors and per-application layers",
   assert.ok([ ...manager._hullData.values() ].every(entry => entry.projection === null), "no hull is prepared");
   assert.equal(manager.GetHullBuildClass("nohull"), null);
 
-  // A record is prepared on its first request (EveSOFDataMgr.SetData, adapted),
-  // so the copy is taken there: an edit after it does not reach the projection.
-  const material = manager.GetMaterialData("rust");
+  // A material's MaterialData is generated from its record on each request (EveSOFDataMgr.GetMaterialData, adapted):
+  // a result already taken holds copies, and a later request sees an edit of the record.
+  const rust = manager.GetMaterialData("rust");
   data.material[0].parameters[0].value[0] = 99;
-  assert.deepEqual(Array.from(material.parameters.get("PaintColor")), [1, 2, 3, 4]);
-  assert.equal(manager.GetMaterialData("rust"), material, "the prepared record is kept");
+  assert.deepEqual(Array.from(rust.parameters.get("PaintColor")), [1, 2, 3, 4]);
+  assert.deepEqual(Array.from(manager.GetMaterialData("rust").parameters.get("PaintColor")), [99, 2, 3, 4]);
 
   const pattern = manager.GetPatternData("stripes");
   const first = pattern.oldApplicationData.get("rifter").layerAndProjection[0].layer;
@@ -985,10 +986,10 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
       { name: "amarr" },
     ],
     race: [{ name: "Amarr" }],
-    material: [{
+    material: [material({
       name: "Gold",
       parameters: [{ name: "PaintColor", value: new Float32Array([1, 2, 3, 4]) }],
-    }],
+    })],
     pattern: [
       {
         name: "Stripes",

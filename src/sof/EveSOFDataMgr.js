@@ -11,6 +11,7 @@ import { blue } from "#blue";
 import * as CcpLog from "#logging";
 import { EveSOFData } from "./EveSOFData.js";
 import { EveSOFDataFactionColorSet } from "./faction/EveSOFDataFactionColorSet.js";
+import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
 
 // CARBON'S DEFAULTS FOR ABSENT COLOUR TYPES. A .black record stores only the
 // fields that differ from the class default, so a missing colour type means
@@ -171,7 +172,7 @@ export class EveSOFDataMgr extends IRoot
     if (!indexNamed(data.hull, this._hullData, projectHull)) return false;
     if (!indexNamed(data.faction, this._factionData, projectFaction)) return false;
     if (!indexNamed(data.race, this._raceData, projectRace)) return false;
-    if (!indexNamed(data.material, this._materialData, projectMaterial)) return false;
+    if (!indexNamed(data.material, this._materialData, null)) return false;
     if (!indexNamed(data.pattern, this._patternData, projectPattern)) return false;
     if (!indexNamed(data.layout, this._layoutData, projectLayout)) return false;
     if (!data.generic) return false;
@@ -287,18 +288,19 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Returns the normalized material projection for an exact key, or null when
-   * absent.
+   * Returns the MaterialData of the material with an exact key, or null when absent.
    *
-   * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   * @adapted Carbon generates it for each material at load and returns the stored one; ours generates it from the
+   *   material record on each request (EveSOFDataMaterial.generateMaterialData).
    * @param {string} name The material's name.
-   * @returns {object|null} The prepared material projection, or null when no material has that name.
+   * @returns {{parameters: Map<string, number[]>}|null} The material's parameters by name, or null when no material has
+   *   that name.
    * @carbon
    */
   GetMaterialData(name)
   {
-    return getProjection(this._materialData.get(String(name)));
+    const entry = this._materialData.get(String(name));
+    return entry !== undefined ? EveSOFDataMaterial.generateMaterialData(entry.record) : null;
   }
 
   /**
@@ -580,7 +582,7 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateMaterial(name, value)
   {
-    return updateNamed(this._materialData, name, value, projectMaterial);
+    return updateNamed(this._materialData, name, value, null);
   }
 
   /**
@@ -1058,18 +1060,6 @@ function projectTextureMap(values)
     if (value) result.set(String(value.name ?? ""), { resFilePath: String(value.resFilePath ?? "") });
   }
   return new Map([...result].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-function projectMaterial(value)
-{
-  const parameters = new Map();
-  for (const parameter of Array.isArray(value.parameters) ? value.parameters : [])
-  {
-    // Carbon copies the Vector4 by value into the map through the virtual
-    // GetValue (EveSOFDataMgr.cpp:1845-1855); do not alias the authored array.
-    if (parameter) parameters.set(String(parameter.name), flattenParameterValue(parameter));
-  }
-  return { ...value, parameters };
 }
 
 function projectPattern(value)

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
-import { hullRecord, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+import { hullRecord, installSofResMan, material, sofCatalogue } from "../../support/sofResMan.js";
 // The object builds (Fetch, BuildFromDNA, Build) need every class the SOF names registered, as
 // CjsLibrary's Blue has them; the values builds need none.
 import "../../../npm/dist/trinity/index.js";
@@ -228,7 +228,7 @@ for (const delayed of ["generic.black", "materials/wreck.black"])
     await started.promise;
     const replacement = catalog();
     replacement.generic.genericWreckMaterial = { material1: "replacement" };
-    replacement.material = [{ name: "replacement", parameters: [] }];
+    replacement.material = [material({ name: "replacement", parameters: [] })];
     builder.SetData(replacement);
     await builder.EnsureGeneric();
     gate.resolve();

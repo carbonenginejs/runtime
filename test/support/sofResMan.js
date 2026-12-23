@@ -105,6 +105,34 @@ export function hazeSet(values)
   return documentObject({ _type: "EveSOFDataHullHazeSet", ...values });
 }
 
+/**
+ * A parameter's values with the class its value has, as an authored file names it: a number is a float, a boolean a
+ * bool, two or three components a vector of that size, four the vec4 parameter.
+ *
+ * @param {object} values The parameter's name and value, and its class when given.
+ * @returns {object} The values with `_type`.
+ */
+export function parameterValues(values)
+{
+  if (values._type !== undefined) return values;
+  const value = values.value;
+  const type = typeof value === "number" ? "EveSOFDataParameterFloat"
+    : typeof value === "boolean" ? "EveSOFDataParameterBool"
+      : value.length === 2 ? "EveSOFDataParameterVector2"
+        : value.length === 3 ? "EveSOFDataParameterVector3" : "EveSOFDataParameter";
+  return { _type: type, ...values };
+}
+
+/** A material record, as resMan reads one from a material file. @param {object} values @returns {object} */
+export function material(values)
+{
+  return documentObject({
+    _type: "EveSOFDataMaterial",
+    ...values,
+    parameters: (values.parameters ?? []).map(parameterValues)
+  });
+}
+
 /** A hull animation record, as resMan reads one from a hull file. @param {object} values @returns {object} */
 export function hullAnimation(values)
 {
