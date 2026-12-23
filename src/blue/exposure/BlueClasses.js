@@ -866,7 +866,7 @@ export class BlueClasses extends IBlueClasses
    * class's member table along `mParentClassInfo`, the object's class first; a member that holds an object and passes
    * `filter` gives its object to `onAttribute`, and a collection member gives each object it holds to `onListItem`
    * (list, array, set). A null member or item is skipped. `onDictItem` is Carbon's, for a dictionary's items; no member
-   * holds a dictionary (member-type-vocabulary, the Map/Set row), so it is not called.
+   * holds a dictionary (no member type is a Map, a Set or a BlueDict), so it is not called.
    *
    * Carbon: EnumerateChildren (blueexposure/include/Find.h:67)
    *

@@ -989,8 +989,8 @@ export class BlueVariable
    * structure lists are equal; any other embedded object is not.
    *
    * @adapted A list or structure-list member holds an array or a list object with `length`; the row's collection says
-   *   which, where Carbon casts to IList or IBlueStructureList. No member holds a dict (member-type-vocabulary, the
-   *   Map/Set row), so Carbon's IBlueDict case has nothing to compare.
+   *   which, where Carbon casts to IList or IBlueStructureList. No member holds a dict (no member type is a Map, a Set
+   *   or a BlueDict), so Carbon's IBlueDict case has nothing to compare.
    * @param {object} entry The row.
    * @param {*} a A value.
    * @param {*} b A value.

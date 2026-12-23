@@ -404,8 +404,8 @@ export class GraphUpdater
    * list, or an embedded object written with its default.
    *
    * @adapted a plain array cannot be cast, so the row's collection says what it holds; a wrapped member holds its
-   *   wrapper's value, which is its row's `ConvertToValues`. No member holds a dict (member-type-vocabulary, the
-   *   Map/Set row), so Carbon's dict case has nothing to write.
+   *   wrapper's value, which is its row's `ConvertToValues`. No member holds a dict (no member type is a Map, a Set
+   *   or a BlueDict), so Carbon's dict case has nothing to write.
    * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {object} value The embedded member.
    * @param {*} defaults The default's value of the member.

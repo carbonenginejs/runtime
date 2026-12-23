@@ -1,6 +1,5 @@
 // CjsTrinity: Carbon's registry, the scene-content sweep, SetDevice, Initialize
-// and Shutdown (docs internal/decisions/device-resource-registration.md, Revised
-// lifecycle). Registering keeps one entry; UnregisterResource destructs; the
+// and Shutdown. Registering keeps one entry; UnregisterResource destructs; the
 // sweep, run every sweep interval of Blue frame time, releases what is unused
 // past the one rule and drops stale entries; the device is handed in and
 // replaced only through SetDevice.

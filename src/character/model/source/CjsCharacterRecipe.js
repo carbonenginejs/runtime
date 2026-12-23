@@ -28,8 +28,7 @@ export class CjsCharacterRecipe extends CjsCharacterRecord
 
     /**
      * The sex the file's first line names (`female`, `male`), or "" when it names none: 58 of the 63 recipes under
-     * res:/graphics/character carry it (research/character-data-map/discovery/prs.yaml:527), all 317 scene recipes do
-     * (scenes_prs.yaml:1049).
+     * res:/graphics/character carry it, and all 317 scene recipes do.
      */
     @type.string
     sex = "";

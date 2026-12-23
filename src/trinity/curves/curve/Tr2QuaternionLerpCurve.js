@@ -31,7 +31,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
 {
   /**
    * m_start (Be::Time): the blend-window start, in Blue 100ns ticks (Tr2QuaternionLerpCurve.h:16). Held as a
-   * Number, as every Be::Time is (blue-clock-epoch).
+   * Number, as every Be::Time is.
    * @type {number}
    */
   @type.float64

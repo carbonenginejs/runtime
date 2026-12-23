@@ -4,8 +4,8 @@
 // reads encoded files and "image.convertBitmap" converts existing bitmap
 // storage, including block decode. Both return bitmap packets. Carbon runs a texture's DoLoad, and with it
 // ImageIO's decode, on resMan's background queue, which is BeCallbackMan; so
-// the texture loader queues the decode there (resman-in-the-browser: the CPU
-// stage on BeCallbackMan's worker slots), several images at once. A worker
+// the texture loader queues the decode there, on BeCallbackMan's worker
+// slots, several images at once. A worker
 // imports this module the first time the job runs there; Update mode imports
 // it on the main thread. Registered through IMAGE_DECODE_CALLBACK_MODULES.
 import { CjsPngFormat } from "../formats/png/CjsPngFormat.js";

@@ -501,5 +501,5 @@ export class CjsWebgpuPsoDescription
 // that reaches this file without a build first. `meta.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
-// Donor: dx12/util/PsoDescription.cpp (UpdateHash hashes the description block, then the program and layout pointers). This is the raster pipeline state the trinity-abstraction-layer decision names as the one sanctioned gap, so the block is ours: identities of the program, layout and render-state setup, the attachment formats and the stream strides, hashed with the same FNV-1.
+// Donor: dx12/util/PsoDescription.cpp (UpdateHash hashes the description block, then the program and layout pointers). This is the raster pipeline state WebGPU needs before a draw, which Carbon's raster AL has no type for, so the block is ours: identities of the program, layout and render-state setup, the attachment formats and the stream strides, hashed with the same FNV-1.
 meta.define("CjsWebgpuPsoDescription")(CjsWebgpuPsoDescription);

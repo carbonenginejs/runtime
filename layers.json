@@ -179,7 +179,7 @@
         "single consumer, and cannot live in core, which nothing below may import.",
         "Tr2DebugColor from blue/include/ITr2DebugRenderer2.h uses the existing global/math/color packed-color operations.",
         "global/statistics is Carbon's core CcpStatistics, below Blue as Core is: BlueStatistics is its door, and Blue's",
-        "services declare and set its entries, as Carbon's do (blue-statistics.md § 2)."
+        "services declare and set its entries, as Carbon's do."
       ]
     },
     "blue/dropped": {

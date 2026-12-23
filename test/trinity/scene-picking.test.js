@@ -98,7 +98,7 @@ test("scene destruction releases owned frame buffers and unregisters borrowed li
   assert.equal(releaseDataTexture.mock.callCount(), 1);
   assert.deepEqual(events, [["register", manager], ["unregister", manager], ["clear"]]);
   assert.equal(h.scene.shLightingManager, null);
-  // scene.objects holds boundaries (blue-lifetime-plan, desMan point 3): its objects end with the scene.
+  // scene.objects holds boundaries: its objects end with the scene.
   assert.equal(h.scene.objects, null);
   assert.equal(h.object.IsDestructed(), true);
 });
