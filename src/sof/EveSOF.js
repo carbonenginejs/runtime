@@ -455,6 +455,8 @@ export class EveSOF extends IRoot
    *   `buildTime`, `editorMode`: copied onto the matching fields.
    *
    * @adapted Configures the JavaScript values builder and asynchronous per-file catalog; Carbon loads a monolithic catalog synchronously.
+   * @param {object} [options={}] The settings to apply, as listed above; an absent key leaves its setting unchanged.
+   * @returns {Promise<EveSOF>} This factory.
    *
    * @throws {TypeError} for a malformed option value.
    */
@@ -574,6 +576,8 @@ export class EveSOF extends IRoot
    * resolver when one is set (`resFileIndex`, or a build's collected async
    * answers), otherwise the paths service's `FileExists`, as Carbon's
    * `FileExists` asks `BePaths` (EveSOFDNA.cpp:11-14).
+   *
+   * @returns {function(string): boolean} A check that answers whether a res path exists.
    */
   _GetResourceExists()
   {
@@ -582,7 +586,16 @@ export class EveSOF extends IRoot
     return path => paths.FileExists(path) === true;
   }
 
-  /** Supplies the synchronous resource-existence probe used by texture inserts. */
+  /**
+   * Supplies the synchronous resource-existence probe used by texture inserts, and clears the cached
+   * existence answers. The installed check counts only a `true` result as existing and throws when the
+   * resolver returns a promise.
+   *
+   * @param {(function(string): boolean)|null} resolver The probe, given a res path; null returns to the
+   *   paths service.
+   * @returns {Promise<EveSOF>} This factory.
+   * @throws {TypeError} If the resolver is neither a function nor null.
+   */
   async SetResourceExistsResolver(resolver)
   {
     if (resolver !== null && typeof resolver !== "function")
@@ -614,6 +627,10 @@ export class EveSOF extends IRoot
    * schema.
    * Target is `children` for an EveTransform root or `effectChildren` for an
    * IEveSpaceObjectChild root.
+   *
+   * @param {Function|null} resolver The child loader; null loads each child through resMan.
+   * @returns {Promise<EveSOF>} This factory.
+   * @throws {TypeError} If the resolver is neither a function nor null.
    */
   async SetChildResourceResolver(resolver)
   {
@@ -625,7 +642,15 @@ export class EveSOF extends IRoot
     return this;
   }
 
-  /** Supplies synchronous controller and model-curve values. */
+  /**
+   * Supplies synchronous controller and model-curve values. The resolver receives `(path, { role })`, where
+   * role is `controller`, `modelRotationCurve` or `modelTranslationCurve`, and returns null, a self-describing
+   * model-values root, `{ values, implements?, raw? }`, or a local `{ kind, fields, raw }` descriptor.
+   *
+   * @param {Function|null} resolver The object loader; null loads each document through resMan.
+   * @returns {Promise<EveSOF>} This factory.
+   * @throws {TypeError} If the resolver is neither a function nor null.
+   */
   async SetObjectResourceResolver(resolver)
   {
     if (resolver !== null && typeof resolver !== "function")
@@ -640,6 +665,11 @@ export class EveSOF extends IRoot
    * Installs the nominal partial-catalog builder used by asynchronous DNA builds, and gives it to the data
    * manager, whose List*DataNames then also name the builder's record files. With a monolithic data path the
    * catalogue is whole, so the manager is given none.
+   *
+   * @param {CjsSofLibraryBuilder|null} builder The builder, which must update this factory's data manager; null
+   *   removes it.
+   * @returns {Promise<EveSOF>} This factory.
+   * @throws {TypeError} If the builder is of another type or updates another data manager.
    */
   async SetSofLibraryBuilder(builder)
   {
@@ -656,7 +686,11 @@ export class EveSOF extends IRoot
     return this;
   }
 
-  /** Returns the installed partial-catalog builder, or null. */
+  /**
+   * Returns the installed partial-catalog builder, or null.
+   *
+   * @returns {Promise<CjsSofLibraryBuilder|null>} The builder, or null when none is installed.
+   */
   async GetSofLibraryBuilder()
   {
     return this._sofLibraryBuilder;
@@ -665,6 +699,9 @@ export class EveSOF extends IRoot
   /**
    * Acquires a space object through BuildFromDNA; BuildValuesFromDNA gives values.
    * @adapted JavaScript provides asynchronous DNA acquisition through this service door; Carbon has no Fetch method.
+   * @param {string} dna The DNA string.
+   * @param {object} [options={}] Build options, as `BuildFromDNA` takes them.
+   * @returns {Promise<object|null>} The space object, or null when the DNA builds nothing.
    */
   async Fetch(dna, options = {})
   {
@@ -754,6 +791,10 @@ export class EveSOF extends IRoot
    * Creates a DNA selection after acquiring its catalog closure.
    *
    * @adapted Carbon starts with a monolithic catalog; JS callers await readiness.
+   * @param {string} dnaString The DNA string.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<EveSOFDNA|null>} The resolved DNA, or null when its syntax is malformed or it does not resolve
+   *   to a hull, faction and race.
    * @carbon
    */
   async CreateDna(dnaString, options = {})
@@ -766,6 +807,8 @@ export class EveSOF extends IRoot
    * Resolves Carbon's DNA against prepared data during synchronous assembly.
    *
    * @adapted
+   * @param {string} dnaString The DNA string.
+   * @returns {EveSOFDNA|null} The resolved DNA, or null when it does not resolve to a hull, faction and race.
    * @carbon
    */
   _CreateDna(dnaString)
@@ -787,6 +830,12 @@ export class EveSOF extends IRoot
    * Custom: Reports authored group names and faction membership from the catalog.
    * Carbon exposes no equivalent query. Other build filters can still exclude sets
    * whose visibility group is enabled.
+   *
+   * @param {string} dnaString The DNA string.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object|null>} A record of the DNA, its hull, faction and race names, the faction's
+   *   `declared` groups, the sorted `authored` groups with their `visible` and `hidden` split, and one `sets`
+   *   entry per gated hull record; null for invalid DNA.
    */
   async GetDnaVisibilityGroups(dnaString, options = {})
   {
@@ -837,7 +886,14 @@ export class EveSOF extends IRoot
     };
   }
 
-  /** Inspects a DNA selection after awaiting its catalog, without building a graph. */
+  /**
+   * Inspects a DNA selection after awaiting its catalog, without building a graph.
+   *
+   * @param {string} dnaString The DNA string.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<{buildable: boolean, valid: boolean, error: string|null}>} Whether the DNA resolves, whether
+   *   its content also validates, and the parse error, `"invalid-content"` when only validation failed, or null.
+   */
   async InspectDna(dnaString, options = {})
   {
     await this._EnsureDnaData(dnaString, options);
@@ -856,6 +912,9 @@ export class EveSOF extends IRoot
    * Performs Carbon's separate slow/offline DNA validation after data acquisition.
    *
    * @adapted asynchronous catalogs must be ready before native validation runs.
+   * @param {string} dnaString The DNA string.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<boolean>} Whether the DNA resolves and its content validates.
    */
   async ValidateDNA(dnaString, options = {})
   {
@@ -868,6 +927,11 @@ export class EveSOF extends IRoot
    * object and needs Blue composed as BuildFromDNA does. `BuildValues` gives the values.
    *
    * @adapted async with an options bag, because the catalogs load asynchronously and BuildFromDNA is async.
+   * @param {string} hullName The hull's name.
+   * @param {string} factionName The faction's name.
+   * @param {string} raceName The race's name.
+   * @param {object} [options={}] Build options, as `BuildFromDNA` takes them.
+   * @returns {Promise<object|null>} The space object, or null when the DNA builds nothing.
    */
   async Build(hullName, factionName, raceName, options = {})
   {
@@ -885,7 +949,16 @@ export class EveSOF extends IRoot
     return this._buildDiagnostics.map(entry => ({ ...entry }));
   }
 
-  /** Builds the supported public model-values graph from three selections. */
+  /**
+   * Builds the supported public model-values graph from three selections, joined into
+   * `hull:faction:race` DNA for `BuildValuesFromDNA`.
+   *
+   * @param {string} hullName The hull's name.
+   * @param {string} factionName The faction's name.
+   * @param {string} raceName The race's name.
+   * @param {object} [options={}] Build options, as `BuildValuesFromDNA` takes them.
+   * @returns {Promise<object|null>} The model-values root, or null when the DNA builds nothing.
+   */
   async BuildValues(hullName, factionName, raceName, options = {})
   {
     return this.BuildValuesFromDNA(`${hullName}:${factionName}:${raceName}`, options);
@@ -917,6 +990,12 @@ export class EveSOF extends IRoot
    * back in full; SOF still does not import those families. The audio emitter is
    * ordinary declared data, an `AudEmitter` node in
    * `TriObserverLocal.observer`, so either form is a complete rebuild source.
+   *
+   * @param {string} dnaString The DNA string.
+   * @param {object} [options={}] Build options: catalog readiness, layout options (directly or under `layout`)
+   *   and values-projection options.
+   * @returns {Promise<object|null>} The model-values root, or null when the DNA is invalid or its hull's build
+   *   class maps to no space-object type.
    */
   async BuildValuesFromDNA(dnaString, options = {})
   {
@@ -978,6 +1057,14 @@ export class EveSOF extends IRoot
    * pass computes dependencies without publishing values or mutating the owner.
    *
    * @adapted JS values composition replaces native in-place object assembly.
+   * @param {object} owner A registered space object, or a space-object values root.
+   * @param {string} dnaString Modular hull DNA.
+   * @param {number} partTag The part tag, validated as a uint32.
+   * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
+   *   The part's scale, rotation, translation and composed transform.
+   * @param {object} options Layout and values-projection options.
+   * @param {boolean} [collectOnly=false] When true, composes the values and leaves the owner unchanged.
+   * @returns {boolean} False for invalid DNA; otherwise true, after applying the values unless collectOnly.
    * @carbon
    */
   _BuildChild(owner, dnaString, partTag, placement, options, collectOnly = false)
@@ -1037,7 +1124,20 @@ export class EveSOF extends IRoot
     return this._ResolveResources(() => this._BuildChildValues(ownerValues, dnaString, partTag, placement, options));
   }
 
-  /** Composes prepared modular hull values synchronously for both resolver passes. */
+  /**
+   * Composes prepared modular hull values synchronously for both resolver passes: imports the owner graph,
+   * builds the part into it and projects the result.
+   *
+   * @param {object} ownerValues Self-describing space-object values root.
+   * @param {string} dnaString Modular hull DNA.
+   * @param {number} partTag The part tag, validated as a uint32.
+   * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
+   *   The part's scale, rotation, translation and composed transform.
+   * @param {object} options Layout options (directly or under `layout`) and values-projection options.
+   * @returns {object|null} New values, or null for invalid DNA.
+   * @throws {TypeError|RangeError} A TypeError if the owner is not a space-object values root; a RangeError if the
+   *   part tag is not a uint32.
+   */
   _BuildChildValues(ownerValues, dnaString, partTag, placement, options)
   {
     if (!ownerValues || typeof ownerValues !== "object" || Array.isArray(ownerValues))
@@ -1085,6 +1185,13 @@ export class EveSOF extends IRoot
    * touches the network.
    *
    * (`Create`, not `from`: `from` is the graph root's construction door.)
+   *
+   * @param {object} [source={}] The factory's inputs.
+   * @param {object} source.data The EveSOFData catalog object resMan loaded from data.black.
+   * @param {Array<string>|Function|Set<string>|Map<string, *>|null} [source.resFileIndex] An optional res file list,
+   *   given to `Register` as `resFileIndex`.
+   * @returns {Promise<EveSOF>} A new factory holding the catalog.
+   * @throws {TypeError} If the catalog is missing, is bytes, or cannot be ingested.
    */
   static async Create({ data, resFileIndex } = {})
   {
@@ -1114,6 +1221,10 @@ export class EveSOF extends IRoot
    * Acquires data before public DNA operations. Malformed syntax retains native
    * invalid results without fetching nonsensical resource names.
    * @adapted JavaScript acquires per-file data in place of Carbon's synchronous startup catalog.
+   * @param {string} dnaString The DNA string.
+   * @param {object} options Catalog readiness options; `catalog` goes to the library builder.
+   * @returns {Promise<boolean>} False when the library builder finds the DNA syntax malformed; otherwise true once
+   *   the data is ready.
    */
   async _EnsureDnaData(dnaString, options)
   {
@@ -1143,6 +1254,11 @@ export class EveSOF extends IRoot
    * answers its documents instead.
    * Custom: callbacks let ordinary and modular builds share request-local
    * resolver state; neither callback may suspend while those bindings are set.
+   *
+   * @param {function(): *} build The synchronous build, run once the documents and existence answers it asked
+   *   for are loaded.
+   * @param {function(): *} [collect=build] The synchronous pass that gathers those requests; its result is unused.
+   * @returns {Promise<*>} The build's result.
    */
   async _ResolveResources(build, collect = build)
   {
@@ -1267,6 +1383,10 @@ export class EveSOF extends IRoot
    *
    * Custom: Exposes the JavaScript layout planner as a detached CPU plan. Carbon
    * performs selection and placement during assembly, without an equivalent query.
+   *
+   * @param {string} dnaString The DNA string.
+   * @param {object} [options={}] Catalog readiness and layout-planner options.
+   * @returns {Promise<object|null>} The layout plan, or null for invalid DNA.
    */
   async PlanLayoutFromDNA(dnaString, options = {})
   {
@@ -1332,6 +1452,10 @@ export class EveSOF extends IRoot
    * model values instead of constructing Trinity objects.
    *
    * @adapted
+   * @param {string} dnaString The DNA string.
+   * @param {object} options Layout options (directly or under `layout`) and values-projection options.
+   * @returns {object|null} The model-values root, or null when the DNA is invalid, its build class maps to no
+   *   space-object type, or the extension build fails.
    * @carbon
    */
   _BuildFromDNA(dnaString, options)
@@ -1407,7 +1531,19 @@ export class EveSOF extends IRoot
     return document.ToValues(options);
   }
 
-  /** Ports Carbon's modular child construction into an existing document root. */
+  /**
+   * Ports Carbon's modular child construction into an existing document root: a placement container when the
+   * part needs one, the part's mesh (an animated child mesh or a shared instanced mesh), bounds under the
+   * placement, controllers, audio, boosters, effect children, impact effects and layouts.
+   *
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields.
+   * @param {EveSOFDNA} dna The part's DNA.
+   * @param {number} partTag The part tag, already validated as a uint32.
+   * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
+   *   The part's scale, rotation, translation and composed transform.
+   * @param {object} [layoutOptions] Layout-planner options.
+   */
   _BuildChildIntoDocument(document, rootFields, dna, partTag, placement, layoutOptions)
   {
     const { scale, rotation, translation, transform } = placement;
@@ -1598,6 +1734,11 @@ export class EveSOF extends IRoot
    * synthetic solo placement and extension container. Carbon performs this work through
    * BuildFromDNA and CreatePlacement, without a method of this name.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The extension root's fields.
+   * @param {EveSOFDNA} dna The extension's DNA.
+   * @param {object} [layoutOptions={}] Layout-planner options.
+   * @returns {object|null} The hull's EveChildMesh node reference, or null when no mesh was created.
    */
   SetupExtensionBuild(document, rootFields, dna, layoutOptions = {})
   {
@@ -1677,6 +1818,9 @@ export class EveSOF extends IRoot
    *   allocating a live mesh. Transparent-area records feed depth generation; missing
    *   shader records produce build diagnostics.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {SofValuesBuilder} document The document being built.
+   * @returns {object} The Tr2Mesh node reference.
    * @carbon
    */
   CreateMesh(dna, document)
@@ -1704,6 +1848,12 @@ export class EveSOF extends IRoot
    *   records for depth generation. Category order and accumulated mesh-index offsets
    *   follow Carbon; the method returns true instead of void.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} meshFields The mesh's fields, whose opaque, transparent, additive and distortion area lists
+   *   take the areas.
+   * @param {Array<object>} transparent Receives the transparent areas' build records.
+   * @returns {boolean} Always true.
    * @carbon
    */
   SetupShaders(dna, document, meshFields, transparent)
@@ -1737,6 +1887,14 @@ export class EveSOF extends IRoot
    *   the source count. Missing shaders produce diagnostics; already produced areas are
    *   retained while that source contributes zero count. Missing source vectors are empty.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {Array<object>} target The area list that takes the Tr2MeshArea node references.
+   * @param {number} batchType The `TriBatchType` of the hull areas to convert.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {number} hullIndex The hull within a multi-hull DNA.
+   * @param {number} meshIndexOffset The offset added to each area's index: the area count of the earlier hulls.
+   * @param {SofValuesBuilder} document The document being built.
+   * @returns {{count: number, areas: Array<object>}} The source area count (zero when a shader is missing) and
+   *   the build records of the areas added.
    * @carbon
    */
   FillMeshAreaVector(target, batchType, dna, hullIndex, meshIndexOffset, document)
@@ -1799,6 +1957,10 @@ export class EveSOF extends IRoot
    *   instead of copying live objects through Carbon’s class system. The depth effect
    *   retains the transparency-resource reference selected by the generic depth shader.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {Array<object>} depthAreas The mesh's depth area list, which takes the new Tr2MeshArea references.
+   * @param {Array<object>} transparentAreas The transparent areas' build records.
+   * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
   GenerateDepthFromAreaVector(document, depthAreas, transparentAreas, dna)
@@ -1841,6 +2003,9 @@ export class EveSOF extends IRoot
    * @adapted Emits mask nodes and fields instead of constructing live masks and
    *   calling their Setup method.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `customMasks` take the masks.
+   * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
   SetupCustomMask(document, rootFields, dna)
@@ -1874,6 +2039,9 @@ export class EveSOF extends IRoot
    * @adapted Emits decal/effect nodes and staticIndexBuffers for hydration instead
    *   of constructing live decals and calling their initialization methods.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The decal owner's fields, whose `decals` take the decals.
+   * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
   SetupDecalSets(document, rootFields, dna)
@@ -1987,6 +2155,9 @@ export class EveSOF extends IRoot
    *   Trinity objects or preparing GPU resources. Space-object initialization derives
    *   the damage-locator count after hydration.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `impactOverlay` takes the overlay.
+   * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
   SetupImpactEffects(document, rootFields, dna)
@@ -2098,6 +2269,14 @@ export class EveSOF extends IRoot
    * @adapted Imports child graphs through the synchronous resource adapter instead
    *   of blocking BeResMan loads. Curves and bindings are data for later initialization.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} objectFields The space object's fields, which take the EveTransform children, the curve sets
+   *   and the model rotation curve.
+   * @param {object} childOwnerFields The fields that take the effect children.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} offsets The placements in the space object.
+   * @param {Array<ArrayLike<number>>} containerOffsets The same placements in the effect children's owner.
+   * @param {number} buildFlags An `EveSOFDataHull.BuildFilter` mask.
    * @carbon
    */
   SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
@@ -2199,6 +2378,13 @@ export class EveSOF extends IRoot
    *   objects. Placement is stored in node fields; visibility/build filtering and
    *   wrong-type early termination follow Carbon.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} objectFields The space object's fields, which take the EveTransform children.
+   * @param {object} childOwnerFields The fields that take the effect children.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} offsets The placements in the space object.
+   * @param {Array<ArrayLike<number>>} containerOffsets The same placements in the effect children's owner.
+   * @param {number} buildFlags An `EveSOFDataHull.BuildFilter` mask.
    * @carbon
    */
   SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
@@ -2237,6 +2423,13 @@ export class EveSOF extends IRoot
    * Unresolved resources return null; roots outside the required child
    * interfaces return the WRONG_TYPE_CHILD sentinel. Malformed descriptors and
    * Promises throw.
+   *
+   * @param {string} redFilePath The child's `.red` res path.
+   * @param {object} child The hull child record, passed to the resolver.
+   * @param {boolean} sof6 Whether the child comes from a SOF6 child set, passed to the resolver.
+   * @returns {object|null|symbol} A `{ kind, target, fields, raw, values }` descriptor, null when unresolved,
+   *   or WRONG_TYPE_CHILD.
+   * @throws {TypeError} If the resolver returns a promise or a malformed descriptor.
    */
   _resolveChildResource(redFilePath, child, sof6)
   {
@@ -2315,6 +2508,14 @@ export class EveSOF extends IRoot
   /**
    * Composes child placement, imports or allocates the resolved node, and
    * appends its reference to the selected owner list.
+   *
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} objectFields The space object's fields, used for a `children` target.
+   * @param {object} childOwnerFields The effect children's owner fields, used for an `effectChildren` target.
+   * @param {object} descriptor The descriptor `_resolveChildResource` returned.
+   * @param {object} child The hull child record, whose placement is composed with the offset.
+   * @param {ArrayLike<number>} offset The placement matrix.
+   * @returns {object} The child's node reference.
    */
   _addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset)
   {
@@ -2359,6 +2560,10 @@ export class EveSOF extends IRoot
    *   values instead of constructing and initializing audio interfaces. Hydration and
    *   audio realization remain caller-owned.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The emitter owner's fields, whose `observers` take the observers.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {ArrayLike<number>} [parentOffset] The placement matrix applied to each emitter; identity by default.
    * @carbon
    */
   SetupAudio(document, rootFields, dna, parentOffset = identityMatrix())
@@ -2416,6 +2621,10 @@ export class EveSOF extends IRoot
    * @adapted Uses the synchronous resolver for typed controller data, which answers the
    *   document resMan loaded. Unresolved or incompatible resolved roots are diagnosed and skipped.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The controller owner's fields, whose `controllers` take the controllers.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {number} [buildFlags] An `EveSOFDataHull.BuildFilter` mask; STANDALONE by default.
    * @carbon
    */
   SetupControllers(document, rootFields, dna, buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
@@ -2441,6 +2650,10 @@ export class EveSOF extends IRoot
    * @adapted Imports typed curve graphs through the resolver, which answers the document
    *   resMan loaded, as model values.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `modelRotationCurve` and `modelTranslationCurve`
+   *   take the curves.
+   * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
   SetupModelCurves(document, rootFields, dna)
@@ -2468,6 +2681,13 @@ export class EveSOF extends IRoot
    *   of allocating runtime instance buffers and preparing effects. Identity/general
    *   transform paths retain Carbon’s different auxiliary-matrix orientations.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `effectChildren` hold the container.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each instance is repeated under; one identity by
+   *   default.
+   * @returns {object|null} The "Instanced Meshes" container's node reference, or null when the hull has no
+   *   instanced meshes.
    * @carbon
    */
   SetupInstancedMeshes(document, rootFields, dna, offsets = [identityMatrix()])
@@ -2551,6 +2771,12 @@ export class EveSOF extends IRoot
    *   of copying records into Tr2RuntimeInstanceData and uploading them. Empty input
    *   returns null.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {Array<object>} instances The packed instance rows (`transform0`-`2`, `lastTransform0`-`2`, `boneIndex`).
+   * @param {string} resourcePath The instanced geometry's res path.
+   * @returns {{ref: object, instanceData: object, opaqueAreas: Array<object>, bounds: {min: number[], max: number[]}, maxScale: number}|null}
+   *   The Tr2InstancedMesh reference, its instance-data reference, its opaque area list, the rows' translation
+   *   bounds and largest axis scale; null for no instances.
    * @carbon
    */
   CreateInstancedMesh(document, instances, resourcePath)
@@ -2591,6 +2817,15 @@ export class EveSOF extends IRoot
    *   builds omit Carbon’s incrementing per-placement tags; modular builds supply a fixed
    *   part tag through buildContext.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, which take bounds, shared instanced meshes, effect
+   *   children and locator sets.
+   * @param {EveSOFDNA} dna The DNA whose layouts are placed.
+   * @param {object} [options={}] Layout-planner options, including `offsets` and `containerOffsets`.
+   * @param {object|null} [targetFields=null] The container fields that take the placements; null adds a
+   *   "layouts" container to the root when any placement is emitted.
+   * @param {{partTag?: number}} [buildContext={}] A fixed part tag for every placement, when given.
+   * @returns {object} The layout plan.
    * @carbon
    */
   SetupLayout(document, rootFields, dna, options = {}, targetFields = null, buildContext = {})
@@ -2850,6 +3085,10 @@ export class EveSOF extends IRoot
    * branches into a document helper. Preserves batch routing, instanced shader options,
    * area ranges and cutout/winding flags.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {EveSOFDNA} dna The DNA whose first hull's areas are built.
+   * @returns {Array<object>} EveChildInstancedMeshes::MeshArea node references; areas without a generic shader are
+   *   skipped.
    */
   CreateSharedLayoutAreas(document, dna)
   {
@@ -2909,6 +3148,11 @@ export class EveSOF extends IRoot
    * Custom: Combines document mesh/shader construction with emitted instance data
    * for the non-shared instanced branch of Carbon’s CreatePlacement.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {EveSOFDNA} dna The placed hull's DNA.
+   * @param {Array<object>} instances The packed instance rows, one per placement.
+   * @returns {{ref: object, instanceData: object, bounds: {min: number[], max: number[]}}|null} The Tr2InstancedMesh
+   *   reference, its instance-data reference and the rows' translation bounds; null for no instances.
    */
   CreateLayoutInstancedMesh(document, dna, instances)
   {
@@ -2946,6 +3190,12 @@ export class EveSOF extends IRoot
    *   populating live sets and preparing resources. Multi-hull offsets accumulate;
    *   the last hull supplies alwaysOn, and any hull can enable trails.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The ship's fields, which take the booster locators, the `boosters` locator set and
+   *   the booster set.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @returns {object|null} The EveBoosterSet2 node reference, or null when the hull has no boosters or the race
+   *   has no booster data.
    * @carbon
    */
   SetupBoosters(document, rootFields, dna)
@@ -3136,6 +3386,11 @@ export class EveSOF extends IRoot
    *   preparation. The first hull supplies the drive name, shader path, parameter and
    *   texture overrides for the whole set; all hulls contribute items with offsets.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} placementFields The placement container's fields, whose `objects` take the booster set.
+   * @param {EveSOFDNA} dna The part's DNA.
+   * @returns {object|null} The EveChildBoosterSet node reference, or null when the hull has no boosters or the
+   *   race has no booster data.
    * @carbon
    */
   SetupChildBoosters(document, placementFields, dna)
@@ -3240,6 +3495,12 @@ export class EveSOF extends IRoot
    * document resMan loaded (`_ResolveResources`) or a configured resolver's.
    * Unresolved or incompatible roots return null with diagnostics; malformed
    * descriptors and Promises throw.
+   *
+   * @param {string} path The resource's res path.
+   * @param {string} role `controller`, `modelRotationCurve` or `modelTranslationCurve`, which selects the interface
+   *   the root must implement.
+   * @returns {object|null} A `{ kind, fields, raw, values }` descriptor, or null when unresolved or of the wrong type.
+   * @throws {TypeError} If the resolver returns a promise or a malformed descriptor.
    */
   _resolveObjectResource(path, role)
   {
@@ -3306,6 +3567,10 @@ export class EveSOF extends IRoot
   /**
    * Imports a resolved values root into the builder, or allocates a
    * standalone node, then overlays any raw fields.
+   *
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} descriptor The descriptor `_resolveObjectResource` returned.
+   * @returns {object} The node reference.
    */
   _addObjectResource(document, descriptor)
   {
@@ -3329,6 +3594,14 @@ export class EveSOF extends IRoot
    *   externalParameters to select banner-capable roots. The native instanced-placement
    *   build flag is a boolean here. Sprite and sprite-line effects share within this call.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The attachment owner's fields, which take the attachments and lights, and, when it
+   *   has `externalParameters`, the banners.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each attachment is repeated under; one identity by
+   *   default.
+   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   *   off.
    * @carbon
    */
   SetupAttachments(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -3359,6 +3632,14 @@ export class EveSOF extends IRoot
    *   acquisition or set rebuilding. The supplied sharedEffect carries document-local
    *   effect identity, and light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the sprite sets.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each sprite is repeated under; one identity by
+   *   default.
+   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   *   off.
+   * @param {{ref: object|null}} [sharedEffect] Holds the sprite effect reference, created on first use and reused.
    * @carbon
    */
   SetupSpriteSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
@@ -3467,6 +3748,13 @@ export class EveSOF extends IRoot
    * @adapted Emits effect, texture, spotlight and light descriptors instead of
    *   constructing and rebuilding native attachments. Light timestamps use buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the spotlight sets.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each spotlight is repeated under; one identity by
+   *   default.
+   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   *   off.
    * @carbon
    */
   SetupSpotlightSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -3617,6 +3905,13 @@ export class EveSOF extends IRoot
    *   references for light-driven planes without native effect updates or set rebuilding.
    *   Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the plane sets.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each plane is repeated under; one identity by
+   *   default.
+   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   *   off.
    * @carbon
    */
   SetupPlaneSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -3808,6 +4103,14 @@ export class EveSOF extends IRoot
    *   paths instead of acquiring resources, and uses the supplied document-local effect.
    *   Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the sprite-line sets.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each sprite line is repeated under; one identity by
+   *   default.
+   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   *   off.
+   * @param {{ref: object|null}} [sharedEffect] Holds the sprite effect reference, created on first use and reused.
    * @carbon
    */
   SetupSpriteLineSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
@@ -3938,6 +4241,13 @@ export class EveSOF extends IRoot
    *   or set rebuilding. Effects share by path within this call instead of being retained
    *   on the EveSOF instance. Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the haze sets.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each haze is repeated under; one identity by
+   *   default.
+   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which selects the
+   *   unskinned effect.
    * @carbon
    */
   SetupHazeSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -4087,6 +4397,12 @@ export class EveSOF extends IRoot
    *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
    *   Carbon can retain an empty set and external parameter for visible authored items.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `attachments` take the banner sets and
+   *   `externalParameters` their image parameters.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each banner is repeated under; one identity by
+   *   default.
    * @carbon
    */
   SetupBanners(document, rootFields, dna, offsets = [identityMatrix()])
@@ -4151,6 +4467,12 @@ export class EveSOF extends IRoot
    *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
    *   Carbon can retain an empty set and external parameter for visible authored items.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `attachments` take the banner sets and
+   *   `externalParameters` their image parameters.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each banner is repeated under; one identity by
+   *   default.
    * @carbon
    */
   SetupBannerSets(document, rootFields, dna, offsets = [identityMatrix()])
@@ -4235,6 +4557,11 @@ export class EveSOF extends IRoot
    *   and calling SetLightData. Timestamps use buildTime; unsupported light kinds and
    *   missing colors are skipped without native error logging.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The light owner's fields, whose `lights` take the lights.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each light is repeated under; one identity by
+   *   default.
    * @carbon
    */
   SetupLights(document, rootFields, dna, offsets = [identityMatrix()])
@@ -4319,6 +4646,9 @@ export class EveSOF extends IRoot
    * @adapted Appends document references instead of constructing native EveLocator2
    *   objects; hull selection and translation offsets follow Carbon.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `locators` take the locators.
+   * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
   SetupLocators(document, rootFields, dna)
@@ -4392,6 +4722,9 @@ export class EveSOF extends IRoot
    *   EveLocatorSets instances. Hull-local positions, authored scale and bone indices
    *   remain available to the placement child.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {EveSOFDNA} dna The part's DNA.
+   * @returns {Array<object>} EveLocatorSets node references, one per set name with locators.
    * @carbon
    */
   BuildHullLocalLocatorSets(document, dna)
@@ -4440,6 +4773,12 @@ export class EveSOF extends IRoot
    *   empty-offset branch. Every locator carries its part tag, Carbon's NO_PART_TAG unless one is given
    *   (EveSOF.cpp:3388, EveSOF.h:118), normalized to uint32 here.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} rootFields The space object's fields, whose `locatorSets` take the sets.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} [offsets] The placements each locator is repeated under; one identity by
+   *   default.
+   * @param {number} [partTag] The part tag every locator carries; NO_PART_TAG by default.
    * @carbon
    */
   SetupLocatorSets(document, rootFields, dna, offsets = [identityMatrix()], partTag = NO_PART_TAG)
@@ -4497,6 +4836,8 @@ export class EveSOF extends IRoot
   /**
    * Acquires generic data before returning its normalized projection.
    * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object>} The data manager's generic projection.
    */
   async GetGenericData(options = {})
   {
@@ -4504,7 +4845,12 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetGenericData();
   }
 
-  /** Acquires the catalog and, with a partial catalogue, the named hull's record file. */
+  /**
+   * Acquires the catalog and, with a partial catalogue, the named hull's record file.
+   *
+   * @param {string} name The hull's name.
+   * @param {object} options Catalog readiness options; `catalog` goes to the library builder.
+   */
   async _EnsureHullRecord(name, options)
   {
     await this._EnsureCatalogReady(options);
@@ -4517,6 +4863,9 @@ export class EveSOF extends IRoot
   /**
    * Acquires the hull catalog before returning its normalized projection.
    * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * @param {string} name The hull's name.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object|null>} The hull projection, or null for an unknown hull.
    */
   async GetHullData(name, options = {})
   {
@@ -4543,6 +4892,9 @@ export class EveSOF extends IRoot
   /**
    * Acquires the faction catalog before returning its normalized projection.
    * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * @param {string} name The faction's name.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object|null>} The faction projection, or null for an unknown faction.
    */
   async GetFactionData(name, options = {})
   {
@@ -4559,6 +4911,9 @@ export class EveSOF extends IRoot
   /**
    * Acquires the race catalog before returning its normalized projection.
    * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * @param {string} name The race's name.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object|null>} The race projection, or null for an unknown race.
    */
   async GetRaceData(name, options = {})
   {
@@ -4574,6 +4929,9 @@ export class EveSOF extends IRoot
   /**
    * Acquires the material catalog before returning its normalized projection.
    * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * @param {string} name The material's name.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object|null>} The material projection, or null for an unknown material.
    */
   async GetMaterialData(name, options = {})
   {
@@ -4589,6 +4947,9 @@ export class EveSOF extends IRoot
   /**
    * Acquires the pattern catalog before returning its normalized projection.
    * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * @param {string} name The pattern's name.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object|null>} The pattern projection, or null for an unknown pattern.
    */
   async GetPatternData(name, options = {})
   {
@@ -4602,7 +4963,12 @@ export class EveSOF extends IRoot
   }
 
   /** Acquires one layout before returning its normalized projection; the async
-   * form of EveSOFDataMgr.GetLayoutData. */
+   * form of EveSOFDataMgr.GetLayoutData.
+   *
+   * @param {string} name The layout's name.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<object|null>} The layout projection, or null for an unknown layout.
+   */
   async GetLayoutData(name, options = {})
   {
     name = String(name);
@@ -4612,7 +4978,12 @@ export class EveSOF extends IRoot
 
   /** Acquires selected layouts before returning their normalized projections,
    * in request order with duplicates kept; the async form of
-   * EveSOFDataMgr.GetLayoutData__Vector. */
+   * EveSOFDataMgr.GetLayoutData__Vector.
+   *
+   * @param {Array<string>} names The layouts' names.
+   * @param {object} [options={}] Catalog readiness options.
+   * @returns {Promise<Array<object>>} The layout projections; unknown names are skipped.
+   */
   async GetLayoutData__Vector(names, options = {})
   {
     names = names.map(name => String(name));
@@ -4658,6 +5029,8 @@ export class EveSOF extends IRoot
   /**
    * Initializes and, with a library builder, fetches the named layouts.
    * @adapted JavaScript awaits per-file layout acquisition before prepared assembly.
+   * @param {Array<string>} names The layouts' names.
+   * @param {object} options Catalog readiness options; `catalog` goes to the library builder.
    */
   async _FetchLayouts(names, options)
   {
@@ -4675,6 +5048,9 @@ export class EveSOF extends IRoot
    *
    * @adapted Delegates effect traversal and mutation through the supplied turret’s
    *   ApplySofTurretMaterial interface instead of walking Trinity objects inside SOF.
+   * @param {object} turretSet Turret set exposing ApplySofTurretMaterial.
+   * @param {string} factionName The faction's name; an unknown faction changes nothing.
+   * @param {object} [options={}] Catalog readiness options.
    */
   async SetupTurretMaterialFromFaction(turretSet, factionName, options = {})
   {
@@ -4692,6 +5068,7 @@ export class EveSOF extends IRoot
    * @param {object} turret Turret exposing ApplySofTurretMaterial.
    * @param {object} genericData Generic turret material configuration.
    * @param {object} factionData Faction material and color configuration.
+   * @param {object} [options={}] Catalog readiness options; `catalog` goes to the library builder.
    * @returns {Promise<void>} Resolves after materials have been applied.
    * @carbon
    */
@@ -4709,6 +5086,10 @@ export class EveSOF extends IRoot
    * Applies already-resolved native faction material parameters synchronously.
    *
    * @adapted
+   * @param {object} turret Turret exposing ApplySofTurretMaterial, which it calls with a lookup from parameter
+   *   name to the faction's value.
+   * @param {object} genericData Generic turret material configuration.
+   * @param {object} factionData Faction material and color configuration.
    * @carbon
    */
   _ApplyFactionToTurretShader(turret, genericData, factionData)
@@ -4727,6 +5108,9 @@ export class EveSOF extends IRoot
    *
    * @adapted Delegates opaque mesh-area traversal and mutation through the child
    *   turret’s ApplySofTurretMaterial interface instead of walking Trinity objects in SOF.
+   * @param {object|null} childTurret Child turret exposing ApplySofTurretMaterial; null changes nothing.
+   * @param {string} factionName The faction's name; an unknown faction changes nothing.
+   * @param {object} [options={}] Catalog readiness options.
    */
   async SetupChildTurretMaterialFromFaction(childTurret, factionName, options = {})
   {
@@ -4741,6 +5125,9 @@ export class EveSOF extends IRoot
    *
    * @adapted Delegates effect traversal and mutation through the turret’s
    *   ApplySofTurretMaterial interface. Invalid DNA returns without Carbon’s error log.
+   * @param {object} turretSet Turret set exposing ApplySofTurretMaterial.
+   * @param {string} dnaString The parent's DNA string.
+   * @param {object} [options={}] Catalog readiness options.
    */
   async SetupTurretMaterialFromDNA(turretSet, dnaString, options = {})
   {
