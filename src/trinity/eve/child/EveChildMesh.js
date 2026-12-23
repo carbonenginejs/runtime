@@ -1510,7 +1510,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @param {mat4|null} [_parentTransform] Parent-to-world transform; unused.
    * @param {number} [parentLod] LOD of the owner space object.
    * @returns {boolean} Whether the child is visible.
-   * @adapted The raytracing refresh is not ported yet; the LOD/screen-size math and the bone-fed attachment and decal passes are ported.
+   * @adapted fixes CE-17 (sizes scaled before the texture-size report); the raytracing refresh is not ported yet.
    * @carbon
    */
   UpdateVisibility(updateContext, _parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
@@ -1531,7 +1531,11 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     if (this.mesh)
     {
-      this.currentScreenSize = frustum.GetPixelSizeAccross(this._worldBoundingSphere);
+      // Fix (EveChildMesh.cpp:390-413; Carbon known defect CE-17): Carbon passes the screen size to
+      // UseWithScreenSize before scaling it by the LOD factor, where the hull scales first
+      // (EveSpaceObject2.cpp:1714-1719), so under a LOD factor other than 1 a child streams its textures at a
+      // different size from its hull. Both sizes are scaled before the texture-size report here.
+      this.currentScreenSize = frustum.GetPixelSizeAccross(this._worldBoundingSphere) * invLodFactor;
 
       // Carbon's cached m_instancedMesh = BlueCastPtr( m_mesh ), a silent QueryThisInterface (cpp:197, 1197).
       const instanced = BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null;
@@ -1563,7 +1567,7 @@ export class EveChildMesh extends EveSpaceObjectChild
           instanceBounds.radius
         );
         sph3.transformMat4(INSTANCE_SPHERE_SCRATCH, INSTANCE_SPHERE_SCRATCH, this.worldTransform);
-        this.currentInstanceScreenSize = frustum.GetPixelSizeAccross(INSTANCE_SPHERE_SCRATCH);
+        this.currentInstanceScreenSize = frustum.GetPixelSizeAccross(INSTANCE_SPHERE_SCRATCH) * invLodFactor;
         this.mesh.UseWithScreenSize(this.currentInstanceScreenSize, INSTANCE_SPHERE_SCRATCH[3]);
       }
       else
@@ -1573,9 +1577,6 @@ export class EveChildMesh extends EveSpaceObjectChild
         this.currentInstanceScreenSize = Infinity;
         this.mesh.UseWithScreenSize(this.currentScreenSize, this._worldBoundingSphere[3]);
       }
-
-      this.currentScreenSize *= invLodFactor;
-      this.currentInstanceScreenSize *= invLodFactor;
 
       const boxVisible = this._worldBoundsValid &&
         frustum.IsBoxVisible__BoundsMinMax(this._worldBoundsMin, this._worldBoundsMax);

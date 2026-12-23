@@ -2,7 +2,7 @@
 // EveSpaceObject2 overlays on m_lodLevelWithChildren (EveSpaceObject2.cpp:562), EveChildMesh overlays (EveChildMesh.cpp:1130-1141) and EveStretch curves (EveStretch.cpp:151-171).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveChildMesh, EveMeshOverlayEffect, EveSpaceObject2, EveSpaceScene, EveStretch, EveUpdateContext, Tr2Lod, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/index.js";
+import { EveChildMesh, EveMeshOverlayEffect, EveSpaceObject2, EveSpaceScene, EveStretch, EveUpdateContext, Tr2Lod, Tr2Mesh, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/index.js";
 
 const SECOND = 10_000_000;
 
@@ -44,6 +44,21 @@ test("a child mesh updates its overlay effects at the rate of the LOD its parent
   child._overlayUpdateLod = Tr2Lod.TR2_LOD_HIGH;
   child.UpdateSyncronous(contextAt(6.6), { spaceObjectParent: null });
   assert.equal(times.length, 3, "high detail updates every frame");
+});
+
+test("a child mesh reports its texture screen size after the LOD factor, as the hull does (fixes CE-17)", t =>
+{
+  const child = new EveChildMesh(), reported = [];
+  child.mesh = new Tr2Mesh();
+  t.mock.method(child.mesh, "UseWithScreenSize", (size) => reported.push(size));
+  child._hasUpdated = true;
+
+  const frustum = { GetPixelSizeAccross: () => 100, IsBoxVisible__BoundsMinMax: () => true };
+  const context = { GetFrustum: () => frustum, GetInvLodFactor: () => 0.5 };
+  child.UpdateVisibility(context, null, Tr2Lod.TR2_LOD_HIGH);
+
+  assert.deepEqual(reported, [ 50 ]);
+  assert.equal(child.currentScreenSize, 50);
 });
 
 test("EveStretch.UpdateCurves updates its curves at the rate of its LOD unless useCurveLod is off", () =>
