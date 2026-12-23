@@ -226,7 +226,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.list("CjsSpaceInteriorDynamicRenderable")
   renderables = new BlueList();
 
-  /** Listens to its cells, as `EveSpaceObject2` listens to its effect children (EveSpaceObject2.cpp:219). */
+  /**
+   * Listens to its cells, as `EveSpaceObject2` listens to its effect children (EveSpaceObject2.cpp:219).
+   */
   constructor()
   {
     super();
