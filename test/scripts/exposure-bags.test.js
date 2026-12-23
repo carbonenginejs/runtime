@@ -145,11 +145,13 @@ test("rows missing from the bag, and rows Carbon does not write, are reported by
     assert.deepEqual(keys(bagSource({ rows })).sort(), [ "attribute extra extra", "property boosters missing" ]);
 });
 
-test("interfaces and chainTo compare as sets; the class's own MAP_INTERFACE is implied", () =>
+test("interfaces and chainTo compare as sets; MAP_INTERFACE of IRoot or the class itself is implied", () =>
 {
     assert.deepEqual(keys(bagSource({ interfaces: "[ IListNotify, INotify ]" })), [ "interface INotify extra" ]);
     assert.deepEqual(keys(bagSource({ interfaces: "[]" })), [ "interface IListNotify missing" ]);
     assert.deepEqual(keys(bagSource({ chainTo: null })), [ "chainTo FixtureBase missing" ]);
+    const withRoot = [ row("INTERFACE", { name: "IRoot", macro: "MAP_INTERFACE" }), ...fixtureRows() ];
+    assert.deepEqual(keys(bagSource(), withRoot), []);
 });
 
 test("MAP_FUNCTION rows are module functions and never expected in a bag", () =>

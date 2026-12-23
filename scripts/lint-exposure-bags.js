@@ -23,8 +23,8 @@
 //   A property is checked by exposed name only: it sits on an accessor or on
 //   the plain field that stores it under that name;
 // - the order of the member rows;
-// - interfaces and chainTo, as sets. Carbon's MAP_INTERFACE of the class
-//   itself is implied by the bag and not listed in it.
+// - interfaces and chainTo, as sets. Carbon's MAP_INTERFACE of IRoot or of
+//   the class itself is implied by the bag and not listed in it.
 // A MAPFLOATARRAYSIZE row, or a MAP_ATTRIBUTE over one field of an array
 // element (m_x[i].field), is satisfied by a property row on a getter under its
 // exposed name: PROP_RO for READ, PROP_PERSISTED for READWRITE | PERSIST.
@@ -287,13 +287,14 @@ export function compareBag(bag, rows)
     const findings = bag.problems.map(problem => ({ key: `unreadable ${problem}`, detail: `the bag cannot be read: ${problem}` }));
     if (!rows)
     {
-        findings.push({ key: "no Carbon exposure", detail: `Carbon has no EXPOSURE_BEGIN( ${bag.replaces ?? bag.name} ) in the scanned _Blue.cpp files.` });
+        findings.push({ key: "no Carbon exposure", detail: `Carbon has no EXPOSURE_BEGIN( ${bag.replaces ?? bag.name} ) in the scanned files.` });
         return findings;
     }
     const at = row => `${row.source}:${row.line}${row.condition ? ` (under #if ${row.condition})` : ""}`;
 
-    // Interfaces and chainTo, as sets.
-    const carbonInterfaces = rows.filter(row => row.kind === "INTERFACE" && row.name !== (bag.replaces ?? bag.name));
+    // Interfaces and chainTo, as sets. EXPOSURE_BEGIN already pushes IRoot and the class itself (BlueExposureMacrosPython.h:31,39-42),
+    // so a MAP_INTERFACE of either (TriVariable.cpp:21) is implied.
+    const carbonInterfaces = rows.filter(row => row.kind === "INTERFACE" && row.name !== "IRoot" && row.name !== (bag.replaces ?? bag.name));
     for (const row of carbonInterfaces)
         if (!bag.interfaces.includes(row.name)) findings.push({ key: `interface ${row.name} missing`, detail: `Carbon maps ${row.name} (${at(row)}); the bag does not.` });
     for (const name of bag.interfaces)
