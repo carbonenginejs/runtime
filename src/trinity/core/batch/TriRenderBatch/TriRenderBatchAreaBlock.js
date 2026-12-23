@@ -60,7 +60,8 @@ export class TriRenderBatchAreaBlock
    *
    * @param {Array<TriRenderBatchAreaBlock>} areaBlockVector The blocks, rewritten in place.
    * @returns {Array<TriRenderBatchAreaBlock>} `areaBlockVector`.
-   * @adapted a JavaScript Set keeps insertion order where std::set sorts: the indices are sorted before the runs are rebuilt
+   * @adapted a JavaScript Set keeps insertion order where std::set sorts: the indices are sorted before the runs are
+   *   rebuilt; the vector is returned where Carbon returns nothing
    * @carbon
    */
   static Optimize(areaBlockVector)
