@@ -172,6 +172,7 @@ test("what the direct batch leaves empty takes a dummy of the slot's kind, and a
 
   assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
   const entries = al._resourceBindings.GetEntries();
+  const dummy = entries.get("0:1");
 
   assert.equal(entries.get("0:1").dimension, "cube", "the dummy matches the layout's dimension");
   assert.equal(entries.get("0:2").kind, "sampler");
@@ -186,7 +187,7 @@ test("what the direct batch leaves empty takes a dummy of the slot's kind, and a
   assert.equal(al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 2, texture), ALResult.S_OK);
   assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
   assert.equal(viewRequests, 1);
-  assert.equal(al._resourceBindings.GetEntries().get("0:1"), entries.get("0:1"), "the context reuses the same typed dummy");
+  assert.equal(al._resourceBindings.GetEntries().get("0:1"), dummy, "the context reuses the same typed dummy");
   assert.equal(created.textures + created.samplers + created.buffers, 3);
   assert.equal(al.ResetResourceBindings(), ALResult.S_OK);
   texture.Destroy();

@@ -130,23 +130,40 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   return { buffer: buffer ?? renderContext.GetNullBuffer(binding.buffer.minBindingSize ?? 16, "STORAGE") };
 }
 
+// Each binding's `group:binding` entry key, made once per binding.
+const BINDING_KEYS = new WeakMap();
+
+/**
+ * A binding's entry key.
+ * @param {object} binding A program binding.
+ * @returns {string} `group:binding`.
+ */
+function BindingKey(binding)
+{
+  let key = BINDING_KEYS.get(binding);
+  if (key === undefined) BINDING_KEYS.set(binding, key = binding.group + ":" + binding.binding);
+  return key;
+}
+
 /**
  * Resolves the active program’s non-uniform resources into WebGPU entries.
  * @param {object} program The backend shader program.
  * @param {Function} readSlot Reads a logical resource or sampler slot.
  * @param {object} renderContext Supplies typed dummy resources.
+ * @param {Map<string, object>} [entries] Receives the resources; one holding only this program's keys is overwritten in place.
+ * @param {{written: Set, dummies: number}} [storage] The writable views and storage dummies handed out, reset here.
  * @returns {Map<string, object>} Resources keyed by group and binding.
  */
-export function resolveWebgpuBindings(program, readSlot, renderContext)
+export function resolveWebgpuBindings(program, readSlot, renderContext, entries = new Map(), storage = { written: new Set(), dummies: 0 })
 {
-  const entries = new Map();
-  const storage = { written: new Set(), dummies: 0 };
+  if (storage.written.size) storage.written.clear();
+  storage.dummies = 0;
   const bindings = program.GetBindings();
   for (let i = 0; i < bindings.length; ++i)
   {
     const binding = bindings[i];
     if (binding.buffer && binding.buffer.type === "uniform") continue;
-    entries.set(binding.group + ":" + binding.binding, resolveBinding(readSlot, binding, renderContext, storage));
+    entries.set(BindingKey(binding), resolveBinding(readSlot, binding, renderContext, storage));
   }
   return entries;
 }
@@ -205,6 +222,15 @@ export class CjsWebgpuResourceBindings
 
   /** The depth texture that was attached when `_entries` was resolved: an attached depth is read through its copy. */
   _entriesDepth = null;
+
+  /**
+   * Each program's entries map, overwritten by every commit for it: a program's keys never change, so its map is
+   * refilled in place rather than made for every batch.
+   */
+  _entryMaps = new WeakMap();
+
+  /** The writable views and storage dummies a commit has handed out, reset by each. */
+  _resolveStorage = { written: new Set(), dummies: 0 };
 
   /**
    * Reads the slot at a stage register of the selected program, in one register space.
@@ -486,7 +512,9 @@ export class CjsWebgpuResourceBindings
     const depth = AttachedDepth(renderContext);
     if (!this._entries || this._entriesDepth !== depth)
     {
-      this._entries = resolveWebgpuBindings(this._program, this._readSlot, renderContext);
+      let entries = this._entryMaps.get(this._program);
+      if (entries === undefined) this._entryMaps.set(this._program, entries = new Map());
+      this._entries = resolveWebgpuBindings(this._program, this._readSlot, renderContext, entries, this._resolveStorage);
       this._entriesDepth = depth;
     }
     return ALResult.S_OK;
