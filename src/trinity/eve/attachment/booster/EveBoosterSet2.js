@@ -613,10 +613,10 @@ export class EveBoosterSet2 extends IInitialize
    * Carbon EveBoosterSet2::Update (cpp:702-717): updates one renderable instance from the parent's transform, speed,
    * acceleration and rotation, creating the first instance when the set has none.
    *
-   * Bug (EveBoosterSet2.cpp:712; Carbon known defect CE-401): `(unsigned)boosterInstance > size` admits index ==
-   * size, which reads past the list; here that index throws.
+   * Fix (EveBoosterSet2.cpp:712; Carbon known defect CE-401): Carbon tests `(unsigned)boosterInstance > size`, which
+   * admits index == size and reads past the list; the port refuses an index equal to the count too.
    *
-   * @adapted JavaScript has no out-of-bounds read: index == size throws where Carbon reads past the list.
+   * @adapted fixes Carbon known defect CE-401: an index equal to the count updates nothing.
    * @carbon
    * @param {number} deltaTime Seconds since the last update.
    * @param {number} time The current time, in Blue ticks.
@@ -633,7 +633,7 @@ export class EveBoosterSet2 extends IInitialize
     {
       this.SetCount(1);
     }
-    if ((boosterInstance >>> 0) > this.instances.length)
+    if ((boosterInstance >>> 0) >= this.instances.length)
     {
       return;
     }
