@@ -1712,3 +1712,22 @@ test("attachments follow a space object's registry through insert, remove and Cl
 
   object.UnRegister(registry);
 });
+
+test("EveSpaceObject2.Initialize makes the two calls Carbon's SOF makes after a build (EveSOF.cpp:2668, :3057, :3394)", () =>
+{
+  const object = new EveSpaceObject2();
+  object.locatorSets.push(makeLocatorSet("damage", [
+    { position: [0, 0, -5], direction: [0, 0, 0, 1], boneIndex: 0 },
+    { position: [0, 0, 5], direction: [0, 0, 0, 1], boneIndex: 0 }
+  ]));
+  object.impactOverlay = new EveImpactOverlay();
+  // A graph read from its fields starts with the damage filter idle, as a Carbon .red load does.
+  object._damageFilterState = 0;
+
+  object.Initialize();
+
+  // MergeToLocatorSet invalidates with StructureChanged (EveSpaceObject2.cpp:1873-1880, :2885-2894).
+  assert.equal(object._damageFilterState, 1, "the damage filter is pending, as after Carbon's SOF build");
+  // impactOverlay->SetDamageLocatorCount( dna->GetLocatorCount( "damage" ) ).
+  assert.equal(object.impactOverlay.GetDamageOverlay().damageLocatorCount, 2);
+});

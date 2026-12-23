@@ -1131,13 +1131,11 @@ export class EveSpaceObject2 extends IInitialize
   _asyncParams = new EveChildUpdateParams();
 
   /**
-   * Links the authored controllers, pushes authored inherit properties down to
-   * the effect children and lights, and derives the impact overlay's damage
-   * locator count from the "damage" locator set - which Carbon does at build
-   * time - so a field-populated graph reaches the same live state as the
-   * authoring path.
+   * Carbon EveSpaceObject2::Initialize (EveSpaceObject2.cpp:257-284): allows LOD selection, prepares the mesh for
+   * animation, owns the effect children, links the authored controllers and numbers the decals' priorities. Two calls
+   * that Carbon's SOF makes after a build follow, since our SOF writes the built object as field values.
    *
-   * @adapted
+   * @adapted it also invalidates the merged locators and sets the impact overlay's damage locator count, which Carbon's SOF does after the build
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -1162,18 +1160,12 @@ export class EveSpaceObject2 extends IInitialize
       this.decals[i].SetPriority(i);
     }
 
-    // Authored inherit properties propagate as part of the lifecycle so a
-    // field-populated graph (values import, document hydration) matches the
-    // SetInheritProperties authoring path.
-    if (this.inheritProperties)
-    {
-      this._PropagateInheritProperties();
-    }
-
+    // Carbon's SOF makes this call after the build: MergeToLocatorSet (EveSOF.cpp:3057, :3394) invalidates with
+    // StructureChanged (EveSpaceObject2.cpp:2885-2894). It moves there when our SOF makes Carbon's post-build calls.
     this.InvalidateMergedLocators("structure");
-    // Carbon derives the impact overlay's damage locator count from the
-    // "damage" locator set at build time; deriving it here keeps it out of
-    // the authored values while reproducing the same live state.
+
+    // Carbon's SOF makes this call after the build: impactOverlay->SetDamageLocatorCount( dna->GetLocatorCount(
+    // "damage" ) ) (EveSOF.cpp:2668). It moves there when our SOF makes Carbon's post-build calls.
     if (this.impactOverlay)
     {
       this.EnsureChildLocatorMerged();
