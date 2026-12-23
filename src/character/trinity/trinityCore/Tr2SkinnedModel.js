@@ -6,6 +6,7 @@ import { type } from "#schema";
 import { Tr2Model } from "./Tr2Model.js";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
+import { Tr2RenderBatch } from "../../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { Tr2PerAreaDataSkinned } from "./Tr2PerAreaDataSkinned.js";
 import { TR2_MAX_BONES_PER_MESHAREA } from "./Tr2PerObjectDataSkinned.js";
@@ -46,7 +47,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Scratch: the identity fallback, consumed while building one area's palette, and the box each mesh's bounds are
    * read into (`GetDynamicBoundingBox`), Carbon's by-value AxisAlignedBox.
    */
-  static scratch = { mat4_0: mat4.create(), box_0: { min: vec3.create(), max: vec3.create() } };
+  static scratch = { mat4_0: mat4.create(), box_0: { min: vec3.create(), max: vec3.create() }, batch_0: new Tr2RenderBatch() };
 
   /**
    * Carbon GetBatches (h:36, cpp:107-137), preserving authored mesh traversal.
@@ -122,7 +123,8 @@ export class Tr2SkinnedModel extends Tr2Model
         for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) areaData.SetJointTransform(joint, mat4_0, 0);
       }
       areaData.SetPerObjectData(skinnedData);
-      const batch = mesh.CreateGeometryBatch(geometry, area, areaData, false, lod);
+      // A scratch batch: the accumulator's Commit copies it.
+      const batch = mesh.CreateGeometryBatch(geometry, area, areaData, false, lod, Tr2SkinnedModel.scratch.batch_0);
       if (batch) batches.Commit(batch);
     }
   }

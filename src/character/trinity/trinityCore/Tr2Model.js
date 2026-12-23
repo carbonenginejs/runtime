@@ -5,6 +5,7 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Tr2Model_Blue.cpp
 import { type } from "#schema";
 import { vec3 } from "#math/vec3";
+import { Tr2RenderBatch } from "../../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { TriBatchType } from "#consts/graphics";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -37,7 +38,7 @@ export class Tr2Model extends IRoot
   name = "";
 
   /** Scratch is used only inside this model, never across another model call. */
-  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create() };
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), batch_0: new Tr2RenderBatch() };
 
   /**
    * Returns the authored mesh count.
@@ -234,10 +235,12 @@ export class Tr2Model extends IRoot
     // Native literal 0 selects the int lodIndex overload, not float screenSize.
     const lod = geometry.GetMeshLod__LodIndex(mesh.GetMeshIndex(), 0);
     if (!lod || !CreateLodAllocations(geometry, mesh.GetMeshIndex(), lod, Tr2RenderContext_GetMainThreadRenderContext())) return;
-    for (const area of areas)
+    for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
     {
+      const area = areas[areaIndex];
       if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
-      const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod);
+      // A scratch batch: the accumulator's Commit copies it.
+      const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod, Tr2Model.scratch.batch_0);
       if (batch) batches.Commit(batch);
     }
   }

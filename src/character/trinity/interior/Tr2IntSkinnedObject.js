@@ -23,6 +23,7 @@ import { quat } from "#math/quat";
 import { vec4 } from "#math/vec4";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
+import { Tr2RenderBatch } from "../../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { box3 } from "#math/box3";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
@@ -246,7 +247,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @adapted Reuses vectors, quaternions and a matrix in place of Carbon's stack temporaries.
    */
-  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec3_4: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec3_4: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create(), batch_0: new Tr2RenderBatch() };
 
   /**
    * Carbon GetPerObjectData (h:75, cpp:184-191): display-gated local lighting.
@@ -387,7 +388,8 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
           for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, Tr2PerObjectDataSkinned.unboundJoint, 0);
         }
         data.SetPerObjectData(perObjectData);
-        const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod);
+        // A scratch batch: the accumulator's Commit copies it.
+        const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod, Tr2IntSkinnedObject.scratch.batch_0);
         if (batch)
         {
           batch.depth = depth;

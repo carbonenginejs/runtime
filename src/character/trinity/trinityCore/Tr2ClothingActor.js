@@ -10,6 +10,7 @@ import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncRe
 import { CjsCharacterClothSolver } from "../../cloth/CjsCharacterClothSolver.js";
 import { CjsCharacterClothLayout } from "../../cloth/CjsCharacterClothLayout.js";
 import { Tr2PerAreaDataSkinned } from "./Tr2PerAreaDataSkinned.js";
+import { Tr2RenderBatch } from "../../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 
 /**
  * The simulated garment an actor makes when it enters a cloth scene with its resource loaded, standing where Carbon's
@@ -60,6 +61,9 @@ import { Tr2PerAreaDataSkinned } from "./Tr2PerAreaDataSkinned.js";
 })
 export class Tr2ClothingActor extends IInitialize
 {
+  /** Scratch: the batch each area is built into, which the accumulator's Commit copies. */
+  static scratch = { batch_0: new Tr2RenderBatch() };
+
   /**
    * Carbon UpdateStateFlag (Apex/Tr2ClothingActor.h:48-52 at trinity dbc510a98~1): whether an update continues the last
    * one, or teleports the cloth to its skinned position.
@@ -667,8 +671,9 @@ export class Tr2ClothingActor extends IInitialize
     if (!lod || !lod.allocationsValid) return;
 
     const joints = renderable.joints, count = joints.length / 12;
-    for (const area of areas)
+    for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
     {
+      const area = areas[areaIndex];
       if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
       let data = renderable.areaData.get(area);
       if (data === undefined) renderable.areaData.set(area, data = new Tr2PerAreaDataSkinned()); // alloc: once an area
@@ -677,7 +682,7 @@ export class Tr2ClothingActor extends IInitialize
       data.SetJointCount(count);
       for (let joint = 0; joint < count; joint++) data.SetJointTransform(joint, joints, 12 * joint);
       data.SetPerObjectData(perObjectData);
-      const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod);
+      const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod, Tr2ClothingActor.scratch.batch_0);
       if (batch)
       {
         batch.depth = depth;
