@@ -235,7 +235,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
       let radius = this.radius;
       if (this._radiusElement)
       {
-        const particleRadius = this._dotRadius(this._view(this._radiusElement, index));
+        const particleRadius = this._dotRadius(index);
         radius += this.invertSphere ? -particleRadius : particleRadius;
       }
       vec3.subtract(offset, position, this.position);
@@ -379,19 +379,22 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
   }
 
   /**
-   * The effective particle radius, from the radius element dotted against the radius coefficient.
+   * The effective particle radius: four floats from the radius element's offset dotted with the radius coefficient.
    *
-   * @param {Float32Array} value The particle's radius element.
-   * @returns {number} The dot product of up to four components with particleRadiusCoefficient.
+   * Bug (Tr2SphereConstraint.cpp:117, 129, 133; Carbon known defect CE-434): the radius is read through a four-float stream whatever the element's
+   * dimension, so a smaller element reads the floats after it; here those are the next floats of the buffer, and past
+   * the end of the buffer they read undefined and the radius is NaN.
+   *
+   * @param {number} index The particle.
+   * @returns {number} The dot product of four floats with particleRadiusCoefficient.
    */
-  _dotRadius(value)
+  _dotRadius(index)
   {
-    let result = 0;
-    for (let component = 0; component < Math.min(4, value.length); component++)
-    {
-      result += value[component] * this.particleRadiusCoefficient[component];
-    }
-    return result;
+    const element = this._radiusElement;
+    const offset = element.startOffset + index * element.instanceStride;
+    const coefficient = this.particleRadiusCoefficient;
+    return element.buffer[offset] * coefficient[0] + element.buffer[offset + 1] * coefficient[1]
+      + element.buffer[offset + 2] * coefficient[2] + element.buffer[offset + 3] * coefficient[3];
   }
 
   static _bounce = vec3.create();

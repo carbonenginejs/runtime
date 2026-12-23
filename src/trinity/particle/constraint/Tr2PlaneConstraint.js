@@ -230,9 +230,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Pushes particles that crossed the plane back to its surface, reflects their velocity with elasticity, friction and noise, and fires the generators and on-collision emitters.
    *
    * @adapted no particle pointers: reads the bound element views, not particles and strides; returns the collision
-   *   count. The radius dot reads only the radius element's own components, where Carbon reads four floats. A NaN
-   *   plane distance or velocity dot counts as a collision, where Carbon's test skips the particle. The reflection
-   *   noise draws z, y, x, an order C++ leaves unspecified.
+   *   count. The reflection noise draws z, y, x, an order C++ leaves unspecified.
    * @param {object} arguments_ Arguments for the on-collision emitters.
    * @param {Array<Float32Array>} _buffers Particle data, one array per element; not read, the bound element views are
    *   used.
@@ -255,14 +253,14 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
       const position = this._view(this._positionElement, index);
       const velocity = this._velocityElement ? this._view(this._velocityElement, index) : null;
       const radius = this._radiusElement
-        ? this._dotRadius(this._view(this._radiusElement, index))
+        ? this._dotRadius(index)
         : 0;
       const distance = normal[0] * position[0] + normal[1] * position[1]
         + normal[2] * position[2] + normal[3] - radius;
       const velocityDot = velocity
         ? velocity[0] * normal[0] + velocity[1] * normal[1] + velocity[2] * normal[2]
         : -1;
-      if (distance > 0 || velocityDot >= 0)
+      if (!(distance <= 0 && velocityDot < 0))
       {
         continue;
       }
@@ -395,19 +393,22 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   }
 
   /**
-   * The effective particle radius, from the radius element dotted against the radius coefficient.
+   * The effective particle radius: four floats from the radius element's offset dotted with the radius coefficient.
    *
-   * @param {Float32Array} value The particle's radius element.
-   * @returns {number} The dot product of up to four components with particleRadiusCoefficient.
+   * Bug (Tr2PlaneConstraint.cpp:122, 130; Carbon known defect CE-434): the radius is read through a four-float stream whatever the element's
+   * dimension, so a smaller element reads the floats after it; here those are the next floats of the buffer, and past
+   * the end of the buffer they read undefined and the radius is NaN.
+   *
+   * @param {number} index The particle.
+   * @returns {number} The dot product of four floats with particleRadiusCoefficient.
    */
-  _dotRadius(value)
+  _dotRadius(index)
   {
-    let result = 0;
-    for (let component = 0; component < Math.min(4, value.length); component++)
-    {
-      result += value[component] * this.particleRadiusCoefficient[component];
-    }
-    return result;
+    const element = this._radiusElement;
+    const offset = element.startOffset + index * element.instanceStride;
+    const coefficient = this.particleRadiusCoefficient;
+    return element.buffer[offset] * coefficient[0] + element.buffer[offset + 1] * coefficient[1]
+      + element.buffer[offset + 2] * coefficient[2] + element.buffer[offset + 3] * coefficient[3];
   }
 
   /**
