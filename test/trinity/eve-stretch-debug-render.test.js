@@ -6,7 +6,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { ITr2DebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2DebugRenderer2 } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
-import { EveStretch, EveStretch2, EveStretch3, EveVirtualCamera, EveVirtualCameraSystem, EveShip2, EveSwarm, EveMissile, EveMissileWarhead, EveChildTurret, EveSpaceObject2, EveChildMesh } from "../../npm/dist/trinity/index.js";
+import { EveStretch, EveStretch2, EveStretch3, EveVirtualCamera, EveVirtualCameraSystem, EveShip2, EveSwarm, EveMissile, EveMissileWarhead, EveChildTurret, EveSpaceObject2, EveChildMesh, Tr2PointLight } from "../../npm/dist/trinity/index.js";
 import { TriDebugFont } from "../../npm/dist/trinity/core/index.js";
 
 /** A renderer recording each call as [method, ...args], typed arrays copied; `enabled` lists the options. */
@@ -243,4 +243,56 @@ test("ships, swarms, missiles and turrets add Carbon's debug options and draw or
   const none = fakeRenderer([], variants);
   turret.RenderDebugInfo(none);
   assert.deepEqual(forwarded, [ none ]);
+});
+
+const DRAWS = [ "DrawLine", "DrawBox__Transform", "DrawBox__MinMax", "DrawSphere__CenterRadius", "DrawSphere__Transform", "DrawText",
+  "DrawAxis", "DrawSphereArrow" ];
+
+test("EveShip2 draws and throws nothing with no option set (EveSpaceObject2.cpp:837-1066)", () =>
+{
+  const renderer = fakeRenderer([], DRAWS);
+  renderer.GetColorForOption = () => null;
+  new EveShip2().RenderDebugInfo(renderer);
+  assert.deepEqual(renderer.calls, []);
+});
+
+test("EveSpaceObject2 draws its bounding sphere, both clip spheres and its name for those options (cpp:881-897, 934-937)", () =>
+{
+  const object = new EveSpaceObject2();
+  object.name = "hull";
+  object.clipSphereFactor = 0.5;
+  object.clipSphereFactor2 = 2;
+  object._boundingSphereWorldRadius = 10;
+  vec3.set(object.modelWorldPosition, 1, 2, 3);
+  mat4.fromTranslation(object.worldTransform, [ 100, 0, 0 ]);
+  const renderer = fakeRenderer([ "Bounding Sphere", "ClipSphere", "Names" ], DRAWS);
+  renderer.GetColorForOption = () => null;
+
+  object.RenderDebugInfo(renderer);
+  const spheres = renderer.calls.filter(call => call[0] === "DrawSphere__CenterRadius");
+  assert.deepEqual(spheres.map(call => [ call[2], call[3], call[4] ]), [ [ [ 1, 2, 3 ], 10, 8 ], [ [ 100, 0, 0 ], 5, 16 ], [ [ 100, 0, 0 ], 20, 16 ] ]);
+  const text = renderer.calls.find(call => call[0] === "DrawText");
+  assert.deepEqual([ text[1], text[2], text[4] ], [ TriDebugFont.TRI_DBG_FONT_SMALL, [ 100, 0, 0 ], "hull" ]);
+});
+
+test("EveChildMesh draws nothing while hidden, and hands its lights the renderer for \"Lights\" (EveChildMesh.cpp:1336-1405)", t =>
+{
+  const child = new EveChildMesh(), light = new Tr2PointLight();
+  const seen = [];
+  t.mock.method(light, "RenderDebugInfo", (renderer, world, bones, boneCount) => seen.push([ renderer, boneCount ]));
+  child.lights.push(light);
+
+  const quiet = fakeRenderer([], DRAWS);
+  child.RenderDebugInfo(quiet);
+  assert.deepEqual(quiet.calls, []);
+  assert.deepEqual(seen, []);
+
+  const lights = fakeRenderer([ "Lights" ], DRAWS);
+  child.RenderDebugInfo(lights);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0][0], lights);
+
+  child.display = false;
+  child.RenderDebugInfo(lights);
+  assert.equal(seen.length, 1, "a hidden child draws nothing");
 });

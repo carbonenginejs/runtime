@@ -2694,19 +2694,69 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Declares the unported concrete Carbon override.
+   * Draws the mesh's own debug options, then the attachments', and the
+   * lights while "Lights" is set on the root object; nothing more while the
+   * child is hidden.
    *
    * Carbon: EveChildMesh::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1336-1405).
    *
-   * @notImplemented The native BVH visualization lifecycle and mesh-binding debug path are not ported.
+   * @adapted The mesh draws with the updater's mesh-bound palette and no binding indices, where Carbon passes its
+   *   animation transforms and GetMeshBindingIndices: Tr2GrannyAnimation.GetMeshBindingIndices is not ported, and the
+   *   palette already applies the binding. "BVH", "Bones" and "Decals" throw when they would draw:
+   *   TriGeometryRes.VisualizeBVH, Tr2GrannyAnimation.RenderBones and EveSpaceObjectDecal.RenderDebugInfo are not
+   *   ported, so there is no BVH visualization to release either (cpp:1338-1343).
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
    * @returns {void}
-   * @throws {Error} Until the concrete override is ported.
    * @carbon
    */
   RenderDebugInfo(renderer)
   {
-    throw new Error("EveChildMesh.RenderDebugInfo is not implemented: The native BVH visualization lifecycle and mesh-binding debug path are not ported.");
+    // Carbon asks the options of GetRawRoot(), this object.
+    const root = this;
+    if (!this.display) return;
+
+    const updater = this.animationUpdater;
+    if (this.mesh)
+    {
+      if (updater && updater.IsInitialized())
+      {
+        const { bones, boneCount } = getBoneList(updater);
+        const morphTargets = this.GetMorphTargets(2);
+        this.mesh.RenderDebugInfo(this.worldTransform, renderer, bones, null, boneCount, morphTargets, morphTargets.length);
+      }
+      else
+      {
+        this.mesh.RenderDebugInfo(this.worldTransform, renderer, null);
+      }
+
+      const geometry = this.mesh.GetGeometryResource();
+      if (renderer.HasOption(root, "BVH") && geometry && geometry.IsGood())
+      {
+        throw new Error("EveChildMesh.RenderDebugInfo \"BVH\" is not implemented: TriGeometryRes.VisualizeBVH is not ported.");
+      }
+    }
+
+    if (updater && renderer.HasOption(root, "Bones"))
+    {
+      throw new Error("EveChildMesh.RenderDebugInfo \"Bones\" is not implemented: Tr2GrannyAnimation.RenderBones is not ported.");
+    }
+
+    if (renderer.HasOption(root, "Decals") && this.decals.length)
+    {
+      throw new Error("EveChildMesh.RenderDebugInfo \"Decals\" is not implemented: EveSpaceObjectDecal.RenderDebugInfo is not ported.");
+    }
+
+    if (this.attachments.length)
+    {
+      const { bones, boneCount } = this.GetBoneTransforms();
+      for (const attachment of this.attachments) attachment.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
+    }
+
+    if (renderer.HasOption(root, "Lights"))
+    {
+      const { bones, boneCount } = this.GetBoneTransforms();
+      for (const light of this.lights) light.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
+    }
   }
 
   /**

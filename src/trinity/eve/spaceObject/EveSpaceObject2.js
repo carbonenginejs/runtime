@@ -3,6 +3,11 @@ import { random as carbonRandom } from "#math/random";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { TriDebugFont } from "../../core/TriDebugTextRenderer.js";
+import { BoundingSphereQuery } from "../../generated/eve/enums.js";
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2_Blue.cpp
@@ -6433,20 +6438,258 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Declares the unported concrete Carbon override.
+   * Draws each debug option GetDebugOptions offers that is set: custom-mask
+   * projections, the local and mesh bounding boxes, the bounding spheres, the
+   * clip spheres, the shield ellipsoid, names, children, lights, locators and
+   * each merged locator set; the observers, attachments and effect children
+   * draw their own. Every option is asked of this object, which is what Carbon's
+   * GetRawRoot() and `this` both name.
    *
-   * Carbon: EveSpaceObject2::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:846).
+   * Carbon: EveSpaceObject2::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:837-1066).
    *
-   * @notImplemented The native space-object debug geometry, locator and selection drawing paths are not ported.
+   * @adapted "Mesh Area Bounding Boxes", "Dynamic Bounds", "Bones" and "Decals" throw when they would draw:
+   *   TriGeometryRes.GetAreaCount, Tr2MeshBase.GetAreaBounds, the animation updater's RenderDynamicBounds and
+   *   RenderBones, and EveSpaceObjectDecal.RenderDebugInfo are not ported.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
    * @returns {void}
-   * @throws {Error} Until the concrete override is ported.
    * @carbon
    */
   RenderDebugInfo(renderer)
   {
-    throw new Error("EveSpaceObject2.RenderDebugInfo is not implemented: The native space-object debug geometry, locator and selection drawing paths are not ported.");
+    // Carbon asks most options of GetRawRoot() and some of this; both are this object.
+    const root = this;
+    const owner = Tr2DebugObjectReference.create__Object(this);
+    const { Wireframe, Solid, Lit } = ITr2DebugRenderer2.Effect;
+    const scratch = EveSpaceObject2._debugScratch, colors = EveSpaceObject2._debugColors;
+    const world = this.worldTransform;
+
+    if (renderer.HasOption(root, "Projections"))
+    {
+      for (const mask of this.customMasks)
+      {
+        mask.GetDebugDrawMatrix(scratch.mat4_0, this.GetBoundingSphereRadius());
+        renderer.DrawBox__Transform(owner, scratch.mat4_0, EveSpaceObject2._debugUnitMin, EveSpaceObject2._debugUnitMax, Wireframe, colors.cyan);
+      }
+    }
+
+    for (const observer of this.observers) observer.RenderDebugInfo(renderer);
+
+    if (renderer.HasOption(root, "Local Bounding Box"))
+    {
+      vec3.set(scratch.min, -0.5, -0.5, -0.5);
+      vec3.set(scratch.max, 0.5, 0.5, 0.5);
+      if (this.GetLocalBoundingBox(scratch.min, scratch.max)) renderer.DrawBox__Transform(owner, world, scratch.min, scratch.max, Wireframe, colors.blue);
+    }
+
+    if (renderer.HasOption(root, "Bounding Box"))
+    {
+      const bounds = this.mesh ? this.mesh.GetBounds(null, null, 0, null, 0, scratch.box) : null;
+      if (bounds) renderer.DrawBox__Transform(owner, world, bounds.min, bounds.max, Wireframe, colors.meshBox);
+      else renderer.DrawBox__Transform(owner, world, EveSpaceObject2._debugHalfMin, EveSpaceObject2._debugHalfMax, Wireframe, colors.noMeshBox);
+    }
+
+    if (renderer.HasOption(root, "Bounding Sphere"))
+    {
+      renderer.DrawSphere__CenterRadius(owner, this.modelWorldPosition, this._boundingSphereWorldRadius, 8, Wireframe, colors.magenta);
+    }
+
+    if (renderer.HasOption(root, "Bounding Sphere Accumulated"))
+    {
+      this.GetBoundingSphere(scratch.vec4_0, BoundingSphereQuery.EVE_BOUNDS_WITH_CHILDREN);
+      vec3.set(scratch.vec3_0, scratch.vec4_0[0], scratch.vec4_0[1], scratch.vec4_0[2]);
+      renderer.DrawSphere__CenterRadius(owner, scratch.vec3_0, scratch.vec4_0[3], 8, Wireframe, colors.cyan);
+    }
+
+    if (renderer.HasOption(this, "ClipSphere"))
+    {
+      this.GetBoundingSphereCenter(scratch.vec3_0);
+      vec3.add(scratch.vec3_0, scratch.vec3_0, this.clipSphereCenter);
+      vec3.transformMat4(scratch.vec3_0, scratch.vec3_0, world);
+      renderer.DrawSphere__CenterRadius(owner, scratch.vec3_0, this.clipSphereFactor * this._boundingSphereWorldRadius, 16, Wireframe, colors.magenta);
+      renderer.DrawSphere__CenterRadius(owner, scratch.vec3_0, this.clipSphereFactor2 * this._boundingSphereWorldRadius, 16, Wireframe, colors.magenta);
+    }
+
+    if (renderer.HasOption(root, "Shield"))
+    {
+      this.GetShapeEllipsoid(scratch.vec3_0, scratch.vec3_1);
+      // Carbon order (row-vector): scaling * translation * world.
+      mat4.fromScaling(scratch.mat4_0, scratch.vec3_1);
+      mat4.multiply(scratch.mat4_0, mat4.fromTranslation(scratch.mat4_1, scratch.vec3_0), scratch.mat4_0);
+      mat4.multiply(scratch.mat4_0, world, scratch.mat4_0);
+      const shield = Tr2DebugObjectReference.create__ObjectArea(this, 200);
+      renderer.DrawSphere__Transform(shield, scratch.mat4_0, 20, Wireframe, colors.shield);
+      renderer.DrawSphere__Transform(shield, scratch.mat4_0, 20, Solid, colors.shieldSolid);
+    }
+
+    if (renderer.HasOption(root, "Mesh Area Bounding Boxes") && this._geometryResFromMesh)
+    {
+      throw new Error("EveSpaceObject2.RenderDebugInfo \"Mesh Area Bounding Boxes\" is not implemented: TriGeometryRes.GetAreaCount and Tr2MeshBase.GetAreaBounds are not ported.");
+    }
+    if (this.animationUpdater && this.dynamicBoundingSphereEnabled && renderer.HasOption(root, "Dynamic Bounds"))
+    {
+      throw new Error("EveSpaceObject2.RenderDebugInfo \"Dynamic Bounds\" is not implemented: Tr2GrannyAnimation.RenderDynamicBounds is not ported.");
+    }
+    if (this.animationUpdater && renderer.HasOption(root, "Bones"))
+    {
+      throw new Error("EveSpaceObject2.RenderDebugInfo \"Bones\" is not implemented: Tr2GrannyAnimation.RenderBones is not ported.");
+    }
+
+    if (renderer.HasOption(root, "Names"))
+    {
+      mat4.getTranslation(scratch.vec3_0, world);
+      renderer.DrawText(TriDebugFont.TRI_DBG_FONT_SMALL, scratch.vec3_0, EveSpaceObject2._debugWhite, this.name);
+    }
+
+    if (renderer.HasOption(root, "Children"))
+    {
+      for (const child of this.children)
+      {
+        const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
+        if (renderable) renderable.RenderDebugInfo(renderer);
+      }
+    }
+
+    if (renderer.HasOption(root, "Decals") && this.decals.length)
+    {
+      throw new Error("EveSpaceObject2.RenderDebugInfo \"Decals\" is not implemented: EveSpaceObjectDecal.RenderDebugInfo is not ported.");
+    }
+
+    if (renderer.HasOption(this, "Lights"))
+    {
+      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      for (const light of this.lights) light.RenderDebugInfo(renderer, world, bones, boneCount);
+    }
+
+    if (renderer.HasOption(this, "Locators"))
+    {
+      const prefix = "locator_";
+      for (const locator of this.locators)
+      {
+        const transform = mat4.copy(scratch.mat4_0, locator.GetTransform());
+        if (this.animationUpdater) this.animationUpdater.GetBoneWorldTransform(locator.GetName(), transform);
+
+        mat4.decomposeDirectX(transform, scratch.quat_0, scratch.vec3_0, scratch.vec3_1);
+        const scale = this.boundingSphereRadius / 50;
+        mat4.fromRotationTranslationScale(transform, scratch.quat_0, scratch.vec3_0, vec3.set(scratch.vec3_1, scale, scale, scale));
+        renderer.DrawAxis(Tr2DebugObjectReference.create__Object(locator), mat4.multiply(scratch.mat4_1, world, transform), Lit);
+
+        let name = locator.GetName();
+        if (name.startsWith(prefix)) name = name.slice(prefix.length);
+        mat4.getTranslation(scratch.vec3_0, transform);
+        renderer.DrawText(TriDebugFont.TRI_DBG_FONT_SMALL, vec3.transformMat4(scratch.vec3_0, scratch.vec3_0, world), EveSpaceObject2._debugLocatorText, name);
+      }
+    }
+
+    this.EnsureChildLocatorMerged();
+    for (const locatorSet of this._mergedLocatorSets)
+    {
+      const name = "Locators " + locatorSet.GetName();
+      if (!renderer.HasOption(this, name)) continue;
+
+      const isDamageLocatorSet = locatorSet.HasName(EveSpaceObject2._damageLocatorSetName);
+      const optionColor = renderer.GetColorForOption(name);
+      const c = optionColor === null ? EveSpaceObject2._debugLocatorSetColor : optionColor;
+      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const locators = locatorSet.GetLocators();
+      for (let i = 0; i < locators.length; ++i)
+      {
+        const locator = locators[i];
+        this.GetLocatorInObjectSpace(scratch.vec3_0, scratch.vec3_1, locator, isDamageLocatorSet ? i : -1);
+
+        let locatorColor = c;
+        if (bones !== null && locator.boneIndex >= boneCount) locatorColor = EveSpaceObject2._debugUnboundLocatorColor;
+        if (isDamageLocatorSet && i < this._damageLocatorEnabled.length && !this._damageLocatorEnabled[i])
+        {
+          // Swizzled when the locator is disabled, to tell it apart (cpp:1031-1035).
+          locatorColor = color.set(scratch.color_0, c[2], c[1], c[0], c[3]);
+        }
+
+        renderer.DrawSphereArrow(
+          Tr2DebugObjectReference.create__ObjectArea(locators, i),
+          vec3.transformMat4(scratch.vec3_0, scratch.vec3_0, world),
+          vec3.transformMat4(scratch.vec3_1, scratch.vec3_1, EveSpaceObject2._debugRotationOf(scratch.mat4_1, world)),
+          Math.min(this.boundingSphereRadius * this.modelScale / 50, 100),
+          8,
+          Lit,
+          Tr2DebugColor.create__Color(locatorColor));
+      }
+    }
+
+    if (this.attachments.length)
+    {
+      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      for (const attachment of this.attachments) attachment.RenderDebugInfo(renderer, world, bones, boneCount);
+    }
+
+    for (const child of this.effectChildren)
+    {
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
+      if (renderable) renderable.RenderDebugInfo(renderer);
+    }
   }
+
+  /**
+   * `world` without its translation, for XMVector3TransformNormal (cpp:1038).
+   *
+   * Ours: gl-matrix's transformMat4 always adds the translation.
+   *
+   * @param {mat4} out Receives the matrix.
+   * @param {mat4} world The world transform.
+   * @returns {mat4} `out`.
+   */
+  static _debugRotationOf(out, world)
+  {
+    mat4.copy(out, world);
+    out[12] = 0;
+    out[13] = 0;
+    out[14] = 0;
+    return out;
+  }
+
+  /** RenderDebugInfo's working vectors and matrices. */
+  static _debugScratch = {
+    mat4_0: mat4.create(), mat4_1: mat4.create(), vec3_0: vec3.create(), vec3_1: vec3.create(), vec4_0: vec4.create(),
+    quat_0: quat.create(), min: vec3.create(), max: vec3.create(), box: { min: vec3.create(), max: vec3.create() },
+    color_0: color.create()
+  };
+
+  /** The unit box a custom mask's projection is drawn as (cpp:845). */
+  static _debugUnitMin = vec3.fromValues(-1, -1, -1);
+
+  /** The unit box a custom mask's projection is drawn as (cpp:845). */
+  static _debugUnitMax = vec3.fromValues(1, 1, 1);
+
+  /** The box drawn when the mesh has no bounds (cpp:867). */
+  static _debugHalfMin = vec3.fromValues(-0.5, -0.5, -0.5);
+
+  /** The box drawn when the mesh has no bounds (cpp:867). */
+  static _debugHalfMax = vec3.fromValues(0.5, 0.5, 0.5);
+
+  /** RenderDebugInfo's colours, literals in Carbon (cpp:845-910). */
+  static _debugColors = {
+    cyan: Tr2DebugColor.create__Uint32(0xff00ffff),
+    blue: Tr2DebugColor.create__Uint32(0xff0000ff),
+    magenta: Tr2DebugColor.create__Uint32(0xffff00ff),
+    shield: Tr2DebugColor.create__Uint32(0xff4444ff),
+    shieldSolid: Tr2DebugColor.create__Uint32ZFail(0x884444ff, 0x444444ff),
+    // Tr2DebugColor( color, 0xffff0000, 0xff00ff00, 0x00000000 ): white with a mesh's bounds, blue without (cpp:868-879).
+    meshBox: Tr2DebugColor.create__ColorZFailSelected(color.fromARGB(color.create(), 0xffffffff), color.fromARGB(color.create(), 0xffff0000),
+      color.fromARGB(color.create(), 0xff00ff00), color.fromARGB(color.create(), 0x00000000)),
+    noMeshBox: Tr2DebugColor.create__ColorZFailSelected(color.fromARGB(color.create(), 0xff0000ff), color.fromARGB(color.create(), 0xffff0000),
+      color.fromARGB(color.create(), 0xff00ff00), color.fromARGB(color.create(), 0x00000000))
+  };
+
+  /** The names' text colour (cpp:936). */
+  static _debugWhite = color.fromARGB(color.create(), 0xffffffff);
+
+  /** The locators' text colour (cpp:992). */
+  static _debugLocatorText = color.fromARGB(color.create(), 0x88ffffff);
+
+  /** A merged locator set's colour when the renderer has none for its option (cpp:1008). */
+  static _debugLocatorSetColor = color.fromARGB(color.create(), 0x990088ff);
+
+  /** A locator whose bone the animation does not have (cpp:1026). */
+  static _debugUnboundLocatorColor = color.fromARGB(color.create(), 0x99ff4444);
 
   /**
    * Whether this entity currently belongs to a component registry.
