@@ -528,7 +528,7 @@ export class TriDevice extends ITriDevice
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
    * @returns {Array<Float32Array>|null} `[rayDirection, rayStart]`, or null when no ray can be built.
-   * @adapted
+   * @adapted JavaScript has no reference parameters: answers [rayDirection, rayStart], as Carbon's script form does
    */
   GetPickRayFromViewport(x, y, viewport, view, projection)
   {
@@ -1637,7 +1637,7 @@ export class TriDevice extends ITriDevice
    * frames to a hidden document, which is the case this exists for. Kept as a call site so
    * the frame body is Carbon's order and a host that CAN throttle has somewhere to do it.
    *
-   * @notSupported
+   * @notSupported a browser cannot sleep the main thread or resize a thread pool, and requestAnimationFrame already pauses a hidden page
    * @returns {void}
    * @carbon
    */

@@ -191,7 +191,7 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
    * The most recent block; adapted from Carbon's single shared buffer.
    *
    * @returns {*} The last block's buffer, or null.
-   * @adapted
+   * @adapted growth cannot copy a buffer without a command encoder, so the pool is several blocks: answers the newest
    * @carbon
    */
   GetBuffer()

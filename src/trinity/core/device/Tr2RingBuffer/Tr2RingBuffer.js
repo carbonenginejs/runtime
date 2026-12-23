@@ -215,7 +215,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * so preparation reacquires the current main-thread context; explicit
    * isolated contexts retain the existing JS argument adaptation.
    *
-   * @adapted
+   * @adapted JavaScript has no templates: a key and a stride name the data type that Carbon's GetInstance<T> takes
    * @param {string} key Names the data type, e.g. "ChildBoosterInstance".
    * @param {number} stride Bytes per row.
    * @param {object} renderContext The context to create the buffer through.

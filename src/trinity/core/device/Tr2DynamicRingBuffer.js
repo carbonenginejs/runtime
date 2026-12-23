@@ -220,7 +220,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
    * Carbon GetUnusedRegion (cpp:192-222), returning the offset, or null for
    * Carbon's false.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: answers the offset, or null for Carbon's false
    * @param {number} minSize Bytes needed.
    * @returns {number|null} The region's offset, or null when none fits.
    * @carbon
@@ -322,7 +322,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon RemoveRegions (cpp:298-305), by index range for its iterators.
    *
-   * @adapted
+   * @adapted JavaScript arrays have no iterators: the range is two indices
    * @param {number} begin First region to remove.
    * @param {number} end One past the last.
    * @carbon

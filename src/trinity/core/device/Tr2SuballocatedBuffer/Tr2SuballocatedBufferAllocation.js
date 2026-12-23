@@ -82,7 +82,7 @@ export class Tr2SuballocatedBufferAllocation
    * The block's `Tr2BufferAL`.
    *
    * @returns {*} The block buffer, or null once freed.
-   * @adapted
+   * @adapted the pool is several blocks where Carbon has one buffer: answers the block this allocation lies in
    */
   GetBuffer()
   {
@@ -126,7 +126,7 @@ export class Tr2SuballocatedBufferAllocation
    * `m_offset / m_stride`: the first element, which the draw arguments add.
    *
    * @returns {number} The first element index, or 0 with no stride.
-   * @adapted
+   * @adapted JavaScript has no integer division: the quotient is floored
    */
   GetStartIndex()
   {
@@ -147,7 +147,7 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * Rewrites the allocation, whole or in part.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: optional offset and size, after the context, select Carbon's two forms
    * @param {ArrayBufferView} data The bytes.
    * @param {object} renderContext The context to update through.
    * @param {number} [offset] Byte offset within the allocation.
