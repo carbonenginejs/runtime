@@ -41,7 +41,8 @@ export function readShp(input)
     const header = new DataView(source.buffer, source.byteOffset, source.byteLength);
 
     // Quirk (Tr2SHProbeRes.cpp:34-37 at trinity 848a0e725~1; Carbon known defect CE-390): only version 2 is read, so
-    // the two shipped _defaultcell files, version 20110118, are refused.
+    // the two shipped _defaultcell files, version 20110118, are refused. That version is the earlier Enlighten layout,
+    // whose reader (Enlighten::ReadRadProbeSetCore, a middleware library) Carbon removed in trinity 95425f5f8.
     const version = header.getUint32(0, true);
     if (version !== SHP_VERSION) return null;
 
