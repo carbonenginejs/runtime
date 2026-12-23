@@ -552,9 +552,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
   }
 
   /**
-   * Composes local then parent using reversed gl-matrix multiplication order.
+   * Carbon Tr2Sprite2dScene::PushTransform (cpp:501-529): pushes the local transform composed with the parent's,
+   * `m * parent` (gl-matrix multiplies the other way round); a translation-only parent stands as its translation
+   * matrix.
    *
-   * @adapted
+   * @implemented
    * @param {mat4} matrix The local transform, copied.
    * @carbon
    */
@@ -567,8 +569,10 @@ export class Tr2Sprite2dScene extends ITr2Scene
     {
       if (parent.isTranslationOnly)
       {
-        transform[12] += parent.translation[0];
-        transform[13] += parent.translation[1];
+        const translation = mat4.identity(Tr2Sprite2dScene.scratch.mat4_0);
+        translation[12] = parent.translation[0];
+        translation[13] = parent.translation[1];
+        mat4.multiply(transform, translation, matrix);
       }
       else mat4.multiply(transform, parent.transform, matrix);
     }
@@ -1341,6 +1345,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   /** Native camera-direction quaternion tweak, shared read-only by updates. @type {number[]} */
   static _viewTweak = [0.332621, 0.332621, 0, 0.882455];
+
+  /** Per-call scratch: PushTransform's translation-only parent matrix. */
+  static scratch = { mat4_0: mat4.create() };
 
   /** Existing class-local view of the native pick-state chooser. @type {Object<string, number>} */
   static Tr2SpriteObjectPickState = Tr2SpriteObjectPickState;
