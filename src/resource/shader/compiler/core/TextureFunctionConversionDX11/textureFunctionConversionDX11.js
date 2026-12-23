@@ -324,7 +324,8 @@ function FindTextureToSampler(state, sampler, samplers, usedType, token)
         }
         else if (sampler.GetSymbol().definition && sampler.GetSymbol().definition.GetNodeType() === NT_FUNCTION_PARAMETER)
         {
-            const str = state.AllocateName();
+            // 12c0cbbd1 TextureFunctionConversionDX11.cpp:154
+            const str = state.AllocateGlobalName();
             texture = state.GetSymbolTable().AddSymbol(str);
             texture.type.FromTokenType(usedType);
             if (sampler.GetSymbol().registerSpecifier.size !== 0)
@@ -448,8 +449,8 @@ function FindDX9TexSampleCalls(state, node, dx9TextureFunctions, samplers)
                     if (otherSymbol !== null && otherSymbol !== texture)
                     {
                         // we have a local symbol with the same name as the texture
-                        // rename it
-                        otherSymbol.name = state.AllocateName();
+                        // rename it (12c0cbbd1 TextureFunctionConversionDX11.cpp:237)
+                        otherSymbol.name = state.AllocateGlobalName();
                     }
                     const token = new ScannerToken();
                     token.fileLocation = new FileLocation(0, new InlineString());

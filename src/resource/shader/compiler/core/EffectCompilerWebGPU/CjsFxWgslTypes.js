@@ -183,7 +183,7 @@ export class CjsFxWgslTypes
 
     /**
      * A WGSL identifier for an HLSL one. WGSL forbids identifiers starting with
-     * `__` (which Carbon's generated names use: `__StageInData_0004`), a single
+     * `__` (which Carbon's generated names use: `__StageInData_p0000`), a single
      * `_`, and its reserved words; those get the prefix `cjs`. `main` is reserved
      * here because every entry point is named `main` (runtime contract).
      *

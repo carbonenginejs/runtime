@@ -234,6 +234,21 @@ test("a ## result is classified by its longest leading match, as Carbon's re-sca
     assert.equal(state.GetSymbolTable().LookupGlobal("v").type.ToString(), "float4");
 });
 
+test("token pasting does not renumber an unnamed struct's generated name (12c0cbbd1; an analogue of Carbon's Determinism.GeneratedNamesDoNotDependOnMacroUse, at our unnamed-struct site)", () =>
+{
+    // Carbon's test reads the DX12 uniform wrapper's name (EffectCompilerDX11.cpp:327,
+    // :379), which is not ported; an unnamed struct takes a global generated name too
+    // (HLSLParser.y:2245 at 12c0cbbd1).
+    const name = body =>
+    {
+        const { ok, state } = parse(`#define CAT( a, b ) a ## b\n${body}\nstruct { float a; } s;`);
+        assert.equal(ok, true);
+        return state.GetSymbolTable().LookupGlobal("s").type.symbol.name.ToString();
+    };
+    assert.equal(name("float p0;"), "_new_symbol_0000");
+    assert.equal(name("float CAT( p, 0 );"), "_new_symbol_0000");
+});
+
 test("a generated float literal is printf %f text, ties to even", () =>
 {
     const state = createState("float x;");

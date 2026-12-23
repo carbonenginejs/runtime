@@ -168,8 +168,9 @@ test("each stage is its Metal source, after the prelude, with Carbon's entry poi
         assert.ok(stage.source.includes("void InterlockedXor(device int& dest, int value)"));
         assert.deepEqual(stage.threadGroupSize, [1, 1, 1]);
     }
-    assert.match(vs.source, / vertex __StageOutData_\d+ mainVS\( /u);
-    assert.match(ps.source, / fragment __StageOutData_\d+ mainPS\( /u);
+    // Each stage's patch numbers its names from zero (12c0cbbd1).
+    assert.match(vs.source, / vertex __StageOutData_p0001 mainVS\( /u);
+    assert.match(ps.source, / fragment __StageOutData_p0001 mainPS\( /u);
     assert.ok(MSL_INCLUDE.startsWith("\n#include <metal_stdlib>\nusing namespace metal;\n"));
 });
 
@@ -214,7 +215,7 @@ test("a vertex shader's inputs become numbered attributes and pipeline inputs", 
         "float4 vs( float3 p : POSITION, float2 uv : TEXCOORD3 ): SV_Position { return float4( p + uv.x, 1 ); }"));
     const vs = data.techniques[0].passes[0].stages[0];
     assert.deepEqual(vs.pipelineInputs.map(input => [input.name, input.index, input.registerIndex, input.dimension]), [[0, 0, 0, 3], [5, 3, 1, 2]]);
-    assert.match(vs.source, /float3 __p_\d+\[\[ attribute\(0\) \]\];float2 __uv_\d+\[\[ attribute\(1\) \]\];/u);
+    assert.match(vs.source, /float3 __p_p\d{4}\[\[ attribute\(0\) \]\];float2 __uv_p\d{4}\[\[ attribute\(1\) \]\];/u);
 });
 
 test("a compute shader reads [numthreads] and becomes kernel mainCS", () =>
@@ -303,6 +304,81 @@ test("identical stages across permutations share one compile, as Carbon's m_comp
     assert.equal(second.techniques[0].passes[0].stages[1].shaderData, first.techniques[0].passes[0].stages[1].shaderData);
 });
 
+// Carbon's DefaultValuesTest.cpp and DeterminismTest.cpp cases added upstream
+// with 65a49ea35 and 12c0cbbd1, on sources of the same shape.
+
+test("Carbon DefaultValues.MixedIntAndFloatInitializersAreEvaluatedAsFloat (65a49ea35): int and float operands evaluate in float", () =>
+{
+    const cases = [
+        ["IntDivFloat", "1/5000.f", 1 / 5000],
+        ["IntMulFloat", "2*3.5", 7],
+        ["IntAddFloat", "1+0.5", 1.5],
+        ["IntSubFloat", "10-0.25", 9.75],
+        ["FloatDivInt", "1.f/5000", 1 / 5000],
+        ["FloatMulInt", "3.5*2", 7],
+        ["FloatAddInt", "0.5+1", 1.5],
+        ["FloatSubInt", "10.25-1", 9.25],
+        // Two ints evaluate in int.
+        ["IntDivInt", "7/2", 3]
+    ];
+    const declarations = cases.map(([name, initializer]) => `float ${name} = ${initializer};`).join("\n");
+    const sum = cases.map(([name]) => name).join(" + ");
+    const ps = compileOk(effect(declarations, `float4 ps(): SV_Target { return ${sum}; }`)).techniques[0].passes[0].stages[1];
+    const view = new DataView(ps.defaultValues.buffer);
+    for (const [name, initializer, expected] of cases)
+    {
+        const constant = ps.constants.find(c => c.name === name);
+        assert.equal(view.getFloat32(constant.offset, true), Math.fround(expected), `${name} = ${initializer}`);
+    }
+});
+
+test("Carbon Determinism.MetalPatchedShaderDoesNotDependOnEarlierStrings (12c0cbbd1): token pasting does not change the patched stages", () =>
+{
+    // The two sources have the same lines, so the generated #line numbers match.
+    const globals = [
+        "#define CAT( a, b ) a ## b",
+        "float4 p0;",
+        "struct VsIn { float4 pos : POSITION; float2 uv : TEXCOORD0; };",
+        "struct VsOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };"
+    ].join("\n");
+    const vs = "VsOut vs( VsIn input ) { VsOut o; o.pos = input.pos; o.uv = input.uv; return o; }";
+    const a = compileOk(effect(globals, "float4 ps( VsOut input ): SV_Target { return ( p0 + p0 ) * input.uv.x; }", vs)).techniques[0].passes[0].stages;
+    const b = compileOk(effect(globals, "float4 ps( VsOut input ): SV_Target { return ( CAT( p, 0 ) + CAT( p, 0 ) ) * input.uv.x; }", vs)).techniques[0].passes[0].stages;
+    assert.equal(a.length, 2);
+    assert.equal(b.length, a.length);
+    for (let i = 0; i < a.length; ++i)
+    {
+        assert.ok(a[i].source.includes("_p0000"), `stage ${i}: patching generates locally numbered names`);
+        assert.equal(b[i].source, a[i].source, `stage ${i}`);
+    }
+});
+
+test("Carbon Determinism.MetalPatchedShaderDoesNotDependOnEarlierStages (12c0cbbd1): a stage's patch does not depend on the stages patched before it", () =>
+{
+    // t0's vertex shader has one input in the first source and three in the
+    // second, on the same line; t1 is the same in both.
+    const source = vsFirst => `
+struct VsIn { float4 pos : POSITION; float2 uv : TEXCOORD0; };
+struct VsOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
+${vsFirst}
+VsOut vs( VsIn input ) { VsOut o; o.pos = input.pos; o.uv = input.uv; return o; }
+float4 ps( VsOut input ): SV_Target { return float4( input.uv, 0.0, 1.0 ); }
+technique t0 { pass p0 { vertexshader = compile vs_3_0 vsFirst(); pixelshader = compile ps_3_0 ps(); } }
+technique t1 { pass p0 { vertexshader = compile vs_3_0 vs(); pixelshader = compile ps_3_0 ps(); } }
+`;
+    const a = compileOk(source("float4 vsFirst( float4 pos : POSITION ): SV_Position { return pos; }")).techniques;
+    const b = compileOk(source("float4 vsFirst( float4 pos : POSITION, float4 c : COLOR0, float2 t : TEXCOORD1 ): SV_Position { return pos + c + t.xyxy; }")).techniques;
+    assert.equal(a.length, 2);
+    assert.equal(b.length, 2);
+    const stagesA = a[1].passes[0].stages;
+    const stagesB = b[1].passes[0].stages;
+    assert.equal(stagesB.length, stagesA.length);
+    for (let i = 0; i < stagesA.length; ++i)
+    {
+        assert.equal(stagesB[i].source, stagesA[i].source, `t1 stage ${i}`);
+    }
+});
+
 // Carbon defects, reproduced.
 
 test("a forward declaration takes the parameters its definition gained, without their bindings (EffectCompilerMetal.cpp:203-294 at a0d47196)", () =>
@@ -335,7 +411,7 @@ test("Carbon defect: only the first name of a global declaration is filed (Effec
 test("Carbon defect: PatchVpos swizzles a float3 VPOS with .x (EffectCompilerMetal.cpp:2645)", () =>
 {
     const ps = compileOk(effect("", "float4 ps( float4 p : POSITION, float3 v : VPOS ): SV_Target { return float4( v, p.x ); }")).techniques[0].passes[0].stages[1];
-    assert.match(ps.source, /\( v \) = \( \( \( __stageIn_\d+ \)\.__p_\d+ \)\.x \);/u);
+    assert.match(ps.source, /\( v \) = \( \( \( __stageIn_p\d{4} \)\.__p_p\d{4} \)\.x \);/u);
 });
 
 test("Carbon defect: a Metal stage never carries its entry point's annotations (EffectCompilerMetal.cpp:5145, :5262)", () =>

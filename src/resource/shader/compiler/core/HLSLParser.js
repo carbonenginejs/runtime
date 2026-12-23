@@ -1223,7 +1223,8 @@ const rules = [
 
         ps.GetSymbolTable().LeaveScope();
 
-        const symbol = ps.GetSymbolTable().AddSymbol(ps.AllocateName());
+        // 12c0cbbd1 HLSLParser.y:2203
+        const symbol = ps.GetSymbolTable().AddSymbol(ps.AllocateGlobalName());
         symbol.definition = A;
         symbol.isTypeName = true;
         A.SetSymbol(symbol);
@@ -1258,7 +1259,8 @@ const rules = [
 
         const A = C;
 
-        const symbol = ps.GetSymbolTable().AddSymbol(ps.AllocateName());
+        // 12c0cbbd1 HLSLParser.y:2245
+        const symbol = ps.GetSymbolTable().AddSymbol(ps.AllocateGlobalName());
         symbol.definition = C;
         symbol.isTypeName = true;
         A.SetSymbol(symbol);
@@ -1743,10 +1745,11 @@ const rules = [
         cbufferDeclaration(B, bufferType, ps.GetSymbolTable().AddBufferSymbol(C.stringValue), R, C.fileLocation)],
     ["cbuffer_declaration(A) ::= buffer_type(T) OP_ID(C) OP_LEFT_BRACE cbuffer_members(B)  OP_RIGHT_BRACE.", ({ T: bufferType, C, B }, ps) =>
         cbufferDeclaration(B, bufferType, ps.GetSymbolTable().AddBufferSymbol(C.stringValue), null, C.fileLocation)],
+    // 12c0cbbd1 HLSLParser.y:3072, :3082
     ["cbuffer_declaration(A) ::= buffer_type(T) register_specifier(R) OP_LEFT_BRACE cbuffer_members(B)  OP_RIGHT_BRACE.", ({ T: bufferType, R, B }, ps) =>
-        cbufferDeclaration(B, bufferType, ps.GetSymbolTable().AddBufferSymbol(ps.AllocateName()), R, bufferType.fileLocation)],
+        cbufferDeclaration(B, bufferType, ps.GetSymbolTable().AddBufferSymbol(ps.AllocateGlobalName()), R, bufferType.fileLocation)],
     ["cbuffer_declaration(A) ::= buffer_type(T) OP_LEFT_BRACE cbuffer_members(B)  OP_RIGHT_BRACE.", ({ T: bufferType, B }, ps) =>
-        cbufferDeclaration(B, bufferType, ps.GetSymbolTable().AddBufferSymbol(ps.AllocateName()), null, bufferType.fileLocation)],
+        cbufferDeclaration(B, bufferType, ps.GetSymbolTable().AddBufferSymbol(ps.AllocateGlobalName()), null, bufferType.fileLocation)],
 
     ["cbuffer_members(A) ::= declaration(B).", ({ B }, ps) =>
     {

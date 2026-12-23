@@ -101,6 +101,21 @@ test("the header carries Carbon's compiler version and the source hash", () =>
     assert.notEqual(GetSourceHash("/fx/other.fx", [], session), hash);
 });
 
+test("Carbon Determinism.SourceHashIgnoresLineEndings (b5439f0f3): the source hash ignores CRs", () =>
+{
+    const sources = {
+        "/fx/lf.fx": "float a;\nfloat b;\n",
+        "/fx/crlf.fx": "float a;\r\nfloat b;\r\n",
+        "/fx/actuallyDifferent.fx": "float a;\nfloat c;\n"
+    };
+    const session = new ShaderCompilerSession({ read: path => (Object.hasOwn(sources, path) ? sources[path] : null), compilerFactories: new Map() });
+    const crlf = GetSourceHash("/fx/crlf.fx", [], session);
+    // Only the line breaks differ.
+    assert.equal(GetSourceHash("/fx/lf.fx", [], session), crlf);
+    // The file is read and hashed.
+    assert.notEqual(GetSourceHash("/fx/actuallyDifferent.fx", [], session), crlf);
+});
+
 test("an unknown platform stops the compile with Carbon's message", () =>
 {
     const { bytes, messages } = CompileEffectFile("/fx/probe.fx", { read, compilers: new Map(), defines: [new Macro("PLATFORM", "10")] });

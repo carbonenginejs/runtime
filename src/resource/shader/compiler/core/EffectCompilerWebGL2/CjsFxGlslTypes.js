@@ -165,7 +165,7 @@ export class CjsFxGlslTypes
 
     /**
      * A GLSL identifier for an HLSL one. GLSL ES reserves names containing `__`
-     * (which Carbon's generated names use: `__StageInData_0004`), and names
+     * (which Carbon's generated names use: `__StageInData_p0000`), and names
      * starting `gl_` or, in WebGL, `webgl_` and `_webgl_`; those and its
      * reserved words get the prefix `cjs_`, and each `__` becomes `_u_`.
      *

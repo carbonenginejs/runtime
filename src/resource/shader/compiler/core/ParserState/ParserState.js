@@ -186,8 +186,14 @@ export class ParserState
     /** Carbon's `m_inDiscoverMode( false )` (ParserState.h:299, ParserState.cpp:257). */
     _inDiscoverMode = false;
 
-    /** Carbon's `m_strings` (ParserState.h:301): every string this state allocated; names count them. */
+    /** Carbon's `m_strings` (ParserState.h:301): every string this state allocated. */
     _strings = [];
+
+    /** Carbon's `m_globalNameCount = 0` (12c0cbbd1 ParserState.h:315): numbers `AllocateGlobalName`'s names. */
+    _globalNameCount = 0;
+
+    /** Carbon's `m_localNameCount = 0` (12c0cbbd1 ParserState.h:316): numbers `AllocateLocalName`'s names since `ResetLocalNames`. */
+    _localNameCount = 0;
 
     /** Carbon's `m_dx9TextureFunctions` (ParserState.h:302). @type {Set<import("../SymbolTable/Symbol.js").Symbol>} */
     _dx9TextureFunctions = new Set();
@@ -931,21 +937,6 @@ export class ParserState
     }
 
     /**
-     * Carbon's `AllocateName()`: a fresh `_new_symbol_NNNN`, numbered by the
-     * strings allocated so far.
-     *
-     * @returns {InlineString} The name.
-     * @implemented
-     */
-    AllocateName()
-    {
-        const name = `_new_symbol_${allocatedNumber(this._strings.length)}`;
-        const buffer = { text: name };
-        this._strings.push(buffer);
-        return InlineString.makeInlineString__StartEnd(buffer, 0, name.length);
-    }
-
-    /**
      * Carbon's `AllocateName( const char* )`: a copy of a name in storage this
      * state owns.
      *
@@ -976,32 +967,79 @@ export class ParserState
     }
 
     /**
-     * Carbon's `AllocateNameWithPrefix( const char* )`: `__<prefix>_NNNN`.
+     * Carbon's `AllocateGlobalName()` (12c0cbbd1 ParserState.cpp:902-905): a
+     * generated `_new_symbol_NNNN`, unique within the permutation. Its own
+     * counter numbers it, so other string allocations (token pasting) do not.
+     *
+     * @returns {InlineString} The name.
+     * @implemented
+     */
+    AllocateGlobalName()
+    {
+        return this.AllocateName__Chars(NumberedName("_new_symbol_", "", this._globalNameCount++));
+    }
+
+    /**
+     * Carbon's `AllocateGlobalName( const char* prefix )` (12c0cbbd1
+     * ParserState.cpp:907-910): `__<prefix>_NNNN`, from the same counter.
      *
      * @param {string} prefix The C string.
      * @returns {InlineString} The name.
      * @implemented
      */
-    AllocateNameWithPrefix(prefix)
+    AllocateGlobalName__Chars(prefix)
     {
-        const text = `__${InlineString.makeInlineString(prefix).ToString()}_${allocatedNumber(this._strings.length)}`;
-        const buffer = { text };
-        this._strings.push(buffer);
-        return InlineString.makeInlineString__StartEnd(buffer, 0, text.length);
+        return this.AllocateName__Chars(NumberedName(`__${prefix}_`, "", this._globalNameCount++));
     }
 
     /**
-     * Carbon's `AllocateNameWithPrefix( const InlineString& )`.
+     * Carbon's `ResetLocalNames` (12c0cbbd1 ParserState.cpp:912-915): local
+     * names number from zero again.
+     *
+     * @implemented
+     */
+    ResetLocalNames()
+    {
+        this._localNameCount = 0;
+    }
+
+    /**
+     * Carbon's `AllocateLocalName()` (12c0cbbd1 ParserState.cpp:917-920):
+     * `_new_symbol_pNNNN`, numbered from the last `ResetLocalNames`. The `p`
+     * keeps it from matching any global name.
+     *
+     * @returns {InlineString} The name.
+     * @implemented
+     */
+    AllocateLocalName()
+    {
+        return this.AllocateName__Chars(NumberedName("_new_symbol_", "p", this._localNameCount++));
+    }
+
+    /**
+     * Carbon's `AllocateLocalName( const char* prefix )` (12c0cbbd1
+     * ParserState.cpp:922-925): `__<prefix>_pNNNN`, from the same counter.
+     *
+     * @param {string} prefix The C string.
+     * @returns {InlineString} The name.
+     * @implemented
+     */
+    AllocateLocalName__Chars(prefix)
+    {
+        return this.AllocateName__Chars(NumberedName(`__${prefix}_`, "p", this._localNameCount++));
+    }
+
+    /**
+     * Carbon's `AllocateLocalName( const InlineString& prefix )` (12c0cbbd1
+     * ParserState.cpp:927-930).
      *
      * @param {InlineString} prefix The range.
      * @returns {InlineString} The name.
+     * @implemented
      */
-    AllocateNameWithPrefix__InlineString(prefix)
+    AllocateLocalName__InlineString(prefix)
     {
-        const text = `__${prefix.ToString()}_${allocatedNumber(this._strings.length)}`;
-        const buffer = { text };
-        this._strings.push(buffer);
-        return InlineString.makeInlineString__StartEnd(buffer, 0, text.length);
+        return this.AllocateLocalName__Chars(prefix.ToString());
     }
 
     /**
@@ -1462,24 +1500,18 @@ const WARNINGS = new Set([
 ]);
 
 /**
- * The `%04i` number of the `AllocateName` formats.
+ * Carbon's file-local `NumberedName` (12c0cbbd1 ParserState.cpp:893-899):
+ * stem, marker and a `%04u` number, as `"__pos_" + "p" + "0003"`. The suffix
+ * buffer holds any number, so the name is never cut.
  *
- * Bug (ParserState.cpp:881-893, :924-949; Carbon known defect CE-83): the
- * buffer is sized for exactly four digits. From the 10,000th allocated string
- * the name does not fit: MSVC's `sprintf_s` aborts, and `snprintf` on other
- * platforms truncates it to the name of an earlier symbol. Neither can be
- * reproduced as a value, so it throws.
- *
- * @param {number} count `m_strings.size()`.
- * @returns {string} The zero-padded number.
+ * @param {string} stem The name before the marker.
+ * @param {string} marker `""` for a global name, `"p"` for a local one.
+ * @param {number} number The counter's value.
+ * @returns {string} The name.
  */
-function allocatedNumber(count)
+function NumberedName(stem, marker, number)
 {
-    if (count > 9999)
-    {
-        throw new RangeError(`ParserState: allocated name number ${count} overflows its four-digit buffer (Carbon known defect CE-83)`);
-    }
-    return String(count).padStart(4, "0");
+    return `${stem}${marker}${String(number).padStart(4, "0")}`;
 }
 
 /**

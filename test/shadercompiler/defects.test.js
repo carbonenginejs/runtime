@@ -190,10 +190,16 @@ test("CE-74: constant subscripts are not checked against the value", () =>
     assert.throws(() => parse("float a[float2x2( 1, 2, 3, 4 )[-1].x + 1];"), /Carbon known defect CE-74/u);
 });
 
-test("CE-75: binary operators follow the left operand's type", () =>
+test("CE-75, fixed upstream (65a49ea35): binary operators work on the common type", () =>
 {
     assert.equal(arraySizeOfA("float a[2.0 + 1];"), 3);
-    assert.throws(() => parse("float a[1 + 2.0];"), /uninitialised ExpressionValueElement member \(Carbon known defect CE-75\)/u);
+    assert.equal(arraySizeOfA("float a[1 + 2.0];"), 3);
+    assert.equal(arraySizeOfA("float a[1 / 0.5];"), 2);
+});
+
+test("CE-465: a binary operator ignores a failed operand cast and reads the common type's unset member", () =>
+{
+    assert.throws(() => parse("float a[int2(1,2) < float2x2(1,2,3,4)];"), /uninitialised ExpressionValueElement member \(Carbon known defect CE-465\)/u);
 });
 
 test("CE-76: a non-square matrix is indexed with the wrong stride", () =>
@@ -252,15 +258,30 @@ test("CE-82: the fixed constant buffer slots match by prefix", () =>
     assert.equal(ParserUtils.GetCBufferIndex(InlineString.makeInlineString("PerFrameVSExtra")), 1);
 });
 
-test("CE-83: fixed-size name and message buffers overflow", () =>
+test("CE-83: the 2048-character message buffers overflow", () =>
+{
+    assert.throws(() => parse(`#error ${"x".repeat(3000)}\nfloat x;`), /2048-character buffer \(Carbon known defect CE-83\)/u);
+});
+
+test("CE-83, names fixed upstream (12c0cbbd1): generated names come from their own counters and take any number of digits", () =>
 {
     const state = createState("float x;");
-    for (let i = 0; i < 10000; ++i)
+    // Copies of names allocate strings too; they no longer renumber generated names.
+    state.AllocateName__Chars("copy");
+    assert.equal(state.AllocateGlobalName().ToString(), "_new_symbol_0000");
+    assert.equal(state.AllocateGlobalName__Chars("cbuffer").ToString(), "__cbuffer_0001");
+    for (let i = 2; i < 10000; ++i)
     {
-        state.AllocateName();
+        state.AllocateGlobalName();
     }
-    assert.throws(() => state.AllocateName(), /Carbon known defect CE-83/u);
-    assert.throws(() => parse(`#error ${"x".repeat(3000)}\nfloat x;`), /2048-character buffer \(Carbon known defect CE-83\)/u);
+    assert.equal(state.AllocateGlobalName().ToString(), "_new_symbol_10000");
+
+    assert.equal(state.AllocateLocalName().ToString(), "_new_symbol_p0000");
+    assert.equal(state.AllocateLocalName__Chars("StageInData").ToString(), "__StageInData_p0001");
+    assert.equal(state.AllocateLocalName__InlineString(InlineString.makeInlineString("pos")).ToString(), "__pos_p0002");
+    state.ResetLocalNames();
+    assert.equal(state.AllocateLocalName__Chars("StageInData").ToString(), "__StageInData_p0000");
+    assert.equal(state.AllocateGlobalName().ToString(), "_new_symbol_10001");
 });
 
 test("CE-84: trapping divisions and unrepresentable conversions are unchecked", () =>

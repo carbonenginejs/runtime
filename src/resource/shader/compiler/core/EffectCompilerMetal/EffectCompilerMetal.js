@@ -1101,7 +1101,8 @@ function CollectGlobals(state, functions, globals)
             }
         }
 
-        PatchGlobalsInFunctions(functions, cbuffer.GetSymbol(), state.AllocateNameWithPrefix("cbuffer"), members);
+        // 12c0cbbd1 EffectCompilerMetal.cpp:857
+        PatchGlobalsInFunctions(functions, cbuffer.GetSymbol(), state.AllocateGlobalName__Chars("cbuffer"), members);
     }
 }
 
@@ -2322,7 +2323,8 @@ function AutoAssignRegisters(state, callNode)
 
 /**
  * Carbon's `NewStructMember`: a member declaration copying a symbol's type,
- * interpolation modifier and semantic, under a generated `__name_NNNN`.
+ * interpolation modifier and semantic, under a local generated `__name_pNNNN`
+ * (12c0cbbd1 EffectCompilerMetal.cpp:2211).
  *
  * @param {ParserState} state The parse.
  * @param {Symbol} sourceSymbol The symbol to copy.
@@ -2330,7 +2332,7 @@ function AutoAssignRegisters(state, callNode)
  */
 function NewStructMember(state, sourceSymbol)
 {
-    const symbol = state.GetSymbolTable().AddSymbol(state.AllocateNameWithPrefix__InlineString(sourceSymbol.name));
+    const symbol = state.GetSymbolTable().AddSymbol(state.AllocateLocalName__InlineString(sourceSymbol.name));
     const nameDecl = state.NewNode(N.NT_NAME_DECLARATION);
     symbol.definition = nameDecl;
     symbol.type = sourceSymbol.type.Copy();
@@ -2419,7 +2421,8 @@ function GatherSystemFields(destStruct, accessors, argumentAccessors, accessPare
                 const found = findSystemSemantic(name.GetSymbol().semantic);
                 if (found !== null)
                 {
-                    const param = NewFunctionParameter(state, name.GetType());
+                    // 12c0cbbd1 EffectCompilerMetal.cpp:2272, :2281, :2297
+                    const param = NewFunctionParameter(state, name.GetType(), state.AllocateLocalName());
                     param.GetSymbol().registerSpecifier.set("", MetalSystemSemantics(found));
                     destStruct.AddChild(param);
                     argumentAccessors.push(NewVarIdentifier(state, param.GetSymbol()));
@@ -2428,7 +2431,7 @@ function GatherSystemFields(destStruct, accessors, argumentAccessors, accessPare
                     // subtract base_vertex from vertex_id to match dx12 behaviour for SV_VertexID
                     if (name.GetSymbol().semantic.Equals__Chars("SV_VertexID"))
                     {
-                        const base_param = NewFunctionParameter(state, Type.hlsl.uint_t);
+                        const base_param = NewFunctionParameter(state, Type.hlsl.uint_t, state.AllocateLocalName());
                         base_param.GetSymbol().registerSpecifier.set("", MetalSystemSemantics(MetalSystemSemanticsType.Enum.base_vertex));
                         destStruct.AddChild(base_param);
 
@@ -2444,7 +2447,7 @@ function GatherSystemFields(destStruct, accessors, argumentAccessors, accessPare
                     // subtract base_instance from instance_id to match dx12 behaviour for SV_InstanceID
                     if (name.GetSymbol().semantic.Equals__Chars("SV_InstanceID"))
                     {
-                        const base_param = NewFunctionParameter(state, Type.hlsl.uint_t);
+                        const base_param = NewFunctionParameter(state, Type.hlsl.uint_t, state.AllocateLocalName());
                         base_param.GetSymbol().registerSpecifier.set("", MetalSystemSemantics(MetalSystemSemanticsType.Enum.base_instance));
                         destStruct.AddChild(base_param);
 
@@ -2595,7 +2598,8 @@ function GatherSystemInputs(destStruct, accessors, argumentAccessors, params, he
             // subtract base_vertex from vertex_id to match dx12 behaviour for SV_VertexID
             if (symbol.semantic.Equals__Chars("SV_VertexID"))
             {
-                const param = NewFunctionParameter(state, Type.hlsl.uint_t);
+                // 12c0cbbd1 EffectCompilerMetal.cpp:2404, :2420
+                const param = NewFunctionParameter(state, Type.hlsl.uint_t, state.AllocateLocalName());
                 param.GetSymbol().registerSpecifier.set("", MetalSystemSemantics(MetalSystemSemanticsType.Enum.base_vertex));
                 destStruct.AddChild(param);
 
@@ -2611,7 +2615,7 @@ function GatherSystemInputs(destStruct, accessors, argumentAccessors, params, he
             // subtract base_instance from instance_id to match dx12 behaviour for SV_InstanceID
             if (symbol.semantic.Equals__Chars("SV_InstanceID"))
             {
-                const param = NewFunctionParameter(state, Type.hlsl.uint_t);
+                const param = NewFunctionParameter(state, Type.hlsl.uint_t, state.AllocateLocalName());
                 param.GetSymbol().registerSpecifier.set("", MetalSystemSemantics(MetalSystemSemanticsType.Enum.base_instance));
                 destStruct.AddChild(param);
 
@@ -2947,8 +2951,8 @@ function FindCallsToSymbol(node, symbol, calls)
  * (Carbon's account, M:2791-2796):
  *
  * - all `[[stage_in]]` inputs are put into a new flat struct
- *   (`__StageInData_NNNN`), and all outputs into another
- *   (`__StageOutData_NNNN`), which the wrapper returns;
+ *   (`__StageInData_p0000`), and all outputs into another
+ *   (`__StageOutData_p0001`), which the wrapper returns;
  * - `uniform` arguments become locals initialised from the technique's
  *   `compile` arguments;
  * - the other arguments (resources, address-spaced values, system values)
@@ -2966,6 +2970,11 @@ function FindCallsToSymbol(node, symbol, calls)
  */
 function PatchShader(shaderType, callNode, state)
 {
+    // 12c0cbbd1 EffectCompilerMetal.cpp:2711: the names this patch generates
+    // number from zero, so a stage's code does not depend on the stages
+    // patched before it.
+    state.ResetLocalNames();
+
     const entryPointSymbol = callNode.GetSymbol();
     if (!entryPointSymbol || !entryPointSymbol.definition)
     {
@@ -2983,8 +2992,11 @@ function PatchShader(shaderType, callNode, state)
     state.GetCurrentLocation().fileName = shaderName.stringValue.Copy();
     state.GetCurrentLocation().lineNumber = 1;
 
-    let inputsStruct = NewStruct(state, state.AllocateNameWithPrefix("StageInData"));
-    let outputsStruct = NewStruct(state, state.AllocateNameWithPrefix("StageOutData"));
+    // 12c0cbbd1 EffectCompilerMetal.cpp:2730-2733: every patch numbers its
+    // names from zero, so other stages' patches have structs with the same
+    // names; each stage's code contains only its own.
+    let inputsStruct = NewStruct(state, state.AllocateLocalName__Chars("StageInData"), ALLOW_OVERRIDES);
+    let outputsStruct = NewStruct(state, state.AllocateLocalName__Chars("StageOutData"), ALLOW_OVERRIDES);
 
     const header = state.NewNode__Token(N.NT_FUNCTION_HEADER, shaderName);
     const shaderSymbol = state.GetSymbolTable().AddSymbol(shaderName.stringValue, ALLOW_OVERRIDES);
@@ -3064,7 +3076,8 @@ function PatchShader(shaderType, callNode, state)
     {
         // Local variable for return value
 
-        const declList = NewVarDeclaration__Type(state, functionHeader.GetType(), state.AllocateNameWithPrefix("result"));
+        // 12c0cbbd1 EffectCompilerMetal.cpp:2812
+        const declList = NewVarDeclaration__Type(state, functionHeader.GetType(), state.AllocateLocalName__Chars("result"));
         const nameSymbol = declList.GetChild(0).GetSymbol();
         shaderBody.AddChild(declList);
 
@@ -3090,8 +3103,8 @@ function PatchShader(shaderType, callNode, state)
     {
         state.GetTree().AddChild(inputsStruct);
 
-        // Add [[stage_in]] parameter.
-        const stageIn = NewFunctionParameter(state, Type.typeFromSymbol(inputsStruct.GetSymbol()), state.AllocateNameWithPrefix("stageIn"));
+        // Add [[stage_in]] parameter. (12c0cbbd1 EffectCompilerMetal.cpp:2840)
+        const stageIn = NewFunctionParameter(state, Type.typeFromSymbol(inputsStruct.GetSymbol()), state.AllocateLocalName__Chars("stageIn"));
         header.AddChild(stageIn);
 
         stageInSymbol = stageIn.GetSymbol();
@@ -3219,8 +3232,8 @@ function PatchShader(shaderType, callNode, state)
         {
             header.SetType(Type.typeFromSymbol(outputsStruct.GetSymbol()));
 
-            // Create a local variable for outputs
-            const resultDeclList = NewVarDeclaration__Type(state, Type.typeFromSymbol(outputsStruct.GetSymbol()), state.AllocateNameWithPrefix("stageOut"));
+            // Create a local variable for outputs (12c0cbbd1 EffectCompilerMetal.cpp:2968)
+            const resultDeclList = NewVarDeclaration__Type(state, Type.typeFromSymbol(outputsStruct.GetSymbol()), state.AllocateLocalName__Chars("stageOut"));
             const resultSymbol = resultDeclList.GetChild(0).GetSymbol();
             shaderBody.AddChild(resultDeclList);
 

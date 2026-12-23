@@ -6,7 +6,7 @@
  * Carbon declares the struct without initialisers and sets only the member
  * matching the value's type, so the other numeric member is indeterminate.
  * `undefined` stands for an indeterminate member here, and the evaluator
- * throws where Carbon would read one (Carbon known defect CE-75).
+ * throws where Carbon would read one (Carbon known defect CE-465).
  * `stringValue` is a `std::string`, which starts empty.
  */
 export class ExpressionValueElement

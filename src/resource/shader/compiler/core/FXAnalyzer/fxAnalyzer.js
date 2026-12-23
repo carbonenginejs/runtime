@@ -304,12 +304,14 @@ function floatElement(floatValue)
 
 /**
  * Reads an element's numeric member, throwing where Carbon would read an
- * indeterminate one.
+ * indeterminate one: `ExpressionValueElement` has no initialisers
+ * (FXAnalyzer.h:15-20), and a value sets only the member of its type.
  *
- * Bug (FXAnalyzer.cpp:657-1050; Carbon known defect CE-75): the binary
- * operators pick the operation by the left operand's type, so an int on the
- * left reads the right operand's `intValue` after both were cast to float,
- * and a float constant never set it. The result is indeterminate in Carbon.
+ * Bug (FXAnalyzer.cpp:407-410, :654-655, :819-826 at 65a49ea35; Carbon known
+ * defect CE-465): the binary operators ignore a failed operand cast and then
+ * read the common type's member, which the operand never set:
+ * `float a[int2(1,2) < float2x2(1,2,3,4)];`. The result is indeterminate in
+ * Carbon.
  *
  * @param {number|undefined} member `intValue` or `floatValue`.
  * @returns {number} The member.
@@ -318,7 +320,7 @@ function read(member)
 {
     if (member === undefined)
     {
-        throw new RangeError("FXAnalyzer: read of an uninitialised ExpressionValueElement member (Carbon known defect CE-75)");
+        throw new RangeError("FXAnalyzer: read of an uninitialised ExpressionValueElement member (Carbon known defect CE-465)");
     }
     return member;
 }
@@ -726,9 +728,6 @@ export function EvaluateExpression(state, node, type, value, stateValues)
             return false;
         case NT_EXPRESSION:
         {
-            // Bug (Carbon known defect CE-75): the operation is chosen by
-            // the left operand's type, not the common type both operands were
-            // cast to, as Carbon's `switch( leftType.builtInType )` is.
             const token = node.GetToken();
             if (token.type === 0)
             {
@@ -766,6 +765,10 @@ export function EvaluateExpression(state, node, type, value, stateValues)
                 return false;
             }
 
+            // Bug (FXAnalyzer.cpp:654-655, :407-410 at 65a49ea35; Carbon known
+            // defect CE-465): a failed cast is ignored, as `int2` to
+            // `float2x2`, and the operators below read the common type's
+            // member, which the operand never set; `read` throws there.
             CastExpressionValue(left, leftType, type);
             CastExpressionValue(right, rightType, type);
 
@@ -788,7 +791,9 @@ export function EvaluateExpression(state, node, type, value, stateValues)
                 state.ShowMessage__Location(token.fileLocation, ParserState.ErrorCode.EC_OPERATOR_NOT_SUPPORTED);
                 return false;
             }
-            switch (leftType.builtInType)
+            // 65a49ea35 FXAnalyzer.cpp:660-1028: every operator switches on
+            // the common type both operands were cast to.
+            switch (type.builtInType)
             {
                 case T.OP_INT:
                     for (let i = 0; i < left.length; ++i)

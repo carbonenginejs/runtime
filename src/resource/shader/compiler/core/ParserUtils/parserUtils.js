@@ -11,6 +11,7 @@ import { InlineString } from "../InlineString.js";
 import { Type } from "../Type.js";
 import { ScannerToken } from "../ParserState/ScannerToken.js";
 import { RegisterSpecifier } from "../SymbolTable/RegisterSpecifier.js";
+import { SymbolTable } from "../SymbolTable/SymbolTable.js";
 import { GlobalInputElement } from "./GlobalInputElement.js";
 import { Registers } from "./Registers.js";
 import { PreprocessString, TokenizeGlobalInput } from "../hlslScanner.js";
@@ -1308,16 +1309,19 @@ export function CreateGlobalsCB(state)
 }
 
 /**
- * Carbon's `NewStruct`.
+ * Carbon's `NewStruct` (12c0cbbd1 ParserUtils.cpp:1047-1056, ParserUtils.h:61):
+ * an unnamed struct takes a global generated name, and the symbol is added
+ * with the given override behaviour.
  *
  * @param {import("../ParserState/ParserState.js").ParserState} state The parse.
  * @param {InlineString} [name] The struct's name; a generated one when unset.
+ * @param {number} [overrideBehavior=SymbolTable.OverrideBehavior.DISALOW_OVERRIDES] An `OverrideBehavior` value.
  * @returns {ASTNode} The `NT_STRUCT` node.
  */
-export function NewStruct(state, name = new InlineString())
+export function NewStruct(state, name = new InlineString(), overrideBehavior = SymbolTable.OverrideBehavior.DISALOW_OVERRIDES)
 {
     const structDecl = state.NewNode(NT_STRUCT);
-    const symbol = state.GetSymbolTable().AddSymbol(name.IsSet() ? name : state.AllocateName());
+    const symbol = state.GetSymbolTable().AddSymbol(name.IsSet() ? name : state.AllocateGlobalName(), overrideBehavior);
     symbol.isTypeName = true;
     symbol.definition = structDecl;
     structDecl.SetSymbol(symbol);
@@ -1549,7 +1553,8 @@ export function NewConditionalExpression(state, condition, trueExpr, falseExpr)
 export function NewVarDeclaration__Type(state, type, name = new InlineString())
 {
     const nameDecl = state.NewNode(NT_NAME_DECLARATION);
-    const nameSymbol = state.GetSymbolTable().AddSymbol(name.IsSet() ? name : state.AllocateName());
+    // 12c0cbbd1 ParserUtils.cpp:1148
+    const nameSymbol = state.GetSymbolTable().AddSymbol(name.IsSet() ? name : state.AllocateGlobalName());
     nameDecl.SetSymbol(nameSymbol);
 
     nameSymbol.type = type.Copy();
@@ -1668,7 +1673,8 @@ export function NewReturn(state, expr = null)
 export function NewFunctionParameter(state, type, name = new InlineString())
 {
     const param = state.NewNode(NT_FUNCTION_PARAMETER);
-    const symbol = state.GetSymbolTable().AddSymbol(name.IsSet() ? name : state.AllocateName());
+    // 12c0cbbd1 ParserUtils.cpp:1220
+    const symbol = state.GetSymbolTable().AddSymbol(name.IsSet() ? name : state.AllocateGlobalName());
     symbol.type = type.Copy();
     symbol.definition = param;
     param.SetType(symbol.type);

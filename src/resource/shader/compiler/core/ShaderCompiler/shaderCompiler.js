@@ -188,6 +188,28 @@ export function AddPermutationsToWorkQueue(queue, permutations, ignorePermutatio
 }
 
 /**
+ * Carbon's `AddWithoutCarriageReturns` (b5439f0f3 ModifiedTime.cpp:115-130):
+ * adds file contents to the hash without their CR characters, so the same
+ * sources hash the same with CRLF and with LF line endings.
+ *
+ * @param {MD5} md5 The hash.
+ * @param {Uint8Array} data The file contents.
+ */
+function AddWithoutCarriageReturns(md5, data)
+{
+    let start = 0;
+    for (let p = 0; p < data.length; ++p)
+    {
+        if (data[p] === 0x0d)
+        {
+            md5.add(data.subarray(start, p));
+            start = p + 1;
+        }
+    }
+    md5.add(data.subarray(start));
+}
+
+/**
  * Carbon's `GetSourceHash`: MD5 over the defines, the compiler settings that
  * change the output, and the entry file with everything it includes.
  *
@@ -237,7 +259,8 @@ export function GetSourceHash(sourcePath, defines, session)
             return;
         }
         const text = opened.data.text.slice(1);
-        md5.add(encoder.encode(text));
+        // b5439f0f3 ModifiedTime.cpp:141: the contents are hashed without CRs.
+        AddWithoutCarriageReturns(md5, encoder.encode(text));
         for (const match of text.matchAll(INCLUDE_PATTERN))
         {
             visit(match[1], { buffer: opened.data, offset: 1 });
