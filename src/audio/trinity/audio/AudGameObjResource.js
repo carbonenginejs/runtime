@@ -288,7 +288,12 @@ export class AudGameObjResource extends IInitialize
   // Mirrors Carbon's two ctors: default generates an entity id; the protected
   // (AkGameObjectID) variant takes a fixed id (AudListener passes 4) so the
   // id is correct BEFORE manager registration.
-  /** Creates a generated-id game object or Carbon's fixed-id protected variant. */
+  /**
+   * Creates a generated-id game object or Carbon's fixed-id protected variant. Registers it with the installed manager,
+   * unculled when that manager's audio culling is off.
+   *
+   * @param {number} [gameObjID] A fixed game-object ID; omitted, the next generated ID is used.
+   */
   constructor(gameObjID)
   {
     super();
@@ -375,6 +380,10 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} eventName The event's name.
+   * @param {boolean} [bypassPrefix=false] Whether to skip `eventPrefix`.
+   * @param {number} [additionalFlags=0] Flags passed to the backend's PostEvent.
+   * @returns {number} The playing ID, or 0 when the event was queued, culled or failed.
    */
   PostEvent(eventName, bypassPrefix = false, additionalFlags = 0)
   {
@@ -448,6 +457,9 @@ export class AudGameObjResource extends IInitialize
    * Carbon method StopEvent: stops every playing instance of the (prefixed) event; returns whether any matched.
    *
    * @implemented
+   * @param {string} eventName The event's name, without `eventPrefix`.
+   * @param {number} [fadeOutDuration=1000] The fade-out in milliseconds.
+   * @returns {boolean} True when any playing instance matched.
    */
   StopEvent(eventName, fadeOutDuration = 1000)
   {
@@ -468,6 +480,8 @@ export class AudGameObjResource extends IInitialize
    * Carbon method StopSound: request stop for one playing id (removal happens in EventFinishedCallback).
    *
    * @implemented
+   * @param {number} playingID The playing ID.
+   * @param {number} [fadeOutDuration=1000] The fade-out in milliseconds.
    */
   StopSound(playingID, fadeOutDuration = 1000)
   {
@@ -483,6 +497,8 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} playingID The playing ID.
+   * @param {number} [fadeOutDuration=1000] The fade-out in milliseconds.
    */
   BreakSound(playingID, fadeOutDuration = 1000)
   {
@@ -497,6 +513,10 @@ export class AudGameObjResource extends IInitialize
    * Carbon method SeekOnEventPercent: seek a playing event owned by this object.
    *
    * @implemented
+   * @param {number} playingID The playing ID.
+   * @param {number} percentToSeek The position as a fraction of the duration.
+   * @returns {boolean} True when the backend's seek returns true; false while not enabled or when this object does not
+   *   own the playing ID.
    */
   SeekOnEventPercent(playingID, percentToSeek)
   {
@@ -511,6 +531,10 @@ export class AudGameObjResource extends IInitialize
    * Carbon method SeekOnEventMs: seek a playing event owned by this object.
    *
    * @implemented
+   * @param {number} playingID The playing ID.
+   * @param {number} msToSeek The position in milliseconds.
+   * @returns {boolean} True when the backend's seek returns true; false while not enabled or when this object does not
+   *   own the playing ID.
    */
   SeekOnEventMs(playingID, msToSeek)
   {
@@ -542,6 +566,11 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} playingID The playing ID.
+   * @param {string} action "stop" or "break".
+   * @param {number} [fadeOutDuration=1000] The fade-out in milliseconds.
+   * @returns {boolean} True when the action was sent; false while not enabled or when this object does not own the
+   *   playing ID.
    */
   ExecuteActionOnPlayingID(playingID, action, fadeOutDuration = 1000)
   {
@@ -560,6 +589,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} playingID The playing ID.
    */
   MarkPlayingIDStoppedByRequest(playingID)
   {
@@ -577,6 +607,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} playingID The finished event's playing ID.
    */
   EventFinishedCallback(playingID)
   {
@@ -589,6 +620,9 @@ export class AudGameObjResource extends IInitialize
    * Carbon method SetRTPC: value always stored; true only when live-applied.
    *
    * @implemented
+   * @param {string} rtpcName The parameter's name.
+   * @param {number} rtpcValue The new value.
+   * @returns {boolean} True when the value was applied on the backend.
    */
   SetRTPC(rtpcName, rtpcValue)
   {
@@ -613,6 +647,9 @@ export class AudGameObjResource extends IInitialize
    * Carbon method SetSwitch: value always stored; true only when live-applied.
    *
    * @implemented
+   * @param {string} switchGroup The switch group's name.
+   * @param {string} switchState The switch state's name.
+   * @returns {boolean} True when the switch was applied on the backend.
    */
   SetSwitch(switchGroup, switchState)
   {
@@ -717,6 +754,7 @@ export class AudGameObjResource extends IInitialize
    * Carbon method IsCulled.
    *
    * @implemented
+   * @returns {boolean} Whether the object is culled.
    */
   IsCulled()
   {
@@ -796,6 +834,7 @@ export class AudGameObjResource extends IInitialize
    * Carbon method IsMuted.
    *
    * @implemented
+   * @returns {boolean} Whether the object is muted.
    */
   IsMuted()
   {
@@ -808,6 +847,12 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Float32Array} outFront Receives the normalized front.
+   * @param {Float32Array} outTop Receives the top, made perpendicular to the front and normalized.
+   * @param {ArrayLike<number>} front The front direction.
+   * @param {ArrayLike<number>} top The top direction.
+   * @param {Float32Array} normalizedTop Scratch for the normalized top.
+   * @param {Float32Array} cross Scratch for the cross product.
    */
   static Orthonormalize(outFront, outTop, front, top, normalizedTop, cross)
   {
@@ -824,6 +869,10 @@ export class AudGameObjResource extends IInitialize
    * @adapted The RH->LH conversion and Wwise SetPosition happen in the backend seam; the
    *   headless graph stores the position.
    * @carbon
+   * @param {ArrayLike<number>} front The parent's front direction.
+   * @param {ArrayLike<number>} top The parent's top direction.
+   * @param {ArrayLike<number>} positionValue The world position.
+   * @returns {number} The ApplyEffectivePlacement result, 1.
    */
   SetPlacementFromParent(front, top, positionValue)
   {
@@ -839,6 +888,10 @@ export class AudGameObjResource extends IInitialize
    * @adapted The RH->LH conversion and Wwise call remain in the backend seam; the runtime
    *   owns the effective orientation buffers.
    * @carbon
+   * @param {ArrayLike<number>} front The front direction.
+   * @param {ArrayLike<number>} top The top direction.
+   * @param {ArrayLike<number>} positionValue The world position, copied into `position`.
+   * @returns {number} 1.
    */
   ApplyEffectivePlacement(front, top, positionValue)
   {
@@ -881,6 +934,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when `rotation` is not the identity quaternion.
    */
   HasAuthoredRotation()
   {
@@ -896,6 +950,7 @@ export class AudGameObjResource extends IInitialize
    * @adapted Carbon returns a value struct; CarbonEngineJS returns a stable object backed by
    *   owned buffers to avoid placement-path allocations.
    * @carbon
+   * @returns {{front: Float32Array, top: Float32Array}} The orientation, backed by this object's scratch buffers.
    */
   GetEffectiveOrientation()
   {
@@ -917,6 +972,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The ApplyEffectivePlacement result, 1.
    */
   RefreshPlacementFromRotation()
   {
@@ -928,6 +984,8 @@ export class AudGameObjResource extends IInitialize
    * Carbon method SetAttenuationScalingFactor: stored only when live-applied (Carbon parity).
    *
    * @implemented
+   * @param {number} value The scaling factor.
+   * @returns {boolean} True when the backend applied the factor and it was stored in `scalingFactor`.
    */
   SetAttenuationScalingFactor(value)
   {
@@ -948,6 +1006,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} eventName The event's name.
    */
   SetEventName(eventName)
   {
@@ -964,6 +1023,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {string} The event's name.
    */
   GetEventName()
   {
@@ -976,6 +1036,7 @@ export class AudGameObjResource extends IInitialize
    * @adapted Carbon relies on Wwise to execute the posted Stop action; the portable backend
    *   executes an installed authored program or falls back to the equivalent metadata stop.
    * @carbon
+   * @param {string} stoppingEventName The full name of the event that stops others.
    */
   ApplyEventStopRelationships(stoppingEventName)
   {
@@ -1055,6 +1116,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} eventName The full event name whose squared radius can raise the maximum.
    */
   UpdateMaxAttenuationRadiusForEvent(eventName)
   {
@@ -1076,6 +1138,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The largest squared event radius times the scaling factor.
    */
   GetMaxAttenuationRadius()
   {
@@ -1087,6 +1150,7 @@ export class AudGameObjResource extends IInitialize
    * Carbon: MAP_PROPERTY_READONLY (audio/src/AudGameObjResource_Blue.cpp:37-41).
    *
    * @implemented
+   * @returns {number} The largest squared event radius times the scaling factor.
    */
   @type.float32
   get maxAttenuationRadius()
@@ -1132,6 +1196,7 @@ export class AudGameObjResource extends IInitialize
    * Carbon: MAP_PROPERTY (audio/src/AudGameObjResource_Blue.cpp:35).
    *
    * @implemented
+   * @returns {?object} The ball, or null.
    */
   @type.object.ref("IRoot")
   get parentBall()
@@ -1139,7 +1204,12 @@ export class AudGameObjResource extends IInitialize
     return this.GetParentBall();
   }
 
-  /** @implemented */
+  /**
+   * Sets parentBall through SetParentBall.
+   *
+   * @implemented
+   * @param {?object} value The ball, or null when the game object is free.
+   */
   set parentBall(value)
   {
     this.SetParentBall(value);
@@ -1190,6 +1260,7 @@ export class AudGameObjResource extends IInitialize
    *   CarbonEngineJS reads the manager's SoundPrioritization directly and treats a nonpositive
    *   radius as unknown/unbounded so optional metadata cannot make an event inaudible.
    * @carbon
+   * @param {number} [now=NowMs()] The current time in monotonic milliseconds.
    */
   CalculateCullingWeight(now = NowMs())
   {
@@ -1230,6 +1301,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The last calculated culling weight.
    */
   GetCullingWeight()
   {
@@ -1241,6 +1313,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The game-object ID.
    */
   GetID()
   {
@@ -1252,6 +1325,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Float32Array} The world position, held by this object.
    */
   GetPosition()
   {
@@ -1263,6 +1337,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Float32Array} The effective front, held by this object.
    */
   GetFront()
   {
@@ -1274,6 +1349,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {Float32Array} The effective top, held by this object.
    */
   GetTop()
   {
@@ -1285,6 +1361,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} distanceSq The squared distance to the listener, stored as `distanceFromListener`.
    */
   SetDistanceSqFromListener(distanceSq)
   {
@@ -1295,6 +1372,7 @@ export class AudGameObjResource extends IInitialize
    * Carbon method GetPlayingEvents: copy of playingID -> full event name.
    *
    * @implemented
+   * @returns {Map<number, string>} A copy of the playing ID to full event name map.
    */
   GetPlayingEvents()
   {
@@ -1305,6 +1383,7 @@ export class AudGameObjResource extends IInitialize
    * Carbon method GetSwitches.
    *
    * @implemented
+   * @returns {Map<string, string>} The stored switch group to state map, held by this object.
    */
   GetSwitches()
   {
@@ -1316,6 +1395,8 @@ export class AudGameObjResource extends IInitialize
    *
    * Adapted: CarbonEngineJS-only accessor over private wake-queue state; Carbon exposes no
    * equivalent read.
+   *
+   * @returns {string[]} The queued full event names.
    */
   GetEventsOnWake()
   {
@@ -1327,6 +1408,8 @@ export class AudGameObjResource extends IInitialize
    *
    * Adapted: CarbonEngineJS-only accessor over private one-shot state; Carbon exposes no
    * equivalent read.
+   *
+   * @returns {string} The waiting one-shot event name, or an empty string.
    */
   GetWaitingOneShot()
   {
@@ -1340,6 +1423,7 @@ export class AudGameObjResource extends IInitialize
    * AudGameObjResource.cpp:1067 (commit 2756050).
    *
    * @implemented
+   * @returns {boolean} Whether `position` is a usable world position.
    */
   HasUsableWorldPosition()
   {
@@ -1352,6 +1436,8 @@ export class AudGameObjResource extends IInitialize
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @carbon
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    */
   _OnNotifyMember(propertyName)
   {
@@ -1373,6 +1459,11 @@ export class AudGameObjResource extends IInitialize
    * @adapted Carbon friendship assigning AudParameter::m_ID uses the class-owned
    *   SetGameObjectID seam.
    * @carbon
+   * @param {number} event A `BLUELISTEVENT` value.
+   * @param {number} _key The index acted on; unused.
+   * @param {number} _key2 The second index; unused.
+   * @param {AudParameter} value The item inserted, removed or moved.
+   * @param {BlueList} [list=this.parameters] The list that changed.
    */
   OnListModified(event, _key, _key2, value, list = this.parameters)
   {
@@ -1391,6 +1482,9 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} event The event's name.
+   * @param {boolean} [bypassPrefix=false] Whether to skip `eventPrefix`.
+   * @returns {string} The trimmed name, prefixed unless bypassed or the prefix is empty.
    */
   PrepareEvent(event, bypassPrefix = false)
   {
@@ -1466,7 +1560,14 @@ export class AudGameObjResource extends IInitialize
 
 // C++ AudGameObjResource::PrepareEvent - trim always, prefix only when
 // non-empty and not bypassed.
-/** Trims an event name and conditionally prepends its game-object prefix. */
+/**
+ * Trims an event name and conditionally prepends its game-object prefix.
+ *
+ * @param {string} prefix The game object's event prefix.
+ * @param {string} event The event's name.
+ * @param {boolean} bypassPrefix Whether to skip the prefix.
+ * @returns {string} The trimmed name, prefixed when the prefix is not empty and not bypassed.
+ */
 export function PrepareEvent(prefix, event, bypassPrefix)
 {
   const trimmed = String(event).trim();

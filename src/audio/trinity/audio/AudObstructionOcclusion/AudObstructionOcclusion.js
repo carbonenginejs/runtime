@@ -58,7 +58,12 @@ export class AudObstructionOcclusion
   /** Ours: the clock in seconds, given at construction, in place of std::chrono::steady_clock. */
   _now = null;
 
-  /** Creates Carbon's obstruction/occlusion collaborator for one manager. */
+  /**
+   * Creates Carbon's obstruction/occlusion collaborator for one manager.
+   *
+   * @param {import("../AudManager.js").AudManager} audioManager The owning manager.
+   * @param {function(): number} [now=NowSeconds] The clock, in seconds.
+   */
   constructor(audioManager, now = NowSeconds)
   {
     this._audioManager = audioManager;
@@ -70,6 +75,7 @@ export class AudObstructionOcclusion
    *
    * @adapted No Wwise in the browser, so values go to the passed backend; the sightline pass (cpp:48) is not ported.
    * @carbon
+   * @param {?object} backend The sound-engine backend the values go to, or null.
    */
   Update(backend)
   {
@@ -143,6 +149,11 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @param {number} emitterID The emitter's game-object ID.
+   * @param {number} obstruction The obstruction target, clamped to 0..1.
+   * @param {number} occlusion The occlusion target, clamped to 0..1.
+   * @returns {boolean} False when disabled, when the manager is not enabled, or when the emitter is the listener or not
+   *   registered; otherwise true.
    */
   SetObstructionOcclusion(emitterID, obstruction, occlusion)
   {
@@ -182,6 +193,9 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @param {number} emitterID The emitter's game-object ID.
+   * @param {number} blockage The blockage: the occlusion target, or 0 while spatial-audio geometry is enabled.
+   * @returns {boolean} Whether the target was accepted.
    */
   SetEmitterLineOfSightBlockage(emitterID, blockage)
   {
@@ -200,6 +214,8 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @param {number} emitterID The emitter's game-object ID.
+   * @returns {number} The current occlusion, or 0 when the emitter is not tracked.
    */
   GetEmitterOcclusion(emitterID)
   {
@@ -225,6 +241,7 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @param {number} emitterID The emitter's game-object ID.
    */
   RemoveEmitter(emitterID)
   {
@@ -267,6 +284,7 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Whether new targets are accepted.
    */
   IsEnabled()
   {
@@ -278,6 +296,7 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @param {boolean} value Whether new targets are accepted.
    */
   SetEnabled(value)
   {
@@ -299,6 +318,7 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @returns {number} The fade rate in value units per second.
    */
   GetFadeRate()
   {
@@ -310,6 +330,7 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @carbon
+   * @param {number} value The fade rate in value units per second; a negative value stores 0.
    */
   SetFadeRate(value)
   {
@@ -322,6 +343,10 @@ export class AudObstructionOcclusion
    * @adapted
    * @renamed SendToWwise
    * @carbon
+   * @param {?object} backend The sound-engine backend, or null.
+   * @param {number} emitterID The emitter's game-object ID.
+   * @param {AudObstructionOcclusionEmitterState} state The emitter's fading values.
+   * @returns {boolean} False with no backend or when the backend returns false; otherwise true.
    */
   _SendToBackend(backend, emitterID, state)
   {

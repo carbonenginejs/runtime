@@ -180,7 +180,11 @@ export class AudManager extends IRoot
   /** @carbon */
   soundPrioritization = new SoundPrioritization();
 
-  /** Enabled convenience over the Carbon state (the guard emitters check). */
+  /**
+   * Whether the manager is enabled: a convenience over the Carbon state (the guard emitters check).
+   *
+   * @returns {boolean} True when the state is enabled.
+   */
   get enabled()
   {
     return this._state === "enabled";
@@ -191,6 +195,7 @@ export class AudManager extends IRoot
    *
    * @adapted
    * @carbon
+   * @returns {string} The state: "uninitialized", "disabled" or "enabled".
    */
   GetState()
   {
@@ -201,6 +206,7 @@ export class AudManager extends IRoot
    * Carbon method GetStateValue: Carbon's scripting int (0/1/2).
    *
    * @implemented
+   * @returns {number} 0 when uninitialized, 1 when disabled, 2 when enabled.
    */
   GetStateValue()
   {
@@ -290,6 +296,7 @@ export class AudManager extends IRoot
    *
    * @adapted No Wwise in the browser: Init and EnsureSpatialAudio are backend calls, and AudRoomManager is not ported.
    *   EnsureSpatialAudio (cpp:462-474) is _InitSpatialAudioGeometry, which does not register the listener (cpp:469-472).
+   * @param {string[]} [soundBanksToLoad=[]] The banks to load after Init.bnk.
    */
   Enable(soundBanksToLoad = [])
   {
@@ -357,6 +364,7 @@ export class AudManager extends IRoot
    * Carbon method LoadBank: async - tracked LOADING immediately; backend callback drives LOADED.
    *
    * @implemented
+   * @param {string} name The bank's file name; it is tracked by the name up to its first ".".
    */
   LoadBank(name)
   {
@@ -401,6 +409,7 @@ export class AudManager extends IRoot
    * Carbon method UnloadBank.
    *
    * @implemented
+   * @param {string} name The bank's file name.
    */
   UnloadBank(name)
   {
@@ -465,6 +474,9 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} bankID The bank's key.
+   * @param {number} status An `AudManager.SoundBankStatus` value; LOADED posts the events waiting on the bank, without
+   *   their prefix, and clears them.
    */
   UpdateSoundBankStatus(bankID, status)
   {
@@ -489,6 +501,9 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} soundBankName The bank's name, matched against each tracked bank's name.
+   * @param {string} eventName The full event name to post once the bank loads.
+   * @param {AudGameObjResource} emitter The game object that posts the event.
    */
   RegisterEventAfterSoundBankLoad(soundBankName, eventName, emitter)
   {
@@ -506,6 +521,8 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} name The bank's name or key.
+   * @returns {number} An `AudManager.SoundBankStatus` value; NOT_LOADED when the bank is not tracked.
    */
   GetSoundBankStatus(name)
   {
@@ -528,6 +545,7 @@ export class AudManager extends IRoot
    * Carbon method GetLoadedSoundBanks: names with status loaded OR loading (Carbon counts both).
    *
    * @implemented
+   * @returns {string[]} The names of the banks that are loaded or loading.
    */
   GetLoadedSoundBanks()
   {
@@ -546,6 +564,9 @@ export class AudManager extends IRoot
    * Carbon method SetGlobalRTPC: pure backend passthrough, enabled-gated, no caching.
    *
    * @implemented
+   * @param {string} rtpcName The parameter's name.
+   * @param {number} value The new value.
+   * @returns {boolean} True when the backend took the value; false while not enabled or when the backend returns false.
    */
   SetGlobalRTPC(rtpcName, value)
   {
@@ -565,6 +586,9 @@ export class AudManager extends IRoot
    * Carbon method SetState (global state group): passthrough, enabled-gated.
    *
    * @implemented
+   * @param {string} stateGroup The state group's name.
+   * @param {string} stateName The state's name.
+   * @returns {boolean} False while not enabled, otherwise true.
    */
   SetState(stateGroup, stateName)
   {
@@ -579,9 +603,14 @@ export class AudManager extends IRoot
 
   /**
    * Carbon method LogPostEvent.
+   * Forwards the record to `log` when one is set.
    *
    * @implemented
    * @carbon
+   * @param {number} emitterID The game object's ID.
+   * @param {number} playID The playing ID the backend returned.
+   * @param {number} eventID The event's ID.
+   * @param {string} name The full event name.
    */
   LogPostEvent(emitterID, playID, eventID, name)
   {
@@ -593,9 +622,13 @@ export class AudManager extends IRoot
 
   /**
    * Carbon method LogExecuteActionOnPlayingID.
+   * Forwards the record to `log` when one is set.
    *
    * @implemented
    * @carbon
+   * @param {number} emitterID The game object's ID.
+   * @param {number} playID The playing ID.
+   * @param {string} action The action's name, "Stop" or "Break".
    */
   LogExecuteActionOnPlayingID(emitterID, playID, action)
   {
@@ -607,9 +640,13 @@ export class AudManager extends IRoot
 
   /**
    * Carbon method LogSetSwitch.
+   * Forwards the record to `log` when one is set.
    *
    * @implemented
    * @carbon
+   * @param {number} emitterID The game object's ID.
+   * @param {string} group The switch group's name.
+   * @param {string} state The switch state's name.
    */
   LogSetSwitch(emitterID, group, state)
   {
@@ -621,9 +658,12 @@ export class AudManager extends IRoot
 
   /**
    * Carbon method LogSetState.
+   * Forwards the record to `log` when one is set.
    *
    * @implemented
    * @carbon
+   * @param {string} group The state group's name.
+   * @param {string} state The state's name.
    */
   LogSetState(group, state)
   {
@@ -635,9 +675,14 @@ export class AudManager extends IRoot
 
   /**
    * Carbon method LogSetRTPC.
+   * Forwards the record to `log` when one is set.
    *
    * @implemented
    * @carbon
+   * @param {number} emitterID The game object's ID; 0 for a global parameter.
+   * @param {string} name The parameter's name.
+   * @param {number} value The new value.
+   * @param {number} [playID=0] The playing ID the value applies to; 0 for none.
    */
   LogSetRTPC(emitterID, name, value, playID = 0)
   {
@@ -652,6 +697,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether geometry-based spatial audio is enabled.
    */
   GetSpatialAudioGeometryEnabled()
   {
@@ -696,6 +742,9 @@ export class AudManager extends IRoot
    * Process(), any other return is accepted.
    *
    * @implemented
+   * @param {number} emitterID The emitter's game-object ID.
+   * @param {number} blockage The blockage, clamped to 0..1.
+   * @returns {boolean} Whether the value was accepted.
    */
   SetEmitterLineOfSightBlockage(emitterID, blockage)
   {
@@ -709,6 +758,8 @@ export class AudManager extends IRoot
    * Carbon method GetEmitterOcclusion: returns the live, mid-fade value.
    *
    * @implemented
+   * @param {number} emitterID The emitter's game-object ID.
+   * @returns {number} The current occlusion, or 0 when the emitter is not tracked.
    */
   GetEmitterOcclusion(emitterID)
   {
@@ -742,6 +793,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether caller-supplied targets are accepted.
    */
   GetObstructionOcclusionEnabled()
   {
@@ -753,6 +805,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {boolean} value Whether caller-supplied targets are accepted; false fades every target to clear.
    */
   SetObstructionOcclusionEnabled(value)
   {
@@ -764,6 +817,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:54).
    *
    * @implemented
+   * @returns {boolean} Whether caller-supplied targets are accepted.
    */
   @type.boolean
   get obstructionOcclusionEnabled()
@@ -771,7 +825,12 @@ export class AudManager extends IRoot
     return this.GetObstructionOcclusionEnabled();
   }
 
-  /** @implemented */
+  /**
+   * Sets obstructionOcclusionEnabled through SetObstructionOcclusionEnabled.
+   *
+   * @implemented
+   * @param {boolean} value Whether caller-supplied targets are accepted.
+   */
   set obstructionOcclusionEnabled(value)
   {
     this.SetObstructionOcclusionEnabled(value);
@@ -782,6 +841,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The fade rate in value units per second.
    */
   GetObstructionOcclusionFadeRate()
   {
@@ -793,6 +853,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} value The fade rate in value units per second; a negative value stores 0.
    */
   SetObstructionOcclusionFadeRate(value)
   {
@@ -804,6 +865,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:55).
    *
    * @implemented
+   * @returns {number} The fade rate in value units per second.
    */
   @type.float32
   get obstructionOcclusionFadeRate()
@@ -811,7 +873,12 @@ export class AudManager extends IRoot
     return this.GetObstructionOcclusionFadeRate();
   }
 
-  /** @implemented */
+  /**
+   * Sets obstructionOcclusionFadeRate through SetObstructionOcclusionFadeRate.
+   *
+   * @implemented
+   * @param {number} value The fade rate in value units per second.
+   */
   set obstructionOcclusionFadeRate(value)
   {
     this.SetObstructionOcclusionFadeRate(value);
@@ -849,6 +916,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:58).
    *
    * @implemented
+   * @returns {?import("./IEveObstructionQuery2.js").IEveObstructionQuery2} The query, or null.
    */
   @type.object.ref("IEveObstructionQuery2")
   get obstructionQuery()
@@ -856,7 +924,12 @@ export class AudManager extends IRoot
     return this.GetObstructionQuery();
   }
 
-  /** @implemented */
+  /**
+   * Sets obstructionQuery through SetObstructionQuery.
+   *
+   * @implemented
+   * @param {?import("./IEveObstructionQuery2.js").IEveObstructionQuery2} value The query, or null to turn it off.
+   */
   set obstructionQuery(value)
   {
     this.SetObstructionQuery(value);
@@ -868,6 +941,8 @@ export class AudManager extends IRoot
    * @adapted Browser backends may expose InitSpatialAudioGeometry; the setting and geometry lifecycle remain
    *   available even though WebAudio has no native diffraction engine.
    * @carbon
+   * @param {boolean} enabled Whether geometry-based spatial audio is enabled. While the manager is enabled, enabling
+   *   first initializes geometry on the backend and disabling clears all geometry.
    */
   SetSpatialAudioGeometryEnabled(enabled)
   {
@@ -945,6 +1020,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:38).
    *
    * @implemented
+   * @returns {boolean} Whether geometry-based spatial audio is enabled.
    */
   @type.boolean
   get spatialAudioGeometryEnabled()
@@ -952,7 +1028,12 @@ export class AudManager extends IRoot
     return this.GetSpatialAudioGeometryEnabled();
   }
 
-  /** @implemented */
+  /**
+   * Sets spatialAudioGeometryEnabled through SetSpatialAudioGeometryEnabled.
+   *
+   * @implemented
+   * @param {boolean} value Whether geometry-based spatial audio is enabled.
+   */
   set spatialAudioGeometryEnabled(value)
   {
     this.SetSpatialAudioGeometryEnabled(value);
@@ -963,6 +1044,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:39).
    *
    * @implemented
+   * @returns {boolean} Whether spatial audio rooms are enabled.
    */
   @type.boolean
   get spatialAudioRoomsEnabled()
@@ -970,7 +1052,12 @@ export class AudManager extends IRoot
     return this.GetSpatialAudioRoomsEnabled();
   }
 
-  /** @implemented */
+  /**
+   * Sets spatialAudioRoomsEnabled through SetSpatialAudioRoomsEnabled.
+   *
+   * @implemented
+   * @param {boolean} value Whether spatial audio rooms are enabled.
+   */
   set spatialAudioRoomsEnabled(value)
   {
     this.SetSpatialAudioRoomsEnabled(value);
@@ -980,6 +1067,10 @@ export class AudManager extends IRoot
    * Initializes geometry once for each browser backend lifetime.
    * Carbon retains the equivalent flag across Disable but resets it when the
    * sound engine terminates; backend identity supplies that boundary here.
+   *
+   * @param {?object} backend The installed sound-engine backend, or null.
+   * @returns {boolean} True when geometry is initialized on the backend, now or earlier; false with no backend or when
+   *   its InitSpatialAudioGeometry returns false.
    */
   _InitSpatialAudioGeometry(backend)
   {
@@ -1006,6 +1097,7 @@ export class AudManager extends IRoot
    * Returns the spatial-audio movement threshold.
    *
    * @implemented
+   * @returns {number} The movement threshold.
    */
   GetMovementThreshold()
   {
@@ -1016,6 +1108,7 @@ export class AudManager extends IRoot
    * Sets the spatial-audio movement threshold.
    *
    * @implemented
+   * @param {number} value The movement threshold.
    */
   SetMovementThreshold(value)
   {
@@ -1027,6 +1120,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:38).
    *
    * @implemented
+   * @returns {number} The movement threshold.
    */
   @type.float32
   get movementThreshold()
@@ -1034,7 +1128,12 @@ export class AudManager extends IRoot
     return this.GetMovementThreshold();
   }
 
-  /** @implemented */
+  /**
+   * Sets movementThreshold through SetMovementThreshold.
+   *
+   * @implemented
+   * @param {number} value The movement threshold.
+   */
   set movementThreshold(value)
   {
     this.SetMovementThreshold(value);
@@ -1044,6 +1143,7 @@ export class AudManager extends IRoot
    * Returns the maximum number of primary spatial-audio rays.
    *
    * @implemented
+   * @returns {number} The number of primary rays.
    */
   GetNumberOfPrimaryRays()
   {
@@ -1054,6 +1154,7 @@ export class AudManager extends IRoot
    * Sets the maximum number of primary spatial-audio rays.
    *
    * @implemented
+   * @param {number} value The number of primary rays.
    */
   SetNumberOfPrimaryRays(value)
   {
@@ -1065,6 +1166,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:39).
    *
    * @implemented
+   * @returns {number} The number of primary rays.
    */
   @type.int32
   get numberOfPrimaryRays()
@@ -1072,7 +1174,12 @@ export class AudManager extends IRoot
     return this.GetNumberOfPrimaryRays();
   }
 
-  /** @implemented */
+  /**
+   * Sets numberOfPrimaryRays through SetNumberOfPrimaryRays.
+   *
+   * @implemented
+   * @param {number} value The number of primary rays.
+   */
   set numberOfPrimaryRays(value)
   {
     this.SetNumberOfPrimaryRays(value);
@@ -1082,6 +1189,7 @@ export class AudManager extends IRoot
    * Returns the maximum reflection order.
    *
    * @implemented
+   * @returns {number} The maximum reflection order.
    */
   GetMaxReflectionOrder()
   {
@@ -1092,6 +1200,7 @@ export class AudManager extends IRoot
    * Sets the maximum reflection order.
    *
    * @implemented
+   * @param {number} value The maximum reflection order.
    */
   SetMaxReflectionOrder(value)
   {
@@ -1103,6 +1212,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:40).
    *
    * @implemented
+   * @returns {number} The maximum reflection order.
    */
   @type.int32
   get maxReflectionOrder()
@@ -1110,7 +1220,12 @@ export class AudManager extends IRoot
     return this.GetMaxReflectionOrder();
   }
 
-  /** @implemented */
+  /**
+   * Sets maxReflectionOrder through SetMaxReflectionOrder.
+   *
+   * @implemented
+   * @param {number} value The maximum reflection order.
+   */
   set maxReflectionOrder(value)
   {
     this.SetMaxReflectionOrder(value);
@@ -1120,6 +1235,7 @@ export class AudManager extends IRoot
    * Returns the maximum diffraction order.
    *
    * @implemented
+   * @returns {number} The maximum diffraction order.
    */
   GetMaxDiffractionOrder()
   {
@@ -1130,6 +1246,7 @@ export class AudManager extends IRoot
    * Sets the maximum diffraction order.
    *
    * @implemented
+   * @param {number} value The maximum diffraction order.
    */
   SetMaxDiffractionOrder(value)
   {
@@ -1141,6 +1258,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:41).
    *
    * @implemented
+   * @returns {number} The maximum diffraction order.
    */
   @type.int32
   get maxDiffractionOrder()
@@ -1148,7 +1266,12 @@ export class AudManager extends IRoot
     return this.GetMaxDiffractionOrder();
   }
 
-  /** @implemented */
+  /**
+   * Sets maxDiffractionOrder through SetMaxDiffractionOrder.
+   *
+   * @implemented
+   * @param {number} value The maximum diffraction order.
+   */
   set maxDiffractionOrder(value)
   {
     this.SetMaxDiffractionOrder(value);
@@ -1158,6 +1281,7 @@ export class AudManager extends IRoot
    * Returns the maximum number of emitter room auxiliary sends.
    *
    * @implemented
+   * @returns {number} The maximum number of emitter room auxiliary sends.
    */
   GetMaxEmitterRoomAuxSends()
   {
@@ -1168,6 +1292,7 @@ export class AudManager extends IRoot
    * Sets the maximum number of emitter room auxiliary sends.
    *
    * @implemented
+   * @param {number} value The maximum number of emitter room auxiliary sends.
    */
   SetMaxEmitterRoomAuxSends(value)
   {
@@ -1179,6 +1304,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:42).
    *
    * @implemented
+   * @returns {number} The maximum number of emitter room auxiliary sends.
    */
   @type.int32
   get maxEmitterRoomAuxSends()
@@ -1186,7 +1312,12 @@ export class AudManager extends IRoot
     return this.GetMaxEmitterRoomAuxSends();
   }
 
-  /** @implemented */
+  /**
+   * Sets maxEmitterRoomAuxSends through SetMaxEmitterRoomAuxSends.
+   *
+   * @implemented
+   * @param {number} value The maximum number of emitter room auxiliary sends.
+   */
   set maxEmitterRoomAuxSends(value)
   {
     this.SetMaxEmitterRoomAuxSends(value);
@@ -1196,6 +1327,7 @@ export class AudManager extends IRoot
    * Returns the diffraction order applied at reflection endpoints.
    *
    * @implemented
+   * @returns {number} The diffraction order at reflection endpoints.
    */
   GetDiffractionOnReflectionsOrder()
   {
@@ -1206,6 +1338,7 @@ export class AudManager extends IRoot
    * Sets the diffraction order applied at reflection endpoints.
    *
    * @implemented
+   * @param {number} value The diffraction order at reflection endpoints.
    */
   SetDiffractionOnReflectionsOrder(value)
   {
@@ -1217,6 +1350,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:43).
    *
    * @implemented
+   * @returns {number} The diffraction order at reflection endpoints.
    */
   @type.int32
   get diffractionOnReflectionsOrder()
@@ -1224,7 +1358,12 @@ export class AudManager extends IRoot
     return this.GetDiffractionOnReflectionsOrder();
   }
 
-  /** @implemented */
+  /**
+   * Sets diffractionOnReflectionsOrder through SetDiffractionOnReflectionsOrder.
+   *
+   * @implemented
+   * @param {number} value The diffraction order at reflection endpoints.
+   */
   set diffractionOnReflectionsOrder(value)
   {
     this.SetDiffractionOnReflectionsOrder(value);
@@ -1234,6 +1373,7 @@ export class AudManager extends IRoot
    * Returns the maximum spatial-audio path length.
    *
    * @implemented
+   * @returns {number} The maximum path length.
    */
   GetMaxPathLength()
   {
@@ -1244,6 +1384,7 @@ export class AudManager extends IRoot
    * Sets the maximum spatial-audio path length.
    *
    * @implemented
+   * @param {number} value The maximum path length.
    */
   SetMaxPathLength(value)
   {
@@ -1255,6 +1396,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:44).
    *
    * @implemented
+   * @returns {number} The maximum path length.
    */
   @type.float32
   get maxPathLength()
@@ -1262,7 +1404,12 @@ export class AudManager extends IRoot
     return this.GetMaxPathLength();
   }
 
-  /** @implemented */
+  /**
+   * Sets maxPathLength through SetMaxPathLength.
+   *
+   * @implemented
+   * @param {number} value The maximum path length.
+   */
   set maxPathLength(value)
   {
     this.SetMaxPathLength(value);
@@ -1272,6 +1419,7 @@ export class AudManager extends IRoot
    * Returns the targeted spatial-audio CPU percentage.
    *
    * @implemented
+   * @returns {number} The targeted CPU percentage.
    */
   GetCPULimitPercentage()
   {
@@ -1282,6 +1430,7 @@ export class AudManager extends IRoot
    * Sets the targeted spatial-audio CPU percentage.
    *
    * @implemented
+   * @param {number} value The targeted CPU percentage.
    */
   SetCPULimitPercentage(value)
   {
@@ -1293,6 +1442,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:45).
    *
    * @implemented
+   * @returns {number} The targeted CPU percentage.
    */
   @type.float32
   get cpuLimitPercentage()
@@ -1300,7 +1450,12 @@ export class AudManager extends IRoot
     return this.GetCPULimitPercentage();
   }
 
-  /** @implemented */
+  /**
+   * Sets cpuLimitPercentage through SetCPULimitPercentage.
+   *
+   * @implemented
+   * @param {number} value The targeted CPU percentage.
+   */
   set cpuLimitPercentage(value)
   {
     this.SetCPULimitPercentage(value);
@@ -1310,6 +1465,7 @@ export class AudManager extends IRoot
    * Returns the spatial-audio load-balancing spread.
    *
    * @implemented
+   * @returns {number} The number of frames used for load balancing.
    */
   GetLoadBalancingSpread()
   {
@@ -1320,6 +1476,7 @@ export class AudManager extends IRoot
    * Sets the spatial-audio load-balancing spread.
    *
    * @implemented
+   * @param {number} value The number of frames used for load balancing.
    */
   SetLoadBalancingSpread(value)
   {
@@ -1331,6 +1488,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:46).
    *
    * @implemented
+   * @returns {number} The number of frames used for load balancing.
    */
   @type.int32
   get loadBalancingSpread()
@@ -1338,7 +1496,12 @@ export class AudManager extends IRoot
     return this.GetLoadBalancingSpread();
   }
 
-  /** @implemented */
+  /**
+   * Sets loadBalancingSpread through SetLoadBalancingSpread.
+   *
+   * @implemented
+   * @param {number} value The number of frames used for load balancing.
+   */
   set loadBalancingSpread(value)
   {
     this.SetLoadBalancingSpread(value);
@@ -1348,6 +1511,7 @@ export class AudManager extends IRoot
    * Returns whether geometric diffraction and transmission are enabled.
    *
    * @implemented
+   * @returns {boolean} Whether geometric diffraction and transmission are enabled.
    */
   GetEnableDiffractionAndTransmission()
   {
@@ -1358,6 +1522,7 @@ export class AudManager extends IRoot
    * Enables or disables geometric diffraction and transmission.
    *
    * @implemented
+   * @param {boolean} value Whether geometric diffraction and transmission are enabled.
    */
   SetEnableDiffractionAndTransmission(value)
   {
@@ -1369,6 +1534,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:47).
    *
    * @implemented
+   * @returns {boolean} Whether geometric diffraction and transmission are enabled.
    */
   @type.boolean
   get enableDiffractionAndTransmission()
@@ -1376,7 +1542,12 @@ export class AudManager extends IRoot
     return this.GetEnableDiffractionAndTransmission();
   }
 
-  /** @implemented */
+  /**
+   * Sets enableDiffractionAndTransmission through SetEnableDiffractionAndTransmission.
+   *
+   * @implemented
+   * @param {boolean} value Whether geometric diffraction and transmission are enabled.
+   */
   set enableDiffractionAndTransmission(value)
   {
     this.SetEnableDiffractionAndTransmission(value);
@@ -1386,6 +1557,7 @@ export class AudManager extends IRoot
    * Returns whether Wwise calculates emitter virtual positions.
    *
    * @implemented
+   * @returns {boolean} Whether emitter virtual positions are calculated.
    */
   GetCalcEmitterVirtualPosition()
   {
@@ -1396,6 +1568,7 @@ export class AudManager extends IRoot
    * Enables or disables Wwise emitter virtual-position calculation.
    *
    * @implemented
+   * @param {boolean} value Whether emitter virtual positions are calculated.
    */
   SetCalcEmitterVirtualPosition(value)
   {
@@ -1407,6 +1580,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:48).
    *
    * @implemented
+   * @returns {boolean} Whether emitter virtual positions are calculated.
    */
   @type.boolean
   get calcEmitterVirtualPosition()
@@ -1414,7 +1588,12 @@ export class AudManager extends IRoot
     return this.GetCalcEmitterVirtualPosition();
   }
 
-  /** @implemented */
+  /**
+   * Sets calcEmitterVirtualPosition through SetCalcEmitterVirtualPosition.
+   *
+   * @implemented
+   * @param {boolean} value Whether emitter virtual positions are calculated.
+   */
   set calcEmitterVirtualPosition(value)
   {
     this.SetCalcEmitterVirtualPosition(value);
@@ -1424,6 +1603,7 @@ export class AudManager extends IRoot
    * Returns the geometry surface transmission loss.
    *
    * @implemented
+   * @returns {number} The surface transmission loss.
    */
   GetTransmissionLoss()
   {
@@ -1434,6 +1614,7 @@ export class AudManager extends IRoot
    * Sets the geometry surface transmission loss.
    *
    * @implemented
+   * @param {number} value The surface transmission loss.
    */
   SetTransmissionLoss(value)
   {
@@ -1445,6 +1626,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:49).
    *
    * @implemented
+   * @returns {number} The surface transmission loss.
    */
   @type.float32
   get transmissionLoss()
@@ -1452,7 +1634,12 @@ export class AudManager extends IRoot
     return this.GetTransmissionLoss();
   }
 
-  /** @implemented */
+  /**
+   * Sets transmissionLoss through SetTransmissionLoss.
+   *
+   * @implemented
+   * @param {number} value The surface transmission loss.
+   */
   set transmissionLoss(value)
   {
     this.SetTransmissionLoss(value);
@@ -1462,6 +1649,7 @@ export class AudManager extends IRoot
    * Returns whether geometry diffraction is enabled.
    *
    * @implemented
+   * @returns {boolean} Whether geometry diffraction is enabled.
    */
   GetEnableDiffraction()
   {
@@ -1472,6 +1660,7 @@ export class AudManager extends IRoot
    * Enables or disables geometry diffraction.
    *
    * @implemented
+   * @param {boolean} value Whether geometry diffraction is enabled.
    */
   SetEnableDiffraction(value)
   {
@@ -1483,6 +1672,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:50).
    *
    * @implemented
+   * @returns {boolean} Whether geometry diffraction is enabled.
    */
   @type.boolean
   get enableDiffraction()
@@ -1490,7 +1680,12 @@ export class AudManager extends IRoot
     return this.GetEnableDiffraction();
   }
 
-  /** @implemented */
+  /**
+   * Sets enableDiffraction through SetEnableDiffraction.
+   *
+   * @implemented
+   * @param {boolean} value Whether geometry diffraction is enabled.
+   */
   set enableDiffraction(value)
   {
     this.SetEnableDiffraction(value);
@@ -1500,6 +1695,7 @@ export class AudManager extends IRoot
    * Returns whether geometry boundary-edge diffraction is enabled.
    *
    * @implemented
+   * @returns {boolean} Whether boundary-edge diffraction is enabled.
    */
   GetEnableDiffractionOnBoundaryEdges()
   {
@@ -1510,6 +1706,7 @@ export class AudManager extends IRoot
    * Enables or disables geometry boundary-edge diffraction.
    *
    * @implemented
+   * @param {boolean} value Whether boundary-edge diffraction is enabled.
    */
   SetEnableDiffractionOnBoundaryEdges(value)
   {
@@ -1521,6 +1718,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:51).
    *
    * @implemented
+   * @returns {boolean} Whether boundary-edge diffraction is enabled.
    */
   @type.boolean
   get enableDiffractionOnBoundaryEdges()
@@ -1528,7 +1726,12 @@ export class AudManager extends IRoot
     return this.GetEnableDiffractionOnBoundaryEdges();
   }
 
-  /** @implemented */
+  /**
+   * Sets enableDiffractionOnBoundaryEdges through SetEnableDiffractionOnBoundaryEdges.
+   *
+   * @implemented
+   * @param {boolean} value Whether boundary-edge diffraction is enabled.
+   */
   set enableDiffractionOnBoundaryEdges(value)
   {
     this.SetEnableDiffractionOnBoundaryEdges(value);
@@ -1538,6 +1741,7 @@ export class AudManager extends IRoot
    * Returns the one-shot opportunity window in milliseconds.
    *
    * @implemented
+   * @returns {number} The one-shot window in milliseconds.
    */
   GetOneShotWindow()
   {
@@ -1548,6 +1752,7 @@ export class AudManager extends IRoot
    * Sets the one-shot opportunity window in milliseconds.
    *
    * @implemented
+   * @param {number} value The one-shot window in milliseconds.
    */
   SetOneShotWindow(value)
   {
@@ -1559,6 +1764,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:28).
    *
    * @implemented
+   * @returns {number} The one-shot window in milliseconds.
    */
   @type.int64
   get oneShotWindow()
@@ -1566,7 +1772,12 @@ export class AudManager extends IRoot
     return this.GetOneShotWindow();
   }
 
-  /** @implemented */
+  /**
+   * Sets oneShotWindow through SetOneShotWindow.
+   *
+   * @implemented
+   * @param {number} value The one-shot window in milliseconds.
+   */
   set oneShotWindow(value)
   {
     this.SetOneShotWindow(value);
@@ -1576,6 +1787,7 @@ export class AudManager extends IRoot
    * Returns the weighted playing-2D contribution.
    *
    * @implemented
+   * @returns {number} The playing-2D weight times the weight multiplier.
    */
   GetPlaying2DWeight()
   {
@@ -1586,6 +1798,7 @@ export class AudManager extends IRoot
    * Sets the raw playing-2D weight.
    *
    * @implemented
+   * @param {number} value The raw playing-2D weight.
    */
   SetPlaying2DWeight(value)
   {
@@ -1597,6 +1810,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:34).
    *
    * @implemented
+   * @returns {number} The playing-2D weight times the weight multiplier.
    */
   @type.float32
   get playing2DWeight()
@@ -1604,7 +1818,12 @@ export class AudManager extends IRoot
     return this.GetPlaying2DWeight();
   }
 
-  /** @implemented */
+  /**
+   * Sets playing2DWeight through SetPlaying2DWeight.
+   *
+   * @implemented
+   * @param {number} value The raw playing-2D weight.
+   */
   set playing2DWeight(value)
   {
     this.SetPlaying2DWeight(value);
@@ -1614,6 +1833,7 @@ export class AudManager extends IRoot
    * Returns the weighted playing-events contribution.
    *
    * @implemented
+   * @returns {number} The playing-events weight times the weight multiplier.
    */
   GetPlayingEventsWeight()
   {
@@ -1624,6 +1844,7 @@ export class AudManager extends IRoot
    * Sets the raw playing-events weight.
    *
    * @implemented
+   * @param {number} value The raw playing-events weight.
    */
   SetPlayingEventsWeight(value)
   {
@@ -1635,6 +1856,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:29).
    *
    * @implemented
+   * @returns {number} The playing-events weight times the weight multiplier.
    */
   @type.float32
   get activeSoundsWeight()
@@ -1642,7 +1864,12 @@ export class AudManager extends IRoot
     return this.GetPlayingEventsWeight();
   }
 
-  /** @implemented */
+  /**
+   * Sets activeSoundsWeight through SetPlayingEventsWeight.
+   *
+   * @implemented
+   * @param {number} value The raw playing-events weight.
+   */
   set activeSoundsWeight(value)
   {
     this.SetPlayingEventsWeight(value);
@@ -1652,6 +1879,7 @@ export class AudManager extends IRoot
    * Returns the weighted vital-sound contribution.
    *
    * @implemented
+   * @returns {number} The vital-sound weight times the weight multiplier.
    */
   GetPlayingVitalSoundWeight()
   {
@@ -1662,6 +1890,7 @@ export class AudManager extends IRoot
    * Sets the raw vital-sound weight.
    *
    * @implemented
+   * @param {number} value The raw vital-sound weight.
    */
   SetPlayingVitalSoundWeight(value)
   {
@@ -1672,6 +1901,7 @@ export class AudManager extends IRoot
    * Returns the weighted range contribution.
    *
    * @implemented
+   * @returns {number} The range weight times the weight multiplier.
    */
   GetRangeWeight()
   {
@@ -1682,6 +1912,7 @@ export class AudManager extends IRoot
    * Sets the raw range weight.
    *
    * @implemented
+   * @param {number} value The raw range weight.
    */
   SetRangeWeight(value)
   {
@@ -1693,6 +1924,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:30).
    *
    * @implemented
+   * @returns {number} The range weight times the weight multiplier.
    */
   @type.float32
   get rangeWeight()
@@ -1700,7 +1932,12 @@ export class AudManager extends IRoot
     return this.GetRangeWeight();
   }
 
-  /** @implemented */
+  /**
+   * Sets rangeWeight through SetRangeWeight.
+   *
+   * @implemented
+   * @param {number} value The raw range weight.
+   */
   set rangeWeight(value)
   {
     this.SetRangeWeight(value);
@@ -1710,6 +1947,7 @@ export class AudManager extends IRoot
    * Returns the weighted used-emitter contribution.
    *
    * @implemented
+   * @returns {number} The used-emitter weight times the weight multiplier.
    */
   GetUsedEmitterWeight()
   {
@@ -1720,6 +1958,7 @@ export class AudManager extends IRoot
    * Sets the raw used-emitter weight.
    *
    * @implemented
+   * @param {number} value The raw used-emitter weight.
    */
   SetUsedEmitterWeight(value)
   {
@@ -1731,6 +1970,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:31).
    *
    * @implemented
+   * @returns {number} The used-emitter weight times the weight multiplier.
    */
   @type.float32
   get usedEmitterWeight()
@@ -1738,7 +1978,12 @@ export class AudManager extends IRoot
     return this.GetUsedEmitterWeight();
   }
 
-  /** @implemented */
+  /**
+   * Sets usedEmitterWeight through SetUsedEmitterWeight.
+   *
+   * @implemented
+   * @param {number} value The raw used-emitter weight.
+   */
   set usedEmitterWeight(value)
   {
     this.SetUsedEmitterWeight(value);
@@ -1748,6 +1993,7 @@ export class AudManager extends IRoot
    * Returns the weighted visibility contribution.
    *
    * @implemented
+   * @returns {number} The visibility weight times the weight multiplier.
    */
   GetVisibleWeight()
   {
@@ -1758,6 +2004,7 @@ export class AudManager extends IRoot
    * Sets the raw visibility weight.
    *
    * @implemented
+   * @param {number} value The raw visibility weight.
    */
   SetVisibleWeight(value)
   {
@@ -1769,6 +2016,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:33).
    *
    * @implemented
+   * @returns {number} The visibility weight times the weight multiplier.
    */
   @type.float32
   get visibleWeight()
@@ -1776,7 +2024,12 @@ export class AudManager extends IRoot
     return this.GetVisibleWeight();
   }
 
-  /** @implemented */
+  /**
+   * Sets visibleWeight through SetVisibleWeight.
+   *
+   * @implemented
+   * @param {number} value The raw visibility weight.
+   */
   set visibleWeight(value)
   {
     this.SetVisibleWeight(value);
@@ -1786,6 +2039,7 @@ export class AudManager extends IRoot
    * Returns the weighted waiting-one-shot contribution.
    *
    * @implemented
+   * @returns {number} The waiting-one-shot weight times the weight multiplier.
    */
   GetWaitingOneShotWeight()
   {
@@ -1796,6 +2050,7 @@ export class AudManager extends IRoot
    * Sets the raw waiting-one-shot weight.
    *
    * @implemented
+   * @param {number} value The raw waiting-one-shot weight.
    */
   SetWaitingOneShotWeight(value)
   {
@@ -1807,6 +2062,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:32).
    *
    * @implemented
+   * @returns {number} The waiting-one-shot weight times the weight multiplier.
    */
   @type.float32
   get waitingOneShotWeight()
@@ -1814,7 +2070,12 @@ export class AudManager extends IRoot
     return this.GetWaitingOneShotWeight();
   }
 
-  /** @implemented */
+  /**
+   * Sets waitingOneShotWeight through SetWaitingOneShotWeight.
+   *
+   * @implemented
+   * @param {number} value The raw waiting-one-shot weight.
+   */
   set waitingOneShotWeight(value)
   {
     this.SetWaitingOneShotWeight(value);
@@ -1824,6 +2085,7 @@ export class AudManager extends IRoot
    * Returns the global prioritization weight multiplier.
    *
    * @implemented
+   * @returns {number} The weight multiplier.
    */
   GetWeightMultiplier()
   {
@@ -1834,6 +2096,7 @@ export class AudManager extends IRoot
    * Sets the global prioritization weight multiplier.
    *
    * @implemented
+   * @param {number} value The weight multiplier.
    */
   SetWeightMultiplier(value)
   {
@@ -1845,6 +2108,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:26).
    *
    * @implemented
+   * @returns {number} The weight multiplier.
    */
   @type.float32
   get weightMultiplier()
@@ -1852,7 +2116,12 @@ export class AudManager extends IRoot
     return this.GetWeightMultiplier();
   }
 
-  /** @implemented */
+  /**
+   * Sets weightMultiplier through SetWeightMultiplier.
+   *
+   * @implemented
+   * @param {number} value The weight multiplier.
+   */
   set weightMultiplier(value)
   {
     this.SetWeightMultiplier(value);
@@ -1862,6 +2131,7 @@ export class AudManager extends IRoot
    * Returns the maximum number of awake audio objects.
    *
    * @implemented
+   * @returns {number} The maximum number of awake objects.
    */
   GetMaxAwakeGameObjects()
   {
@@ -1872,6 +2142,7 @@ export class AudManager extends IRoot
    * Sets the maximum number of awake audio objects.
    *
    * @implemented
+   * @param {number} value The maximum number of awake objects.
    */
   SetMaxAwakeGameObjects(value)
   {
@@ -1883,6 +2154,7 @@ export class AudManager extends IRoot
    * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:25).
    *
    * @implemented
+   * @returns {number} The maximum number of awake objects.
    */
   @type.int32
   get maxAwakeGameObjects()
@@ -1890,7 +2162,12 @@ export class AudManager extends IRoot
     return this.GetMaxAwakeGameObjects();
   }
 
-  /** @implemented */
+  /**
+   * Sets maxAwakeGameObjects through SetMaxAwakeGameObjects.
+   *
+   * @implemented
+   * @param {number} value The maximum number of awake objects.
+   */
   set maxAwakeGameObjects(value)
   {
     this.SetMaxAwakeGameObjects(value);
@@ -1900,6 +2177,7 @@ export class AudManager extends IRoot
    * Returns the non-reserved awake emitters. Source: AudManager.cpp:1247-1258 (commit c9b986d).
    *
    * @implemented
+   * @returns {AudGameObjResource[]} The awake game objects whose IDs are not reserved, in prioritization order.
    */
   GetAwakeAudioEmitters()
   {
@@ -1936,6 +2214,8 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} gameObjID The game object's ID.
+   * @param {?AudGameObjResource} gameObject The game object; null registers nothing.
    */
   RegisterGameObject(gameObjID, gameObject)
   {
@@ -1956,6 +2236,7 @@ export class AudManager extends IRoot
    * @adapted Carbon keeps deferred emitters alive through strong pointers; CarbonEngineJS explicit release must
    *   prevent a stale post after re-adoption.
    * @carbon
+   * @param {number} gameObjID The game object's ID.
    */
   UnregisterGameObject(gameObjID)
   {
@@ -1975,6 +2256,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} gameObjID The game object's ID.
    */
   RemoveCallbackGameObject(gameObjID)
   {
@@ -1985,6 +2267,8 @@ export class AudManager extends IRoot
    * Carbon method GetAudioEmitter (by game-object id).
    *
    * @implemented
+   * @param {number} gameObjID The game object's ID.
+   * @returns {?AudGameObjResource} The registered game object, or null.
    */
   GetAudioEmitter(gameObjID)
   {
@@ -1996,6 +2280,9 @@ export class AudManager extends IRoot
    *
    * @adapted The native locked callback map is synchronous in JavaScript's single-threaded graph runtime.
    * @carbon
+   * @param {number} gameObjID The game object's ID.
+   * @param {function(AudGameObjResource): void} callback Called with the game object when it is registered.
+   * @returns {boolean} True when the game object is registered and the callback ran.
    */
   WithCallbackGameObject(gameObjID, callback)
   {
@@ -2014,6 +2301,9 @@ export class AudManager extends IRoot
    * @adapted Carbon dereferences a missing emitter in this debug helper; the JavaScript graph returns an empty name
    *   when no emitter is registered.
    * @carbon
+   * @param {number} emitterID The game object's ID.
+   * @param {number} playingID The playing ID.
+   * @returns {string} The full event name, or an empty string when the emitter or the playing ID is unknown.
    */
   GetEventName(emitterID, playingID)
   {
@@ -2026,6 +2316,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {?AudGameObjResource} The listener, or null when none is registered.
    */
   GetListener()
   {
@@ -2037,6 +2328,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} name The global parameter's name.
    */
   RegisterParameter(name)
   {
@@ -2054,6 +2346,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} name The global parameter's name.
    */
   UnregisterParameter(name)
   {
@@ -2073,6 +2366,9 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} name The global parameter's name.
+   * @returns {?{parameterValue: number, parameterExists: boolean, watchers: number}} The monitored entry, or null when
+   *   the parameter is not registered.
    */
   GetParameterInfo(name)
   {
@@ -2097,9 +2393,11 @@ export class AudManager extends IRoot
 
   /**
    * Carbon method GetAudioCullingEnabled.
+   * Copies the prioritization's flag into `audioCullingEnabled`.
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether audio culling is enabled.
    */
   GetAudioCullingEnabled()
   {
@@ -2112,6 +2410,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether audio culling is enabled.
    */
   GetAudioCullingEnabledProperty()
   {
@@ -2155,6 +2454,8 @@ export class AudManager extends IRoot
    * Carbon method UpdateSettings.
    *
    * @implemented
+   * @param {import("../../generated/audio/AudSettings.js").AudSettings} settings The settings, stored as `settings`;
+   *   initialization passes them to the backend.
    */
   UpdateSettings(settings)
   {
@@ -2196,6 +2497,7 @@ export class AudManager extends IRoot
    *
    * @adapted Carbon copies SoundPrioritization's list into a new vector; this returns that list itself.
    * @carbon
+   * @returns {AudGameObjResource[]} The registered game objects in their current order.
    */
   GetPrioritizedAudioEmitters()
   {
@@ -2229,6 +2531,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether every emitter's debug display is shown.
    */
   GetDebugDisplayAllEmitters()
   {
@@ -2256,6 +2559,7 @@ export class AudManager extends IRoot
    * Native Wwise output-device replacement has no WebAudio equivalent.
    *
    * @notSupported
+   * @returns {boolean} False.
    */
   EnableSpatialAudio()
   {
@@ -2266,6 +2570,7 @@ export class AudManager extends IRoot
    * Native Wwise output-device replacement has no WebAudio equivalent.
    *
    * @notSupported
+   * @returns {boolean} False.
    */
   DisableSpatialAudio()
   {
@@ -2276,6 +2581,7 @@ export class AudManager extends IRoot
    * OS/Wwise spatial-output support cannot be inferred from a WebAudio panner.
    *
    * @notSupported
+   * @returns {boolean} False.
    */
   SpatialAudioIsSupported()
   {
@@ -2286,6 +2592,8 @@ export class AudManager extends IRoot
    * Native audio-device callbacks have no owned browser equivalent.
    *
    * @notSupported
+   * @param {*} callback The device-change callback; not stored.
+   * @returns {boolean} False.
    */
   RegisterAudioDeviceChangeCallback(callback)
   {
@@ -2296,6 +2604,7 @@ export class AudManager extends IRoot
    * Native Wwise profiler capture is unavailable in WebAudio.
    *
    * @notSupported
+   * @returns {boolean} False.
    */
   StartProfilerCapture()
   {
@@ -2306,6 +2615,7 @@ export class AudManager extends IRoot
    * Native Wwise profiler capture is unavailable in WebAudio.
    *
    * @notSupported
+   * @returns {boolean} False.
    */
   StopProfilerCapture()
   {
@@ -2316,6 +2626,7 @@ export class AudManager extends IRoot
    * Native Wwise profiler capture is unavailable in WebAudio.
    *
    * @notSupported
+   * @returns {boolean} False.
    */
   IsProfilerCapturing()
   {

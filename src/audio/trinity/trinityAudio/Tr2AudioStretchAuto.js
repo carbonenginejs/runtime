@@ -41,6 +41,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    *
    * @implemented
    * @carbon
+   * @returns {number} The playing ID, or 0 with no source emitter or when the event was not played.
    */
   TriggerOutburstEvent()
   {
@@ -52,6 +53,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    *
    * @implemented
    * @carbon
+   * @returns {number} The playing ID, or 0 with no destination emitter or when the event was not played.
    */
   TriggerImpactEvent()
   {
@@ -63,6 +65,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    *
    * @implemented
    * @carbon
+   * @returns {number} The playing ID, or 0 with no stretch emitter or when the event was not played.
    */
   TriggerStretchEvent()
   {

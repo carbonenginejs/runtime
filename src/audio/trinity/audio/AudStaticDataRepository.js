@@ -113,6 +113,9 @@ export class AudStaticDataRepository extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Map<string, object>} map The records by name.
+   * @param {string} name The record's name.
+   * @returns {?object} The record, or null.
    */
   _GetData(map, name)
   {
@@ -125,6 +128,11 @@ export class AudStaticDataRepository extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Map<string, object>} map The records by name.
+   * @param {string} name The record's name.
+   * @param {string} attribute The field to read.
+   * @param {*} defaultValue The value returned when the record is absent.
+   * @returns {*} The field's value, or `defaultValue`.
    */
   _GetAttribute(map, name, attribute, defaultValue)
   {

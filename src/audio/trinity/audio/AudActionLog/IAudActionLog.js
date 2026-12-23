@@ -14,6 +14,10 @@ export class IAudActionLog extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} emitterID Emitter identifier.
+   * @param {number} playID Playing identifier.
+   * @param {number} eventID Event identifier.
+   * @param {string} name Event name.
    */
   @be.abstract
   LogPostEvent(emitterID, playID, eventID, name) {}
@@ -23,6 +27,9 @@ export class IAudActionLog extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} emitterID Emitter identifier.
+   * @param {number} playID Playing identifier.
+   * @param {string} action Action name.
    */
   @be.abstract
   LogExecuteActionOnPlayingID(emitterID, playID, action) {}
@@ -32,6 +39,9 @@ export class IAudActionLog extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} emitterID Emitter identifier.
+   * @param {string} group Switch group.
+   * @param {string} state Selected state.
    */
   @be.abstract
   LogSetSwitch(emitterID, group, state) {}
@@ -41,6 +51,8 @@ export class IAudActionLog extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {string} group State group.
+   * @param {string} state Selected state.
    */
   @be.abstract
   LogSetState(group, state) {}
@@ -50,6 +62,10 @@ export class IAudActionLog extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} emitterID Emitter identifier.
+   * @param {string} name Parameter name.
+   * @param {number} value Parameter value.
+   * @param {number} [playID=0] Playing identifier.
    */
   @be.abstract
   LogSetRTPC(emitterID, name, value, playID = 0) {}

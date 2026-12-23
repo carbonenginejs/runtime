@@ -14,6 +14,8 @@ export class ITr2Audio extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {ArrayLike<number>} sourcePosition The source's world position.
+   * @param {ArrayLike<number>} destPosition The destination's world position.
    */
   @be.abstract
   Update(sourcePosition, destPosition) {}
@@ -23,6 +25,7 @@ export class ITr2Audio extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {string} name The emitter's name.
    */
   @be.abstract
   FindEmitterByName(name) {}

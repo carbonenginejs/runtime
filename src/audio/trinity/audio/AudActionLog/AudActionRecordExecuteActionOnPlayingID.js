@@ -41,7 +41,14 @@ export class AudActionRecordExecuteActionOnPlayingID extends AudActionRecord
    */
   action = "";
 
-  /** Creates one playing-id action record. */
+  /**
+   * Creates one playing-id action record.
+   *
+   * @param {number} [time=0] The record's time stamp.
+   * @param {number} [emitterID=0] The game object's ID.
+   * @param {number} [playID=0] The playing ID.
+   * @param {string} [action=""] The action's name.
+   */
   constructor(time = 0, emitterID = 0, playID = 0, action = "")
   {
     super();
@@ -56,6 +63,7 @@ export class AudActionRecordExecuteActionOnPlayingID extends AudActionRecord
    *
    * @adapted
    * @carbon
+   * @returns {Array<string|number>} The record type's name, then the time, emitter ID, playing ID and action.
    */
   ToPyObject()
   {

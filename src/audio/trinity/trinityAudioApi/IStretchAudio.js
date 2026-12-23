@@ -34,6 +34,8 @@ export class IStretchAudio extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {ArrayLike<number>} _sourcePosition The source's world position.
+   * @param {ArrayLike<number>} _destinationPosition The destination's world position.
    */
   @be.abstract
   Update(_sourcePosition, _destinationPosition) {}
@@ -43,6 +45,7 @@ export class IStretchAudio extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {string} _name The emitter's name.
    */
   @be.abstract
   FindEmitterByName(_name) {}

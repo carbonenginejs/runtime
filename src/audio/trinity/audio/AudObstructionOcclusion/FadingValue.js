@@ -23,6 +23,7 @@ export class FadingValue
    * Clamps and stores the next fade target.
    *
    * @adapted
+   * @param {number} target The target, clamped to 0..1.
    */
   SetTarget(target)
   {
@@ -33,6 +34,9 @@ export class FadingValue
    * Advances linearly by one clock delta and reports a live-value change.
    *
    * @adapted
+   * @param {number} deltaSeconds The elapsed time in seconds.
+   * @param {number} fadeRate The fade speed in value units per second; 0 or less snaps to the target.
+   * @returns {boolean} Whether the current value changed.
    */
   Advance(deltaSeconds, fadeRate)
   {

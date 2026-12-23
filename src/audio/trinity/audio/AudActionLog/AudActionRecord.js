@@ -18,6 +18,7 @@ export class AudActionRecord
    *
    * @notImplemented
    * @carbon
+   * @returns {Array<string|number>} An empty array.
    */
   ToPyObject()
   {

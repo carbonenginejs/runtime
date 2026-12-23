@@ -45,7 +45,9 @@ export class Tr2AudioStretchBase extends IInitialize
   /** Scratch for the emitter's top. */
   _top = new Float32Array([ 0, 0, 1 ]);
 
-  /** Creates and initializes Carbon's three-emitter stretch-audio bridge. */
+  /**
+   * Creates and initializes Carbon's three-emitter stretch-audio bridge.
+   */
   constructor()
   {
     super();
@@ -57,6 +59,7 @@ export class Tr2AudioStretchBase extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True.
    */
   Initialize()
   {
@@ -86,6 +89,8 @@ export class Tr2AudioStretchBase extends IInitialize
    *   is registered. Present listeners must supply GetPosition. Carbon Update is
    *   Tr2AudioStretchBase.cpp:38-62.
    * @carbon
+   * @param {ArrayLike<number>} sourcePosition The source's world position.
+   * @param {ArrayLike<number>} destPosition The destination's world position.
    */
   Update(sourcePosition, destPosition)
   {
@@ -132,6 +137,7 @@ export class Tr2AudioStretchBase extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Set<string>} options The caller-owned option set.
    */
   GetDebugOptions(options)
   {
@@ -147,6 +153,7 @@ export class Tr2AudioStretchBase extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {object} renderer The ITr2DebugRenderer2 to draw with.
    */
   RenderDebugInfo(renderer)
   {
@@ -157,7 +164,14 @@ export class Tr2AudioStretchBase extends IInitialize
     }
   }
 
-  /** Projects one point onto the finite source-to-destination segment. */
+  /**
+   * Projects one point onto the finite source-to-destination segment.
+   *
+   * @param {ArrayLike<number>} point The point to project.
+   * @param {ArrayLike<number>} source The segment's start.
+   * @param {ArrayLike<number>} destination The segment's end.
+   * @returns {number[]} The segment's closest point; the source when the segment is degenerate.
+   */
   static _ProjectOntoSegment(point, source, destination)
   {
     const x = destination[0] - source[0];

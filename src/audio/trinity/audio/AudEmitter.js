@@ -89,14 +89,22 @@ export class AudEmitter extends AudGameObjResource
   @type.quat
   rotation = quat.create();
 
-  /** Effective front vector sent to Wwise; Carbon's read-only `front` property (GetFront). */
+  /**
+   * Returns the effective front vector sent to Wwise; Carbon's read-only `front` property (GetFront).
+   *
+   * @returns {Float32Array} The effective front, held by this emitter.
+   */
   @type.vec3
   get front()
   {
     return this.GetFront();
   }
 
-  /** Effective top vector sent to Wwise; Carbon's read-only `top` property (GetTop). */
+  /**
+   * Returns the effective top vector sent to Wwise; Carbon's read-only `top` property (GetTop).
+   *
+   * @returns {Float32Array} The effective top, held by this emitter.
+   */
   @type.vec3
   get top()
   {
@@ -163,6 +171,9 @@ export class AudEmitter extends AudGameObjResource
    * PostEvent directly (AudEmitter_Blue.cpp:61-64).
    *
    * @implemented
+   * @param {string} name The event's name.
+   * @param {boolean} [bypassPrefix=false] Whether to skip `eventPrefix`.
+   * @returns {number} The playing ID, or 0 when the event was not played.
    */
   SendEvent(name, bypassPrefix = false)
   {
@@ -174,6 +185,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @carbon
+   * @param {string} eventName The event's name.
    */
   HandleEvent(eventName)
   {
@@ -186,6 +198,10 @@ export class AudEmitter extends AudGameObjResource
    * parent placement.
    *
    * @implemented
+   * @param {ArrayLike<number>} front The parent's front direction.
+   * @param {ArrayLike<number>} top The parent's top direction.
+   * @param {ArrayLike<number>} position The world position.
+   * @returns {number} The SetPlacementFromParent result, 1.
    */
   SetPosition(front, top, position)
   {
@@ -199,6 +215,10 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @renamed SetPosition
    * @carbon
+   * @param {ArrayLike<number>} front The parent's front direction.
+   * @param {ArrayLike<number>} top The parent's top direction.
+   * @param {ArrayLike<number>} position The world position.
+   * @returns {number} The SetPosition result, 1.
    */
   SetPlacement(front, top, position)
   {
@@ -210,6 +230,9 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @carbon
+   * @param {ArrayLike<number>} front The parent's front direction.
+   * @param {ArrayLike<number>} top The parent's top direction.
+   * @param {ArrayLike<number>} position The world position.
    */
   UpdatePlacement(front, top, position)
   {
@@ -224,6 +247,8 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @carbon
+   * @param {number} scalingFactor The scaling factor, remapped first when `normalizeAttenuationScaling` is set.
+   * @returns {boolean} True when the backend applied the factor.
    */
   SetAttenuationScalingFactor(scalingFactor)
   {
@@ -245,6 +270,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @carbon
+   * @param {string} name The new name.
    */
   SetName(name)
   {
@@ -256,6 +282,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @carbon
+   * @returns {string} The name.
    */
   GetName()
   {
@@ -267,6 +294,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @carbon
+   * @param {string} prefix The new event prefix.
    */
   SetPrefix(prefix)
   {
@@ -278,6 +306,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @carbon
+   * @param {boolean} isVisible Whether the owner is visible.
    */
   SetVisibility(isVisible)
   {

@@ -102,6 +102,8 @@ export class AudEventCurve extends ITriFunction
    * Carbon method AddKey (MAP_METHOD_AND_WRAP). Appends a key and resorts.
    *
    * @implemented
+   * @param {number} time The key's time; a non-numeric value stores 0.
+   * @param {string} evtName The event the key posts.
    */
   AddKey(time, evtName)
   {
@@ -116,6 +118,7 @@ export class AudEventCurve extends ITriFunction
    *
    * @implemented
    * @carbon
+   * @param {AudEventKey} key The key to insert.
    */
   InsertKey(key)
   {
@@ -129,6 +132,7 @@ export class AudEventCurve extends ITriFunction
    * Carbon method GetKeyCount (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @returns {number} The number of keys.
    */
   GetKeyCount()
   {
@@ -139,6 +143,8 @@ export class AudEventCurve extends ITriFunction
    * Carbon method GetKeyTime (MAP_METHOD_AND_WRAP). Returns 0 out of range.
    *
    * @implemented
+   * @param {number} ix The key's index.
+   * @returns {number} The key's time, or 0 when the index is out of range.
    */
   GetKeyTime(ix)
   {
@@ -149,6 +155,8 @@ export class AudEventCurve extends ITriFunction
    * Carbon method GetKeyValue (MAP_METHOD_AND_WRAP). Returns "" out of range.
    *
    * @implemented
+   * @param {number} ix The key's index.
+   * @returns {string} The key's event name, or an empty string when the index is out of range.
    */
   GetKeyValue(ix)
   {
@@ -159,6 +167,8 @@ export class AudEventCurve extends ITriFunction
    * Carbon method SetKeyTime (MAP_METHOD_AND_WRAP). Resorts and refreshes length.
    *
    * @implemented
+   * @param {number} ix The key's index; out of range does nothing.
+   * @param {number} time The new time; a non-numeric value stores 0.
    */
   SetKeyTime(ix, time)
   {
@@ -175,6 +185,8 @@ export class AudEventCurve extends ITriFunction
    * Carbon method SetKeyValue (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} ix The key's index; out of range does nothing.
+   * @param {string} value The new event name.
    */
   SetKeyValue(ix, value)
   {
@@ -189,6 +201,7 @@ export class AudEventCurve extends ITriFunction
    * Carbon method RemoveKey (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} ix The key's index; out of range does nothing.
    */
   RemoveKey(ix)
   {
@@ -210,6 +223,7 @@ export class AudEventCurve extends ITriFunction
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True.
    */
   Initialize()
   {
@@ -238,6 +252,7 @@ export class AudEventCurve extends ITriFunction
    * @adapted Declared but never defined in Carbon; the body is the shared key sort every
    *   mutating call site runs.
    * @carbon
+   * @returns {AudEventCurve} This curve.
    */
   Sort()
   {
@@ -251,6 +266,7 @@ export class AudEventCurve extends ITriFunction
    *
    * @implemented
    * @carbon
+   * @returns {number} The final key's time.
    */
   Length()
   {
@@ -272,6 +288,7 @@ export class AudEventCurve extends ITriFunction
    * Carbon method GetSourceTriObserver (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @returns {?object} The source ITriObserverLocal, or null.
    */
   GetSourceTriObserver()
   {
@@ -282,6 +299,7 @@ export class AudEventCurve extends ITriFunction
    * Carbon method SetSourceTriObserver (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {?object} sourceTriObserver The ITriObserverLocal that carries the curve's emitter, or null.
    */
   SetSourceTriObserver(sourceTriObserver)
   {
@@ -322,6 +340,7 @@ export class AudEventCurve extends ITriFunction
    *
    * @implemented
    * @carbon
+   * @param {number} time The curve time; a non-numeric value counts as 0.
    */
   UpdateValue(time)
   {

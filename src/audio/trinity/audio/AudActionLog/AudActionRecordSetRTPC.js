@@ -48,7 +48,15 @@ export class AudActionRecordSetRTPC extends AudActionRecord
    */
   playID = 0;
 
-  /** Creates one global or emitter-local RTPC record. */
+  /**
+   * Creates one global or emitter-local RTPC record.
+   *
+   * @param {number} [time=0] The record's time stamp.
+   * @param {number} [emitterID=0] The game object's ID; 0 for a global parameter.
+   * @param {string} [name=""] The parameter's name.
+   * @param {number} [value=0] The new value.
+   * @param {number} [playID=0] The playing ID.
+   */
   constructor(time = 0, emitterID = 0, name = "", value = 0, playID = 0)
   {
     super();
@@ -64,6 +72,8 @@ export class AudActionRecordSetRTPC extends AudActionRecord
    *
    * @adapted
    * @carbon
+   * @returns {Array<string|number>} The record type's name, then the time, emitter ID, parameter name, value and
+   *   playing ID.
    */
   ToPyObject()
   {

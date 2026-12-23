@@ -44,6 +44,7 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    * Live parameter name; assigning it transfers the monitored registration.
    *
    * @implemented
+   * @returns {string} The global audio parameter name.
    */
   @type.wstring
   get audioParameterName()
@@ -68,6 +69,7 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    * Whether the current manager and monitored parameter can drive the curve set.
    *
    * @implemented
+   * @returns {boolean} The IsValid result: whether audio is enabled and the named parameter exists.
    */
   @type.boolean
   get isValid()

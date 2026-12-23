@@ -136,6 +136,11 @@ export class AudGeometry extends ITr2AudGeometry
    *   backend methods using plain browser-safe parameter objects.
    *   Carbon declaration: AudGeometry::SetGeometry (audio/src/AudGeometry.h:48).
    * @carbon
+   * @param {number} geometrySetId The shared geometry set's ID.
+   * @param {number} instanceId The instance's ID.
+   * @param {{vertices: ArrayLike<ArrayLike<number>>, indices: ArrayLike<number>}} geometryData The mesh's vertex
+   *   positions and triangle indices; when either is empty nothing is registered.
+   * @param {?ArrayLike<number>} worldTransform The instance's 4x4 world matrix, or null for identity.
    */
   SetGeometry(geometrySetId, instanceId, geometryData, worldTransform)
   {
@@ -178,6 +183,9 @@ export class AudGeometry extends ITr2AudGeometry
    *   plain parameter object.
    *   Carbon declaration: AudGeometry::SetGeometryTransform (audio/src/AudGeometry.h:62).
    * @carbon
+   * @param {number} geometrySetId The shared geometry set's ID; an unregistered set does nothing.
+   * @param {number} instanceId The instance's ID.
+   * @param {?ArrayLike<number>} worldTransform The instance's 4x4 world matrix, or null for identity.
    */
   SetGeometryTransform(geometrySetId, instanceId, worldTransform)
   {
@@ -202,6 +210,8 @@ export class AudGeometry extends ITr2AudGeometry
    *   retaining Carbon's set reference counts.
    *   Carbon declaration: AudGeometry::RemoveGeometry (audio/src/AudGeometry.h:75).
    * @carbon
+   * @param {number} geometrySetId The shared geometry set's ID; the set is removed when its last instance goes.
+   * @param {number} instanceId The instance's ID.
    */
   RemoveGeometry(geometrySetId, instanceId)
   {

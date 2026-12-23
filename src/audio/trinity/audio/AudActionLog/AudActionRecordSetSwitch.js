@@ -41,7 +41,14 @@ export class AudActionRecordSetSwitch extends AudActionRecord
    */
   state = "";
 
-  /** Creates one emitter-local switch record. */
+  /**
+   * Creates one emitter-local switch record.
+   *
+   * @param {number} [time=0] The record's time stamp.
+   * @param {number} [emitterID=0] The game object's ID.
+   * @param {string} [group=""] The switch group's name.
+   * @param {string} [state=""] The switch state's name.
+   */
   constructor(time = 0, emitterID = 0, group = "", state = "")
   {
     super();
@@ -56,6 +63,7 @@ export class AudActionRecordSetSwitch extends AudActionRecord
    *
    * @adapted
    * @carbon
+   * @returns {Array<string|number>} The record type's name, then the time, emitter ID, switch group and state.
    */
   ToPyObject()
   {

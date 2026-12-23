@@ -29,7 +29,9 @@ export class AudListener extends AudGameObjResource
   /** Ours: the backend the listener's pose was last submitted to, or null. */
   _realizedBackend = null;
 
-  /** Creates Carbon's fixed-id listener with non-cullable priority weight. */
+  /**
+   * Creates Carbon's fixed-id listener with non-cullable priority weight.
+   */
   constructor()
   {
     // Carbon: AudGameObjResource(LISTENER_GAME_OBJ_ID) - fixed id must be set

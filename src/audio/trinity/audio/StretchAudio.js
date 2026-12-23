@@ -77,6 +77,7 @@ export class StretchAudio extends IStretchAudio
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True.
    */
   Initialize()
   {
@@ -136,6 +137,8 @@ export class StretchAudio extends IStretchAudio
    *
    * @implemented
    * @carbon
+   * @param {ArrayLike<number>} sourcePosition The source's world position.
+   * @param {ArrayLike<number>} destPosition The destination's world position.
    */
   Update(sourcePosition, destPosition)
   {
@@ -158,6 +161,11 @@ export class StretchAudio extends IStretchAudio
   /**
    * Derives a stable beam orientation from source to destination. The top axis
    * prefers +Z, falling back to +Y when the segment is parallel to it.
+   *
+   * @param {ArrayLike<number>} sourcePosition The source's world position.
+   * @param {ArrayLike<number>} destPosition The destination's world position.
+   * @param {Float32Array} front Receives the unit direction from source to destination.
+   * @param {Float32Array} top Receives the unit top axis.
    */
   static GetStretchOrientation(sourcePosition, destPosition, front, top)
   {
@@ -207,6 +215,10 @@ export class StretchAudio extends IStretchAudio
    *
    * @implemented
    * @carbon
+   * @param {ArrayLike<number>} sourcePosition The source's world position.
+   * @param {ArrayLike<number>} destPosition The destination's world position.
+   * @returns {number[]} The segment's closest point to the listener; the source for a degenerate segment, or [0, 0, 0]
+   *   with no listener.
    */
   ProjectListenerOntoSegment(sourcePosition, destPosition)
   {
@@ -239,6 +251,7 @@ export class StretchAudio extends IStretchAudio
    * Carbon method SetShotMissed.
    *
    * @implemented
+   * @param {boolean} missed Whether the shot missed; Start then posts `shotMissedEvent` before `stretchEvent`.
    */
   SetShotMissed(missed)
   {
@@ -250,6 +263,8 @@ export class StretchAudio extends IStretchAudio
    *
    * @implemented
    * @carbon
+   * @param {string} name The emitter's name.
+   * @returns {?AudEmitter} The first emitter with the name, or null.
    */
   FindEmitterByName(name)
   {

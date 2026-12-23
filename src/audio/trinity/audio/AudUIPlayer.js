@@ -39,20 +39,30 @@ export class AudUIPlayer extends AudEmitter
   /** m_callbackEventName (std::wstring): the prepared name of the last event posted with a callback. @carbon */
   _callbackEventName = "";
 
-  /** m_callback (BlueScriptCallback) [READWRITE]: the stored script callback, or null. */
+  /**
+   * Returns m_callback (BlueScriptCallback) [READWRITE]: the stored script callback, or null.
+   *
+   * @returns {?BlueScriptCallback} The callback, or null.
+   */
   @type.scriptCallback
   get eventSenderCallback()
   {
     return this._eventSenderCallback;
   }
 
-  /** Stores a function (wrapped) or a BlueScriptCallback (BlueScriptCallback.from). */
+  /**
+   * Stores a function (wrapped) or a BlueScriptCallback (BlueScriptCallback.from).
+   *
+   * @param {Function|BlueScriptCallback|null|undefined} value The callback; null or undefined clears it.
+   */
   set eventSenderCallback(value)
   {
     this._eventSenderCallback = BlueScriptCallback.from(value);
   }
 
-  /** Creates Carbon's fixed-id UI emitter at its authored origin pose. */
+  /**
+   * Creates Carbon's fixed-id UI emitter at its authored origin pose.
+   */
   constructor()
   {
     super(UI_GAME_OBJ_ID);
@@ -66,6 +76,7 @@ export class AudUIPlayer extends AudEmitter
    *
    * @implemented
    * @carbon
+   * @returns {boolean} False.
    */
   HasUsableWorldPosition()
   {
@@ -95,6 +106,8 @@ export class AudUIPlayer extends AudEmitter
    * Carbon method PostDialogueEvent (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {string} eventName The event's name.
+   * @returns {number} The playing ID, or 0 when the manager is absent or not enabled or the post failed.
    */
   PostDialogueEvent(eventName)
   {

@@ -14,6 +14,11 @@ export class ITr2AudGeometry extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} geometrySetId The shared geometry set's ID.
+   * @param {number} instanceId The instance's ID.
+   * @param {{vertices: ArrayLike<ArrayLike<number>>, indices: ArrayLike<number>}} geometryData The mesh's vertex
+   *   positions and triangle indices.
+   * @param {ArrayLike<number>} worldTransform The instance's 4x4 world matrix.
    */
   @be.abstract
   SetGeometry(geometrySetId, instanceId, geometryData, worldTransform) {}
@@ -23,6 +28,9 @@ export class ITr2AudGeometry extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} geometrySetId The shared geometry set's ID.
+   * @param {number} instanceId The instance's ID.
+   * @param {ArrayLike<number>} worldTransform The instance's 4x4 world matrix.
    */
   @be.abstract
   SetGeometryTransform(geometrySetId, instanceId, worldTransform) {}
@@ -32,6 +40,8 @@ export class ITr2AudGeometry extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} geometrySetId The shared geometry set's ID.
+   * @param {number} instanceId The instance's ID.
    */
   @be.abstract
   RemoveGeometry(geometrySetId, instanceId) {}

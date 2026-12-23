@@ -34,7 +34,13 @@ export class AudActionRecordSetState extends AudActionRecord
    */
   state = "";
 
-  /** Creates one global state record. */
+  /**
+   * Creates one global state record.
+   *
+   * @param {number} [time=0] The record's time stamp.
+   * @param {string} [group=""] The state group's name.
+   * @param {string} [state=""] The state's name.
+   */
   constructor(time = 0, group = "", state = "")
   {
     super();
@@ -48,6 +54,7 @@ export class AudActionRecordSetState extends AudActionRecord
    *
    * @adapted
    * @carbon
+   * @returns {Array<string|number>} The record type's name, then the time, state group and state.
    */
   ToPyObject()
   {

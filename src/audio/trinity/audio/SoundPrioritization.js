@@ -7,7 +7,12 @@ export const LISTENER_GAME_OBJ_ID = 4;
 // Audio2.h:21 - ids below this are reserved (UI 2, music 3, listener 4).
 export const START_GAME_OBJ_COUNT = 5;
 
-/** Whether an id belongs to a reserved built-in game object. Source: Audio2.h:24. */
+/**
+ * Returns whether an id belongs to a reserved built-in game object. Source: Audio2.h:24.
+ *
+ * @param {number} id The game-object ID.
+ * @returns {boolean} True when the ID is below START_GAME_OBJ_COUNT.
+ */
 export function IsReservedGameObjectID(id)
 {
   return id < START_GAME_OBJ_COUNT;
@@ -56,6 +61,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {?import("./IPrioritizedObject.js").IPrioritizedObject} object The object to rank; null registers nothing.
    */
   RegisterGameObject(object)
   {
@@ -75,6 +81,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} objectID The object's ID.
    */
   UnregisterGameObject(objectID)
   {
@@ -92,6 +99,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} [now] The current time in monotonic milliseconds, passed to each object's CalculateCullingWeight.
    */
   CullAudio(now)
   {
@@ -150,6 +158,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Whether audio culling is enabled.
    */
   GetAudioCullingEnabled()
   {
@@ -160,6 +169,7 @@ export class SoundPrioritization
    * Carbon method SetAudioCullingEnabled.
    *
    * @implemented
+   * @param {boolean} enabled Whether audio culling is enabled.
    */
   SetAudioCullingEnabled(enabled)
   {
@@ -204,6 +214,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The maximum number of awake objects.
    */
   GetMaxAwakeGameObjects()
   {
@@ -215,6 +226,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The maximum number of awake objects.
    */
   SetMaxAwakeGameObjects(value)
   {
@@ -226,6 +238,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The one-shot window in milliseconds.
    */
   GetOneShotWindow()
   {
@@ -237,6 +250,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The one-shot window in milliseconds.
    */
   SetOneShotWindow(value)
   {
@@ -248,6 +262,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The weight multiplier.
    */
   GetWeightMultiplier()
   {
@@ -259,6 +274,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The weight multiplier.
    */
   SetWeightMultiplier(value)
   {
@@ -270,6 +286,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The vital-sound weight times the weight multiplier.
    */
   GetPlayingVitalSoundWeight()
   {
@@ -281,6 +298,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The raw vital-sound weight.
    */
   SetPlayingVitalSoundWeight(value)
   {
@@ -292,6 +310,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The playing-2D weight times the weight multiplier.
    */
   GetPlaying2DWeight()
   {
@@ -303,6 +322,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The raw playing-2D weight.
    */
   SetPlaying2DWeight(value)
   {
@@ -314,6 +334,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The range weight times the weight multiplier.
    */
   GetRangeWeight()
   {
@@ -325,6 +346,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The raw range weight.
    */
   SetRangeWeight(value)
   {
@@ -336,6 +358,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The playing-events weight times the weight multiplier.
    */
   GetPlayingEventsWeight()
   {
@@ -347,6 +370,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The raw playing-events weight.
    */
   SetPlayingEventsWeight(value)
   {
@@ -358,6 +382,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The waiting-one-shot weight times the weight multiplier.
    */
   GetWaitingOneShotWeight()
   {
@@ -369,6 +394,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The raw waiting-one-shot weight.
    */
   SetWaitingOneShotWeight(value)
   {
@@ -380,6 +406,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The visibility weight times the weight multiplier.
    */
   GetVisibleWeight()
   {
@@ -391,6 +418,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The raw visibility weight.
    */
   SetVisibleWeight(value)
   {
@@ -402,6 +430,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @returns {number} The used-emitter weight times the weight multiplier.
    */
   GetUsedEmitterWeight()
   {
@@ -413,6 +442,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} value The raw used-emitter weight.
    */
   SetUsedEmitterWeight(value)
   {
@@ -425,6 +455,8 @@ export class SoundPrioritization
    * @adapted Carbon returns a const vector reference; CarbonEngineJS returns a defensive
    *   array.
    * @carbon
+   * @returns {Array<import("./IPrioritizedObject.js").IPrioritizedObject>} A copy of the registered objects in their
+   *   current order.
    */
   GetPrioritizedAudioObjects()
   {
@@ -436,6 +468,8 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {function(import("./IPrioritizedObject.js").IPrioritizedObject): void} visitor Called with each object that
+   *   is not culled.
    */
   ForEachAwakeAudioObject(visitor)
   {
@@ -453,6 +487,24 @@ export class SoundPrioritization
    *
    * @implemented
    * @carbon
+   * @param {number} distanceSq The squared distance to the listener.
+   * @param {boolean} isMuted Whether the object is muted; a muted object weighs the float maximum less
+   *   `additionalWeight`.
+   * @param {boolean} isInRange Whether the listener is in range; subtracts `rangeWeight`.
+   * @param {boolean} isUsed Whether the object has posted an event; subtracts `usedEmitterWeight`.
+   * @param {boolean} isVisible Whether the object is visible; subtracts `visibleWeight`.
+   * @param {boolean} isPlaying2D Whether a 2D event plays; subtracts `playing2DWeight`.
+   * @param {boolean} isPlayingVital Whether a vital event plays; subtracts `playingVitalSoundWeight`.
+   * @param {number} additionalWeight Always subtracted.
+   * @param {number} activeEventCount The number of playing events; above 0 subtracts `activeSoundsWeight`.
+   * @param {number} waitingOneShotWeight Always subtracted; 0 when no one-shot waits.
+   * @param {number} usedEmitterWeight The used-emitter weight.
+   * @param {number} rangeWeight The range weight.
+   * @param {number} activeSoundsWeight The playing-events weight.
+   * @param {number} visibleWeight The visibility weight.
+   * @param {number} playing2DWeight The playing-2D weight.
+   * @param {number} playingVitalSoundWeight The vital-sound weight.
+   * @returns {number} The weight; a lower weight ranks higher.
    */
   static calculateObjectWeight(distanceSq, isMuted, isInRange, isUsed, isVisible, isPlaying2D, isPlayingVital,
     additionalWeight, activeEventCount, waitingOneShotWeight, usedEmitterWeight, rangeWeight,

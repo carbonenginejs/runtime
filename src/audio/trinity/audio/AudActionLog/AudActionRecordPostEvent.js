@@ -48,7 +48,15 @@ export class AudActionRecordPostEvent extends AudActionRecord
    */
   name = "";
 
-  /** Creates one event-post record. */
+  /**
+   * Creates one event-post record.
+   *
+   * @param {number} [time=0] The record's time stamp.
+   * @param {number} [emitterID=0] The game object's ID.
+   * @param {number} [playID=0] The playing ID.
+   * @param {number} [eventID=0] The event's ID.
+   * @param {string} [name=""] The full event name.
+   */
   constructor(time = 0, emitterID = 0, playID = 0, eventID = 0, name = "")
   {
     super();
@@ -64,6 +72,8 @@ export class AudActionRecordPostEvent extends AudActionRecord
    *
    * @adapted
    * @carbon
+   * @returns {Array<string|number>} The record type's name, then the time, emitter ID, playing ID, event ID and event
+   *   name.
    */
   ToPyObject()
   {

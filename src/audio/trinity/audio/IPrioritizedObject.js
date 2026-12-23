@@ -24,7 +24,7 @@ export class IPrioritizedObject
 
   /**
    * @abstract
-   * @param {number} _distanceSq Squared distance to the listener.
+   * @param {number} distanceSq Squared distance to the listener.
    */
   @meta.abstract
   SetDistanceSqFromListener(distanceSq) {}
@@ -33,7 +33,7 @@ export class IPrioritizedObject
    * Recalculates the object's priority weight.
    *
    * @abstract
-   * @param {number} _now Monotonic milliseconds, adapting Carbon's steady-clock time point.
+   * @param {number} now Monotonic milliseconds, adapting Carbon's steady-clock time point.
    */
   @meta.abstract
   CalculateCullingWeight(now) {}
