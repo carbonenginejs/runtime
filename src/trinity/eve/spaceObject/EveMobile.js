@@ -364,8 +364,9 @@ export class EveMobile extends EveSpaceObject2
    * turret set (EveMobile.cpp:213-231). JS retains the native stack record for
    * reuse; GetTurretTransform(0) supplies the same placement to all sets.
    *
-   * @adapted a retained parent-data record replaces Carbon's zeroed stack struct, filled from the per-object values by
-   *   name; its other fields are not zeroed each call, and it returns true where Carbon returns void.
+   * @adapted a retained parent-data record replaces Carbon's stack struct: the fields Carbon's memset zeroes and the
+   *   body does not set are zeroed each call, and the rest are filled from the per-object values by name. It returns
+   *   true where Carbon returns void.
    * @carbon
    * @param {EveUpdateContext} context The frame's update context.
    * @returns {boolean} Always true.
@@ -373,6 +374,10 @@ export class EveMobile extends EveSpaceObject2
   UpdateTurretsAsyncronous(context)
   {
     const parent = this._turretParentData;
+    // memset( &pd, 0, sizeof( IEveSpaceObject2::ParentData ) ) (cpp:217) for the fields set nowhere below.
+    parent.killCount = 0;
+    parent.shLighting = null;
+    vec4.zero(parent.customData);
     mat4.copy(parent.transform, this.GetTurretTransform(0));
     vec4.copy(parent.shipData, this.spaceObjectShipData);
     const lane_0 = EveSpaceObject2.scratch.lane_0;
@@ -404,21 +409,19 @@ export class EveMobile extends EveSpaceObject2
   }
 
   /**
-   * Appends the base renderables followed by every turret set's renderables;
-   * nothing is appended while display is off. Adapted: the existing base
-   * accepts one output array; native impostor output remains unported.
+   * Carbon EveMobile::GetRenderables (EveMobile.cpp:278-293): appends the base renderables, with the impostor manager,
+   * followed by every turret set's renderables; nothing is appended while display is off.
    *
-   * @adapted returns out, where Carbon returns void; the base is passed null where Carbon passes the impostor manager,
-   *   so the base never enters impostor mode from this call.
+   * @adapted returns out, where Carbon returns void
    * @carbon
    * @param {Array} out The list the renderables are appended to.
-   * @param {object|null} _impostors The impostor manager; unused.
+   * @param {Tr2ImpostorManager|null} impostors The impostor manager, handed to the base.
    * @returns {Array} out
    */
-  GetRenderables__Impostors(out, _impostors)
+  GetRenderables__Impostors(out, impostors)
   {
     if (!this.display) return out;
-    super.GetRenderables__Impostors(out, null);
+    super.GetRenderables__Impostors(out, impostors);
     for (const turretSet of this.turretSets) turretSet.GetRenderables(out, this._psData.Get("shLightingCoefficients"));
     return out;
   }
