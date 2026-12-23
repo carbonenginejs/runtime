@@ -12,7 +12,7 @@ import {
   Tr2GpuParticleSystem, EveSpaceScene, EveUpdateContext, EveShip2, Tr2Effect,
   Tr2OcclusionBuffer, Tr2VariableStore, GetGlobalGpuResourcePool, GpuResourceHandle
 } from "../../npm/dist/trinity/index.js";
-import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { Tr2RenderContextALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
@@ -100,6 +100,26 @@ test("creation fills the viewport and the present parameters from its arguments"
   });
 });
 
+
+test("SetPresentParameters hands the render context only the present parameters", () =>
+{
+  const context = Tr2RenderContext_GetMainThreadRenderContext();
+  const previous = context.GetRenderContextAL();
+  const backend = new Tr2RenderContextALStub();
+  const calls = [];
+  backend.SetPresentParameters = (...args) => { calls.push(args); return ALResult.S_OK; };
+  context.SetRenderContextAL(backend);
+  try
+  {
+    const presentParameters = { software: false };
+    assert.equal(new TriDevice().SetPresentParameters(2, presentParameters), true);
+    assert.deepEqual(calls, [ [ presentParameters ] ]);
+  }
+  finally
+  {
+    context.SetRenderContextAL(previous);
+  }
+});
 
 test("a fullscreen device is refused, naming what is missing", () =>
 {

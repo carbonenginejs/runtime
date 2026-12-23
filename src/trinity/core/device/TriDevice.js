@@ -1055,8 +1055,9 @@ export class TriDevice extends ITriDevice
    * nothing to present to, and saying so is not a failure.
    *
    * @adapted the failed HRESULT is logged through CcpLog; Carbon's separate
-   *   LogAllLiveResources video-memory inventory is still unavailable here.
-   * @param {number} adapter Which adapter.
+   *   LogAllLiveResources video-memory inventory is still unavailable here. The
+   *   render context takes no adapter, which a page does not have.
+   * @param {number} adapter Which adapter; not passed on.
    * @param {object} presentParameters A `Tr2PresentParametersAL`.
    * @returns {boolean} Whether the parameters were accepted.
    * @carbon
@@ -1066,7 +1067,7 @@ export class TriDevice extends ITriDevice
     if (!this._hwnd && presentParameters.software) return true;
 
     const al = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL();
-    const result = al ? al.SetPresentParameters(presentParameters, adapter) : ALResult.S_OK;
+    const result = al ? al.SetPresentParameters(presentParameters) : ALResult.S_OK;
 
     if (Failed(result))
     {
