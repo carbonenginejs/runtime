@@ -86,7 +86,8 @@ export class EvePendingPickingReadback
   /**
    * Replaces native root pointers with a one-based retained index and sequence.
    *
-   * @adapted
+   * @adapted no raw pointers: a request sequence and one-based index stand in for the root pointer written as the
+   *   picking id.
    * @param {*} object The object to retain for this request.
    * @returns {bigint} The request sequence in the high 32 bits and the one-based retained index in the low 32 bits.
    */
@@ -99,7 +100,8 @@ export class EvePendingPickingReadback
   /**
    * Validates both identity words against this request before returning a root.
    *
-   * @adapted
+   * @adapted no raw pointers: the readback's index and sequence words select the retained object where Carbon matches a
+   *   pointer.
    * @param {Uint8Array|null} data The main readback bytes; fewer than 16 bytes give no hit.
    * @returns {Array} The object (or null), extra data 1 and extra data 2.
    */
@@ -117,7 +119,7 @@ export class EvePendingPickingReadback
   /**
    * Pre-92483097 EvePicking.cpp: snapshot now; browser synchronization is awaited by the scene.
    *
-   * @adapted
+   * @adapted browser GPU readback is async: takes a readback snapshot the scene awaits where Carbon maps the buffer.
    * @param {boolean} _synchronize Unused; the scene awaits the readback.
    * @param {Tr2RenderContext} context The render context the readback is created on.
    */
@@ -130,7 +132,7 @@ export class EvePendingPickingReadback
   /**
    * Pre-92483097 EvePicking.cpp: independent float debug-result snapshot.
    *
-   * @adapted
+   * @adapted browser GPU readback is async: takes a readback snapshot the scene awaits where Carbon maps the buffer.
    * @param {boolean} _synchronize Unused; the scene awaits the readback.
    * @param {Tr2RenderContext} context The render context the readback is created on.
    */
@@ -194,7 +196,7 @@ export class EvePendingPickingReadback
   /**
    * Pre-92483097 Unmap: snapshot release replaces the native borrowed-map lifetime.
    *
-   * @adapted
+   * @adapted there is no borrowed map to release: destructs the two readback snapshots.
    * @param {Tr2RenderContext} _context The render context; unused.
    */
   Unmap(_context)
@@ -220,7 +222,7 @@ export class EvePendingPickingReadback
    * Explicit unique_ptr/shared_ptr destruction, including retained root objects.
    *
    *
-   * @adapted
+   * @adapted no destructors: releases the readbacks and the retained objects explicitly.
    * Carbon: ~EvePendingPickingReadback, implicit: m_readback (trinity/trinity/Eve/EvePicking.h:24).
    * @adapted Existing JS cleanup runs through graph dispatch; ownership and callers are unchanged.
    */

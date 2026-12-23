@@ -106,7 +106,8 @@ export class EvePickingContext extends IRoot
    * Explicit cancellation replaces destruction of Carbon's owning vector.
    *
    *
-   * @adapted
+   * @adapted no destructors: destructs the pending readbacks Carbon's owning vector destroys, and clears the last
+   *   result.
    * Carbon: ~EvePickingContext, implicit: m_readbacks (trinity/trinity/Eve/EvePicking.h:42).
    * @adapted Existing JS cleanup runs through graph dispatch; ownership and callers are unchanged.
    */
