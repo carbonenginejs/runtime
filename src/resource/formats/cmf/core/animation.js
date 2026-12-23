@@ -191,7 +191,11 @@ function writeTransform(record, transform)
 {
     vec3.copy(record.position, transform.position);
     quat.copy(record.orientation, transform.rotation);
-    mat3.set(record.scaleShear, transform.scale[0], 0, 0, 0, transform.scale[1], 0, 0, 0, transform.scale[2]);
+    // Element by element: ten arguments to a call that is not inlined box each double.
+    const scaleShear = record.scaleShear;
+    scaleShear[0] = transform.scale[0]; scaleShear[1] = 0; scaleShear[2] = 0;
+    scaleShear[3] = 0; scaleShear[4] = transform.scale[1]; scaleShear[5] = 0;
+    scaleShear[6] = 0; scaleShear[7] = 0; scaleShear[8] = transform.scale[2];
 }
 
 /**
@@ -216,7 +220,9 @@ function lerp(out, a, b, alpha)
 function inverse(out, transform)
 {
     quat.conjugate(out.rotation, transform.rotation);
-    vec3.set(out.scale, 1 / transform.scale[0], 1 / transform.scale[1], 1 / transform.scale[2]);
+    out.scale[0] = 1 / transform.scale[0];
+    out.scale[1] = 1 / transform.scale[1];
+    out.scale[2] = 1 / transform.scale[2];
     vec3.negate(rotated, transform.position);
     vec3.transformQuat(rotated, rotated, out.rotation);
     vec3.multiply(out.position, rotated, out.scale);
