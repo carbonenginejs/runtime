@@ -17,8 +17,8 @@ import { BlueList, LIST_READONLY } from "#blue";
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "atlases", be.READ ],
-    [ be.METHOD, "AddAtlas", be.WRAP ],
-    [ be.METHOD, "RemoveAtlas", be.WRAP ]
+    [ be.METHOD, "AddAtlas", be.WRAP, "AddAtlasWrap" ],
+    [ be.METHOD, "RemoveAtlas", be.WRAP, "RemoveAtlasWrap" ]
   ]
 })
 export class Tr2TextureAtlasMan extends IRoot
@@ -50,9 +50,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * Creates, initialises and appends an atlas (`Tr2TextureAtlasMan.cpp:35-46`).
    *
    * In Carbon this C++ method is not Blue-exposed: Blue "AddAtlas" dispatches to
-   * `AddAtlasWrap` (`Tr2TextureAtlasMan_Blue.cpp:19-26`). The JS schema
-   * exposes a method under its own name and has no Blue-name alias, so the Blue
-   * name lands here; `_AddAtlasWrap` forwards to it as Carbon's does.
+   * `AddAtlasWrap` (`Tr2TextureAtlasMan_Blue.cpp:19-26`), which forwards here.
    *
    * quirk, CE-149: Carbon only debug-asserts that no atlas of the format exists
    * (`CCP_ASSERT( !FindAtlas( fmt ) )`, :37); the shipped build appends a
@@ -77,8 +75,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * Textures keep the atlas they reference.
    *
    * Blue "RemoveAtlas" dispatches to `RemoveAtlasWrap` in Carbon
-   * (`Tr2TextureAtlasMan_Blue.cpp:28-32`); see `AddAtlas` for why the Blue
-   * name lands here.
+   * (`Tr2TextureAtlasMan_Blue.cpp:28-32`), which forwards here.
    *
    * @implemented
    * @param {number} fmt A `PixelFormat` value.
@@ -108,7 +105,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * @returns {void}
    * @carbon
    */
-  _AddAtlasWrap(fmt, width, height)
+  AddAtlasWrap(fmt, width, height)
   {
     this.AddAtlas(fmt, width, height);
   }
@@ -123,7 +120,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * @returns {void}
    * @carbon
    */
-  _RemoveAtlasWrap(fmt)
+  RemoveAtlasWrap(fmt)
   {
     this.RemoveAtlas(fmt);
   }
