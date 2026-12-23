@@ -227,7 +227,8 @@ export class EveUpdateContext
    * GetReferencePoint(time, outVector3d) (Carbon passes the out pointer first).
    *
    * @adapted no Vector3d type: the split runs per axis on Float64Array storage, and GetReferencePoint takes its out
-   *   vector last.
+   *   vector last. The ballpark is tested for null where Carbon casts it to IEveReferencePoint and tests the cast, and
+   *   an undefined ballpark is stored as null.
    * @param {Object|null} ballpark
    * @carbon
    */
@@ -327,7 +328,8 @@ export class EveUpdateContext
    * Shared assignment never destroys the old system; JS callers explicitly Destroy
    * only when its final owner releases it, replacing Carbon shared-pointer destruction.
    *
-   * @adapted no reference counting: assigning does not release the old system, its final owner destroys it.
+   * @adapted no reference counting: assigning does not release the old system, its final owner destroys it. An
+   *   undefined ps is stored as null.
    * @param {Object|null} ps
    * @carbon
    */
