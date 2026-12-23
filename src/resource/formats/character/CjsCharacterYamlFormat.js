@@ -95,7 +95,7 @@ export class CjsCharacterYamlFormat extends CjsYamlFormat
         for (const key of [ CjsCharacterYamlFormat.metadataTag, short ])
         {
             const handler = handlers instanceof Map ? handlers.get(key) : handlers[key];
-            if (typeof handler !== "function" || wrappedHandlers.has(handler)) continue;
+            if (handler === undefined || wrappedHandlers.has(handler)) continue;
             const decoding = (values, context) => handler(CjsCharacterYamlFormat.decodeMetadata(values, context.sourceName), context);
             wrappedHandlers.add(decoding);
             if (handlers instanceof Map) handlers.set(key, decoding);
