@@ -137,7 +137,7 @@ class AudioLibrary
      */
     static async Load()
     {
-        const params = new URLSearchParams(globalThis.location?.search ?? "");
+        const params = new URLSearchParams((globalThis.location ?? {}).search ?? "");
         const service = (params.get("audio-service") ?? "http://127.0.0.1:5510").replace(/\/$/u, "");
         // 3435006 is prepared but carries NO authored SFX graph, so the scene has
         // nothing to place and the demo comes up empty. Pinned to a build whose
@@ -195,8 +195,8 @@ class AudioLibrary
         const hasWemRecord = sourceId =>
         {
             const values = [
-                this.raw.media?.[sourceId],
-                this.raw.embeddedMedia?.[sourceId],
+                (this.raw.media ?? {})[sourceId],
+                (this.raw.embeddedMedia ?? {})[sourceId],
             ].flatMap(value => Array.isArray(value) ? value : [ value ]);
 
             return values.some(value =>
@@ -212,7 +212,7 @@ class AudioLibrary
                 continue;
             }
             visited.add(id);
-            const node = graph?.nodes?.[id];
+            const node = ((graph ?? {}).nodes ?? {})[id];
 
             if (!node)
             {
@@ -250,7 +250,7 @@ class AudioLibrary
     SfxNodeTypes(eventName)
     {
         const graph = this.sfx;
-        const roots = graph?.events?.[eventName] ?? [];
+        const roots = ((graph ?? {}).events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         const types = new Set();
@@ -294,7 +294,7 @@ class AudioLibrary
     SfxContinuousTypes(eventName)
     {
         const graph = this.sfx;
-        const roots = graph?.events?.[eventName] ?? [];
+        const roots = ((graph ?? {}).events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         const types = new Set();
@@ -345,7 +345,7 @@ class AudioLibrary
     SfxControls(eventName)
     {
         const graph = this.sfx ?? {};
-        const roots = graph.events?.[eventName] ?? [];
+        const roots = (graph.events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         const switches = new Map();
@@ -382,11 +382,11 @@ class AudioLibrary
         };
         const collectCurves = value =>
         {
-            for (const curve of value?.gainCurves ?? [])
+            for (const curve of (value ?? {}).gainCurves ?? [])
             {
                 collectCurve(curve, "layerGain");
             }
-            for (const curve of value?.rtpcCurves ?? [])
+            for (const curve of (value ?? {}).rtpcCurves ?? [])
             {
                 collectCurve(curve, curve.property);
             }
@@ -402,7 +402,7 @@ class AudioLibrary
             }
             visited.add(id);
 
-            const node = graph.nodes?.[id];
+            const node = (graph.nodes ?? {})[id];
 
             if (!node)
             {
@@ -430,7 +430,7 @@ class AudioLibrary
                         current.value = value;
                     }
                 }
-                current.value ??= entries[0]?.[0] ?? "";
+                current.value ??= (entries[0] ?? [])[0] ?? "";
                 switches.set(key, current);
             }
             for (const child of node.children ?? [])
@@ -450,7 +450,7 @@ class AudioLibrary
             }
         }
 
-        const program = [ ...(graph.programs?.[eventName] ?? []) ];
+        const program = [ ...((graph.programs ?? {})[eventName] ?? []) ];
 
         return {
             program,
@@ -557,15 +557,15 @@ class AudioLibrary
         if (type === "switch container")
         {
             const control = controls.switches[0];
-            const cases = control?.values.join(", ") || "its authored cases";
-            const scope = control?.scope === "state"
+            const cases = (control ? control.values.join(", ") : undefined) || "its authored cases";
+            const scope = (control ?? {}).scope === "state"
                 ? "global state"
                 : "object switch";
             const route = this.PlayableCandidates(eventName).length
                 ? "Only the selected branch is played."
                 : "Every decoded case in this build routes to authored silence.";
 
-            return `Reads the ${scope} ${control?.group ?? ""} and selects one of ${cases}. ${route}`;
+            return `Reads the ${scope} ${(control ?? {}).group ?? ""} and selects one of ${cases}. ${route}`;
         }
         if (type === "RTPC blend")
         {
@@ -573,19 +573,19 @@ class AudioLibrary
                 value.properties.includes("layerGain"));
             const sounds = this.PlayableCandidates(eventName).length;
 
-            return `Uses the ${control?.scope ?? "object"} RTPC ${control?.name ?? ""} from ${FormatControlValue(control?.min ?? 0)} to ${FormatControlValue(control?.max ?? 0)} to change the live gains of ${sounds} authored sound layers. Move the slider during playback or post again at a new value.`;
+            return `Uses the ${(control ?? {}).scope ?? "object"} RTPC ${(control ?? {}).name ?? ""} from ${FormatControlValue((control ?? {}).min ?? 0)} to ${FormatControlValue((control ?? {}).max ?? 0)} to change the live gains of ${sounds} authored sound layers. Move the slider during playback or post again at a new value.`;
         }
         if (type === "NodeBase RTPC")
         {
             const control = controls.rtpcs.find(value =>
                 value.properties.some(property =>
                     property !== "layerGain"));
-            const properties = control?.properties
+            const properties = (control ? control.properties
                 .filter(property => property !== "layerGain")
                 .map(FormatRtpcProperty)
-                .join(" and ") || "playback properties";
+                .join(" and ") : undefined) || "playback properties";
 
-            return `Uses the authored ${control?.scope ?? "object"} Game Parameter ${control?.name ?? ""} from ${FormatControlValue(control?.min ?? 0)} to ${FormatControlValue(control?.max ?? 0)} to change ${properties}. The slider starts at the authored Game Parameter default when known, otherwise at the curve minimum. Volume and pitch stay live; initial delay is captured when you post.`;
+            return `Uses the authored ${(control ?? {}).scope ?? "object"} Game Parameter ${(control ?? {}).name ?? ""} from ${FormatControlValue((control ?? {}).min ?? 0)} to ${FormatControlValue((control ?? {}).max ?? 0)} to change ${properties}. The slider starts at the authored Game Parameter default when known, otherwise at the curve minimum. Volume and pitch stay live; initial delay is captured when you post.`;
         }
 
         return "Posts the selected authored SFX graph on one retained emitter.";
@@ -602,7 +602,7 @@ class AudioLibrary
                 type: "bounded audible fallback",
                 preferred: [ "ship_module_shield_drain_play" ],
                 matches: name => name === "ship_module_shield_drain_play"
-                    && Boolean(this.sfx?.events?.[name]),
+                    && Boolean(((this.sfx ?? {}).events ?? {})[name]),
             },
             {
                 type: "sound",
@@ -665,39 +665,39 @@ class AudioLibrary
             {
                 type: "switch action",
                 preferred: [ "es_screen_2_2_play" ],
-                matches: name => this.sfx?.programs?.[name]
-                    ?.some(action => action.kind === "switch")
-                    && Boolean(this.sfx?.events?.[name]),
+                matches: name => (((this.sfx ?? {}).programs ?? {})[name] ?? [])
+                    .some(action => action.kind === "switch")
+                    && Boolean(((this.sfx ?? {}).events ?? {})[name]),
             },
             {
                 type: "state action",
                 preferred: [ "isInsideFractureBubble_yes" ],
-                matches: name => this.sfx?.programs?.[name]
-                    ?.some(action => action.kind === "state")
-                    && Boolean(this.sfx?.events?.[name]),
+                matches: name => (((this.sfx ?? {}).programs ?? {})[name] ?? [])
+                    .some(action => action.kind === "state")
+                    && Boolean(((this.sfx ?? {}).events ?? {})[name]),
             },
             {
                 type: "stop action",
                 preferred: [ "Abyssal_exit_play" ],
-                matches: name => this.sfx?.programs?.[name]
-                    ?.some(action => action.kind === "stop"),
+                matches: name => (((this.sfx ?? {}).programs ?? {})[name] ?? [])
+                    .some(action => action.kind === "stop"),
             },
             {
                 type: "pause/resume actions",
                 preferred: [ "voc_Aura_2850_1_play_01" ],
                 pauseEvent: "voc_Aura_2850_1_pause",
                 resumeEvent: "voc_Aura_2850_1_resume",
-                matches: name => Boolean(this.sfx?.events?.[name])
-                    && this.sfx?.programs?.voc_Aura_2850_1_pause
-                        ?.some(action => action.kind === "pause")
-                    && this.sfx?.programs?.voc_Aura_2850_1_resume
-                        ?.some(action => action.kind === "resume"),
+                matches: name => Boolean(((this.sfx ?? {}).events ?? {})[name])
+                    && (((this.sfx ?? {}).programs ?? {}).voc_Aura_2850_1_pause ?? [])
+                        .some(action => action.kind === "pause")
+                    && (((this.sfx ?? {}).programs ?? {}).voc_Aura_2850_1_resume ?? [])
+                        .some(action => action.kind === "resume"),
             },
             {
                 type: "voice volume action",
                 preferred: [ "stagecoach_idle_loop_play" ],
-                matches: name => this.sfx?.programs?.[name]
-                    ?.some(action =>
+                matches: name => (((this.sfx ?? {}).programs ?? {})[name] ?? [])
+                    .some(action =>
                         action.kind === "set-voice-volume"
                         || action.kind === "reset-voice-volume"),
             },
@@ -705,11 +705,11 @@ class AudioLibrary
                 type: "setter only",
                 preferred: [ "charge_abyssal_switch" ],
                 matches: name =>
-                    this.sfx?.programs?.[name]?.length > 0
+                    (((this.sfx ?? {}).programs ?? {})[name] ?? []).length > 0
                     && this.sfx.programs[name].every(action =>
                         action.kind === "switch"
                         || action.kind === "state")
-                    && !this.sfx?.events?.[name],
+                    && !((this.sfx ?? {}).events ?? {})[name],
             },
             {
                 type: "switch container",
@@ -735,8 +735,8 @@ class AudioLibrary
                         .some(property => property !== "layerGain")),
             },
         ];
-        const eventNames = Object.keys(this.sfx?.events ?? {}).sort();
-        const actionNames = Object.keys(this.sfx?.programs ?? {}).sort();
+        const eventNames = Object.keys((this.sfx ?? {}).events ?? {}).sort();
+        const actionNames = Object.keys((this.sfx ?? {}).programs ?? {}).sort();
         const allNames = [ ...new Set([ ...eventNames, ...actionNames ]) ];
         const examples = [];
         const selected = new Set();
@@ -791,7 +791,7 @@ class AudioLibrary
     EventDimensionality(eventName)
     {
         const graph = this.sfx;
-        const roots = graph?.events?.[eventName] ?? [];
+        const roots = ((graph ?? {}).events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         let sounds = 0;
@@ -809,7 +809,7 @@ class AudioLibrary
             }
             visited.add(id);
 
-            const node = graph?.nodes?.[id];
+            const node = ((graph ?? {}).nodes ?? {})[id];
 
             if (!node)
             {
@@ -848,7 +848,7 @@ class AudioLibrary
                     ? "3D"
                     : "2D";
         }
-        const is2D = this.raw.metadata.Events[eventName]?.is2D;
+        const is2D = (this.raw.metadata.Events[eventName] ?? {}).is2D;
 
         return is2D === 1
             ? "2D"
@@ -866,11 +866,11 @@ class AudioLibrary
     EventMayLoop(eventName)
     {
         const graph = this.sfx;
-        const roots = graph?.events?.[eventName] ?? [];
+        const roots = ((graph ?? {}).events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         const fallback = Boolean(
-            this.raw.metadata.Events[eventName]?.isLoop,
+            (this.raw.metadata.Events[eventName] ?? {}).isLoop,
         );
 
         while (pending.length)
@@ -922,11 +922,11 @@ class AudioLibrary
     EventHasSelfContainedLoop(eventName)
     {
         const graph = this.sfx;
-        const roots = graph?.events?.[eventName] ?? [];
+        const roots = ((graph ?? {}).events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         const fallback = Boolean(
-            this.raw.metadata.Events[eventName]?.isLoop,
+            (this.raw.metadata.Events[eventName] ?? {}).isLoop,
         );
         let soundCount = 0;
 
@@ -953,7 +953,7 @@ class AudioLibrary
                     ? fallback
                     : node.loop;
                 const embedded = this.SelectVariant(
-                    this.raw.embeddedMedia?.[String(node.mediaId)],
+                    (this.raw.embeddedMedia ?? {})[String(node.mediaId)],
                 );
 
                 if (!loops
@@ -993,7 +993,7 @@ class AudioLibrary
     PlayableCandidates(eventName)
     {
         const graph = this.sfx;
-        const roots = graph?.events?.[eventName] ?? [];
+        const roots = ((graph ?? {}).events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         const media = new Set();
@@ -1049,7 +1049,7 @@ class AudioLibrary
     AuthoredStopEvent(eventName)
     {
         const graph = this.sfx;
-        const roots = graph?.events?.[eventName] ?? [];
+        const roots = ((graph ?? {}).events ?? {})[eventName] ?? [];
         const pending = roots.map(root => String(root.nodeId));
         const visited = new Set();
         const matchIds = new Set();
@@ -1065,7 +1065,7 @@ class AudioLibrary
             visited.add(id);
             matchIds.add(id);
 
-            const node = graph?.nodes?.[id];
+            const node = ((graph ?? {}).nodes ?? {})[id];
 
             if (!node)
             {
@@ -1112,7 +1112,7 @@ class AudioLibrary
 
             return index === -1 ? suffixes.length : index;
         };
-        const candidates = Object.entries(graph?.programs ?? {})
+        const candidates = Object.entries((graph ?? {}).programs ?? {})
             .filter(([ name, program ]) =>
                 name !== eventName
                 && family(name) === sourceFamily
@@ -1136,7 +1136,7 @@ class AudioLibrary
         {
             return !media.mediaType || media.mediaType === "wem";
         }
-        const embedded = this.SelectVariant(this.raw.embeddedMedia?.[wemId]);
+        const embedded = this.SelectVariant((this.raw.embeddedMedia ?? {})[wemId]);
 
         // Only WEM entries are playable audio; MIDI clips and plug-in blobs
         // remain music-system data rather than browser media.
@@ -1191,8 +1191,8 @@ class AudioLibrary
         for (const name of stages.values())
         {
             const record = this.GetEventRecord(name);
-            radius = Math.max(radius, record?.maxRadiusAttenuation ?? 0);
-            anyLoop = anyLoop || !!record?.isLoop;
+            radius = Math.max(radius, (record ?? {}).maxRadiusAttenuation ?? 0);
+            anyLoop = anyLoop || !!(record ?? {}).isLoop;
             anyPlayable = anyPlayable || this.PlayableCandidates(name).length > 0;
         }
         return { radius, anyLoop, anyPlayable };
@@ -1208,7 +1208,7 @@ class JukeboxLibrary
     {
         // `?musicLibrary=` for anyone holding the optional catalog and its tracks;
         // the served path otherwise, and null when neither is there.
-        const params = new URLSearchParams(globalThis.location?.search ?? "");
+        const params = new URLSearchParams((globalThis.location ?? {}).search ?? "");
         const raw = await FetchLibraryJson(
             params.get("musicLibrary") ?? "/eve-online-music-library.json",
         );
@@ -1224,7 +1224,7 @@ async function FetchLibraryJson(url)
 {
     const response = await fetch(url).catch(() => null);
 
-    if (!response?.ok)
+    if (!(response ?? {}).ok)
     {
         return null;
     }
@@ -1274,7 +1274,7 @@ class MediaSource
 
     constructor(library)
     {
-        const params = new URLSearchParams(globalThis.location?.search ?? "");
+        const params = new URLSearchParams((globalThis.location ?? {}).search ?? "");
         const service = params.get("audio-service")
             ?? "http://127.0.0.1:5510";
         const target = String(library.raw.sourceTarget ?? "eve");
@@ -1322,7 +1322,7 @@ class MediaSource
 
     ResumeContext()
     {
-        this.#context?.resume?.();
+        if (this.#context && this.#context.resume) this.#context.resume();
     }
 
     /** Reads one individual media file or one complete original bank. */
@@ -1338,7 +1338,7 @@ class MediaSource
         catch (error)
         {
             this.stats.failed++;
-            this.stats.lastError = String(error?.message ?? error);
+            this.stats.lastError = String((error ?? {}).message ?? error);
             throw error;
         }
     }
@@ -1354,7 +1354,7 @@ class MediaSource
         catch (error)
         {
             this.stats.failed++;
-            this.stats.lastError = String(error?.message ?? error);
+            this.stats.lastError = String((error ?? {}).message ?? error);
             throw error;
         }
     }
@@ -1385,7 +1385,7 @@ class MediaSource
             signal,
         }).catch(() => null);
 
-        return Boolean(response?.ok);
+        return Boolean((response ?? {}).ok);
     }
 
 }
@@ -1441,7 +1441,7 @@ class Scene
         this.listenerPosition[0] = world[0];
         this.listenerPosition[2] = world[2];
         // WebAudio default orientation: forward -Z, up +Y.
-        this.listenerObject?.SetPosition([ 0, 0, -1 ], [ 0, 1, 0 ], this.listenerPosition);
+        if (this.listenerObject) this.listenerObject.SetPosition([ 0, 0, -1 ], [ 0, 1, 0 ], this.listenerPosition);
         for (const item of this.emitters)
         {
             Scene.SetEmitterPlacement(item.emitter, item.position, this.listenerPosition);
@@ -1560,7 +1560,7 @@ class Scene
             const name = item.sequence[item.sequenceIndex];
             const record = library.GetEventRecord(name);
             item.currentName = name;
-            item.currentIsLoop = !!record?.isLoop;
+            item.currentIsLoop = !!(record ?? {}).isLoop;
             item.eventName = name;
             item.emitter.SendEvent(name);
             item.holdUntil = now + (item.currentIsLoop ? 6000 : 400);
@@ -1661,8 +1661,8 @@ class Scene
         {
             this.emitters.splice(index, 1);
         }
-        item.onRemove?.();
-        this.#app.audio?.ReleaseEmitter(item.emitter);
+        if (item.onRemove) item.onRemove();
+        if (this.#app.audio) this.#app.audio.ReleaseEmitter(item.emitter);
     }
 
     /**
@@ -1848,7 +1848,7 @@ class Stage
         const record = this.#app.library.GetEventRecord(activeName) ?? {};
         const emitter = item.emitter;
         const distance = Math.hypot(item.position[0] - scene.listenerPosition[0], item.position[2] - scene.listenerPosition[2]);
-        const level = system.backend?.GetGameObjLevel?.(emitter.ID) ?? 0;
+        const level = (system.backend && system.backend.GetGameObjLevel ? system.backend.GetGameObjLevel(emitter.ID) : undefined) ?? 0;
         const title = item.sequence
             ? `${PrettyName(item.effectStem)}  ▶ ${PrettyName(activeName ?? "…")} (${item.sequenceIndex + 1}/${item.sequence.length})`
             : PrettyName(item.eventName);
@@ -1947,7 +1947,7 @@ class Stage
             // Live level meter: an inner disc pulsing from the center toward
             // the radius ring with the emitter's post-panner RMS (fast
             // attack, slow decay).
-            const level = system.backend?.GetGameObjLevel?.(item.emitter.ID) ?? 0;
+            const level = (system.backend && system.backend.GetGameObjLevel ? system.backend.GetGameObjLevel(item.emitter.ID) : undefined) ?? 0;
             const target = Math.min(1, Math.sqrt(level * 3));
             item.meter = Math.max(target, (item.meter ?? 0) * 0.92);
             if (item.meter > 0.01)
@@ -2009,7 +2009,7 @@ class Stage
         const mediaError = stats.lastError
             ? `  media error: ${stats.lastError}`
             : "";
-        this.#hud.textContent = `emitters: ${scene.emitters.length}  awake: ${awake}  playing: ${system.backend?.GetPlayingCount() ?? 0}  reads: ${stats.individual} file / ${stats.range} range / ${stats.whole} whole / ${stats.failed} failed  zoom: ${this.zoom >= 1 ? this.zoom.toFixed(1) : `1/${(1 / this.zoom).toFixed(1)}`}x  view: ${Math.round(this.viewCenter[0])}, ${Math.round(this.viewCenter[1])}${mediaError}`;
+        this.#hud.textContent = `emitters: ${scene.emitters.length}  awake: ${awake}  playing: ${(system.backend ? system.backend.GetPlayingCount() : undefined) ?? 0}  reads: ${stats.individual} file / ${stats.range} range / ${stats.whole} whole / ${stats.failed} failed  zoom: ${this.zoom >= 1 ? this.zoom.toFixed(1) : `1/${(1 / this.zoom).toFixed(1)}`}x  view: ${Math.round(this.viewCenter[0])}, ${Math.round(this.viewCenter[1])}${mediaError}`;
     }
 
     #OnWheel(event)
@@ -2113,7 +2113,7 @@ class Stage
         this.draggingEmitter = null;
         this.#panAnchorWorld = null;
         this.canvas.style.cursor = "grab";
-        if (releaseCapture && this.canvas.hasPointerCapture?.(pointerId))
+        if (releaseCapture && this.canvas.hasPointerCapture && this.canvas.hasPointerCapture(pointerId))
         {
             this.canvas.releasePointerCapture(pointerId);
         }
@@ -2252,7 +2252,7 @@ class MusicUi
         document.getElementById("music").style.display = "";
         this.#select = document.getElementById("moods");
         this.#retryButton = document.getElementById("musicRetry");
-        this.#dynamicRoot = musicGraph.eventTargets["music_eve_dynamic_play"]?.[0];
+        this.#dynamicRoot = (musicGraph.eventTargets["music_eve_dynamic_play"] ?? [])[0];
         this.#exampleSelect = document.getElementById("musicExamples");
         this.#exampleDetail = document.getElementById("musicExampleDetail");
         this.#previousButton = document.getElementById("musicExamplePrevious");
@@ -2333,7 +2333,7 @@ class MusicUi
             return;
         }
         this.#SetActiveExample(MusicUi.examples[0]);
-        this.#app.jukeboxUi?.Stop();
+        if (this.#app.jukeboxUi) this.#app.jukeboxUi.Stop();
         const engine = this.#app.audio.musicEngine;
         // Seed the standalone demo with an essential-media branch so its first
         // track is normally already present after acquiring the essential
@@ -2374,20 +2374,20 @@ class MusicUi
             return false;
         }
         const example = MusicUi.examples.find(value =>
-            value.eventName === this.#exampleSelect?.value);
+            value.eventName === (this.#exampleSelect ?? {}).value);
         if (!example)
         {
             return false;
         }
         if (this.#transportState === "paused"
-            && example.eventName === this.#activeExample?.eventName
+            && example.eventName === (this.#activeExample ?? {}).eventName
             && this.#app.audio.musicEngine.ResumeTransport(this.#playingID))
         {
             this.#hudElement.textContent = "music: preparing the retained authored itemâ€¦";
             this.#RefreshTransport();
             return true;
         }
-        this.#app.jukeboxUi?.Stop();
+        if (this.#app.jukeboxUi) this.#app.jukeboxUi.Stop();
         this.#app.audio.musicEngine.StopAll(0.2);
         if (example.dynamic)
         {
@@ -2413,7 +2413,7 @@ class MusicUi
         {
             return false;
         }
-        if (!this.#app.audio?.musicEngine?.PauseTransport(this.#playingID, 30))
+        if (!((this.#app.audio ?? {}).musicEngine ? this.#app.audio.musicEngine.PauseTransport(this.#playingID, 30) : undefined))
         {
             return false;
         }
@@ -2426,7 +2426,7 @@ class MusicUi
     StopAll()
     {
         document.getElementById("musicToggle").checked = false;
-        this.#app.audio?.musicEngine?.StopAll(0.5);
+        if ((this.#app.audio ?? {}).musicEngine) this.#app.audio.musicEngine.StopAll(0.5);
         this.#playingID = 0;
         this.#SetTransportState("idle");
     }
@@ -2441,7 +2441,7 @@ class MusicUi
      */
     RefreshMoodAvailability()
     {
-        if (!this.#dynamicRoot || !this.#app.audio?.musicEngine || !this.#select) return;
+        if (!this.#dynamicRoot || !(this.#app.audio ?? {}).musicEngine || !this.#select) return;
         const engine = this.#app.audio.musicEngine;
         const current = engine.PreviewSwitchEvent("", this.#dynamicRoot);
         const offered = new Set();
@@ -2483,7 +2483,7 @@ class MusicUi
      */
     SelectMood(label)
     {
-        const option = [ ...this.#select?.options ?? [] ].find(o => o.textContent === label && o.value);
+        const option = [ ...(this.#select ?? {}).options ?? [] ].find(o => o.textContent === label && o.value);
         if (!option) return false;
         this.#select.value = option.value;
         this.#SteerTo(option.value);
@@ -2492,7 +2492,7 @@ class MusicUi
 
     SelectRandomMood()
     {
-        const options = [ ...this.#select?.options ?? [] ].filter(o =>
+        const options = [ ...(this.#select ?? {}).options ?? [] ].filter(o =>
             !o.disabled
             && o.value
             && o.textContent !== this.currentMood);
@@ -2511,8 +2511,9 @@ class MusicUi
         this.#RefreshTransport();
         if (this.#transportState === "paused")
         {
-            const capabilities = this.#app.audio?.musicEngine
-                ?.GetTransportCapabilities(this.#playingID) ?? {};
+            const capabilities = ((this.#app.audio ?? {}).musicEngine
+                ? this.#app.audio.musicEngine.GetTransportCapabilities(this.#playingID)
+                : undefined) ?? {};
 
             if (capabilities.active && !capabilities.paused)
             {
@@ -2527,7 +2528,7 @@ class MusicUi
                 return;
             }
         }
-        const statuses = this.#app.audio?.musicEngine?.GetStatus() ?? [];
+        const statuses = ((this.#app.audio ?? {}).musicEngine ? this.#app.audio.musicEngine.GetStatus() : undefined) ?? [];
         const candidates = statuses.filter(status =>
             this.#activeRoots.includes(status.rootId));
         const status = [ ...candidates ].reverse().find(value =>
@@ -2546,9 +2547,9 @@ class MusicUi
             return;
         }
         const now = status.now;
-        const label = segment => this.#activeExample?.dynamic
+        const label = segment => (this.#activeExample ?? {}).dynamic
             ? PrettyName(this.moodLabelByTarget.get(segment.targetId) ?? `seg ${segment.segmentId}`)
-            : this.#activeExample?.label ?? PrettyName(`seg ${segment.segmentId}`);
+            : (this.#activeExample ?? {}).label ?? PrettyName(`seg ${segment.segmentId}`);
         const visible = status.segments
             .filter(s => now < (s.fading ? Math.min(s.fadeEndCtx ?? s.endCtx, s.endCtx) : s.endCtx));
         const playing = visible.find(s =>
@@ -2681,8 +2682,8 @@ class MusicUi
     #RefreshMoodApplicability(example = null)
     {
         example ??= MusicUi.examples.find(value =>
-            value.eventName === this.#exampleSelect?.value);
-        const applicable = example?.dynamic === true;
+            value.eventName === (this.#exampleSelect ?? {}).value);
+        const applicable = (example ?? {}).dynamic === true;
         const audioEnabled = this.#app.IsAudioEnabled();
         const toggle = document.getElementById("musicToggle");
         const unavailable = document.getElementById("moodNotApplicable");
@@ -2702,7 +2703,7 @@ class MusicUi
     #RefreshExampleDetail()
     {
         const example = MusicUi.examples.find(value =>
-            value.eventName === this.#exampleSelect?.value);
+            value.eventName === (this.#exampleSelect ?? {}).value);
         if (this.#exampleDetail)
         {
             this.#exampleDetail.textContent = example
@@ -2714,10 +2715,10 @@ class MusicUi
     /** Moves through the audio inside the selected authored example. */
     #StepAuthoredAudio(delta)
     {
-        const changed = this.#app.audio?.musicEngine?.StepTransport(
+        const changed = ((this.#app.audio ?? {}).musicEngine ? this.#app.audio.musicEngine.StepTransport(
             this.#playingID,
             delta,
-        ) === true;
+        ) : undefined) === true;
 
         this.#RefreshTransport();
         return changed;
@@ -2726,9 +2727,9 @@ class MusicUi
     /** Chooses another authored segment/subtrack inside this example. */
     #RandomAuthoredAudio()
     {
-        const changed = this.#app.audio?.musicEngine?.RandomTransport(
+        const changed = ((this.#app.audio ?? {}).musicEngine ? this.#app.audio.musicEngine.RandomTransport(
             this.#playingID,
-        ) === true;
+        ) : undefined) === true;
 
         this.#RefreshTransport();
         return changed;
@@ -2747,9 +2748,10 @@ class MusicUi
             return;
         }
         const audioEnabled = this.#app.IsAudioEnabled();
-        const hasExamples = Boolean(this.#exampleSelect?.options.length);
-        const capabilities = this.#app.audio?.musicEngine
-            ?.GetTransportCapabilities(this.#playingID) ?? {};
+        const hasExamples = Boolean(this.#exampleSelect ? this.#exampleSelect.options.length : undefined);
+        const capabilities = ((this.#app.audio ?? {}).musicEngine
+            ? this.#app.audio.musicEngine.GetTransportCapabilities(this.#playingID)
+            : undefined) ?? {};
 
         this.#playButton.disabled = !audioEnabled
             || !hasExamples
@@ -2762,12 +2764,12 @@ class MusicUi
             || !capabilities.canRandom;
         this.#pauseButton.disabled = !audioEnabled
             || !capabilities.canPause;
-        const status = this.#app.audio?.musicEngine?.GetStatus()
-            ?.find(value => value.playingID === this.#playingID);
+        const status = (((this.#app.audio ?? {}).musicEngine ? this.#app.audio.musicEngine.GetStatus() : undefined) ?? [])
+            .find(value => value.playingID === this.#playingID);
         const authoredControls = audioEnabled
             && Boolean(status)
-            && this.#app.library.music.programs?.music_global_pause
-            && this.#app.library.music.programs?.music_global_resume;
+            && (this.#app.library.music.programs ?? {}).music_global_pause
+            && (this.#app.library.music.programs ?? {}).music_global_resume;
 
         this.#authoredPauseButton.disabled = !authoredControls
             || status.authoredPauseDepth > 0;
@@ -2878,7 +2880,7 @@ class JukeboxUi
             this.#status.textContent = "enable audio to use the jukebox";
             return Promise.resolve(null);
         }
-        if (this.#select.selectedOptions[0]?.disabled)
+        if ((this.#select.selectedOptions[0] ?? {}).disabled)
         {
             this.#status.textContent = "selected track is unavailable";
             return Promise.resolve(null);
@@ -2894,7 +2896,7 @@ class JukeboxUi
     /** Stops the neutral player without affecting authored music. */
     Stop()
     {
-        this.#app.audio?.jukebox?.Stop();
+        if ((this.#app.audio ?? {}).jukebox) this.#app.audio.jukebox.Stop();
     }
 
     async #Run(operation)
@@ -2936,7 +2938,7 @@ class JukeboxUi
             option => !option.disabled,
         );
 
-        if (available && this.#select.selectedOptions[0]?.disabled)
+        if (available && (this.#select.selectedOptions[0] ?? {}).disabled)
         {
             this.#select.value = available.value;
         }
@@ -2950,7 +2952,7 @@ class JukeboxUi
             this.#select.value = status.song.id;
         }
 
-        const label = status.song?.name ?? "no track selected";
+        const label = (status.song ?? {}).name ?? "no track selected";
 
         this.#status.textContent = status.state === "loading"
             ? `loading: ${label}`
@@ -3233,7 +3235,7 @@ class BusGraphLabUi
         this.Dispose(false);
         document.getElementById("busGraphPlayback").textContent = "";
         const context = this.#app.media.context;
-        const destination = this.#app.audio?.backend?.masterGain;
+        const destination = ((this.#app.audio ?? {}).backend ?? {}).masterGain;
 
         if (!context || !destination)
         {
@@ -3315,7 +3317,7 @@ class BusGraphLabUi
             this.Dispose(false);
             this.#SetStatus(
                 "failed",
-                `Bus graph lab failed: ${error?.message ?? error}`,
+                `Bus graph lab failed: ${(error ?? {}).message ?? error}`,
             );
             console.error("Wwise Bus graph lab initialization failed", error);
         }
@@ -3324,7 +3326,7 @@ class BusGraphLabUi
     /** Stops demo-only sources and disconnects every synthetic shared node. */
     Dispose(showDisabled = true)
     {
-        const now = Number(this.#app.media.context?.currentTime) || 0;
+        const now = Number((this.#app.media.context ?? {}).currentTime) || 0;
 
         for (const source of this.#sources)
         {
@@ -3336,11 +3338,11 @@ class BusGraphLabUi
             {
                 // A source whose onended already ran is already detached.
             }
-            source.disconnect?.();
+            if (source.disconnect) source.disconnect();
         }
         this.#sources.clear();
-        this.#mixer?.Dispose();
-        this.#runtime?.Dispose();
+        if (this.#mixer) this.#mixer.Dispose();
+        if (this.#runtime) this.#runtime.Dispose();
         this.#mixer = null;
         this.#runtime = null;
         this.#eqInput = null;
@@ -3540,18 +3542,18 @@ class BusGraphLabUi
 
             return Boolean(
                 input === entry
-                && entry?.connections[0] === busInput
-                && busInput?.connections[0] === delayInput
-                && delayInput?.connections[0] === dry
-                && delayInput?.connections[1] === delay
-                && delay?.connections[0] === wet
-                && delay?.connections[1] === feedback
-                && feedback?.connections[0] === delay
-                && dry?.connections[0] === output
-                && wet?.connections[0] === output
-                && output?.connections[0] === fader
-                && fader?.connections[0] === root
-                && root?.connections[0] === destination
+                && (entry ? entry.connections[0] : undefined) === busInput
+                && (busInput ? busInput.connections[0] : undefined) === delayInput
+                && (delayInput ? delayInput.connections[0] : undefined) === dry
+                && (delayInput ? delayInput.connections[1] : undefined) === delay
+                && (delay ? delay.connections[0] : undefined) === wet
+                && (delay ? delay.connections[1] : undefined) === feedback
+                && (feedback ? feedback.connections[0] : undefined) === delay
+                && (dry ? dry.connections[0] : undefined) === output
+                && (wet ? wet.connections[0] : undefined) === output
+                && (output ? output.connections[0] : undefined) === fader
+                && (fader ? fader.connections[0] : undefined) === root
+                && (root ? root.connections[0] : undefined) === destination
                 && delay.maxDelayTime === Math.fround(0.22)
                 && delay.delayTime.value === Math.fround(0.22)
                 && dry.gain.value === 0.35
@@ -3602,13 +3604,13 @@ class BusGraphLabUi
 
             return Boolean(
                 input === entry
-                && entry?.connections[0] === dry
-                && entry?.connections[1] === send
-                && dry?.connections[0] === root
-                && send?.gain.value === 1
-                && send?.connections[0] === wet
-                && wet?.connections[0] === root
-                && root?.connections[0] === destination,
+                && (entry ? entry.connections[0] : undefined) === dry
+                && (entry ? entry.connections[1] : undefined) === send
+                && (dry ? dry.connections[0] : undefined) === root
+                && (send ? send.gain.value : undefined) === 1
+                && (send ? send.connections[0] : undefined) === wet
+                && (wet ? wet.connections[0] : undefined) === root
+                && (root ? root.connections[0] : undefined) === destination,
             );
         }
         finally
@@ -3625,7 +3627,7 @@ class BusGraphLabUi
         if (!catalog) return null;
         const sink = context.createGain();
         const runtime = new CjsBusGraphRuntime(catalog);
-        const backend = this.#app.audio?.backend;
+        const backend = (this.#app.audio ?? {}).backend;
         const busDuckingController = new CjsBusDuckingController(
             this.#app.library.raw.busDucking,
         );
@@ -3637,13 +3639,13 @@ class BusGraphLabUi
             busStates: this.#app.library.raw.busStates,
             busDuckingController,
             getGlobalRTPC: (name, at) =>
-                backend?.GetGlobalRTPCValue(name, at),
+                backend ? backend.GetGlobalRTPCValue(name, at) : undefined,
             getGlobalRTPCTransitionBoundaries: from =>
-                backend?.GetGlobalRTPCTransitionBoundaries(from) ?? [],
+                (backend ? backend.GetGlobalRTPCTransitionBoundaries(from) : undefined) ?? [],
             getGlobalStatePropertyWeights: (group, at) =>
-                backend?.GetGlobalStatePropertyWeights(group, at) ?? [],
+                (backend ? backend.GetGlobalStatePropertyWeights(group, at) : undefined) ?? [],
             getGlobalStateTransitionBoundaries: from =>
-                backend?.GetGlobalStateTransitionBoundaries(from) ?? [],
+                (backend ? backend.GetGlobalStateTransitionBoundaries(from) : undefined) ?? [],
             wwiseDynamics: "approximate-web-audio",
             wwiseModulation: "approximate-web-audio",
             wwiseMeterFeedback: "omit-telemetry",
@@ -3833,7 +3835,7 @@ class SfxUi
      */
     Post()
     {
-        const eventName = this.#select?.value;
+        const eventName = (this.#select ?? {}).value;
 
         if (!eventName || !this.#app.IsAudioEnabled())
         {
@@ -3889,10 +3891,10 @@ class SfxUi
     #SendTransportAction(kind)
     {
         const example = this.#examples.find(value =>
-            value.eventName === this.#select?.value);
+            value.eventName === (this.#select ?? {}).value);
         const eventName = kind === "pause"
-            ? example?.pauseEvent
-            : example?.resumeEvent;
+            ? (example ?? {}).pauseEvent
+            : (example ?? {}).resumeEvent;
 
         if (!eventName || !this.#item || !this.#app.IsAudioEnabled())
         {
@@ -3953,7 +3955,7 @@ class SfxUi
             const input = document.createElement("input");
             const key = `rtpc:${control.scope}:${control.name}`;
             const span = control.max - control.min;
-            const initial = example?.initialRtpcs?.[
+            const initial = ((example ?? {}).initialRtpcs ?? {})[
                 `${control.scope}:${control.name}`
             ] ?? control.defaultValue ?? control.min;
             const value = Math.min(control.max, Math.max(control.min, initial));
@@ -3985,7 +3987,7 @@ class SfxUi
     /** Applies the current authored switch/RTPC values to the retained object. */
     #ApplyControls()
     {
-        for (const control of this.#details?.switches ?? [])
+        for (const control of (this.#details ?? {}).switches ?? [])
         {
             const key = `switch:${control.scope}:${control.group}`;
             const value = this.#controlValues.get(key);
@@ -3996,10 +3998,10 @@ class SfxUi
             }
             else
             {
-                this.#item?.emitter.SetSwitch(control.group, value);
+                if (this.#item) this.#item.emitter.SetSwitch(control.group, value);
             }
         }
-        for (const control of this.#details?.rtpcs ?? [])
+        for (const control of (this.#details ?? {}).rtpcs ?? [])
         {
             const key = `rtpc:${control.scope}:${control.name}`;
             const value = this.#controlValues.get(key);
@@ -4010,7 +4012,7 @@ class SfxUi
             }
             else
             {
-                this.#item?.emitter.SetRTPC(control.name, value);
+                if (this.#item) this.#item.emitter.SetRTPC(control.name, value);
             }
         }
     }
@@ -4075,10 +4077,10 @@ class SfxUi
             ...Object.keys(graph.programs ?? {}),
         ]).size;
         const detail = `${eventCount} events / ${Object.keys(graph.nodes).length} nodes · ${types.join(" + ")} · ${delivery} delivery · posts ${this.#postCount}${repeated}${actionSummary}${silent}${position}`;
-        const description = example?.description
+        const description = (example ?? {}).description
             ?? "Posts the selected authored SFX graph.";
         const hasTransport = Boolean(
-            example?.pauseEvent && example?.resumeEvent,
+            (example ?? {}).pauseEvent && (example ?? {}).resumeEvent,
         );
 
         if (this.#pause && this.#resume)
@@ -4094,7 +4096,7 @@ class SfxUi
             this.#info.dataset.tip = `${description}\n\n${detail}`;
             this.#info.setAttribute(
                 "aria-label",
-                `About ${example?.type ?? "the selected authored SFX"}: ${description} ${detail}`,
+                `About ${(example ?? {}).type ?? "the selected authored SFX"}: ${description} ${detail}`,
             );
         }
         this.#status.textContent = `${this.#postCount} post${this.#postCount === 1 ? "" : "s"} · ${delivery} delivery${playable ? "" : " · silent authored route"}${this.#item ? " · source placed" : ""}${this.#lastTransportAction ? ` · last ${this.#lastTransportAction}` : ""}`;
@@ -4126,7 +4128,7 @@ function FormatSfxProgramAction(action)
     }
     if (action.kind === "play")
     {
-        return `play ${action.child?.nodeId ?? ""}`.trim();
+        return `play ${(action.child ?? {}).nodeId ?? ""}`.trim();
     }
     if (action.kind === "set-voice-volume"
         || action.kind === "reset-voice-volume")
@@ -4153,7 +4155,7 @@ function FormatSfxProgramAction(action)
     const target = action.mode === "element"
         ? `element ${action.targetId}`
         : action.mode === "all-except"
-            ? `all except ${action.exceptions?.length ?? 0}`
+            ? `all except ${(action.exceptions ?? []).length ?? 0}`
             : "all";
     const delay = Number(action.delayMs) > 0
         ? ` after ${FormatControlValue(action.delayMs)}ms`
@@ -4611,7 +4613,7 @@ class DemoApp
         this.media.ResumeContext();
         this.busGraphLab.Initialize();
         if (this.library.music) this.musicUi.Initialize();
-        this.jukeboxUi?.Initialize();
+        if (this.jukeboxUi) this.jukeboxUi.Initialize();
         if (this.library.sfx) this.sfxUi.Initialize();
         // Volume controls. This EVE library has no authored
         // menu_main_music_level Bus RTPC, so the backend maps that Carbon
@@ -4622,7 +4624,7 @@ class DemoApp
         document.getElementById("sfxVol").oninput = () => this.ApplyVolumes();
         this.ApplyVolumes();
         this.musicUi.SetAudioEnabled(Boolean(this.library.music));
-        this.jukeboxUi?.SetAudioEnabled(true);
+        if (this.jukeboxUi) this.jukeboxUi.SetAudioEnabled(true);
         this.sfxUi.SetAudioEnabled(Boolean(this.library.sfx));
         // Reflect auto-enable paths (Load demo) in the checkbox.
         document.getElementById("enable").checked = true;
@@ -4646,7 +4648,7 @@ class DemoApp
     /** True only while event posts can be realized immediately. */
     IsAudioEnabled()
     {
-        return this.audio?.GetState() === 2;
+        return (this.audio ? this.audio.GetState() : undefined) === 2;
     }
 
     LoadShowcase()
@@ -4700,9 +4702,12 @@ class DemoApp
             "menu_main_music_level",
             FaderPercentToGain(document.getElementById("musicVol").value),
         );
-        this.audio.backend?.SetSfxVolume(
-            FaderPercentToGain(document.getElementById("sfxVol").value),
-        );
+        if (this.audio.backend)
+        {
+            this.audio.backend.SetSfxVolume(
+                FaderPercentToGain(document.getElementById("sfxVol").value),
+            );
+        }
     }
 
     #Tick(now)

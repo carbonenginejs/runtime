@@ -20,7 +20,7 @@ test("root constructs audio graphs without activating services", () =>
         "--eval",
         `(${probe.toString()})()`,
     ], { cwd: packageRoot, encoding: "utf8", timeout: 30000 });
-    assert.equal(child.error, undefined, child.error?.message);
+    assert.equal(child.error, undefined, (child.error ?? {}).message);
     assert.equal(child.status, 0, child.stderr || child.stdout);
     assert.match(child.stdout, /root graph ready/u);
 });

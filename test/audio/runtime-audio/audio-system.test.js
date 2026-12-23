@@ -66,7 +66,7 @@ function FakeContext(log)
           context.currentTime = time;
           log.push("start");
         },
-        stop: () => { log.push("stop"); source.onended?.(); }
+        stop: () => { log.push("stop"); if (source.onended) source.onended(); }
       };
       log.push(source);
       return source;
@@ -2566,12 +2566,12 @@ test("Cull composes loop retirement and one-shot range actions through the backe
 
     assert.ok(secondLoop > firstLoop);
     assert.equal(
-      log.filter(value => value?.positionX).length,
+      log.filter(value => (value ?? {}).positionX).length,
       2,
       "Wake realizes a fresh emitter node generation",
     );
 
-    sources[0].onended?.();
+    if (sources[0].onended) sources[0].onended();
     assert.equal(emitter.GetPlayingEvents().has(firstLoop), false);
     assert.equal(
       emitter.GetPlayingEvents().has(secondLoop),
@@ -2580,7 +2580,7 @@ test("Cull composes loop retirement and one-shot range actions through the backe
     );
 
     emitter.StopSound(secondLoop, 0);
-    sources[1].onended?.();
+    if (sources[1].onended) sources[1].onended();
 
     emitter.SetDistanceSqFromListener(0);
     emitter.CalculateCullingWeight();
@@ -2594,7 +2594,7 @@ test("Cull composes loop retirement and one-shot range actions through the backe
       null,
       "Break lets an in-range one-shot finish naturally",
     );
-    sources[2].onended?.();
+    if (sources[2].onended) sources[2].onended();
     assert.equal(emitter.GetPlayingEvents().has(inRange), false);
 
     emitter.Wake();
@@ -2610,7 +2610,7 @@ test("Cull composes loop retirement and one-shot range actions through the backe
       4,
       "an out-of-range one-shot receives Carbon's default one-second stop",
     );
-    sources[3].onended?.();
+    if (sources[3].onended) sources[3].onended();
     assert.equal(emitter.GetPlayingEvents().has(outOfRange), false);
   }
   finally

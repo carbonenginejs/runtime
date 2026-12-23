@@ -201,7 +201,7 @@ test("FSD options without a reader are refused", async () =>
             {
                 throw new Error("read before the reader check");
             },
-        }), error => error?.code === "CJS_FSD_READER_REQUIRED");
+        }), error => (error ?? {}).code === "CJS_FSD_READER_REQUIRED");
     }
 });
 
@@ -246,12 +246,12 @@ test("without an index, discovery derives from default resource paths", async ()
     const banks = Object.values(library.banks);
 
     assert.equal(
-        banks.find(bank => bank.bankID === "200")?.resPath,
+        (banks.find(bank => bank.bankID === "200") ?? {}).resPath,
         "res:/audio/essential_media/ships.bnk",
     );
     assert.equal(
-        banks.find(bank => bank.resPath === "res:/audio/german/voice.bnk")
-            ?.bankID,
+        (banks.find(bank => bank.resPath === "res:/audio/german/voice.bnk") ?? {})
+            .bankID,
         "300",
     );
     assert.equal(
@@ -393,7 +393,7 @@ test("resource builder reports explicitly identified legacy 32-bit FSD", async (
         {
             return new Uint8Array(1);
         },
-    }), error => error?.code === "CJS_FSD_32_UNSUPPORTED");
+    }), error => (error ?? {}).code === "CJS_FSD_32_UNSUPPORTED");
 });
 
 test("audio libraries load from plain or gzip JSON and detach exported values", async () =>
@@ -6895,7 +6895,7 @@ test("SFX construction projects the evidenced ship-roll Parametric EQ RTPC", asy
         "unpublished plug-in parameter mappings remain fail-closed");
     const otherVersion = await Build({ bankVersion: 149 });
 
-    assert.equal(otherVersion.sfx?.nodes?.["300"]?.sourceEffects, undefined,
+    assert.equal((((otherVersion.sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects, undefined,
         "the empirical numeric mapping is pinned to Wwise v150");
 });
 
@@ -7511,7 +7511,7 @@ test("SFX construction projects only the exact built-in-distance Flanger control
         const rejected = await Build(variant);
 
         assert.equal(
-            rejected.sfx?.nodes?.["300"]?.sourceEffects,
+            (((rejected.sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects,
             undefined,
             `unsupported dynamic Flanger variant ${JSON.stringify(variant)}`,
         );
@@ -7811,7 +7811,7 @@ test("SFX construction retains only complete empirical Wwise Tremolo overrides",
         });
 
         assert.equal(
-            rejected.sfx?.nodes?.["300"]?.sourceEffects,
+            (((rejected.sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects,
             undefined,
         );
     }
@@ -7884,7 +7884,7 @@ test("SFX construction retains only complete empirical Wwise Tremolo overrides",
     const unsupportedVersion = await Build([], 151);
 
     assert.equal(
-        unsupportedVersion.sfx?.nodes?.["300"]?.sourceEffects,
+        (((unsupportedVersion.sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects,
         undefined,
         "the empirical layout is admitted only for EVE-v150 banks",
     );
@@ -8007,7 +8007,7 @@ test("SFX construction retains static source-local Wwise Matrix Reverb", async (
     ])
     {
         assert.equal(
-            unsupported.sfx?.nodes?.["300"]?.sourceEffects,
+            (((unsupported.sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects,
             undefined,
         );
     }
@@ -8107,14 +8107,14 @@ test("SFX construction retains static source-local Wwise RoomVerb", async () =>
     assert.equal(effect.reverbUnitCount, 8);
     assert.equal(effect.toneFilters.length, 3);
     assert.equal(
-        (await Build({ bankVersion: 151 })).sfx
-            ?.nodes?.["300"]?.sourceEffects,
+        ((((await Build({ bankVersion: 151 })).sfx ?? {})
+            .nodes ?? {})["300"] ?? {}).sourceEffects,
         undefined,
     );
     assert.equal(
-        (await Build({
+        ((((await Build({
             propertyValues: [ { propertyId: 1, value: 2 } ],
-        })).sfx?.nodes?.["300"]?.sourceEffects,
+        })).sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects,
         undefined,
     );
 });
@@ -8237,7 +8237,7 @@ test("SFX construction retains static Wwise Meter overrides", async () =>
     ])
     {
         assert.equal(
-            unsupported.sfx?.nodes?.["300"]?.sourceEffects,
+            (((unsupported.sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects,
             undefined,
         );
     }
@@ -8463,7 +8463,7 @@ test("SFX construction retains the bounded EVE Guitar Distortion shapes", async 
     ])
     {
         assert.equal(
-            unsupported.sfx?.nodes?.["300"]?.sourceEffects,
+            (((unsupported.sfx ?? {}).nodes ?? {})["300"] ?? {}).sourceEffects,
             undefined,
         );
     }

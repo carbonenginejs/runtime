@@ -48,7 +48,7 @@ function CustomMusicEngine(log)
       log.push([ "action", action, playingID, fade ]);
       const finished = active.get(playingID);
       active.delete(playingID);
-      finished?.();
+      if (finished) finished();
     },
     Process() { log.push([ "process" ]); },
     SetMusicVolume(value) { log.push([ "volume", value ]); },

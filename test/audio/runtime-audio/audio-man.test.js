@@ -159,7 +159,7 @@ function PlaybackContext(log)
             stop(time)
             {
                 source.stoppedAt = time ?? context.currentTime;
-                source.onended?.();
+                if (source.onended) source.onended();
             },
         };
 
@@ -2204,9 +2204,9 @@ test("resource builds default their byte source to the media provider", async ()
     ]);
     assert.equal(man.library.schema, "carbonenginejs.audioLibrary");
     assert.equal(
-        Object.values(man.library.banks)
-            .find(bank => bank.bankID === "524")
-            ?.resPath,
+        (Object.values(man.library.banks)
+            .find(bank => bank.bankID === "524") ?? {})
+            .resPath,
         "res:/audio/essential_media/ships.bnk",
     );
     assert.equal(

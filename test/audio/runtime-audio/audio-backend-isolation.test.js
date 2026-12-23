@@ -234,7 +234,7 @@ function Harness({
 {
   const context = FakeContext();
 
-  const resolvedBusMixer = busMixerFactory?.(context) ?? busMixer;
+  const resolvedBusMixer = (busMixerFactory ? busMixerFactory(context) : undefined) ?? busMixer;
   const finished = [];
   const emitter = { EventFinishedCallback: playingID => finished.push(playingID) };
   const backend = new CjsWebAudioSoundEngine({
@@ -485,7 +485,7 @@ function RoutedVoice(nodeId, spatial = true, overrides = {})
 
 function RouteBranchForSource(source)
 {
-  return source.connectedTo?.connectedTo?.connectedTo?.connectedTo ?? null;
+  return (((source.connectedTo ?? {}).connectedTo ?? {}).connectedTo ?? {}).connectedTo ?? null;
 }
 
 test("live spatial pose changes use continuous targets after initialization", () =>
@@ -1200,7 +1200,7 @@ test("SFX Aux with explicit Voice filters falls back to the complete dry route",
   const chain = [];
   let node = context.sources[0];
 
-  for (let index = 0; node?.connectedTo && index < 12; index++)
+  for (let index = 0; (node ?? {}).connectedTo && index < 12; index++)
   {
     node = node.connectedTo;
     chain.push(node);
@@ -1797,15 +1797,15 @@ test("rapid Continuous Switch changes discard stale route loads", async () =>
       program,
     ) =>
     {
-      const selection = program.find(operation =>
-        operation.kind === "play")?.selections?.[0];
+      const selection = ((program.find(operation =>
+        operation.kind === "play") ?? {}).selections ?? [])[0];
 
-      if (selection?.mediaID === "100")
+      if ((selection ?? {}).mediaID === "100")
       {
         initialProgram = program;
         return initial.promise;
       }
-      if (selection?.mediaID === "200")
+      if ((selection ?? {}).mediaID === "200")
       {
         middleProgram = program;
         middleSignal = controls.getSfxProgramSignal(
@@ -2101,9 +2101,9 @@ test("Continuous Switch sessions recover from missing and stale route loads", as
   const { context, emitter, backend } = Harness({
     loadBuffer: async (_eventID, _eventName, _controls, program) =>
     {
-      const mediaID = program.flatMap(operation =>
+      const mediaID = (program.flatMap(operation =>
         operation.kind === "play" ? operation.selections : [])
-        [0]?.mediaID;
+        [0] ?? {}).mediaID;
 
       if (mediaID === "100")
       {
@@ -5173,7 +5173,7 @@ test("stopping one of two concurrent sources leaves the other's gain and lifetim
   assert.equal(sourceB.stoppedAt, null, "sibling source not stopped");
   assert.equal(backend.GetPlayingCount(), 2, "sibling record still alive before onended");
 
-  sourceA.onended?.();
+  if (sourceA.onended) sourceA.onended();
   assert.deepEqual(finished, [idA], "only the stopped source finished");
   assert.equal(backend.GetPlayingCount(), 1);
 });
@@ -5294,8 +5294,8 @@ test("stopping before an authored delayed start cancels and finishes once", asyn
   assert.equal(context.sources[0].stoppedAt, 0);
   assert.deepEqual(context.gains[3].gain.ramps, []);
   assert.equal(busDuckingController.EvaluateGainDb([ "200" ], 1), 0);
-  context.sources[0].onended?.();
-  context.sources[0].onended?.();
+  if (context.sources[0].onended) context.sources[0].onended();
+  if (context.sources[0].onended) context.sources[0].onended();
   assert.deepEqual(finished, [ playingID ]);
   assert.equal(backend.GetPlayingCount(), 0);
 });
@@ -5617,10 +5617,10 @@ test("break halts only looping voices in a mixed authored event", async () =>
   assert.equal(context.sources.length, 3);
   assert.equal(context.sources[2].loop, false, "seek cannot resurrect the broken loop");
 
-  context.sources[0].onended?.();
+  if (context.sources[0].onended) context.sources[0].onended();
   assert.equal(backend.GetPlayingCount(), 1);
   assert.deepEqual(finished, []);
-  context.sources[2].onended?.();
+  if (context.sources[2].onended) context.sources[2].onended();
   assert.deepEqual(finished, [playingID]);
 });
 
@@ -5706,7 +5706,7 @@ test("finite authored repeats play an exact number of complete buffers", async (
   );
   assert.equal(backend.GetPlayingCount(), 1);
 
-  context.sources[0].onended?.();
+  if (context.sources[0].onended) context.sources[0].onended();
   assert.equal(backend.GetPlayingCount(), 0);
   assert.deepEqual(finished, [playingID]);
 });
@@ -5845,7 +5845,7 @@ test("break lets the current finite repeat finish and stop overrides its schedul
     4 + START_QUANTUM,
     "break ends the repeated sound at the current buffer boundary"
   );
-  context.sources[0].onended?.();
+  if (context.sources[0].onended) context.sources[0].onended();
   assert.deepEqual(finished, [broken]);
 
   context.currentTime = 5;
@@ -6134,13 +6134,13 @@ test("one authored event owns parallel voices with live per-object RTPC gains", 
   );
   assert.equal(context.gains[5].gain.value, 0.5);
 
-  context.sources[0].onended?.();
+  if (context.sources[0].onended) context.sources[0].onended();
   assert.equal(
     backend.GetPlayingCount(),
     1,
     "the logical event survives until every parallel voice ends"
   );
-  context.sources[1].onended?.();
+  if (context.sources[1].onended) context.sources[1].onended();
   assert.deepEqual(finished, [playingID]);
   assert.equal(backend.GetPlayingCount(), 0);
 });
@@ -8010,7 +8010,7 @@ test("Sound-local Wwise Compressor is dry by default and opt-in per voice", asyn
   strict.backend.PostEvent(1, 1, 0, strict.emitter, "play");
   await tick();
   assert.notEqual(
-    strict.context.sources[0].connectedTo?.threshold?.value,
+    ((strict.context.sources[0].connectedTo ?? {}).threshold ?? {}).value,
     -20.3,
     "strict mode retains dry playback",
   );
@@ -8321,7 +8321,7 @@ test("Sound-local Matrix Reverb is opt-in and cuts its tail at source end", asyn
 
   strict.backend.PostEvent(1, 1, 0, strict.emitter, "play");
   await tick();
-  assert.equal(strict.context.sources[0].connectedTo?.connections, undefined);
+  assert.equal((strict.context.sources[0].connectedTo ?? {}).connections, undefined);
 
   const approximate = Harness({
     loadBuffer,
@@ -8427,7 +8427,7 @@ test("Sound-local RoomVerb is opt-in, channel-aware, and voice-owned", async () 
 
   strict.backend.PostEvent(1, 1, 0, strict.emitter, "play");
   await tick();
-  assert.equal(strict.context.sources[0].connectedTo?.connections, undefined);
+  assert.equal((strict.context.sources[0].connectedTo ?? {}).connections, undefined);
 
   const approximate = Harness({
     loadBuffer,
@@ -11372,7 +11372,7 @@ test("a delayed authored Stop keeps its owner alive and uses its transition curv
   assert.deepEqual(finished, []);
   assert.equal(backend.GetPlayingCount(), 1);
 
-  context.sources[0].onended?.();
+  if (context.sources[0].onended) context.sources[0].onended();
   assert.deepEqual(finished, [ playingID ]);
   assert.equal(backend.GetPlayingCount(), 0);
 });
@@ -11482,7 +11482,7 @@ test("explicit stop clears an owned delayed Stop before the voice ends", async (
 
   await tick();
   backend.ExecuteActionOnPlayingID("stop", playingID, 0);
-  context.sources[0].onended?.();
+  if (context.sources[0].onended) context.sources[0].onended();
 
   assert.deepEqual(finished, [ playingID ]);
   assert.equal(backend.GetPlayingCount(), 0);

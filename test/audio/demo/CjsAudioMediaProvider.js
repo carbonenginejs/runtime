@@ -116,7 +116,7 @@ export class CjsAudioMediaProvider
         return Object.freeze([ ...paths ].sort().map(logicalPath =>
         {
             const resolved = this.#fileIndex.Resolve(logicalPath);
-            const entry = resolved?.entry;
+            const entry = (resolved ?? {}).entry;
 
             if (!entry)
             {
@@ -210,7 +210,7 @@ export class CjsAudioMediaProvider
         {
             return JSON.parse(source);
         }
-        if (typeof source?.json === "function")
+        if (typeof (source ?? {}).json === "function")
         {
             return source.json();
         }
@@ -235,13 +235,13 @@ export class CjsAudioMediaProvider
         {
             return source;
         }
-        if (typeof source?.text === "function")
+        if (typeof (source ?? {}).text === "function")
         {
             return source.text();
         }
 
         const result = await this.Read(source, options);
-        const bytes = ToUint8Array(result?.bytes ?? result);
+        const bytes = ToUint8Array((result ?? {}).bytes ?? result);
 
         return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     }
@@ -289,7 +289,7 @@ export class CjsAudioMediaProvider
         );
         const end = start + length - 1;
         const headers = new Headers(
-            options.headers ?? this.#requestInit?.headers,
+            options.headers ?? (this.#requestInit ?? {}).headers,
         );
 
         headers.set("Range", `bytes=${start}-${end}`);
@@ -402,7 +402,7 @@ function RequireResponse(response, url)
         || response.ok === false)
     {
         throw new Error(
-            `Remote audio request failed${response?.status
+            `Remote audio request failed${(response ?? {}).status
                 ? ` (${response.status})`
                 : ""}: ${url}`,
         );
@@ -411,7 +411,9 @@ function RequireResponse(response, url)
 
 function ResponseMediaType(response)
 {
-    return String(response.headers?.get?.("content-type") ?? "")
+    return String((response.headers && response.headers.get
+        ? response.headers.get("content-type")
+        : undefined) ?? "")
         .split(";", 1)[0]
         .trim()
         .toLowerCase();

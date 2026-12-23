@@ -70,7 +70,7 @@ test("Blue declarations retain native stored/live roles and wide-string types", 
     assert.equal(((live.editFlags & EDITFLAGS.WRITE) !== 0), true);
     assert.equal(VarEntry.typeNameOf(memberRows(AudioCurveSetDriver)[0]), "wstring");
     assert.equal(VarEntry.typeNameOf(memberRows(AudioCurveSetDriver)[2]), "float32");
-    assert.equal((memberRows(AudioCurveSetDriver)[3].structClass ?? memberRows(AudioCurveSetDriver)[3].edgeType?.[0] ?? null), "ITriScalarFunction");
+    assert.equal((memberRows(AudioCurveSetDriver)[3].structClass ?? (memberRows(AudioCurveSetDriver)[3].edgeType ?? [])[0] ?? null), "ITriScalarFunction");
     const valid = propertyRows(AudioCurveSetDriver).find(field => field.name === "isValid");
     assert.equal(VarEntry.typeNameOf(valid), "boolean");
     assert.equal(((valid.editFlags & EDITFLAGS.READ) !== 0), true);

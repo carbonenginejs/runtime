@@ -54,7 +54,7 @@ function FakeContext()
         stop(when = context.currentTime)
         {
           source.stoppedAt = when;
-          source.onended?.();
+          if (source.onended) source.onended();
         }
       };
       context.sources.push(source);

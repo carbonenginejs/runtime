@@ -74,7 +74,7 @@ test("CullAudio keeps the nearest set awake (with Carbon's +1 quirk) and skips m
       const emitter = new AudEmitter();
       emitter.SetPosition([1, 0, 0], [0, 1, 0], [i * 10 + 1, 0, 0]);
       // A queued loop keeps the emitter's attenuation radius > 0.
-      emitter.Cull?.();
+      emitter.Cull();
       emitters.push(emitter);
     }
     // Everyone starts culled; posting while culled queues the loop.

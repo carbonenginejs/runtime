@@ -170,7 +170,7 @@ function Harness(mutate = null, engineOptions = {})
   const loaded = [];
   const finished = [];
   const graph = fixtureGraph();
-  mutate?.(graph);
+  if (mutate) mutate(graph);
   const engine = new CjsMusicEngine({
     graph,
     context,
@@ -879,7 +879,7 @@ test("switch rules match their direct nested associations, not terminal leaves",
     "the direct-child specific rule wins over the exit-cue fallback",
   );
   assert.equal(
-    context.sources.find(source => source.buffer?.fake === 222)?.startedAt,
+    (context.sources.find(source => (source.buffer ?? {}).fake === 222) ?? {}).startedAt,
     2,
   );
 });
@@ -1004,7 +1004,7 @@ test("an unavailable initial switch branch stays live and later recovers", async
 
   assert.equal(engine.GetResolvedTarget(601), SEGMENT_B);
   assert.ok(
-    context.sources.some(source => source.buffer?.fake === 222),
+    context.sources.some(source => (source.buffer ?? {}).fake === 222),
     "a later valid switch target starts the silent instance",
   );
 });
@@ -1026,7 +1026,7 @@ test("an initial authored-silence switch branch stays live and resumes", async (
   await tick();
 
   assert.equal(engine.GetResolvedTarget(603), SEGMENT_B);
-  assert.ok(context.sources.some(source => source.buffer?.fake === 222));
+  assert.ok(context.sources.some(source => (source.buffer ?? {}).fake === 222));
 });
 
 test("an unavailable direct music target finishes instead of leaking silently", async () =>
@@ -1197,9 +1197,9 @@ test("failed scheduled music media does not remain permanently pending", async (
   const failed = engine.GetStatus()[0].segments.find(segment =>
     segment.segmentId === SEGMENT_B);
 
-  assert.equal(failed?.pending, 0);
-  assert.equal(failed?.failedSources, 1);
-  assert.equal(failed?.audibleSources, 0);
+  assert.equal((failed ?? {}).pending, 0);
+  assert.equal((failed ?? {}).failedSources, 1);
+  assert.equal((failed ?? {}).audibleSources, 0);
   assert.equal(engine.GetStatus()[0].state, "degraded");
 });
 
@@ -1270,12 +1270,12 @@ test("a late music load that misses its authored window is reported and pruned",
   const missed = engine.GetStatus()[0].segments.find(segment =>
     segment.segmentId === SEGMENT_B);
 
-  assert.equal(missed?.pendingSources, 0);
-  assert.equal(missed?.missedSources, 1);
-  assert.equal(missed?.audibleSources, 0);
+  assert.equal((missed ?? {}).pendingSources, 0);
+  assert.equal((missed ?? {}).missedSources, 1);
+  assert.equal((missed ?? {}).audibleSources, 0);
   assert.equal(engine.GetStatus()[0].state, "degraded");
   assert.equal(
-    context.sources.some(source => source.buffer?.fake === 222),
+    context.sources.some(source => (source.buffer ?? {}).fake === 222),
     false,
     "expired media never creates a WebAudio source",
   );
@@ -1677,7 +1677,7 @@ test("overdue authored Resume freezes at the audio-clock boundary without a rend
   assert.equal(first.stoppedAt, 3, "the carrier stop is armed immediately");
 
   context.currentTime = 8;
-  first.onended?.();
+  if (first.onended) first.onended();
   engine.PostEvent("resume", 1317, () => {}, { gameObjID: 45 });
   const resumed = context.sources.at(-1);
 
@@ -2166,10 +2166,10 @@ test("exit-cue transitions use the current segment, not the lookahead frontier",
   await tick();
 
   const destination = context.sources.find(source =>
-    source.buffer?.fake === 222);
+    (source.buffer ?? {}).fake === 222);
 
   assert.equal(
-    destination?.startedAt,
+    (destination ?? {}).startedAt,
     8,
     "the destination enters at A1's exit rather than after queued A2",
   );
@@ -2405,7 +2405,7 @@ test("rapid browser transport steps accumulate while media is preparing", async 
   await tick();
   await tick();
   assert.equal(
-    context.sources.some(source => source.buffer?.fake === 1002),
+    context.sources.some(source => (source.buffer ?? {}).fake === 1002),
     true,
   );
 
@@ -2413,7 +2413,7 @@ test("rapid browser transport steps accumulate while media is preparing", async 
   await tick();
   await tick();
   assert.equal(
-    context.sources.some(source => source.buffer?.fake === 1001),
+    context.sources.some(source => (source.buffer ?? {}).fake === 1001),
     false,
     "the superseded pending selection never commits",
   );
@@ -2520,7 +2520,7 @@ test("browser pause cancels a pending switch transition until resume", async () 
   await tick();
   assert.equal(engine.GetStatus()[0].state, "paused");
   assert.equal(
-    context.sources.some(source => source.buffer?.fake === 222),
+    context.sources.some(source => (source.buffer ?? {}).fake === 222),
     false,
   );
 
@@ -2528,7 +2528,7 @@ test("browser pause cancels a pending switch transition until resume", async () 
   await tick();
   await tick();
   assert.equal(
-    context.sources.some(source => source.buffer?.fake === 222),
+    context.sources.some(source => (source.buffer ?? {}).fake === 222),
     true,
     "resume reevaluates the latest switch value",
   );
@@ -3063,12 +3063,12 @@ test("prepared failed layers are omitted without an immediate second read", asyn
   assert.equal(reads.get(222), 1);
   assert.equal(reads.get(333), 1);
   assert.equal(
-    context.sources.some(source => source.buffer?.fake === 333),
+    context.sources.some(source => (source.buffer ?? {}).fake === 333),
     false,
   );
   assert.equal(
-    engine.GetStatus()[0].segments.find(segment =>
-      segment.segmentId === SEGMENT_B)?.pending,
+    (engine.GetStatus()[0].segments.find(segment =>
+      segment.segmentId === SEGMENT_B) ?? {}).pending,
     0,
   );
 });
@@ -3116,7 +3116,7 @@ test("multi-setter music events reevaluate once from the combined state", async 
 
   engine.PostEvent("music_test_play", 992, () => {});
   await tick();
-  const source = context.sources.find(value => value.buffer?.fake === 111);
+  const source = context.sources.find(value => (value.buffer ?? {}).fake === 111);
 
   context.currentTime = 2;
   engine.PostEvent("music_switch_combined", 993, () => {});
@@ -3282,9 +3282,9 @@ test("transition pre-entry and post-exit flags control the source windows", asyn
 
     return {
       outgoing: context.sources.find(source =>
-        source.buffer?.fake === 111),
+        (source.buffer ?? {}).fake === 111),
       destination: context.sources.find(source =>
-        source.buffer?.fake === 222),
+        (source.buffer ?? {}).fake === 222),
     };
   };
 
@@ -3504,9 +3504,9 @@ test("an authored transition segment bridges the source and destination", async 
     "the destination and bridge media are prepared before transition"
   );
   const bridgeSource = context.sources.find(source =>
-    source.buffer?.fake === 333);
+    (source.buffer ?? {}).fake === 333);
   const destinationSource = context.sources.find(source =>
-    source.buffer?.fake === 222);
+    (source.buffer ?? {}).fake === 222);
 
   assert.ok(bridgeSource, "transition segment is scheduled");
   assert.equal(
@@ -3567,8 +3567,8 @@ test("transition fade offsets are anchored to source exit and destination entry 
   engine.PostEvent("music_switch_combat", 515, () => {});
   await tick();
 
-  const source = context.sources.find(value => value.buffer?.fake === 111);
-  const destination = context.sources.find(value => value.buffer?.fake === 222);
+  const source = context.sources.find(value => (value.buffer ?? {}).fake === 111);
+  const destination = context.sources.find(value => (value.buffer ?? {}).fake === 222);
 
   assert.equal(
     source.stoppedAt,
@@ -3615,8 +3615,8 @@ test("authored nonlinear transition fades use sampled Wwise curve shapes", async
   engine.PostEvent("music_switch_combat", 517, () => {});
   await tick();
 
-  const source = context.sources.find(value => value.buffer?.fake === 111);
-  const destination = context.sources.find(value => value.buffer?.fake === 222);
+  const source = context.sources.find(value => (value.buffer ?? {}).fake === 111);
+  const destination = context.sources.find(value => (value.buffer ?? {}).fake === 222);
   const [ sourceCurve ] = source.connectedTo.gain.curves;
   const [ destinationCurve ] = destination.connectedTo.gain.curves;
 
@@ -3657,7 +3657,7 @@ test("a destination whose media cannot load leaves the current music playing", a
 
   engine.PostEvent("music_test_play", 800, () => {});
   await tick();
-  const source = context.sources.find(value => value.buffer?.fake === 111);
+  const source = context.sources.find(value => (value.buffer ?? {}).fake === 111);
 
   context.currentTime = 2;
   engine.PostEvent("music_switch_combat", 801, () => {});
@@ -3670,7 +3670,7 @@ test("a destination whose media cannot load leaves the current music playing", a
   );
   assert.equal(source.stoppedAt, null, "the current source is not faded out");
   assert.equal(
-    context.sources.some(value => value.buffer?.fake === 222),
+    context.sources.some(value => (value.buffer ?? {}).fake === 222),
     false,
     "no destination voice is scheduled from a missing buffer"
   );
@@ -3691,7 +3691,7 @@ test("a destination whose media cannot load leaves the current music playing", a
   engine.Process();
   await tick();
   assert.ok(
-    context.sources.some(value => value.buffer?.fake === 222),
+    context.sources.some(value => (value.buffer ?? {}).fake === 222),
     "a later state change retries the evicted failed buffer"
   );
   assert.equal(engine.GetStatus()[0].unavailableTargetId, null);

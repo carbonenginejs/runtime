@@ -117,11 +117,11 @@ function FakeContext()
                 stop()
                 {
                     source.stopped = true;
-                    source.onended?.();
+                    if (source.onended) source.onended();
                 },
                 finish()
                 {
-                    source.onended?.();
+                    if (source.onended) source.onended();
                 },
             };
 
