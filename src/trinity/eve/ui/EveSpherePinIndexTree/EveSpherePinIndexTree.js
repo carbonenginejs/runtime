@@ -118,7 +118,9 @@ export class EveSpherePinIndexTree
    * channels return failure rather than performing native invalid memory access.
    *
    * @adapted the resource's decoded position and index arrays replace Carbon's CMF and granny stream readers, in one
-   *   path.
+   *   path. Returns 0 for a missing mesh or channel, and, with the tree and faces set to null, for a face whose index
+   *   is outside the positions, which Carbon reads unchecked. Clears the marked faces, and computes the angles,
+   *   centres and radii in doubles.
    * @carbon
    * @returns {number} 1 when the tree was built; 0 when the resource or its channels are missing.
    */
@@ -229,7 +231,9 @@ export class EveSpherePinIndexTree
    * Query radius remains both angular and Cartesian, and uint16 truncation and
    * unclamped pole tests are preserved (cpp:594-670).
    *
-   * @adapted JavaScript has no reference parameters: the output record carries primitives and indices.
+   * @adapted JavaScript has no reference parameters: the output record carries primitives and indices. The indices are
+   *   zeroed before the accepted faces are written, where Carbon's resize keeps the entries it already held, and the
+   *   angles are computed in doubles with Math.PI where Carbon uses float XM_PI.
    * @carbon
    * @param {vec3} point The query point on the sphere.
    * @param {number} radius The query radius.
