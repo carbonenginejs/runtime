@@ -18,8 +18,8 @@ import { classDonorComments } from "./lib/carbon-donor-comments.js";
 //
 // The real reason is narrower and still holds: an AL schema doc carries
 // `fields` and `nativeMethods` but ZERO Blue `methods`, because the AL is not
-// Blue-exposed. So `carbon-class --check`, which compares Blue methods, has
-// nothing to compare on an AL class - it would compare C++ member fields
+// Blue-exposed. So a comparison of Blue methods has nothing to compare on an
+// AL class - it would compare C++ member fields
 // against our private JS fields and report noise.
 //
 // THIS SCRIPT IS THEREFORE A STOPGAP, and should say so. `nativeMethods`

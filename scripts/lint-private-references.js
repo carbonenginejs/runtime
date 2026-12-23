@@ -25,10 +25,9 @@ const rules = [
 const ALSO_CODE = new Set([ "detail-map-array", "dynamic-exposure", "ship-speed" ]);
 
 /**
- * A rule for the private organization documentation's page names, read at run time from its checkout beside this
- * repository, so no name is kept here: a page's file name (`page.md`), or a hyphenated name used bare. Pages under
- * its `public/`, names this repository's own pages use, and ALSO_CODE are left out. Without the checkout there is no
- * rule.
+ * A rule for the private page names of the docs checkout beside this repository, read from it at run time so no
+ * name is kept here: a page's file name (`page.md`), or a hyphenated name used bare. Pages under its `public/`,
+ * names this repository's own pages use, and ALSO_CODE are left out. Without the checkout there is no rule.
  *
  * @returns {Array<[string, RegExp]>} The rule, or none.
  */
