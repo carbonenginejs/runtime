@@ -1,4 +1,4 @@
-import { BlueList, IsMatch } from "#blue";
+import { blue, BlueList, IsMatch } from "#blue";
 import { meta, type } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
@@ -84,6 +84,7 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
     [ meta.ATTR, "castShadow", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "shadowSizeThreshold", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
     [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
   ]
@@ -150,6 +151,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.int32
   @type.enum("ShLightingSampling")
   shLightingSampling = CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
+
+  /**
+   * Its cells' reflection map, which a cell's own takes the place of; empty for none. Its static glass reads it as
+   * `CellReflectionMap`, and each character takes it from the cells it is in. Ours.
+   */
+  @type.path("TriTextureRes")
+  reflectionMapPath = "";
+
+  /** Its reflection map, from `reflectionMapPath`. */
+  _reflectionMap = null;
 
   /** `EveEntity::m_registry`, runtime-only. */
   registry = null;
@@ -339,8 +350,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
    *
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
-   *   frame; there are no curve sets, lights, pending loads or cell membership tests, and no once-per-time guard
-   *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Its local-to-world
+   *   frame; there are no curve sets, lights or pending loads, and no once-per-time guard
+   *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Before the dynamics' updates
+   *   it hands each cell its reflection map, and each dynamic tests every cell, so its post-physics update writes the
+   *   maps of the cells it is in. Its local-to-world
    *   transform is made first, as `EveEffectRoot2::UpdateSyncronous` makes it (EveEffectRoot2.cpp:201-204), with no
    *   ball or curves to move it. It registers `CharacterSpaceSceneData`, its sun scale included, on the global store.
    *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses, and the SH it
@@ -363,6 +376,18 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // their globals.
     this._sceneData[2] = this.sunScale;
     Tr2VariableStore.globalStore().RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this._sceneData);
+
+    // Ours: each cell takes its reflection map, which a cell's own takes the place of.
+    if (this._reflectionMap !== null) this._reflectionMap.KeepAlive();
+    for (let i = 0; i < cells.length; i++) cells[i].SetInteriorReflectionMap(this._reflectionMap);
+
+    // Ours: each character joins every cell it is in and takes that cell's reflection map, as Incarna's
+    // Tr2InteriorScene::UpdateDynamics has each moved dynamic test every cell (Interior/Tr2InteriorScene.cpp:1943-1978
+    // at trinity 24d033fa~1); every update, for every character.
+    for (let i = 0; i < dynamics.length; i++)
+    {
+      for (let j = 0; j < cells.length; j++) dynamics[i].TestCellIntersectionAndAdd(cells[j]);
+    }
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, null);
@@ -585,7 +610,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * A change of `castShadow` registers it again, so its renderables join or leave the casters. Modelled on:
-   * EveSpaceObject2::OnModified (EveSpaceObject2.cpp:2470-2473).
+   * EveSpaceObject2::OnModified (EveSpaceObject2.cpp:2470-2473). A change of `reflectionMapPath` loads its map
+   * through resMan, as Incarna's cell loads its own (Interior/Tr2InteriorCell.cpp:85-107 at trinity 24d033fa~1).
    *
    * @param {string} propertyName The changed member.
    * @returns {boolean} True.
@@ -593,6 +619,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "castShadow")) this.ReRegister();
+    if (IsMatch(propertyName, "reflectionMapPath")) this._reflectionMap = this.reflectionMapPath ? blue.resMan.GetResource(this.reflectionMapPath) : null;
     return true;
   }
 

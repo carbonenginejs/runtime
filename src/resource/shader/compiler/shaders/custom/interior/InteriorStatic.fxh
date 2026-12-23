@@ -7,9 +7,10 @@
 // .fxt, each library's first row, which is the row Carbon's Tr2EffectRes keeps).
 // Their lighting is ours: the sun and the V5 local lights with a single
 // specular lobe, and the avatar entries' ambient (GetSpaceAmbient:
-// AmbientColor, the environment map's diffuse light and the parent's SH). Ours:
-// no reflection and no baked or prepass light (the shipped IrradianceMap and
-// LightAccumulationMap are an interior scene's).
+// AmbientColor, the environment map's diffuse light and the parent's SH); the
+// glass also reflects its cell's map (CellReflectionMap). Ours: no reflection
+// on the opaque entries and no baked or prepass light (the shipped
+// IrradianceMap and LightAccumulationMap are an interior scene's).
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "../cbuffers/EveSpaceObject.fxh"
@@ -56,6 +57,21 @@ SamplerState InteriorSampler
     AddressW = Clamp;
     MaxAnisotropy = 4;
 };
+
+#ifdef INTERIOR_GLASS
+// The reflection map of the glass's cell, its own or its interior's, which the cell's variable store holds
+// (CjsSpaceInteriorCell); a cube, sRGB and not autoregistered, as the shipped glass declares it
+// (res:/graphics/shaders/compiled/dx11/incarnadetailedtransparent.fxt, first row).
+TextureCube CellReflectionMap < bool Tr2sRGB = true; >;
+SamplerState CellReflectionSampler
+{
+    MinFilter = Linear;
+    MagFilter = Linear;
+    MipFilter = Linear;
+    AddressU = Wrap;
+    AddressV = Wrap;
+};
+#endif
 
 struct InteriorInput
 {
@@ -212,6 +228,12 @@ InteriorOutput InteriorPS( InteriorVertex input )
             color += InteriorLight( surface, view, light.lightDirection, light.lightColor );
         }
     }
+#ifdef INTERIOR_GLASS
+    // Ours: the cell's reflection along the view reflected about the normal, weighted by the specular colour and the
+    // Schlick term of the specular lobe's 0.04.
+    float fresnel = lerp( 0.04, 1.0, pow( 1.0 - saturate( dot( surface.normal, view ) ), 5.0 ) );
+    color += CellReflectionMap.SampleLevel( CellReflectionSampler, reflect( -view, surface.normal ), 0.0 ).rgb * surface.specular * fresnel;
+#endif
     color = lerp( color + surface.emission, MaterialHighlight.rgb, MaterialHighlight.a );
     color = ApplyFog( color, GetFogFactor( length( toEye ), PerFramePS ), PerFramePS );
     InteriorOutput output;

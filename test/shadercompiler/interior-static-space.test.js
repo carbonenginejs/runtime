@@ -69,16 +69,16 @@ const ENTRIES = [
   {
     effect: "/custom/interior/incarnadetailedtransparent.fx", glass: true,
     constants: { MaterialDiffuseColor: DIFFUSE, MaterialSpecularColor: SPECULAR, DetailDiffuseTile: TILE, MaterialDiffuseIntensity: INTENSITY, MaterialHighlight: HIGHLIGHT },
-    textures: { OverlayMap: true, NormalMap: false, DetailDiffuseMap: true },
+    textures: { OverlayMap: true, NormalMap: false, DetailDiffuseMap: true, CellReflectionMap: true },
     authored: [],
-    absent: [ "MaterialAlbedoSpecularTint", "MaterialReflectionBias", "MaterialReflectionScale", "MaterialReflectanceSaturation", "MaterialDetailSpecularIntensity", "MaterialFresnelID", "FresnelLUT", "CellReflectionMap" ]
+    absent: [ "MaterialAlbedoSpecularTint", "MaterialReflectionBias", "MaterialReflectionScale", "MaterialReflectanceSaturation", "MaterialDetailSpecularIntensity", "MaterialFresnelID", "FresnelLUT" ]
   },
   {
     effect: "/custom/interior/incarnasimpletransparent.fx", glass: true,
     constants: { MaterialDiffuseColor: DIFFUSE, MaterialSpecularColor: SPECULAR, MaterialHighlight: HIGHLIGHT },
-    textures: { DiffuseMap: true, ReflectAlphaGlowMap: true, NormalMap: false },
+    textures: { DiffuseMap: true, ReflectAlphaGlowMap: true, NormalMap: false, CellReflectionMap: true },
     authored: [],
-    absent: [ "MaterialAlbedoSpecularTint", "MaterialReflectionBias", "MaterialReflectionScale", "MaterialReflectanceSaturation", "MaterialFresnelID", "FresnelLUT", "CellReflectionMap" ]
+    absent: [ "MaterialAlbedoSpecularTint", "MaterialReflectionBias", "MaterialReflectionScale", "MaterialReflectanceSaturation", "MaterialFresnelID", "FresnelLUT" ]
   }
 ];
 
@@ -140,4 +140,27 @@ for (const entry of ENTRIES)
       });
     }
   }
+}
+
+// Ours: the glass reflects its cell's map, which the cell's variable store holds; the opaque entries reflect nothing.
+for (const [ target, platform, create ] of TARGETS)
+{
+  test(`the glass entries read their cell's reflection map and the opaque entries none, for ${target}`, () =>
+  {
+    for (const entry of ENTRIES)
+    {
+      const { bytes, messages } = compile(entry.effect, platform, create, TIERS[0][1]);
+      assert.ok(bytes, messages.join("\n"));
+      const description = readEffectAnalysis(bytes, { source: entry.effect }).effectDescription;
+      const pixel = description.techniques.find(technique => technique.name === "Main").passes[0].stageInputs.find(stage => stage.stageType === 1);
+      const reflection = [ ...pixel.resources.values() ].find(resource => resource.name === "CellReflectionMap");
+      if (entry.glass)
+      {
+        assert.ok(reflection, `${entry.effect} binds CellReflectionMap`);
+        assert.equal(reflection.isSRGB, true, `${entry.effect}'s CellReflectionMap is sRGB`);
+        assert.equal(reflection.isAutoregister, false, `${entry.effect}'s CellReflectionMap comes from its store, not the global one`);
+      }
+      else assert.equal(reflection, undefined, `${entry.effect} reflects nothing`);
+    }
+  });
 }
