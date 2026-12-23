@@ -5,7 +5,7 @@ import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 // Source: trinity/trinity/RenderJob/TriRenderJob.h
 // Source: trinity/trinity/RenderJob/TriRenderJob.cpp
 import { type } from "#schema";
-import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
 import { TriRenderStep } from "./step/TriRenderStep.js";
 import { TriRenderJobStatus } from "../generated/renderJob/enums.js";
 import { blue, BlueList } from "#blue";
@@ -131,7 +131,7 @@ export class TriRenderJob extends IRoot
    * @adapted Running renews JS device residency; JS snapshots the step list and brackets execution with context hooks.
    * @param {number} realTime wall-clock time passed through to each step
    * @param {number} simTime simulation time passed through to each step
-   * @param {Tr2RenderContext|null} [executor] the render context the steps run against; null selects the main-thread render context, and anything that is not a Tr2RenderContext throws. Step dispatch is taken over through that context's SetStepExecutor. Nested jobs receive the same context.
+   * @param {Tr2RenderContext|null} [executor] the render context the steps run against; null selects the main-thread render context. Step dispatch is taken over through that context's SetStepExecutor. Nested jobs receive the same context.
    * @returns {number} the resulting TriRenderJob.Status
    * @carbon
    */
@@ -141,10 +141,6 @@ export class TriRenderJob extends IRoot
     this.KeepAlive();
 
     const context = executor ?? Tr2RenderContext_GetMainThreadRenderContext();
-    if (!(context instanceof Tr2RenderContext))
-    {
-      throw new TypeError("TriRenderJob.Run expects a Tr2RenderContext.");
-    }
     const snapshot = this.steps.slice();
     if (this.status !== TriRenderJob.Status.RJ_IN_PROGRESS || this._currentStep >= snapshot.length)
     {
@@ -161,7 +157,8 @@ export class TriRenderJob extends IRoot
       while (this._currentStep < snapshot.length)
       {
         const step = snapshot[this._currentStep];
-        if (!step || !TriRenderJob._isStepEnabled(step))
+        // Carbon tests each step for null (cpp:54): `copyOfSteps[m_currentStep] && ...->IsEnabled()`.
+        if (step === null || !step.IsEnabled())
         {
           this._currentStep++;
           continue;
@@ -244,21 +241,6 @@ export class TriRenderJob extends IRoot
         break;
     }
     return this.status;
-  }
-
-  /**
-   * Validates the canonical step identity and reads its required enable method.
-   *
-   * @param {TriRenderStep} step The step to test; anything that does not extend TriRenderStep throws.
-   * @returns {boolean} The step's IsEnabled result.
-   */
-  static _isStepEnabled(step)
-  {
-    if (!(step instanceof TriRenderStep))
-    {
-      throw new TypeError("TriRenderJob steps must extend TriRenderStep.");
-    }
-    return step.IsEnabled();
   }
 
   /**

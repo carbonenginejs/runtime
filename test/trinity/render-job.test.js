@@ -909,17 +909,6 @@ test("render steps require the owned render-context contract", () =>
   assert.throws(() => callback.Execute(0, 0, null), /AddDiagnostic/);
 });
 
-test("Tr2RenderJobs rejects entries outside the owned job contract", () =>
-{
-  const scheduler = new Tr2RenderJobs();
-  scheduler.recurring.push({ Run() { return TriRenderJob.Status.RJ_DONE; } });
-  let error = null;
-  try { scheduler.Run(0, 0, stubContext()); }
-  catch (caught) { error = caught; }
-  assertEquals(error instanceof TypeError, true);
-  assertEquals(/must contain TriRenderJob instances/u.test(error?.message), true);
-});
-
 test("maintained render-job sources remain backend-free", async () =>
 {
   // Walked rather than listed: a hardcoded list silently stops covering

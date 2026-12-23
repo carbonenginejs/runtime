@@ -38,7 +38,6 @@ import { meta } from "#schema";
 // for WebGL and genuinely nothing to do here, and that asymmetry is expected
 // rather than a missing port.
 
-import { CjsWebgpuDevice } from "../CjsWebgpuDevice.js";
 import { CreateTextureReadback } from "../CjsWebgpuTextureAL.js";
 import { RenderContextALOf } from "../../renderContextAL.js";
 import { Tr2ReadbackAL } from "../../Tr2ReadbackAL/Tr2ReadbackAL.js";
@@ -150,10 +149,6 @@ export class CjsWebgpuRenderTarget
    */
   constructor(webgpu, options = {})
   {
-    if (!(webgpu instanceof CjsWebgpuDevice))
-    {
-      fail("webgpu boundary must be a CjsWebgpuDevice");
-    }
     this._webgpu = webgpu;
     this._canvas = options.canvas ?? null;
     this._context = options.context ?? null;

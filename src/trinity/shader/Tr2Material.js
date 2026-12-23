@@ -3,7 +3,6 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Shader/Tr2Material.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
-import { Tr2Shader } from "./Tr2Shader.js";
 import { ShaderType, CompareFunc, CONSTANT_BUFFER_FOR_EFFECT_PARAMETERS } from "#consts/render-context";
 import { Failed } from "../../trinityal/ALResult.js";
 import { RenderContextALOf } from "../../trinityal/renderContextAL.js";
@@ -466,10 +465,6 @@ export class Tr2Material extends IRoot
    */
   CompatibleWithGdr__TechniqueName(techniqueName)
   {
-    if (this.shader !== null && !(this.shader instanceof Tr2Shader))
-    {
-      throw new TypeError("Tr2Material.shader must be a Tr2Shader or null.");
-    }
     const techniqueIndex = this.shader === null ? -1 : this.shader.GetTechniqueIndex(techniqueName);
     if (techniqueIndex < 0)
     {

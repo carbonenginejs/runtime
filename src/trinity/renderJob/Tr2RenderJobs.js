@@ -3,7 +3,7 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/RenderJob/Tr2RenderJobs.h
 // Source: trinity/trinity/RenderJob/Tr2RenderJobs.cpp
 import { type } from "#schema";
-import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
 import { TriRenderJob } from "./TriRenderJob.js";
 import { BlueList } from "#blue";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
@@ -78,12 +78,12 @@ export class Tr2RenderJobs extends IRoot
     context.BeginBatch(this);
     try
     {
-      for (const job of this.recurring.slice()) Tr2RenderJobs._runJob(job, realTime, simTime, context);
+      for (const job of this.recurring.slice()) job.Run(realTime, simTime, context);
 
       const continuedOnce = [];
       for (const job of this.once.slice())
       {
-        const status = Tr2RenderJobs._runJob(job, realTime, simTime, context);
+        const status = job.Run(realTime, simTime, context);
         if (status === TriRenderJob.Status.RJ_IN_PROGRESS) continuedOnce.push(job);
       }
       this.once.Clear();
@@ -94,7 +94,7 @@ export class Tr2RenderJobs extends IRoot
       for (let index = 0; index < chained.length; index++)
       {
         const job = chained[index];
-        const status = Tr2RenderJobs._runJob(job, realTime, simTime, context);
+        const status = job.Run(realTime, simTime, context);
         if (status === TriRenderJob.Status.RJ_IN_PROGRESS)
         {
           continuedChained.push(...chained.slice(index));
@@ -117,38 +117,16 @@ export class Tr2RenderJobs extends IRoot
    * jobs only; unlike Run this pass reschedules nothing and is not bracketed by
    * a batch.
    *
-   * @adapted
+   * @adapted the context may be given, where Carbon always uses the main thread's.
    * @param {number} realTime Real time in Blue ticks, passed to each job.
    * @param {number} simTime Simulation time in Blue ticks, passed to each job.
    * @param {Tr2RenderContext|null} [executor] The render context the jobs run against; null selects the main-thread
-   *   render context, and anything that is not a Tr2RenderContext throws.
+   *   render context.
    * @carbon
    */
   RunUpdate(realTime, simTime, executor = null)
   {
     const context = executor ?? Tr2RenderContext_GetMainThreadRenderContext();
-    if (!(context instanceof Tr2RenderContext))
-    {
-      throw new TypeError("Tr2RenderJobs.RunUpdate expects a Tr2RenderContext.");
-    }
-    for (const job of this.updateRecurring.slice()) Tr2RenderJobs._runJob(job, realTime, simTime, context);
-  }
-
-  /**
-   * Runs one scheduled job and rejects entries outside the owned job contract.
-   *
-   * @param {TriRenderJob} job The job to run; anything else throws.
-   * @param {number} realTime Real time in Blue ticks.
-   * @param {number} simTime Simulation time in Blue ticks.
-   * @param {Tr2RenderContext} executor The render context the job runs against.
-   * @returns {number} The job's TriRenderJob.Status.
-   */
-  static _runJob(job, realTime, simTime, executor)
-  {
-    if (!(job instanceof TriRenderJob))
-    {
-      throw new TypeError("Tr2RenderJobs schedules must contain TriRenderJob instances.");
-    }
-    return job.Run(realTime, simTime, executor);
+    for (const job of this.updateRecurring.slice()) job.Run(realTime, simTime, context);
   }
 }
