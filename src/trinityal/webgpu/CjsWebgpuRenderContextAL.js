@@ -1942,8 +1942,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     // Carbon's setters compare before dirtying, so a redundant apply costs
     // nothing (Tr2RenderContextDx12.cpp:315-338). The overrides are compared BY
-    // VALUE: the state manager hands a fresh copy each apply, and comparing
-    // references made every apply dirty the pipeline.
+    // VALUE: the state manager hands a new copy after each change, and comparing
+    // references would dirty the pipeline for an equal copy.
     if (this._renderStateSetup === setup && SameOverrides(this._renderStateOverrides, overrides)) return ALResult.S_OK;
 
     this._renderStateSetup = setup;

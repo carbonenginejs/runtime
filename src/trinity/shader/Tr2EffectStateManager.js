@@ -438,6 +438,12 @@ export class Tr2EffectStateManager
    */
   _overrides = { invertedDepthTest: false, invertedCullMode: false, wireframe: false };
 
+  /**
+   * A copy of `_overrides` that is never changed, handed to the render context with each setup, which may keep it.
+   * It is made again only after an override changes, rather than on every apply.
+   */
+  _overridesSnapshot = null;
+
   /** m_renderTargetWidth (int) */
   @type.int32
   renderTargetWidth = 0;
@@ -1578,6 +1584,7 @@ export class Tr2EffectStateManager
   SetInvertedDepthTest(inverted)
   {
     this._overrides.invertedDepthTest = !!inverted;
+    this._overridesSnapshot = null;
   }
 
   /**
@@ -1600,6 +1607,7 @@ export class Tr2EffectStateManager
   SetInvertedCullMode(inverted)
   {
     this._overrides.invertedCullMode = !!inverted;
+    this._overridesSnapshot = null;
   }
 
   /**
@@ -1637,6 +1645,7 @@ export class Tr2EffectStateManager
   SetWireframeRendering(enabled)
   {
     this._overrides.wireframe = !!enabled;
+    this._overridesSnapshot = null;
 
     return this._overrides.wireframe;
   }
@@ -1780,7 +1789,9 @@ export class Tr2EffectStateManager
 
     if (!setup || !this._renderContext) return false;
 
-    return !Failed(this._renderContext.SetRenderStates(this._OverMode(handle, setup), this.GetRenderStateOverrides()));
+    this._overridesSnapshot ??= { ...this._overrides };
+
+    return !Failed(this._renderContext.SetRenderStates(this._OverMode(handle, setup), this._overridesSnapshot));
   }
 
   /**
@@ -1823,7 +1834,8 @@ export class Tr2EffectStateManager
     // mode erased the mode.
     if (!carriesStates || handle === mode) return setup;
 
-    const key = `${mode}:${handle}`;
+    // mode < RM_COUNT, so this is unique per mode and handle, and a number allocates nothing.
+    const key = handle * RenderingMode.RM_COUNT + mode;
     const cached = this._overMode.get(key);
 
     if (cached) return cached;
