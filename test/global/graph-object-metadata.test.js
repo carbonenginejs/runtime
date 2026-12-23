@@ -64,3 +64,18 @@ test("metadata that is not a dictionary of strings throws", () =>
     assert.throws(() => MetadataNode.from({ name: "a", __bluemetadata__: "SofDna" }), /must be a dictionary/);
     assert.throws(() => MetadataNode.from({ name: "a", __bluemetadata__: { SofLocatorIndex: 3 } }), /SofLocatorIndex must be a string/);
 });
+
+test("with no metadata store, values write none and a bag that carries metadata is refused", () =>
+{
+    const store = blue.classes.graph.metadata;
+    blue.classes.graph.metadata = null;
+    try
+    {
+        assert.equal(Object.hasOwn(blue.classes.graph.GetValues(MetadataNode.from({ name: "plain" })), "__bluemetadata__"), false);
+        assert.throws(() => MetadataNode.from({ name: "a", __bluemetadata__: { SofDna: "x:y:z" } }), /needs Blue's object metadata store/);
+    }
+    finally
+    {
+        blue.classes.graph.metadata = store;
+    }
+});
