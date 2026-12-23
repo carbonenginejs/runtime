@@ -109,7 +109,6 @@ export class Tr2PlatformInfo extends IRoot
      * The value `GetPlatformName` answers: the platform name for the described backend, or null for none.
      * Carbon has no member (the name is the macro TRINITY_PLATFORM_NAME), so this is ours.
      *
-     * @implemented
      * @type {string|null}
      */
     _platformName = null;
@@ -118,7 +117,6 @@ export class Tr2PlatformInfo extends IRoot
      * The value `GetPlatformID` answers: Carbon's TRINITY_PLATFORM build constant; always 0 here (see the constructor).
      * Carbon has no member, so this is ours.
      *
-     * @implemented
      * @type {number}
      */
     _platformID = 0;
@@ -127,7 +125,6 @@ export class Tr2PlatformInfo extends IRoot
      * The value `IsLowPerformance` answers: whether the described platform is low-end.
      * Carbon has no member (the answer is the macro TRINITY_PLATFORM_IS_LOW_PERFORMACE), so this is ours.
      *
-     * @implemented
      * @type {boolean}
      */
     _isLowPerformance = false;

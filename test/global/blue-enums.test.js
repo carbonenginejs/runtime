@@ -116,10 +116,12 @@ test("Blue and schema share registration and resolve qualified fields after regi
 {
     assert.equal(EnumRegistrationType.ENUM_REG_VALUES_ON_MODULE, 1);
     assert.equal(EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE, 2);
-    for (const name of ["RegisterEnum", "HasEnum", "GetEnum", "GetEnumInfo", "GetEnumName", "GetNameFromValue", "GetNameFromBitmask"])
+    for (const name of ["HasEnum", "GetEnum", "GetEnumInfo", "GetNameFromValue", "GetNameFromBitmask"])
     {
         assert.ok(MarkerTag("CjsBlueEnumRegistry", name));
     }
+    // Ours, with no Carbon originator: untagged.
+    for (const name of ["RegisterEnum", "GetEnumName"]) assert.equal(MarkerTag("CjsBlueEnumRegistry", name), undefined);
     class Host { mode = 1; }
     meta.decorateField(Host, "mode", type.int32, type.enum("test.LateEnum"));
     meta.define(Host, { name: "RegistryEnumHost", members: [

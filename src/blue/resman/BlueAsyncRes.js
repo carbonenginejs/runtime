@@ -832,8 +832,6 @@ export class BlueAsyncRes extends IBlueResource
 
   /**
    * Ours, not a Carbon method: renew use; only a policy-purged resource revives, through its native Reload.
-   *
-   * @implemented
    */
   KeepAlive()
   {

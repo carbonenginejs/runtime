@@ -102,7 +102,6 @@ export class CjsBlueEnumRegistry
     /**
      * Ours: sets a registration using the same conflict checks; never silently replaces a type.
      *
-     * @implemented
      * @param {string} name Registration name.
      * @param {object} values Plain object of member names to 32-bit integers.
      * @param {object} [definition={}] Optional registration metadata, as `Register` takes it.
@@ -116,7 +115,6 @@ export class CjsBlueEnumRegistry
     /**
      * Ours: returns the registered enum; the shorter spelling of GetEnum.
      *
-     * @implemented
      * @param {string} name Registration name.
      * @returns {object} The registered values object.
      */
@@ -128,7 +126,6 @@ export class CjsBlueEnumRegistry
     /**
      * Ours: a compatibility spelling of Register for existing registration callers.
      *
-     * @implemented
      * @param {string} name Registration name.
      * @param {object} values Plain object of member names to 32-bit integers.
      * @param {object} [definition={}] Optional registration metadata, as `Register` takes it.
@@ -327,7 +324,6 @@ export class CjsBlueEnumRegistry
      * is created per registration name, so Carbon never has to look the name up
      * from the values object. This reverse lookup is ours.
      *
-     * @implemented
      * @param {object} values A registered values object.
      * @returns {string|null} The object's first registration name, or null.
      */

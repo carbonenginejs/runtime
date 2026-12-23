@@ -26,7 +26,6 @@ export class CjsLoadingObject extends BlueAsyncRes
   /**
    * Ours, overriding Carbon's `DoLoad`: read through the configured reader; resMan retains plain data/builders.
    *
-   * @implemented
    * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`, from resMan's `_LoadObjectData`.
    */
   _DoLoad()
@@ -37,7 +36,6 @@ export class CjsLoadingObject extends BlueAsyncRes
   /**
    * Ours, overriding Carbon's `DoPrepare`: no device preparation is needed for a cached object builder.
    *
-   * @implemented
    * @returns {boolean} True.
    */
   _DoPrepare()
@@ -48,7 +46,6 @@ export class CjsLoadingObject extends BlueAsyncRes
   /**
    * Ours, overriding Carbon's `OnShutdown`: drop retained builder data at explicit JS cleanup.
    *
-   * @implemented
    * @returns {void}
    */
   _OnShutdown()
