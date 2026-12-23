@@ -6,7 +6,7 @@ import { type, meta } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
 import * as CcpLog from "#logging";
 import { CjsGr2Format } from "#resource/formats/gr2";
-import { assertResourcePayloadObject, resourcePayloadError } from "../../resourceBoundary.js";
+import { assertResourcePayloadObject } from "../../resourceBoundary.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { TriGeometryRes } from "../TriGeometryRes.js";
 import { GrannyGetTotalTypeSize } from "../../../utilities/geometryUtils.js";
@@ -216,7 +216,10 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon DoLoad (TriGrannyRes.cpp:200-260). Browser reads may use a worker;
    * retain the decoded Granny projection after the manager checks cancellation.
    *
-   * @adapted the read may run on a worker, so the load awaits it and keeps the Granny projection once the attempt is still current
+   * @adapted the read may run on a worker, so the load awaits it and keeps the Granny projection once the attempt is
+   *   still current. Ours: the ?tolerance query.
+   * @notImplemented HandleGrannyDeprecation (cpp:220, :263), which at its default level logs an error for every
+   *   Granny load.
    * @returns {Promise<number>} Native LoadingResult.
    * @carbon
    */
@@ -241,27 +244,6 @@ export class TriGrannyRes extends BlueAsyncRes
       resMan._GetResourceRequest(this));
     resMan._AssertResourceLoad(this, attempt);
     assertResourcePayloadObject("TriGrannyRes", payload);
-    // Emptiness, not absence. The old guard asked whether the arrays EXISTED,
-    // and `CjsGr2Format.read` always builds them - so reading a `.gsf` state
-    // machine as geometry produced `{ meshes: [], models: [], animations: [] }`,
-    // which sailed through and published a model with nothing in it.
-    //
-    // The Granny container is the same for both, and only content distinguishes
-    // them, so this is where the expectation "I am geometry" has to be enforced:
-    // the format cannot know what the caller wanted. Animations count, because
-    // an animation-only `.gr2` is a real file - a GSF's referenced clips are
-    // exactly that, and they carry no meshes by design.
-    const empty = value => !Array.isArray(value) || value.length === 0;
-    if (empty(payload.models) && empty(payload.meshes) && empty(payload.animations))
-    {
-      throw resourcePayloadError(
-        "TriGrannyRes",
-        "Expected models, meshes or animations, and found none. A Granny "
-        + "container carrying none of them is usually a state machine read as "
-        + "geometry - check whether this file is a GState.",
-        "models"
-      );
-    }
     this._grannyFile = payload;
     this._memoryUsage = 0;
     for (let i = 0; i < sections.length; i++) this._memoryUsage += sections[i].expandedSize;
@@ -565,7 +547,8 @@ export class TriGrannyRes extends BlueAsyncRes
    * TriGrannyRes.h:77). Exposed (TriGrannyRes_Blue.cpp:54-59, MAP_METHOD_AND_WRAP). An index past the
    * models logs "Model index out of bounds" and answers "".
    *
-   * @adapted JavaScript has no Granny SDK: the name is read from the decoded gr2 read's model records.
+   * @adapted JavaScript has no Granny SDK: the name is read from the decoded gr2 read's model records. A .cmf load
+   *   fails here, so the CMF branch answers "", Carbon's answer for a resource that is not good (cpp:1688-1693).
    * @param {number} ix Model index.
    * @returns {string} The name, or "".
    */
@@ -865,7 +848,8 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: TriGrannyRes::GetAnimationName (trinity/trinity/Resources/TriGrannyRes.cpp:1577-1610;
    * TriGrannyRes.h:99). Exposed (TriGrannyRes_Blue.cpp:115-119, MAP_METHOD_AND_WRAP).
    *
-   * @adapted JavaScript has no Granny SDK: the name is read from the decoded gr2 read's animation records.
+   * @adapted JavaScript has no Granny SDK: the name is read from the decoded gr2 read's animation records. A .cmf
+   *   load fails here, so the CMF branch answers "", Carbon's answer for a resource that is not good (cpp:1579-1584).
    * @param {number} ix Animation index.
    * @returns {string} The name, or "" for an index outside the animations.
    */
@@ -1470,16 +1454,16 @@ export class TriGrannyRes extends BlueAsyncRes
    * The CMF data.
    *
    * Carbon: TriGrannyRes::GetCMFData (trinity/trinity/Resources/TriGrannyRes.cpp:1809-1812;
-   * TriGrannyRes.h:114). Not supported: `cmf::Data` is the native CMF library's structure and
-   * `Tr2CmfContents` is not ported (trinity/dropped).
+   * TriGrannyRes.h:114): the CMF contents' data, null for empty contents (Tr2CmfContent.cpp:43-50).
    *
-   * @notSupported Tr2CmfContents is dropped (trinity/dropped/README.md); CjsCmfFormat replaces it.
-   * @throws {Error} Always.
+   * @adapted Tr2CmfContents is dropped (trinity/dropped/README.md), so the contents are always empty: null is
+   *   Carbon's answer for them.
+   * @returns {null} Always null.
    * @carbon
    */
   GetCMFData()
   {
-    throw new Error("TriGrannyRes.GetCMFData: Tr2CmfContents is not supported.");
+    return null;
   }
 
   /**

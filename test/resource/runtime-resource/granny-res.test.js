@@ -395,7 +395,10 @@ test("rows and states: Carbon's exposure names and what the projection cannot an
     assert.equal(MarkerTag("TriGrannyRes", name), "adapted", name);
   }
 
-  for (const name of [ "GetCMFData", "GetCMFViewData", "GetCMFContents" ])
+  // Tr2CmfContents is dropped, so GetCMFData gives Carbon's answer for empty contents (Tr2CmfContent.cpp:43-50).
+  assert.equal(MarkerTag("TriGrannyRes", "GetCMFData"), "adapted");
+  assert.equal(new TriGrannyRes().GetCMFData(), null);
+  for (const name of [ "GetCMFViewData", "GetCMFContents" ])
   {
     assert.equal(MarkerTag("TriGrannyRes", name), "notSupported", name);
     assert.throws(() => new TriGrannyRes()[name](), Error, name);

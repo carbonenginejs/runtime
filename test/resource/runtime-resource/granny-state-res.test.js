@@ -190,14 +190,15 @@ test("a GSF read as geometry succeeds and yields nothing, which is why content m
 });
 
 
-test("an empty Granny container fails while animation-only and geometry files load", async t =>
+test("an empty Granny container loads, as Carbon's DoLoad fails only without a file or file info (TriGrannyRes.cpp:241-251)", async t =>
 {
   // The application's gr2raw route (CjsLibrary's configuration) reads real bytes.
   const manager = managerFor(t, null);
   await configureResourceManager(manager);
   let data = CjsGr2Format.writeShared({meshes: [], models: [], animations: []});
   manager.SetSource({Read: () => data});
-  await assert.rejects(manager.FetchResource("res:/empty.gr2", {ex: "raw"}), {code: "CJS_RESOURCE_PAYLOAD_INVALID"});
+  const empty = await manager.FetchResource("res:/empty.gr2", {ex: "raw"});
+  assert.equal(empty.GetGrannyFile().meshes.length + empty.GetGrannyFile().models.length + empty.GetGrannyFile().animations.length, 0);
   data = CjsGr2Format.writeShared({meshes: [], models: [], animations: [{name: "idle"}]});
   const clip = await manager.FetchResource("res:/clip.gr2", {ex: "raw"});
   assert.equal(clip.GetGrannyFile().animations.length, 1);

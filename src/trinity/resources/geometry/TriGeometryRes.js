@@ -2209,7 +2209,8 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Saving belongs to the selected geometry format writer and destination.
    *
-   * @notSupported the browser runtime cannot write a file by path, which is all Carbon's SaveMesh does.
+   * @notImplemented not yet ported: builds a one-mesh CMF (or Granny) file from LOD 0's vertex and index
+   *   allocations and writes it at the path (cpp:2425-2581).
    * @throws {Error}
    */
   SaveMesh()
