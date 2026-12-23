@@ -589,18 +589,20 @@ export class Tr2InstancedMesh extends Tr2Mesh
   }
 
   /**
-   * Sphere of the instance nearest to the given point: shrinks the outer
-   * bounds by the instance size and clamps the point into the result.
-   * Returns null for the STATIC bounds method, matching Carbon's empty
-   * sphere.
+   * Carbon Tr2InstancedMesh::GetInstanceBoundsClosestToPoint (Tr2InstancedMesh.cpp:358-382): the sphere of the
+   * instance nearest to the given point. Shrinks the outer bounds by the instance size and clamps the point into
+   * the result. Returns null for the STATIC bounds method, matching Carbon's empty sphere.
+   *
+   * Fix (Tr2InstancedMesh.cpp:365-372; Carbon known defect CE-459): Carbon measures GetInstanceBounds() without
+   * testing it, so a mesh whose geometry has no box yet gets an infinite instance size (NaN with a zero
+   * maxInstanceSize); the port leaves the instance size unscaled then, as Carbon's GetBounds does (cpp:331-339).
    *
    * @param {vec3} point The point to clamp.
    * @returns {{center: vec3, radius: number}|null} The sphere, or null for STATIC bounds.
    * @adapted JavaScript has no value types: answers a {center, radius} object, and null where Carbon answers an empty
-   *   sphere (radius -1). The DYNAMIC_SCALED radius comes from _getGeometryRadius, which answers 1 when the geometry
-   *   has no box where Carbon measures the empty box; the bounds are shrunk whether or not they are initialized, where
-   *   Carbon's Grow leaves an uninitialized box alone, and GetBounds answers a zero box there. The point's components
-   *   are coerced with Number(x) || 0
+   *   sphere (radius -1). A mesh with no geometry box keeps its instance size unscaled (the fix above). GetBounds
+   *   answers a zero box where Carbon answers an uninitialized one, so that box is shrunk here where Carbon's Grow
+   *   leaves it alone. The point's components are coerced with Number(x) || 0
    * @carbon
    */
   GetInstanceBoundsClosestToPoint(point)
@@ -611,21 +613,44 @@ export class Tr2InstancedMesh extends Tr2Mesh
       case Tr2InstancedMesh.BoundsMethod.DYNAMIC:
         break;
       case Tr2InstancedMesh.BoundsMethod.DYNAMIC_SCALED:
-        instanceSize *= Tr2InstancedMesh._getGeometryRadius(this.GetGeometryResource(), this.meshIndex);
+      {
+        // GetInstanceBounds().EnumerateVertices (AxisAlignedBox_inline.h:165-175): the largest squared corner
+        // length, held in Carbon's float radius (cpp:366). The IsInitialized test is the fix above.
+        const instance = this.GetInstanceBounds();
+        if (Tr2InstancedMesh._IsInitialized(instance))
+        {
+          let radius = 0;
+          for (let corner = 0; corner < 8; corner++)
+          {
+            const x = corner & 4 ? instance.max[0] : instance.min[0];
+            const y = corner & 2 ? instance.max[1] : instance.min[1];
+            const z = corner & 1 ? instance.max[2] : instance.min[2];
+            radius = Math.max(radius, Math.fround(x * x + y * y + z * z));
+          }
+          instanceSize *= Math.sqrt(radius);
+        }
         break;
+      }
       default:
         return null;
     }
 
+    // Grow (AxisAlignedBox_inline.h:144-152) leaves an uninitialized box alone.
     const outer = this.GetBounds();
-    const minBounds = outer.min;
-    const maxBounds = outer.max;
+    if (Tr2InstancedMesh._IsInitialized(outer))
+    {
+      for (let index = 0; index < 3; index++)
+      {
+        outer.min[index] += instanceSize;
+        outer.max[index] -= instanceSize;
+      }
+    }
+
+    // ClosestPointToBoundingBox (BoundingBox.cpp:748-751).
     const center = vec3.create();
     for (let index = 0; index < 3; index++)
     {
-      minBounds[index] += instanceSize;
-      maxBounds[index] -= instanceSize;
-      center[index] = Math.min(Math.max(Number(point[index]) || 0, minBounds[index]), maxBounds[index]);
+      center[index] = Math.min(Math.max(Number(point[index]) || 0, outer.min[index]), outer.max[index]);
     }
     return { center, radius: instanceSize };
   }
@@ -771,6 +796,18 @@ export class Tr2InstancedMesh extends Tr2Mesh
     const y = Math.max(Math.abs(Number(minBounds[1]) || 0), Math.abs(Number(maxBounds[1]) || 0));
     const z = Math.max(Math.abs(Number(minBounds[2]) || 0), Math.abs(Number(maxBounds[2]) || 0));
     return Math.sqrt(x * x + y * y + z * z);
+  }
+
+  /**
+   * Carbon AxisAlignedBox::IsInitialized (AxisAlignedBox_inline.h:43-46): the box differs from a default-constructed
+   * one.
+   *
+   * @param {{min: vec3, max: vec3}} box The box.
+   * @returns {boolean} Whether the box is not the default empty box.
+   */
+  static _IsInitialized(box)
+  {
+    return !vec3.exactEquals(box.min, Tr2InstancedMesh._emptyMin) || !vec3.exactEquals(box.max, Tr2InstancedMesh._emptyMax);
   }
 
   static _zero = [0, 0, 0];
