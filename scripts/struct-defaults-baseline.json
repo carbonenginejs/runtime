@@ -3,6 +3,5 @@
   "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_enableDiffractionOnBoundaryEdges": "src/audio/trinity/audio/SpatialAudioSettings.js: m_enableDiffractionOnBoundaryEdges: Carbon false, JS true",
   "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_loadBalancingSpread": "src/audio/trinity/audio/SpatialAudioSettings.js: m_loadBalancingSpread: Carbon 9, JS 1",
   "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_maxPathLength": "src/audio/trinity/audio/SpatialAudioSettings.js: m_maxPathLength: Carbon 30000, JS 1000",
-  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_numberOfPrimaryRays": "src/audio/trinity/audio/SpatialAudioSettings.js: m_numberOfPrimaryRays: Carbon 5, JS 35",
-  "trinity/trinity/Eve/SpaceObject/Children/Behaviors/SeekTarget.cpp#SeekTarget.m_doneRepairing": "src/trinity/eve/child/behaviors/SeekTarget.js: m_doneRepairing: Carbon false, JS true"
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_numberOfPrimaryRays": "src/audio/trinity/audio/SpatialAudioSettings.js: m_numberOfPrimaryRays: Carbon 5, JS 35"
 }

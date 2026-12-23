@@ -71,7 +71,7 @@ export class SeekTarget extends IBehavior
   _counter = 0;
 
   /** @carbon */
-  _doneRepairing = true;
+  _doneRepairing = false;
 
   /** @carbon */
   _droneArrived = false;
