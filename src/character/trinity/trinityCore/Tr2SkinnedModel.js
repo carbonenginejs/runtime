@@ -49,6 +49,10 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon GetBatches (h:36, cpp:107-137), preserving authored mesh traversal.
    *
    * @adapted no arena copy of the matrix is needed; the native helper never reads it.
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType The TriBatchType being collected.
+   * @param {mat4} m The world matrix; passed on but not read.
+   * @param {Tr2PerObjectDataSkinned} data The object's skinned data, whose palette each area remaps.
    * @carbon
    */
   GetBatches(batches, batchType, m, data)
@@ -72,6 +76,11 @@ export class Tr2SkinnedModel extends Tr2Model
    *   Each area's data also copies the skinned data's user data, as Carbon's
    *   objectId picking revision did (92483097^, Tr2SkinnedModel.cpp:75), which our
    *   objectId picking reads (Tr2RenderContext.eveSpacePickingFramework).
+   * @param {BlueList} areas The mesh's live area list for the batch type.
+   * @param {Tr2Mesh} mesh The mesh the areas belong to.
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {mat4} _pm The world matrix; unused.
+   * @param {Tr2PerObjectDataSkinned} skinnedData The object's skinned data, whose palette each area remaps.
    * @carbon
    */
   _GetBatchesForArea(areas, mesh, batches, _pm, skinnedData)
@@ -168,6 +177,8 @@ export class Tr2SkinnedModel extends Tr2Model
    *
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -216,6 +227,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon declaration: Tr2SkinnedModel::OnListModified (trinity/trinity/Tr2SkinnedModel.h:60).
    *
    * @implemented
+   * @param {number} event A `BLUELISTEVENT` value.
    * @carbon
    * @invalidates _areAllMeshesBound
    */
@@ -232,6 +244,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon ReleaseCachedData (Tr2SkinnedModel.cpp:240-243): forgets the selected skeleton.
    *
    * @implemented
+   * @param {TriGeometryRes|null} [_resource] The releasing resource; unused.
    * @carbon
    */
   ReleaseCachedData(_resource = null)
@@ -390,6 +403,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon SetGeometryResPath (Tr2SkinnedModel.h:72-75): sets the path without re-initialising.
    *
    * @implemented
+   * @param {string} path The geometry resource path.
    * @carbon
    */
   SetGeometryResPath(path)
@@ -401,6 +415,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon GetGeometryResPath (Tr2SkinnedModel.h:76-79).
    *
    * @implemented
+   * @returns {string} The geometry resource path.
    * @carbon
    */
   GetGeometryResPath()
@@ -412,6 +427,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon SetSkeletonName (Tr2SkinnedModel.h:80-83): sets the name without re-initialising.
    *
    * @implemented
+   * @param {string} name The skeleton's name in the geometry resource.
    * @carbon
    */
   SetSkeletonName(name)

@@ -66,6 +66,8 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Borrows the animation buffer, as Carbon's float pointer does (cpp:136).
    *
    * @implemented
+   * @param {number} n The number of matrices in the palette.
+   * @param {Float32Array} data The animation palette: twelve floats per joint.
    * @carbon
    */
   SetSkinningMatrices(n, data)
@@ -78,6 +80,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Returns the borrowed palette (h:119).
    *
    * @implemented
+   * @returns {Float32Array|null} The animation palette, or null before one is set.
    * @carbon
    */
   GetSkinningMatrices()
@@ -86,10 +89,15 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   }
 
   /**
+   * Returns one joint's packed 3x4 matrix from the borrowed palette (cpp:141-144).
+   *
    * @adapted a typed view replaces the pointer into twelve packed floats (cpp:142); an unbound joint (Carbon bug) answers the identity.
    *   Tr2MeshBase::BindToRig leaves 0xffffffff for a joint the animation rig lacks (Tr2MeshBase.cpp:172-195), and
    *   Carbon's `&m_data[ix * 3 * 4]` then points outside the palette (undefined behaviour). JavaScript cannot read
    *   there, so the joint's vertices stay at their bind pose.
+   * @param {number} ix The joint's index in the palette, or 0xffffffff for an unbound joint.
+   * @returns {Float32Array} The joint's packed 3x4 matrix, a view into the palette, or the shared identity for an
+   *   unbound joint.
    * @carbon
    */
   GetSkinningMatrix(ix)
@@ -105,6 +113,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Copies the world matrix without changing its byte orientation (h:124).
    *
    * @implemented
+   * @param {mat4} worldMat The world matrix.
    * @carbon
    */
   SetWorldMatrix(worldMat)
@@ -116,6 +125,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Copies the mirror matrix (h:128).
    *
    * @implemented
+   * @param {mat4} mirrorMat The mirror matrix.
    * @carbon
    */
   SetMirrorMatrix(mirrorMat)
@@ -127,6 +137,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Returns the retained mirror matrix (h:132).
    *
    * @implemented
+   * @returns {mat4} The stored mirror matrix.
    * @carbon
    */
   GetMirrorMatrix()
@@ -138,6 +149,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Stores the native position with w=0 (h:136).
    *
    * @implemented
+   * @param {vec3} worldPos The world position.
    * @carbon
    */
   SetWorldPosition(worldPos)
@@ -150,6 +162,8 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    *
    * @adapted the AL's mapped Uint8Array replaces void* (cpp:128-132).
    *   These two memcpy sites do not transpose, unlike most per-object producers.
+   * @param {Uint8Array} destination The mapped vertex-stage buffer.
+   * @param {object} _renderContext The render context; unused.
    * @carbon
    */
   UpdateVertexShaderCBMirror(destination, _renderContext)
@@ -159,7 +173,11 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
     floats.set(this._mirrorMatrix, TR2_MAX_BONES_PER_MESHAREA * 12 + 20);
   }
 
-  /** The inherited RawData PS lease replaces Carbon's inline PS storage. */
+  /**
+   * The inherited RawData PS lease replaces Carbon's inline PS storage.
+   *
+   * @returns {object[]} The pixel payload, or an empty array when none is leased.
+   */
   GetPayloads()
   {
     return this.ps ? [ this.ps ] : [];
@@ -170,6 +188,10 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    *
    * @adapted the inherited RawData lease supplies PS bytes and the AL returns
    *   its mapped byte view instead of filling an output pointer.
+   * @param {object[]} buffers A `Tr2ConstantBufferAL` per `ShaderType`.
+   * @param {number} constantTypeMask A bit per `ShaderType`.
+   * @param {object} renderContext The context to upload and bind against.
+   * @returns {number} How many payloads were uploaded.
    * @carbon
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
@@ -198,6 +220,9 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Native indirect writer (cpp:113); Tr2IndirectDrawBufferWriter is not ported.
    *
    * @notImplemented
+   * @param {object} _writer The indirect draw buffer writer; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @throws {Error} Always: indirect draw is not ported.
    * @carbon
    */
   ApplyConstantBuffers(_writer, _renderContext)
@@ -209,6 +234,9 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Native PS-only indirect writer (cpp:125); its writer is not ported.
    *
    * @notImplemented
+   * @param {object} _writer The indirect draw buffer writer; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @throws {Error} Always: indirect draw is not ported.
    * @carbon
    */
   ApplyPsConstantBuffers(_writer, _renderContext)

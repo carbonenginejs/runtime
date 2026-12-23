@@ -43,6 +43,7 @@ export class Tr2Model extends IRoot
    * Returns the authored mesh count.
    *
    * @implemented
+   * @returns {number} The number of meshes.
    * @carbon
    */
   GetNumOfMeshes()
@@ -54,6 +55,8 @@ export class Tr2Model extends IRoot
    * Returns the mesh at the requested index.
    *
    * @implemented
+   * @param {number} index The mesh index.
+   * @returns {Tr2Mesh} The mesh at that index.
    * @carbon
    */
   GetMesh(index)
@@ -65,6 +68,7 @@ export class Tr2Model extends IRoot
    * Returns the live mesh collection.
    *
    * @implemented
+   * @returns {BlueList} The model's own mesh list.
    * @carbon
    */
   GetMeshes()
@@ -76,6 +80,7 @@ export class Tr2Model extends IRoot
    * Appends a mesh to the authored collection.
    *
    * @implemented
+   * @param {Tr2Mesh} mesh The mesh to append.
    * @carbon
    */
   AddMesh(mesh)
@@ -87,6 +92,7 @@ export class Tr2Model extends IRoot
    * Includes hidden meshes, matching Carbon's area-list test.
    *
    * @implemented
+   * @returns {boolean} Whether any mesh has a transparent area.
    * @carbon
    */
   HasTransparency()
@@ -98,6 +104,7 @@ export class Tr2Model extends IRoot
    * Reports pending preparation in any mesh.
    *
    * @implemented
+   * @returns {boolean} Whether any mesh is still loading.
    * @carbon
    */
   IsLoading()
@@ -109,6 +116,10 @@ export class Tr2Model extends IRoot
    * Copies aggregate bounds only when every mesh has finished and has bounds.
    *
    * @implemented
+   * @param {vec3} min Receives the bounds' minimum corner.
+   * @param {vec3} max Receives the bounds' maximum corner.
+   * @returns {boolean} True when the bounds were written; false while a mesh is loading, when there are no meshes,
+   *   or when a mesh has no bounds.
    * @carbon
    */
   GetBoundingBox(min, max)
@@ -134,6 +145,8 @@ export class Tr2Model extends IRoot
    *
    * @adapted the Blue pair becomes an array of vectors, and the native error
    *   result becomes an exception when no mesh supplies bounds.
+   * @returns {Array<vec3>} The `[min, max]` corners over the meshes that have bounds.
+   * @throws {Error} When no mesh has bounds.
    */
   GetBoundingBoxInLocalSpace()
   {
@@ -158,6 +171,10 @@ export class Tr2Model extends IRoot
    * @adapted JS batches own their references so Carbon's accumulator matrix
    *   allocation is unnecessary.
    *   Carbon declaration: Tr2Model::GetBatches (trinity/trinity/Tr2Model.h:26).
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType The TriBatchType being collected.
+   * @param {mat4} matrix The world matrix; transparent meshes are sorted by their bounds' centre in it.
+   * @param {Tr2PerObjectData} data Per-object data set on every batch.
    * @carbon
    */
   GetBatches(batches, batchType, matrix, data)
@@ -200,6 +217,11 @@ export class Tr2Model extends IRoot
    * @adapted AL allocations are lazy in JavaScript, so the shared geometry owner
    *   realizes the selected LOD here before applying the native allocation gate.
    *   Carbon declaration: Tr2Model::GetBatchesFromMesh (trinity/trinity/Tr2Model.h:63).
+   * @param {Tr2Mesh} mesh The mesh whose displayed areas are drawn.
+   * @param {number} batchType The TriBatchType being collected.
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {mat4} matrix The world matrix.
+   * @param {Tr2PerObjectData} data Per-object data set on every batch.
    * @carbon
    */
   GetBatchesFromMesh(mesh, batchType, batches, matrix, data)

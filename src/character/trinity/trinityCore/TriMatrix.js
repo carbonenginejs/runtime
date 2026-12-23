@@ -68,209 +68,353 @@ export class TriMatrix extends IRoot
    */
   _matrix = mat4.create();
 
-  /** Carbon Matrix::_11, element 0 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_11, element 0 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 0 of the stored matrix.
+   */
   @type.float32
   get _11()
   {
     return this._matrix[0];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_11, element 0 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _11(value)
   {
     this._matrix[0] = value;
   }
 
-  /** Carbon Matrix::_12, element 1 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_12, element 1 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 1 of the stored matrix.
+   */
   @type.float32
   get _12()
   {
     return this._matrix[1];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_12, element 1 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _12(value)
   {
     this._matrix[1] = value;
   }
 
-  /** Carbon Matrix::_13, element 2 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_13, element 2 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 2 of the stored matrix.
+   */
   @type.float32
   get _13()
   {
     return this._matrix[2];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_13, element 2 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _13(value)
   {
     this._matrix[2] = value;
   }
 
-  /** Carbon Matrix::_14, element 3 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_14, element 3 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 3 of the stored matrix.
+   */
   @type.float32
   get _14()
   {
     return this._matrix[3];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_14, element 3 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _14(value)
   {
     this._matrix[3] = value;
   }
 
-  /** Carbon Matrix::_21, element 4 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_21, element 4 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 4 of the stored matrix.
+   */
   @type.float32
   get _21()
   {
     return this._matrix[4];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_21, element 4 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _21(value)
   {
     this._matrix[4] = value;
   }
 
-  /** Carbon Matrix::_22, element 5 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_22, element 5 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 5 of the stored matrix.
+   */
   @type.float32
   get _22()
   {
     return this._matrix[5];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_22, element 5 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _22(value)
   {
     this._matrix[5] = value;
   }
 
-  /** Carbon Matrix::_23, element 6 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_23, element 6 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 6 of the stored matrix.
+   */
   @type.float32
   get _23()
   {
     return this._matrix[6];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_23, element 6 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _23(value)
   {
     this._matrix[6] = value;
   }
 
-  /** Carbon Matrix::_24, element 7 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_24, element 7 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 7 of the stored matrix.
+   */
   @type.float32
   get _24()
   {
     return this._matrix[7];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_24, element 7 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _24(value)
   {
     this._matrix[7] = value;
   }
 
-  /** Carbon Matrix::_31, element 8 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_31, element 8 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 8 of the stored matrix.
+   */
   @type.float32
   get _31()
   {
     return this._matrix[8];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_31, element 8 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _31(value)
   {
     this._matrix[8] = value;
   }
 
-  /** Carbon Matrix::_32, element 9 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_32, element 9 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 9 of the stored matrix.
+   */
   @type.float32
   get _32()
   {
     return this._matrix[9];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_32, element 9 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _32(value)
   {
     this._matrix[9] = value;
   }
 
-  /** Carbon Matrix::_33, element 10 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_33, element 10 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 10 of the stored matrix.
+   */
   @type.float32
   get _33()
   {
     return this._matrix[10];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_33, element 10 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _33(value)
   {
     this._matrix[10] = value;
   }
 
-  /** Carbon Matrix::_34, element 11 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_34, element 11 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 11 of the stored matrix.
+   */
   @type.float32
   get _34()
   {
     return this._matrix[11];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_34, element 11 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _34(value)
   {
     this._matrix[11] = value;
   }
 
-  /** Carbon Matrix::_41, element 12 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_41, element 12 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 12 of the stored matrix.
+   */
   @type.float32
   get _41()
   {
     return this._matrix[12];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_41, element 12 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _41(value)
   {
     this._matrix[12] = value;
   }
 
-  /** Carbon Matrix::_42, element 13 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_42, element 13 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 13 of the stored matrix.
+   */
   @type.float32
   get _42()
   {
     return this._matrix[13];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_42, element 13 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _42(value)
   {
     this._matrix[13] = value;
   }
 
-  /** Carbon Matrix::_43, element 14 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_43, element 14 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 14 of the stored matrix.
+   */
   @type.float32
   get _43()
   {
     return this._matrix[14];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_43, element 14 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _43(value)
   {
     this._matrix[14] = value;
   }
 
-  /** Carbon Matrix::_44, element 15 of the storage. @type {number} */
+  /**
+   * Carbon Matrix::_44, element 15 of the storage.
+   *
+   * @type {number}
+   * @returns {number} The element at index 15 of the stored matrix.
+   */
   @type.float32
   get _44()
   {
     return this._matrix[15];
   }
 
-  /** @param {number} value The element. */
+  /**
+   * Writes Carbon Matrix::_44, element 15 of the storage.
+   *
+   * @param {number} value The element.
+   */
   set _44(value)
   {
     this._matrix[15] = value;

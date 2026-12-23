@@ -44,6 +44,7 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
    * Native release behavior clamps the per-area count (cpp:196-206).
    *
    * @implemented
+   * @param {number} n The number of joints the area uses.
    * @carbon
    */
   SetJointCount(n)
@@ -55,6 +56,9 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
    * Copies one packed matrix; bounds assert becomes a JS error (cpp:208-213).
    *
    * @adapted
+   * @param {number} ix The joint's slot in the area's palette.
+   * @param {Float32Array} data The joint's packed 3x4 matrix: twelve floats.
+   * @throws {RangeError} When `ix` is outside the per-area palette.
    * @carbon
    */
   SetJointTransform(ix, data)
@@ -68,6 +72,7 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
    * Borrows the shared object, matching the native reference (h:173).
    *
    * @implemented
+   * @param {Tr2PerObjectDataSkinned} perObjectData The object's shared skinned data.
    * @carbon
    */
   SetPerObjectData(perObjectData)
@@ -79,6 +84,7 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
    * Returns the remapped joint count (h:178).
    *
    * @implemented
+   * @returns {number} The number of joints the area uses.
    * @carbon
    */
   GetJointCount()
@@ -90,6 +96,7 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
    * Returns the retained packed matrix buffer (h:182).
    *
    * @implemented
+   * @returns {Float32Array} The area's palette: twelve floats per joint.
    * @carbon
    */
   GetMatrices()
@@ -102,6 +109,10 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
    *
    * @adapted the AL returns a mapped Uint8Array instead of void* (cpp:147-182).
    *   Unused joints and the reserved register remain untouched, as in Carbon.
+   * @param {object[]} buffers A `Tr2ConstantBufferAL` per `ShaderType`.
+   * @param {number} constantTypeMask A bit per `ShaderType`.
+   * @param {object} renderContext The context to upload and bind against.
+   * @returns {number} How many payloads were uploaded, the object's included.
    * @carbon
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
@@ -133,6 +144,9 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
    * Native indirect writer (cpp:184-194); Tr2IndirectDrawBufferWriter is unported.
    *
    * @notImplemented
+   * @param {object} _writer The indirect draw buffer writer; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @throws {Error} Always: indirect draw is not ported.
    * @carbon
    */
   ApplyConstantBuffers(_writer, _renderContext)

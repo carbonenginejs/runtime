@@ -68,6 +68,8 @@ export class Tr2SkinnedObjectLod
    * changes.
    *
    * @implemented
+   * @param {string} value The changed member's name, matched with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    */
   OnModified(value)
@@ -101,6 +103,10 @@ export class Tr2SkinnedObjectLod
    * pixel diameter.
    *
    * @implemented
+   * @param {TriFrustum} _frustum The view frustum; unused.
+   * @param {number} estimatedPixelDiameter The object's estimated diameter on screen, in pixels.
+   * @returns {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} The selected proxy's model, or null when
+   *   selection is disabled.
    * @carbon
    */
   SetLOD(_frustum, estimatedPixelDiameter)
@@ -303,6 +309,7 @@ export class Tr2SkinnedObjectLod
    * capability queries.
    *
    * @implemented
+   * @param {number} lod The detail index: 0 high, 1 medium, 2 low.
    * @carbon
    */
   SetCurrentLod(lod)
@@ -314,6 +321,7 @@ export class Tr2SkinnedObjectLod
    * Returns the selected whole-model detail index, or -1 before selection.
    *
    * @implemented
+   * @returns {number} The detail index: 0 high, 1 medium, 2 low, or -1 before selection.
    * @carbon
    */
   GetCurrentLod()
@@ -325,6 +333,7 @@ export class Tr2SkinnedObjectLod
    * Reports whether at least one detail proxy permits whole-model selection.
    *
    * @implemented
+   * @returns {boolean} Whether level-of-detail selection is enabled.
    * @carbon
    */
   HaveLodSetup()
@@ -336,6 +345,7 @@ export class Tr2SkinnedObjectLod
    * Allows shadow casting without selection or only for the high-detail model.
    *
    * @implemented
+   * @returns {boolean} True when selection is disabled or the high-detail model is selected.
    * @carbon
    */
   IsCastingShadow()
@@ -348,6 +358,8 @@ export class Tr2SkinnedObjectLod
    * index is within the requested maximum.
    *
    * @implemented
+   * @param {number} maxClothLod The highest detail index that still simulates cloth.
+   * @returns {boolean} True when selection is disabled or the current index is at most `maxClothLod`.
    * @carbon
    */
   IsSimulatingCloth(maxClothLod)

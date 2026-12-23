@@ -79,6 +79,11 @@ export class Tr2SkinnedObject extends IRoot
    * Native base list observer intentionally does nothing (Tr2SkinnedObject.cpp:743).
    *
    * @implemented
+   * @param {number} _event A `BLUELISTEVENT` value; unused.
+   * @param {number} _key The index of the changed entry; unused.
+   * @param {number} _key2 The second index of a swap or move; unused.
+   * @param {*} _value The entry concerned; unused.
+   * @param {BlueList} _theList The list that changed; unused.
    * @carbon
    */
   OnListModified(_event, _key, _key2, _value, _theList) {}
@@ -95,6 +100,8 @@ export class Tr2SkinnedObject extends IRoot
    * Native base supplies no per-object render data.
    *
    * @implemented
+   * @param {ITriRenderBatchAccumulator} _accumulator The accumulator the data would be allocated from; unused.
+   * @returns {null} Always null.
    * @carbon
    */
   GetPerObjectData(_accumulator) { return null; }
@@ -103,6 +110,10 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon GetBatches (h:113, cpp:592-601): guarded delegation to the model.
    *
    * @implemented
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType The `TriBatchType` to emit.
+   * @param {Tr2PerObjectDataSkinned|null} perObjectData The object's skinned data; nothing is emitted without it.
+   * @param {number} _reason The `Tr2RenderReason`; unused.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -117,6 +128,7 @@ export class Tr2SkinnedObject extends IRoot
    * Native protected visibility hook (Tr2SkinnedObject.h:161-164).
    *
    * @implemented
+   * @returns {boolean} The `display` member.
    * @carbon
    */
   DoDisplay()
@@ -190,6 +202,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted the existing immediate CPU skinning path has no delayed transform
    *   queue, so this returns the native empty-queue value, the current transform.
+   * @returns {mat4} The object's own transform, not a copy.
    * @carbon
    */
   GetSkinningTransform()
@@ -232,6 +245,10 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon GetLocalBoundingBox (h:74, cpp:616-638), preserving bounds precedence.
    *
    * @implemented
+   * @param {vec3} min Receives the bounds' minimum corner.
+   * @param {vec3} max Receives the bounds' maximum corner.
+   * @returns {boolean} True when bounds were written: the explicit bounds, else the dynamic bounds, else the visual
+   *   model's; false without a visual model or when its bounds are not ready.
    * @carbon
    */
   GetLocalBoundingBox(min, max)
@@ -278,6 +295,8 @@ export class Tr2SkinnedObject extends IRoot
    * World position awaits the maintained TriMatrix storage conversion contract.
    *
    * @notImplemented
+   * @param {vec3} _out Would receive the position; unused.
+   * @throws {Error} Always.
    * @carbon
    */
   GetWorldPosition(_out) { throw new Error("Tr2SkinnedObject.GetWorldPosition requires the TriMatrix conversion port."); }
@@ -393,7 +412,11 @@ export class Tr2SkinnedObject extends IRoot
   // embedded Tr2SkinnedObjectLod m_lod (Tr2SkinnedObject.h:218). The accessors are
   // only that path; a write is a raw store, and NOTIFY then reaches OnModified.
 
-  /** Reads the high-detail proxy stored by the native LOD helper. */
+  /**
+   * Reads the high-detail proxy stored by the native LOD helper.
+   *
+   * @returns {import("#blue").IBlueObjectProxy|null} The proxy, or null when none is set.
+   */
 
 
   @type.rootRef("IBlueObjectProxy")
@@ -402,7 +425,11 @@ export class Tr2SkinnedObject extends IRoot
     return this.lod.highDetailProxy;
   }
 
-  /** Replaces the high-detail proxy stored by the native LOD helper. */
+  /**
+   * Replaces the high-detail proxy stored by the native LOD helper.
+   *
+   * @param {import("#blue").IBlueObjectProxy|null} value The new proxy, or null.
+   */
   set highDetailModel(value)
   {
     this.lod.highDetailProxy = value;
@@ -413,7 +440,11 @@ export class Tr2SkinnedObject extends IRoot
   // embedded Tr2SkinnedObjectLod m_lod (Tr2SkinnedObject.h:218). The accessors are
   // only that path; a write is a raw store, and NOTIFY then reaches OnModified.
 
-  /** Reads the low-detail proxy stored by the native LOD helper. */
+  /**
+   * Reads the low-detail proxy stored by the native LOD helper.
+   *
+   * @returns {import("#blue").IBlueObjectProxy|null} The proxy, or null when none is set.
+   */
 
 
   @type.rootRef("IBlueObjectProxy")
@@ -422,7 +453,11 @@ export class Tr2SkinnedObject extends IRoot
     return this.lod.lowDetailProxy;
   }
 
-  /** Replaces the low-detail proxy stored by the native LOD helper. */
+  /**
+   * Replaces the low-detail proxy stored by the native LOD helper.
+   *
+   * @param {import("#blue").IBlueObjectProxy|null} value The new proxy, or null.
+   */
   set lowDetailModel(value)
   {
     this.lod.lowDetailProxy = value;
@@ -433,7 +468,11 @@ export class Tr2SkinnedObject extends IRoot
   // embedded Tr2SkinnedObjectLod m_lod (Tr2SkinnedObject.h:218). The accessors are
   // only that path; a write is a raw store, and NOTIFY then reaches OnModified.
 
-  /** Reads the medium-detail proxy stored by the native LOD helper. */
+  /**
+   * Reads the medium-detail proxy stored by the native LOD helper.
+   *
+   * @returns {import("#blue").IBlueObjectProxy|null} The proxy, or null when none is set.
+   */
 
 
   @type.rootRef("IBlueObjectProxy")
@@ -442,13 +481,21 @@ export class Tr2SkinnedObject extends IRoot
     return this.lod.mediumDetailProxy;
   }
 
-  /** Replaces the medium-detail proxy stored by the native LOD helper. */
+  /**
+   * Replaces the medium-detail proxy stored by the native LOD helper.
+   *
+   * @param {import("#blue").IBlueObjectProxy|null} value The new proxy, or null.
+   */
   set mediumDetailModel(value)
   {
     this.lod.mediumDetailProxy = value;
   }
 
-  /** m_lod.GetCurrentLod() (int) [READ] */
+  /**
+   * m_lod.GetCurrentLod() (int) [READ]
+   *
+   * @returns {number} The selected detail index: 0 high, 1 medium, 2 low, or -1 before selection.
+   */
   @type.int32
   get currentLod()
   {
@@ -513,6 +560,8 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True when `visualModel` changed and was handed to the LOD helper; false otherwise.
    */
   _OnNotifyMember(propertyName)
   {
@@ -528,6 +577,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon method GetCurrentLod.
    *
    * @implemented
+   * @returns {number} The selected detail index: 0 high, 1 medium, 2 low, or -1 before selection.
    * @carbon
    */
   GetCurrentLod()
@@ -540,6 +590,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
    *   already supplied proxy.
+   * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The high-detail model.
    * @carbon
    */
   SetHighDetailModel(model)
@@ -552,6 +603,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
    *   already supplied proxy.
+   * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The medium-detail model.
    * @carbon
    */
   SetMediumDetailModel(model)
@@ -564,6 +616,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
    *   already supplied proxy.
+   * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The low-detail model.
    * @carbon
    */
   SetLowDetailModel(model)
@@ -575,6 +628,8 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon's base bounds implementation is deliberately an inline false stub.
    *
    * @implemented
+   * @param {vec4} _out Would receive the sphere; unused.
+   * @returns {boolean} Always false.
    * @carbon
    */
   GetBoundingSphere(_out)
@@ -586,6 +641,9 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon's base world-bounds implementation is deliberately an inline false stub.
    *
    * @implemented
+   * @param {vec3} _min Would receive the minimum corner; unused.
+   * @param {vec3} _max Would receive the maximum corner; unused.
+   * @returns {boolean} Always false.
    * @carbon
    */
   GetWorldBoundingBox(_min, _max)
@@ -598,6 +656,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted The caller supplies the frustum and the LOD proxy. A changed visual model is
    *   posed immediately through this class's CPU UpdateBones implementation.
+   * @param {TriFrustum|null} frustum The view frustum; nothing is selected without one.
    * @carbon
    */
   SetLOD(frustum)
@@ -632,6 +691,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon method GetBoundingBoxInLocalSpace (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   GetBoundingBoxInLocalSpace(...args)
   {
@@ -655,6 +715,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon method GetSkeletonTag (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @returns {number} The skeleton tag, which UpdateBones advances each time it rebuilds the rig mapping.
    */
   GetSkeletonTag()
   {
@@ -731,6 +792,8 @@ export class Tr2SkinnedObject extends IRoot
    *   bounds. Native cloth synchronization, delayed queues and backend upload
    *   remain outside this update. Bounds validity resets before early returns
    *   and follows current animation transforms (cpp:134,263-268).
+   * @param {number} [_time=0] Blue time in ticks; unused.
+   * @param {object|null} [_apexScene=null] The Tr2ApexScene; unused, as Apex is not ported.
    * @carbon
    */
   UpdateBones(_time = 0, _apexScene = null)
@@ -814,6 +877,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Returns the rig binding's held CPU palette, rewritten by each update, rather than a pointer into the
    *   native delayed skinning queue.
+   * @returns {Float32Array} The 3x4 palette, twelve floats per animation-rig bone.
    * @carbon
    */
   GetSkinningMatrices()
@@ -846,6 +910,9 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Reads the CarbonEngineJS animation updater's matrix array and supports
    *   caller-provided vector output.
+   * @param {number} joint The bone's index in the animation's bone list.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} out: the bone transform's translation, or zero when GetBoneTransform finds no transform.
    */
   GetBonePosition(joint, out)
   {
@@ -864,6 +931,9 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Returns a matrix from the CarbonEngineJS animation updater's transform array
    *   rather than a native pointer.
+   * @param {number} joint The bone's index in the animation's bone list.
+   * @returns {mat4|null} The updater's transform for the bone, or null without an updater, for an index that is not
+   *   an integer or is out of range, or past the bound skinning matrix count.
    * @carbon
    */
   GetBoneTransform(joint)
@@ -888,6 +958,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon method PrintAllBones (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   PrintAllBones(...args)
   {

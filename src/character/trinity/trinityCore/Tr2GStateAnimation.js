@@ -210,6 +210,8 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Returns the authored Granny animation resource path stored by this graph
    * shell.
+   *
+   * @returns {string} The stored path.
    */
   @type.string
   get resPath()
@@ -220,13 +222,19 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Stores an authored Granny animation resource path without acquiring its
    * resource.
+   *
+   * @param {string} value The path.
    */
   set resPath(value)
   {
     this.SetResPath(value);
   }
 
-  /** Returns the authored state-graph resource path stored by this graph shell. */
+  /**
+   * Returns the authored state-graph resource path stored by this graph shell.
+   *
+   * @returns {string} The stored path.
+   */
   @type.string
   get gStateResPath()
   {
@@ -236,13 +244,19 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Stores an authored state-graph resource path without loading or evaluating
    * it.
+   *
+   * @param {string} value The path.
    */
   set gStateResPath(value)
   {
     this.SetGStateResPath(value);
   }
 
-  /** Returns the authored Granny model name stored by this graph shell. */
+  /**
+   * Returns the authored Granny model name stored by this graph shell.
+   *
+   * @returns {string} The stored model name.
+   */
   @type.string
   get model()
   {
@@ -252,6 +266,8 @@ export class Tr2GStateAnimation extends IRoot
   /**
    * Stores an authored Granny model name without instantiating native model
    * state.
+   *
+   * @param {string} value The model name.
    */
   set model(value)
   {
@@ -262,6 +278,7 @@ export class Tr2GStateAnimation extends IRoot
    * Returns the persisted Granny animation path without resolving a resource.
    *
    * @implemented
+   * @returns {string} The stored path.
    * @carbon
    */
   GetResPath()
@@ -275,6 +292,7 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @adapted Stores the authored path; Granny resource loading belongs to the
    *   resource/state-machine adapter.
+   * @param {string} value The path; null or undefined stores an empty string.
    * @carbon
    */
   SetResPath(value)
@@ -286,6 +304,7 @@ export class Tr2GStateAnimation extends IRoot
    * Returns the persisted state-graph path without resolving a resource.
    *
    * @implemented
+   * @returns {string} The stored path.
    * @carbon
    */
   GetGStateResPath()
@@ -299,6 +318,7 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @adapted Stores the authored path; state-graph loading belongs to the
    *   resource/state-machine adapter.
+   * @param {string} value The path; null or undefined stores an empty string.
    * @carbon
    */
   SetGStateResPath(value)
@@ -310,6 +330,7 @@ export class Tr2GStateAnimation extends IRoot
    * Returns the persisted authored model name without instantiating it.
    *
    * @implemented
+   * @returns {string} The stored model name.
    * @carbon
    */
   GetModel()
@@ -322,6 +343,7 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @adapted Stores the authored model name; native model instantiation belongs to the
    *   Granny runtime adapter.
+   * @param {string} value The model name; null or undefined stores an empty string.
    * @carbon
    */
   SetModel(value)
@@ -333,6 +355,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon ForceChangeToState (Tr2GStateAnimation.cpp:616-619).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   ForceChangeToState(...args)
   {
@@ -343,6 +366,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon RequestChangeToState (Tr2GStateAnimation.cpp:621-626).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   RequestChangeToState(...args)
   {
@@ -353,6 +377,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon StartTransitionByName (Tr2GStateAnimation.cpp:628-631).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   StartTransitionByName(...args)
   {
@@ -363,6 +388,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon GetActiveMachineElementName (Tr2GStateAnimation.cpp:571-594).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   GetActiveMachineElementName(...args)
   {
@@ -481,6 +507,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon LoadModelFromGstate (Tr2GStateAnimation.cpp:384-399).
    *
    * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   LoadModelFromGstate(...args)
   {
@@ -491,6 +518,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon GetGStateAnimFileRefPaths (Tr2GStateAnimation.cpp:414-418).
    *
    * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   GetGStateAnimFileRefPaths(...args)
   {
@@ -501,6 +529,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon GetTopLevelNodeNames (Tr2GStateAnimation.cpp:468-479).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   GetTopLevelNodeNames(...args)
   {
@@ -525,6 +554,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon GetTopLevelStateNodeNames (Tr2GStateAnimation.cpp:501-517).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   GetTopLevelStateNodeNames(...args)
   {
@@ -550,6 +580,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon GetStartStateIdx (Tr2GStateAnimation.cpp:596-599).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   GetStartStateIdx(...args)
   {
@@ -560,6 +591,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon SetStartStateIdx (Tr2GStateAnimation.cpp:601-604).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   SetStartStateIdx(...args)
   {
@@ -570,6 +602,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon SetStartStateByName (Tr2GStateAnimation.cpp:607-614).
    *
    * @notImplemented not built: these graphs' root state machine has one state child and no transition has a name (the four shipped .gsf), so the parameters are the only steering, and InstantiateCharacter is handed the parameters nodes only.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   SetStartStateByName(...args)
   {
@@ -699,6 +732,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon IsFullyLoaded (Tr2GStateAnimation.cpp:112-115).
    *
    * @notImplemented portable: our .gsf reader (CjsGr2Format.readGsf) decodes the graph, which Graphene's authoredAnimation.js walks for node names, sources and masks; this class does not read it yet.
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   IsFullyLoaded(...args)
   {
