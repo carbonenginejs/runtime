@@ -187,18 +187,12 @@ test("EveBoosterSet2Renderable follows Carbon intensity damping and owner update
   assert.equal(boosters.instances.length, 2);
   assert.equal(boosters.instances[0] instanceof EveBoosterSet2Renderable, true);
 
-  assert.equal(boosters.Update(
-    1,
-    0,
-    mat4.create(),
-    50,
-    [0, 0, 1],
-    [0, 0, 0, 1],
-    0
-  ), true);
+  boosters.Update(1, 0, mat4.create(), 50, [0, 0, 1], [0, 0, 0, 1], 0);
   assert.ok(Math.abs(boosters.GetBoosterIntensity__Index(0) - 0.084) < 1e-6);
   assert.ok(Math.abs(boosters.GetBoosterIntensity() - 0.042) < 1e-6);
-  assert.equal(boosters.Update(1, 0, mat4.create(), 0, [0, 0, 0], [0, 0, 0, 1], 2), false);
+  // Carbon admits index == size and reads past the list (EveBoosterSet2.cpp:713; CE-401); past it, nothing happens.
+  assert.throws(() => boosters.Update(1, 0, mat4.create(), 0, [0, 0, 0], [0, 0, 0, 1], 2), TypeError);
+  assert.equal(boosters.Update(1, 0, mat4.create(), 0, [0, 0, 0], [0, 0, 0, 1], 3), undefined);
 
   boosters.alwaysOn = true;
   boosters.alwaysOnIntensity = 1.25;

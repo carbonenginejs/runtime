@@ -610,11 +610,13 @@ export class EveBoosterSet2 extends IInitialize
   }
 
   /**
-   * Updates one renderable instance from the parent's transform, speed,
-   * acceleration and rotation, creating the first instance when the set has
-   * none; returns false when boosterInstance is out of range.
+   * Carbon EveBoosterSet2::Update (cpp:702-717): updates one renderable instance from the parent's transform, speed,
+   * acceleration and rotation, creating the first instance when the set has none.
    *
-   * @adapted
+   * Bug (EveBoosterSet2.cpp:713; Carbon known defect CE-401): `(unsigned)boosterInstance > size` admits index ==
+   * size, which reads past the list; here that index throws.
+   *
+   * @adapted JavaScript has no out-of-bounds read: index == size throws where Carbon reads past the list.
    * @carbon
    * @param {number} deltaTime Seconds since the last update.
    * @param {number} time The current time, in Blue ticks.
@@ -622,37 +624,20 @@ export class EveBoosterSet2 extends IInitialize
    * @param {number} parentSpeed The parent's speed.
    * @param {vec3} parentAcceleration The parent's acceleration.
    * @param {quat} parentRotation The parent's rotation.
-   * @param {number} boosterInstance The index of the instance to update.
-   * @returns {boolean} False when boosterInstance is out of range; otherwise true.
+   * @param {number} [boosterInstance=0] The index of the instance to update (h:234).
+   * @returns {void}
    */
-  Update(
-    deltaTime,
-    time,
-    parentMatrix = mat4.create(),
-    parentSpeed = 0,
-    parentAcceleration = EveBoosterSet2._zero,
-    parentRotation = EveBoosterSet2._identityRotation,
-    boosterInstance = 0
-  )
+  Update(deltaTime, time, parentMatrix, parentSpeed, parentAcceleration, parentRotation, boosterInstance = 0)
   {
     if (!this.instances.length)
     {
       this.SetCount(1);
     }
-    const index = Number(boosterInstance) >>> 0;
-    if (index >= this.instances.length)
+    if ((boosterInstance >>> 0) > this.instances.length)
     {
-      return false;
+      return;
     }
-    this.instances[index].Update(
-      deltaTime,
-      time,
-      parentMatrix,
-      parentSpeed,
-      parentAcceleration,
-      parentRotation
-    );
-    return true;
+    this.instances[boosterInstance].Update(deltaTime, time, parentMatrix, parentSpeed, parentAcceleration, parentRotation);
   }
 
   /**
@@ -1266,10 +1251,6 @@ export class EveBoosterSet2 extends IInitialize
   }
 
   static _sphereScratch = sph3.create();
-
-  static _zero = [0, 0, 0];
-
-  static _identityRotation = [0, 0, 0, 1];
 
   static _defaultFunctionality = [0, 1, 1, 1];
 
