@@ -635,7 +635,8 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
 
   const unknown = new EveSOFDNA();
   unknown.Setup("rifter:minmatar:minmatar:variant?unknown", manager);
-  assert.equal(unknown.ValidateContent(), false);
+  // Bug (EveSOFDNA.cpp:150-160; Carbon known defect CE-362): a one-argument variant always validates.
+  assert.equal(unknown.ValidateContent(), true);
   assert.equal(unknown.customHullData.length, 1);
   assert.equal(unknown.hullDatas[0], unknown.customHullData[0]);
   assert.deepEqual(unknown.hullDatas[0].opaqueAreas, []);
@@ -3995,20 +3996,26 @@ test("EveSOFDNA safely rejects malformed and unknown commands", () => {
   }
 });
 
-test("EveSOFDNA validates variants, pattern materials, and every layout", () => {
+test("EveSOFDNA validates as Carbon's ValidateContent does, its defects included", () => {
   const manager = createManager();
-  const invalid = [
-    "rifter:minmatar:minmatar:variant?missing",
-    "rifter:minmatar:minmatar:variant?transparent;extra",
-    "rifter:minmatar:minmatar:pattern?stripes;missing;none",
-    "rifter:minmatar:minmatar:layout?cargo;missing:class?invalid",
-  ];
-  for (const value of invalid)
+  const validate = value =>
   {
     const dna = new EveSOFDNA();
     dna.Setup(value, manager);
-    assert.equal(dna.ValidateContent(), false, value);
-  }
+    return dna.ValidateContent();
+  };
+  // CE-362: the variant is looked up only when the argument count is not 1.
+  assert.equal(validate("rifter:minmatar:minmatar:variant?missing"), true);
+  assert.equal(validate("rifter:minmatar:minmatar:variant?transparent;extra"), true);
+  assert.equal(validate("rifter:minmatar:minmatar:variant?missing;extra"), false);
+  // CE-461: a "none" material leaves the other unchecked.
+  assert.equal(validate("rifter:minmatar:minmatar:pattern?stripes;missing;none"), true);
+  assert.equal(validate("rifter:minmatar:minmatar:pattern?stripes;missing;paint"), false);
+  // Commands are checked in name order: class before layout.
+  assert.equal(validate("rifter:minmatar:minmatar:layout?cargo;missing:class?invalid"), false);
+  assert.equal(validate("rifter:minmatar:minmatar:layout?cargo;missing"), false);
+  // CE-363: a valid layout ends the check, so the commands after it go unchecked.
+  assert.equal(validate("rifter:minmatar:minmatar:layout?cargo:material?missing;none"), true);
 });
 
 test("EveSOFDNA descriptor setup inherits parent selections deterministically", () => {
@@ -4033,7 +4040,9 @@ test("EveSOFDNA descriptor setup inherits parent selections deterministically", 
   // CE-350: the descriptor's pattern becomes an empty pattern command that selects no pattern data.
   assert.equal(child.GetDnaString(), "rifter2:minmatar:minmatar:layout?antennae:material?paint;none:pattern");
   assert.equal(child.GetPatternApplicationData(), null);
-  assert.equal(child.ValidateContent(), false);
+  // Bug (EveSOFDNA.cpp:191-204; Carbon known defect CE-363): the valid layout returns before the empty pattern
+  // command after it is checked.
+  assert.equal(child.ValidateContent(), true);
 });
 
 test("EveSOF emits the minimal GPU-free Trinity graph slice", async () => {
@@ -4387,7 +4396,10 @@ test("EveSOFDataMgr and EveSOFDNA resolve legacy and SOF6 pattern applications",
   });
   assert.deepEqual(explicit.GetMaterialTargets(explicit.GetPatternLayerData(application, 0)), [1, 0, 1, 0]);
   assert.equal(explicit.IsPatternLayerApplicableToArea(explicit.GetPatternLayerData(application, 0), 0), true);
-  assert.equal(explicit.GetPatternLayerData(application, 2), null);
+  // Bug (EveSOFDNA.cpp:1644-1648; Carbon known defect CE-365): a layer equal to the count reads past the end; past it,
+  // null.
+  assert.throws(() => explicit.GetPatternLayerData(application, 2), TypeError);
+  assert.equal(explicit.GetPatternLayerData(application, 3), null);
 
   const fallback = new EveSOFDNA();
   fallback.Setup("rifter:minmatar:minmatar", manager);

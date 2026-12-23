@@ -245,8 +245,10 @@ export class EveSOFDNA extends IRoot
   {
     if (!this.IsValid() || this._parseError) return false;
 
-    for (const [name, args] of this._commands)
+    // Carbon's commands are a std::map, walked in name order.
+    for (const name of [...this._commands.keys()].sort())
     {
+      const args = this._commands.get(name);
       switch (name)
       {
         case "material":
@@ -261,20 +263,27 @@ export class EveSOFDNA extends IRoot
           if (args.length !== 1) return false;
           break;
         case "variant":
-          if (args.length !== 1 || !this.genericData.variants.has(args[0])) return false;
+          // Bug (EveSOFDNA.cpp:150-160; Carbon known defect CE-362): the variant is looked up only when the argument
+          // count is not 1, reading the first argument even of an empty list, so a one-argument variant always passes.
+          if (args.length !== 1 && !this.genericData.variants.has(args[0])) return false;
           break;
         case "class":
           if (args.length !== 1 || !BUILD_CLASSES.includes(args[0])) return false;
           break;
         case "pattern":
           if (args.length !== 3 || !this.dataMgr.HasPatternData(args[0])) return false;
-          if (args[1] !== "none" && !this.dataMgr.HasMaterialData(args[1])) return false;
-          if (args[2] !== "none" && !this.dataMgr.HasMaterialData(args[2])) return false;
+          // Quirk (EveSOFDNA.cpp:172-186; Carbon known defect CE-461): when either material is "none" the other is not
+          // checked.
+          if (args[1] === "none" || args[2] === "none") break;
+          if (!this.dataMgr.HasMaterialData(args[1]) || !this.dataMgr.HasMaterialData(args[2])) return false;
           break;
         case "layout":
           if (args.length === 0 || args.some(value => !this.dataMgr.HasLayoutData(value))) return false;
-          break;
+          // Bug (EveSOFDNA.cpp:191-204; Carbon known defect CE-363): a valid layout command returns at once, so the
+          // commands after it in name order (material, mesh, pattern, respathinsert, variant) go unchecked.
+          return true;
         default:
+          CcpLog.CCP_LOGERR("Invalid command found: %s", name);
           return false;
       }
     }
@@ -889,14 +898,17 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Reports whether the first selected hull explicitly enables decal sets.
+   * Reports whether the first selected hull uses decal sets.
    *
    * @implemented
-   * @returns {boolean} True when the first hull's isUsingDecalSets is true.
+   * @returns {boolean} False: no hull record holds the member.
    * @carbon
    */
   IsHullUsingDecalSets()
   {
+    // Bug (EveSOFDNA.cpp:1203-1206; Carbon known defect CE-361): Carbon reads isUsingDecalSets, which GenerateHullData
+    // never writes (EveSOFDataMgr.h:544), so the answer is indeterminate; nothing in Carbon calls it. No hull record
+    // holds the member, so ours answers false.
     return this.hullDatas[0].isUsingDecalSets === true;
   }
 
@@ -1407,16 +1419,23 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @param {object|null} application The pattern application, as GetPatternApplicationData returns it.
    * @param {number} layer The layer's index.
-   * @returns {object|null} The layer's projection, or null when application is null, the layer is out of range, or a
+   * @returns {object|null} The layer's projection, or null when application is null, the layer is past the count, or a
    *   legacy default pattern is asked for a layer past 0.
    * @carbon
    */
   GetPatternProjectionData(application, layer)
   {
-    if (!application || !Number.isInteger(layer) || layer < 0) return null;
-    if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.UsingSof6() && layer > 0) return null;
-    const entry = application.layerAndProjection[layer];
-    return entry ? entry.projection : null;
+    if (application === null) return null;
+    if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.UsingSof6())
+    {
+      // only 1 layer for default patterns
+      if (layer > 0) return null;
+      return application.layerAndProjection[0].projection;
+    }
+    // Bug (EveSOFDNA.cpp:1615-1619; Carbon known defect CE-365): the bound test is size < layer, so a layer equal to the
+    // count reads one past the end; ours throws there. Carbon's callers ask only below the count.
+    if (application.layerAndProjection.length < layer) return null;
+    return application.layerAndProjection[layer].projection;
   }
 
   /**
@@ -1426,16 +1445,23 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @param {object|null} application The pattern application, as GetPatternApplicationData returns it.
    * @param {number} layer The layer's index.
-   * @returns {object|null} The layer's settings, or null when application is null, the layer is out of range, or a
+   * @returns {object|null} The layer's settings, or null when application is null, the layer is past the count, or a
    *   legacy default pattern is asked for a layer past 0.
    * @carbon
    */
   GetPatternLayerData(application, layer)
   {
-    if (!application || !Number.isInteger(layer) || layer < 0) return null;
-    if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.UsingSof6() && layer > 0) return null;
-    const entry = application.layerAndProjection[layer];
-    return entry ? entry.layer : null;
+    if (application === null) return null;
+    if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.UsingSof6())
+    {
+      // only 1 layer for default patterns
+      if (layer > 0) return null;
+      return application.layerAndProjection[0].layer;
+    }
+    // Bug (EveSOFDNA.cpp:1644-1648; Carbon known defect CE-365): the bound test is size < layer, so a layer equal to the
+    // count reads one past the end; ours throws there. Carbon's callers ask only below the count.
+    if (application.layerAndProjection.length < layer) return null;
+    return application.layerAndProjection[layer].layer;
   }
 
   /**
