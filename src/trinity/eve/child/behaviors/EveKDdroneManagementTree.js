@@ -94,47 +94,6 @@ export class EveKDdroneManagementTree extends IRoot
   @type.array("std::vector<std::vector<DroneAgent>>")
   groupSearchReturnInfoBlock = [];
 
-  /** agents (std::vector<DroneAgent> &) */
-  @type.array("DroneAgent")
-  agents = [];
-
-  /** behaviorNbr (int) */
-  @type.int32
-  behaviorNbr = 0;
-
-  /** radius (float) */
-  @type.float32
-  radius = 0;
-
-  /** agent (DroneAgent*) */
-  @type.rootRef("DroneAgent")
-  agent = null;
-
-  /** rangeBetween (float) */
-  @type.float32
-  rangeBetween = 0;
-
-  /** planeType (PlaneType - enum PlaneType) */
-  @type.int32
-  @type.enum("trinity.EveKDdroneManagementTree.PlaneType")
-  planeType = 0;
-
-  /** b (int) */
-  @type.int32
-  b = 0;
-
-  /** e (int) */
-  @type.int32
-  e = 0;
-
-  /** left (AgentRef*) */
-  @type.rootRef("Agent")
-  left = null;
-
-  /** right (AgentRef*) */
-  @type.rootRef("Agent")
-  right = null;
-
   /** Reused for Carbon's local searchRanges (EveKDdroneManagementTree.cpp:384), rebuilt each FindDronesInRange call. */
   _searchRanges = [];
 
