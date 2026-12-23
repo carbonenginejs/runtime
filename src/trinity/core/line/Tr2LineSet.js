@@ -319,8 +319,8 @@ export class Tr2LineSet extends IInitialize
    *
    * @returns {boolean} False when a declaration or buffer cannot be created or mapped.
    * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer, and the
-   *   buffers' Create takes a description object. Carbon's ComputeBoundingSphere is written inline over the mapped
-   *   vertices, after the copy where Carbon calls it before mapping
+   *   buffers' Create takes a description object. ComputeBoundingSphere runs over the mapped vertices, after the
+   *   copy, where Carbon runs it over the line records before mapping
    * @carbon
    */
   _OnPrepareResources()
@@ -362,17 +362,9 @@ export class Tr2LineSet extends IInitialize
           offset += 7;
         }
       }
-      // Carbon ComputeBoundingSphere: mean of vertices, then maximum distance.
+      // ComputeBoundingSphere over both vertices of every line (Tr2LineSet.cpp:101).
       const bound = this.boundingSphere;
-      bound.fill(0);
-      for (let offset = 0; offset < data.length; offset += 7)
-        for (let axis = 0; axis < 3; axis++) bound[axis] += data[offset + axis];
-      for (let axis = 0; axis < 3; axis++) bound[axis] /= this.lines.length * 2;
-      for (let offset = 0; offset < data.length; offset += 7)
-      {
-        const dx = data[offset] - bound[0], dy = data[offset + 1] - bound[1], dz = data[offset + 2] - bound[2];
-        bound[3] = Math.max(bound[3], Math.sqrt(dx * dx + dy * dy + dz * dz));
-      }
+      bound[3] = vec3.computeBoundingSphereCarbon(bound, data, this.lines.length * 2, 7);
       this._vertexBuffer.UnmapForWriting(context);
     }
     if (this.triangles.length)

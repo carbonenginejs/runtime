@@ -868,6 +868,49 @@ vec3.applyQuaternion = function (out, a, q)
 };
 
 /**
+ * Carbon ComputeBoundingSphere (math/src/Vector3.cpp:7-43): the mean of the positions as the centre and the largest
+ * distance from it as the radius; a zero centre and radius with no positions.
+ *
+ * Adapted: the positions are read from a float array, `stride` floats apart from its start, where Carbon reads a byte
+ * pointer with a byte stride, and the radius is returned where Carbon writes it through a reference.
+ *
+ * @param {vec3} center Receives the centre.
+ * @param {ArrayLike<number>} positions The first position's three floats, and each one `stride` floats on.
+ * @param {number} numVertices How many positions.
+ * @param {number} stride The floats from one position to the next.
+ * @returns {number} The radius.
+ */
+vec3.computeBoundingSphereCarbon = function (center, positions, numVertices, stride)
+{
+    let radius = 0;
+    if (numVertices === 0)
+    {
+        vec3.set(center, 0, 0, 0);
+        return radius;
+    }
+
+    let x = 0, y = 0, z = 0;
+    for (let i = 0, offset = 0; i < numVertices; i++, offset += stride)
+    {
+        x += positions[offset];
+        y += positions[offset + 1];
+        z += positions[offset + 2];
+    }
+    vec3.set(center, x / numVertices, y / numVertices, z / numVertices);
+
+    for (let i = 0, offset = 0; i < numVertices; i++, offset += stride)
+    {
+        const dx = center[0] - positions[offset], dy = center[1] - positions[offset + 1], dz = center[2] - positions[offset + 2];
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d > radius)
+        {
+            radius = d;
+        }
+    }
+    return Math.sqrt(radius);
+};
+
+/**
  * Carbon ClampLength (math/include/Vector3_inline.h:201-208): a unchanged while its length is at most maxLength,
  * otherwise a rescaled to maxLength.
  *

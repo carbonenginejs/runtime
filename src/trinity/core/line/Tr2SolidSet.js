@@ -270,8 +270,8 @@ export class Tr2SolidSet extends IInitialize
    *
    * @returns {boolean} False when the declaration or buffer cannot be created or mapped.
    * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer where
-   *   Carbon fills a temporary vector and copies it, and the buffer's Create takes a description object. Carbon's
-   *   ComputeBoundingSphere is written inline over the mapped vertices
+   *   Carbon fills a temporary vector and copies it, so ComputeBoundingSphere runs over the mapped vertices; the
+   *   buffer's Create takes a description object
    * @carbon
    */
   _OnPrepareResources()
@@ -309,17 +309,9 @@ export class Tr2SolidSet extends IInitialize
           offset += 10;
         }
       }
-      // Carbon ComputeBoundingSphere: mean of vertices, then maximum distance.
+      // ComputeBoundingSphere over the three vertices of every triangle (Tr2SolidSet.cpp:98).
       const bound = this.boundingSphere;
-      bound.fill(0);
-      for (let offset = 0; offset < data.length; offset += 10)
-        for (let axis = 0; axis < 3; axis++) bound[axis] += data[offset + axis];
-      for (let axis = 0; axis < 3; axis++) bound[axis] /= this.triangles.length * 3;
-      for (let offset = 0; offset < data.length; offset += 10)
-      {
-        const dx = data[offset] - bound[0], dy = data[offset + 1] - bound[1], dz = data[offset + 2] - bound[2];
-        bound[3] = Math.max(bound[3], Math.sqrt(dx * dx + dy * dy + dz * dz));
-      }
+      bound[3] = vec3.computeBoundingSphereCarbon(bound, data, this.triangles.length * 3, 10);
       this._vertexBuffer.UnmapForWriting(context);
     }
     return true;
