@@ -116,18 +116,17 @@ test("the texture array gates dimensions, reuses released slots, and rounds capa
     assert.equal(changes, 1, "unsubscribed listeners stay quiet");
 });
 
-test("a profile resource registers on first pack and packs its slice index biased", () =>
+test("a prepared profile resource holds its slice and packs its slice index biased", () =>
 {
     const manager = new Tr2LightManager();
     const resource = profileResource();
 
-    assert.equal(resource.GetTextureIndex(), -1, "unregistered before the first pack");
+    // Carbon's DoPrepare takes the slice (Tr2LightProfileRes.cpp:95-99); the pack only reads it.
+    const index = resource.GetTextureIndex();
+    assert.ok(index >= 0, "prepared, the profile holds a slice of the shared array");
 
     manager.AddLight(lightWith(resource));
     manager.ResolveLightData();
-
-    const index = resource.GetTextureIndex();
-    assert.ok(index >= 0, "the pack registered the profile with the shared array");
     assert.equal(packedProfileSlot(manager), index + 1, "packed slot is the slice index biased by one");
 
     // A second manager shares the same process-wide array: same resource,

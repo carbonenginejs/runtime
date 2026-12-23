@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
+import { CjsIESFormat } from "../../../npm/dist/resource/formats/ies/index.js";
 import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, blue } from "../../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
@@ -125,12 +126,17 @@ test("ParseIes() fills the resource's own bitmap", () =>
   assert.strictEqual(resource.GetBitmap().GetWidth(), 1024);
 });
 
-test("DoPrepare answers true; the array slice is acquired by trinity", () =>
+test("DoPrepare answers true and takes the bitmap's slice in the light profile array (cpp:95-99)", () =>
 {
-  const resource = new Tr2LightProfileRes();
+  const empty = new Tr2LightProfileRes();
+  assert.strictEqual(empty._DoPrepare(), true);
+  assert.strictEqual(empty.GetTextureIndex(), -1, "an empty bitmap gets no slice");
 
+  const resource = new Tr2LightProfileRes();
+  resource.bitmap = Tr2LightProfileRes.bitmapFromBake(CjsIESFormat.read(new TextEncoder().encode(IES), { emit: "lightProfile" }));
   assert.strictEqual(resource._DoPrepare(), true);
-  assert.strictEqual(resource.GetTextureIndex(), -1);
+  assert.ok(resource.GetTextureIndex() >= 0, "a baked bitmap takes a slice");
+  resource.Shutdown();
 });
 
 test("BakeLightProfile reads an .ies path and returns the bitmap (cpp:219-247)", async t =>

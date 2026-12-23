@@ -12,6 +12,7 @@ import { CjsIESFormat } from "#resource/formats/ies";
 import { ImageIO } from "#imageio";
 import { getResourceExtension } from "#utils/path";
 import { TriTextureRes } from "./texture/TriTextureRes.js";
+import { Tr2LightManager } from "../core/lighting/Tr2LightManager.js";
 
 /** PROFILE_LIGHTMAP_SIZE (Tr2LightProfileRes.cpp:14): the profile strip's width. */
 const PROFILE_LIGHTMAP_SIZE = 1024;
@@ -86,14 +87,12 @@ export class Tr2LightProfileRes extends BlueAsyncRes
   /** Carbon's class name; never Function.name. */
   static className = "Tr2LightProfileRes";
 
-  // The light-profile array slice this resource occupies, or null before
-  // registration. Carbon's DoPrepare acquires it (Tr2LightProfileRes.cpp:
-  // 95-99: GetLightProfileArray().AddElement(m_bitmap)), but here the
-  // resource layer cannot import trinity, so TRINITY registers the element
-  // at first pack (Tr2LightManager._ProfileSlot) and hands the handle in
-  // through RegisterProfileElement. Duck-typed on purpose: this class knows
-  // only GetElementIndex/Release, never the array class.
-  /** @carbon */
+  /**
+   * m_element (Tr2TextureArrayElement): the light-profile array slice this resource occupies, taken in _DoPrepare;
+   * null before.
+   *
+   * @carbon
+   */
   _element = null;
 
   /**
@@ -161,22 +160,6 @@ export class Tr2LightProfileRes extends BlueAsyncRes
   }
 
   /**
-   * Accepts the profile array slice handle from the trinity seam.
-   *
-   * @param {{GetElementIndex: Function, Release: Function}} element
-   * @returns {Tr2LightProfileRes} this
-   */
-  RegisterProfileElement(element)
-  {
-    if (this._element && this._element !== element)
-    {
-      this._element.Release();
-    }
-    this._element = element ?? null;
-    return this;
-  }
-
-  /**
    * The texture-array slice this profile occupies, or -1 when unregistered.
    *
    * Carbon returns the raw element index and an INVALID handle reports 0
@@ -191,7 +174,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    */
   GetTextureIndex()
   {
-    return this._element ? this._element.GetElementIndex() : -1;
+    return this._element !== null && this._element.IsValid() ? this._element.GetElementIndex() : -1;
   }
 
 
@@ -226,14 +209,13 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    * Carbon: Tr2LightProfileRes::DoPrepare (Tr2LightProfileRes.cpp:95-99), protected:
    * `m_element = Tr2LightManager::GetLightProfileArray().AddElement( m_bitmap )`.
    *
-   * @adapted the resource layer cannot import trinity, so the array slice is acquired
-   *   by the first pack (Tr2LightManager._ProfileSlot), which hands it back through
-   *   RegisterProfileElement; nothing is left to prepare here.
+   * @implemented
    * @returns {boolean} Always true, as Carbon's.
    * @carbon
    */
   _DoPrepare()
   {
+    this._element = Tr2LightManager.getLightProfileArray().AddElement(this.bitmap);
     return true;
   }
 

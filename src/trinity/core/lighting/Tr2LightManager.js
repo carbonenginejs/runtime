@@ -1723,14 +1723,12 @@ export class Tr2LightManager extends Tr2DeviceResource
    * from an invented per-manager counter: Carbon assigns slices through the
    * process-wide light profile array (cpp:682-686), and a manager-local
    * numbering diverges from what the shader samples the moment two managers
-   * or a released slot exist. A profile carrying a baked payload but no
-   * slice yet is registered here - Carbon does this in the resource's
-   * DoPrepare (Tr2LightProfileRes.cpp:95-99), which the layering forbids
-   * (resource cannot import trinity), so the manager performs it at the
-   * first pack instead; same array, same first-fit slot, one seam later.
-   * The profile is Carbon's m_lightProfile, a Tr2LightProfileRes.
+   * or a released slot exist. The resource takes its slice when it is prepared
+   * (Tr2LightProfileRes.cpp:95-99). The profile is Carbon's m_lightProfile, a
+   * Tr2LightProfileRes.
    *
-   * @adapted
+   * @adapted Ours: a profile that is not good, or has no slice, packs 0 (no profile); Carbon packs its element
+   *   index + 1, and an element not yet taken reports 0, so it would sample slice 0.
    * @param {Tr2LightProfileRes|null} profile Resource bound to this light.
    * @returns {number} Packed profile slot, or zero while unavailable.
    */
@@ -1741,21 +1739,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     // profile and packs "no profile" while it is not good, which is what a
     // loading profile without a bitmap already packed (BlueAsyncRes.IsGood).
     if (!profile.IsGood()) return 0;
-    let index = profile.GetTextureIndex();
-    if (index < 0)
-    {
-      // Carbon hands the profile's m_bitmap to the array (Tr2LightProfileRes.cpp:95-99).
-      const bitmap = profile.GetBitmap();
-      if (bitmap.IsValid())
-      {
-        const element = Tr2LightManager.getLightProfileArray().AddElement(bitmap);
-        if (element.IsValid())
-        {
-          profile.RegisterProfileElement(element);
-          index = element.GetElementIndex();
-        }
-      }
-    }
+    const index = profile.GetTextureIndex();
     return index >= 0 ? index + 1 : 0;
   }
 
