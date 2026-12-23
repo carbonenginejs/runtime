@@ -71,7 +71,7 @@ const USAGE_INDEX_COUNT = 8;
     [ be.METHOD, "SaveToCMF", be.WRAP ],
     [ be.METHOD, "SaveToGranny", be.WRAP ],
     [ be.METHOD, "RebindConstraints", be.WRAP ],
-    [ be.METHOD, "UpdateSimulation", be.WRAP ]
+    [ be.METHOD, "UpdateSimulation", be.WRAP, "UpdateSimulationScript" ]
   ]
 })
 export class Tr2ParticleSystem extends IInitialize
@@ -887,6 +887,18 @@ export class Tr2ParticleSystem extends IInitialize
     }
     this._UpdateBounds(position);
     return this.aliveCount;
+  }
+
+  /**
+   * Carbon's UpdateSimulationScript (Tr2ParticleSystem.h:178-181), exposed as "UpdateSimulation": advances the
+   * simulation by dt with default update arguments.
+   *
+   * @adapted the default arguments are one shared instance, where Carbon builds them per call.
+   * @param {number} dt Seconds to advance.
+   */
+  UpdateSimulationScript(dt)
+  {
+    this.UpdateSimulation(dt, Tr2ParticleSystem._defaultUpdateArguments);
   }
 
   /**
