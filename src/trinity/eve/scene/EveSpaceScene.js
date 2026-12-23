@@ -2807,19 +2807,21 @@ export class EveSpaceScene extends ITr2Scene
 
   /**
    * Carbon's EveSpaceScene::EndRender, two parts of it:
-   * - the quad renderer's DoneRendering (cpp:2806), which fences the ring
+   * - the quad renderer's DoneRendering (cpp:2787), which fences the ring
    *   region this frame's quads were uploaded into;
-   * - the lens flares (cpp:2839-2859): each flare's renderables drawn
+   * - the lens flares (cpp:2820-2841): each flare's renderables drawn
    *   additively into the scene target, with depth read-only, after the main
    *   pass - so after TAA's opaque copy, which excludes them as Carbon's does;
-   * - the last-frame store (cpp:2866-2868): this frame's view, and its
+   * - the last-frame store (cpp:2849-2853): this frame's view, and its
    *   UNJITTERED projection, become next frame's viewLast and projectionLast,
    *   which the per-frame vertex block hands the velocity shaders;
-   * - the instanced mesh manager's ReportUsedScreenSizes (cpp:2896).
+   * - the environment variables cleared (cpp:2855), which the next frame and
+   *   view write again;
+   * - the instanced mesh manager's ReportUsedScreenSizes (cpp:2870).
    *
-   * @adapted the rest of Carbon's EndRender (the secondary transparent and
-   *   additive gathers, batch clearing, the variable store) belongs to passes
-   *   this runtime's driver does not run yet.
+   * @adapted the rest of Carbon's EndView (the secondary transparent and
+   *   additive gathers, batch clearing) belongs to passes this runtime's
+   *   driver does not run yet.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
    */
@@ -2851,14 +2853,16 @@ export class EveSpaceScene extends ITr2Scene
     mat4.copy(this.viewLast, Tr2Renderer.GetViewTransform());
     mat4.copy(this.projectionLast, this.projection);
 
-    // An overlay visualizer draws over the finished frame (cpp:2883-2886).
+    this.ClearVariableStore();
+
+    // An overlay visualizer draws over the finished frame (cpp:2857-2860).
     const visualizerEffect = this._visualizerEffects[this.visualizeMethod];
     if (visualizerEffect.type === VisualizerType.FULL_SCREEN_QUAD_OVERLAY)
     {
       Tr2Renderer.DrawTexture__EffectTexCoords(renderContext, visualizerEffect.effect, OVERLAY_TL, OVERLAY_BR);
     }
 
-    // The instanced meshes' screen sizes, last (cpp:2896).
+    // The instanced meshes' screen sizes, last (cpp:2870).
     this.instancedMeshManager.ReportUsedScreenSizes();
   }
 
