@@ -29,6 +29,7 @@ import { Tr2QuadRenderer } from "../../../core/Tr2QuadRenderer/index.js";
 
 // Module scratch for the light registration path.
 const LIGHT_COLOR = vec4.create();
+const LIGHT_POSITION = vec3.create();
 const HALO_TRANSFORM = mat4.create();
 const HALO_OFFSET = vec3.create();
 const GROUP_SCALE = vec3.create();
@@ -524,20 +525,23 @@ export class BehaviorGroupBooster extends IInitialize
   }
 
   /**
-   * Registers one booster point light with the light manager
-   * (Carbon AddLight, cpp:435-445). Carbon ignores the parentTransform
-   * parameter; the JS port keeps the signature.
+   * Registers one booster point light with the light manager (Carbon AddLight, cpp:398-408).
    *
-   * @adapted Converts the Blue frame clock to seconds for the noise phase and submits the
-   *   light through the supplied manager's AddPointLight method.
+   * Fix (BehaviorGroupBooster.cpp:398-408; Carbon known defect CE-30): Carbon ignores parentTransform and registers the
+   * agent-local position, while the flare is placed with the parent's world location (BehaviorGroup.cpp:798-799), so a
+   * booster light sits apart from its flare. Here the position is taken into world space by parentTransform, as the
+   * light debug drawing does (BehaviorGroup.cpp:1140).
+   *
+   * @adapted fixes CE-30 (the position is transformed by parentTransform); converts the Blue frame clock to seconds for
+   *   the noise phase and submits the light through the supplied manager's AddPointLight method.
    * @param {Object} lightManager
-   * @param {Float32Array} position - light position (xyz read)
+   * @param {Float32Array} position - light position in the behaviour system's space (xyz read)
    * @param {number} radiusModifier
    * @param {number} agentIndex - phase-offsets the noise
-   * @param {Float32Array} _parentTransform - unused (as Carbon)
+   * @param {mat4} parentTransform - the behaviour system's world transform
    * @carbon
    */
-  AddLight(lightManager, position, radiusModifier, agentIndex, _parentTransform)
+  AddLight(lightManager, position, radiusModifier, agentIndex, parentTransform)
   {
     vec4.copy(LIGHT_COLOR, this.lightColor);
     if (this.ambientFlareNoiseAmplitude !== 0)
@@ -547,7 +551,8 @@ export class BehaviorGroupBooster extends IInitialize
       vec4.scale(LIGHT_COLOR, LIGHT_COLOR, ((noise + 1) / 2) * this.ambientFlareNoiseAmplitude);
     }
 
-    lightManager.AddPointLight(position, radiusModifier * this.lightRadius, LIGHT_COLOR);
+    vec3.transformMat4(LIGHT_POSITION, position, parentTransform);
+    lightManager.AddPointLight(LIGHT_POSITION, radiusModifier * this.lightRadius, LIGHT_COLOR);
   }
 
   /**

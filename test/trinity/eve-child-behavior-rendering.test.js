@@ -320,6 +320,15 @@ test("booster flare noise reads Blue frame ticks as seconds once", t =>
   assert.ok(Math.abs(booster._ambientFlares[1].brightness[0] - expected) < 1e-6);
 });
 
+test("a booster light is placed in world space by the behaviour system's transform, beside its flare (fixes CE-30)", () =>
+{
+  const booster = new BehaviorGroupBooster(), lights = [];
+  booster.lightRadius = 3;
+  const lightManager = { AddPointLight: (position, radius) => lights.push([ Array.from(position), radius ]) };
+  booster.AddLight(lightManager, [ 1, 2, 3, 0.5 ], 2, 0, mat4.fromTranslation(mat4.create(), [ 10, 20, 30 ]));
+  assert.deepEqual(lights, [ [ [ 11, 22, 33 ], 6 ] ]);
+});
+
 test("behaviour system inherits EveSpaceObjectChild's GetBoundingSphere, so a container holding one has no sphere", () =>
 {
   // EveChildBehaviorSystem.h declares no override; EveSpaceObjectChild.cpp:30-33 returns false.
