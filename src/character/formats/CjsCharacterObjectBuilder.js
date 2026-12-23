@@ -191,10 +191,9 @@ export class CjsCharacterObjectBuilder
     }
 
     /**
-     * Registers the character format on a resMan by its own extensions (`RegisterFormat`), so a caller can read a
-     * character file's values through resMan, and the character object builder for every text extension of a
-     * configuration (`getExtensions`), which LoadObject prefers. Each build asks `kindOf` which configured kind the
-     * path is.
+     * Registers the character object builder on the loading object's table for every text extension of a
+     * configuration (`getExtensions`), which LoadObject prefers, and routes `.yaml` + `ex` to the loading object. Each
+     * build asks `kindOf` which configured kind the path is.
      *
      * The avatar catalogue (`CjsAvatarDataMgr`) supplies its source configuration. Registration stays with the
      * format owner, following Carbon's module-local extension registration (`IBlueResMan.h:151`).

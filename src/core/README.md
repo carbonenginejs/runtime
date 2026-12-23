@@ -75,10 +75,10 @@ generic.black, and each DNA fetches only the records it needs, through resMan.
 waits through resMan's `Watch`. A host must pump Blue while awaiting resources;
 Fetch does not create another loop.
 
-Supported entry shapes are the existing owner inputs: `formats` classes or
-`{ Format, defaults }`, `resourceTypes` classes or `{ Constructor, ...options }`,
-`extensions` classes or `{ Handler, Format, defaults, ...options }`, function-valued
-`objectLoaders`/`objectBuilders`, and `resourceConstructors` classes (constructed
+Supported entry shapes are the existing owner inputs: `extensions` classes (a
+resource class, which reads its own bytes, or `CjsLoadingObject` for an object
+route), function-valued `objectLoaders`/`objectBuilders` (the loading object's
+readers), and `resourceConstructors` classes (constructed
 with the chosen manager) or prepared instances. `imageHandlers` contains codec
 classes; `paths` contains prepared filesystem instances; `resMan` contains its
 providers (`motherLode`, `source`, `mainThreadLoader`, `workerLoader`) and `autoPurgePolicy`, while its budgets are

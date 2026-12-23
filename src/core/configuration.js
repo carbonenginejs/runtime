@@ -64,7 +64,7 @@ export const DefaultConfiguration = {
 
   objectLoaders: {},
 
-  // resMan registers its own object-file reader, GetReaderForStream, for .black, .red and .yaml; a host adds its own
+  // The loading object registers resMan's GetReaderForStream for .black, .red and .yaml; a host adds its own
   // builders here.
   objectBuilders: {},
 
