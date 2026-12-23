@@ -18,6 +18,8 @@ import { vec3 } from "#math/vec3";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { ITr2Pickable } from "../../core/ITr2Pickable.js";
 import { IEveShadowCaster } from "../IEveShadowCaster.js";
+import { EveAudioOccluder } from "../EveAudioOccluder.js";
+import { TriGeometryRes } from "../../resources/geometry/TriGeometryRes.js";
 import { ITr2GrannyAnimationOwner } from "../../core/animation/ITr2GrannyAnimationOwner.js";
 import { IEveSpaceObjectDecalOwner } from "../attachment/decal/IEveSpaceObjectDecalOwner.js";
 import { IEveSpaceObjectAttachmentOwner } from "../attachment/IEveSpaceObjectAttachmentOwner.js";
@@ -78,10 +80,6 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
  * Space-object child that draws one mesh under its own transform, owning its
  * decals, lights, attachments, morph weights, world bounds and screen-size LOD
  * state.
- *
- * No own teardown hook: Carbon's destructor (Eve/SpaceObject/Children/EveChildMesh.cpp:72-76) releases the BVH
- * debug visualization (cpp:1327-1334, made only by RenderDebugInfo, unported) and the audio geometry
- * (audio is a separate system).
  */
 @be.define({
   notOwned: [
@@ -138,6 +136,33 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
 })
 export class EveChildMesh extends EveSpaceObjectChild
 {
+  /**
+   * m_audioGeometry (ITr2AudGeometryPtr, h:300): carbon-audio's geometry object, created on the first audio update
+   * that needs it.
+   *
+   * @carbon
+   */
+  _audioGeometry = null;
+
+  /**
+   * m_audioOccluder (EveAudioOccluder, h:301): the mesh's audio geometry in carbon-audio, held by value.
+   *
+   * @carbon
+   */
+  @type.object.embed("EveAudioOccluder")
+  _audioOccluder = new EveAudioOccluder();
+
+  /**
+   * Releases the audio geometry.
+   * Carbon: ~EveChildMesh (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:72-76).
+   * @adapted No BVH visualization to release: RenderDebugInfo, which makes it (cpp:1327-1334), is unported.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this._UnregisterAudioGeometry();
+  }
+
   // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
   /** @carbon */
   translation = vec3.create();
@@ -615,6 +640,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   SetMesh(mesh)
   {
+    if (mesh !== this.mesh) this._UnregisterAudioGeometry();
     this.mesh = mesh ?? null;
     this._overlayAreaBlocksBuilt = false;
     this._restPoseBoneTransforms = null;
@@ -1136,18 +1162,19 @@ export class EveChildMesh extends EveSpaceObjectChild
    * Sync-side frame update (Carbon EveChildMesh::UpdateSyncronous,
    * cpp:1122-1178): the damage and overlay updates, then the animation -
    * re-bind the updater when the mesh's geometry changed, and step it when
-   * `updateAnimation` is on.
+   * `updateAnimation` is on - then the audio geometry.
    *
    * @param {EveUpdateContext} updateContext Scene-wide update context; supplies the time and frame delta.
-   * @param {EveChildUpdateParams} _params The owner and parent update parameters; unused.
-   * @adapted audio-geometry registration is not ported; the step uses the
+   * @param {EveChildUpdateParams} params The owner and parent update parameters; the parent says whether the
+   *   child may occlude audio.
+   * @adapted the step uses the
    *   frame delta where Carbon's PrePhysicsAnimation reads Tr2Renderer's
    *   animation clock; Tr2AnimationMeshBinding (an updater without a mesh
    *   binding) is unported, so GetBoneTransforms falls back to the rest pose
    *   there.
    * @carbon
    */
-  UpdateSyncronous(updateContext, _params)
+  UpdateSyncronous(updateContext, params)
   {
     if (this.damageOverlay) this.damageOverlay.UpdateSyncronous(updateContext);
 
@@ -1172,6 +1199,48 @@ export class EveChildMesh extends EveSpaceObjectChild
       }
       if (this.updateAnimation) updater.Update(updateContext.GetDeltaT());
     }
+
+    this._UpdateAudioGeometry(!params.spaceObjectParent || params.spaceObjectParent.IsAudioOccluder());
+  }
+
+  /**
+   * Carbon EveChildMesh::UpdateAudioGeometry (cpp:1237-1250): with audio
+   * geometry allowed, the "eveIsAudioOcclusionGeometryEnabled" setting on and
+   * a mesh, keeps the mesh's audio geometry registered with carbon-audio at
+   * the child's world transform, creating the geometry object on first use;
+   * otherwise the registration is released.
+   *
+   * @implemented
+   * @param {boolean} allowAudioGeometry Whether the parent lets this child occlude audio.
+   * @returns {void}
+   * @carbon
+   */
+  _UpdateAudioGeometry(allowAudioGeometry)
+  {
+    if (!allowAudioGeometry || !TriGeometryRes.eveIsAudioOcclusionGeometryEnabled || !this.mesh)
+    {
+      this._audioOccluder.Release();
+      return;
+    }
+
+    if (!this._audioGeometry)
+    {
+      this._audioGeometry = EveAudioOccluder.createAudioGeometry();
+    }
+    this._audioOccluder.Update(this._audioGeometry, this.mesh.GetGeometryResource(), this.mesh.GetMeshIndex(), this.worldTransform);
+  }
+
+  /**
+   * Carbon EveChildMesh::UnregisterAudioGeometry (cpp:1252-1255): removes the
+   * mesh's audio geometry from carbon-audio.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _UnregisterAudioGeometry()
+  {
+    this._audioOccluder.Release();
   }
 
   /**
@@ -1181,7 +1250,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * attachment lights, the morph buffer, and the world bounds. The bone ring
    * cursor advances first (cpp:976).
    *
-   * @adapted the morph ring advance (cpp:977), audio geometry (cpp:992), the screen-size normalisation
+   * @adapted the morph ring advance (cpp:977), the screen-size normalisation
    *   (cpp:1056-1060) and the skinned GetBounds overload are not modelled.
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params - localToWorldTransform + boneCount/bones
@@ -1201,6 +1270,8 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     // cpp:990. Carbon IsMirrored (Utilities/MatrixUtils.cpp:28-31): Determinant( m ) < 0; a transpose keeps it.
     this._reverseWinding = mat4.determinant(this.worldTransform) < 0;
+
+    this._audioOccluder.SetTransform(this.worldTransform);
 
     // Carbon cpp:995-1025: inherit the hull's per-object values, rebase the clip
     // data by this child's translation, then stamp our own transforms.
@@ -2075,15 +2146,16 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::UnRegisterComponents (cpp:268-284): forwards the
-   * attachments only (own components were already removed by
+   * Carbon EveChildMesh::UnRegisterComponents (cpp:268-284): releases the
+   * audio geometry, then forwards the attachments only (own components were already removed by
    * EveEntity::UnRegister, EveEntity.cpp:90); no display re-check.
    *
-   * @adapted UnregisterAudioGeometry and ReleaseBvhVisualization (cpp:270-271) are not ported.
+   * @adapted No BVH visualization to release (cpp:271): RenderDebugInfo, which makes it, is unported.
    * @carbon
    */
   UnRegisterComponents()
   {
+    this._UnregisterAudioGeometry();
     const registry = this.GetComponentRegistry();
     if (registry)
     {

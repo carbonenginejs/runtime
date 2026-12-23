@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-import { EveChildInstancedMeshes, EveShip2, EveSpaceObject2, EveStation2, EveUpdateContext } from "../../npm/dist/trinity/index.js";
+import { EveChildInstancedMeshes, EveChildMesh, EveShip2, EveSpaceObject2, EveStation2, EveUpdateContext } from "../../npm/dist/trinity/index.js";
 import { EveAudioOccluder } from "../../npm/dist/trinity/eve/EveAudioOccluder.js";
 import { AudioGeometryResData } from "../../npm/dist/trinity/resources/geometry/AudioGeometryResData.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
@@ -40,4 +40,80 @@ test("an instanced-mesh child registers audio geometry under a station, not unde
 
   child.UpdateSyncronous(context, { localToWorldTransform: mat4.create(), spaceObjectParent: new EveStation2() });
   assert.deepEqual(calls, [ "set" ]);
+});
+
+test("a space object keeps its mesh's audio geometry registered and releases it (cpp:524, :2295-2298, :4126-4128, :4562-4580)", t =>
+{
+  const calls = [];
+  const audio = {
+    SetGeometry: () => calls.push("set"),
+    SetGeometryTransform: () => calls.push("move"),
+    RemoveGeometry: () => calls.push("remove")
+  };
+  t.mock.method(EveAudioOccluder, "createAudioGeometry", () => audio);
+  TriGeometryRes.eveIsAudioOcclusionGeometryEnabled = true;
+  t.after(() => { TriGeometryRes.eveIsAudioOcclusionGeometryEnabled = false; });
+
+  const loaded = new AudioGeometryResData();
+  const geometry = { IsGood: () => true, GetAudioGeometry: () => loaded };
+  const context = new EveUpdateContext();
+
+  // UpdateSyncronous updates the audio geometry before it checks the update flag (cpp:523-529).
+  const station = new EveStation2();
+  station.mesh = { GetMeshIndex: () => 0 };
+  station._geometryResFromMesh = geometry;
+  station.update = false;
+  station.UpdateSyncronous(context);
+  station.UpdateSyncronous(context);
+  assert.deepEqual(calls, [ "set" ]);
+
+  station.UnRegisterComponents();
+  assert.deepEqual(calls, [ "set", "remove" ]);
+
+  station.UpdateSyncronous(context);
+  station.SetMesh(null);
+  assert.deepEqual(calls, [ "set", "remove", "set", "remove" ]);
+
+  const ship = new EveShip2();
+  ship.mesh = { GetMeshIndex: () => 0 };
+  ship._geometryResFromMesh = geometry;
+  ship.update = false;
+  ship.UpdateSyncronous(context);
+  assert.deepEqual(calls, [ "set", "remove", "set", "remove" ], "a ship is no audio occluder");
+});
+
+test("a child mesh registers its audio geometry where its parent occludes audio, and moves it (EveChildMesh.cpp:992, :1177, :1237-1255)", t =>
+{
+  const calls = [];
+  const audio = {
+    SetGeometry: () => calls.push("set"),
+    SetGeometryTransform: () => calls.push("move"),
+    RemoveGeometry: () => calls.push("remove")
+  };
+  t.mock.method(EveAudioOccluder, "createAudioGeometry", () => audio);
+  TriGeometryRes.eveIsAudioOcclusionGeometryEnabled = true;
+  t.after(() => { TriGeometryRes.eveIsAudioOcclusionGeometryEnabled = false; });
+
+  const loaded = new AudioGeometryResData();
+  const child = new EveChildMesh();
+  child.mesh = {
+    GetGeometryResource: () => ({ IsGood: () => true, GetAudioGeometry: () => loaded }),
+    GetMeshIndex: () => 0,
+    GetMorphTargetNames: () => null,
+    GetBounds: () => null
+  };
+  const context = new EveUpdateContext();
+
+  child.UpdateSyncronous(context, { spaceObjectParent: new EveShip2() });
+  assert.deepEqual(calls, []);
+
+  child.UpdateSyncronous(context, { spaceObjectParent: new EveStation2() });
+  assert.deepEqual(calls, [ "set" ]);
+
+  child.translation[0] = 10;
+  child.UpdateAsyncronous(context, { localToWorldTransform: mat4.create(), boneCount: 0, bones: null, spaceObjectParent: null });
+  assert.deepEqual(calls, [ "set", "move" ]);
+
+  child.UnRegisterComponents();
+  assert.deepEqual(calls, [ "set", "move", "remove" ]);
 });

@@ -9,6 +9,8 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
 import { IsMatch, BlueList, IBlueAsyncResNotifyTarget, CcpTime } from "#blue";
 import { FLOAT_MAX } from "../../core/view/TriFrustum.js";
 import { IEveShadowCaster } from "../IEveShadowCaster.js";
+import { EveAudioOccluder } from "../EveAudioOccluder.js";
+import { TriGeometryRes } from "../../resources/geometry/TriGeometryRes.js";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";
 import { UnlinkReason } from "../../controllers/enums.js";
@@ -712,6 +714,14 @@ export class EveSpaceObject2 extends IInitialize
   _isAudioOccluder = true;
 
   /**
+   * m_audioOccluder (EveAudioOccluder, protected, h:778): the mesh's audio geometry in carbon-audio, held by value.
+   *
+   * @carbon
+   */
+  @type.object.embed("EveAudioOccluder")
+  _audioOccluder = new EveAudioOccluder();
+
+  /**
    * Carbon EveSpaceObject2 constructor (cpp:219-224).
    *
    * @implemented
@@ -803,14 +813,15 @@ export class EveSpaceObject2 extends IInitialize
    * Releases damage-filter sessions, geometry notifications and owner back pointers.
    * Carbon: ~EveSpaceObject2 (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:233-255).
    * @adapted Detaches owned list observers as BlueList member destruction does (blueexposure/include/BlueListUtil.h:198-204), retaining content.
-   * @adapted Carbon's two UnregisterAudioGeometry calls (cpp:242, :249) are not ported: this class stores its audio geometry and never registers it.
    * @returns {void}
    */
   _Destructor()
   {
     this._ReleaseDamageFilterSessions();
     if (this._geometryResFromMesh) this._geometryResFromMesh.RemoveNotifyTarget(this);
+    this._UnregisterAudioGeometry();
     for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+    this._UnregisterAudioGeometry();
     for (const child of this.effectChildren) child.SetOwner(null);
     this.controllers.SetNotify(null);
     this.lights.SetNotify(null);
@@ -1169,17 +1180,18 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Replaces the hull mesh; the cached area blocks are only rebuilt on the next
-   * batch call.
+   * Replaces the hull mesh, releasing the audio geometry when it changes; the
+   * cached area blocks are only rebuilt on the next batch call.
    *
-   * @adapted
+   * @adapted A missing mesh is stored as null.
    * @carbon
    * @param {Tr2MeshBase|null} mesh The new mesh; missing means null.
    */
   SetMesh(mesh)
   {
+    // Carbon cpp:2293-2305.
+    if (mesh !== this.mesh) this._UnregisterAudioGeometry();
     this.mesh = mesh ?? null;
-    // Carbon cpp:2294-2306.
     if (this.mesh) this.PrepareForAnimation();
   }
 
@@ -1191,7 +1203,7 @@ export class EveSpaceObject2 extends IInitialize
    * geometry notification link after binding the animation updater.
    *
    * @adapted Timed owner links renew through IsGood; a detached updater may need
-   *   the same cached geometry rebound. Audio geometry remains unported.
+   *   the same cached geometry rebound.
    * @carbon
    */
   PrepareForAnimation()
@@ -1200,6 +1212,7 @@ export class EveSpaceObject2 extends IInitialize
     if (geometryRes && (geometryRes !== this._geometryResFromMesh
       || geometryRes !== this.animationUpdater.GetSharedGeometryRes()))
     {
+      this._UnregisterAudioGeometry();
       if (this._geometryResFromMesh) this._geometryResFromMesh.RemoveNotifyTarget(this);
       this._geometryResFromMesh = geometryRes;
       this.animationUpdater.SetUseMeshBinding(true);
@@ -2112,6 +2125,7 @@ export class EveSpaceObject2 extends IInitialize
   {
     const time = updateContext.GetTime();
     this.UpdateWorldTransform(time);
+    this._UpdateAudioGeometry();
     if (!this.update)
     {
       return false;
@@ -2827,13 +2841,14 @@ export class EveSpaceObject2 extends IInitialize
    * rebuilds them from the current mesh.
    * Carbon: EveSpaceObject2::ReleaseCachedData (EveSpaceObject2.cpp:2393-2405).
    *
-   * @adapted Audio geometry remains unported; the lazy-rebuild flag is JavaScript cache state.
+   * @adapted The lazy-rebuild flag is JavaScript cache state.
    * @carbon
    * @param {import("../../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} [_resource] Notifying geometry.
    * @returns {void}
    */
   ReleaseCachedData(_resource)
   {
+    this._UnregisterAudioGeometry();
     for (const blocks of this._overlayMeshAreaBlocks)
     {
       blocks.length = 0;
@@ -3207,12 +3222,11 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::RegisterComponents (cpp:4100-4141): registers its
+   * Carbon EveSpaceObject2::RegisterComponents (cpp:4083-4120): registers its
    * own components and its children with the scene registration container "so
-   * we don't have to traverse the tree every frame". RegisterAudioGeometry
-   * (cpp:4103-4106) is audio-engine-owned and unported. Gate m_display. A child
+   * we don't have to traverse the tree every frame". Gate m_display. A child
    * or attachment registers through Carbon's BlueCastPtr<EveEntity>
-   * (cpp:4127, 4135), a silent QueryThisInterface, so one that is not an
+   * (cpp:4106, 4114), a silent QueryThisInterface, so one that is not an
    * EveEntity is skipped.
    *
    * @implemented
@@ -3253,19 +3267,19 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::UnRegisterComponents (cpp:4147-4170): forwards
-   * the un-registration to the children only - EveEntity::UnRegister already
-   * called UnRegisterAllComponents(this) first (EveEntity.cpp:90) - and does
-   * not re-check display. UnregisterAudioGeometry (cpp:4149) is
-   * audio-engine-owned and unported. A child or attachment unregisters through
-   * Carbon's BlueCastPtr<EveEntity> (cpp:4156, 4164), a silent
-   * QueryThisInterface.
+   * Carbon EveSpaceObject2::UnRegisterComponents (cpp:4126-4149): releases
+   * the audio geometry, then forwards the un-registration to the children
+   * only - EveEntity::UnRegister already called UnRegisterAllComponents(this)
+   * first (EveEntity.cpp:90) - and does not re-check display. A child or
+   * attachment unregisters through Carbon's BlueCastPtr<EveEntity> (cpp:4135,
+   * 4143), a silent QueryThisInterface.
    *
    * @implemented
    * @carbon
    */
   UnRegisterComponents()
   {
+    this._UnregisterAudioGeometry();
     const registry = this.GetComponentRegistry();
     if (registry)
     {
@@ -3284,7 +3298,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetAudioGeometry (protected, cpp:4564-4567).
+   * Carbon EveSpaceObject2::GetAudioGeometry (protected, cpp:4551-4554).
    *
    * @implemented
    * @returns {ITr2AudGeometry|null} The audio geometry interface.
@@ -3296,19 +3310,57 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::SetAudioGeometry (protected, cpp:4569-4578):
-   * stores the replacement audio geometry interface.
+   * Carbon EveSpaceObject2::SetAudioGeometry (protected, cpp:4556-4560):
+   * releases the mesh's registration with the old geometry and stores the
+   * replacement; the next UpdateAudioGeometry registers with it.
    *
-   * @adapted Carbon unregisters the old geometry and registers the mesh's
-   *   audio geometry with the new one (UnregisterAudioGeometry and
-   *   RegisterAudioGeometry, cpp:4580-4616). Those stay audio-engine-owned and
-   *   unported, as in RegisterComponents and UnRegisterComponents.
+   * @implemented
    * @param {ITr2AudGeometry|null} audioGeometry The replacement, or null.
    * @carbon
    */
   _SetAudioGeometry(audioGeometry)
   {
+    this._UnregisterAudioGeometry();
     this._audioGeometry = audioGeometry ?? null;
+  }
+
+  /**
+   * Carbon EveSpaceObject2::UnregisterAudioGeometry (protected, cpp:4562-4565):
+   * removes the mesh's audio geometry from carbon-audio.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _UnregisterAudioGeometry()
+  {
+    this._audioOccluder.Release();
+  }
+
+  /**
+   * Carbon EveSpaceObject2::UpdateAudioGeometry (protected, cpp:4567-4580):
+   * an audio occluder with a mesh, while the "eveIsAudioOcclusionGeometryEnabled"
+   * setting is on, keeps its mesh's audio geometry registered with
+   * carbon-audio at its world transform, creating the geometry object on first
+   * use; otherwise the registration is released.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _UpdateAudioGeometry()
+  {
+    if (!this._isAudioOccluder || !TriGeometryRes.eveIsAudioOcclusionGeometryEnabled || !this.mesh)
+    {
+      this._audioOccluder.Release();
+      return;
+    }
+
+    if (!this._audioGeometry)
+    {
+      this._audioGeometry = EveAudioOccluder.createAudioGeometry();
+    }
+    this._audioOccluder.Update(this._audioGeometry, this._geometryResFromMesh, this.mesh.GetMeshIndex(), this.worldTransform);
   }
 
   /**

@@ -35,14 +35,14 @@ test("a child mesh updates its overlay effects at the rate of the LOD its parent
   child.overlayEffects.push(overlay);
 
   child._overlayUpdateLod = Tr2Lod.TR2_LOD_LOW;
-  child.UpdateSyncronous(contextAt(5), null);
-  child.UpdateSyncronous(contextAt(5.5), null);
+  child.UpdateSyncronous(contextAt(5), { spaceObjectParent: null });
+  child.UpdateSyncronous(contextAt(5.5), { spaceObjectParent: null });
   assert.deepEqual(times, [ 5 * SECOND ], "low detail waits a second");
-  child.UpdateSyncronous(contextAt(6.5), null);
+  child.UpdateSyncronous(contextAt(6.5), { spaceObjectParent: null });
   assert.deepEqual(times, [ 5 * SECOND, 6.5 * SECOND ]);
 
   child._overlayUpdateLod = Tr2Lod.TR2_LOD_HIGH;
-  child.UpdateSyncronous(contextAt(6.6), null);
+  child.UpdateSyncronous(contextAt(6.6), { spaceObjectParent: null });
   assert.equal(times.length, 3, "high detail updates every frame");
 });
 
