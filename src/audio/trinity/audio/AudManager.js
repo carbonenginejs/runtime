@@ -54,6 +54,7 @@ function BankKey(name)
     [ be.PROP, "waitingOneShotWeight" ],
     [ be.PROP, "visibleWeight" ],
     [ be.PROP, "playing2DWeight" ],
+    [ be.PROP, "spatialAudioGeometryEnabled" ],
     [ be.PROP, "spatialAudioRoomsEnabled" ],
     [ be.PROP, "movementThreshold" ],
     [ be.PROP, "numberOfPrimaryRays" ],
@@ -98,6 +99,7 @@ function BankKey(name)
     [ be.METHOD, "DisableAudioCulling", be.WRAP ],
     [ be.METHOD, "EnableAudioCulling", be.WRAP ],
     [ be.METHOD, "ResetCullingSettings", be.WRAP ],
+    [ be.METHOD, "GetPrioritizedEmitters", be.WRAP, "GetPrioritizedAudioEmitters" ],
     [ be.METHOD, "GetAwakeEmitters", be.WRAP, "GetAwakeAudioEmitters" ],
     [ be.METHOD, "StartProfilerCapture", be.WRAP ],
     [ be.METHOD, "StopProfilerCapture", be.WRAP ],
@@ -936,6 +938,24 @@ export class AudManager extends IRoot
     this._spatialAudioSettings.SetSpatialAudioRoomsEnabled(true);
     // @notImplemented m_roomManager->ResendAll() (cpp:589): AudRoomManager is not ported.
     CcpLog.CCP_LOG_CH(s_ch, "%s", "Spatial audio rooms enabled.");
+  }
+
+  /**
+   * spatialAudioGeometryEnabled (MAP_PROPERTY): Carbon's property over GetSpatialAudioGeometryEnabled/SetSpatialAudioGeometryEnabled, which the macro calls.
+   * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:38).
+   *
+   * @implemented
+   */
+  @type.boolean
+  get spatialAudioGeometryEnabled()
+  {
+    return this.GetSpatialAudioGeometryEnabled();
+  }
+
+  /** @implemented */
+  set spatialAudioGeometryEnabled(value)
+  {
+    this.SetSpatialAudioGeometryEnabled(value);
   }
 
   /**
@@ -2171,14 +2191,13 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Carbon debug method GetPrioritizedEmitters: defensive current-order snapshot.
+   * Carbon method GetPrioritizedAudioEmitters (AudManager.cpp:1455-1465), exposed as the debug method GetPrioritizedEmitters
+   * (AudManager_Blue.cpp:273-278): the game objects in the prioritization system's current order.
    *
-   * @adapted Carbon returns SoundPrioritization's current debug list; CarbonEngineJS returns a defensive array of the
-   *   same current order.
-   * @renamed GetPrioritizedAudioEmitters
+   * @adapted Carbon copies SoundPrioritization's list into a new vector; this returns that list itself.
    * @carbon
    */
-  GetPrioritizedEmitters()
+  GetPrioritizedAudioEmitters()
   {
     return this.soundPrioritization.GetPrioritizedAudioObjects();
   }

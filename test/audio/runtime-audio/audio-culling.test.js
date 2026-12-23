@@ -632,7 +632,7 @@ test("AudManager exposes portable culling/debug methods and marks native device 
     assert.equal(emitter.IsCulled(), false);
     manager.EnableAudioCulling();
     assert.equal(manager.audioCullingEnabled, true);
-    assert.ok(manager.GetPrioritizedEmitters().includes(emitter));
+    assert.ok(manager.GetPrioritizedAudioEmitters().includes(emitter));
 
     manager.EnableDebugDisplayAllEmitters();
     assert.equal(manager.GetDebugDisplayAllEmitters(), true);
