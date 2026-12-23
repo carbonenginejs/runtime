@@ -209,7 +209,7 @@ export class TriStepRenderDebug extends TriRenderStep
    * frame. Not ported: Carbon draws through its debug resource helper and
    * fonts (TriStepRenderDebug.cpp:57-64).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: draws the point clouds, the line set and the projected and plain text, then clears under m_autoClear
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} _renderContext The render context; unused.

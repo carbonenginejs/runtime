@@ -84,7 +84,7 @@ export class TriStepRenderLineGraph extends TriRenderStep
    * TriStepRenderLineGraph.cpp:98-106 calls a present Blue callback directly.
    * Adapted: A supplied JavaScript function is also accepted as a callback.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: after the scale update, renders each graph and prints the legend with Tr2Renderer::PrintfImmediate
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} _renderContext The render context; unused.
