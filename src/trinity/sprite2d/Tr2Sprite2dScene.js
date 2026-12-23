@@ -1864,7 +1864,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Creates native ring buffers, the 88-byte vertex declaration and diagnostic texture.
    *
-   * @adapted typed arrays are the vertex and index mirrors where Carbon resizes aligned memory; LockBuffer returns a record.
+   * @adapted typed arrays are the vertex and index mirrors where Carbon resizes aligned memory, so its two
+   *   mirror-allocation failure returns have no counterpart; LockBuffer returns a record and CreateTexture the texture;
+   *   the vertex definition is built whenever the declaration is, where Carbon fills a static one once; no CCP_ASSERT.
    * @returns {boolean} False when a ring buffer cannot be created; otherwise true.
    * @carbon
    */
@@ -2084,7 +2086,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Uploads capture storage, reusing previous native buffers when their size fits.
    * Explicit AL ownership transfer replaces C++ value assignment.
    *
-   * @adapted no value assignment of AL buffers: a reused buffer object moves to the new list and a fresh Tr2BufferAL replaces it.
+   * @adapted no value assignment of AL buffers: a reused buffer object moves to the new list and a fresh Tr2BufferAL
+   *   replaces it; the CCP_STATS counters and the CCP_ASSERT are omitted.
    * @param {?Tr2Sprite2dDisplayList} previousDisplayList The list whose buffers may be reused, or null.
    * @returns {?Tr2Sprite2dDisplayList} The captured list, or null when nothing was captured or a buffer could not be
    *   created.
@@ -2154,7 +2157,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Native capture cancellation/restoration; JS keeps direct and capture arrays separately.
    *
-   * @adapted no pointer swap: the direct and capture arrays stay separate, so counters reset where Carbon restores pointers.
+   * @adapted no pointer swap: the direct and capture arrays stay separate, so Carbon's pointer restores have no
+   *   counterpart; a display list is deleted through blue.desMan.FinalDelete; the vertex, index and transform counters
+   *   are also zeroed, which Carbon's ResetCapture does not do.
    * @carbon
    */
   _ResetCapture()
