@@ -860,7 +860,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * other draws over the current one. Returns the texture the last effect left the image in: `src` itself, or a
    * new target the caller then owns.
    *
-   * @adapted the renderer is passed in for the blitter, and the intermediate targets are freed explicitly where Carbon's handles free themselves.
+   * @adapted the renderer is passed in for the blitter, the intermediate targets are freed explicitly where Carbon's handles free themselves, and Carbon's GPU_REGION marker (cpp:1759) is not ported, as in the rest of this file.
    * @param {Array<GenericEffectInstance>} effects One slot of Tr2PostProcess2.genericEffects.
    * @param {GpuResourceHandle} src The image to draw over.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.

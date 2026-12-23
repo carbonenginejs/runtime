@@ -966,7 +966,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *
    * @adapted the scene's CPU gather is split across driver and scene methods;
    *   named outputs remain unported. A null destination is retained
-   *   only for isolated legacy tests. JS returns a submission boolean. The
+   *   only for isolated legacy tests, and with none the camera is not handed to
+   *   the renderer and Render3DUI does not run (Carbon runs both, cpp:599-603).
+   *   JS returns a submission boolean. The
    *   reflection correction lookup is renewed (KeepAlive) where it is published.
    * @returns {boolean} Whether anything was submitted.
    * @carbon

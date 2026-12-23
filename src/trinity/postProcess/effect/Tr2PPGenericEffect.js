@@ -324,12 +324,13 @@ export class Tr2PPGenericEffect extends Tr2PPEffect
 
   /**
    * Whether a constant can blend: a single float to float4 the shader annotates IsBlendable with a true bool.
+   * Carbon: IsBlendableParameter (trinity/trinity/PostProcess/Effects/Tr2PPGenericEffect.cpp:120-135), in Carbon's
+   * anonymous namespace.
    *
+   * @implemented
    * @param {Tr2EffectConstant} constant
    * @param {Tr2Shader} shader
    * @returns {boolean}
-   * In Carbon's anonymous namespace.
-   * Carbon: IsBlendableParameter (trinity/trinity/PostProcess/Effects/Tr2PPGenericEffect.cpp:120-135).
    * @carbon
    */
   static _isBlendableParameter(constant, shader)

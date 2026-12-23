@@ -343,6 +343,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * The curves update only when `useCurveLod` is off or EveLODHelper::ShouldUpdate allows it for lodLevel (set by UpdateVisibility).
    *
+   * @implemented
    * @carbon
    */
   UpdateCurves(context)
@@ -372,7 +373,7 @@ export class EveStretch extends IEveFiringEffectElement
    * to destination with the progress curve. Carbon quirk, kept: the move direction is flipped once more when not -Z
    * forward, so when a stretch child was placed both flips cancel.
    *
-   * @adapted parentTransform is unused, as in Carbon.
+   * @implemented
    * @carbon
    */
   UpdateVisibility(context, _parentTransform = EveStretch._identity)
