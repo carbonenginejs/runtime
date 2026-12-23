@@ -11,7 +11,7 @@ import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObj
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
 import { type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
+import { BeClasses } from "#exposure/registry";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { INotify } from "#exposure/interfaces/INotify";
 import { ITr2ControllerOwner } from "../../../controllers/ITr2ControllerOwner.js";
@@ -52,6 +52,7 @@ import { IsMatch, blue, EnumRegistrationType, BlueClasses } from "#blue";
 import { TriGeometryResSkeletonData } from "#trinity/resources/geometry/TriGeometryResSkeletonData";
 import { trinity } from "../../../CjsTrinity.js";
 import { IBlueAsyncResNotifyTarget } from "../../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
+import { SendEventToAudEmitter } from "../../../core/variable/TriObserverLocal.js";
 
 /** Carbon BoundingSphereTransform (Utilities/BoundingSphere.cpp:70-81):
  * center = TransformCoord(center, tf); radius *= max of the basis row lengths
@@ -648,12 +649,14 @@ export class EveTurretSet extends IInitialize
 
 
   /**
-   * Allocates float IDs0..23 (EveTurretSet.cpp:296-313). JS explicitly frees
-   * the previous allocation before replacing the native value-owned handle.
+   * Allocates float IDs0..23 (EveTurretSet.cpp:296-313).
+   *
+   * Fix (EveTurretSet.cpp:306-312, Tr2SuballocatedBuffer.cpp:36-46; Carbon known defect CE-450): Carbon's second
+   * Allocate leaks the live allocation; the port frees it first.
    *
    * @adapted the shared buffer answers a new allocation where Carbon's fills m_instanceBuffer in place, so it is
-   *   assigned only when the allocation succeeds. Added: a valid previous allocation is freed first, through its own
-   *   parent; Carbon allocates over it without freeing it.
+   *   assigned only when the allocation succeeds; a valid previous allocation is freed first, through its own parent
+   *   (the CE-450 fix above), where Carbon allocates over it and leaks it.
    * @carbon
    */
   InitializeInstanceBuffer()
@@ -1061,12 +1064,9 @@ export class EveTurretSet extends IInitialize
 
   /**
    * Transitions online turrets to idle without restarting an already-idle clip
-   * (cpp:2782-2839). Movement events follow animation and native sound/name gates.
-   * The native dynamic cast resolves through optional Audio type registration;
-   * animation controls retain the existing sampler adaptation.
+   * (cpp:2782-2840). Movement events follow animation and native sound/name gates.
    *
-   * @adapted SendEventToAudEmitter's body is written out here, with the emitter interface looked up by its registered
-   *   name and skipped when none is registered; the PlayAnimation loops run through _playAll.
+   * @implemented
    */
   EnterStateIdle()
   {
@@ -1090,10 +1090,7 @@ export class EveTurretSet extends IInitialize
         this._playAll("", "Active", 1);
         if (this.playMovementSound && this.targetingToIdleMovementAudioEvent !== "")
         {
-          const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
-          const contract = getRegisteredConstructor("ITr2AudEmitter");
-          const emitter = contract ? BeClasses.DynamicCast(observer, contract) : null;
-          if (emitter) emitter.SendEvent(this.targetingToIdleMovementAudioEvent);
+          SendEventToAudEmitter(this.turretMovementObserver, this.targetingToIdleMovementAudioEvent);
         }
         break;
       default:
@@ -1519,8 +1516,7 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted no Granny or CMF SDK here: the JS sampler supplies the world matrices of both formats, so one loop and one
    *   sequencer test stand for Carbon's two branches. The box starts at +/-Infinity where Carbon uses +/-FLT_MAX;
-   *   BoundingSphereUpdate is written out; the CCP_ASSERT on the world transforms is left out. The Granny placement is
-   *   added when model 0 has one, where Carbon tests ModelCount.
+   *   BoundingSphereUpdate is written out; the CCP_ASSERT on the world transforms is left out.
    * @carbon
    * @param {object} turret The turret record.
    * @param {vec4|null} boundingSphere Receives the bounding sphere when given.
@@ -1557,12 +1553,13 @@ export class EveTurretSet extends IInitialize
     }
     if (!this.geometryResource.IsUsingCMF())
     {
+      // cpp:735-750.
       const fi = this.geometryResource.GetGrannySharedInfo();
-      const placement = fi ? fi.models[0].initialPlacement : null;
-      if (placement)
+      if (fi && fi.models.length)
       {
-        if (aabbMin && aabbMax) { vec3.add(aabbMin, aabbMin, placement.position); vec3.add(aabbMax, aabbMax, placement.position); }
-        if (boundingSphere) vec3.add(boundingSphere, boundingSphere, placement.position);
+        const position = fi.models[0].initialPlacement.position;
+        if (aabbMin && aabbMax) { vec3.add(aabbMin, aabbMin, position); vec3.add(aabbMax, aabbMax, position); }
+        if (boundingSphere) vec3.add(boundingSphere, boundingSphere, position);
       }
     }
     return true;
@@ -1712,15 +1709,12 @@ export class EveTurretSet extends IInitialize
    * in place of native CMF/Granny allocations.
    *
    * @adapted no Granny or CMF SDK here: drops the JS sampler's pose in place of the native allocations, after stopping
-   *   the sampler's animations and unbinding its geometry, and drops the turret's control entries. Added: the vertex
-   *   declaration handle and the element list are reset, which Carbon's Cleanup leaves.
+   *   the sampler's animations and unbinding its geometry, and drops the turret's control entries.
    * @carbon
    */
   Cleanup()
   {
-    this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
     this._turretVertexDeclElementCount = 0;
-    this._turretVertexDecl = [];
     this._systemBoneID.fill(EveTurretSet.INVALID_INDEX);
     this._skeleton = null;
     this._skeletonBoneIndices.length = 0;
@@ -1748,15 +1742,13 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted no Granny or CMF SDK here: the JS sampler and decoded records replace the native allocations. The
    *   declaration is built from the mesh's decoded elements where Carbon reads the mesh's declaration handle, and the
-   *   skeleton record is kept here where Carbon's InitializeAnimation takes it. Added: returns while the resource is
-   *   not prepared, calls Cleanup first, and calls InitializeFiringEffect whether or not a skeleton was found.
+   *   skeleton record is kept here where Carbon's InitializeAnimation takes it.
    * @carbon
    * @param {TriGeometryRes} resource The geometry that finished loading.
    */
   RebuildCachedData(resource)
   {
-    if (resource !== this.geometryResource || !resource.IsPrepared()) return;
-    this.Cleanup();
+    if (resource !== this.geometryResource) return;
     if (resource.GetMeshCount())
     {
       this._turretVertexDecl = CarbonVertexElements(resource.GetMeshVertexElements(0)).map(element => ({ ...element }));
@@ -1774,8 +1766,8 @@ export class EveTurretSet extends IInitialize
     {
       for (let index = 0; index < this._systemBoneID.length; index++)
         this._systemBoneID[index] = TriGeometryResSkeletonData.prototype.FindJoint.call(this._skeleton, EveTurretAiming.getSystemBoneName(index));
+      this.InitializeFiringEffect();
     }
-    this.InitializeFiringEffect();
     this.InitializeAnimation();
     if (this._animationQueue.length)
     {
@@ -1795,15 +1787,14 @@ export class EveTurretSet extends IInitialize
    * updater's existing modifier phase runs native aiming after sampling and
    * before world composition; current-pitch queries reuse its hierarchy solver.
    *
-   * @adapted no Granny or CMF SDK here: Tr2GrannyAnimation samples both formats; aiming runs as its pose modifier,
-   *   which returns when the turret's world matrix has no inverse. It runs on every call, giving a sampler to each
-   *   record without one and rebuilding the bone mapping and dynamic bounds, where Carbon runs once, while the mapping
-   *   is empty; the skeleton comes from RebuildCachedData. Added: returns while the resource is not prepared.
+   * @adapted no Granny or CMF SDK here: Tr2GrannyAnimation samples both formats; aiming runs as its pose modifier.
+   *   It runs on every call, giving a sampler to each record without one and rebuilding the bone mapping and dynamic
+   *   bounds, where Carbon runs once, while the mapping is empty; the skeleton comes from RebuildCachedData.
    * @carbon
    */
   InitializeAnimation()
   {
-    if (!this._skeleton || !this.geometryResource || !this.geometryResource.IsPrepared()) return;
+    if (!this._skeleton || !this.geometryResource) return;
     let bindings = null;
     if (this.geometryResource.IsUsingCMF())
     {
@@ -1816,11 +1807,12 @@ export class EveTurretSet extends IInitialize
     }
     else
     {
-      // A Granny file binds its skinned mesh through model 0, whose skeleton is skeleton 0.
+      // A Granny file binds its skinned mesh through model 0, whose skeleton is skeleton 0 (cpp:949-961).
       const shared = this.geometryResource.GetGrannySharedInfo();
-      const model = shared !== null && shared.models.length ? shared.models[0] : null;
-      const meshIndex = model !== null && model.meshBindings ? model.meshBindings[0] ?? -1 : -1;
-      bindings = meshIndex >= 0 ? shared.meshes[meshIndex].boneBindings : null;
+      if (shared !== null && shared.models.length && shared.models[0].meshBindings.length)
+      {
+        bindings = shared.meshes[shared.models[0].meshBindings[0]].boneBindings;
+      }
     }
     if (!bindings || !bindings.length) return;
     this._skeletonBoneIndices = bindings.map(binding =>
@@ -1836,9 +1828,9 @@ export class EveTurretSet extends IInitialize
       turret.worldTransforms = updater.GetAnimationTransforms();
       updater.SetPoseModifier({ ModifyPose: (_skeleton, pose) => {
         if (!turret.valid || this.trackingInfluence === 0) return;
-        if (!mat4.invert(EveTurretSet._inverseTurret, turret.worldMatrix)) return;
-        // Carbon: TransformCoord(target, Inverse(local * parent)); gl composition
+        // Carbon: TransformCoord(target, Inverse(local * parent)) (cpp:1302); gl composition
         // is parent * local, and the full inverse retains scale and shear.
+        mat4.inverseCarbon(EveTurretSet._inverseTurret, turret.worldMatrix);
         vec3.transformMat4(EveTurretSet._localTarget, this.target.GetTrackingPosition(), EveTurretSet._inverseTurret);
         const bones = EveTurretAiming.SystemBones;
         for (let bone = 0; bone < bones.SYSBONE_MAX; bone++)
@@ -1873,8 +1865,8 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted no Granny or CMF SDK here: JS control entries stand in for the native animation controls, timed on the
    *   set's own _animationTime where Carbon reads Tr2Renderer::GetAnimationTime. The names are looked up through the
-   *   turret's sampler, so an index out of range or a turret without a sampler returns before StopAnimation, where
-   *   Carbon calls StopAnimation first, which clears the animation queue.
+   *   turret's sampler where Carbon looks in the resource, so for an index out of range or a turret without a sampler
+   *   they are not checked before StopAnimation.
    * @carbon
    * @param {number} turretIndex The turret index.
    * @param {string} animName The one-shot animation; empty for none.
@@ -1895,14 +1887,14 @@ export class EveTurretSet extends IInitialize
       return 0;
     }
     if (!this.geometryResource.IsGood()) return 0;
-    if (turretIndex >= this._turrets.length) return 0;
-    const turret = this._turrets[turretIndex];
-    if (!turret.sequencer) return 0;
-    const updater = turret.sequencer;
-    const first = animName ? updater._findAnimation(animName) : null;
-    const idle = animNameIdle ? updater._findAnimation(animNameIdle) : null;
-    if ((animName && !first) || (animNameIdle && !idle)) return 0;
+    const updater = turretIndex < this._turrets.length ? this._turrets[turretIndex].sequencer : null;
+    const first = updater !== null && animName ? updater._findAnimation(animName) : null;
+    const idle = updater !== null && animNameIdle ? updater._findAnimation(animNameIdle) : null;
+    if (updater !== null && ((animName && !first) || (animNameIdle && !idle))) return 0;
     this.StopAnimation(turretIndex, delay);
+    // cpp:2532-2535: only a turret in range with a sampler plays.
+    if (updater === null) return 0;
+    const turret = this._turrets[turretIndex];
     const controls = this._animationControls.get(turret);
     const duration = first ? updater._getAnimationDuration(first) : 0;
     const startTime = this._animationTime + delay;
@@ -2080,11 +2072,8 @@ export class EveTurretSet extends IInitialize
    * the stored target, then refreshes scale regardless of acceptance (cpp:3628-3649).
    * Null preserves the current target and returns immediately. JS retains its
    * Boolean acceptance return; target admission remains owned by EveTurretTarget.
-   * Audio dispatch resolves the native nominal cast through optional registration.
    *
-   * @adapted SendEventToAudEmitter's body is written out here, with the emitter interface looked up by its registered
-   *   name and skipped when none is registered. Returns what SetTargetable returns, or false for null, where Carbon
-   *   returns void.
+   * @adapted returns what SetTargetable returns, or false for null, where Carbon returns void.
    * @carbon
    * @param {ITriTargetable|null} object The object to target; null keeps the current target.
    * @returns {boolean} Whether the target accepted the object; false for null.
@@ -2097,10 +2086,7 @@ export class EveTurretSet extends IInitialize
     if (this.playMovementSound && this.idleToTargetingMovementAudioEvent !== "" &&
       (this.state === EveTurretSet.State.STATE_IDLE || previous !== this.target.GetTargetable()))
     {
-      const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
-      const contract = getRegisteredConstructor("ITr2AudEmitter");
-      const emitter = contract ? BeClasses.DynamicCast(observer, contract) : null;
-      if (emitter) emitter.SendEvent(this.idleToTargetingMovementAudioEvent);
+      SendEventToAudEmitter(this.turretMovementObserver, this.idleToTargetingMovementAudioEvent);
     }
     this.SetTargetScale();
     return accepted;
@@ -2149,7 +2135,7 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted no Granny or CMF SDK here: a new turret record gets its sampler from InitializeAnimation, called for each
    *   record added. The index is coerced with Number(turretIndex) >>> 0; returns false for an index at or above
-   *   MAX_TURRETS_PER_SET and true otherwise, where Carbon returns void. Added: visibleCount is set to the record count
+   *   MAX_TURRETS_PER_SET and true otherwise, where Carbon returns void
    * @carbon
    * @param {number} turretIndex The turret index, read as an unsigned 32-bit integer.
    * @param {mat4} localMatrix The locator matrix.
@@ -2181,7 +2167,6 @@ export class EveTurretSet extends IInitialize
     vec4.set(turret.localPosition, EveTurretSet._localTranslation[0], EveTurretSet._localTranslation[1], EveTurretSet._localTranslation[2], 1);
     turret.valid = false;
     if (this.generatedDistributedAmbientEffect) this.generatedDistributedAmbientEffect.UpdateInstance(index, EveTurretSet._unitScale, turret.localQuaternion, EveTurretSet._localTranslation);
-    this.visibleCount = this._turrets.length;
     return true;
   }
 

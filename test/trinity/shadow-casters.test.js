@@ -130,6 +130,8 @@ test("EveTurretSet.GetShadowBatches: instanced batch, ignored shadowPixelSize (c
   assert.equal(set.GetShadowBatches(batches, null, 0), false, "visibleCount gate");
 
   for (let index = 0; index < 3; index++) set.SetLocalTransform(index, mat4.create());
+  // UpdateVisibility's frustum pass counts the visible turrets (EveTurretSet.cpp:1953-1973); SetLocalTransform does not.
+  set.visibleCount = 3;
   assert.equal(set.GetShadowBatches(batches, null, 0), false, "geometry gate");
 
   set.geometryResource = geometry;set.RebuildCachedData(geometry);
@@ -153,6 +155,8 @@ test("EveTurretSet.GetBatches: opaque instanced batch and fixed sort contracts (
   const batches = { Commit: batch => (committed.push(batch), true) };
   set.SetLocalTransform(0, mat4.create());
   set.SetLocalTransform(1, mat4.create());
+  // UpdateVisibility's frustum pass counts the visible turrets (EveTurretSet.cpp:1953-1973); SetLocalTransform does not.
+  set.visibleCount = 2;
   set.geometryResource = geometry;set.RebuildCachedData(geometry);
   set.turretEffect = withMethods(t, new Tr2Effect(), FixtureEffect({ name: "turretEffect" }));
   const perObjectData = { object: set };
