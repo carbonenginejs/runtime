@@ -727,8 +727,8 @@ export class TriTextureRes extends BlueAsyncRes
    * the texture is made from, kept so the texture can be remade - for a device
    * reset, a LOD change or a save.
    *
-   * @adapted Carbon keeps m_loadedBitmap private and uploads it inside CreateFromHostBitmap; the upload happens at
-   *   bind time here, so the bitmap has to be readable. A bitmap textureCpuDataMode let go of is loaded again: this
+   * @adapted our CPU readers ask for the bitmap Carbon keeps private (m_loadedBitmap).
+   *   A bitmap textureCpuDataMode let go of is loaded again: this
    *   returns null and starts the load Carbon's OnPrepareResources makes (cpp:452-463), so the texture is not good
    *   until it is prepared. A reader waits on IsGood and asks again; the bitmap then stays until the texture shuts
    *   down.
@@ -841,7 +841,7 @@ export class TriTextureRes extends BlueAsyncRes
    * (DoPrepare, cpp:662-710). While the device cannot create resources the bitmap is still adopted and the first bind
    * makes the texture (Tr2ImageIOHelpers.RealizeTexture).
    *
-   * @adapted adopts CPU storage even when the device cannot create the texture yet; optional encoding is rechecked at publication.
+   * @adapted the device comes up asynchronously in a page, so a load can finish before it: the bitmap is kept and the first bind makes the texture, where Carbon's CreateFromHostBitmap returns false
    * @param {HostBitmap|null} bitmap Decoded image.
    * @returns {boolean} Whether a valid bitmap was adopted.
    */
@@ -1401,7 +1401,7 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon DoPrepare (TriTextureRes.cpp:662-710): the loaded bitmap's texture, through CreateFromHostBitmap, in
    * resMan's prepare under its time slice.
    *
-   * @adapted returns whether the bitmap was adopted, which it is even while the device cannot create the texture; Carbon's also tells Tr2TextureLodManager, which has no port
+   * @adapted Tr2TextureLodManager has no port, so it is not told; while the device is not up yet (it comes up asynchronously in a page) the bitmap is kept for the first bind
    * @returns {boolean} Whether CreateFromHostBitmap adopted the loaded bitmap.
    * @carbon
    */

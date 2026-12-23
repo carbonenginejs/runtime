@@ -2872,7 +2872,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Decode the native file, or the existing dynamic single-mesh projection. A `.cmf` path reads with the CMF reader
    * and any other with Granny's, as Carbon's DoLoad chooses (TriGeometryRes.cpp:571-603).
    *
-   * @adapted
+   * @adapted the read may run on a worker, so the load awaits it and keeps the data once the attempt is still current
    * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`: LR_SUCCESS or LR_FAILED.
    * @carbon
    */

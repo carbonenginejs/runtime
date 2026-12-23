@@ -216,7 +216,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon DoLoad (TriGrannyRes.cpp:200-260). Browser reads may use a worker;
    * retain the decoded Granny projection after the manager checks cancellation.
    *
-   * @adapted
+   * @adapted the read may run on a worker, so the load awaits it and keeps the Granny projection once the attempt is still current
    * @returns {Promise<number>} Native LoadingResult.
    * @carbon
    */
