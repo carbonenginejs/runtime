@@ -24,7 +24,7 @@ test("published character source has no Node-only imports or globals", async () 
         {
             const target = path.join(directory, entry.name);
             // Unshipped directories (scripts/lib/unshipped-source.js) are never published; the lints skip them too.
-            if (entry.isDirectory()) { if (!isUnshippedSource(target)) pending.push(target); }
+            if (entry.isDirectory()) { if (!isUnshippedSource(path.relative(packageRoot, target))) pending.push(target); }
             else if (entry.isFile() && entry.name.endsWith(".js")) files.push(target);
         }
     }

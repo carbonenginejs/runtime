@@ -11,6 +11,8 @@ import {
     EveSpaceScene, SetEffectPathDefaults, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum, TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
+import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { createSpaceSceneDriver } from "../../../npm/dist/core/scene/createSpaceSceneDriver.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
@@ -346,7 +348,7 @@ test("a move between holders builds again only the slots of the steps that read 
     // and the hair); every other slot holds none (the archetype, the bakes, the morph sources, the composed outputs).
     const names = doll.GetUpdateSlotNames();
     const before = new Map(names.map(name => [ name, doll.GetSlot(name) ]));
-    const meshes = names.filter(name => before.get(name).built.some(item => typeof item.GetAllAreas === "function"));
+    const meshes = names.filter(name => before.get(name).built.some(item => BeClasses.DynamicCast(item, Tr2Mesh)));
     assert.ok(meshes.includes("hair") && !meshes.includes("skin") && !meshes.includes("archetype"));
 
     SetEffectPathDefaults({ platformName: "webgpu" });
