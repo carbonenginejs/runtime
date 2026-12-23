@@ -12,7 +12,7 @@ import { isPlainObject } from "./type.js";
 import { beMapMemberOffset } from "./blueUtil.js";
 import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "./consts/index.js";
 import { meta } from "#schema";
-import { BeClasses, createInstance, getClassRegistration, getClassRegistrations } from "./registry.js";
+import { BeClasses, createInstance, getClassRegistration, getClassRegistrationRevision, getClassRegistrations } from "./registry.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { BlueStructureList } from "./BlueStructureList.js";
 import { IBlueStructureList } from "./interfaces/IBlueStructureList.js";
@@ -983,19 +983,62 @@ export class GraphUpdater
    */
   _MemberType(names, memberKey)
   {
-    if (names.length !== 1) throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
-    const name = names[0], info = ClassInfo.getData(name), declared = getClassRegistration(name);
-    if (info === null || info.interface || declared === null)
-      throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
-    for (const candidate of getClassRegistrations())
-    {
-      if (candidate.type === declared.type) continue;
-      const other = ClassInfo.findNearest(candidate.type);
-      if (other !== null && other.HasInterface(name))
-        throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
-    }
-    return name;
+    if (names.length !== 1 || !GraphUpdater._IsSoleType(names[0])) throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
+    return names[0];
   }
+
+  /**
+   * Ours: whether values may omit the type of a member declared as `name`: the name is a registered concrete class's,
+   * and no other registered class takes its interface. The answer depends only on the name and the registry, so it is
+   * kept per name until a class is registered or removed (the registry's revision).
+   *
+   * @param {string} name The declared pointer/item name, or the live list IID's canonical name.
+   * @returns {boolean} Whether the name admits one registered concrete class.
+   */
+  static _IsSoleType(name)
+  {
+    const registrations = getClassRegistrationRevision();
+    if (GraphUpdater._soleTypesRegistrations !== registrations)
+    {
+      GraphUpdater._soleTypes.clear();
+      GraphUpdater._soleTypesRegistrations = registrations;
+    }
+
+    let sole = GraphUpdater._soleTypes.get(name);
+    if (sole !== undefined) return sole;
+
+    const info = ClassInfo.getData(name), declared = getClassRegistration(name);
+    sole = info !== null && !info.interface && declared !== null;
+    if (sole)
+    {
+      for (const candidate of getClassRegistrations())
+      {
+        if (candidate.type === declared.type) continue;
+        const other = ClassInfo.findNearest(candidate.type);
+        if (other !== null && other.HasInterface(name))
+        {
+          sole = false;
+          break;
+        }
+      }
+    }
+    GraphUpdater._soleTypes.set(name, sole);
+    return sole;
+  }
+
+  /**
+   * Ours: `_IsSoleType`'s answers, by declared name.
+   *
+   * @type {Map<string, boolean>}
+   */
+  static _soleTypes = new Map();
+
+  /**
+   * Ours: the registry's revision `_soleTypes` was made under; a class registered or removed since empties it.
+   *
+   * @type {number}
+   */
+  static _soleTypesRegistrations = -1;
 
   /**
    * Ours: the object an object member's values give: null; the object an `_id` names (`{ _ref }`); the object
