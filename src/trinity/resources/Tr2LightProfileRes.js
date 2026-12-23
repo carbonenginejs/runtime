@@ -10,6 +10,8 @@ import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { CjsIESFormat } from "#resource/formats/ies";
 import { ImageIO } from "#imageio";
+import { getResourceExtension } from "#utils/path";
+import { TriTextureRes } from "./texture/TriTextureRes.js";
 
 /** PROFILE_LIGHTMAP_SIZE (Tr2LightProfileRes.cpp:14): the profile strip's width. */
 const PROFILE_LIGHTMAP_SIZE = 1024;
@@ -103,16 +105,22 @@ export class Tr2LightProfileRes extends BlueAsyncRes
   bitmap = new HostBitmap();
 
   /**
-   * Carbon DoLoad (Tr2LightProfileRes.cpp:64-92). The configured browser reader
-   * returns a DDS bitmap or an IES bake; this resource owns the resulting strip.
+   * Carbon DoLoad (Tr2LightProfileRes.cpp:69-93): a path ending .ies is parsed as IES photometry and baked into the
+   * strip (ParseIes; here CjsIESFormat's light profile), anything else is read as an image.
    *
-   * @adapted
+   * @adapted the image read may await a worker, and the strip is adopted once the attempt is still current
    * @returns {Promise<number>} Native LoadingResult.
    * @carbon
    */
   async _DoLoad()
   {
-    const value = await blueService.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+    const path = this.GetPath();
+    const bytes = this._dataStream.data;
+    const attempt = blueService.resMan._GetResourceLoad(this);
+    const value = getResourceExtension(path) === "ies"
+      ? CjsIESFormat.read(bytes, { emit: "lightProfile", source: path })
+      : await TriTextureRes.readImageFor(this, bytes);
+    blueService.resMan._AssertResourceLoad(this, attempt);
     const bitmap = BeClasses.DynamicCast(value, HostBitmap) || Tr2LightProfileRes.bitmapFromBake(value);
     if (!IsCompatibleBitmap(bitmap))
       throw new Error("Tr2LightProfileRes requires a 1024x1 R16F light profile with 11 mip levels.");

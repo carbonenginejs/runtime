@@ -2146,6 +2146,9 @@ export class BlueResMan extends IBlueResMan
   /**
    * Decode through the configured reader and reject cancellation before returning to the family.
    *
+   * No production resource calls it: each reads its own bytes in `_DoLoad`. It serves the test resources that read
+   * through a registered object loader or a route's formats, and goes with those tables.
+   *
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {*} bytes Input accepted by the registered reader.

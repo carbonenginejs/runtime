@@ -84,7 +84,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
     });
     if (initialize) {
         await library.Initialize({ library: { canvas } });
-        assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
+        assert.equal(owners.resMan.GetExtensionRoute("dds").Handler, TriTextureRes);
     }
     return { library, owners };
 }

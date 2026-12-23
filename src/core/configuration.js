@@ -60,15 +60,11 @@ export const DefaultConfiguration = {
     gsfraw: Tr2GrannyStateRes,
 
     // Carbon: Tr2SHProbeRes_Blue.cpp:15 at trinity 848a0e725~1, BLUE_REGISTER_RESOURCE_EXTENSION(L"shp"). An Incarna
-    // cell's SH probes; the resource's load calls the .shp reader itself, which the route names as resMan requires one.
+    // cell's SH probes; the resource's load calls the .shp reader itself.
     shp: { Handler: Tr2SHProbeRes, Format: CjsShpFormat }
   },
 
-  objectLoaders: {
-    ...Object.fromEntries([...textureExtensions, ...imageExtensions, "ddslp"]
-      .map(extension => [extension, TriTextureRes.readImageResource])),
-    gsfraw: Tr2GrannyStateRes.readGStateResource
-  },
+  objectLoaders: {},
 
   // resMan registers its own object-file reader, GetReaderForStream, for .black, .red and .yaml; a host adds its own
   // builders here.

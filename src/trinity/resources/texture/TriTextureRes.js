@@ -166,7 +166,8 @@ export class TriTextureRes extends BlueAsyncRes
    * @adapted PNG/VTA and worker decoding may await; finish the bitmap in LOADING
    *   before synchronous publication. Shared by textures, raw images and light profiles.
    * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
-   * @param {object} context Resource manager's load context; textureRole is an explicit caller semantic, never inferred.
+   * @param {object} context The load's request (its cancel signal, and textureRole, an explicit caller semantic, never
+   *   inferred), with the resource, its path and resMan.
    * @returns {Promise<HostBitmap>} Completed CPU bitmap.
    */
   static async readImageResource(bytes, context)
@@ -217,6 +218,20 @@ export class TriTextureRes extends BlueAsyncRes
     }
     if (request) bitmap = await TriTextureRes._compressLoadedBitmap(bitmap, request, context.path, context.signal);
     return bitmap;
+  }
+
+  /**
+   * Ours: readImageResource for a loading resource, its context the load's request with the resource, its path and
+   * resMan; each image resource's DoLoad reads through it.
+   *
+   * @param {BlueAsyncRes} resource The loading resource.
+   * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
+   * @returns {Promise<HostBitmap>} Completed CPU bitmap.
+   */
+  static readImageFor(resource, bytes)
+  {
+    const resMan = blueService.resMan;
+    return TriTextureRes.readImageResource(bytes, { ...resMan._GetResourceRequest(resource), path: resource.GetPath(), resource, resMan });
   }
 
   /**
@@ -878,7 +893,9 @@ export class TriTextureRes extends BlueAsyncRes
    */
   async _DoLoad()
   {
-    const value = await blueService.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+    const attempt = blueService.resMan._GetResourceLoad(this);
+    const value = await TriTextureRes.readImageFor(this, this._dataStream.data);
+    blueService.resMan._AssertResourceLoad(this, attempt);
     const bitmap = BeClasses.DynamicCast(value, HostBitmap);
     if (!bitmap) throw resourcePayloadError("TriTextureRes", "Expected an ImageIO::HostBitmap.", "bitmap");
     this.loadedBitmap = bitmap;

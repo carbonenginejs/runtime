@@ -10,6 +10,7 @@ import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { Cutout, HostBitmap } from "#imageio";
 import { PixelFormat } from "#consts/render-context";
 import { resourcePayloadError, validateResourcePayload } from "../resourceBoundary.js";
+import { TriTextureRes } from "./TriTextureRes.js";
 
 /**
  * Tr2ImageRes resource record.
@@ -63,7 +64,9 @@ export class Tr2ImageRes extends BlueAsyncRes
    */
   async _DoLoad()
   {
-    const value = await blueService.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+    const attempt = blueService.resMan._GetResourceLoad(this);
+    const value = await TriTextureRes.readImageFor(this, this._dataStream.data);
+    blueService.resMan._AssertResourceLoad(this, attempt);
     const bitmap = BeClasses.DynamicCast(value, HostBitmap);
     if (!bitmap) throw resourcePayloadError("Tr2ImageRes", "Expected an ImageIO::HostBitmap.", "bitmap");
     this.bitmap.Destroy();

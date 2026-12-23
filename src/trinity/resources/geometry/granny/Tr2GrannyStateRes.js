@@ -58,17 +58,17 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
 
 
   /**
-   * Carbon DoLoad (Tr2GrannyStateRes.cpp:47-76), through the configured GSF reader.
-   * Browser decoding completes before replacing the owning resource's state graph.
+   * Carbon DoLoad (Tr2GrannyStateRes.cpp:47-76): the file's GState graph, read before it replaces the resource's.
    *
-   * @adapted
+   * @adapted the Granny SDK read Carbon's DoLoad makes (`ProtectedGrannyReadEntireFileFromMemory`,
+   *   Tr2GrannyStateRes.cpp:60-63) is the JS Granny reader's GState projection (`CjsGr2Format.readGsf`)
    * @returns {Promise<number>} Native LoadingResult.
    * @carbon
    */
   async _DoLoad()
   {
     const bytes = this._dataStream.data;
-    const payload = await blueService.resMan.ReadResourceObjectPayload(this, bytes);
+    const payload = CjsGr2Format.readGsf(bytes);
     this._animations.clear();
     this._dataSize = bytes.byteLength || 0;
     assertResourcePayloadObject("Tr2GrannyStateRes", payload);
@@ -91,21 +91,6 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
     }
     this._gStateFile = payload;
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;
-  }
-
-  /**
-   * The loader resMan's `gsfraw` route reads a `.gsf` with: its bytes decoded to the Granny reader's GState projection
-   * (`CjsGr2Format.readGsf`), which `_DoLoad` takes, as `TriTextureRes.readImageResource` is the image routes' loader.
-   *
-   * @adapted the Granny SDK read Carbon's DoLoad makes (`ProtectedGrannyReadEntireFileFromMemory`,
-   *   Tr2GrannyStateRes.cpp:60-63) is the JS Granny reader's projection; the loader stays with its resource owner.
-   * @param {Uint8Array|ArrayBuffer} bytes The file's bytes.
-   * @param {object} context resMan's load context.
-   * @returns {object} The decoded GState file.
-   */
-  static readGStateResource(bytes, context)
-  {
-    return CjsGr2Format.readGsf(bytes);
   }
 
   /**

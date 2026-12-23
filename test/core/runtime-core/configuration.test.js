@@ -72,7 +72,8 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   const oldRegister = t.mock.method(original, "Register", () => assert.fail("wrong resource manager"));
   await initialize(owners, { paths: { content }, backends: { webgpu: { device: { requiredFeatures: [] } } } });
   assert.equal(oldRegister.mock.callCount(), 0);
-  assert.equal(owners.resMan.GetExtensionRoute("dds").loader, TriTextureRes.readImageResource);
+  assert.equal(owners.resMan.GetExtensionRoute("dds").Handler, TriTextureRes, "the texture reads its own bytes");
+  assert.equal(owners.resMan.GetExtensionRoute("dds").loader, null);
   assert.equal(owners.resMan.GetExtensionRoute("gr2").instance, blue.resMan.GetFormat("gr2"));
   assert.equal(owners.resMan.GetExtensionRoute("gr2raw").instance, blue.resMan.GetFormat("gr2", "raw"));
   assert.notEqual(blue.resMan.GetFormat("gr2"), blue.resMan.GetFormat("gr2", "raw"));
@@ -170,19 +171,19 @@ test("a startup registration failure propagates without rolling back what was re
 test("a failed start can start again on the same resource manager once shut down", async t =>
 {
   const owners = services();
-  const register = owners.resMan.RegisterObjectLoader;
+  const register = owners.resMan.RegisterExtension;
   let fail = true;
-  t.mock.method(owners.resMan, "RegisterObjectLoader", function(key, value)
+  t.mock.method(owners.resMan, "RegisterExtension", function(key, ...rest)
   {
     if (key === "gsfraw" && fail) throw new Error("initial policy failure");
-    return register.call(this, key, value);
+    return register.call(this, key, ...rest);
   });
   await assert.rejects(initialize(owners), /initial policy failure/);
-  assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource, "earlier registrations stay");
+  assert.equal(owners.resMan.GetExtensionRoute("dds").Handler, TriTextureRes, "earlier registrations stay");
   await cjs.Shutdown();
   fail = false;
   await initialize(owners);
-  assert.equal(owners.resMan.GetObjectLoader("gsfraw"), Tr2GrannyStateRes.readGStateResource);
+  assert.equal(owners.resMan.GetExtensionRoute("gsfraw").Handler, Tr2GrannyStateRes);
 });
 
 test("a started library shut down starts again, with its render context and frame tickers", async () =>
@@ -216,13 +217,12 @@ test("each start installs the reader policy it is given, on existing or fresh re
 {
   const owners = services();
   await initialize(owners);
-  assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
+  assert.equal(owners.resMan.GetObjectLoader("dds"), null, "a texture reads its own bytes");
   await cjs.Shutdown();
 
-  let reads = 0;
-  const loader = (bytes, context) => { reads++; return TriTextureRes.readImageResource(bytes, context); };
-  await initialize(owners, { objectLoaders: { dds: loader } });
-  assert.equal(owners.resMan.GetObjectLoader("dds"), loader, "initialization applies the reader registration");
+  const loader = () => null;
+  await initialize(owners, { objectLoaders: { custom: loader } });
+  assert.equal(owners.resMan.GetObjectLoader("custom"), loader, "initialization applies the reader registration");
   await cjs.Shutdown();
 
   const next = services();
@@ -231,11 +231,9 @@ test("each start installs the reader policy it is given, on existing or fresh re
     [76,32],[80,0x41],[88,32],[92,0xff0000],[96,0xff00],[100,0xff],[104,0xff000000],[108,0x1000]])
     header.setUint32(offset, value, true);
   bytes.set([1,2,3,255],128);
-  await initialize(next, { objectLoaders: { dds: loader }, resMan: { source: { Read: () => bytes } } });
-  assert.equal(next.resMan.GetExtensionRoute("dds").loader, loader);
+  await initialize(next, { resMan: { source: { Read: () => bytes } } });
   const resource = await next.resMan.FetchResource("res:/configured.dds");
-  assert.equal(reads,1);
-  assert.equal(resource.GetBitmap().GetWidth(),1);
+  assert.equal(resource.GetBitmap().GetWidth(),1, "the texture read its own bytes");
 });
 
 test("effects commit the source tree, target and translator at startup", async t =>

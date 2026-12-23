@@ -40,12 +40,11 @@ function gsfRaw()
 test("what readGsf produces is what the native GState load accepts", async t =>
 {
   const projected = CjsGr2Format.readGsf(gsfRaw());
-  const manager = managerFor(t, projected);
-  manager.RegisterObjectLoader("gsf", data => data);
+  const manager = managerFor(t, gsfRaw());
   manager.RegisterExtension("gsf", Tr2GrannyStateRes);
   const resource = await manager.FetchResource("res:/state.gsf");
-  assert.equal(resource.GetStateMachine(), projected.stateMachine);
-  assert.equal(resource.GetAnimationSets(), projected.animationSets);
+  assert.deepEqual(resource.GetStateMachine(), projected.stateMachine);
+  assert.deepEqual(resource.GetAnimationSets(), projected.animationSets);
   assert.equal(manager.GetResourcePayload(resource), null);
 });
 
@@ -69,8 +68,7 @@ test("a GSF carries animation references, not geometry or a skeleton", () =>
 
 test("loaded GState destruction releases its file and map without destroying shared animation resources", async t =>
 {
-  const manager = managerFor(t, CjsGr2Format.readGsf(gsfRaw()));
-  manager.RegisterObjectLoader("gsf", data => data);
+  const manager = managerFor(t, gsfRaw());
   manager.RegisterExtension("gsf", Tr2GrannyStateRes);
   const owner = await manager.FetchResource("res:/owner.gsf");
   const peer = await manager.FetchResource("res:/peer.gsf");
@@ -98,10 +96,9 @@ test("loaded GState destruction releases its file and map without destroying sha
 
 test("geometry is not mistaken for a GState during native loading", async t =>
 {
-  const manager = managerFor(t, {models: [], meshes: []});
-  manager.RegisterObjectLoader("gsf", data => data);
+  const manager = managerFor(t, { version: 6, secCount: 8, fileInfo: { Models: [], Meshes: [] } });
   manager.RegisterExtension("gsf", Tr2GrannyStateRes);
-  await assert.rejects(manager.FetchResource("res:/wrong.gsf"), {code: "CJS_RESOURCE_PAYLOAD_INVALID"});
+  await assert.rejects(manager.FetchResource("res:/wrong.gsf"), /expected Granny State root schema/);
 });
 
 
