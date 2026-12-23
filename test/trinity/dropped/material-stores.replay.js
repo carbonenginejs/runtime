@@ -10,7 +10,7 @@ import { VarEntry } from "../../../src/blue/exposure/VarEntry.js";
 import { EDITFLAGS } from "../../../src/blue/exposure/consts/index.js";
 import { classRows } from "../../support/classRows.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
-import { blue, BlueResMan, Copier, DictReader, IInitialize, INotify } from "../../../src/blue/index.js";
+import { blue, BlueResMan, CjsLoadingObject, Copier, DictReader, IInitialize, INotify } from "../../../src/blue/index.js";
 import { Tr2MaterialParameterStore } from "../../../src/trinity/dropped/Tr2MaterialParameterStore.js";
 import { Tr2MaterialArea } from "../../../src/trinity/dropped/Tr2MaterialArea.js";
 import { Tr2MaterialMesh } from "../../../src/trinity/dropped/Tr2MaterialMesh.js";
@@ -108,7 +108,7 @@ test("real manager builder hydrates independent material parents through shared 
   let reads = 0, builds = 0;
   const payload = new TextEncoder().encode(JSON.stringify({ _type: "Tr2MaterialParameterStore", name: "loaded", parameters: { Glow: { _type: "Tr2FloatParameter", name: "Glow", value: 2 } } }));
   const manager = new BlueResMan({ source: { Read() { reads++; return payload; } } });
-  manager.RegisterObjectBuilder("storefixture", bytes =>
+  CjsLoadingObject.registerObjectBuilder("storefixture", bytes =>
   {
     const dictionary = JSON.parse(new TextDecoder().decode(bytes));
     return { CreateObject() { builds++; return new DictReader().CreateObject(dictionary); } };

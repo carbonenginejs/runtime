@@ -13,16 +13,14 @@ before(() => { pump = setInterval(() => runtime.blue.os.PumpOS(), 5); });
 // One shipped library at a time installs each case's resMan as Blue's, and starts the callback manager.
 let library = null;
 after(async () => { clearInterval(pump); if (library) await library.Shutdown(); });
-// Black objects load through the SHIPPED resMan object route: the bundle's own
-// object builder (DefaultConfiguration.objectBuilders.black), which reads with
-// BlackReader into the bundle's registered classes. Red uses the shipped
+// Black objects load through the SHIPPED loading object's reader, which reads
+// with BlackReader into the bundle's registered classes. Red uses the shipped
 // YamlReader and YamlWriter, using the same bundled class registry.
 
-/** The bundle's resMan over one file's bytes, with the shipped Black object builder. */
+/** The bundle's resMan over one file's bytes. */
 async function shippedResMan(bytes)
 {
     const manager = new runtime.BlueResMan({ source: { Read: () => bytes } });
-    manager.RegisterObjectBuilder("black", runtime.DefaultConfiguration.objectBuilders.black);
     if (library) await library.Shutdown();
     library = runtime.cjs;
     await library.Initialize();
