@@ -152,6 +152,14 @@ export class EveSOFDNA extends IRoot
   _setupError = null;
 
   /**
+   * Ours: each material's MaterialData, generated on its first lookup in this DNA's build (_GetMaterialData). Carbon's
+   * data manager keeps it from load; ours generates it on request, so a DNA, which lives for one build, keeps what it
+   * generated rather than generating it again for every parameter.
+   * @type {Map<string, ?object>}
+   */
+  _materialData = new Map();
+
+  /**
    * Carbon's Setup( dnaString, dataMgr ) (EveSOFDNA.cpp:216): resolves a
    * complete DNA string.
    *
@@ -1209,7 +1217,7 @@ export class EveSOFDNA extends IRoot
           const blocked = (blockedMaterials >>> 0) & (1 << materialIndex);
           if (!blocked)
           {
-            value = findMaterialParameter(this.dataMgr, materialArgs[materialIndex], info.GetShortName());
+            value = findMaterialParameter(this, materialArgs[materialIndex], info.GetShortName());
             if (value) return value;
           }
         }
@@ -1222,7 +1230,7 @@ export class EveSOFDNA extends IRoot
         const materialIndex = info.GetMaterialIdx();
         if (materialIndex !== -1 && 1 + materialIndex < patternArgs.length)
         {
-          value = findMaterialParameter(this.dataMgr, patternArgs[1 + materialIndex], info.GetShortName());
+          value = findMaterialParameter(this, patternArgs[1 + materialIndex], info.GetShortName());
           if (value) return value;
         }
       }
@@ -1231,7 +1239,7 @@ export class EveSOFDNA extends IRoot
       if (info.GetMaterialIdx() === 0)
       {
         value = findMaterialParameter(
-          this.dataMgr,
+          this,
           this.factionData.defaultPatternLayer1MaterialName,
           info.GetShortName()
         );
@@ -1240,7 +1248,7 @@ export class EveSOFDNA extends IRoot
       else if (info.GetMaterialIdx() === 1 && this.UsingSof6())
       {
         value = findMaterialParameter(
-          this.dataMgr,
+          this,
           this.factionData.defaultPatternLayer2MaterialName,
           info.GetShortName()
         );
@@ -1250,15 +1258,15 @@ export class EveSOFDNA extends IRoot
       info = new EveSOFUtilsParameterName(this.genericData.materialPrefixes, parameterName);
       if (areaType === EveSOFDataArea.AreaType.TYPE_WRECK)
       {
-        value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.genericData.genericWreckMaterialData, areaType, info);
+        value = findAreaMaterialParameter(this, this.GetColorSet(), this.genericData.genericWreckMaterialData, areaType, info);
         if (value) return value;
       }
       if (areaType === EveSOFDataArea.AreaType.TYPE_PRIMARY || areaType === EveSOFDataArea.AreaType.TYPE_REACTOR)
       {
-        value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.raceData.areaMaterials, areaType, info);
+        value = findAreaMaterialParameter(this, this.GetColorSet(), this.raceData.areaMaterials, areaType, info);
         if (value) return value;
       }
-      value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.factionData.areaMaterials, areaType, info);
+      value = findAreaMaterialParameter(this, this.GetColorSet(), this.factionData.areaMaterials, areaType, info);
       if (value) return value;
 
       return hullParameters ? hullParameters.get(String(parameterName)) ?? null : null;
@@ -1999,6 +2007,24 @@ export class EveSOFDNA extends IRoot
     this._commands.clear();
     this._parseError = null;
     this._setupError = null;
+    this._materialData.clear();
+  }
+
+  /**
+   * Ours: a material's MaterialData, from the data manager on its first lookup in this DNA's build and kept after.
+   *
+   * @param {string} name The material's name.
+   * @returns {?object} Its MaterialData, or null when the data manager has no material of that name.
+   */
+  _GetMaterialData(name)
+  {
+    let material = this._materialData.get(name);
+    if (material === undefined)
+    {
+      material = this.dataMgr.GetMaterialData(name);
+      this._materialData.set(name, material);
+    }
+    return material;
   }
 
 }
@@ -2141,13 +2167,13 @@ function includeSphere(current, next)
   ];
 }
 
-function findMaterialParameter(dataMgr, materialName, parameterName)
+function findMaterialParameter(dna, materialName, parameterName)
 {
-  const material = dataMgr.GetMaterialData(materialName);
+  const material = dna._GetMaterialData(materialName);
   return material !== null ? material.parameters.get(parameterName) ?? null : null;
 }
 
-function findAreaMaterialParameter(dataMgr, colors, areaMaterials, areaType, info)
+function findAreaMaterialParameter(dna, colors, areaMaterials, areaType, info)
 {
   if (!areaMaterials) return null;
   let value = null;
@@ -2156,7 +2182,7 @@ function findAreaMaterialParameter(dataMgr, colors, areaMaterials, areaType, inf
     const materialName = areaMaterials.materialNames.get(
       `${areaType}:${info.GetMaterialIdx()}`
     );
-    if (materialName) value = findMaterialParameter(dataMgr, materialName, info.GetShortName());
+    if (materialName) value = findMaterialParameter(dna, materialName, info.GetShortName());
   }
   else
   {
@@ -2166,7 +2192,7 @@ function findAreaMaterialParameter(dataMgr, colors, areaMaterials, areaType, inf
   if (value) return value;
   return areaType === EveSOFDataArea.AreaType.TYPE_PRIMARY
     ? null
-    : findAreaMaterialParameter(dataMgr, colors, areaMaterials, EveSOFDataArea.AreaType.TYPE_PRIMARY, info);
+    : findAreaMaterialParameter(dna, colors, areaMaterials, EveSOFDataArea.AreaType.TYPE_PRIMARY, info);
 }
 
 // Native service exposure has no lifecycle interfaces or exposure parent.
