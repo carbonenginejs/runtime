@@ -115,10 +115,11 @@ export class ICjsWwiseSoundEngine
     PostEvent(_eventID, _gameObjID, _additionalFlags, _emitter, _eventName) {}
 
     /**
-     * Stops, pauses or resumes one playing ID (`AK::SoundEngine::ExecuteActionOnPlayingID`).
+     * Stops or breaks one playing ID (`AK::SoundEngine::ExecuteActionOnPlayingID`). Carbon Audio issues only Stop and
+     * Break (`ActionTypes`, AudGameObjResource.h:164-168), so those are the actions a backend must take.
      *
      * @abstract
-     * @param {string} _action - "stop", "break", "pause" or "resume".
+     * @param {string} _action - "stop" or "break".
      * @param {number} _playingID - Playing ID.
      * @param {number} [_fadeOutDuration] - Fade in milliseconds.
      */

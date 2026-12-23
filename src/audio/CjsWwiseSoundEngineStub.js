@@ -189,9 +189,10 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     }
 
     /**
-     * "stop" and "break" end the playing ID; "pause" and "resume" hold or release it.
+     * "stop" and "break" end the playing ID. "pause" and "resume", which the interface does not declare, hold or
+     * release it, so a test can hold a voice.
      *
-     * @param {string} action "stop", "break", "pause" or "resume".
+     * @param {string} action "stop" or "break", or the stub's own "pause" and "resume".
      * @param {number} playingID Playing ID.
      * @param {number} [_fadeOutDuration] Fade in milliseconds; unused.
      */

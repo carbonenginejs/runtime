@@ -1185,12 +1185,17 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Stop ("stop") fades then halts; break ("break") lets non-loops finish, halts loops at the fade.
      *
-     * @param {string} action `"stop"` or `"break"`; any other action stops as `"stop"` does.
+     * @notSupported "pause" and "resume": Carbon issues only Stop and Break (AudGameObjResource.h:164-168), and this backend holds no paused voice
+     * @param {string} action `"stop"` or `"break"`.
      * @param {number} playingID Playing ID.
      * @param {number} [fadeOutDuration=1000] Fade in milliseconds.
      */
     ExecuteActionOnPlayingID(action, playingID, fadeOutDuration = 1000)
     {
+        if (action !== "stop" && action !== "break")
+        {
+            throw new TypeError(`ExecuteActionOnPlayingID: action "${action}" is not supported; Carbon issues only "stop" and "break".`);
+        }
         this._CommitHeardCrossfadeTransactions();
         const record = this._playing.get(playingID);
         if (!record)
@@ -1528,6 +1533,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * @param {vec3} front Forward direction.
      * @param {vec3} top Up direction.
      * @param {vec3} position Position.
+     * @returns {boolean} Whether the pose was applied: false when the context has no listener.
      */
     SetListenerPosition(gameObjID, front, top, position)
     {
@@ -1556,7 +1562,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             set(listener.upZ, top[2]);
             this._listenerPoseInitialized = true;
             this._RefreshDistanceGains(null, smooth);
+            return true;
         }
+        return false;
     }
 
     /**
