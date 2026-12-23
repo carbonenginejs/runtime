@@ -229,7 +229,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
             data.setFloat32(offset + 56, clip.bottom, true);
             data.setFloat32(offset + 60, 1, true);
             data.setUint8(offset + 65, Tr2SpriteObjectBlendMode.TR2_SBM_BLEND | (Tr2SpriteTarget.COLOR << 3));
-            data.setUint8(offset + 66, Tr2SpriteObjectEffect.TR2_SFX_ONE_TEXTURE);
+            data.setUint8(offset + 66, Tr2SpriteObjectEffect.TR2_SFX_COPY);
           }
           visible++;
         }
