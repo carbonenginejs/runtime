@@ -35,3 +35,30 @@ test("the serialized WebGPU layout preserves the V5 dynamic shadow mask's intege
     assert.equal(mask.texture.sampleType, "uint");
     assert.ok(bindings.some(entry => entry.type === "texture_2d<f32>" && entry.texture.sampleType === "float"));
 });
+
+test("a signed integer texture serializes with the sint sample type", () =>
+{
+    const results = [];
+    const compilers = new Map([[Platform.PLATFORM_WEBGPU, session =>
+    {
+        const compiler = new CjsFxEffectCompilerWebGPU(session);
+        return {
+            Create: () => compiler.Create(),
+            CompileEffect(source, macros, result)
+            {
+                const ok = compiler.CompileEffect(source, macros, result);
+                results.push(result);
+                return ok;
+            }
+        };
+    }]]);
+    const source = "Texture2D<int> SignedMap;\n"
+        + "float4 ps( float4 pos : SV_Position ) : SV_Target0 { return float4( SignedMap.Load( int3( 0, 0, 0 ) ), 0, 0, 1 ); }\n"
+        + "technique Main { pass P { PixelShader = compile ps_5_0 ps(); } }";
+    const { bytes, messages } = CompileEffectFile("/probe.fx", { read: () => source, compilers });
+    assert.ok(bytes, messages.join("\n"));
+    const bindings = readBackendBlock(results[0].techniques[0].passes[0].backendBlock).bindGroups[0].bindings;
+    const map = bindings.find(entry => entry.generatedSymbol === "SignedMap");
+    assert.equal(map.type, "texture_2d<i32>");
+    assert.equal(map.texture.sampleType, "sint");
+});
