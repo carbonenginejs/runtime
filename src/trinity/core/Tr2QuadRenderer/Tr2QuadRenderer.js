@@ -54,12 +54,13 @@ function Lcm(a, b)
 export class Tr2QuadRenderer extends IRoot
 {
   /**
-   * m_vertexBufferOffset: the frame's ring offset, -1 when the upload failed (cpp:27).
+   * m_vertexBufferOffset (uint32_t): the frame's ring offset; Carbon's -1, 0xFFFFFFFF, when there is none or the
+   * upload failed (cpp:27, :189).
    *
    * @carbon
    */
-  @type.int32
-  vertexBufferOffset = -1;
+  @type.uint32
+  vertexBufferOffset = 0xFFFFFFFF;
 
   /**
    * m_lastInstanceDataSize (uint32_t)
@@ -319,7 +320,7 @@ export class Tr2QuadRenderer extends IRoot
       const { result, offset } = this._vertexBuffer.PutData(this._buffer, this.bufferSize, this.bufferAlignment, renderContext);
       if (Failed(result))
       {
-        this.vertexBufferOffset = -1;
+        this.vertexBufferOffset = 0xFFFFFFFF;
         if (!this._uploadFailureLogged)
         {
           this._uploadFailureLogged = true;
@@ -465,7 +466,7 @@ export class Tr2QuadRenderer extends IRoot
    */
   GetBatches(batchType, accumulator)
   {
-    if (this.vertexBufferOffset === -1 || !this._quadIB || !this._quadIB.IsValid())
+    if (this.vertexBufferOffset === 0xFFFFFFFF || !this._quadIB || !this._quadIB.IsValid())
     {
       return;
     }

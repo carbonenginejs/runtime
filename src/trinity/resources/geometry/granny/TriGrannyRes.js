@@ -186,7 +186,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * @implemented
    * @carbon
    */
-  _useCMF = false;
+  _useCMF = true;
 
   /**
    * Ours: the curve tolerance from the path's `?tolerance=N` query, a whole number of millimetres at 1 m from the

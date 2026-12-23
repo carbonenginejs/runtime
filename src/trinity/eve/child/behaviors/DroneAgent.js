@@ -122,7 +122,7 @@ export class DroneAgent
    * @carbon
    */
   @type.float64
-  fxStartTime = 0;
+  fxStartTime = -1;
 
   /**
    * lastTransform (Matrix)

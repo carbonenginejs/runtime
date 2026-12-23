@@ -50,7 +50,7 @@ export class TriStepRenderFps extends TriRenderStep
    *
    * @carbon
    */
-  averageMSPerFrame = 0;
+  averageMSPerFrame = 1;
 
   /** @carbon */
   _sumFPSValues = 0;

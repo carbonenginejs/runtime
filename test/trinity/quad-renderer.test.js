@@ -79,7 +79,7 @@ test("Tr2QuadRenderer uploads into its ring and emits one instanced batch per li
   assert.equal(early.GetBatchCount(), 0);
 
   renderer.BeginRendering(renderContext);
-  assert.notEqual(renderer.vertexBufferOffset, -1, "the ring took the frame's instances");
+  assert.notEqual(renderer.vertexBufferOffset, 0xFFFFFFFF, "the ring took the frame's instances");
   assert.equal(renderer.GetInstanceDataSize(), 40 + 8 + 16);
   assert.equal(renderer._quadIB.GetDesc().count, 12, "six indices per quad for the largest quadCount (cpp:218-231)");
 

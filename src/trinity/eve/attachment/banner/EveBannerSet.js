@@ -151,7 +151,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @carbon
    */
-  _isVisible = false;
+  _isVisible = true;
 
   /**
    * m_vertexDeclaration

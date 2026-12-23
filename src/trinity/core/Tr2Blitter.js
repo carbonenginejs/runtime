@@ -108,11 +108,11 @@ export class Tr2Blitter extends Tr2DeviceResource
   static className = "Tr2Blitter";
 
   /**
-   * m_screenVertexDecl - interned once, and -1 until it is.
+   * m_screenVertexDecl (unsigned int) - interned once, and Carbon's -1, 0xFFFFFFFF, until it is (cpp:18).
    *
    * @carbon
    */
-  _screenVertexDecl = -1;
+  _screenVertexDecl = 0xFFFFFFFF;
 
   /**
    * Carbon's function-static CTr2TransientTextureReference in DrawHelper
@@ -185,8 +185,8 @@ export class Tr2Blitter extends Tr2DeviceResource
   }
 
   /**
-   * The interned handle for the screen-vertex declaration, or -1 before it is
-   * prepared. Carbon's `m_screenVertexDecl`.
+   * The interned handle for the screen-vertex declaration, or 0xFFFFFFFF (Carbon's
+   * unsigned -1) before it is prepared. Carbon's `m_screenVertexDecl`.
    *
    * @returns {number} The handle.
    */
@@ -202,7 +202,7 @@ export class Tr2Blitter extends Tr2DeviceResource
    */
   IsPrepared()
   {
-    return this._screenVertexDecl !== -1 && this._vertexBuffer !== null && this._vertexBuffer.IsValid();
+    return this._screenVertexDecl !== 0xFFFFFFFF && this._vertexBuffer !== null && this._vertexBuffer.IsValid();
   }
 
   /**
@@ -233,7 +233,7 @@ export class Tr2Blitter extends Tr2DeviceResource
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
-    if (this._screenVertexDecl === -1)
+    if (this._screenVertexDecl === 0xFFFFFFFF)
     {
       // Carbon's exact spelling: m_screenVertexDecl =
       // Tr2EffectStateManager::GetVertexDeclarationHandle( vd ) (cpp:172).
@@ -275,7 +275,7 @@ export class Tr2Blitter extends Tr2DeviceResource
     this._textureReference.SetTexture(null);
     if (this._vertexBuffer) this._vertexBuffer.Destroy();
     this._vertexBuffer = null;
-    this._screenVertexDecl = -1;
+    this._screenVertexDecl = 0xFFFFFFFF;
     if (this._blitEffect) this._blitEffect.Destruct();
     if (this._blitFilteredEffect) this._blitFilteredEffect.Destruct();
     this._blitEffect = null;
@@ -292,7 +292,7 @@ export class Tr2Blitter extends Tr2DeviceResource
    */
   ReleaseResources(_s)
   {
-    this._screenVertexDecl = -1;
+    this._screenVertexDecl = 0xFFFFFFFF;
   }
 
   /**

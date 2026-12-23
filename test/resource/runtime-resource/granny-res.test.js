@@ -107,8 +107,9 @@ function payload()
 function loaded(source = payload())
 {
   const resource = new TriGrannyRes();
-  // Query fixture: Carbon keeps the decoded file in m_grannyFile.
+  // Query fixture: Carbon keeps the decoded file in m_grannyFile, and DoLoad clears m_useCMF for a .gr2 (cpp:218).
   resource._grannyFile = source;
+  resource._useCMF = false;
 
   return resource;
 }
@@ -139,7 +140,7 @@ test("Load reads a GR2 through blue.paths, decodes it and marks the resource goo
 
   const cmf = new TriGrannyRes();
   assert.equal(await cmf.Load("res:/a.cmf"), false, "Tr2CmfContents is not ported");
-  assert.equal(cmf.IsUsingCMF(), false, "unregistered CMF fails before decoder state changes");
+  assert.equal(cmf.IsUsingCMF(), true, "unregistered CMF fails before DoLoad, so m_useCMF keeps the constructor's true (cpp:153)");
 
   assert.equal(junk.GetMemoryUsage(), 0, "a failed load reports no memory");
   assert.equal(cmf.GetMemoryUsage(), 0, "a .cmf cannot load here, so it reports no memory");
@@ -267,7 +268,8 @@ test("mesh queries answer the output and throw Carbon's result messages (cpp:102
   assert.throws(() => resource.GetMeshName(2), /^Error: Mesh index out of range$/u);
   assert.throws(() => resource.GetMeshAreaCount(-1), /Mesh index out of range/u);
   assert.throws(() => resource.GetMeshMorphName(0, 2), /Morph target index out of range/u);
-  assert.throws(() => new TriGrannyRes().GetMeshName(0), /Tried to get file info on an invalid Granny file/u);
+  // An unloaded resource keeps the constructor's m_useCMF true (cpp:153), so Carbon's CMF branch refuses it.
+  assert.throws(() => new TriGrannyRes().GetMeshName(0), /Tried to use an invalid CMF file/u);
 });
 
 test("GetAllMeshMorphNamesNoDigits keeps at most 1023 characters (cpp:1361-1378)", () =>
@@ -328,6 +330,7 @@ test("RayIntersection against the real track.gr2 hits a triangle through its cen
 {
   const real = new TriGrannyRes();
   real._grannyFile = CjsGr2Format.read(new Uint8Array(readFileSync(TRACK)), { emit: "json" });
+  real._useCMF = false;
 
   const track = real.GetGrannyFile().meshes[0];
   const width = track.vertex.position.length / (track.vertexCount ?? track.vertex.position.length / 3);

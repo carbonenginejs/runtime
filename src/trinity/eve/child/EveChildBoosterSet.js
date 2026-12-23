@@ -315,7 +315,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   _boostersVisible = false;
 
   /** @carbon */
-  _glowsVisible = false;
+  _glowsVisible = true;
 
   /** @carbon */
   _isVisible = false;

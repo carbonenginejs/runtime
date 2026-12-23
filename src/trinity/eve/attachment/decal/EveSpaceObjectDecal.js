@@ -209,7 +209,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @carbon
    */
-  _geometryLodIndex = 0;
+  _geometryLodIndex = -1;
 
   /**
    * m_decalGeometry (std::shared_ptr<MeshDecalData>)

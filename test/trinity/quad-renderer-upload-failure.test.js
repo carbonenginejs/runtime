@@ -19,7 +19,7 @@ test("a failed upload stops the quads drawing, though the failure code is unsign
   const quads = renderer(ALResult.E_INVALIDCALL);
   quads.vertexBufferOffset = 0;
   quads.UpdateInstanceBuffer(null);
-  assert.equal(quads.vertexBufferOffset, -1);
+  assert.equal(quads.vertexBufferOffset, 0xFFFFFFFF, "Carbon's uint32 -1 (Tr2QuadRenderer.cpp:189)");
   assert.equal(quads._uploadFailureLogged, true);
 });
 
