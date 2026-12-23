@@ -331,12 +331,15 @@ export class BlueWrapper
       }
 
       // ConvertFromPython<IROOTPTR> (BlueVariable.cpp:352-401) and <IROOTWEAKREF> (:817-851): None clears it; an
-      // object must have the row's interface.
+      // object must have the row's interface. The member takes the new object, as its Lock or interface query does,
+      // and lets go of the old one, as its Unlock does: the desMan claims and releases, and a weak member does neither.
       case VARTYPE.IROOTPTR:
       case VARTYPE.IROOTWEAKREF:
       {
+        const old = holder[slot];
         if (v === null)
         {
+          if (old !== null) BeClasses.graph.desMan.ReleaseChild(var_, old);
           holder[slot] = null;
           return true;
         }
@@ -346,6 +349,8 @@ export class BlueWrapper
         if (var_.iid && BeClasses.QueryThisInterface(obj, getRegisteredConstructor(var_.iid), obj.constructor) === null)
           throw new TypeError("value lacks the correct interface");
 
+        if (var_.edgeKind !== "weak") BeClasses.graph.desMan.Claim(obj);
+        if (old !== null && old !== obj) BeClasses.graph.desMan.ReleaseChild(var_, old);
         holder[slot] = obj;
         return true;
       }

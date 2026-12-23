@@ -347,3 +347,31 @@ test("wrapper creation allocates state without the legacy Graph helper", () =>
   assert.equal(owner.__cjs.wrapper, wrapper);
   assert.equal(BlueWrapper.create(owner), wrapper);
 });
+
+test("PySetAttr on a pointer member claims the new object and releases the old one (BlueVariable.cpp:352-401, 817-851)", async t =>
+{
+  const { blue } = await import("../../npm/dist/blue/index.js");
+  class PointerHolder extends IRoot { child = null; peer = null; }
+  meta.decorateField(PointerHolder, "child", type.object.ref("IRoot"));
+  meta.decorateField(PointerHolder, "peer", type.object.weak("IRoot"));
+  be.define({ name: "BlueWrapperPointerHolder", inherit: [ IRoot ], chainTo: IRoot,
+    members: [ [ be.ATTR, "child", be.READWRITE ], [ be.ATTR, "peer", be.READWRITE ] ] })(PointerHolder);
+
+  const events = [];
+  t.mock.method(blue.desMan, "Claim", object => events.push([ "claim", object ]));
+  t.mock.method(blue.desMan, "ReleaseChild", (entry, child) => { if (entry.edgeKind !== "weak") events.push([ "release", child ]); });
+  const holder = new PointerHolder(), first = new IRoot(), second = new IRoot();
+  const wrap = BlueWrapper.create(holder);
+
+  wrap.PySetAttr("child", BlueWrapper.create(first));
+  wrap.PySetAttr("child", BlueWrapper.create(first));
+  wrap.PySetAttr("child", BlueWrapper.create(second));
+  wrap.PySetAttr("child", null);
+  assert.deepEqual(events, [ [ "claim", first ], [ "claim", first ], [ "claim", second ], [ "release", first ], [ "release", second ] ]);
+  assert.equal(holder.child, null);
+
+  events.length = 0;
+  wrap.PySetAttr("peer", BlueWrapper.create(first));
+  wrap.PySetAttr("peer", null);
+  assert.deepEqual(events, [], "a weak member takes nothing and lets go of nothing");
+});
