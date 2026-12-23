@@ -74,7 +74,6 @@ function GenerateDebugColor(minRange, maxRange)
     [ be.ATTR, "minNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "maxNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "visualizationRadius", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ],
     [ be.METHOD, "SendEvent", be.WRAP_OPTIONAL_ARGS, 2, "PostEvent" ],
     [ be.METHOD, "SetPlacement", be.WRAP, "SetPosition" ]
   ],
@@ -153,17 +152,21 @@ export class AudEmitter extends AudGameObjResource
   _simulationColor = colorMath.fromARGB(colorMath.create(), 0xff00ff00);
 
   /**
-   * The script `__init__`: Carbon maps it to the glue `Py__init__` (AudEmitter_Blue.cpp:12-16, :53-56), the Python
-   * constructor: sets the name, then runs the no-argument `Initialize()`.
+   * An emitter with its name, initialized: Carbon's Python construction `Py__init__` (AudEmitter_Blue.cpp:12-16, mapped
+   * as `__init__` at :52-58), which AudEventCurve::CreateAudioEmitter also calls after CreateInstance
+   * (AudEventCurve.cpp:162-164). It sets the name, then runs the no-argument `Initialize()`.
    *
    * @implemented
-   * @param {string} [name] Emitter name; Carbon defaults it to empty.
-   * @returns {void}
+   * @param {string} [name=""] Emitter name; Carbon defaults it to empty.
+   * @returns {AudEmitter} The emitter.
+   * @carbon
    */
-  __init__(name = "")
+  static create__Name(name = "")
   {
-    this.name = name;
-    this.Initialize();
+    const emitter = new AudEmitter();
+    emitter.name = name;
+    emitter.Initialize();
+    return emitter;
   }
 
   /**

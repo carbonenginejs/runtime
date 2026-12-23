@@ -18,13 +18,12 @@ import { WwiseSoundEngineStubWith } from "../../support/audioStub.js";
 /** The weak references registered on an object, as its helper holds them. */
 const refsOf = target => target.__cjs === null || target.__cjs.weak === null ? [] : target.__cjs.weak._refs;
 
-test("AudEmitter's __init__, which Carbon maps to the glue Py__init__, names the emitter", () =>
+test("AudEmitter.create__Name, Carbon's Python construction Py__init__, names the emitter and exposes no __init__", () =>
 {
   const info = ClassInfo.exposeToBlue(AudEmitter);
-  assert.equal(info.pyMethodTable.find(method => method.name === "__init__").key, "__init__");
+  assert.equal(info.pyMethodTable.find(method => method.name === "__init__"), undefined);
 
-  const emitter = new AudEmitter();
-  emitter.__init__("locator_audio_01");
+  const emitter = AudEmitter.create__Name("locator_audio_01");
   assert.equal(emitter.name, "locator_audio_01");
 });
 

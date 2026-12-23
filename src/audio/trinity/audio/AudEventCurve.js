@@ -329,8 +329,7 @@ export class AudEventCurve extends ITriFunction
       return;
     }
 
-    const audioEmitter = new AudEmitter();
-    audioEmitter.__init__(this.name);
+    const audioEmitter = AudEmitter.create__Name(this.name);
     this.sourceTriObserver.SetObserver(audioEmitter);
     this.audioEmitter = audioEmitter;
   }
