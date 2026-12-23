@@ -216,6 +216,50 @@ test("a struct that is not whole aligned texels reads each member word by word a
     assert.ok(pixel.includes(`    value.cell = ivec2(uvec2(${word(4)}, ${word(5)}));`));
 });
 
+/** AUTO_SOURCE with two more buffers whose elements hold arrays: a float4 array, and a float array after a float2. */
+const ARRAY_SOURCE = AUTO_SOURCE
+    .replace("struct Mixed", "struct Kernel\n{\n    float4 taps[3];\n};\n\nstruct Weights\n{\n    float2 centre;\n    float side[2];\n};\n\nstruct Mixed")
+    .replace("StructuredBuffer<Mixed> Mixeds <bool AutoRegister = true;>;", "StructuredBuffer<Mixed> Mixeds <bool AutoRegister = true;>;\nStructuredBuffer<Kernel> Kernels <bool AutoRegister = true;>;\nStructuredBuffer<Weights> Weightss <bool AutoRegister = true;>;")
+    .replace("    return light.color", "    Kernel kernel = Kernels[0];\n    Weights weights = Weightss[node];\n    return kernel.taps[2] * weights.side[1] + light.color");
+
+test("an array member reads each entry at its packed offset, a float4 entry a whole texel", () =>
+{
+    const compiled = build(ARRAY_SOURCE);
+    assert.ok(compiled.bytes, compiled.messages.join("\n"));
+    const pass = new CjsCarbonEffectReader(new Uint8Array(compiled.bytes), { source: "/fixture.fx" }).readDescription(0).techniques[0].passes[0];
+    const stage = pass.stages.find(item => item.type === 1);
+    const pixel = new TextDecoder().decode(stage.shaderData.bytes);
+    const sb = name => `sb${stage.textures.find(item => item.name.value === name).registerIndex}`;
+
+    assert.ok(pixel.includes("vec4[3] taps;"), "the struct keeps its array member");
+    const kernels = sb("Kernels");
+    for (let entry = 0; entry < 3; entry++)
+        assert.ok(pixel.includes(`    value.taps[${entry}] = uintBitsToFloat(texelFetch(${kernels}, ivec2((index * 3 + ${entry}) & 2047, (index * 3 + ${entry}) >> 11), 0));`), `taps[${entry}]`);
+
+    const weights = sb("Weightss");
+    const word = d => `texelFetch(${weights}, ivec2(((index * 4 + ${d}) >> 2) & 2047, (index * 4 + ${d}) >> 13), 0)[(index * 4 + ${d}) & 3]`;
+    assert.ok(pixel.includes(`    value.centre = uintBitsToFloat(uvec2(${word(0)}, ${word(1)}));`));
+    assert.ok(pixel.includes(`    value.side[0] = uintBitsToFloat(${word(2)});`));
+    assert.ok(pixel.includes(`    value.side[1] = uintBitsToFloat(${word(3)});`));
+});
+
+test("a vertex-stage element with a float4 array takes a block row an entry", () =>
+{
+    const source = SOURCE
+        .replace("struct Emitter\n{\n    float4 colour;\n    float4 size;\n};", "struct Emitter\n{\n    float4 colour;\n    float4 taps[2];\n};")
+        .replace("    output.position = position;", "    output.position = position * Emitters[0].taps[1];")
+        .replace("    return emitter.colour * emitter.size.x;", "    return emitter.colour * emitter.taps[0].x;");
+    const compiled = build(source);
+    assert.ok(compiled.bytes, compiled.messages.join("\n"));
+    const pass = new CjsCarbonEffectReader(new Uint8Array(compiled.bytes), { source: "/fixture.fx" }).readDescription(0).techniques[0].passes[0];
+    const vertex = new TextDecoder().decode(pass.stages.find(item => item.type === 0).shaderData.bytes);
+    const binding = readGlslBackendBlock(pass.backendBlock.bytes).stages.vertex.bindings.find(item => item.kind === "structuredUbo");
+    assert.equal(binding.strideBytes, 48, "three rows an element");
+    assert.ok(vertex.includes(`    value.colour = ${binding.name}.data[index * 3 + 0];`));
+    assert.ok(vertex.includes(`    value.taps[0] = ${binding.name}.data[index * 3 + 1];`));
+    assert.ok(vertex.includes(`    value.taps[1] = ${binding.name}.data[index * 3 + 2];`));
+});
+
 test("a structured buffer element that is not 32-bit scalars and vectors is refused", () =>
 {
     const source = SOURCE.replace("float4 size;", "float4 size;\n    float4x4 transform;");

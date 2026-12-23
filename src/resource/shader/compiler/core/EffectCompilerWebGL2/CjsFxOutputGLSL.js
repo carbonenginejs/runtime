@@ -1740,9 +1740,10 @@ export class CjsFxOutputGLSL
         }
         else if (!this._structReaders.has(type.symbol))
         {
+            const entry = (member, arrayIndex) => `value.${this._nameOf(member)}${arrayIndex === null ? "" : `[${arrayIndex}]`}`;
             const lines = texture
-                ? words.fields.map(field => `    value.${this._nameOf(field.member)} = ${dataTextureRead(block, words.strideBytes, field)};`)
-                : membersOf(type).map((member, row) => `    value.${this._nameOf(member)} = ${block}.data[index * ${rows} + ${row}];`);
+                ? words.fields.map(field => `    ${entry(field.member, field.arrayIndex)} = ${dataTextureRead(block, words.strideBytes, field)};`)
+                : elementRowLayout(type).map(({ member, arrayIndex, row }) => `    ${entry(member, arrayIndex)} = ${block}.data[index * ${rows} + ${row}];`);
             this._structReaders.set(type.symbol, `${glsl} ${name}(int index)\n{\n    ${glsl} value;\n${lines.join("\n")}\n    return value;\n}`);
         }
         return `${name}(${index})`;
@@ -2292,29 +2293,53 @@ function membersOf(type)
 
 /**
  * The registers one structured-buffer element takes, a struct of `float4`s
- * being the only layout HLSL's tight packing and std140 agree on here.
+ * and arrays of them being the only layout HLSL's tight packing and std140
+ * agree on here.
  *
  * @param {Type} type The element type.
  * @returns {number} The vec4 count.
  */
 function elementRows(type)
 {
+    return elementRowLayout(type).length;
+}
+
+/**
+ * The block row of each `float4` of a structured-buffer element: one per
+ * member, or one per entry of a one-dimensional array member, in order.
+ *
+ * @param {Type} type The element type.
+ * @returns {{ member: object, arrayIndex: number|null, row: number }[]} The rows.
+ */
+function elementRowLayout(type)
+{
     const members = type.IsStruct() ? membersOf(type) : [];
-    if (members.length === 0 || members.some(member => !member.type.IsVector() || member.type.width !== 4 || member.type.builtInType !== T.OP_FLOAT || member.type.arrayDimensions > 0))
+    if (members.length === 0 || members.some(member => !member.type.IsVector() || member.type.width !== 4 || member.type.builtInType !== T.OP_FLOAT || member.type.arrayDimensions > 1))
     {
-        throw new Error(`CjsFxOutputGLSL: structured buffer element ${type.ToString()} is not a struct of float4, which is not supported yet`);
+        throw new Error(`CjsFxOutputGLSL: structured buffer element ${type.ToString()} is not a struct of float4 and float4 arrays, which is not supported yet`);
     }
-    return members.length;
+    const rows = [];
+    for (const member of members)
+    {
+        if (member.type.arrayDimensions === 0)
+        {
+            rows.push({ member, arrayIndex: null, row: rows.length });
+            continue;
+        }
+        for (let arrayIndex = 0; arrayIndex < member.type.arraySizes[0]; arrayIndex++) rows.push({ member, arrayIndex, row: rows.length });
+    }
+    return rows;
 }
 
 /**
  * The words of a pixel-stage structured-buffer element: HLSL's structured
  * layout, packed with no padding, of a 32-bit scalar or vector or a struct of
- * them. A struct's fields are its members; any other element is one field
- * with no member.
+ * them and one-dimensional arrays of them. A struct's fields are its members,
+ * an array member's its entries, each packed after the last; any other
+ * element is one field with no member.
  *
  * @param {Type} type The element type.
- * @returns {{ strideBytes: number, fields: { member: object|null, offsetBytes: number, scalar: string, width: number }[] }} The element's size and fields.
+ * @returns {{ strideBytes: number, fields: { member: object|null, arrayIndex: number|null, offsetBytes: number, scalar: string, width: number }[] }} The element's size and fields.
  */
 function elementWords(type)
 {
@@ -2325,12 +2350,16 @@ function elementWords(type)
     {
         const fieldType = member === null ? type : member.type;
         const scalar = WORD_SCALARS.get(fieldType.builtInType) ?? null;
-        if (scalar === null || !fieldType.IsScalarOrVector() || fieldType.height !== 1 || fieldType.arrayDimensions > 0)
+        if (scalar === null || !fieldType.IsScalarOrVector() || fieldType.height !== 1 || fieldType.arrayDimensions > (member === null ? 0 : 1))
         {
             throw new Error(`CjsFxOutputGLSL: structured buffer element ${type.ToString()} is not 32-bit scalars and vectors, which is not supported yet`);
         }
-        fields.push({ member, offsetBytes, scalar, width: fieldType.width });
-        offsetBytes += fieldType.width * 4;
+        const count = fieldType.arrayDimensions === 1 ? fieldType.arraySizes[0] : 0;
+        for (let arrayIndex = 0; arrayIndex < Math.max(count, 1); arrayIndex++)
+        {
+            fields.push({ member, arrayIndex: count === 0 ? null : arrayIndex, offsetBytes, scalar, width: fieldType.width });
+            offsetBytes += fieldType.width * 4;
+        }
     }
     if (offsetBytes === 0)
     {

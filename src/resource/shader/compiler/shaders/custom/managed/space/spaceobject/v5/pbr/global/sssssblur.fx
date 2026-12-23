@@ -16,7 +16,6 @@
 //   is read and encoded where it is written; SCENE_COLOR_SPACE_LINEAR is Frontier's.
 // - Frontier's follow-surface term is left out with its depth samples: its factor is negative for a positive SSSWidth,
 //   so it always saturates to 0 and the output is the same without it.
-// - The kernel buffer is read as float4 elements; see SubSurfaceFrontScatterColorBuffer.
 
 #pragma permutation(SCENE_COLOR_SPACE, values=(SCENE_COLOR_SPACE_SRGB, SCENE_COLOR_SPACE_LINEAR))
 
@@ -42,10 +41,17 @@ Texture2D BlitCurrent;
 Texture2D SeprableSpecularMap;
 Texture2D DepthMap;
 
-// Tr2SSSSS::PerSubSurfaceFrontScatterData (Tr2SSSSS.h:23-26): the shipped stage reads element 0's float4
-// kernalInfo[MAX_BLUR_KERNALS], per entry the weight per channel in xyz and the offset in w, the offset 0 first.
-// Workaround: float4 elements, not the struct, because the WebGL2 printer does not take an array member in a structured element yet.
-StructuredBuffer<float4> SubSurfaceFrontScatterColorBuffer
+// Tr2SSSSS::MAX_BLUR_KERNALS (Tr2SSSSS.h:21).
+#define MAX_BLUR_KERNALS 25
+
+// Tr2SSSSS::PerSubSurfaceFrontScatterData (Tr2SSSSS.h:23-26), one element: per kernel entry the weight per channel in
+// xyz and the offset in w, the offset 0 first.
+struct PerSubSurfaceFrontScatterData
+{
+    float4 kernalInfo[MAX_BLUR_KERNALS];
+};
+
+StructuredBuffer<PerSubSurfaceFrontScatterData> SubSurfaceFrontScatterColorBuffer
 <
     bool AutoRegister = true;
 >;
@@ -118,11 +124,12 @@ float4 SSSSSBlurPS( SSSSSVertexOutput input ) : SV_Target
     finalStep *= colorM.a;
     finalStep *= 1.0 / 3.0;
 
-    float3 blurred = lightM * SubSurfaceFrontScatterColorBuffer[0].rgb;
+    PerSubSurfaceFrontScatterData kernels = SubSurfaceFrontScatterColorBuffer[0];
+    float3 blurred = lightM * kernels.kernalInfo[0].rgb;
     [unroll]
     for( int i = 1; i < SSSSS_SAMPLES; i++ )
     {
-        float4 kernel = SubSurfaceFrontScatterColorBuffer[i];
+        float4 kernel = kernels.kernalInfo[i];
         float2 offset = input.texCoord + kernel.a * finalStep;
         float mask = 1.0 - ( SeprableSpecularMap.Sample( BlitCurrentSampler, offset ).a - 1.0 );
         float3 light = DecodeSSSSSSceneColor( BlitCurrent.Sample( BlitCurrentSampler, offset ).rgb );
