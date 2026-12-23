@@ -109,7 +109,12 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * reached, each subject to triggerChance, ending once the sorted order is
    * exhausted or the play duration elapses.
    *
-   * @adapted an empty sorted list returns early; Carbon indexes the empty vector, which would throw here.
+   * Carbon EveDistributionSpawnerTriggerSphere::UpdateSyncronous (cpp:54-103).
+   *
+   * Bug (EveDistributionSpawnerTriggerSphere.cpp:72, :88; Carbon known defect CE-404): a spawner
+   * whose placements were empty at Reset keeps an empty sorted list, and the update indexes it; here that throws.
+   *
+   * @adapted JavaScript has no out-of-bounds read: indexing the empty list throws where Carbon reads past it.
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta time.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.
@@ -117,8 +122,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    */
   UpdateSyncronous(updateContext, _params, owner)
   {
-    if (this._distSortedIndexes.length === 0
-      || this._currentPlayTime >= this.playDuration + this.delayBeforeActivation)
+    if (this._currentPlayTime >= this.playDuration + this.delayBeforeActivation)
     {
       return;
     }
