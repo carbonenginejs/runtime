@@ -143,7 +143,9 @@ export class TriColorSequencer extends ITriColorFunction
    * Carbon: TriColorSequencer::GetValueAtMult(Color*, double) (trinity/trinity/TriSequencer.cpp:374-390).
    * JavaScript retains seconds-first/output-last calls.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Each child
+   *   samples into the `_childValue` member, which keeps its last value where Carbon's local starts at zero on every
+   *   call.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -167,7 +169,9 @@ export class TriColorSequencer extends ITriColorFunction
    * Quirk (TriSequencer.cpp:396): the double overload seeds the sum with opaque white where the Be::Time overload (TriSequencer.cpp:353) seeds zero; reproduced, so an additive sequencer sampled in seconds is offset by white. TriCurveSet drives UpdateValue(double), so this is the path real assets take.
    * JavaScript retains seconds-first/output-last calls.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Each child
+   *   samples into the `_childValue` member, which keeps its last value where Carbon's local starts at zero on every
+   *   call.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -188,7 +192,8 @@ export class TriColorSequencer extends ITriColorFunction
   /**
    * Carbon's Update(Be::Time) (TriSequencer.cpp:303-310): samples the tick overload and caches it. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination color.
    * @returns {Float32Array} The destination.
@@ -204,7 +209,8 @@ export class TriColorSequencer extends ITriColorFunction
   /**
    * Carbon's GetValueAt(Be::Time) (TriSequencer.cpp:322-330): routes on the operator. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination color.
    * @returns {Float32Array} The destination.
@@ -224,7 +230,9 @@ export class TriColorSequencer extends ITriColorFunction
    * Multiplies the children's colors sampled through their Be::Time overloads, starting from opaque white.
    * Carbon: TriColorSequencer::GetValueAtMult(Color*, Be::Time) (trinity/trinity/TriSequencer.cpp:332-347).
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. Each child samples into the
+   *   `_childValue` member, which keeps its last value where Carbon's local starts at zero on every call.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination color.
    * @returns {Float32Array} The destination.
@@ -246,7 +254,9 @@ export class TriColorSequencer extends ITriColorFunction
    * Adds the children's colors sampled through their Be::Time overloads, starting from zero (the double overload starts from white; see _GetValueAtAdd).
    * Carbon: TriColorSequencer::GetValueAtAdd(Color*, Be::Time) (trinity/trinity/TriSequencer.cpp:349-362).
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. Each child samples into the
+   *   `_childValue` member, which keeps its last value where Carbon's local starts at zero on every call.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination color.
    * @returns {Float32Array} The destination.

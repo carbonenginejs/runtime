@@ -137,7 +137,8 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * Carbon's Update(Be::Time): samples through the Be::Time GetValueAt into the cache (Tr2QuaternionLerpCurve.cpp:21-28).
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -154,7 +155,10 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * sample through their Be::Time overloads (cpp:41-59).
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. The children sample into the
+   *   `_startValue` and `_endValue` members, which keep their last values where Carbon's locals start as identity on
+   *   every call.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.

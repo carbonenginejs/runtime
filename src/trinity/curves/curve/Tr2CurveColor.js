@@ -123,7 +123,8 @@ export class Tr2CurveColor extends ITriCurveLength
   /**
    * Updates the cached value and copies it into `out`.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Fills the
+   *   cached value through GetValueAt where Carbon assigns what GetValue returns.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -216,6 +217,7 @@ export class Tr2CurveColor extends ITriCurveLength
    * Gets the color value at `time` into `out`.
    *
    * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Color by value.
+   *   Forwards to GetValueAt, which holds Carbon's GetValue body.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.

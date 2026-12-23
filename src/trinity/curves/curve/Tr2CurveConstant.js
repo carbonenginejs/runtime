@@ -83,7 +83,9 @@ export class Tr2CurveConstant extends ITriScalarFunction
   /**
    * Returns the scalar component, or copies the constant into the supplied output.
    *
-   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's scalar, vector, quaternion and color forms, the scalar one when `out` is omitted.
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's scalar, vector, quaternion and
+   *   color forms, the scalar one when `out` is omitted. Time first and output last; the other three forms are told
+   *   apart by `out`'s length, which sets how many components are copied.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} [out] Caller-owned output storage.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
@@ -102,7 +104,9 @@ export class Tr2CurveConstant extends ITriScalarFunction
   /**
    * Returns the scalar component, or copies the constant into the supplied output.
    *
-   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's scalar, vector, quaternion and color forms, the scalar one when `out` is omitted.
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's scalar, vector, quaternion and
+   *   color forms, the scalar one when `out` is omitted. Time first and output last; the other three forms are told
+   *   apart by `out`'s length, which sets how many components are copied.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} [out] Caller-owned output storage.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
@@ -123,7 +127,8 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * vector, quaternion and color forms copy it into out (cpp:49-67, 114-131). The scalar base's one-argument tick
    * method would drop out, so the constant declares its own. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's four Be::Time forms and forwards to Update.
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's four Be::Time forms and forwards
+   *   to Update, converting the ticks with TimeAsDouble where Carbon's bodies ignore the time.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} [out] Caller-owned output storage for the non-scalar forms.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
@@ -137,7 +142,8 @@ export class Tr2CurveConstant extends ITriScalarFunction
   /**
    * Carbon's GetValueAt(Be::Time) for every interface the constant implements, as Update__Ticks. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's four Be::Time forms and forwards to GetValueAt.
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's four Be::Time forms and forwards
+   *   to GetValueAt, converting the ticks with TimeAsDouble where Carbon's bodies ignore the time.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} [out] Caller-owned output storage for the non-scalar forms.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.

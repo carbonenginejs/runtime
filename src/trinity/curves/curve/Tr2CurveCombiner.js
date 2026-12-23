@@ -93,7 +93,9 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Carbon's Update(Be::Time): every child updates through its own Be::Time overload, and the sum is cached
    * (Tr2CurveCombiner.cpp:45-58). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. Pooled vectors stand for Carbon's
+   *   two stack locals.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -153,6 +155,7 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Samples into a caller-owned destination instead of returning a native value.
    *
    * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector3 by value.
+   *   Forwards to GetValueAt, which holds Carbon's GetValue body.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -166,7 +169,8 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Updates the summed cache and copies it to the destination.
    * JavaScript uses seconds-first/output-last calls instead of native overloads.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Runs the sum
+   *   through UpdateValue, whose loop Carbon repeats inline.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -182,7 +186,9 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Samples the existing child-sum algorithm into the output.
    * JavaScript uses seconds-first/output-last calls; native tick overloads are not dispatched.
    *
-   * @adapted Ours: time first and output last; sums in `out` what Carbon's GetValue returns by value.
+   * @adapted Ours: time first and output last; sums in `out` what Carbon's GetValue returns by value. Each child
+   *   samples into the `_childValue` member, which is not zeroed per child as Carbon's local is, so a child that
+   *   leaves its output untouched adds the value before it.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.

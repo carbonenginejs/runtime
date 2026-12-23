@@ -155,7 +155,8 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * Updates the mixed color cache without refreshing convertedLinearValue.
    * JavaScript uses seconds-first/output-last calls instead of native overloads.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Fills the
+   *   cached value through GetValueAt where Carbon assigns what GetValue returns.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -214,6 +215,7 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * Samples into a caller-owned destination instead of returning a native value.
    *
    * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Color by value.
+   *   Forwards to GetValueAt, which holds Carbon's GetValue body.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.

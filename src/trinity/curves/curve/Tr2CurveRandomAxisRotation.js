@@ -147,7 +147,10 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * Carbon's Update(Be::Time): the tick time wraps by the period in integer ticks before converting
    * (Tr2CurveRandomAxisRotation.cpp:31-37). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. The period wrap is in GetWrappedTime
+   *   and the sample in Evaluate, where Carbon wraps inline and calls GetValue; a period of zero ticks wraps to NaN
+   *   where Carbon's integer modulo divides by zero.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.
@@ -162,7 +165,10 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
   /**
    * Carbon's GetValueAt(Be::Time): samples at the tick time wrapped by the period (cpp:47-52). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. The period wrap is in GetWrappedTime
+   *   and the sample in Evaluate, where Carbon wraps inline and calls GetValue; a period of zero ticks wraps to NaN
+   *   where Carbon's integer modulo divides by zero.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.

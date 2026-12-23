@@ -204,7 +204,8 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
   /**
    * Carbon's GetValueDotAt(Be::Time): the ball's velocity scaled, only when a ball is attached (cpp:85-93). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} inOut Destination velocity.
    * @returns {Float32Array} The destination.
@@ -224,7 +225,8 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * Carbon's GetValueDoubleDotAt(Be::Time): the ball's acceleration scaled, only when a ball is attached
    * (cpp:101-109). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} inOut Destination acceleration.
    * @returns {Float32Array} The destination.

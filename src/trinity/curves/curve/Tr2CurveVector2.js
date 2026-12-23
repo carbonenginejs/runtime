@@ -89,6 +89,7 @@ export class Tr2CurveVector2 extends ITriCurveLength
    * Gets the vector value at `time` into `out`.
    *
    * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector2 by value.
+   *   Forwards to GetValueAt, the Blue name Carbon maps to GetValue, which holds the body here.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.

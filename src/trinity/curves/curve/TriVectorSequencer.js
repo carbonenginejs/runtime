@@ -122,7 +122,8 @@ export class TriVectorSequencer extends ITriVectorFunction
    * combiner also has a duplicate double-position overload; one body here.
    * JavaScript retains seconds-first/output-last calls and existing sampling math.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. One combiner
+   *   body serves Carbon's double and Be::Time overloads, chosen by a `ticks` argument this passes as false.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -138,7 +139,8 @@ export class TriVectorSequencer extends ITriVectorFunction
   /**
    * Carbon's Update(Be::Time) (TriSequencer.cpp:45-52): samples the tick overload and caches it. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -155,7 +157,9 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Carbon's GetValueAt(Be::Time) (cpp:63-73): the same dispatch, sampling children through their Be::Time
    * overloads. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. One combiner body serves Carbon's
+   *   double and Be::Time overloads, chosen by a `ticks` argument this passes as true.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -246,7 +250,9 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Sums child-function velocities as Carbon does for every operator.
    * JavaScript retains seconds-first/output-last calls and existing sampling math.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Each child
+   *   samples into the `_childValue` member, which keeps its last value where Carbon's local starts at zero on every
+   *   call.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -267,7 +273,9 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Sums child-function accelerations as Carbon does for every operator.
    * JavaScript retains seconds-first/output-last calls and existing sampling math.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Each child
+   *   samples into the `_childValue` member, which keeps its last value where Carbon's local starts at zero on every
+   *   call.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -287,7 +295,9 @@ export class TriVectorSequencer extends ITriVectorFunction
   /**
    * Carbon's GetValueDotAt(Be::Time) (cpp:178-191): sums the children's Be::Time velocities. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. Each child samples into the
+   *   `_childValue` member, which keeps its last value where Carbon's local starts at zero on every call.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -307,7 +317,9 @@ export class TriVectorSequencer extends ITriVectorFunction
   /**
    * Carbon's GetValueDoubleDotAt(Be::Time) (cpp:211-224): sums the children's Be::Time accelerations. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name. Each child samples into the
+   *   `_childValue` member, which keeps its last value where Carbon's local starts at zero on every call.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
