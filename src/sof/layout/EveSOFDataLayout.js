@@ -7,6 +7,7 @@ import { BlueList } from "#blue";
 import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistributionDepletionCounter.js";
 import { IEveSOFDataHullExtensionPlacement } from "./IEveSOFDataHullExtensionPlacement.js";
 import { BeClasses } from "#exposure/registry";
+import * as CcpLog from "#logging";
 import { EveSOFDataMgr } from "../EveSOFDataMgr.js";
 import { EveSOFDataHullExtensionBucket } from "./EveSOFDataHullExtensionBucket.js";
 import { EveSOFDataHullExtensionPlacement } from "./EveSOFDataHullExtensionPlacement.js";
@@ -58,6 +59,7 @@ export class EveSOFDataLayout extends IRoot
    * and seed scrambling, each placement unpacked (UnpackPlacementData) and its depletion counters.
    *
    * Ours: Carbon's data manager keeps this for each layout from load; ours generates it when a caller asks.
+   * @adapted Logs a placement with no descriptor or no hull each time a DNA generates it, twice in a build (the resource pass and the assembly pass each set up the DNA); Carbon logs once, when it loads the layout (cpp:1630-1637).
    * @param {EveSOFDataLayout} layout The layout record.
    * @returns {object} The layout's LayoutData.
    */
@@ -83,8 +85,9 @@ export class EveSOFDataLayout extends IRoot
 // EveSOFDataMgr.cpp:1621-1696.
 function unpackPlacementData(placementOrGroup)
 {
-  // Bug (EveSOFDataMgr.cpp:1625, :1671; Carbon known defect CE-358): a bucket is a placement, so Carbon unpacks it as
-  // an empty placement and never reaches its placements. Not reproduced yet: ours unpacks it as a group.
+  // Bug (EveSOFDataMgr.cpp:1625, :1671; Carbon known defect CE-358): a bucket's exposure maps only its own interface
+  // (EveSOFData_Blue2.cpp:313-319), so both of Carbon's casts fail and it becomes a value-initialized placement:
+  // disabled, unnamed, not a group. Not reproduced yet: ours unpacks it as a group.
   const bucket = BeClasses.DynamicCast(placementOrGroup, EveSOFDataHullExtensionBucket);
   if (bucket !== null) return unpackGroupData(bucket);
 
@@ -117,11 +120,11 @@ function unpackPlacementData(placementOrGroup)
 // EveSOFDataMgr.cpp:1625-1667.
 function unpackPlacement(placement)
 {
-  // Carbon logs a placement with no descriptor or no hull when it loads the layout (cpp:1630-1637); ours generates
-  // this on each request and does not log.
+  const descriptor = placement.descriptor;
+  if (descriptor === null) CcpLog.CCP_LOGERR("Layout placement (%s) has no dna descriptor", placement.name);
   // Bug (EveSOFDataMgr.cpp:1630-1637; Carbon known defect CE-359): after logging a missing descriptor Carbon reads
   // through it. Not reproduced yet: ours takes an empty descriptor.
-  const descriptor = placement.descriptor;
+  else if (descriptor.hull === "") CcpLog.CCP_LOGERR("Layout placement (%s) has no hull", placement.name);
 
   const conditions = [];
   for (let index = 0; index < placement.distributionConditions.length; index++)

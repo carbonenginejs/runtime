@@ -2,7 +2,6 @@ import { meta } from "#schema";
 import { normalizeResourcePath } from "#utils/path";
 import { EveSOFData } from "./EveSOFData.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
-import { EveSOFDataLayout } from "./layout/EveSOFDataLayout.js";
 import * as CcpLog from "#logging";
 import { blue } from "#blue";
 
@@ -723,7 +722,7 @@ export class CjsSofLibraryBuilder
     // The manager's layout, however it was installed, as the faction's dependencies read the manager's faction.
     await this._FetchNamed("layout", name, options);
     const layout = this._dataMgr.GetLayoutData(name);
-    const descriptors = layout === null ? [] : collectLayoutDescriptors(EveSOFDataLayout.generateLayoutData(layout).placements);
+    const descriptors = layout === null ? [] : collectLayoutDescriptors(layout.placements);
     for (const descriptor of descriptors)
     {
       const factionName = optionalCatalogName(descriptor.faction) || context.faction;

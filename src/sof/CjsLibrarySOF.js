@@ -4,7 +4,10 @@ import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { CjsSOFUpdater } from "./CjsSOFUpdater.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
-import { EveSOFDataLayout } from "./layout/EveSOFDataLayout.js";
+import { BeClasses } from "#exposure/registry";
+import { EveSOFDataHullExtensionBucket } from "./layout/EveSOFDataHullExtensionBucket.js";
+import { EveSOFDataHullExtensionPlacement } from "./layout/EveSOFDataHullExtensionPlacement.js";
+import { EveSOFDataHullExtensionPlacementGroup } from "./layout/EveSOFDataHullExtensionPlacementGroup.js";
 
 
 /** The space-object-factory folder: data.black, generic.black and one folder of record files per kind. */
@@ -493,7 +496,7 @@ export class CjsLibrarySOF
     await this._Need("layout", name);
     const layout = this.factory.dataMgr.GetLayoutData(name);
     if (layout === null) return;
-    await this._NeedPlacements(EveSOFDataLayout.generateLayoutData(layout).placements, factionName, raceName, visited);
+    await this._NeedPlacements(layout.placements, factionName, raceName, visited);
   }
 
   /**
@@ -501,7 +504,7 @@ export class CjsLibrarySOF
    * (EveSOFDNA.cpp:339-450): its hulls, its faction and race or the parent's when empty, its materials, its
    * pattern and its nested layout.
    *
-   * @param {object[]} placements The layout's unpacked placements (EveSOFDataLayout.generateLayoutData).
+   * @param {ArrayLike<object>} placements The layout record's placements.
    * @param {string} factionName The parent's faction.
    * @param {string} raceName The parent's race.
    * @param {Set<string>} visited As `_NeedLayout`.
@@ -509,15 +512,20 @@ export class CjsLibrarySOF
    */
   async _NeedPlacements(placements, factionName, raceName, visited)
   {
-    await Promise.all(placements.map(async placement =>
+    await Promise.all(Array.from(placements, async placement =>
     {
-      if (placement.isAGroup)
+      // A group, or a bucket, which the layout unpacks as one (EveSOFDataLayout.generateLayoutData, CE-358).
+      if (BeClasses.DynamicCast(placement, EveSOFDataHullExtensionPlacementGroup) !== null
+        || BeClasses.DynamicCast(placement, EveSOFDataHullExtensionBucket) !== null)
       {
         await this._NeedPlacements(placement.placements, factionName, raceName, visited);
         return;
       }
 
+      // A placement without a descriptor names nothing.
+      if (BeClasses.DynamicCast(placement, EveSOFDataHullExtensionPlacement) === null) return;
       const descriptor = placement.descriptor;
+      if (descriptor === null) return;
       const faction = descriptor.faction || factionName;
       const race = descriptor.race || raceName;
       await Promise.all([

@@ -160,6 +160,8 @@ test("a layout part's missing hull, faction or race logs the setup's error, then
   // EveSOFDNA.cpp:349-380, then EveSOF.cpp:3896-3900; setup returns before it composes the DNA string, so it is empty.
   const invalid = "Creating layout placement failed because extentionDNA is invalid (probably missing assets): ";
   assert.deepEqual(errors, [
+    // EveSOFDataMgr.cpp:1636-1637, once for each pass that sets up the DNA (EveSOFDataLayout.generateLayoutData).
+    "Layout placement (no hull) has no hull", "Layout placement (no hull) has no hull",
     "Couldn't find the requested hull: missing for layout: hangar", invalid,
     "Couldn't find at least one hull name for layout: hangar", invalid,
     "Couldn't find the requested faction: nofaction for layout: hangar", invalid,

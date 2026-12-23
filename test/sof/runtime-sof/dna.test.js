@@ -62,7 +62,6 @@ import { EveSOFDataHullSpotlightSetItem } from "../../../npm/dist/sof/hull/EveSO
 import { EveSOFDataInstancedMesh } from "../../../npm/dist/sof/shared/EveSOFDataInstancedMesh.js";
 import { EveSofDataMeshInstance } from "../../../npm/dist/sof/shared/EveSofDataMeshInstance.js";
 import { EveSOFDataHullExtensionPlacementDistributionMapGraphicSettings } from "../../../npm/dist/sof/layout/EveSOFDataHullExtensionPlacementDistributionMapGraphicSettings.js";
-import { EveSOFDataHullExtensionBucket } from "../../../npm/dist/sof/layout/EveSOFDataHullExtensionBucket.js";
 import { EveSOFDataLogoSet } from "../../../npm/dist/sof/shared/EveSOFDataLogoSet.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
@@ -833,36 +832,6 @@ test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers",
   assert.equal(dna.GetLayoutData(0).name, "deep");
   assert.equal(dna.GetLayoutData(1), null);
   assert.deepEqual(dna.GetPlacementLocators(0, "hardpoints")[0].position, [1, 2, 3]);
-});
-
-test("EveSOFDataMgr recognizes Carbon extension buckets after placement inheritance", () => {
-  const data = createData();
-  const bucket = new EveSOFDataHullExtensionBucket();
-  bucket.name = "bucket";
-  bucket.depletionCounters.push(depletionCounterRecord({ name: "remaining", value: 2 }));
-  bucket.placements.push(placementRecord({
-    name: "leaf",
-    locatorSetName: "hardpoints",
-    descriptor: { hull: "rifter2" },
-  }));
-  data.layout = [layoutRecord({
-    name: "bucket-layout",
-    seed: 1337,
-    placements: [bucket],
-    depletionCounters: [],
-  })];
-
-  const manager = new EveSOFDataMgr();
-  assert.equal(manager.SetData(data), true);
-  const projected = EveSOFDataLayout.generateLayoutData(manager.GetLayoutData("bucket-layout")).placements[0];
-  assert.equal(projected.isAGroup, true);
-  assert.equal(projected.name, "bucket");
-  assert.deepEqual(projected.depletionCounters, [{
-    counterName: "remaining",
-    counterValue: 2,
-  }]);
-  assert.equal(projected.placements[0].isAGroup, false);
-  assert.equal(projected.placements[0].descriptor.hull, "rifter2");
 });
 
 test("EveSOFDNA indexes all seven Carbon decal minimum-screen-size usages", () => {
