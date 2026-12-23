@@ -432,6 +432,7 @@ for (const bag of [
   { name: "aoQuality", enum: AmbientOcclusionQuality },
   { name: "shadowQuality", enum: ShadowQuality, values: [ ShadowQuality.SHADOW_DISABLED, ShadowQuality.SHADOW_LOW, ShadowQuality.SHADOW_HIGH ] },
   { name: "shadowSplitMode", enum: Tr2ShadowMap.ShadowSplitMode, values: [ Tr2ShadowMap.ShadowSplitMode.STATIC, Tr2ShadowMap.ShadowSplitMode.DYNAMIC ] },
+  { name: "subSurfaceScatteringWidth" },
   { name: "postProcessingQuality", enum: Quality, values: [ Quality.LOW, Quality.MEDIUM, Quality.HIGH ] },
   { name: "enableDistortion" },
   { name: "liveReflections", backend: Backend.WEBGPU },

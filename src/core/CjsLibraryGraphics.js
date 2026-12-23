@@ -31,6 +31,9 @@ export class CjsLibraryGraphics
   /** The value of `shadowSplitMode`. */
   _shadowSplitMode = Tr2ShadowMap.ShadowSplitMode.DYNAMIC;
 
+  /** The value of `subSurfaceScatteringWidth`. */
+  _subSurfaceScatteringWidth = 0.0015;
+
   /** The main view's driver; null while there is none. */
   _driver = null;
 
@@ -146,6 +149,31 @@ export class CjsLibraryGraphics
   }
 
   /**
+   * The main view's skin blur width (`Tr2SSSSS.subSurfaceScatteringWidth`), the sample radius of the one screen pass
+   * that blurs every skin pixel in view. 0.0015 by default, where Carbon's class default is 0.1277 (Tr2SSSSS.cpp:61):
+   * at 0.1277 a character's face and torso blur to streaks, at 0.0015 they keep their detail.
+   * Ours: Carbon has no such setting; it is the scene's Tr2SSSSS's own member (EveSpaceScene::m_subSurfaceScattering).
+   *
+   * @type {number}
+   * @returns {number} The stored value.
+   */
+  get subSurfaceScatteringWidth()
+  {
+    return this._subSurfaceScatteringWidth;
+  }
+
+  /**
+   * Stores the value and puts it on the main driver's scene's Tr2SSSSS.
+   *
+   * @param {number} value The new value.
+   */
+  set subSurfaceScatteringWidth(value)
+  {
+    this._subSurfaceScatteringWidth = value;
+    if (this._driver !== null) this._driver.scene.subSurfaceScattering.subSurfaceScatteringWidth = value;
+  }
+
+  /**
    * The main view's post-processing quality (`EveSpaceSceneRenderDriver.Quality`).
    *
    * @type {number}
@@ -224,6 +252,7 @@ export class CjsLibraryGraphics
     for (const name of DRIVER_SETTINGS) driver[name] = this._settings[name];
     this._ApplyLiveReflections();
     this._ApplyShadowSplitMode();
+    driver.scene.subSurfaceScattering.subSurfaceScatteringWidth = this._subSurfaceScatteringWidth;
   }
 
   /**

@@ -22,7 +22,7 @@ function restore(t)
   t.after(() =>
   {
     cjs.graphics.Shutdown();
-    for (const name of [ ...Object.keys(DRIVER_SETTINGS), "liveReflections", "shadowSplitMode" ]) cjs.settings.SetValue(name, cjs.settings.GetDefault(name));
+    for (const name of [ ...Object.keys(DRIVER_SETTINGS), "liveReflections", "shadowSplitMode", "subSurfaceScatteringWidth" ]) cjs.settings.SetValue(name, cjs.settings.GetDefault(name));
   });
 }
 
@@ -189,4 +189,24 @@ test("a scene with its own cascaded shadow map keeps it and takes the mode", t =
   cjs.graphics.SetMainDriver(main);
   assert.equal(main.scene.cascadedShadowMap, own);
   assert.equal(own.shadowSplitMode, Tr2ShadowMap.ShadowSplitMode.DYNAMIC);
+});
+
+test("the skin blur width reaches the main scene's Tr2SSSSS, at 0.0015 by default", t =>
+{
+  restore(t);
+  const info = cjs.settings.GetSettingInfo("subSurfaceScatteringWidth");
+  assert.equal(info.category, SettingCategory.GRAPHICS);
+  assert.equal(info.default, 0.0015, "Carbon's 0.1277 blurs a character's face to streaks");
+
+  const main = new EveSpaceSceneRenderDriver(), other = new EveSpaceSceneRenderDriver();
+  main.scene = new EveSpaceScene();
+  other.scene = new EveSpaceScene();
+  assert.equal(main.scene.subSurfaceScattering.subSurfaceScatteringWidth, 0.1277, "the class keeps Carbon's default (Tr2SSSSS.cpp:61)");
+
+  cjs.graphics.SetMainDriver(main);
+  assert.equal(Math.fround(main.scene.subSurfaceScattering.subSurfaceScatteringWidth), Math.fround(0.0015));
+
+  cjs.settings.SetValue("subSurfaceScatteringWidth", 0.01);
+  assert.equal(Math.fround(main.scene.subSurfaceScattering.subSurfaceScatteringWidth), Math.fround(0.01));
+  assert.equal(other.scene.subSurfaceScattering.subSurfaceScatteringWidth, 0.1277, "another driver's scene takes none");
 });
