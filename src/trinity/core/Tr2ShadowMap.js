@@ -467,7 +467,8 @@ export class Tr2ShadowMap extends INotify
         {
           const a = setup.corners[first];
           const b = setup.corners[second];
-          maxDistance = Math.max(maxDistance, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+          const dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+          maxDistance = Math.max(maxDistance, Math.sqrt(dx * dx + dy * dy + dz * dz));
         }
       }
 

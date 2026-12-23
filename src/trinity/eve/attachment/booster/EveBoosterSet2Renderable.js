@@ -237,7 +237,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
       const dx = parentMatrix[12] - this._parentTransform[12];
       const dy = parentMatrix[13] - this._parentTransform[13];
       const dz = parentMatrix[14] - this._parentTransform[14];
-      this.parentSpeed = Math.hypot(dx, dy, dz) / Number(deltaTime);
+      this.parentSpeed = Math.sqrt(dx * dx + dy * dy + dz * dz) / Number(deltaTime);
     }
 
     mat4.copy(this._parentTransform, parentMatrix);
