@@ -74,6 +74,7 @@ import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatistics
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
+import { GPU_REGION, GPU_REGION_END } from "../../core/Tr2GpuProfiler.js";
 
 // EveSpaceSceneRenderDriver.cpp:19.
 const updateDynamicLightLists = new CcpStaticStatisticsEntry("Trinity/EveSpaceScene/updateDynamicLights", true, CcpStatisticsType_t.CST_TIME, "Time took to gather dynamic lights for EveSpaceScene");
@@ -1533,6 +1534,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // The light lists, against this frame's depth read-only (RenderView, cpp:759-767).
     if (offscreen && lightManager)
     {
+      GPU_REGION(renderContext, "Lighting");
       // TRINITY_STATS_SCOPED_TIME (cpp:763).
       const zone = TelemetryZone.begin(TrinityTelemetryCategory(), updateDynamicLightLists.GetName());
       const stopwatchStart = CcpStatisticsStopwatch.begin();
@@ -1541,6 +1543,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       renderContext.SetReadOnlyDepth(false);
       CcpStatisticsStopwatch.end(updateDynamicLightLists, stopwatchStart);
       TelemetryZone.end(zone);
+      GPU_REGION_END(renderContext);
     }
 
     const subsurfaceBatches = this._GetSubsurfaceBatches(map);
@@ -1565,6 +1568,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // The colour pass holds the depth read-only throughout (cpp:2658, :2737): the depth pass wrote it.
       renderContext.SetReadOnlyDepth(true);
 
+      GPU_REGION(renderContext, "Color Pass");
+
       // THE VELOCITY SCOPE (EveSpaceScene.cpp:2666-2682): the velocity map is
       // colour slot 1 for the opaque family, cleared by the pass hint to (0, 0)
       // unless the background pass already wrote it this frame
@@ -1577,6 +1582,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // Without velocity Carbon hints the colour LOAD/STORE and the depth
       // LOAD/DONT_CARE (cpp:2680); that hint is not ported, because this frame's
       // post process still reads the depth the pass would discard.
+      GPU_REGION(renderContext, "Opaque");
       if (velocity)
       {
         esm.PushRenderTarget__TextureAL(velocity, 1);
@@ -1599,6 +1605,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       {
         this.scene.RenderOpaqueBatches(map.accumulators, renderContext);
       }
+      GPU_REGION_END(renderContext);
 
       // THE OPAQUE COLOUR COPY (EveSpaceScene.cpp:2686-2697): the scene colour
       // after the opaque family, which TAA reads as CurrentFrameOpaque and
@@ -1688,6 +1695,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       renderContext.SetReadOnlyDepth(false);
       esm.EndManagedRendering();
+      GPU_REGION_END(renderContext);
       TelemetryZone.end(renderMainPassZone);
     }
     EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.mainPass, mainPassSection, renderContext);
@@ -2225,11 +2233,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Carbon UpdateGpuParticleSystem (EveSpaceSceneRenderDriver.cpp:634-642):
+   * Carbon UpdateGpuParticleSystem (EveSpaceSceneRenderDriver.cpp:934-942):
    * after the scene update, the per-frame data the particle kernels read, then
-   * the particle system's update at the scene's tick time (cpp:640).
+   * the particle system's update at the scene's tick time (cpp:941).
    *
-   * @adapted Carbon's GPU region is not ported.
+   * @implemented
    * @param {object} renderContext The Tr2RenderContext.
    * @returns {void}
    * @carbon
@@ -2240,8 +2248,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     if (!ps) return;
 
+    GPU_REGION(renderContext, "Particles");
     this.scene.PopulateAndApplyPerFrameData(renderContext);
     ps.Update(this.scene.updateTime, this.scene.updateContext.GetOriginShift(), renderContext);
+    GPU_REGION_END(renderContext);
   }
 
   /**

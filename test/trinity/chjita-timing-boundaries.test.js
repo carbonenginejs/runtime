@@ -90,7 +90,8 @@ test("scene GPU-particle handoff advances gas at real elapsed seconds", t =>
   {
     scene.updateTime = ticks;
     scene.updateContext.SetTime(ticks);
-    driver.UpdateGpuParticleSystem(null);
+    // The particle update's GPU region pushes and pops a marker on the context (EveSpaceSceneRenderDriver.cpp:939).
+    driver.UpdateGpuParticleSystem({ PushGpuMarker() {}, PopGpuMarker() {} });
   };
   update(100_000_000);
   assert.equal(lifetime.lifetime, 12, "first timestamp has no elapsed time");
