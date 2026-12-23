@@ -72,25 +72,50 @@ export class Tr2MainWindow extends IRoot
      */
     imeState_MacOS = Tr2ImeState_MacOS.DISABLED;
 
+    /** The browser window it listens to, from the `window` option or the global window; null when there is none. */
     _window = null;
+
+    /** The window's document, which reports focus and visibility; null when there is none. */
     _document = null;
+
+    /** Where pointer, wheel and composition events come from: `target`, else the document element, else the window. */
     _target = null;
+
+    /** The screen the window's size is measured against; null when there is none. */
     _screen = null;
+
     /** @carbon */
     _state = new Tr2MainWindowState();
     /** @carbon */
     _storedStates = new Map();
     /** @carbon */
     _minimumSize = { width: 100, height: 100 };
+
+    /** The browser key codes held down now; a key-down adds one, a key-up removes it. */
     _pressed = new Set();
+
+    /** The lock keys (CapsLock, NumLock, ScrollLock) on at the last key-down. */
     _toggled = new Set();
+
     /** @carbon */
     _cursor = null;
+
+    /** The pointer's last client position, x then y, in CSS pixels. */
     _cursorPosition = [ 0, 0 ];
+
+    /** Each browser listener added, as `[ target, type, listener ]`, so all can be removed together. */
     _listeners = [];
+
+    /** Whether the window has been closed; a closed window has no focus. */
     _closed = false;
+
+    /** The `backBufferFormat` construction option, or null. */
     _backBufferFormat = null;
+
+    /** Each callback field's normalized callback, the one dispatch calls; an empty callback where none is set. */
     _callbacks = new Map();
+
+    /** Each callback field's value as assigned, which its getter returns. */
     _callbackValues = new Map();
 
     // The callback fields are prototype accessors so every assignment is

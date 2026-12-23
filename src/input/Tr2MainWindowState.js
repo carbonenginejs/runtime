@@ -65,8 +65,13 @@ export class Tr2MainWindowState extends IRoot
      */
     showState = Tr2WindowShowState.NORMAL;
 
+    /** Carbon's `PresentInterval` enum, the values `presentInterval` takes. */
     static PresentInterval = PresentInterval;
+
+    /** Carbon's `Tr2WindowMode` enum, the values `windowMode` takes. */
     static Tr2WindowMode = Tr2WindowMode;
+
+    /** Carbon's `Tr2WindowShowState` enum, the values `showState` takes. */
     static Tr2WindowShowState = Tr2WindowShowState;
 
     /**
