@@ -193,7 +193,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   /**
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
-   * @adapted
+   * @adapted element records stand for Carbon's copied structs, null for offset -1; returns the validity set in m_isValid.
    * @param {Tr2ParticleSystem} particleSystem The owning particle system.
    * @returns {boolean} True when the constraint is valid.
    * @carbon
@@ -226,7 +226,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   /**
    * Pushes particles that crossed the plane back to its surface, reflects their velocity with elasticity, friction and noise, and fires the generators and on-collision emitters.
    *
-   * @adapted
+   * @adapted no particle pointers: reads the bound element views, not particles and strides; returns the collision count.
    * @param {object} arguments_ Arguments for the on-collision emitters.
    * @param {Array<Float32Array>} _buffers Particle data, one array per element; not read, the bound element views are
    *   used.
