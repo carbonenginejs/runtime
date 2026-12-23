@@ -107,7 +107,8 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * Resets AL ownership explicitly in place of C++ RAII assignment (cpp:25-29).
    *
-   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one
+   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one;
+   *   Carbon's unused TriStorage parameter is not declared
    * @carbon
    */
   ReleaseResources()
@@ -125,7 +126,8 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * both are non-zero (cpp:41-43).
    *
    * @returns {boolean} False when the buffer cannot be created.
-   * @adapted JavaScript has no overloads: the buffer's Create takes a description object for Carbon's stride and count form
+   * @adapted JavaScript has no overloads: the buffer's Create takes a description object for Carbon's stride and count
+   *   form. The layout's items are read from the definition, or from the layout itself when it is a plain array
    * @carbon
    */
   _OnPrepareResources()

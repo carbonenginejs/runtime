@@ -194,7 +194,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * (cpp:445-457).
    *
    * @returns {boolean} False when the shared allocation fails.
-   * @adapted JavaScript has no reference parameters: Allocate answers the allocation, or null on failure
+   * @adapted JavaScript has no reference parameters: Allocate answers the allocation, or null on failure, so the member
+   *   is null where Carbon holds an invalid allocation. The shared buffer is the one SharedGeometryBuffer keeps for the
+   *   context's backend where Carbon has the global g_sharedBuffer
    * @carbon
    */
   _OnPrepareResources()
@@ -788,7 +790,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented not yet ported: writes the instance data and its vertex declaration to a CMF file at the resolved path
+   * @notImplemented not yet ported: does nothing without data; a resolved path ending in .gr2 goes to SaveToGranny when
+   *   Granny is built in; otherwise writes one mesh holding the instance data and its vertex declaration to a CMF file
+   *   at the resolved path, logging a failed open or write
    */
   SaveToCMF(...args)
   {
@@ -800,7 +804,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented not yet ported: writes the instance data as a Granny mesh file through the Granny SDK
+   * @notImplemented not yet ported: does nothing without data; a resolved path ending in .cmf goes to SaveToCMF;
+   *   otherwise writes the instance data as one Granny mesh with a placeholder three-index topology through the Granny
+   *   SDK. Carbon compiles and exposes it only with WITH_GRANNY
    */
   SaveToGranny(...args)
   {
