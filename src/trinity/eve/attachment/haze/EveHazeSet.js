@@ -363,7 +363,9 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * Carbon GetBatches (cpp:254-292): one additive batch of all the boxes,
    * indexed as quads, never in a reflection.
    *
-   * @adapted Ours: asks the set and its effect IsGood first, which renews their device resources.
+   * @adapted Ours: asks the set and its effect IsGood first, which renews their device resources, before the vertex
+   *   buffer and declaration tests that Carbon makes first. The indices are set from the index allocation's buffer and
+   *   stride, where Carbon passes the allocation to SetInidices.
    * @carbon
    * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batch.
    * @param {number} batchType A TriBatchType value; only additive draws.
