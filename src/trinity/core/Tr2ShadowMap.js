@@ -10,6 +10,7 @@ import { vec4 } from "#math/vec4";
 import { PixelFormat, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { Tr2Denoiser } from "./Tr2Denoiser.js";
+import { GpuResourceHandle } from "./Tr2GpuResourcePool/GpuResourceHandle.js";
 import { Tr2VariableStore } from "./variable/Tr2VariableStore.js";
 import { TriFrustumOrtho } from "./view/TriFrustumOrtho.js";
 import { blue, EnumRegistrationType } from "#blue";
@@ -506,8 +507,8 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @param {object} gpuResourcePool The pool to borrow the surface from.
    * @param {object} renderContext The context to set state on.
-   * @returns {object|null} The borrowed depth texture, or null when the pool
-   *   could not supply one - which Carbon notes happens on a lost device.
+   * @returns {GpuResourceHandle} The borrowed depth texture, or an empty handle when the pool could not supply one,
+   *   which Carbon notes happens on a lost device (cpp:232-236).
    * @carbon
    */
   PrepareShadowRendering(gpuResourcePool, renderContext)
@@ -520,7 +521,7 @@ export class Tr2ShadowMap extends INotify
       const cascadedShadowDepth = gpuResourcePool.GetTempTexture__WidthHeight("cascadedShadowDepth", this.size * this._width,
         this.size * this._height, PixelFormat.PIXEL_FORMAT_D32_FLOAT, Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE);
 
-      if (!cascadedShadowDepth || !cascadedShadowDepth.IsValid()) return null;
+      if (!cascadedShadowDepth.IsValid()) return new GpuResourceHandle();
 
       const esm = renderContext.GetEffectStateManager();
 

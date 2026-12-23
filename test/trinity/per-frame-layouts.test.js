@@ -125,17 +125,17 @@ function reversedDepth(projection)
   return out;
 }
 
-function makeContext({ view = mat4.create(), projection = mat4.create(), viewport = null } = {})
+function makeContext({ view = mat4.create(), projection = mat4.create(), viewport = { x: 0, y: 0, width: 800, height: 600 } } = {})
 {
   const context = new Tr2RenderContext();
 
   Tr2Renderer.SetViewTransform(view);
   Tr2Renderer.SetProjectionTransform(projection);
 
-  if (viewport)
-  {
-    context.SetViewport(viewport);
-  }
+  // A frame always has a render target and a viewport; the fills write ViewportAdjustment and ViewportSize from
+  // them unconditionally (cpp:3044-3055).
+  context.GetEffectStateManager().UpdateRenderTargetViewport(viewport.width, viewport.height);
+  context.SetViewport(viewport);
 
   return context;
 }

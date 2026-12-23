@@ -306,7 +306,7 @@ test("a pool that cannot supply the depth surface stops the pass", () =>
   };
   const gpuResourcePool = { GetTempTexture__WidthHeight: () => ({ IsValid: () => false }) };
 
-  assert.equal(new core.Tr2ShadowMap().PrepareShadowRendering(gpuResourcePool, renderContext), null);
+  assert.equal(new core.Tr2ShadowMap().PrepareShadowRendering(gpuResourcePool, renderContext).IsValid(), false);
   assert.deepEqual(calls, []);
 });
 

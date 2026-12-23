@@ -607,8 +607,8 @@ test("ReregisterEntities registers the graph once; ClearComponentRegistry detach
   assert.equal(cameraParent.registry, null, "entities detached");
   assert.equal(object.registry, null);
 
-  // The null guard makes the destroy-only follow-up a no-op, not a throw.
-  assert.doesNotThrow(() => scene.ReregisterEntities());
+  // Carbon dereferences the cleared registry (cpp:4079); clearing is for the scene's destruction only.
+  assert.throws(() => scene.ReregisterEntities(), TypeError);
 });
 
 // --- Fixture 8: display gates -----------------------------------------------

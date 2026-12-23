@@ -3631,16 +3631,9 @@ export class EveSpaceScene extends ITr2Scene
       this.RenderPlanets(renderContext);
       if (reason === EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR)
       {
-        const oldReadOnlyDepth = renderContext.GetRenderContextAL().GetReadOnlyDepth();
         renderContext.SetReadOnlyDepth(true);
-        try
-        {
-          for (const flare of this.lensflares) flare.RunBackgroundOcclusionQueries(renderContext, this.updateContext);
-        }
-        finally
-        {
-          renderContext.SetReadOnlyDepth(oldReadOnlyDepth);
-        }
+        for (const flare of this.lensflares) flare.RunBackgroundOcclusionQueries(renderContext, this.updateContext);
+        renderContext.SetReadOnlyDepth(false);
       }
     }
     if (this.warpTunnel)
@@ -3725,7 +3718,6 @@ export class EveSpaceScene extends ITr2Scene
    */
   UpdatePlanets(updateContext)
   {
-    if (!this.planets.length) return;
     const view = mat4.alloc();
     Tr2Renderer.PushViewTransform();
     try
@@ -4468,7 +4460,7 @@ export class EveSpaceScene extends ITr2Scene
       // Without the atlas there is nothing to draw into (cpp:704-708).
       const cascadedShadowDepth = shadowMap.PrepareShadowRendering(gpuResourcePool, renderContext);
 
-      if (!cascadedShadowDepth || !cascadedShadowDepth.IsValid()) return EmptyShadowResources();
+      if (!cascadedShadowDepth.IsValid()) return EmptyShadowResources();
 
       const getBatchesZone = TelemetryZone.begin(TrinityTelemetryCategory(), "GetBatches");
       const allocator = renderContext.GetTriPoolAllocator();
@@ -5220,22 +5212,18 @@ export class EveSpaceScene extends ITr2Scene
     out.Set("FogFactors", [ this.fogEnd / distance, 1 / distance, this.fogMax ]);
 
     // Derived from SetupViewport in Tr2Renderer.cpp (cpp:3044-3050).
+    const deviceViewport = frame.deviceViewport;
     const viewport = renderContext.GetViewport();
-    const device = frame.deviceViewport ?? viewport;
-
-    if (viewport && device)
-    {
-      out.Set("ViewportAdjustment", [
-        viewport.x < 0 ? -1 : 1,
-        viewport.y + viewport.height > (frame.renderTargetHeight ?? 0) ? -1 : 1,
-        device.width / viewport.width,
-        device.height / viewport.height
-      ]);
-    }
-
-    out.Set("Time", frame.animationTime ?? 0);
+    out.Set("ViewportAdjustment", [
+      viewport.x < 0 ? -1 : 1,
+      viewport.y + viewport.height > frame.renderTargetHeight ? -1 : 1,
+      deviceViewport.width / viewport.width,
+      deviceViewport.height / viewport.height
+    ]);
+    out.Set("Time", frame.animationTime);
     out.Set("Upscaling", this.upscalingAmount);
-    out.Set("ViewportSize", device ? [ device.width, device.height ] : [ 0, 0 ]);
+
+    out.Set("ViewportSize", [ deviceViewport.width, deviceViewport.height ]);
 
     return out;
   }
@@ -5538,7 +5526,7 @@ export class EveSpaceScene extends ITr2Scene
         {
           for (const item of list) this._LeaveShLighting(item);
         }
-        if (entityList && this.componentRegistry)
+        if (entityList)
         {
           for (const item of list)
           {
@@ -5552,7 +5540,7 @@ export class EveSpaceScene extends ITr2Scene
         if (this._shLightingManager) this._JoinShLighting(value);
         const spaceObject = BeClasses.DynamicCast(value, IEveSpaceObject2);
         if (spaceObject) spaceObject.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
-        if (entityList && this.componentRegistry)
+        if (entityList)
         {
           const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
           if (entity) entity.Register(this.componentRegistry);
@@ -5561,7 +5549,7 @@ export class EveSpaceScene extends ITr2Scene
       }
       case BLUELISTEVENT.BELIST_REMOVED:
         if (this._shLightingManager) this._LeaveShLighting(value);
-        if (entityList && this.componentRegistry)
+        if (entityList)
         {
           const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
           if (entity) entity.UnRegister(this.componentRegistry);
@@ -5576,18 +5564,12 @@ export class EveSpaceScene extends ITr2Scene
    * Re-registers the scene entities and their quad effects with the live registry.
    * Carbon ReregisterEntities (EveSpaceScene.cpp:4075-4099).
    *
-   * @adapted Does nothing after the registry has been cleared. Plain-array insertion
-   *   has no Blue list event, so late objects also register their quad effects here;
+   * @adapted Plain-array insertion has no Blue list event, so late objects also register their quad effects here;
    *   Carbon performs that registration in OnListModified (cpp:3434-3438).
    * @returns {void}
    */
   ReregisterEntities()
   {
-    if (!this.componentRegistry)
-    {
-      return;
-    }
-
     const quadRenderer = Tr2QuadRenderer.Instance();
     for (const collection of [this.objects, this.backgroundObjects, this.planets])
     {
@@ -5620,7 +5602,7 @@ export class EveSpaceScene extends ITr2Scene
    */
   ClearComponentRegistry()
   {
-    if (this.componentRegistry) this.componentRegistry.Clear();
+    this.componentRegistry.Clear();
     this.componentRegistry = null;
   }
 
