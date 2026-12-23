@@ -4,7 +4,8 @@ import test from "node:test";
 // Everything comes from the built package, and deliberately from ONE copy of
 // it: `blue` is a holder, so a test reaching it through two module instances
 // would register a device on one holder and pump the other.
-import { BeInfo, blue, BlueOS, IBlueEvents, IBlueOS, ISimTimeRebaseNotify } from "../../npm/dist/blue/index.js";
+import { blue, BlueOS, IBlueEvents, IBlueOS, ISimTimeRebaseNotify } from "../../npm/dist/blue/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { trinity, Tr2Renderer, TriDevice } from "../../npm/dist/trinity/index.js";
 
 
@@ -148,29 +149,39 @@ test("the half that is not ported refuses rather than answering wrongly", () =>
   // Inherited from IBlueOS, where compose.abstract installed the refusal.
   assert.throws(() => os.SetError(-1), /IBlueOS\.SetError/u);
   assert.throws(() => os.Startup(0), /IBlueOS\.Startup/u);
-  assert.throws(() => os.HasStartupArg("x"), /IBlueOS\.HasStartupArg/u);
 
   assert.ok(os instanceof IBlueOS, "a single displaced interface is ordinary extends");
 });
 
 
-test("GetInfo hands back a snapshot with the clocks and the pump count filled", () =>
+test("GetInfo returns the OS's own BeInfo members, live (BlueOS.cpp:1340-1343)", () =>
 {
   const os = new BlueOS();
   os.PumpOS();
   os.PumpOS();
 
   const info = os.GetInfo();
-  assert.ok(info instanceof BeInfo);
+  assert.equal(info, os);
   assert.equal(info.pumpTicksTotal, 2);
   assert.ok(info.realTime > 0);
   assert.equal(info.simTime, info.realTime);
-
-  // A snapshot, not Carbon's live pointer: this is the divergence recorded on
-  // GetInfo, and a consumer holding the record would never see it move.
-  const held = os.GetInfo();
   os.PumpOS();
-  assert.equal(held.pumpTicksTotal, 2, "the held record did not follow the pump");
+  assert.equal(info.pumpTicksTotal, 3, "the record follows the pump");
+});
+
+test("BlueOS's BeInfo rows: framesTotal, the frame rate, sleeptime, overridefg, miniDump (BlueOS_Blue.cpp:175-274)", () =>
+{
+  const os = new BlueOS();
+  const info = ClassInfo.exposeToBlue(BlueOS);
+  assert.equal(info.GetEntry("framesTotal").key, "pumpTicksTotal");
+  assert.equal(info.GetEntry("overridefg").key, "overrideFG");
+  for (const name of [ "ioRunsTotal", "fps", "fpsRefreshRate", "lockFramerate", "sleeptime", "miniDump" ])
+    assert.equal(info.GetEntry(name).key, name, name);
+
+  assert.equal(os.sleeptime, 1, "Startup's value (BlueOS.cpp:797)");
+  os.sleeptime = 5;
+  assert.equal(os.GetSleepTime(), 5);
+  assert.equal(os.buildno, -1, "the constructor's value (BlueOS.cpp:289)");
 });
 
 

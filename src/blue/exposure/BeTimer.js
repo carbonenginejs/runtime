@@ -7,7 +7,7 @@
  * Carbon: BeTimer (blueexposure/include/BlueUtil.h:54-77)
  *
  * @adapted Timed by `performance.now()`, in milliseconds, where Carbon reads `CcpGetTimestamp` over its frequency.
- *   LogTime, GetTime and GetCycles have no caller here.
+ *   LogTime and GetTime have no caller here.
  */
 export class BeTimer
 {
@@ -34,6 +34,28 @@ export class BeTimer
   Reset()
   {
     this.mStart = performance.now();
+  }
+
+  /**
+   * The counts since the last reset (cpp:123-127), in `performance.now()` milliseconds.
+   *
+   * @adapted the counter is performance.now's, in milliseconds, where Carbon's is CcpGetTimestamp's
+   * @returns {number}
+   */
+  GetCycles()
+  {
+    return performance.now() - this.mStart;
+  }
+
+  /**
+   * The counts a second (cpp:129-132): 1000, as GetCycles counts milliseconds.
+   *
+   * @adapted performance.now counts milliseconds, where Carbon reads CcpGetTimestampFrequency
+   * @returns {number}
+   */
+  static getFreq()
+  {
+    return 1000;
   }
 
   /**

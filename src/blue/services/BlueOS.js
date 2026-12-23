@@ -2,10 +2,13 @@ import { BeClasses } from "#exposure/registry";
 // Source: blue/include/IBlueOS.h, blue/src/BlueOS.h and BlueOS.cpp.
 // Host-driven clock and tick pump; scheduler, IO and process services remain on the interface.
 import { exposure as be } from "#be";
+import { meta, type } from "#schema";
 import { BeInfo } from "./BeInfo.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IBlueOS } from "../interfaces/IBlueOS.js";
 import { CcpTime } from "../CcpTime.js";
+import { CcpDateTime } from "../CcpDateTime.js";
+import { BeTimer } from "#exposure/BeTimer";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR } from "#logging";
@@ -42,9 +45,87 @@ const nTimeStamps = 150;
  */
 export class BlueOS extends IBlueOS
 {
+  // BeInfo's members (IBlueOS.h:56-90): BlueOS's second C++ base, whose fields it declares itself.
+
+  /** `mStructSize`: the size of BeInfo, which has no meaning without C++ layout. */
+  structSize = 0;
+
+
+  /** `mRealTime`: the frame's real time, set at construction and by each pump. */
+  realTime = 0;
+
+
+  /** `mSimTime`: the frame's simulation time, set at construction and by each pump. */
+  simTime = 0;
+
+
+  /** `mSimDilation`: the factor between real and simulation time advancing (BlueOS.cpp:258). */
+  simDilation = 1;
+
+
+  /** `mDilationSyncFactor`: the dilation synchronization is based on (BlueOS.cpp:261). */
+  dilationSyncFactor = 1;
+
+
+  /** `mFps`: frames a second, averaged by each pump (BlueOS.cpp:738-754). */
+  fps = 0;
+
+
+  /** `mFpsRefreshRate`: how long the frame rate is averaged over, in ticks, as Startup sets it (BlueOS.cpp:805). */
+  fpsRefreshRate = 10000000;
+
+
+  /** `mLockFramerate`: a frame rate lock, 0 for none; Carbon reads it nowhere (BlueOS.cpp:806). */
+  lockFramerate = 0;
+
+
+  /** `m_pumpTicksTotal`: pump calls since creation. */
+  pumpTicksTotal = 0;
+
+
+  /** `m_ioRunsTotal`: special IO scheduling runs; 0, as Startup sets it (BlueOS.cpp:802), and nothing counts them. */
+  ioRunsTotal = 0;
+
+
+  /** `mSleepTime`: 1, as Startup sets it (BlueOS.cpp:797); the pump no longer reads it. */
+  sleepTime = 1;
+
+
+  /** `mOverrideFG`: -1 always background, 1 always foreground, 0 neither, as Startup sets it (BlueOS.cpp:798). */
+  overrideFG = 0;
+
+
+  /** `mStartTime`: set nowhere in Carbon. */
+  startTime = 0;
+
+
+  /** `mExtraFakeTime`: set nowhere in Carbon. */
+  extraFakeTime = 0;
+
+
+  /** `mTimeWarp`: the speed of time, 1; obsolete (BlueOS.cpp:284). */
+  timeWarp = 1;
+
+
+  /** `mTurnOffSetError`: quiets SetError for one report. */
+  turnOffSetError = false;
+
+
+  /** `mTimeAdjusted`: 0; obsolete (BlueOS.cpp:285). */
+  timeAdjusted = 0;
+
+
+  /** `mMiniDump`: whether the executable writes its own minidumps (BlueOS.cpp:294). */
+  miniDump = false;
+
+
+  /** `mBuildno`: the build number, -1 as the constructor sets it (BlueOS.cpp:289). */
+  buildno = -1;
+
+
   /**
-   * The wallclock at construction, in Blue ticks on the runtime epoch
-   * (`BLUE_EPOCH_UNIX_MS`), as the anchor for elapsed host time.
+   * `mUTCAdj` (BlueOS.h:73): the Blue time at the host clock's origin, in ticks on the runtime epoch
+   * (`BLUE_EPOCH_UNIX_MS`), which GetActualTime adds the elapsed host time to. SetTime sets it.
    */
   _startTime = 0;
 
@@ -53,20 +134,27 @@ export class BlueOS extends IBlueOS
   _originMs = 0;
 
 
-  /** `m_pumpTicksTotal` - pump cycles since creation. */
-  _pumpTicks = 0;
+  /** `mTimer` (BlueOS.h:79): the performance timer GetCycles reads, reset by the constructor (BlueOS.cpp:283). */
+  timer = new BeTimer();
+
+
+  /** `mExitTime` (BlueOS.h:130): the actual time the last pump ended, 0 before the first (BlueOS.cpp:276). */
+  exitTime = 0;
+
+
+  /** `mExternalTime`: the time between the last pump's end and this one's start (BlueOS.cpp:710-713). */
+  externalTime = 0;
+
+
+  /**
+   * `mAdvanceTimeInPump`: true, as the constructor sets it (BlueOS.cpp:242); false stops PumpOS computing the
+   * frame's times, for a host that sets them with SetTime.
+   */
+  advanceTimeInPump = true;
 
 
   /** Last pump's host milliseconds; null until the first frame. */
   _activeClockSample = null;
-
-
-  /** `mRealTime`: the frame's real time, set at construction and by each pump. */
-  _realTime = 0;
-
-
-  /** `mSimTime`: the frame's simulation time, set at construction and by each pump. */
-  _simTime = 0;
 
 
   /** `sPrevActualTime` (BlueOS.cpp:489): the actual time ComputeTimeValues last read; null before its first call. */
@@ -81,32 +169,88 @@ export class BlueOS extends IBlueOS
   _timeStampIdx = -1;
 
 
-  /** `mFps`: frames a second, averaged by each pump (BlueOS.cpp:738-754). */
-  _fps = 0;
-
-
-  /** `mFpsRefreshRate`: how long the frame rate is averaged over, in ticks (BlueOS.cpp:805). */
-  _fpsRefreshRate = 10000000;
-
-
   /** `sPrevSmoothedTime` (BlueOS.cpp:510): the smoothed time ComputeTimeValues last read; null before its first call. */
   _prevSmoothedTime = null;
 
 
   /** `mNominalDeltaTSec` (BlueOS.cpp:421): the delta used when the nominal one is chosen, in seconds. */
-  _nominalDeltaTSec = 0.033;
+  nominalDeltaT_sec = 0.033;
 
 
   /** `mUseNominalDeltaT` (BlueOS.cpp:423-434): false, as InitVariableTicking sets it. */
-  _useNominalDeltaT = false;
+  useNominalDeltaT = false;
 
 
   /** `mUseSmoothedDeltaT` (BlueOS.cpp:437): false, as InitVariableTicking sets it. */
-  _useSmoothedDeltaT = false;
+  useSmoothedDeltaT = false;
 
 
   /** `mTimeScaler` (BlueOS.cpp:439): scales the delta used, 1 as InitVariableTicking sets it. */
-  _timeScaler = 1;
+  timeScaler = 1;
+
+
+  /** `mDilationSyncBaseWallclockTime`: the real time of the last sync, the constructor's real time (BlueOS.cpp:259). */
+  _dilationSyncBaseWallclockTime = 0;
+
+
+  /** `mDilationSyncBaseSimTime`: the simulation time of the last sync, the constructor's (BlueOS.cpp:260). */
+  _dilationSyncBaseSimTime = 0;
+
+
+  /** `mSimClockLockedToRealClock`: true until EnableSimDilation, while the simulation time is the real time. */
+  _simClockLockedToRealClock = true;
+
+
+  /** `mDynamicSimDilationEnabled`: whether this node runs its own simulation clock, set by EnableSimDilation. */
+  _dynamicSimDilationEnabled = false;
+
+
+  /** `mMinSimDilation`: the least dilation allowed (BlueOS.cpp:269). */
+  minSimDilation = 0.1;
+
+
+  /** `mMaxSimDilation`: the most dilation allowed (BlueOS.cpp:270). */
+  maxSimDilation = 1;
+
+
+  /** `mDilationOverloadThreshold`: how long, in ticks, the node is overloaded before it slows (BlueOS.cpp:271). */
+  dilationOverloadThreshold = 10 * 1000 * 10000;
+
+
+  /** `mDilationUnderloadThreshold`: how long, in ticks, the node is underloaded before it speeds up (BlueOS.cpp:272). */
+  dilationUnderloadThreshold = 2 * 1000 * 10000;
+
+
+  /** `mDilationOverloadAdjustment`: the factor that slows the dilation (BlueOS.cpp:273). */
+  dilationOverloadAdjustment = 0.8254;
+
+
+  /** `mDilationUnderloadAdjustment`: the factor that speeds the dilation up (BlueOS.cpp:274). */
+  dilationUnderloadAdjustment = 1.059254;
+
+
+  /** `mDebugLevel`: the level of debug checks, 0 (BlueOS.cpp:287); its heap check is Windows-only (:86-110). */
+  debuglevel = 0;
+
+
+  /** `mLanguageID`: the language resources load in, "EN" (BlueOS.cpp:244); GetLanguageId returns it. */
+  languageID = "EN";
+
+
+  /** `mUseRDTSC`: whether to time with the rdtsc instruction, false (BlueOS.cpp:300); Carbon reads it nowhere. */
+  useRDTSC = false;
+
+
+  /** `m_desiredFrameTimeMilliseconds{10}` (BlueOS.h:195): the frame time Sleep paces to, which only Stackless pumps call. */
+  _desiredFrameTimeMilliseconds = 10;
+
+
+  /** `m_startupArgs` (BlueOS.h:150): the startup arguments, as SetStartupArgs was given them. */
+  _startupArgs = [];
+
+
+  /** `m_startupArgsMap` (BlueOS.h:151): each argument after the first, by name, to the value after its `=`. */
+  _startupArgsMap = new Map();
 
 
   /** Registrants of `RegisterForTicks`, each with the cookie it supplied. */
@@ -118,12 +262,12 @@ export class BlueOS extends IBlueOS
    * (BlueOS_Blue.cpp:280, "Clock that ticks on frame basis"): an optional
    * object the host installs to filter the frame's real time. Its
    * `Sample()` returns a sequence whose first entry is the time, in Blue
-   * ticks on the runtime epoch. Null samples the actual time.
+   * ticks on the runtime epoch, and SetTime calls its `Rebase()`. Null samples the actual time.
    *
    * Carbon's game client installs a Python clock here; that algorithm is not
    * in Carbon's source, so none ships with the runtime. A plain field with no
    * row: no member may hold a Python object pointer.
-   * @type {?{ Sample(): ArrayLike<number> }}
+   * @type {?{ Sample(): ArrayLike<number>, Rebase(): void }}
    */
   frameClock = null;
 
@@ -137,11 +281,12 @@ export class BlueOS extends IBlueOS
   {
     super();
 
-    const wallclock = Date.now();
     this._originMs = BlueOS.monotonic();
-    this._startTime = Math.round((wallclock - CcpTime.BLUE_EPOCH_UNIX_MS) * TICKS_PER_MILLISECOND);
-    this._realTime = this._startTime;
-    this._simTime = this._realTime;
+    this.SetTime();
+    this.realTime = this.GetActualTime();
+    this.simTime = this.realTime;
+    this._dilationSyncBaseWallclockTime = this.realTime;
+    this._dilationSyncBaseSimTime = this.simTime;
   }
 
 
@@ -182,7 +327,7 @@ export class BlueOS extends IBlueOS
    */
   GetCurrentFrameTime()
   {
-    return this._simTime;
+    return this.simTime;
   }
 
 
@@ -219,9 +364,9 @@ export class BlueOS extends IBlueOS
    * Blue's statistics (`g_statistics.Update`), before a callback's failure is rethrown.
    *
    * @adapted Carbon also drives scheduler, IO and recycling work, and the desMan's deletes, which our library tick
-   *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). Carbon
-   *   can also dilate or rebase simulation time; none of that is ported. The frame's times are ComputeTimeValues's
-   *   (:700-708), as Carbon's with time advancing in the pump. It increments the pump count before callbacks rather
+   *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). The
+   *   Stackless work (the sleep, packet delivery, EvaluateTimeDilation's body) and the slug (:687-719) are not
+   *   ported. It increments the pump count before callbacks rather
    *   than after them, permits nested pumping, and still calls snapshot entries
    *   removed during another callback. Native pumping guards reentrancy and checks
    *   current registration before each tick (BlueOS.cpp:674-679,2172-2182).
@@ -247,11 +392,21 @@ export class BlueOS extends IBlueOS
       }
       this._activeClockSample = activeSample;
 
-      this._pumpTicks++;
-      const { actualTime } = this.ComputeTimeValues();
+      this.pumpTicksTotal++;
 
-      const realTime = this._realTime;
-      const simTime = this._simTime;
+      // BlueOS.cpp:701-713: the frame's times when the pump advances time, and the time spent outside the pump.
+      let actualTime = 0;
+      if (this.advanceTimeInPump)
+      {
+        ({ actualTime } = this.ComputeTimeValues());
+      }
+      if (this.exitTime)
+      {
+        this.externalTime = actualTime - this.exitTime;
+      }
+
+      const realTime = this.realTime;
+      const simTime = this.simTime;
       const activeTime = BlueOS.activeTime;
       let failure = null;
 
@@ -275,7 +430,7 @@ export class BlueOS extends IBlueOS
       // pumps, as many as the array holds (BlueOS.cpp:735-754).
       this._timeStampIdx = (this._timeStampIdx + 1) % nTimeStamps;
       this._timeStamps[this._timeStampIdx] = actualTime;
-      let steps = Math.trunc(this._fps * this._fpsRefreshRate * 1e-7);
+      let steps = Math.trunc(this.fps * this.fpsRefreshRate * 1e-7);
       if (steps >= nTimeStamps)
       {
         steps = nTimeStamps - 1;
@@ -290,10 +445,11 @@ export class BlueOS extends IBlueOS
         last += nTimeStamps;
       }
       const denominator = (actualTime - this._timeStamps[last]) * 1e-7;
-      this._fps = denominator ? steps / denominator : 0;
+      this.fps = denominator ? steps / denominator : 0;
 
       this.CaptureLogCountsToStats();
       g_statistics.Update();
+      this.exitTime = this.GetActualTime();
 
       if (failure)
       {
@@ -315,8 +471,9 @@ export class BlueOS extends IBlueOS
    * delta used, by default the actual one, in seconds, set on its statistic in milliseconds.
    *
    * @adapted Carbon writes its two results through out-parameters; they are returned. Its previous times are
-   *   function statics, one for the process; here they are the OS's own. The simulation time is locked to the real
-   *   time, so the sync nudge and dilation (:516-532, :561-602) are not ported.
+   *   function statics, one for the process; here they are the OS's own. The sync nudge (:516-532) is Stackless-only,
+   *   and the pending dilation events and the sync master (:563-581, :589-597) are set only by the Stackless
+   *   sim-clock packet (:1772-1861), so none of them is ported.
    * @returns {{actualTime: number, deltaT_sec: number}} The actual time, in Blue ticks, and the delta used, in seconds.
    * @carbon
    */
@@ -347,15 +504,27 @@ export class BlueOS extends IBlueOS
     STAT_smoothedDeltaT.Set(Math.trunc(smoothedDeltaT / TICKS_PER_MILLISECOND));
     this._prevSmoothedTime = smoothedTime;
 
-    this._realTime = smoothedTime;
-    this._simTime = this._realTime;
+    this.realTime = smoothedTime;
+
+    if (this._simClockLockedToRealClock)
+    {
+      this.simTime = this.realTime;
+    }
+    else if (this._dynamicSimDilationEnabled)
+    {
+      this.simTime = Math.trunc(this._dilationSyncBaseSimTime + (this.realTime - this._dilationSyncBaseWallclockTime) * this.simDilation);
+    }
+    else
+    {
+      this.simTime += Math.trunc(smoothedDeltaT * this.simDilation);
+    }
 
     let deltaT_sec;
-    if (this._useNominalDeltaT) deltaT_sec = this._nominalDeltaTSec;
-    else if (this._useSmoothedDeltaT) deltaT_sec = smoothedDeltaT / ONE_SECOND_F;
+    if (this.useNominalDeltaT) deltaT_sec = this.nominalDeltaT_sec;
+    else if (this.useSmoothedDeltaT) deltaT_sec = smoothedDeltaT / ONE_SECOND_F;
     else deltaT_sec = actualDeltaT / ONE_SECOND_F;
 
-    deltaT_sec *= this._timeScaler;
+    deltaT_sec *= this.timeScaler;
 
     if (deltaT_sec < 0) CCP_LOGERR("ERROR: deltaT_sec < 0 --- value is %f", deltaT_sec);
 
@@ -387,6 +556,52 @@ export class BlueOS extends IBlueOS
 
 
   /**
+   * Carbon `PyEnableSimDilation` (BlueOS.cpp:1617-1636), exposed as EnableSimDilation: this node runs its own
+   * simulation clock from now on. The first call moves the simulation time and its sync base by `offset`.
+   *
+   * @implemented
+   * @param {number} [offset=0] Ticks to move the simulation clock.
+   * @returns {void}
+   */
+  EnableSimDilation(offset = 0)
+  {
+    this._simClockLockedToRealClock = false;
+    if (this._dynamicSimDilationEnabled === false)
+    {
+      this.simTime += offset;
+      this._dilationSyncBaseSimTime += offset;
+    }
+    this._dynamicSimDilationEnabled = true;
+  }
+
+
+  /**
+   * Carbon `PyRegisterClientIDForSimTimeUpdates` (BlueOS.cpp:1638-1677), exposed as RegisterClientIDForSimTimeUpdates:
+   * outside Stackless, as here, its body is empty.
+   *
+   * @implemented
+   * @param {number} _clientID Client ID.
+   * @returns {void}
+   */
+  RegisterClientIDForSimTimeUpdates(_clientID)
+  {
+  }
+
+
+  /**
+   * Carbon `PyUnregisterClientIDForSimTimeUpdates` (BlueOS.cpp:1679-1712), exposed as
+   * UnregisterClientIDForSimTimeUpdates: outside Stackless, as here, its body is empty.
+   *
+   * @implemented
+   * @param {number} _clientID Client ID.
+   * @returns {void}
+   */
+  UnregisterClientIDForSimTimeUpdates(_clientID)
+  {
+  }
+
+
+  /**
    * Returns the current frame's real time, `mRealTime`, on the runtime epoch:
    * the value OnTick received as realTime. Hosts that drive a scene pass this
    * and GetCurrentFrameTime as its real and simulation time.
@@ -397,30 +612,457 @@ export class BlueOS extends IBlueOS
    */
   GetRealTime()
   {
-    return this._realTime;
+    return this.realTime;
   }
 
 
   /**
-   * Returns a new BeInfo snapshot containing clocks and the pump count.
+   * `SetTime` (BlueOS.cpp:1062-1094): sets the actual time to `time`, or to the system time when it is 0, waiting
+   * for the system clock to move so the time is taken at its edge; moves the real time to it and the simulation time
+   * by the difference times the dilation; and rebases the frame clock.
    *
-   * @adapted Carbon returns its live state (BlueOS.cpp:1339-1342). A retained
-   *   JavaScript snapshot does not update. Only the frame's real and simulation
-   *   times, construction time, pump count, frame rate and its refresh rate are
-   *   populated, on the runtime epoch; other fields retain BeInfo defaults.
-   *   Simulation dilation and rebasing are not represented.
-   * @returns {BeInfo} A new, partially populated snapshot.
+   * @adapted Uses the shared runtime epoch rather than absolute FILETIME; the system time is Date.now's.
+   * @param {number} [time=0] Blue ticks since the runtime epoch, or 0 for now.
+   * @returns {void}
+   */
+  SetTime(time = 0)
+  {
+    if (!time)
+    {
+      const t0 = BlueOS.timeNow();
+      for (;;)
+      {
+        time = BlueOS.timeNow();
+        if (t0 !== time)
+        {
+          break;
+        }
+      }
+    }
+    const wc = Math.round((BlueOS.monotonic() - this._originMs) * TICKS_PER_MILLISECOND);
+    this._startTime = time - wc;
+    const diff = time - this.realTime;
+
+    this.realTime = time;
+    this.simTime += Math.trunc(diff * this.simDilation);
+    if (this.frameClock)
+    {
+      this.frameClock.Rebase();
+    }
+  }
+
+
+  /**
+   * Carbon `PyGetTime` (BlueOS.cpp:1347-1367), exposed as GetTime and deprecated there: the actual time when
+   * `benchmark` is non-zero, else the frame's real time.
+   *
+   * @adapted Uses the shared runtime epoch rather than absolute FILETIME.
+   * @param {number} [benchmark=0] Non-zero for the actual time.
+   * @returns {number} Blue ticks since the runtime epoch.
+   */
+  GetTime(benchmark = 0)
+  {
+    return benchmark ? this.GetActualTime() : this.realTime;
+  }
+
+
+  /**
+   * Carbon `PyGetWallclockTime` (BlueOS.cpp:1369-1372), exposed as GetWallclockTime: the frame's real time.
+   *
+   * @adapted Uses the shared runtime epoch rather than absolute FILETIME.
+   * @returns {number} Blue ticks since the runtime epoch.
+   */
+  GetWallclockTime()
+  {
+    return this.realTime;
+  }
+
+
+  /**
+   * Carbon `PyGetWallclockTimeNow` (BlueOS.cpp:1374-1379), exposed as GetWallclockTimeNow: the actual time now.
+   *
+   * @adapted Uses the shared runtime epoch rather than absolute FILETIME.
+   * @returns {number} Blue ticks since the runtime epoch.
+   */
+  GetWallclockTimeNow()
+  {
+    return this.GetActualTime();
+  }
+
+
+  /**
+   * Carbon `PyGetSimTime` (BlueOS.cpp:1381-1384), exposed as GetSimTime: the frame's simulation time.
+   *
+   * @adapted Uses the shared runtime epoch rather than absolute FILETIME.
+   * @returns {number} Blue ticks since the runtime epoch.
+   */
+  GetSimTime()
+  {
+    return this.simTime;
+  }
+
+
+  /**
+   * Carbon `PyGetCycles` (BlueOS.cpp:1386-1394), exposed as GetCycles: the performance timer's count since the
+   * constructor reset it, and its frequency.
+   *
+   * @implemented
+   * @returns {number[]} The count and the counts a second.
+   */
+  GetCycles()
+  {
+    return [ this.timer.GetCycles(), BeTimer.getFreq() ];
+  }
+
+
+  /**
+   * Carbon `PyTimeDiffInMs` (BlueOS.cpp:1419-1452), exposed as TimeDiffInMs: `t2 - t1` in whole milliseconds,
+   * truncated as C++'s integer division.
+   *
+   * @implemented
+   * @param {number} t1 The first time, in Blue ticks.
+   * @param {number} t2 The second time, in Blue ticks.
+   * @returns {number} Milliseconds.
+   */
+  TimeDiffInMs(t1, t2)
+  {
+    return Math.trunc((t2 - t1) / TICKS_PER_MILLISECOND);
+  }
+
+
+  /**
+   * Carbon `PyTimeDiffInUs` (BlueOS.cpp:1455-1488), exposed as TimeDiffInUs: `t2 - t1` in whole microseconds,
+   * truncated as C++'s integer division.
+   *
+   * @implemented
+   * @param {number} t1 The first time, in Blue ticks.
+   * @param {number} t2 The second time, in Blue ticks.
+   * @returns {number} Microseconds.
+   */
+  TimeDiffInUs(t1, t2)
+  {
+    return Math.trunc((t2 - t1) / 10);
+  }
+
+
+  /**
+   * Carbon `PyTimeFromDouble` (BlueOS.cpp:1491-1501), exposed as TimeFromDouble: seconds as Blue ticks.
+   *
+   * @implemented
+   * @param {number} secs Seconds.
+   * @returns {number} Blue ticks.
+   */
+  TimeFromDouble(secs)
+  {
+    return CcpTime.timeFromDouble(secs);
+  }
+
+
+  /**
+   * Carbon `PyTimeAsDouble` (BlueOS.cpp:1504-1517), exposed as TimeAsDouble: Blue ticks as seconds.
+   *
+   * @implemented
+   * @param {number} time Blue ticks.
+   * @returns {number} Seconds.
+   */
+  TimeAsDouble(time)
+  {
+    return CcpTime.timeAsDouble(time);
+  }
+
+
+  /**
+   * Carbon `PyTimeAddSec` (BlueOS.cpp:1520-1537), exposed as TimeAddSec: a time plus seconds.
+   *
+   * @implemented
+   * @param {number} time Blue ticks.
+   * @param {number} secs Seconds.
+   * @returns {number} Blue ticks.
+   */
+  TimeAddSec(time, secs)
+  {
+    return time + CcpTime.timeFromDouble(secs);
+  }
+
+
+  /**
+   * Carbon `PyGetTimeParts` (BlueOS.cpp:1540-1577), exposed as GetTimeParts: a time's UTC calendar fields.
+   *
+   * @adapted The time is on the shared runtime epoch and converts to FILETIME for the calendar; Carbon reports a
+   *   failed conversion through SetError and returns NULL, which Python raises, and here it throws.
+   * @param {number} time Blue ticks since the runtime epoch.
+   * @returns {number[]} Year, month, day of the week, day, hour, minute, second and milliseconds.
+   * @throws {Error} When the time is no representable date.
+   */
+  GetTimeParts(time)
+  {
+    const st = new CcpDateTime();
+
+    if (!CcpTime.timeAsDateTime(st, Number(CcpTime.timeToFileTime(time))))
+    {
+      throw new Error("Couldn't convert time.");
+    }
+
+    return [ st.year, st.month, st.dayOfWeek, st.day, st.hour, st.minute, st.second, st.milliseconds ];
+  }
+
+
+  /**
+   * Carbon `PyGetTimeFromParts` (BlueOS.cpp:1580-1608), exposed as GetTimeFromParts: the time of UTC calendar fields,
+   * each cast to an unsigned 16-bit value.
+   *
+   * @adapted The time is on the shared runtime epoch, converted from the calendar's FILETIME; Carbon reports a failed
+   *   conversion through SetError and returns NULL, which Python raises, and here it throws.
+   * @param {number} year Year.
+   * @param {number} month Month, 1-12.
+   * @param {number} day Day of the month.
+   * @param {number} hour Hour.
+   * @param {number} minute Minute.
+   * @param {number} second Second.
+   * @param {number} milliseconds Milliseconds.
+   * @returns {number} Blue ticks since the runtime epoch.
+   * @throws {Error} When the fields are no representable date.
+   */
+  GetTimeFromParts(year, month, day, hour, minute, second, milliseconds)
+  {
+    const dt = new CcpDateTime();
+    dt.year = year & 0xFFFF;
+    dt.month = month & 0xFFFF;
+    dt.day = day & 0xFFFF;
+    dt.hour = hour & 0xFFFF;
+    dt.minute = minute & 0xFFFF;
+    dt.second = second & 0xFFFF;
+    dt.milliseconds = milliseconds & 0xFFFF;
+    const { ok, time } = CcpTime.timeFromDateTime(dt);
+    if (!ok)
+    {
+      throw new Error("Couldn't convert time.");
+    }
+
+    // The FILETIME is whole milliseconds, which the round recovers from the Number's quantisation of a value that size.
+    return CcpTime.timeFromFileTime(BigInt(Math.round(time / TICKS_PER_MILLISECOND)) * BigInt(TICKS_PER_MILLISECOND));
+  }
+
+
+  /**
+   * Carbon `PyGetCpuTime` (BlueOS.cpp:1611-1615), exposed as GetCpuTime: no longer supported, so it always raises.
+   *
+   * @implemented
+   * @returns {never}
+   * @throws {Error} Always, as Carbon's RuntimeError.
+   */
+  GetCpuTime()
+  {
+    throw new Error("GetCpuTime no longer supported");
+  }
+
+
+  /**
+   * Carbon `PyCarbonIoFastWakeup` (BlueOS_Blue.cpp:13-17), exposed as CarbonIoFastWakeup: no longer has an effect, so
+   * it returns false. Python's deprecation warning is left out.
+   *
+   * @implemented
+   * @param {boolean} _wakeup Ignored.
+   * @returns {boolean} False.
+   */
+  CarbonIoFastWakeup(_wakeup)
+  {
+    return false;
+  }
+
+
+  /**
+   * Carbon `PyCarbonIoManualWakeup` (BlueOS_Blue.cpp:19-23), exposed as CarbonIoManualWakeup: no longer has an effect,
+   * so it returns false. Python's deprecation warning is left out.
+   *
+   * @implemented
+   * @param {boolean} _manual Ignored.
+   * @returns {boolean} False.
+   */
+  CarbonIoManualWakeup(_manual)
+  {
+    return false;
+  }
+
+
+  /**
+   * `GetLanguageId` (BlueOS.cpp:2131-2134): the language resources load in.
+   *
+   * @implemented
+   * @returns {string} The language ID.
+   */
+  GetLanguageId()
+  {
+    return this.languageID;
+  }
+
+
+  /**
+   * `GetDesiredFrameTimeMilliseconds` (BlueOS.cpp:2148-2151).
+   *
+   * @implemented
+   * @returns {number} Milliseconds.
+   */
+  GetDesiredFrameTimeMilliseconds()
+  {
+    return this._desiredFrameTimeMilliseconds;
+  }
+
+
+  /**
+   * `SetDesiredFrameTimeMilliseconds` (BlueOS.cpp:2153-2156).
+   *
+   * @implemented
+   * @param {number} val Milliseconds.
+   * @returns {void}
+   */
+  SetDesiredFrameTimeMilliseconds(val)
+  {
+    this._desiredFrameTimeMilliseconds = val;
+  }
+
+
+  /**
+   * Blue's `desiredFrameTimeMilliseconds` property (BlueOS_Blue.cpp:301-308), over its getter and setter.
+   *
+   * @type {number}
+   */
+  get desiredFrameTimeMilliseconds()
+  {
+    return this.GetDesiredFrameTimeMilliseconds();
+  }
+
+  set desiredFrameTimeMilliseconds(val)
+  {
+    this.SetDesiredFrameTimeMilliseconds(val);
+  }
+
+
+  /**
+   * `SetStartupArgs` (BlueOS.cpp:2080-2103): keeps the arguments and maps each after the first, less a leading `/`,
+   * by its name to the value after its first `=`, or to "".
+   *
+   * @implemented
+   * @param {string[]} args The arguments.
+   * @returns {void}
+   */
+  SetStartupArgs(args)
+  {
+    this._startupArgs = args;
+
+    for (let i = 1; i < this._startupArgs.length; ++i)
+    {
+      let argName = this._startupArgs[i];
+      let argValue = "";
+
+      if (argName[0] === "/")
+      {
+        argName = argName.slice(1);
+      }
+
+      const assignPos = argName.indexOf("=");
+      if (assignPos !== -1)
+      {
+        argValue = argName.slice(assignPos + 1);
+        argName = argName.slice(0, assignPos);
+      }
+
+      this._startupArgsMap.set(argName, argValue);
+    }
+  }
+
+
+  /**
+   * `GetStartupArgs` (BlueOS.cpp:2105-2108).
+   *
+   * @implemented
+   * @returns {string[]} The arguments.
+   */
+  GetStartupArgs()
+  {
+    return this._startupArgs;
+  }
+
+
+  /**
+   * `HasStartupArg` (BlueOS.cpp:2110-2118): whether the argument was given.
+   *
+   * @implemented
+   * @param {string} arg The argument's name.
+   * @returns {boolean} Whether it was given.
+   */
+  HasStartupArg(arg)
+  {
+    return this._startupArgsMap.has(arg);
+  }
+
+
+  /**
+   * `GetStartupArgValue` (BlueOS.cpp:2120-2129): the argument's value, or "" when it was not given.
+   *
+   * @implemented
+   * @param {string} arg The argument's name.
+   * @returns {string} The value.
+   */
+  GetStartupArgValue(arg)
+  {
+    const value = this._startupArgsMap.get(arg);
+    return value === undefined ? "" : value;
+  }
+
+
+  /**
+   * `GetInfo` (BlueOS.cpp:1340-1343): the OS's own BeInfo members, live.
+   *
+   * @implemented
+   * @returns {BlueOS} This OS, as its BeInfo.
    */
   GetInfo()
   {
-    const info = new BeInfo();
-    info.realTime = this._realTime;
-    info.simTime = this._simTime;
-    info.startTime = this._startTime;
-    info.pumpTicksTotal = this._pumpTicks;
-    info.fps = this._fps;
-    info.fpsRefreshRate = this._fpsRefreshRate;
-    return info;
+    return this;
+  }
+
+
+  /**
+   * `GetSleepTime` (BlueOS.cpp:2160-2164): mSleepTime, which the pump no longer reads. Python's deprecation warning
+   * is left out.
+   *
+   * @implemented
+   * @returns {number} The sleep time.
+   */
+  GetSleepTime()
+  {
+    return this.sleepTime;
+  }
+
+
+  /**
+   * `SetSleepTime` (BlueOS.cpp:2166-2170): sets mSleepTime, which the pump no longer reads. Python's deprecation
+   * warning is left out.
+   *
+   * @implemented
+   * @param {number} val The sleep time.
+   * @returns {void}
+   */
+  SetSleepTime(val)
+  {
+    this.sleepTime = val;
+  }
+
+
+  /**
+   * Blue's `sleeptime` property (BlueOS_Blue.cpp:258-263), over GetSleepTime and SetSleepTime.
+   *
+   * @type {number}
+   */
+  get sleeptime()
+  {
+    return this.GetSleepTime();
+  }
+
+  set sleeptime(val)
+  {
+    this.SetSleepTime(val);
   }
 
 
@@ -544,6 +1186,18 @@ export class BlueOS extends IBlueOS
 
 
   /**
+   * The system time, Carbon's `TimeNow` (core/CcpTime.h), in Blue ticks on the runtime epoch.
+   *
+   * @adapted Date.now's milliseconds on the shared runtime epoch rather than absolute FILETIME.
+   * @returns {number} Blue ticks since the runtime epoch.
+   */
+  static timeNow()
+  {
+    return (Date.now() - CcpTime.BLUE_EPOCH_UNIX_MS) * TICKS_PER_MILLISECOND;
+  }
+
+
+  /**
    * Shared active-frame time, in Blue ticks, retained across OS replacements.
    *
    * Carbon has no resource-age clock; our lifetime emulation consumes the optional fourth tick argument. This is independent of real/sim time.
@@ -553,13 +1207,86 @@ export class BlueOS extends IBlueOS
   static activeTime = 0;
 }
 
-// Carbon's row: BlueOS_Blue.cpp:474-479 (Pump). frameClock (:280) holds a Python object pointer and has no row.
+// Left out (BlueOS_Blue.cpp:168-558): timeSyncAdjust, timeSyncAdjustFactor and StacklessMain, which only Stackless
+// builds have; frameClock, a Python object pointer; and, not ported yet, slugTimeMinMs, slugTimeMaxMs, pid,
+// frameTimeTimeout, SetAppTitle, ShellExecute, Terminate, GetExeFilePids, ShowErrorMessageBox and isOnMainTasklet.
+meta.decorateField(BlueOS, "pumpTicksTotal", type.int32);
+meta.decorateField(BlueOS, "ioRunsTotal", type.int32);
+meta.decorateField(BlueOS, "fps", type.float64);
+meta.decorateField(BlueOS, "fpsRefreshRate", type.int64);
+meta.decorateField(BlueOS, "lockFramerate", type.float64);
+for (const name of [ "minSimDilation", "maxSimDilation", "simDilation", "dilationSyncFactor", "dilationOverloadAdjustment",
+  "dilationUnderloadAdjustment" ]) meta.decorateField(BlueOS, name, type.float64);
+meta.decorateField(BlueOS, "dilationOverloadThreshold", type.int64);
+meta.decorateField(BlueOS, "dilationUnderloadThreshold", type.int64);
+meta.decorateField(BlueOS, "useNominalDeltaT", type.boolean);
+meta.decorateField(BlueOS, "useSmoothedDeltaT", type.boolean);
+meta.decorateField(BlueOS, "nominalDeltaT_sec", type.float32);
+meta.decorateField(BlueOS, "timeScaler", type.float32);
+meta.decorateField(BlueOS, "sleeptime", type.int32);
+meta.decorateField(BlueOS, "debuglevel", type.int32);
+meta.decorateField(BlueOS, "languageID", type.wstring);
+meta.decorateField(BlueOS, "useRDTSC", type.boolean);
+meta.decorateField(BlueOS, "desiredFrameTimeMilliseconds", type.uint32);
+meta.decorateField(BlueOS, "overrideFG", type.int32);
+meta.decorateField(BlueOS, "miniDump", type.boolean);
+meta.decorateField(BlueOS, "externalTime", type.int64);
+meta.decorateField(BlueOS, "advanceTimeInPump", type.boolean);
 be.define({
   name: "BlueOS",
   // BlueOS.h:41-43: the C++ base list, in Carbon's order.
   inherit: [ IBlueOS, BeInfo ],
   interfaces: [ IBlueOS ],
   members: [
-    [ be.METHOD, "Pump", be.WRAP, "PumpOS" ]
+    [ be.ATTR, "framesTotal", be.READ, "pumpTicksTotal" ],
+    [ be.ATTR, "ioRunsTotal", be.READ ],
+    [ be.ATTR, "fps", be.READ | be.PERSIST ],
+    [ be.ATTR, "fpsRefreshRate", be.READWRITE ],
+    [ be.ATTR, "lockFramerate", be.READWRITE ],
+    [ be.METHOD, "EnableSimDilation", be.AS_METHOD ],
+    [ be.ATTR, "minSimDilation", be.READWRITE ],
+    [ be.ATTR, "maxSimDilation", be.READWRITE ],
+    [ be.ATTR, "simDilation", be.READ ],
+    [ be.ATTR, "desiredSimDilation", be.READ, "dilationSyncFactor" ],
+    [ be.ATTR, "dilationOverloadThreshold", be.READWRITE ],
+    [ be.ATTR, "dilationUnderloadThreshold", be.READWRITE ],
+    [ be.ATTR, "dilationOverloadAdjustment", be.READWRITE ],
+    [ be.ATTR, "dilationUnderloadAdjustment", be.READWRITE ],
+    [ be.METHOD, "RegisterClientIDForSimTimeUpdates", be.AS_METHOD ],
+    [ be.METHOD, "UnregisterClientIDForSimTimeUpdates", be.AS_METHOD ],
+    [ be.ATTR, "useNominalDeltaT", be.READWRITE ],
+    [ be.ATTR, "useSmoothedDeltaT", be.READWRITE ],
+    [ be.ATTR, "nominalDeltaT_sec", be.READWRITE ],
+    [ be.ATTR, "timeScaler", be.READWRITE ],
+    [ be.METHOD, "CarbonIoFastWakeup" ],
+    [ be.METHOD, "CarbonIoManualWakeup" ],
+    [ be.PROP, "sleeptime" ],
+    [ be.ATTR, "overridefg", be.READWRITE | be.PERSIST, "overrideFG" ],
+    [ be.ATTR, "debuglevel", be.READWRITE ],
+    [ be.ATTR, "languageID", be.READWRITE ],
+    [ be.ATTR, "miniDump", be.READWRITE ],
+    [ be.ATTR, "externalTime", be.READ ],
+    [ be.ATTR, "useRDTSC", be.READWRITE ],
+    [ be.ATTR, "advanceTimeInPump", be.READWRITE ],
+    [ be.PROP, "desiredFrameTimeMilliseconds" ],
+    [ be.METHOD, "GetTime", be.AS_METHOD ],
+    [ be.METHOD, "GetWallclockTime", be.AS_METHOD ],
+    [ be.METHOD, "GetWallclockTimeNow", be.AS_METHOD ],
+    [ be.METHOD, "GetSimTime", be.AS_METHOD ],
+    [ be.METHOD, "GetCycles", be.AS_METHOD ],
+    [ be.METHOD, "SetTime", be.AS_METHOD ],
+    [ be.METHOD, "TimeDiffInMs", be.AS_METHOD ],
+    [ be.METHOD, "TimeDiffInUs", be.AS_METHOD ],
+    [ be.METHOD, "TimeFromDouble", be.AS_METHOD ],
+    [ be.METHOD, "TimeAsDouble", be.AS_METHOD ],
+    [ be.METHOD, "TimeAddSec", be.AS_METHOD ],
+    [ be.METHOD, "GetTimeParts", be.AS_METHOD ],
+    [ be.METHOD, "GetTimeFromParts", be.AS_METHOD ],
+    [ be.METHOD, "GetCpuTime", be.AS_METHOD ],
+    [ be.METHOD, "Pump", be.WRAP, "PumpOS" ],
+    [ be.METHOD, "GetStartupArgs", be.WRAP ],
+    [ be.METHOD, "SetStartupArgs", be.WRAP ],
+    [ be.METHOD, "HasStartupArg", be.WRAP ],
+    [ be.METHOD, "GetStartupArgValue", be.WRAP ]
   ]
 })(BlueOS);

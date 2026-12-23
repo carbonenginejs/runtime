@@ -7,14 +7,8 @@
 // `mRealTime` is `realTime`, `m_pumpTicksTotal` is `pumpTicksTotal`. The `m`
 // and `m_` are C++ member markers, not part of the name.
 //
-// WHAT IS ACTUALLY FILLED IN, and it is worth being blunt: the clocks and the
-// pump count. The framerate fields, the sleep and foreground overrides, the
-// fake-time and time-adjustment fields and the build number are Blue's own
-// bookkeeping for a pump this runtime does not have - they keep their Carbon
-// defaults and nothing writes them. They are declared rather than omitted
-// because a caller reading this record should see the same shape Carbon hands
-// it, and because the alternative is discovering the omission by getting
-// `undefined`.
+// BlueOS is a BeInfo (BlueOS.h:41-43) and declares these fields itself, as a
+// class does its second base's; GetInfo returns the OS.
 import { meta } from "#schema";
 
 /**

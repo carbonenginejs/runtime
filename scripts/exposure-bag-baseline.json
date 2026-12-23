@@ -1,4 +1,11 @@
 {
+  "BlueOS#attribute desiredSimDilation key": "Kept: BeInfo's member mDilationSyncFactor (IBlueOS.h:64); BlueOS declares its second base's fields under BeInfo's names, which GetInfo's readers use.",
+  "BlueOS#attribute frameClock missing": "Left out: a Python object pointer (BlueOS.h:56), which no JavaScript storage type declares; the frame clock is the frameClock field, a host object.",
+  "BlueOS#attribute framesTotal key": "Kept: BeInfo's member m_pumpTicksTotal (IBlueOS.h:70); BlueOS declares its second base's fields under BeInfo's names, which GetInfo's readers use.",
+  "BlueOS#attribute overridefg key": "Kept: BeInfo's member mOverrideFG (IBlueOS.h:75); BlueOS declares its second base's fields under BeInfo's names, which GetInfo's readers use.",
+  "BlueOS#attribute timeSyncAdjust missing": "Left out: under #if CCP_STACKLESS; ours is the build without Stackless (RunStackless, BlueOS.cpp:856-895).",
+  "BlueOS#attribute timeSyncAdjustFactor missing": "Left out: under #if CCP_STACKLESS; ours is the build without Stackless (RunStackless, BlueOS.cpp:856-895).",
+  "BlueOS#method StacklessMain missing": "Left out: under #if CCP_STACKLESS; ours is the build without Stackless (RunStackless, BlueOS.cpp:856-895).",
   "BlueResMan#method RegisterResourceConstructor key": "Kept: the row lands on the C++ RegisterResourceConstructor, which takes a constructor object; the script glue RegisterScriptResourceConstructor wraps a Python callback in BluePythonDynamicResourceConstructor (BlueResMan.cpp:308-311), which has no port.",
   "List#attribute debugItems missing": "Left out: a Python list of wrapped items (BlueListUtil.h:403-430), a PyObject member no JavaScript storage type declares; the list's own items are an array.",
   "List#method DebugCollapse missing": "Left out: a Python list of wrapped items (BlueListUtil.h:403-430), a PyObject member no JavaScript storage type declares; the list's own items are an array.",
