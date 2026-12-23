@@ -14,7 +14,8 @@ import { GLUE_METHOD } from "./lint-exposure-bags.js";
 //   lint-native-method-parity checks the other direction (Carbon methods we lack). A `be` row's method also matches when it
 //   is the C++ method Carbon's row maps, or the row's exposed name where that method is Python glue (PyX, _PyX, XFromScript,
 //   XPython): JavaScript has no glue, as lint-exposure-bags keys it. A base named with its namespace (ImageIO::HostBitmap) is
-//   found under its class name too, since the scan records a class by its name alone.
+//   found under its class name too, since the scan records a class by its name alone. A method also matches a free function
+//   of the class's own files (its record's headerFiles and cppFiles), which a port keeps as a static or a helper.
 // - property-field-body: a MAP_PROPERTY realised on a plain field (`be.mapProperty*__Field`, on the member or above the class)
 //   is faithful only where Carbon's getter and setter just read and write one member (lib/carbon-accessor-bodies.js). Needs
 //   CARBON_ROOT, since it reads the accessor bodies.
@@ -30,24 +31,35 @@ const PROPERTY_FIELD = /^exposure\.mapProperty(?:ReadOnly|Persisted)?__Field$/;
 
 /**
  * Carbon's facts from carbon-blue reports: every header declaration's methods and bases, and each exposed class's MAP_PROPERTY
- * rows and MAP_METHOD* rows (exposed name to the C++ method it maps). A nested class is reported as `Outer.Inner`; it is also
- * found as `Outer::Inner`.
+ * rows and MAP_METHOD* rows (exposed name to the C++ method it maps), each class's own files, and each file's free functions.
+ * A nested class is reported as `Outer.Inner`; it is also found as `Outer::Inner`.
  *
  * @param {object[]} reports carbon-blue reports, the full scan first.
  * @returns {{headers: Map<string, Array<{methods: string[], bases: string[]}>>, properties: Map<string, object[]>,
- *   methods: Map<string, Map<string, string>>}} The facts.
+ *   methods: Map<string, Map<string, string>>, files: Map<string, string[]>, freeFunctions: Map<string, Set<string>>}} The facts.
  */
 export function readCarbonReports(reports)
 {
-    const headers = new Map(), properties = new Map(), methods = new Map();
+    const headers = new Map(), properties = new Map(), methods = new Map(), files = new Map(), freeFunctions = new Map();
     for (const report of reports)
     {
+        if (!Array.isArray(report.freeFunctions)) throw new Error("carbon-blue report predates free functions: regenerate it in tools-core.");
+        for (const fn of report.freeFunctions)
+        {
+            if (!freeFunctions.has(fn.source)) freeFunctions.set(fn.source, new Set());
+            freeFunctions.get(fn.source).add(fn.name);
+        }
         for (const record of report.classes)
         {
             for (const name of new Set([ record.name, record.name.replaceAll(".", "::") ]))
             {
                 if (!headers.has(name)) headers.set(name, []);
                 headers.get(name).push({ methods: (record.methods ?? []).map(method => method.name), bases: record.bases ?? [] });
+                if (!files.has(name)) files.set(name, []);
+                // A header's same-named .cpp holds its file-scope helpers even when it defines none of the class's methods
+                // (Tr2AccumulatedGenericEffects in Tr2PPGenericEffect.h, PopulateBuckets in Tr2PPGenericEffect.cpp).
+                const headerFiles = record.headerFiles ?? [];
+                files.get(name).push(...headerFiles, ...headerFiles.map(file => file.replace(/\.h$/, ".cpp")), ...(record.cppFiles ?? []));
                 if (record.blue?.exposures?.length && !properties.has(name)) properties.set(name, record.blue.properties ?? []);
                 if (record.blue?.exposures?.length && !methods.has(name))
                 {
@@ -58,7 +70,7 @@ export function readCarbonReports(reports)
             }
         }
     }
-    return { headers, properties, methods };
+    return { headers, properties, methods, files, freeFunctions };
 }
 
 /**
@@ -137,6 +149,9 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
 
         const exposed = blueRowKeys(c);
         const rowNames = methodRowNames(c);
+        // The free functions of the class's own files, which a port keeps as statics or helpers (EveChildSocket's Contains).
+        const freeNames = new Set();
+        for (const n of native) for (const file of carbon.files.get(n) ?? []) for (const fn of carbon.freeFunctions.get(file) ?? []) freeNames.add(fn);
         const bagNames = c.definitions.filter(d => (d.namespace === "blue" || d.namespace === "exposure") && d.value !== null && typeof d.value === "object" && typeof d.value.name === "string").map(d => d.value.name);
         for (const m of c.members)
         {
@@ -162,7 +177,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
                 const mapped = carbon.methods.has(n) ? carbon.methods.get(n).get(exposedName) : undefined;
                 return mapped !== undefined && m.name === (GLUE_METHOD.test(mapped) ? exposedName : mapped);
             });
-            if (!mapsRow && !candidates.some(n => nativeMethods.has(n))) add("carbon-origin-name", c, m,
+            if (!mapsRow && !candidates.some(n => nativeMethods.has(n) || freeNames.has(n))) add("carbon-origin-name", c, m,
                 "No header method match; review free functions, extracted helpers and explicit own origin.", { identities: native, searched: [ ...searched ] });
         }
     }

@@ -8,7 +8,7 @@ import { requireCarbonRoot } from "../../scripts/lib/carbon-root.js";
 import { auditDecorators, findingFingerprint, readCarbonReports, shrinkBaseline, run } from "../../scripts/lint-decorator-target.js";
 
 /** A carbon-blue report holding the given class records. */
-const report = (...classes) => ({ classes: classes.map(c => ({ methods: [], bases: [], blue: { exposures: [], properties: [] }, ...c })) });
+const report = (...classes) => ({ freeFunctions: [], classes: classes.map(c => ({ methods: [], bases: [], blue: { exposures: [], properties: [] }, ...c })) });
 const header = (name, methods, bases = []) => ({ name, methods: methods.map(m => ({ name: m })), bases });
 const carbon = readCarbonReports([ report(header("Native", [ "Call", "Native", "operator=" ])) ]);
 
@@ -65,6 +65,16 @@ test("a bag's name finds Carbon's method rows when the donor line names another 
         /** Carbon: Native (native/Native.h:1) */
         @be.define({ name: "Exposed", members: [ [ be.METHOD, "keys" ] ] })
         class Example { keys(){} /** @carbon */ _Destructor(){} }`, "src/Example.js", facts)), []);
+});
+
+test("a free function of the class's own files matches its static or helper port", () =>
+{
+    const facts = readCarbonReports([ { ...report({ ...header("Native", []), cppFiles: [ "native/Native.cpp" ] }), freeFunctions: [
+        { name: "Contains", source: "native/Native.cpp", line: 4, kind: "definition" },
+        { name: "Elsewhere", source: "native/Other.cpp", line: 9, kind: "definition" }
+    ] } ]);
+    assert.deepEqual(origin(inspect(`import {exposure as target} from '#be';
+        @target.define('Native') class Example { /** @carbon */ static contains(){} /** @carbon */ static elsewhere(){} }`, "src/Example.js", facts)), [ "elsewhere" ]);
 });
 
 test("a base named with its namespace is found under its class name", () =>
