@@ -194,8 +194,10 @@ export function D3D11_DECODE_IS_ANISOTROPIC_FILTER(d3d11Filter)
 
 /**
  * Carbon's `D3D_INCLUDE_TYPE` (stdafx.h:115-120): whether an `#include` was
- * written with quotes or angle brackets. CachingIncludeHandler resolves both
- * the same way, as Carbon's does, so nothing reads it.
+ * written with quotes or angle brackets. Carbon's CachingIncludeHandler::Open
+ * searches the including file's folder first for a quoted include and its
+ * system paths first for an angle-bracket one (CachingIncludeHandler.cpp:151-161).
+ * Ours has no system paths, so both resolve the same way and nothing reads it.
  */
 export const D3D_INCLUDE_TYPE = Object.freeze({
     D3D_INCLUDE_LOCAL: 0,
