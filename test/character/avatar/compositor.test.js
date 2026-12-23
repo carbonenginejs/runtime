@@ -410,7 +410,14 @@ test("each sex's character composes: one draw per layer, one clear per output, e
             const [ base, skin ] = Prepared(doll, name).layers;
             const alpha = base.effect.GetParameterByName("AlphaMultiplier").value;
             const detail = skin.effect.GetResourceByName("DetailMap").resource;
-            const values = [], data = detail.loadedBitmap.GetMipRawData(0), pitch = detail.loadedBitmap.GetPitch();
+            // The drawn DetailMap let go of its bitmap (TriTextureRes.textureCpuDataMode); a reader asks and waits.
+            let bitmap = detail.GetBitmap();
+            if (bitmap === null)
+            {
+                await blue.resMan.Ready(detail);
+                bitmap = detail.GetBitmap();
+            }
+            const values = [], data = bitmap.GetMipRawData(0), pitch = bitmap.GetPitch();
             for (let y = 0; y < detail.height; y += generic.medianAlphaStride) for (let x = 0; x < detail.width; x += generic.medianAlphaStride) values.push(data[y * pitch + x * 4 + 3]);
             values.sort((a, b) => a - b);
             assert.equal(alpha, Math.fround(values[values.length >> 1] / 255), name + " base alpha");

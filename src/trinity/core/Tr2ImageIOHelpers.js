@@ -119,7 +119,8 @@ export function CreateTexture(resource, renderContext)
  * The resource's texture, made on first request once the resource is prepared.
  *
  * This is `TriTextureRes::DoPrepare`'s creation step (`TriTextureRes.cpp:690-704`)
- * moved to the first bind, for the reason in the head note.
+ * moved to the first bind, for the reason in the head note. Once it is made, the
+ * resource may let go of its bitmap (`TriTextureRes.textureCpuDataMode`).
  *
  * @param {object} resource A `TriTextureRes`.
  * @param {object} renderContext The `Tr2RenderContext` to create through.
@@ -143,6 +144,8 @@ export function RealizeTexture(resource, renderContext)
     if (resource._ownTexture) resource._ownTexture.Destroy();
     resource._ownTexture = texture;
     resource.SetTexture(texture);
+    // Ours: the GPU copy exists, so the resource may let go of its CPU copy (textureCpuDataMode).
+    resource._DropLoadedBitmap();
   }
   return texture;
 }

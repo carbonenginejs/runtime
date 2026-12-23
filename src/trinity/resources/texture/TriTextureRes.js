@@ -34,6 +34,7 @@ import { IsSolidColorTexturePath, RasterizeSolidColor } from "../procedural/soli
 import { Tr2Event } from "#trinity/core/Tr2Event";
 import { ITriTextureRes } from "./ITriTextureRes.js";
 import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
+import { CpuDataMode } from "../cpuDataMode.js";
 import {
   resourceBoundaryError,
   resourceFormatRequiredError,
@@ -371,6 +372,19 @@ export class TriTextureRes extends BlueAsyncRes
   })
   static compressUncompressedTextures = true;
 
+  /**
+   * Ours: whether a texture keeps its loaded bitmap once its GPU texture exists: the "textureCpuDataMode" setting,
+   * which Carbon does not have (it keeps m_loadedBitmap, TriTextureRes.cpp:606). Under ON_REQUEST, RealizeTexture's
+   * texture lets go of it and GetBitmap loads it again; ALWAYS keeps it. Read at each realization and request.
+   */
+  @meta.setting({
+    name: "textureCpuDataMode",
+    category: SettingCategory.TEXTURES,
+    applies: SettingApplies.ALWAYS,
+    enum: CpuDataMode
+  })
+  static textureCpuDataMode = CpuDataMode.ON_REQUEST;
+
   /** Diagnostic for the currently published bitmap's optional load compression. */
   compression = null;
 
@@ -525,6 +539,12 @@ export class TriTextureRes extends BlueAsyncRes
    */
   _memoryUse = 0;
 
+  /** Ours: the loaded bitmap was let go once the GPU texture was made (textureCpuDataMode ON_REQUEST). */
+  _bitmapDropped = false;
+
+  /** Ours: a CPU reader asked for the bitmap since this texture last shut down, so the next realization keeps it. */
+  _cpuDataRequested = false;
+
   /**
    * The live texture, or null while there is none - Carbon returns nullptr
    * until the load finishes and the parameter substitutes the fallback
@@ -676,20 +696,42 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * The decoded bitmap this resource was loaded from, or null.
+   * The decoded bitmap this resource was loaded from, or null: the CPU readers' door.
    *
    * Carbon's `m_loadedBitmap` (`TriTextureRes.cpp:606`): the CPU-side image
    * the texture is made from, kept so the texture can be remade - for a device
    * reset, a LOD change or a save.
    *
-   * Adapted: Carbon keeps m_loadedBitmap private and uploads it inside CreateFromHostBitmap;
-   * the upload happens at bind time here, so the bitmap has to be readable.
-   *
+   * @adapted Carbon keeps m_loadedBitmap private and uploads it inside CreateFromHostBitmap; the upload happens at
+   *   bind time here, so the bitmap has to be readable. A bitmap textureCpuDataMode let go of is loaded again: this
+   *   returns null and starts the load Carbon's OnPrepareResources makes (cpp:452-463), so the texture is not good
+   *   until it is prepared. A reader waits on IsGood and asks again; the bitmap then stays until the texture shuts
+   *   down.
    * @returns {import("#imageio").HostBitmap|null} The bitmap.
    */
   GetBitmap()
   {
+    if (this._bitmapDropped)
+    {
+      this._bitmapDropped = false;
+      this._cpuDataRequested = true;
+      // A load already running (a device change prepares it again) brings the bitmap back.
+      if (!this._isLoading) this.Initialize(this._path, this._ext);
+    }
     return this.loadedBitmap;
+  }
+
+  /**
+   * Ours: lets go of the loaded bitmap once RealizeTexture has made the GPU texture from it, under textureCpuDataMode
+   * ON_REQUEST, unless a CPU reader asked for it. A texture without a path keeps it: nothing could load it again.
+   *
+   * @returns {void}
+   */
+  _DropLoadedBitmap()
+  {
+    if (TriTextureRes.textureCpuDataMode !== CpuDataMode.ON_REQUEST || this._cpuDataRequested || this._path === "") return;
+    this.loadedBitmap = null;
+    this._bitmapDropped = true;
   }
 
   /**
@@ -792,6 +834,7 @@ export class TriTextureRes extends BlueAsyncRes
       }
     }
     this.loadedBitmap = bitmap;
+    this._bitmapDropped = false;
 
     // TriTextureRes.cpp:1161-1165, :1180-1190: the statistic follows the estimate.
     textureResBytes.Add(-this._memoryUse);
@@ -845,7 +888,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   GetMipCount()
   {
-    const bitmap = this.GetBitmap();
+    const bitmap = this.loadedBitmap;
     return (bitmap ? bitmap.mipCount : 0) || this.cpuMip || 0;
   }
 
@@ -1164,7 +1207,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   GetOriginalMemoryUsage()
   {
-    return this.originalMemoryUsage || getPayloadMemoryUsage(this.GetBitmap());
+    return this.originalMemoryUsage || getPayloadMemoryUsage(this.loadedBitmap);
   }
 
   /**
@@ -1271,6 +1314,7 @@ export class TriTextureRes extends BlueAsyncRes
     pendingLoadCompression.delete(this.loadedBitmap);
     this.ReleaseResources();
     this.loadedBitmap = null;
+    this._bitmapDropped = this._cpuDataRequested = false;
     textureResBytes.Add(-this._memoryUse);
     this._memoryUse = 0;
   }

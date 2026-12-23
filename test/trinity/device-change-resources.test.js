@@ -7,6 +7,7 @@ import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2EffectRes, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, TriGeometryRes, TriTextureRes } from "../../npm/dist/trinity/index.js";
 import { RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { CpuDataMode } from "../../npm/dist/trinity/resources/cpuDataMode.js";
 
 const TICKS_PER_SECOND = 10000000;
 
@@ -71,6 +72,10 @@ test("a device change releases stored effects and geometry and loads them again"
 
 test("a device change makes a stored texture again from the image it keeps, without a load", t =>
 {
+  // ALWAYS keeps the image; under ON_REQUEST the texture loads again (texture-cpu-data.test.js).
+  const previous = TriTextureRes.textureCpuDataMode;
+  TriTextureRes.textureCpuDataMode = CpuDataMode.ALWAYS;
+  t.after(() => { TriTextureRes.textureCpuDataMode = previous; });
   const { device, texture, bitmap, loads, context } = setup(t);
   const first = RealizeTexture(texture, context);
   assert.equal(first.IsValid(), true);

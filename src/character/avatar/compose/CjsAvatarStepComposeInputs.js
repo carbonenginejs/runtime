@@ -90,6 +90,9 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         for (const texture of this.targets) if (!texture.wrappedRenderTarget.IsGood()) return TriRenderStep.Result.RS_IN_PROGRESS;
         for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === null) return TriRenderStep.Result.RS_IN_PROGRESS;
         for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === "" && CjsAvatarStepComposeInputs.getProgramFailed(entry, esm) === null) return TriRenderStep.Result.RS_IN_PROGRESS;
+        // A texture that let go of its bitmap loads it again (TriTextureRes.textureCpuDataMode): wait for it.
+        const alpha = this.output.alphaFrom !== "" && this.layers.length > 1 ? this._GetAlphaTexture(this.layers[1]) : null;
+        if (alpha !== null && alpha.GetBitmap() === null) return TriRenderStep.Result.RS_IN_PROGRESS;
 
         for (const entry of this.layers)
         {
@@ -155,11 +158,25 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      */
     _PrepareAlpha(base, over)
     {
-        if (CjsAvatarStepComposeInputs.getFailed(over) !== "") return;
+        const texture = this._GetAlphaTexture(over);
+        if (texture === null) return;
+        base.effect.SetParameter(base.operation.alpha, CjsAvatarStepComposeInputs.medianAlpha(texture, this.generic.medianAlphaStride));
+    }
+
+    /**
+     * The output's `alphaFrom` texture of the layer drawn over the base, or null when that layer is left out.
+     *
+     * Ours: as _PrepareAlpha.
+     * @param {CjsAvatarDollLayer} over The layer drawn over the base.
+     * @returns {TriTextureRes|null}
+     * @throws {Error} For a layer whose operation takes no `alphaFrom` texture.
+     */
+    _GetAlphaTexture(over)
+    {
+        if (CjsAvatarStepComposeInputs.getFailed(over) !== "") return null;
         const input = over.inputs.find(value => value.role === this.output.alphaFrom);
         if (input === undefined) throw new Error("The " + over.layer.operation + " layer over the " + this.output.name + " output takes no " + this.output.alphaFrom + " texture");
-        const texture = CjsAvatarStepComposeInputs.getTexture(over, input);
-        base.effect.SetParameter(base.operation.alpha, CjsAvatarStepComposeInputs.medianAlpha(texture, this.generic.medianAlphaStride));
+        return CjsAvatarStepComposeInputs.getTexture(over, input);
     }
 
     /**
@@ -301,7 +318,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      */
     static medianAlpha(texture, stride)
     {
-        const bitmap = texture.loadedBitmap, data = bitmap.GetMipRawData(0), pitch = bitmap.GetPitch(), values = [];
+        const bitmap = texture.GetBitmap(), data = bitmap.GetMipRawData(0), pitch = bitmap.GetPitch(), values = [];
         for (let y = 0; y < texture.height; y += stride)
         {
             for (let x = 0; x < texture.width; x += stride) values.push(data[y * pitch + x * 4 + 3]);
