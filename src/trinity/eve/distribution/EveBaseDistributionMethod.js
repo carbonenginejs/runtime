@@ -483,7 +483,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * id; this is the pool entry itself, not a copy.
    *
    * Bug (EveBaseDistributionMethod.cpp:432; Carbon known defect CE-403): only `index >= size` is tested, so an unknown
-   * id, whose index is -1, reads before the list where the other caller tests `< 0` (cpp:241); here it throws.
+   * id, whose index is -1, reads before the list where the other callers test `< 0` (cpp:241, :328, :395); here it throws.
    *
    * @adapted JavaScript has no out-of-bounds read: an unknown id throws where Carbon reads before the list.
    * @carbon
