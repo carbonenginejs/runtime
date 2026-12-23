@@ -1506,7 +1506,7 @@ export class EveSOF extends IRoot
     if (swarmBehavior) Object.assign(rootFields, swarmBehavior);
     if (isExtension)
     {
-      if (!this.SetupExtensionBuild(document, rootFields, dna, options.layout ?? options)) return null;
+      this.SetupExtensionBuild(document, rootFields, dna, options.layout ?? options);
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       return document.ToValues(options);
@@ -1736,7 +1736,7 @@ export class EveSOF extends IRoot
    * @param {object} rootFields The extension root's fields.
    * @param {EveSOFDNA} dna The extension's DNA.
    * @param {object} [layoutOptions={}] Layout-planner options.
-   * @returns {object|null} The hull's EveChildMesh node reference, or null when no mesh was created.
+   * @returns {object} The hull's EveChildMesh node reference.
    */
   SetupExtensionBuild(document, rootFields, dna, layoutOptions = {})
   {
@@ -1764,7 +1764,6 @@ export class EveSOF extends IRoot
         ? document.AddNode("Tr2GrannyAnimation", {})
         : null
     };
-    if (!childFields.mesh) return null;
     this.SetupDecalSets(document, childFields, dna);
     this.SetupAttachments(document, childFields, dna, [identityMatrix()], false);
     const child = document.AddNode("EveChildMesh", childFields);
@@ -3156,7 +3155,6 @@ export class EveSOF extends IRoot
   {
     if (!instances.length) return null;
     const ref = this.CreateMesh(dna, document);
-    if (!ref) return null;
     const node = document.GetNode(ref.$ref);
     const bounds = translationBounds(instances);
     const instanceData = document.AddNode("Tr2RuntimeInstanceData", {
