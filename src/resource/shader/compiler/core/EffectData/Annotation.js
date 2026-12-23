@@ -22,31 +22,51 @@ export class Annotation
     /** stringValue (StringReference) */
     stringValue = "";
 
-    /** @returns {number} The union read as a 32-bit float. */
+    /**
+     * Reads the union's four bytes as a float, little-endian.
+     *
+     * @returns {number} The union read as a 32-bit float.
+     */
     get floatValue()
     {
         return this._bits.getFloat32(0, true);
     }
 
-    /** @param {number} value Stored as a 32-bit float. */
+    /**
+     * Writes a float into the union's four bytes, little-endian.
+     *
+     * @param {number} value Stored as a 32-bit float.
+     */
     set floatValue(value)
     {
         this._bits.setFloat32(0, value, true);
     }
 
-    /** @returns {number} The union read as a 32-bit signed integer. */
+    /**
+     * Reads the union's four bytes as a signed integer, little-endian.
+     *
+     * @returns {number} The union read as a 32-bit signed integer.
+     */
     get intValue()
     {
         return this._bits.getInt32(0, true);
     }
 
-    /** @param {number} value Stored as a 32-bit signed integer. */
+    /**
+     * Writes a signed integer into the union's four bytes, little-endian.
+     *
+     * @param {number} value Stored as a 32-bit signed integer.
+     */
     set intValue(value)
     {
         this._bits.setInt32(0, value, true);
     }
 
-    /** @returns {number} The union's four bytes as an unsigned integer, as the container stores them. */
+    /**
+     * Reads the union's four bytes as an unsigned integer, little-endian.
+     *
+     * @returns {number} The union's four bytes as an unsigned integer, as the container stores them.
+     */
     GetBits()
     {
         return this._bits.getUint32(0, true);

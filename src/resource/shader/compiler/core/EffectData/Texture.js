@@ -29,7 +29,7 @@ export class Texture
      *
      * @param {Texture} other The texture to compare with.
      * @returns {boolean} Whether every field matches.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(other)
     {

@@ -409,6 +409,8 @@ function toBytes(input)
  *
  * @param {Uint8Array|ArrayBuffer|DataView|import("./reader.js").RawGr2ReadResult} input GR2 bytes, or an
  *     existing raw read result returned unchanged.
+ * @param {object} [options={}] Read options passed to readGr2Raw; ignored when `input` is already a raw read result.
+ * @param {boolean} [options.rawArrays] Keeps vertex and index arrays as their bytes.
  * @returns {import("./reader.js").RawGr2ReadResult} The raw reflected read result.
  */
 export function readRawInput(input, options = {})

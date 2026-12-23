@@ -62,7 +62,7 @@ export class ScannerToken
      * @param {InlineString} value The identifier's characters.
      * @param {FileLocation} [location] Where it stands; Carbon's default is a zeroed location.
      * @returns {ScannerToken} The token.
-     * @meta.renamed("ID")
+     * @renamed ID
      */
     static id(value, location = new FileLocation())
     {
@@ -75,7 +75,7 @@ export class ScannerToken
      * @param {number} type Parser token type.
      * @param {FileLocation} [location] Where it stands; Carbon's default is a zeroed location.
      * @returns {ScannerToken} The token.
-     * @meta.renamed("FromTokenType")
+     * @renamed FromTokenType
      */
     static fromTokenType(type, location = new FileLocation())
     {

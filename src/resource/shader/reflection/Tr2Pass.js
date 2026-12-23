@@ -39,7 +39,7 @@ export class Tr2Pass
    * renderStates index (Tr2EffectDescription.h:202). Ours interns at the Trinity boundary,
    * so the authored state/value pairs are retained until then; see
    * Tr2EffectStateManager.registerShaderHandles.
-   * @meta.adapted
+   * @adapted the state/value pairs are kept until Trinity interns them; Carbon interns while reading and keeps only `renderStates`.
    */
   renderStateValues = [];
 

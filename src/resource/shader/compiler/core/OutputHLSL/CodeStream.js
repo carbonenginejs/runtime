@@ -68,7 +68,7 @@ export class CodeStream
     }
 
     /** Carbon's pure virtual `Endl` (OutputHLSL.h:23).
-     * @meta.abstract
+     * @abstract
      */
     Endl() {}
 
@@ -76,17 +76,17 @@ export class CodeStream
      * Carbon's pure virtual `ChangeLocation` (OutputHLSL.h:24).
      *
      * @param {import("../ParserState/FileLocation.js").FileLocation} _location The location of the node about to print.
-     * @meta.abstract
+     * @abstract
      */
     ChangeLocation(_location) {}
 
     /** Carbon's pure virtual `Indent` (OutputHLSL.h:25).
-     * @meta.abstract
+     * @abstract
      */
     Indent() {}
 
     /** Carbon's pure virtual `Unindent` (OutputHLSL.h:26).
-     * @meta.abstract
+     * @abstract
      */
     Unindent() {}
 

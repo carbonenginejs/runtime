@@ -60,7 +60,7 @@ export class CachingIncludeHandler
      * @param {{ buffer: object, offset: number }|null} [parentData=null] The including file's data.
      * @param {string|null} [rootPath=null] Directory for an include with no parent; the handler's root path otherwise.
      * @returns {IncludedFile|null} A copy of the file's entry, or null when not found.
-     * @meta.adapted
+     * @adapted files come from the supplied reader, not disk, and paths are URL-style.
      */
     Open(fileName, parentData = null, rootPath = null)
     {
@@ -109,7 +109,7 @@ export class CachingIncludeHandler
      * @param {string} fileName The file's path.
      * @param {string} prefix Text to put first.
      * @returns {IncludedFile|null} A copy of the file's entry, or null when it was not loaded.
-     * @meta.adapted
+     * @adapted paths are URL-style, and the buffer is a `{ text }` object, not a C string.
      */
     AddPrefix(fileName, prefix)
     {
@@ -131,7 +131,7 @@ export class CachingIncludeHandler
      * Carbon's `CachingIncludeHandler::SetRootPath`: the entry file's directory.
      *
      * @param {string} shaderPath The entry file's path.
-     * @meta.adapted
+     * @adapted paths are URL-style: the directory ends at the last `/`, after backslashes become `/`.
      */
     SetRootPath(shaderPath)
     {

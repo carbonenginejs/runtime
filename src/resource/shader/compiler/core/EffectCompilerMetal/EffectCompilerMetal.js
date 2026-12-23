@@ -4649,7 +4649,7 @@ export class EffectCompilerMetal
      * not installed. `CompileCode` runs no tool, so there is nothing to check.
      *
      * @returns {boolean} True.
-     * @meta.adapted
+     * @adapted runs no `metal --version` check: no Metal tool is run.
      */
     Create()
     {
@@ -4666,7 +4666,7 @@ export class EffectCompilerMetal
      * @param {import("../Macro.js").Macro[]} defines The permutation's defines.
      * @param {import("../EffectData/EffectData.js").EffectData} result Receives the techniques and parameter annotations.
      * @returns {boolean} False after an error, which is in the session's messages.
-     * @meta.adapted
+     * @adapted takes an InlineString and no work queue, and sets `g_messages` to the session's queue for the call.
      */
     CompileEffect(source, defines, result)
     {

@@ -65,7 +65,7 @@ export class StaticSampler
      *
      * @param {StaticSampler} sampler The sampler to compare with.
      * @returns {boolean} Whether every field matches.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(sampler)
     {

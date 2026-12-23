@@ -68,7 +68,9 @@ export class Symbol
     /** Carbon's `used( false )` (SymbolTable.cpp:80). */
     used = false;
 
-    /** Initializes an unused symbol with empty type and register declarations. */
+    /**
+     * Initializes an unused symbol with empty type and register declarations.
+     */
     constructor()
     {
         this.packOffset.subComponent = -1;
@@ -83,7 +85,7 @@ export class Symbol
      * `intrinsicType`) are shared.
      *
      * @returns {Symbol} The copy.
-     * @meta.implemented
+     * @implemented
      */
     Copy()
     {

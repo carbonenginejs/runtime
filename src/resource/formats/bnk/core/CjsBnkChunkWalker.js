@@ -113,7 +113,14 @@ export class CjsBnkChunkWalker
         return this._chunk === null && this._headerFilled === 0;
     }
 
-    /** Reads chunk-header bytes; starts the chunk once all eight are held. */
+    /**
+     * Reads chunk-header bytes; starts the chunk once all eight are held.
+     *
+     * @param {Uint8Array} bytes The piece being pushed.
+     * @param {number} at Offset in `bytes` of the first header byte still to read.
+     * @param {CjsBnkChunkWalkerEvent[]} events Receives a `data` event for a DATA chunk, and what an empty chunk completes.
+     * @returns {number} Offset in `bytes` just past the header bytes read.
+     */
     _ReadHeader(bytes, at, events)
     {
         const take = Math.min(8 - this._headerFilled, bytes.byteLength - at);
@@ -141,7 +148,13 @@ export class CjsBnkChunkWalker
         return at + take;
     }
 
-    /** Copies DATA bytes into the members they belong to; bytes between members are dropped. */
+    /**
+     * Copies DATA bytes into the members they belong to; bytes between members are dropped.
+     * Does nothing when no DIDX chunk came first.
+     *
+     * @param {Uint8Array} bytes The DATA chunk's next bytes, starting at the walker's position.
+     * @param {CjsBnkChunkWalkerEvent[]} events Receives a `member` event for each member these bytes complete.
+     */
     _ReadData(bytes, events)
     {
         if (this._members === null) return;
@@ -176,7 +189,11 @@ export class CjsBnkChunkWalker
         }
     }
 
-    /** Reports the finished chunk and returns to reading headers. */
+    /**
+     * Reports the finished chunk and returns to reading headers.
+     *
+     * @param {CjsBnkChunkWalkerEvent[]} events Receives a `header`, `mediaIndex` or `chunk` event; a finished DATA chunk adds none.
+     */
     _EndChunk(events)
     {
         const { id, dataOffset, size } = this._chunk;

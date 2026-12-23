@@ -41,7 +41,7 @@ export class PackOffset
      * @param {import("../ParserState/ScannerToken.js").ScannerToken} subComponentToken The `c<N>` token.
      * @param {import("../ParserState/ScannerToken.js").ScannerToken|null} componentToken The swizzle token, if any.
      * @returns {boolean} Whether the offset was valid.
-     * @meta.adapted
+     * @adapted the register id comes back through an out object, not reference arguments.
      */
     Create(state, subComponentToken, componentToken)
     {

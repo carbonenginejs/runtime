@@ -430,7 +430,7 @@ export class ParserState
      *
      * @param {PreprocessorToken[]} tokens The argument's tokens.
      * @returns {InlineString} The text, in storage this state owns.
-     * @meta.implemented
+     * @implemented
      */
     _JoinTokens(tokens)
     {
@@ -454,7 +454,7 @@ export class ParserState
      *
      * @param {InlineString[]} args Receives the arguments.
      * @returns {boolean} False after reporting an error.
-     * @meta.implemented
+     * @implemented
      */
     _ParseMacroArguments(args)
     {
@@ -513,7 +513,7 @@ export class ParserState
      * Carbon's `ParserState::InSkipMode`: inside an inactive conditional block.
      *
      * @returns {boolean} Whether tokens are being skipped.
-     * @meta.implemented
+     * @implemented
      */
     InSkipMode()
     {
@@ -530,7 +530,7 @@ export class ParserState
     }
 
     /** @returns {boolean} Carbon's `ParserState::InDiscoverMode`.
-     * @meta.implemented
+     * @implemented
      */
     InDiscoverMode()
     {
@@ -591,7 +591,7 @@ export class ParserState
      *
      * @param {PreprocessorToken} token Filled with the token.
      * @returns {number} A `PreprocessorScanResult` value.
-     * @meta.implemented
+     * @implemented
      */
     GetPreprocessorToken(token)
     {
@@ -713,7 +713,7 @@ export class ParserState
      *
      * @param {Permutation[]} permutations Receives the axes.
      * @returns {boolean} False after reporting a malformed pragma.
-     * @meta.implemented
+     * @implemented
      */
     DiscoverPermutations(permutations)
     {
@@ -774,7 +774,7 @@ export class ParserState
      * given a copy, as Carbon passes the token by value.
      *
      * @returns {boolean} Whether a tree was built without errors.
-     * @meta.implemented
+     * @implemented
      */
     Parse()
     {
@@ -835,7 +835,7 @@ export class ParserState
      * @param {InlineString} string The condition text.
      * @param {{ value: boolean }} result Receives the condition's truth.
      * @returns {number} A `PreprocessorScanResult` value.
-     * @meta.adapted
+     * @adapted `result` is a `{ value }` box for Carbon's `bool&`, and the token-type conversion returns the type.
      */
     EvaluatePreprocessorCondition(string, result)
     {
@@ -899,7 +899,7 @@ export class ParserState
     }
 
     /** @returns {boolean} Whether an error (not a warning) was reported.
-     * @meta.implemented
+     * @implemented
      */
     HasErrors()
     {
@@ -907,7 +907,7 @@ export class ParserState
     }
 
     /** @returns {ASTNode|null} The program node.
-     * @meta.implemented
+     * @implemented
      */
     GetTree()
     {
@@ -915,7 +915,7 @@ export class ParserState
     }
 
     /** @returns {SymbolTable} The symbol table.
-     * @meta.implemented
+     * @implemented
      */
     GetSymbolTable()
     {
@@ -923,7 +923,7 @@ export class ParserState
     }
 
     /** @returns {FileLocation} The location of the file or macro being read; live, not a copy.
-     * @meta.implemented
+     * @implemented
      */
     GetCurrentLocation()
     {
@@ -935,7 +935,7 @@ export class ParserState
      * strings allocated so far.
      *
      * @returns {InlineString} The name.
-     * @meta.implemented
+     * @implemented
      */
     AllocateName()
     {
@@ -980,7 +980,7 @@ export class ParserState
      *
      * @param {string} prefix The C string.
      * @returns {InlineString} The name.
-     * @meta.implemented
+     * @implemented
      */
     AllocateNameWithPrefix(prefix)
     {
@@ -1010,7 +1010,7 @@ export class ParserState
      *
      * @param {string} text The text.
      * @returns {{ text: string }} The buffer.
-     * @meta.adapted
+     * @adapted takes the text and returns a `{ text }` buffer, where Carbon allocates `size` chars for the caller to fill.
      */
     AllocateString(text)
     {
@@ -1024,7 +1024,7 @@ export class ParserState
      *
      * @param {number} errorCode An `ErrorCode` value.
      * @param {...*} args Format arguments; for `EC_CUSTOM_ERROR` and `EC_CUSTOM_WARNING` the first is the format.
-     * @meta.implemented
+     * @implemented
      */
     ShowMessage(errorCode, ...args)
     {
@@ -1096,7 +1096,7 @@ export class ParserState
     }
 
     /** @param {ASTNode} node Kept until the next statement or declaration list takes it.
-     * @meta.implemented
+     * @implemented
      */
     AddOfflineStatement(node)
     {
@@ -1104,7 +1104,7 @@ export class ParserState
     }
 
     /** @param {ASTNode} to Receives the pending offline statements.
-     * @meta.implemented
+     * @implemented
      */
     MoveOfflineStatements(to)
     {
@@ -1112,7 +1112,7 @@ export class ParserState
     }
 
     /** @param {ASTNode} root The program node.
-     * @meta.implemented
+     * @implemented
      */
     SetTree(root)
     {
@@ -1120,7 +1120,7 @@ export class ParserState
     }
 
     /** @returns {number} Carbon's `GetStreamPosition`: the cursor in the current file or macro.
-     * @meta.adapted
+     * @adapted returns an offset, where Carbon returns a `const char*&`; `SetStreamPosition` assigns it.
      */
     GetStreamPosition()
     {
@@ -1138,7 +1138,7 @@ export class ParserState
     }
 
     /** @returns {number} Carbon's `GetStreamEnd`.
-     * @meta.implemented
+     * @implemented
      */
     GetStreamEnd()
     {
@@ -1158,7 +1158,7 @@ export class ParserState
     }
 
     /** @returns {boolean} Whether a macro body or argument is being read.
-     * @meta.implemented
+     * @implemented
      */
     InMacro()
     {
@@ -1169,7 +1169,7 @@ export class ParserState
      * Carbon's `ParserState::IncludeFile`: pushes an included file.
      *
      * @param {InlineString} fileName The path with its quotes or brackets.
-     * @meta.adapted
+     * @adapted takes no include type and opens through the state's include handler, not `g_includeHandler`.
      */
     IncludeFile(fileName)
     {
@@ -1197,7 +1197,7 @@ export class ParserState
      * @param {PreprocessorDefine} define The macro.
      * @param {FileLocation} location Where it is used.
      * @param {InlineString[]} args Argument ranges.
-     * @meta.implemented
+     * @implemented
      */
     ParseDefine(define, location, args)
     {
@@ -1223,7 +1223,7 @@ export class ParserState
      *
      * @param {InlineString} name The identifier.
      * @returns {PreprocessorDefine|null} The definition.
-     * @meta.implemented
+     * @implemented
      */
     FindDefine(name)
     {
@@ -1241,7 +1241,7 @@ export class ParserState
      * permutation pragmas are dropped.
      *
      * @param {InlineString} string The pragma's text.
-     * @meta.implemented
+     * @implemented
      */
     AddPragma(string)
     {
@@ -1259,7 +1259,7 @@ export class ParserState
     }
 
     /** Carbon's `ParserState::ResetPragmaUsage`.
-     * @meta.implemented
+     * @implemented
      */
     ResetPragmaUsage()
     {
@@ -1276,7 +1276,7 @@ export class ParserState
      * @param {FileLocation} location The line.
      * @param {{ value: InlineString|null }} string Receives the pragma.
      * @returns {boolean} Whether one was found; it is then marked used.
-     * @meta.adapted
+     * @adapted `string` is a `{ value }` box for Carbon's `InlineString&`.
      */
     GetPragma(location, string)
     {
@@ -1293,7 +1293,7 @@ export class ParserState
     }
 
     /** @returns {Set<import("../SymbolTable/Symbol.js").Symbol>} The DX9 `tex*` intrinsics.
-     * @meta.implemented
+     * @implemented
      */
     GetDX9TextureFunctions()
     {
@@ -1301,7 +1301,7 @@ export class ParserState
     }
 
     /** @returns {Map<string, import("../SymbolTable/Symbol.js").Symbol>} The intrinsics by name.
-     * @meta.adapted
+     * @adapted a Map keyed by name text, where Carbon's `std::map` keys by `const char*` pointer.
      */
     GetDX9Functions()
     {
@@ -1314,7 +1314,7 @@ export class ParserState
      *
      * @param {number} nodeType An `ASTNodeType` value.
      * @returns {ASTNode} The node.
-     * @meta.implemented
+     * @implemented
      */
     NewNode(nodeType)
     {
@@ -1339,7 +1339,7 @@ export class ParserState
      *
      * @param {import("../SymbolTable/Symbol.js").Symbol} name The sampler's symbol.
      * @param {ASTNode} definition A copy of its declaration.
-     * @meta.implemented
+     * @implemented
      */
     AddBindlessSampler(name, definition)
     {

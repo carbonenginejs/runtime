@@ -37,7 +37,7 @@ export class CompilerInputStream extends CodeStream
     }
 
     /** Leaves line breaks to source-location changes.
-     * @meta.adapted
+     * @adapted called directly in place of Carbon's `operator<<` with an `Endl` tag; empty, as in Carbon.
      */
     Endl()
     {
@@ -47,7 +47,7 @@ export class CompilerInputStream extends CodeStream
      * Carbon's `CompilerInputStream::ChangeLocation`.
      *
      * @param {FileLocation} location The location of the node about to print.
-     * @meta.adapted
+     * @adapted called directly in place of Carbon's `operator<<` on a `FileLocation`.
      */
     ChangeLocation(location)
     {
@@ -73,14 +73,14 @@ export class CompilerInputStream extends CodeStream
     }
 
     /** Preserves source formatting without adding indentation.
-     * @meta.adapted
+     * @adapted called directly in place of Carbon's `operator<<` with an `Indent` tag; empty, as in Carbon.
      */
     Indent()
     {
     }
 
     /** Leaves indentation unchanged because this stream does not track it.
-     * @meta.adapted
+     * @adapted called directly in place of Carbon's `operator<<` with an `Unindent` tag; empty, as in Carbon.
      */
     Unindent()
     {

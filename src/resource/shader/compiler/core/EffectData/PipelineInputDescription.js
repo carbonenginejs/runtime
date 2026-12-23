@@ -35,7 +35,7 @@ export class PipelineInputDescription
      *
      * @param {PipelineInputDescription} other The input to compare with.
      * @returns {boolean} Whether every field matches.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(other)
     {

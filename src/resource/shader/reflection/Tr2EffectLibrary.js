@@ -56,7 +56,7 @@ export class Tr2EffectLibrary
    * Ours interns at the Trinity boundary instead, because the resource layer may not import
    * Trinity, so the bytes are retained until then; see
    * Tr2EffectStateManager.registerShaderHandles.
-   * @meta.adapted
+   * @adapted the bytes are kept until Trinity interns them; Carbon interns while reading and keeps only libraryHandle.
    */
   sourceProgram = null;
 
@@ -66,7 +66,7 @@ export class Tr2EffectLibrary
    * Adapted: Carbon resolves these exports into the interned library handle while reading;
    * the declarative export list is what survives until interning happens at the Trinity
    * boundary.
-   * @meta.adapted
+   * @adapted the list is kept until Trinity interns the library; Carbon resolves it into the handle while reading.
    */
   exports = [];
 

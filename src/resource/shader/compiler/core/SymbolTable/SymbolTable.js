@@ -26,7 +26,9 @@ export class SymbolTable
     /** m_root (ScopeSymbolTable*) @carbon */
     _root = new ScopeSymbolTable(null);
 
-    /** Starts name lookup in the root scope. */
+    /**
+     * Starts name lookup in the root scope.
+     */
     constructor()
     {
         this._current = this._root;
@@ -37,7 +39,7 @@ export class SymbolTable
      *
      * @param {InlineString} name The name.
      * @returns {import("./Symbol.js").Symbol|null} The symbol.
-     * @meta.implemented
+     * @implemented
      */
     Lookup(name)
     {
@@ -51,7 +53,7 @@ export class SymbolTable
      * @param {import("../ASTNode/ASTNode.js").ASTNode} callNode The call.
      * @param {{ value: string }} diagnosticMessage Filled with the candidates when nothing matches.
      * @returns {import("./Symbol.js").Symbol|null} The chosen overload.
-     * @meta.adapted
+     * @adapted the diagnostic string comes back through a `{ value }` out object.
      */
     LookupFunction(name, callNode, diagnosticMessage)
     {
@@ -64,7 +66,7 @@ export class SymbolTable
      * @param {InlineString} name The function name.
      * @param {import("../ASTNode/ASTNode.js").ASTNode} header The header being declared.
      * @returns {import("./Symbol.js").Symbol|null} The matching forward declaration.
-     * @meta.implemented
+     * @implemented
      */
     LookupFunctionDeclaration(name, header)
     {
@@ -76,7 +78,7 @@ export class SymbolTable
      *
      * @param {InlineString} name The name.
      * @returns {import("./Symbol.js").Symbol|null} The type symbol.
-     * @meta.implemented
+     * @implemented
      */
     LookupType(name)
     {
@@ -93,7 +95,7 @@ export class SymbolTable
      *
      * @param {InlineString} name The buffer name.
      * @returns {import("./Symbol.js").Symbol|null} The buffer symbol.
-     * @meta.implemented
+     * @implemented
      */
     LookupBuffer(name)
     {
@@ -110,7 +112,7 @@ export class SymbolTable
      * @param {InlineString} name The name.
      * @param {number} [overrideBehavior=OverrideBehavior.DISALOW_OVERRIDES] An `OverrideBehavior` value.
      * @returns {import("./Symbol.js").Symbol|null} The new symbol, or null on a redefinition.
-     * @meta.implemented
+     * @implemented
      */
     AddSymbol(name, overrideBehavior = SymbolTable.OverrideBehavior.DISALOW_OVERRIDES)
     {
@@ -130,7 +132,7 @@ export class SymbolTable
      * @param {InlineString} name The type name.
      * @param {number} [overrideBehavior=OverrideBehavior.DISALOW_OVERRIDES] An `OverrideBehavior` value.
      * @returns {import("./Symbol.js").Symbol|null} The new type symbol.
-     * @meta.implemented
+     * @implemented
      */
     AddTypeSymbol(name, overrideBehavior = SymbolTable.OverrideBehavior.DISALOW_OVERRIDES)
     {
@@ -160,7 +162,7 @@ export class SymbolTable
      *
      * @param {InlineString} name The buffer name.
      * @returns {import("./Symbol.js").Symbol} The new buffer symbol.
-     * @meta.implemented
+     * @implemented
      */
     AddBufferSymbol(name)
     {
@@ -169,7 +171,7 @@ export class SymbolTable
 
     /**
      * Carbon's `SymbolTable::EnterScope`.
-     * @meta.implemented
+     * @implemented
      */
     EnterScope()
     {
@@ -178,7 +180,7 @@ export class SymbolTable
 
     /**
      * Carbon's `SymbolTable::LeaveScope`.
-     * @meta.implemented
+     * @implemented
      */
     LeaveScope()
     {
@@ -189,7 +191,7 @@ export class SymbolTable
      * Carbon's `SymbolTable::GetCurrentScope`.
      *
      * @returns {ScopeSymbolTable} The current scope.
-     * @meta.implemented
+     * @implemented
      */
     GetCurrentScope()
     {
@@ -198,7 +200,7 @@ export class SymbolTable
 
     /**
      * Carbon's `SymbolTable::ResetUsedFlag`.
-     * @meta.implemented
+     * @implemented
      */
     ResetUsedFlag()
     {
@@ -211,7 +213,7 @@ export class SymbolTable
      *
      * @param {string} string The name.
      * @returns {import("./Symbol.js").Symbol|null} The symbol.
-     * @meta.implemented
+     * @implemented
      */
     LookupGlobal(string)
     {
@@ -227,7 +229,7 @@ export class SymbolTable
      *
      * @param {import("./Symbol.js").Symbol} symbol The symbol.
      * @returns {boolean} Whether it is declared at the shader's global scope.
-     * @meta.implemented
+     * @implemented
      */
     IsGlobal(symbol)
     {

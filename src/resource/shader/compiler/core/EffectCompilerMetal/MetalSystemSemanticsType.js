@@ -53,7 +53,7 @@ export class MetalSystemSemanticsType
      *
      * @param {number} type An `Enum` value.
      * @returns {string} The attribute, or `!!invalid_system_semantic!!`.
-     * @meta.renamed("GetString")
+     * @renamed GetString
      */
     static getString(type)
     {

@@ -113,7 +113,7 @@ export class Type
      *
      * @param {Type} type The type to compare with.
      * @returns {boolean} Whether the types are equal.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(type)
     {
@@ -134,7 +134,7 @@ export class Type
      *
      * @param {import("./ParserState/ScannerToken.js").ScannerToken} token A type token.
      * @returns {boolean} Always true.
-     * @meta.implemented
+     * @implemented
      */
     FromToken(token)
     {
@@ -157,7 +157,7 @@ export class Type
      *
      * @param {number} type An `HLSLParserTokens` value, or 0.
      * @returns {boolean} Always true.
-     * @meta.implemented
+     * @implemented
      */
     FromTokenType(type)
     {
@@ -180,7 +180,7 @@ export class Type
      *
      * @param {import("./SymbolTable/Symbol.js").Symbol} asymbol A type-name symbol.
      * @returns {boolean} False, leaving the type unchanged, when the symbol is not a type name.
-     * @meta.implemented
+     * @implemented
      */
     FromSymbol(asymbol)
     {
@@ -203,7 +203,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsScalar`.
-     * @meta.implemented
+     * @implemented
      */
     IsScalar()
     {
@@ -211,7 +211,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsVector`.
-     * @meta.implemented
+     * @implemented
      */
     IsVector()
     {
@@ -219,7 +219,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsMatrix`.
-     * @meta.implemented
+     * @implemented
      */
     IsMatrix()
     {
@@ -227,7 +227,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsStruct`.
-     * @meta.implemented
+     * @implemented
      */
     IsStruct()
     {
@@ -235,7 +235,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsBindlessHandle`.
-     * @meta.implemented
+     * @implemented
      */
     IsBindlessHandle()
     {
@@ -244,7 +244,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsScalarOrVector`; bindless handles count as scalars.
-     * @meta.implemented
+     * @implemented
      */
     IsScalarOrVector()
     {
@@ -256,7 +256,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsTexture`, read-write textures included.
-     * @meta.implemented
+     * @implemented
      */
     IsTexture()
     {
@@ -269,7 +269,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsTextureArray`.
-     * @meta.implemented
+     * @implemented
      */
     IsTextureArray()
     {
@@ -280,7 +280,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsSampler`.
-     * @meta.implemented
+     * @implemented
      */
     IsSampler()
     {
@@ -291,7 +291,7 @@ export class Type
     }
 
     /** @returns {boolean} Carbon's `Type::IsBuffer`.
-     * @meta.implemented
+     * @implemented
      */
     IsBuffer()
     {
@@ -311,7 +311,7 @@ export class Type
      * @param {import("./ASTNode/ASTNode.js").ASTNode} methodCall The `NT_FUNCTION_CALL` node naming the method.
      * @param {Type} returnType Filled with the result type.
      * @returns {boolean} Whether the method exists on this type.
-     * @meta.implemented
+     * @implemented
      */
     GetMethodType(methodCall, returnType)
     {
@@ -505,7 +505,7 @@ export class Type
      * Carbon's `Type::ToString`.
      *
      * @returns {string} The type as HLSL spells it, with array sizes.
-     * @meta.implemented
+     * @implemented
      */
     ToString()
     {
@@ -584,7 +584,7 @@ export class Type
      * @param {Type} to The target type.
      * @param {{ value: number }} casts Incremented once per conversion the cast needs.
      * @returns {boolean} Whether the cast is allowed.
-     * @meta.adapted
+     * @adapted the `int&` cast counter is a `{ value }` object.
      */
     CanImplicitCast(to, casts)
     {
@@ -630,7 +630,7 @@ export class Type
      *
      * @param {Type} type Filled with the element type.
      * @returns {boolean} Whether the type can be indexed.
-     * @meta.implemented
+     * @implemented
      */
     GetIndexedType(type)
     {

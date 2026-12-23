@@ -28,7 +28,7 @@ export class Tr2EffectParameterAnnotation
    * Adapted: Carbon reads numeric annotations into typed values; the portable source
    * contract retains the exact uint32 payload so NaN, negative zero, and integer bit
    * patterns round-trip losslessly.
-   * @meta.adapted
+   * @adapted keeps the raw uint32 payload, which Carbon reads only into typed values.
    */
   rawValue = 0;
 

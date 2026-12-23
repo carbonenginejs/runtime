@@ -452,7 +452,8 @@ export class Tr2RenderStateSetup
    * stores them as raw uint32 patterns like every other float-valued render
    * state.
    *
-   * @param {{renderStateValues?: Array<{state:number,value:number}>}} pass Reflected pass.
+   * @param {object} pass Reflected pass.
+   * @param {Array<{state: number, value: number}>} [pass.renderStateValues] The authored render-state pairs; absent reads as none.
    * @returns {Tr2RenderStateSetup} Interpreted setup.
    */
   static fromPass(pass)

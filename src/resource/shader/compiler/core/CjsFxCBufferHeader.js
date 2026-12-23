@@ -68,8 +68,11 @@ export class CjsFxCBufferHeader
      * array would give each its own; indexing reads the same element either
      * way.
      *
-     * @param {{ struct: string, fields: Array<{ name: string, type: string, offset: number, count: number }>, stride: number }} layout
-     *   The struct: fields in declaration order, `offset` in floats from the start, `stride` its size in floats.
+     * @param {object} layout The struct.
+     * @param {string} layout.struct The struct's name.
+     * @param {Array<{ name: string, type: string, offset: number, count: number }>} layout.fields The fields in declaration
+     *   order, `offset` in floats from the start.
+     * @param {number} layout.stride The struct's size in floats.
      * @param {Record<string, string>} nestedTypes The HLSL struct type of each nested member prefix (`{ Sun: "SunData" }`).
      * @returns {Array<{ name: string, hlsl: string, offset: number } | { name: string, type: string, offset: number, members: Array<{ name: string, hlsl: string, offset: number }> }>}
      *   The members with their HLSL declarations and float offsets; nested structs carry their own members.

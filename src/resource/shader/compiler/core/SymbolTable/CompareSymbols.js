@@ -21,7 +21,7 @@ export class CompareSymbols
      * @param {import("./Symbol.js").Symbol} symbol0 Left symbol.
      * @param {import("./Symbol.js").Symbol} symbol1 Right symbol.
      * @returns {boolean} Whether `symbol0` orders before `symbol1`.
-     * @meta.renamed("operator()")
+     * @renamed operator()
      */
     static compare(symbol0, symbol1)
     {

@@ -122,37 +122,67 @@ export const D3D11_FILL_MODE = Object.freeze({
     D3D11_FILL_SOLID: 3
 });
 
-/** @param {number} d3d11Filter A `D3D11_FILTER` value. @returns {number} Carbon's `D3D11_DECODE_MIN_FILTER`. */
+/**
+ * Reads the minification filter type out of a `D3D11_FILTER` value.
+ *
+ * @param {number} d3d11Filter A `D3D11_FILTER` value.
+ * @returns {number} Carbon's `D3D11_DECODE_MIN_FILTER`: a `D3D11_FILTER_TYPE` value.
+ */
 export function D3D11_DECODE_MIN_FILTER(d3d11Filter)
 {
     return (d3d11Filter >> D3D11_MIN_FILTER_SHIFT) & D3D11_FILTER_TYPE_MASK;
 }
 
-/** @param {number} d3d11Filter A `D3D11_FILTER` value. @returns {number} Carbon's `D3D11_DECODE_MAG_FILTER`. */
+/**
+ * Reads the magnification filter type out of a `D3D11_FILTER` value.
+ *
+ * @param {number} d3d11Filter A `D3D11_FILTER` value.
+ * @returns {number} Carbon's `D3D11_DECODE_MAG_FILTER`: a `D3D11_FILTER_TYPE` value.
+ */
 export function D3D11_DECODE_MAG_FILTER(d3d11Filter)
 {
     return (d3d11Filter >> D3D11_MAG_FILTER_SHIFT) & D3D11_FILTER_TYPE_MASK;
 }
 
-/** @param {number} d3d11Filter A `D3D11_FILTER` value. @returns {number} Carbon's `D3D11_DECODE_MIP_FILTER`. */
+/**
+ * Reads the mip filter type out of a `D3D11_FILTER` value.
+ *
+ * @param {number} d3d11Filter A `D3D11_FILTER` value.
+ * @returns {number} Carbon's `D3D11_DECODE_MIP_FILTER`: a `D3D11_FILTER_TYPE` value.
+ */
 export function D3D11_DECODE_MIP_FILTER(d3d11Filter)
 {
     return (d3d11Filter >> D3D11_MIP_FILTER_SHIFT) & D3D11_FILTER_TYPE_MASK;
 }
 
-/** @param {number} d3d11Filter A `D3D11_FILTER` value. @returns {number} Carbon's `D3D11_DECODE_FILTER_REDUCTION`. */
+/**
+ * Reads the reduction type out of a `D3D11_FILTER` value.
+ *
+ * @param {number} d3d11Filter A `D3D11_FILTER` value.
+ * @returns {number} Carbon's `D3D11_DECODE_FILTER_REDUCTION`: a `D3D11_FILTER_REDUCTION_TYPE` value.
+ */
 export function D3D11_DECODE_FILTER_REDUCTION(d3d11Filter)
 {
     return (d3d11Filter >> D3D11_FILTER_REDUCTION_TYPE_SHIFT) & D3D11_FILTER_REDUCTION_TYPE_MASK;
 }
 
-/** @param {number} d3d11Filter A `D3D11_FILTER` value. @returns {boolean} Carbon's `D3D11_DECODE_IS_COMPARISON_FILTER`. */
+/**
+ * Tells whether a `D3D11_FILTER` value has the comparison reduction type.
+ *
+ * @param {number} d3d11Filter A `D3D11_FILTER` value.
+ * @returns {boolean} Carbon's `D3D11_DECODE_IS_COMPARISON_FILTER`.
+ */
 export function D3D11_DECODE_IS_COMPARISON_FILTER(d3d11Filter)
 {
     return D3D11_DECODE_FILTER_REDUCTION(d3d11Filter) === D3D11_FILTER_REDUCTION_TYPE.D3D11_FILTER_REDUCTION_TYPE_COMPARISON;
 }
 
-/** @param {number} d3d11Filter A `D3D11_FILTER` value. @returns {boolean} Carbon's `D3D11_DECODE_IS_ANISOTROPIC_FILTER`. */
+/**
+ * Tells whether a `D3D11_FILTER` value has the anisotropic bit set and linear min, mag and mip filters.
+ *
+ * @param {number} d3d11Filter A `D3D11_FILTER` value.
+ * @returns {boolean} Carbon's `D3D11_DECODE_IS_ANISOTROPIC_FILTER`.
+ */
 export function D3D11_DECODE_IS_ANISOTROPIC_FILTER(d3d11Filter)
 {
     const linear = D3D11_FILTER_TYPE.D3D11_FILTER_TYPE_LINEAR;

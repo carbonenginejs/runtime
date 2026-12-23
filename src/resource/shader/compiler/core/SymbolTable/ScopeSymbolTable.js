@@ -41,7 +41,7 @@ export class ScopeSymbolTable
      *
      * @param {import("../InlineString.js").InlineString} name The name.
      * @returns {Symbol|null} The symbol.
-     * @meta.implemented
+     * @implemented
      */
     Lookup(name)
     {
@@ -65,7 +65,7 @@ export class ScopeSymbolTable
      * @param {import("../InlineString.js").InlineString} name The function name.
      * @param {import("../ASTNode/ASTNode.js").ASTNode} header The header being declared.
      * @returns {Symbol|null} The matching declaration.
-     * @meta.implemented
+     * @implemented
      */
     LookupFunctionDeclaration(name, header)
     {
@@ -122,7 +122,7 @@ export class ScopeSymbolTable
      * @param {import("../ASTNode/ASTNode.js").ASTNode} callNode The `NT_FUNCTION_CALL` node.
      * @param {{ value: string }} diagnosticMessage Carbon's `std::string&` out-parameter.
      * @returns {Symbol|null} The chosen overload.
-     * @meta.adapted
+     * @adapted the diagnostic string and the cast count come back through `{ value }` out objects.
      */
     LookupFunction(name, callNode, diagnosticMessage)
     {
@@ -263,7 +263,7 @@ export class ScopeSymbolTable
      * @param {import("../InlineString.js").InlineString} name The name.
      * @param {number} overrideBehavior An `OverrideBehavior` value.
      * @returns {Symbol|null} The new symbol, or null when the name exists here and overrides are not allowed.
-     * @meta.implemented
+     * @implemented
      */
     AddSymbol(name, overrideBehavior)
     {
@@ -305,7 +305,7 @@ export class ScopeSymbolTable
      * Carbon's `ScopeSymbolTable::AddScope`.
      *
      * @returns {ScopeSymbolTable} A new child scope.
-     * @meta.implemented
+     * @implemented
      */
     AddScope()
     {
@@ -318,7 +318,7 @@ export class ScopeSymbolTable
      * Carbon's `ScopeSymbolTable::GetParent`.
      *
      * @returns {ScopeSymbolTable|null} The enclosing scope.
-     * @meta.implemented
+     * @implemented
      */
     GetParent()
     {
@@ -327,7 +327,7 @@ export class ScopeSymbolTable
 
     /**
      * Carbon's `ScopeSymbolTable::ResetUsedFlag`: clears `used` here and below.
-     * @meta.implemented
+     * @implemented
      */
     ResetUsedFlag()
     {

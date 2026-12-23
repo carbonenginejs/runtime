@@ -41,7 +41,7 @@ export class Constant
      *
      * @param {Constant} other The constant to compare with.
      * @returns {boolean} Whether every field matches.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(other)
     {

@@ -23,7 +23,7 @@ export class Tr2SamplerSetup
    * Adapted: The schema string field cannot distinguish an authored null sampler name from
    * an empty name; portable reflection must retain that distinction for static sampler
    * records.
-   * @meta.adapted
+   * @adapted not in Carbon's struct: records whether the name was authored null, which the string field cannot tell from empty.
    */
   hasName = false;
 
@@ -35,7 +35,7 @@ export class Tr2SamplerSetup
    *
    * Adapted: The portable effect contract distinguishes dynamic and static sampler
    * declarations before an engine creates sampler state.
-   * @meta.adapted
+   * @adapted keeps the file's dynamic flag, which Carbon reads only to null a static sampler's name.
    */
   isDynamic = false;
 

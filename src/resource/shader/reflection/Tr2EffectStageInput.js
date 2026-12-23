@@ -39,7 +39,7 @@ export class Tr2EffectStageInput
    *
    * Adapted: The source format identifies stage inputs by array index; the index is retained
    * explicitly so a body re-emits as the file that produced it.
-   * @meta.adapted
+   * @adapted the stage index is kept explicitly, where Carbon implies it from the containing array.
    */
   stageType = -1;
 
@@ -80,7 +80,7 @@ export class Tr2EffectStageInput
    * keeps only the m_shader handle (Tr2EffectDescription.h:183). Ours interns at the Trinity
    * boundary, because the resource layer may not import Trinity, so the bytes are retained
    * until then; see Tr2EffectStateManager.registerShaderHandles.
-   * @meta.adapted
+   * @adapted the bytes are kept until Trinity interns them; Carbon interns in Read and keeps only `m_shader`.
    */
   sourceProgram = null;
 
@@ -113,6 +113,8 @@ export class Tr2EffectStageInput
    *
    * Always at least `constantValueSize`, because the authored defaults occupy
    * the start of the same buffer.
+   *
+   * @returns {number} The largest constant end offset in bytes, or `constantValueSize` when that is larger.
    */
   GetConstantBufferSize()
   {
@@ -356,7 +358,13 @@ export class Tr2EffectStageInput
     };
   }
 
-  /** Build one register-indexed resource map from Carbon texture or UAV records. */
+  /**
+   * Build one register-indexed resource map from Carbon texture or UAV records.
+   * Throws when two records share a register index.
+   *
+   * @param {object[]} records Carbon texture or UAV records, each with a `registerIndex`.
+   * @returns {Map<number, Tr2EffectResource>} Resources keyed by register index.
+   */
   static readCarbonBinaryResourceMap(records)
   {
     const result = new Map();
@@ -376,7 +384,13 @@ export class Tr2EffectStageInput
     return result;
   }
 
-  /** Build one register-indexed sampler map from Carbon sampler records. */
+  /**
+   * Build one register-indexed sampler map from Carbon sampler records.
+   * Throws when two records share a register index.
+   *
+   * @param {object[]} records Carbon sampler records, each with a `registerIndex`.
+   * @returns {Map<number, Tr2SamplerSetup>} Samplers keyed by register index.
+   */
   static readCarbonBinarySamplerMap(records)
   {
     const result = new Map();

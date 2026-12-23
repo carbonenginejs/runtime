@@ -129,7 +129,9 @@ export class HostBitmap extends BitmapDimensions
    */
   _data = EMPTY;
 
-  /** HostBitmap() (HostBitmap.cpp:47-49): an empty, invalid bitmap. */
+  /**
+   * HostBitmap() (HostBitmap.cpp:47-49): an empty, invalid bitmap.
+   */
   constructor()
   {
     super();

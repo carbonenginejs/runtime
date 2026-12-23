@@ -61,7 +61,7 @@ export class RegisterSpecifier
      * @param {string} type Register class character.
      * @param {number} [index=-1] Register number.
      * @returns {RegisterSpecifier} An explicit binding with a null profile.
-     * @meta.renamed("Register")
+     * @renamed Register
      */
     static register(type, index = -1)
     {

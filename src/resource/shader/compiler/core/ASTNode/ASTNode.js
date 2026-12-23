@@ -74,7 +74,7 @@ export class ASTNode
      * Carbon's `ASTNode::Copy`: a deep copy of the subtree, sharing symbols.
      *
      * @returns {ASTNode} The copy.
-     * @meta.implemented
+     * @implemented
      */
     Copy()
     {
@@ -90,7 +90,7 @@ export class ASTNode
 
     /**
      * @param {ASTNode|null} child Appended, null allowed.
-     * @meta.implemented
+     * @implemented
      */
     AddChild(child)
     {
@@ -103,7 +103,7 @@ export class ASTNode
      *
      * @param {number} place Index to insert at.
      * @param {ASTNode|null} child The child.
-     * @meta.implemented
+     * @implemented
      */
     InsertChild(place, child)
     {
@@ -119,7 +119,7 @@ export class ASTNode
      *
      * @param {number} place Index to replace.
      * @param {ASTNode|null} child The new child.
-     * @meta.implemented
+     * @implemented
      */
     ReplaceChild(place, child)
     {
@@ -155,7 +155,7 @@ export class ASTNode
      *
      * @param {number} place Index to remove.
      * @throws {RangeError} When place is not a child index.
-     * @meta.implemented
+     * @implemented
      */
     RemoveChild(place)
     {
@@ -181,7 +181,7 @@ export class ASTNode
     }
 
     /** @returns {number} An `ASTNodeType` value.
-     * @meta.implemented
+     * @implemented
      */
     GetNodeType()
     {
@@ -189,7 +189,7 @@ export class ASTNode
     }
 
     /** @param {number} type An `ASTNodeType` value.
-     * @meta.implemented
+     * @implemented
      */
     SetNodeType(type)
     {
@@ -197,7 +197,7 @@ export class ASTNode
     }
 
     /** @returns {number} Number of child slots, null children included.
-     * @meta.implemented
+     * @implemented
      */
     GetChildrenCount()
     {
@@ -210,7 +210,7 @@ export class ASTNode
      *
      * @param {number} index Child index.
      * @returns {ASTNode|null} The child.
-     * @meta.implemented
+     * @implemented
      */
     GetChild(index)
     {
@@ -227,7 +227,7 @@ export class ASTNode
      *
      * @param {number} index Child index.
      * @returns {ASTNode|null} The child, or null past the end.
-     * @meta.implemented
+     * @implemented
      */
     GetChildOrNull(index)
     {
@@ -235,7 +235,7 @@ export class ASTNode
     }
 
     /** @returns {Array<ASTNode|null>} The live child array.
-     * @meta.implemented
+     * @implemented
      */
     GetChildren()
     {
@@ -246,7 +246,7 @@ export class ASTNode
      * Carbon's `MoveChildren`: appends every child to `to` and clears this node.
      *
      * @param {ASTNode} to The receiving node.
-     * @meta.implemented
+     * @implemented
      */
     MoveChildren(to)
     {
@@ -262,7 +262,7 @@ export class ASTNode
      * copies the token, or clears it for null.
      *
      * @param {ScannerToken|null} token The token.
-     * @meta.implemented
+     * @implemented
      */
     SetToken(token)
     {
@@ -278,7 +278,7 @@ export class ASTNode
 
     /**
      * @returns {ScannerToken|null} The token, or null when its type is 0. The token is the node's own; do not change it.
-     * @meta.implemented
+     * @implemented
      */
     GetToken()
     {
@@ -286,7 +286,7 @@ export class ASTNode
     }
 
     /** Carbon's `ClearToken`: sets the token's type to 0, so `GetToken` returns null.
-     * @meta.implemented
+     * @implemented
      */
     ClearToken()
     {
@@ -294,7 +294,7 @@ export class ASTNode
     }
 
     /** @returns {import("../ParserState/FileLocation.js").FileLocation} The node's location.
-     * @meta.implemented
+     * @implemented
      */
     GetLocation()
     {
@@ -302,7 +302,7 @@ export class ASTNode
     }
 
     /** @param {import("../ParserState/FileLocation.js").FileLocation} location Copied.
-     * @meta.implemented
+     * @implemented
      */
     SetLocation(location)
     {
@@ -310,7 +310,7 @@ export class ASTNode
     }
 
     /** @param {import("../SymbolTable/Symbol.js").Symbol|null} symbol Shared, not copied.
-     * @meta.implemented
+     * @implemented
      */
     SetSymbol(symbol)
     {
@@ -318,7 +318,7 @@ export class ASTNode
     }
 
     /** @returns {import("../SymbolTable/Symbol.js").Symbol|null} The node's symbol.
-     * @meta.implemented
+     * @implemented
      */
     GetSymbol()
     {
@@ -326,7 +326,7 @@ export class ASTNode
     }
 
     /** @returns {import("../SymbolTable/ScopeSymbolTable.js").ScopeSymbolTable|null} The scope the node was created in.
-     * @meta.implemented
+     * @implemented
      */
     GetScope()
     {
@@ -334,7 +334,7 @@ export class ASTNode
     }
 
     /** @param {Type} type Copied, as Carbon assigns by value.
-     * @meta.implemented
+     * @implemented
      */
     SetType(type)
     {
@@ -342,7 +342,7 @@ export class ASTNode
     }
 
     /** @returns {Type} The node's type. It is the node's own; copy it before changing it.
-     * @meta.implemented
+     * @implemented
      */
     GetType()
     {
@@ -356,7 +356,7 @@ export class ASTNode
      *
      * @param {number} type An `ASTNodeType` value.
      * @returns {ASTNode|null} The node.
-     * @meta.implemented
+     * @implemented
      */
     FindNode(type)
     {
@@ -380,7 +380,7 @@ export class ASTNode
      *
      * @param {number} type An `ASTNodeType` value.
      * @param {ASTNode[]} nodes Receives the matches.
-     * @meta.implemented
+     * @implemented
      */
     FindNodes(type, nodes)
     {
@@ -404,7 +404,7 @@ export class ASTNode
      *
      * @param {(node: ASTNode) => ASTNode} callback The mapping.
      * @returns {ASTNode} The mapped node.
-     * @meta.implemented
+     * @implemented
      */
     Map(callback)
     {

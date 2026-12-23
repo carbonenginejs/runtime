@@ -73,7 +73,7 @@ export class Sampler
      *
      * @param {Sampler} sampler The sampler to compare with.
      * @returns {boolean} Whether the saved state matches.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(sampler)
     {
@@ -88,7 +88,7 @@ export class Sampler
      *
      * @param {Sampler} sampler The sampler to compare with.
      * @returns {boolean} Whether this sampler orders first.
-     * @meta.renamed("operator<")
+     * @renamed operator<
      */
     Less(sampler)
     {

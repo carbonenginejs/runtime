@@ -45,7 +45,7 @@ export class GlobalInputElement
      *
      * @param {GlobalInputElement} other The element to compare with.
      * @returns {boolean} Whether they match.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(other)
     {

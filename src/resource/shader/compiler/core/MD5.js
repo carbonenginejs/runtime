@@ -43,7 +43,9 @@ export class MD5
     /** Carbon's `m_hash`. */
     _hash = new Uint32Array(4);
 
-    /** Initializes an empty hash with the standard MD5 state. */
+    /**
+     * Initializes an empty hash with the standard MD5 state.
+     */
     constructor()
     {
         this.reset();
@@ -51,7 +53,7 @@ export class MD5
 
     /**
      * Carbon's `MD5::reset`: starts a new hash.
-     * @meta.implemented
+     * @implemented
      */
     reset()
     {
@@ -64,7 +66,7 @@ export class MD5
      * Carbon's `MD5::add`: hashes more bytes.
      *
      * @param {Uint8Array} data The bytes.
-     * @meta.implemented
+     * @implemented
      */
     add(data)
     {
@@ -107,7 +109,7 @@ export class MD5
      * characters. Hashing can continue afterwards, as in Carbon.
      *
      * @returns {string} The hash.
-     * @meta.implemented
+     * @implemented
      */
     getHash()
     {

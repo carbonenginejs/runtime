@@ -49,7 +49,7 @@ export class InlineString
      * Carbon's `operator bool`: whether the range points anywhere.
      *
      * @returns {boolean} False for the null string.
-     * @meta.renamed("operator bool")
+     * @renamed operator bool
      */
     IsSet()
     {

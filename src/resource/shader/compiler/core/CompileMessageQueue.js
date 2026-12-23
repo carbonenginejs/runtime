@@ -51,7 +51,7 @@ export class CompileMessageQueue
      * to its first NUL.
      *
      * @param {string} message The formatted message.
-     * @meta.adapted
+     * @adapted takes the formatted text, cut at its first NUL, in place of a format string and arguments.
      */
     AddMessage(message)
     {
@@ -61,7 +61,8 @@ export class CompileMessageQueue
 
     /**
      * Carbon's `Flush`: returns once every queued message has been output.
-     * @meta.adapted
+     *
+     * @adapted outputs the queued messages itself, where Carbon waits for its output thread to print them.
      */
     Flush()
     {
@@ -79,15 +80,18 @@ export class CompileMessageQueue
      * the in-memory source's `\memory` path.
      *
      * @param {string} fileName The entry file's name.
-     * @meta.implemented
+     * @implemented
      */
     SetEntryFileName(fileName)
     {
         this._entryFileName = fileName;
     }
 
-    /** @returns {string} The entry file's name.
-     * @meta.implemented
+    /**
+     * Carbon's `GetEntryFileName`: the name set by `SetEntryFileName`.
+     *
+     * @returns {string} The entry file's name.
+     * @implemented
      */
     GetEntryFileName()
     {

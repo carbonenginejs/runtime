@@ -25,7 +25,7 @@ export class RegisterInputDescription
      *
      * @param {RegisterInputDescription} other The range to compare with.
      * @returns {boolean} Whether every field matches.
-     * @meta.renamed("operator==")
+     * @renamed operator==
      */
     Equals(other)
     {
