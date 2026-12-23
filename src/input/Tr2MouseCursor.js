@@ -75,7 +75,8 @@ export class Tr2MouseCursor extends IRoot
     /**
      * Initializes this cursor using Carbon's constructor-style method name.
      *
-     * @adapted
+     * @adapted calls Create even for a null bitmap, so an alternate representation can still resolve, where Carbon
+     *   skips Create without a bitmap
      * @renamed py__init__
      * @carbon
      * @param {string|object|null} bitmap The preferred representation, as Create accepts it.
@@ -100,7 +101,8 @@ export class Tr2MouseCursor extends IRoot
      * The previous cursor is released first, inline, as Carbon's Create
      * releases m_cursor before building the new one (Tr2MouseCursor.cpp:274-279).
      *
-     * @adapted
+     * @adapted builds a CSS cursor value from a keyword, URL, canvas or blob, where Carbon decodes a Tr2HostBitmap
+     *   into an OS cursor
      * @param {string|object|null} bitmap The preferred representation.
      * @param {number} [hotspotX=0] Hotspot x offset in pixels; truncated to an integer and clamped at 0.
      * @param {number} [hotspotY=0] Hotspot y offset in pixels; truncated to an integer and clamped at 0.
@@ -140,7 +142,7 @@ export class Tr2MouseCursor extends IRoot
     /**
      * Reports whether this cursor has a usable CSS value.
      *
-     * @adapted
+     * @adapted tests the CSS cursor value, which stands in for Carbon's m_cursor handle
      * @returns {boolean} True when `cssCursor` is a non-empty string.
      */
     IsValid()
@@ -152,7 +154,7 @@ export class Tr2MouseCursor extends IRoot
      * isValid (MAP_PROPERTY_READONLY): Carbon's property over IsValid, which the macro calls.
      * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/UI/Tr2MouseCursor_Blue.cpp:40).
      *
-     * @adapted
+     * @implemented
      * @returns {boolean} The result of IsValid.
      */
     get isValid()
@@ -163,7 +165,8 @@ export class Tr2MouseCursor extends IRoot
     /**
      * Applies this cursor to a style-bearing browser target.
      *
-     * @adapted
+     * @adapted sets the CSS cursor on a target element and reports whether it did, where Carbon sets the OS cursor and
+     *   returns nothing
      * @carbon
      * @param {{style: CSSStyleDeclaration}|null} [target] The element to style; defaults to the document's root
      *   element, or null without a document.

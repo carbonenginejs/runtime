@@ -109,7 +109,7 @@ export class Tr2PlatformInfo extends IRoot
      * The value `GetPlatformName` answers: the platform name for the described backend, or null for none.
      * Carbon has no member (the name is the macro TRINITY_PLATFORM_NAME), so this is ours.
      *
-     * @adapted
+     * @implemented
      * @type {string|null}
      */
     _platformName = null;
@@ -118,7 +118,7 @@ export class Tr2PlatformInfo extends IRoot
      * The value `GetPlatformID` answers: Carbon's TRINITY_PLATFORM build constant; always 0 here (see the constructor).
      * Carbon has no member, so this is ours.
      *
-     * @adapted
+     * @implemented
      * @type {number}
      */
     _platformID = 0;
@@ -127,7 +127,7 @@ export class Tr2PlatformInfo extends IRoot
      * The value `IsLowPerformance` answers: whether the described platform is low-end.
      * Carbon has no member (the answer is the macro TRINITY_PLATFORM_IS_LOW_PERFORMACE), so this is ours.
      *
-     * @adapted
+     * @implemented
      * @type {boolean}
      */
     _isLowPerformance = false;
@@ -442,7 +442,8 @@ export class Tr2PlatformInfo extends IRoot
     /**
      * Reports one named or numeric static platform capability.
      *
-     * @adapted
+     * @adapted reads the probed caps, TAA included, and also takes a cap name, where Carbon returns the linked
+     *   backend's TRINITY_PLATFORM_SUPPORTS_* macros and false for TAA and NON_SYNCHRONIZED_LOCKS
      * @param {string|number} capability A PlatformStaticCap name, or its numeric value.
      * @returns {boolean} Whether the capability is present; false for an unknown capability.
      */

@@ -157,7 +157,7 @@ export class VideoPlayer extends INotify
    * events and frames, enters BUFFERING and resumes unless paused. Throws Error when the host has no document or the
    * video element has no `requestVideoFrameCallback`.
    *
-   * @adapted
+   * @adapted an HTML video element over the bytes replaces VideoController, and the audio sink and track are unused.
    * @param {BlobPart} stream The encoded video bytes.
    * @param {*} [_audioSink=null] Unused; the browser plays the media's own audio.
    * @param {number} [_audioTrack=0] Unused.
@@ -226,7 +226,8 @@ export class VideoPlayer extends INotify
   /**
    * Upload only a new decoded frame; the AL retains storage and ordinary material bindings.
    *
-   * @adapted
+   * @adapted uploads the browser's frame, creating the texture storage itself, and returns a boolean; media events,
+   *   not Update, report state and errors, where Carbon's Update polls VideoController for them.
    * @carbon
    * @returns {boolean} False when there is no video, no texture resource, no decoded frame, no valid render context
    *   or the texture could not be created; true otherwise.
@@ -344,7 +345,8 @@ export class VideoPlayer extends INotify
   /**
    * Carbon Pause; no media-clock emulation and no decode/readback driven by lights.
    *
-   * @adapted
+   * @adapted pauses the video element and keeps the pause for a later Create, where Carbon pauses its VideoController
+   *   only when one exists.
    */
   Pause()
   {
@@ -356,7 +358,7 @@ export class VideoPlayer extends INotify
   /**
    * Carbon Resume; blocked autoplay waits for an explicit host retry after a gesture.
    *
-   * @adapted
+   * @adapted calls the video element's play(), and a blocked autoplay sets autoplayBlocked and INITIAL_BUFFERING.
    */
   Resume()
   {
@@ -381,7 +383,8 @@ export class VideoPlayer extends INotify
   /**
    * Carbon pause query, independent of buffering and autoplay policy.
    *
-   * @adapted
+   * @adapted reports the flag Pause and Resume keep, also without a video, where Carbon asks VideoController and
+   *   answers false without one.
    * @carbon
    * @returns {boolean} True after Pause, until Resume.
    */
@@ -391,7 +394,7 @@ export class VideoPlayer extends INotify
    * is_paused (MAP_PROPERTY_READONLY): Carbon's property over IsPaused, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:53).
    *
-   * @adapted
+   * @implemented
    * @returns {boolean} The result of IsPaused.
    */
   get is_paused()
@@ -411,7 +414,7 @@ export class VideoPlayer extends INotify
    * media_time (MAP_PROPERTY_READONLY): Carbon's property over GetMediaTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:88).
    *
-   * @adapted
+   * @implemented
    * @returns {number} The result of GetMediaTime.
    */
   get media_time()
@@ -436,7 +439,7 @@ export class VideoPlayer extends INotify
   /**
    * Carbon state; autoplayBlocked and Validate distinguish browser policy from decode failure.
    *
-   * @adapted
+   * @adapted returns the state the media events set, where Carbon asks VideoController.
    * @carbon
    * @returns {number} The current State value.
    */
@@ -446,7 +449,7 @@ export class VideoPlayer extends INotify
    * state (MAP_PROPERTY_READONLY): Carbon's property over GetState, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:49).
    *
-   * @adapted
+   * @implemented
    * @returns {number} The result of GetState.
    */
   get state()
@@ -470,7 +473,7 @@ export class VideoPlayer extends INotify
    * downloaded_media_time (MAP_PROPERTY_READONLY): Carbon's property over GetDownloadedMediaTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:96).
    *
-   * @adapted
+   * @implemented
    * @returns {number} The result of GetDownloadedMediaTime.
    */
   get downloaded_media_time()
@@ -496,7 +499,7 @@ export class VideoPlayer extends INotify
    *
    * Throws Error until the video's dimensions are known.
    *
-   * @adapted
+   * @adapted hasAlpha is null and an unparsed video throws, where Carbon reports 0 or 1 and returns an error result.
    * @param {object} [metadata={}] The object to fill.
    * @returns {{width: number, height: number, hasAlpha: null}} `metadata`, with `width`, `height` and `hasAlpha`
    *   (null) set.
@@ -513,7 +516,7 @@ export class VideoPlayer extends INotify
   /**
    * Explicit Carbon clear, preserving dimensions and GPU storage until the next decoded frame.
    *
-   * @adapted
+   * @adapted also discards any in-flight average-colour sample, as averages arrive asynchronously here.
    */
   ClearTextures()
   {
@@ -538,7 +541,7 @@ export class VideoPlayer extends INotify
   /**
    * Optional Carbon tick integration; decoded-frame notifications still own presentation timing.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
@@ -577,7 +580,8 @@ export class VideoPlayer extends INotify
   /**
    * Carbon Validate exposes the last playback failure to its host.
    *
-   * @adapted
+   * @adapted throws the stored Error itself, where Carbon returns a VideoPlayerResult that Blue raises as
+   *   VideoPlayerError.
    * @returns {boolean} True when there is no failure; otherwise throws the stored error.
    */
   Validate() { if (this.error) throw this.error; return true; }

@@ -90,7 +90,8 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
   /**
    * Return the shared opaque-black placeholder and start playback once, when configured by the host.
    *
-   * @adapted
+   * @adapted every query shares one texture, opaque black until the first frame, where Carbon's play() builds a new
+   *   controller and empty texture on each call
    * @param {*} _query The resource query; unused, as every query shares the texture.
    * @returns {TriTextureRes} The shared texture, created on the first call.
    */

@@ -86,7 +86,7 @@ export class Tr2VideoAdapter extends IRoot
      * Carbon's GetDeviceIdentifierString: the stable adapter identifier, or an
      * empty string when the browser exposes none.
      *
-     * @adapted
+     * @adapted returns the stored browser identifier, where Carbon formats the adapter's device GUID
      * @returns {string} The identifier.
      * @carbon
      */
@@ -99,7 +99,8 @@ export class Tr2VideoAdapter extends IRoot
      * Carbon's GetDriverInfo: a new driver report holding a copy of this
      * adapter's driver info.
      *
-     * @adapted
+     * @adapted copies the driver report taken from the GPUAdapter info, where Carbon queries
+     *   Tr2DriverUtilities::GetDriverVersion for the device ID
      * @returns {Tr2VideoDriver} The copy.
      */
     GetDriverInfo()

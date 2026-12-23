@@ -69,7 +69,8 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Refreshes browser adapter, display-mode, and capability snapshots.
      *
-     * @adapted
+     * @adapted requests the browser's adapter asynchronously and rebuilds the snapshots, where Carbon refreshes
+     *   Tr2VideoAdapterInfo's cached data
      * @renamed RefreshData
      * @carbon
      * @param {object} [options={}] Options merged over the stored ones and kept for later calls.
@@ -140,7 +141,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Refreshes adapter data using the Carbon-compatible method name.
      *
-     * @adapted
+     * @adapted returns Refresh's promise, as the browser's adapter request is asynchronous
      * @param {object} [options={}] Options passed to Refresh.
      * @returns {Promise<Tr2VideoAdapters>} The result of Refresh.
      */
@@ -152,7 +153,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Returns the number of detected adapters.
      *
-     * @adapted
+     * @adapted counts only the one adapter the browser selects, where Carbon counts every system adapter
      * @returns {number} 0 or 1.
      */
     GetAdapterCount()
@@ -163,7 +164,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Returns one detected adapter snapshot, or null when absent.
      *
-     * @adapted
+     * @adapted returns the stored snapshot, where Carbon builds a new Tr2VideoAdapter from the AL query
      * @param {number} adapterIndex The adapter index.
      * @returns {Tr2VideoAdapter|null} The adapter snapshot, or null.
      */
@@ -175,7 +176,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Returns the browser's current display-mode snapshot for an adapter.
      *
-     * @adapted
+     * @adapted returns the screen snapshot taken at Refresh, where Carbon queries the adapter's current display mode
      * @param {number} [adapterIndex=0] The adapter index.
      * @returns {Tr2DisplayMode|null} The display mode, or null when the adapter or the mode is absent.
      */
@@ -187,7 +188,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Returns the available browser display-mode count for a back-buffer format.
      *
-     * @adapted
+     * @adapted counts only the current screen mode, as the browser lists no display modes
      * @param {number} adapterIndex The adapter index.
      * @param {*} backBufferFormat The back-buffer format, checked by SupportsBackBufferFormat.
      * @returns {number} 1 when the adapter has a display mode and supports the format, otherwise 0.
@@ -200,7 +201,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Returns one compatible display mode, or null when unavailable.
      *
-     * @adapted
+     * @adapted only mode 0, the current screen mode, exists, as the browser lists no display modes
      * @param {number} adapterIndex The adapter index.
      * @param {*} backBufferFormat The back-buffer format, checked by SupportsBackBufferFormat.
      * @param {number} modeIndex The mode index; only 0 can match.
@@ -216,7 +217,8 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Reports whether an adapter supports a configured back-buffer format.
      *
-     * @adapted
+     * @adapted asks the injected backBufferFormats policy, else accepts only the display mode's format, where Carbon
+     *   asks the AL
      * @param {number} adapterIndex The adapter index.
      * @param {*} format The format to check against the `backBufferFormats` policy, or the display mode's format.
      * @returns {boolean} False when the adapter is absent; otherwise the policy's answer.
@@ -230,7 +232,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Reports whether an adapter supports a configured render-target format.
      *
-     * @adapted
+     * @adapted asks the injected renderTargetFormats policy, where Carbon asks the AL
      * @param {number} adapterIndex The adapter index.
      * @param {*} format The format to check against the `renderTargetFormats` policy.
      * @returns {boolean} False when the adapter is absent or no policy is configured; otherwise the policy's answer.
@@ -244,7 +246,7 @@ export class Tr2VideoAdapters extends IRoot
     /**
      * Returns the adapter's maximum two-dimensional texture dimension.
      *
-     * @adapted
+     * @adapted reads the WebGPU maxTextureDimension2D limit, where Carbon asks the AL for the maximum texture width
      * @param {number} adapterIndex The adapter index.
      * @returns {number} The adapter's `maxTextureDimension2D` limit, or 0 when the adapter is absent or the limit is
      *   not finite.

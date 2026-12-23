@@ -455,7 +455,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Reports whether the adapted window is active.
      *
-     * @adapted
+     * @implemented
      * @renamed HasFocus
      * @carbon
      * @returns {boolean} The result of HasFocus.
@@ -468,7 +468,8 @@ export class Tr2MainWindow extends IRoot
     /**
      * Reports whether the adapted document currently has focus.
      *
-     * @adapted
+     * @adapted asks the document's hasFocus() and answers false after Close, where Carbon compares ::GetFocus() with
+     *   its HWND
      * @returns {boolean} False after Close; otherwise the document's `hasFocus()`, or true when the document cannot
      *   report focus.
      */
@@ -482,7 +483,7 @@ export class Tr2MainWindow extends IRoot
      * active (MAP_PROPERTY_READONLY): Carbon's property over HasFocus, which the macro calls.
      * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/UI/Tr2MainWindow_Blue.cpp:166).
      *
-     * @adapted
+     * @implemented
      * @returns {boolean} The result of HasFocus.
      */
     get active()
@@ -493,7 +494,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Reports whether the adapted document or window state is hidden.
      *
-     * @adapted
+     * @adapted also true while the document is hidden, where Carbon reads only the MINIMIZED show state
      * @renamed IsMinimized
      * @carbon
      * @returns {boolean} True when the document is hidden or the window state's show state is MINIMIZED.
@@ -507,7 +508,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Sets the minimum sanitized browser window dimensions.
      *
-     * @adapted
+     * @adapted coerces each size to a non-negative integer in place of Carbon's uint32 parameters, and returns this
      * @param {number} width Minimum width; truncated to an integer and clamped at 0.
      * @param {number} height Minimum height; truncated to an integer and clamped at 0.
      * @returns {Tr2MainWindow} This window.
@@ -523,7 +524,8 @@ export class Tr2MainWindow extends IRoot
      * Applies changed sanitized window state and emits input-layer state intent.
      * Re-applying a state equal to the current one emits nothing.
      *
-     * @adapted
+     * @adapted stores the state and emits onWindowStateChange only; there is no OS window or device to change, so the
+     *   swap-chain callbacks Carbon's SetState fires do not exist
      * @renamed SetStateScript
      * @carbon
      * @param {Tr2MainWindowState} state The requested state; the window stores a sanitized clone.
@@ -542,7 +544,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns a detached snapshot of the current window state.
      *
-     * @adapted
+     * @implemented
      * @renamed GetStateScript
      * @carbon
      * @returns {Tr2MainWindowState} A clone of the current state.
@@ -555,7 +557,8 @@ export class Tr2MainWindow extends IRoot
     /**
      * Clamps a window state to browser and configured size limits, and forces adapter index 0.
      *
-     * @adapted
+     * @adapted clamps the size between the minimum and the screen size, where Carbon matches display modes, desktop
+     *   rects, adapters and present intervals
      * @renamed SanitizeStateScript
      * @carbon
      * @param {Tr2MainWindowState} state The state to clamp in place; anything else throws TypeError.
@@ -579,7 +582,8 @@ export class Tr2MainWindow extends IRoot
     /**
      * Creates the default sanitized state for one window mode.
      *
-     * @adapted
+     * @adapted sizes from the screen or the window and then sanitizes, where Carbon sizes from the adapter's display
+     *   mode
      * @param {number} [windowMode=Tr2WindowMode.FULL_SCREEN] The Tr2WindowMode; full screen takes the screen size,
      *   other modes the window's inner size.
      * @returns {Tr2MainWindowState} A new sanitized state.
@@ -598,7 +602,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Stores a detached state snapshot for its window mode.
      *
-     * @adapted
+     * @adapted a Map keyed by window mode stands in for Carbon's per-mode array, and the call returns this
      * @param {Tr2MainWindowState} state The state to store; the window keeps a clone keyed by its window mode.
      * @returns {Tr2MainWindow} This window.
      */
@@ -611,7 +615,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns unique browser window and screen size options; native display modes are not enumerated.
      *
-     * @adapted
+     * @adapted lists the window and screen sizes, as the browser exposes no display modes for Carbon's list
      * @returns {Array<Array<number>>} `[width, height]` pairs for the window's inner size, the screen's available
      *   size and the screen size, without zero sizes or repeats.
      */
@@ -630,7 +634,8 @@ export class Tr2MainWindow extends IRoot
     /**
      * Sets the adapted document title when a document is available.
      *
-     * @adapted
+     * @adapted writes the document title and reports whether it could, where Carbon keeps m_title and sets the HWND
+     *   text
      * @param {*} title The title, converted to a string; null or undefined becomes an empty string.
      * @returns {boolean} True when a document took the title, false without a document.
      */
@@ -644,7 +649,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns the adapted document title.
      *
-     * @adapted
+     * @adapted reads the document title, where Carbon returns its stored m_title
      * @returns {string} The document title, or an empty string without a document.
      */
     GetWindowTitle()
@@ -655,7 +660,8 @@ export class Tr2MainWindow extends IRoot
     /**
      * Applies or clears a Tr2MouseCursor on the event target.
      *
-     * @adapted
+     * @adapted applies the cursor to the event target and returns Apply's result, where Carbon's Apply sets the OS
+     *   cursor and returns nothing
      * @carbon
      * @param {Tr2MouseCursor|null} cursor The cursor to apply, or null to clear; anything else throws TypeError.
      * @returns {boolean} The cursor's Apply result, or true when clearing.
@@ -670,7 +676,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns the currently configured mouse cursor.
      *
-     * @adapted
+     * @implemented
      * @carbon
      * @returns {Tr2MouseCursor|null} The cursor, or null when none is set.
      */
@@ -684,7 +690,8 @@ export class Tr2MainWindow extends IRoot
      * target has no `requestPointerLock`, otherwise true or a promise resolving
      * true; the browser may still require a user gesture or reject.
      *
-     * @adapted
+     * @adapted requests pointer lock and takes no rectangle, as browsers cannot confine the cursor to a region the way
+     *   Carbon's ::ClipCursor does
      * @returns {boolean|Promise<boolean>} False without pointer-lock support; otherwise true, or a promise that resolves
      *   true.
      */
@@ -698,7 +705,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Exits browser pointer lock when supported.
      *
-     * @adapted
+     * @adapted exits pointer lock, where Carbon lifts its ::ClipCursor rectangle
      * @returns {boolean} True when the document exited pointer lock, false without support.
      */
     UnclipCursor()
@@ -711,7 +718,8 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns the last observed pointer position.
      *
-     * @adapted
+     * @adapted the last pointermove position in client pixels, where Carbon queries the OS cursor and scales it to the
+     *   back-buffer size
      * @returns {number[]} A new `[x, y]` array in client coordinates.
      */
     GetCursorPos()
@@ -722,7 +730,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns false: browsers cannot warp the system cursor.
      *
-     * @adapted
+     * @adapted moves nothing, where Carbon calls ::SetCursorPos
      * @returns {boolean} Always false.
      */
     SetCursorPos()
@@ -734,7 +742,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Reports whether one browser or Carbon key is currently pressed.
      *
-     * @adapted
+     * @adapted reads the keys the keydown and keyup listeners recorded, where Carbon asks GetKeyState
      * @renamed IsKeyPressed
      * @carbon
      * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name; an
@@ -750,7 +758,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Reports whether one toggle key is currently active.
      *
-     * @adapted
+     * @adapted knows only CapsLock, NumLock and ScrollLock as of the last key-down, where Carbon asks GetKeyState
      * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name; an
      *   unknown value is compared as a string.
      * @returns {boolean} True when the toggle key (CapsLock, NumLock or ScrollLock) was on at the last key-down.
@@ -764,7 +772,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns the maintained display text for one key.
      *
-     * @adapted
+     * @adapted reads the scancode table's description, where Carbon asks the OS through GetKeyNameTextW
      * @renamed GetKeyName
      * @carbon
      * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name.
@@ -779,7 +787,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns the caller-supplied back-buffer format token.
      *
-     * @adapted
+     * @adapted returns what the caller passed in, where Carbon always returns PIXEL_FORMAT_B8G8R8A8_UNORM
      * @returns {*} The `backBufferFormat` construction option, or null.
      */
     GetBackBufferFormat()
@@ -790,7 +798,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns 0: browser windows expose no native HWND.
      *
-     * @adapted
+     * @adapted returns 0, where Carbon returns its HWND
      * @renamed GetHwnd
      * @carbon
      * @returns {number} Always 0.
@@ -825,7 +833,8 @@ export class Tr2MainWindow extends IRoot
     /**
      * Returns true until Close(); the browser owns and drains its event loop.
      *
-     * @adapted
+     * @adapted drains nothing and returns false only after Close, where Carbon pumps the Windows message queue and
+     *   returns false on WM_QUIT
      * @returns {boolean} True while the window is open, false after Close.
      */
     ProcessMessages()
