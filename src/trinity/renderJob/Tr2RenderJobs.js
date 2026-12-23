@@ -117,16 +117,15 @@ export class Tr2RenderJobs extends IRoot
    * jobs only; unlike Run this pass reschedules nothing and is not bracketed by
    * a batch.
    *
-   * @adapted the context may be given, where Carbon always uses the main thread's.
+   * @adapted Carbon's CCP_ASSERT( status != RJ_FAILED ) (cpp:109) is a debug-build check, compiled out of the
+   *   release build, so a failed job is not reported here.
    * @param {number} realTime Real time in Blue ticks, passed to each job.
    * @param {number} simTime Simulation time in Blue ticks, passed to each job.
-   * @param {Tr2RenderContext|null} [executor] The render context the jobs run against; null selects the main-thread
-   *   render context.
    * @carbon
    */
-  RunUpdate(realTime, simTime, executor = null)
+  RunUpdate(realTime, simTime)
   {
-    const context = executor ?? Tr2RenderContext_GetMainThreadRenderContext();
+    const context = Tr2RenderContext_GetMainThreadRenderContext();
     for (const job of this.updateRecurring.slice()) job.Run(realTime, simTime, context);
   }
 }

@@ -879,7 +879,7 @@ test("Tr2RenderJobs preserves recurring, once, chained, and update scheduling", 
   assertEquals(order.join(","), "recurring,once-done,once-yield,chain-head,recurring,once-yield,chain-head,chain-tail");
   assertEquals(scheduler.once.length, 0);
   assertEquals(scheduler.chained.length, 0);
-  scheduler.RunUpdate(0, 0, context);
+  scheduler.RunUpdate(0, 0);
   assertEquals(order.at(-1), "update");
 });
 
