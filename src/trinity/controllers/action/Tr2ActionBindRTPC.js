@@ -69,7 +69,9 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
   /**
    * Live readonly validity of the retained AST evaluator, without recompilation.
    *
-   * @adapted reads the retained AST program where Carbon asks m_evaluator, which holds CcpParser bytecode.
+   * @adapted holds Carbon's IsExpressionValid body as the property getter; the method of that name here compiles
+   *   before it answers. Reads the retained AST program from `_runtime` where Carbon asks m_evaluator, which holds
+   *   CcpParser bytecode.
    * @returns {boolean} Whether a valid compiled expression is retained.
    */
   @type.boolean
