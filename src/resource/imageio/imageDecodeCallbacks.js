@@ -74,8 +74,7 @@ export function convertBitmap(payload)
       width: bitmap.GetWidth(), height: bitmap.GetHeight(), depth: bitmap.GetDepth(),
       mipCount: bitmap.GetMipCount(), arraySize: bitmap.GetArraySize()
     },
-    data: bitmap.GetRawData(),
-    metadata: { cutout: { ...bitmap.metadata.cutout }, metadata: bitmap.metadata.metadata }
+    data: bitmap.GetRawData()
   };
 }
 

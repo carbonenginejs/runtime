@@ -76,8 +76,7 @@ export class CjsTexturePipelineStepConvert
               height: source.GetHeight(), depth: source.GetDepth(), mipCount: source.GetMipCount(),
               arraySize: source.GetArraySize()
             },
-            data: source.GetRawData(),
-            metadata: source.metadata || { cutout: {}, metadata: [] }
+            data: source.GetRawData()
           },
           format: this.format
         }, BlueCallbackMan.BCBF_NONE, id);

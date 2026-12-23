@@ -63,8 +63,7 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
    *
    * @adapted Ours: compresses through the DDS worker, asynchronously, where Carbon returns true without compressing;
    *   takes an options parameter Carbon lacks; returns true without compressing when the bitmap already has the format,
-   *   and false for a format with no worker mode, a worker failure or an aborted signal; a bitmap with no metadata is
-   *   given an empty one.
+   *   and false for a format with no worker mode, a worker failure or an aborted signal.
    * @param {import("#imageio").HostBitmap} bitmap The pipeline's bitmap.
    * @param {Map} inputs Pipeline inputs (unused by this step).
    * @param {object} params Pipeline dimensions (unused by this step).
@@ -85,7 +84,7 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
         type: bitmap.GetType(), format: bitmap.GetFormat(), width: bitmap.GetWidth(),
         height: bitmap.GetHeight(), depth: bitmap.GetDepth(), mipCount: bitmap.GetMipCount(),
         arraySize: bitmap.GetArraySize()
-      }, data: bitmap.GetRawData(), metadata: bitmap.metadata || { cutout: {}, metadata: [] } }, mode,
+      }, data: bitmap.GetRawData() }, mode,
       { ...options, srgb: [P.PIXEL_FORMAT_BC1_UNORM_SRGB, P.PIXEL_FORMAT_BC2_UNORM_SRGB, P.PIXEL_FORMAT_BC3_UNORM_SRGB].includes(this.format) });
       if (options.signal && options.signal.aborted) return false;
       bitmap.Swap(CjsImageFormat.createBitmap(encoded));

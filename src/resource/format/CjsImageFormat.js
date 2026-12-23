@@ -86,7 +86,8 @@ export class CjsImageFormat extends CjsFormat
    * into this resource's bitmap so later image mutations cannot modify another
    * resource or the retained decode. This copies bytes; it does not decode again.
    *
-   * @param {object} packet Plain bitmap packet: description, data and metadata.
+   * @param {object} packet Plain bitmap packet: description and data. Its metadata is not the bitmap's, as Carbon's
+   *   HostBitmap holds none; `readMetadata` copies it into the reader's Metadata.
    * @returns {HostBitmap} Independently owned bitmap with native class identity.
    */
   static createBitmap(packet)
@@ -100,11 +101,22 @@ export class CjsImageFormat extends CjsFormat
       throw new TypeError("Invalid bitmap payload.");
     }
     bitmap.GetRawData().set(packet.data);
-    const metadata = new Metadata();
+    return bitmap;
+  }
+
+  /**
+   * Copies a bitmap packet's metadata into an ImageIO Metadata, as a handler's ReadImage fills the Metadata it is
+   * given.
+   *
+   * @param {object} packet Plain bitmap packet with its metadata.
+   * @param {Metadata} metadata The Metadata to fill.
+   * @returns {Metadata} The filled Metadata.
+   */
+  static readMetadata(packet, metadata)
+  {
     metadata.cutout = Object.assign(new Cutout(), packet.metadata.cutout);
     metadata.metadata = packet.metadata.metadata.slice();
-    bitmap.metadata = metadata;
-    return bitmap;
+    return metadata;
   }
 
   /**

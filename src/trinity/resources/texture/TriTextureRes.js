@@ -170,9 +170,11 @@ export class TriTextureRes extends BlueAsyncRes
    * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
    * @param {object} context The load's request (its cancel signal, and textureRole, an explicit caller semantic, never
    *   inferred), with the resource, its path and resMan.
+   * @param {Metadata|null} [metadata=null] ImageIO's metadata out, as Carbon's ReadImage takes one (cpp:612); null
+   *   reads none.
    * @returns {Promise<HostBitmap>} Completed CPU bitmap.
    */
-  static async readImageResource(bytes, context)
+  static async readImageResource(bytes, context, metadata = null)
   {
     // Snapshot before decoding: LOAD changes affect later loads, never this one.
     const texture = BeClasses.DynamicCast(context.resource, TriTextureRes);
@@ -184,13 +186,16 @@ export class TriTextureRes extends BlueAsyncRes
         ...context, emit: "bitmap"
       });
       bitmap = CjsImageFormat.createBitmap(packet);
+      if (metadata !== null) CjsImageFormat.readMetadata(packet, metadata);
     }
     else if (TriTextureRes._isDecodedImage(ImageIO.getImageHandler(ImageIO.getExtension(context.path))))
     {
       const Format = ImageIO.getImageHandler(ImageIO.getExtension(context.path));
       try
       {
-        bitmap = CjsImageFormat.createBitmap(await TriTextureRes._decodeImageBitmap(Format, bytes, context));
+        const packet = await TriTextureRes._decodeImageBitmap(Format, bytes, context);
+        bitmap = CjsImageFormat.createBitmap(packet);
+        if (metadata !== null) CjsImageFormat.readMetadata(packet, metadata);
       }
       catch (error)
       {
@@ -204,7 +209,6 @@ export class TriTextureRes extends BlueAsyncRes
     else
     {
       bitmap = new HostBitmap();
-      const metadata = new Metadata();
       const path = context.path;
       const result = await ImageIO.readImageAsync(bytes, new LoadParameters(path), bitmap, metadata);
 
@@ -215,8 +219,6 @@ export class TriTextureRes extends BlueAsyncRes
         error.code = "CJS_RESOURCE_IMAGE_READ_FAILED";
         throw error;
       }
-
-      bitmap.metadata = metadata;
     }
     if (request) bitmap = await TriTextureRes._compressLoadedBitmap(bitmap, request, context.path, context.signal);
     return bitmap;
@@ -228,12 +230,14 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @param {BlueAsyncRes} resource The loading resource.
    * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
+   * @param {Metadata|null} [metadata=null] ImageIO's metadata out; null reads none.
    * @returns {Promise<HostBitmap>} Completed CPU bitmap.
    */
-  static readImageFor(resource, bytes)
+  static readImageFor(resource, bytes, metadata = null)
   {
     const resMan = blueService.resMan;
-    return TriTextureRes.readImageResource(bytes, { ...resMan._GetResourceRequest(resource), path: resource.GetPath(), resource, resMan });
+    return TriTextureRes.readImageResource(bytes, { ...resMan._GetResourceRequest(resource), path: resource.GetPath(), resource, resMan },
+      metadata);
   }
 
   /**
@@ -338,7 +342,7 @@ export class TriTextureRes extends BlueAsyncRes
       type: bitmap.GetType(), format: bitmap.GetFormat(), width: bitmap.GetWidth(),
       height: bitmap.GetHeight(), depth: bitmap.GetDepth(), mipCount: bitmap.GetMipCount(),
       arraySize: bitmap.GetArraySize()
-    }, data: bitmap.GetRawData(), metadata: bitmap.metadata ?? new Metadata() };
+    }, data: bitmap.GetRawData() };
     const choice = request.policy && !request.policy.active
       ? { mode: null, reason: "selected-backend-changed-during-load" }
       : TriTextureRes.chooseLoadCompression(packet, request);
@@ -434,6 +438,14 @@ export class TriTextureRes extends BlueAsyncRes
   width = 0;
   cutoutX = 0;
   cutoutY = 0;
+
+  /**
+   * m_metadata (TriTextureRes.h:172): what ImageIO read beside the bitmap, filled at load (cpp:612); CleanupLoadData
+   * copies its cutout.
+   *
+   * @carbon
+   */
+  _metadata = new Metadata();
 
   /**
    * m_onTextureChange (OnTextureChangeEvent, TriTextureRes.h:160)
@@ -705,22 +717,6 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * Adopt ImageIO cutout metadata read by Carbon's DoPrepare.
-   *
-   * @implemented
-   * @param {object|null} cutout Decoded ImageIO cutout metadata.
-   * @returns {TriTextureRes} This resource.
-   */
-  SetCutout(cutout)
-  {
-    this.cutoutX = cutout.x;
-    this.cutoutY = cutout.y;
-    this.cutoutWidth = cutout.width;
-    this.cutoutHeight = cutout.height;
-    return this;
-  }
-
-  /**
    * The decoded bitmap this resource was loaded from, or null: the CPU readers' door.
    *
    * Carbon's `m_loadedBitmap` (`TriTextureRes.cpp:606`): the CPU-side image
@@ -884,7 +880,6 @@ export class TriTextureRes extends BlueAsyncRes
     this.compression = bitmap.compression ?? null;
     const average = bitmap.GetAverageColor();
     if (average) this.SetAverageColor(average.r, average.g, average.b, average.a);
-    if (bitmap.metadata && bitmap.metadata.cutout) this.SetCutout(bitmap.metadata.cutout);
     this._isGood = this._isPrepared = true;
     this._isLoading = false;
 
@@ -909,7 +904,7 @@ export class TriTextureRes extends BlueAsyncRes
   async _DoLoad()
   {
     const attempt = blueService.resMan._GetResourceLoad(this);
-    const value = await TriTextureRes.readImageFor(this, this._dataStream.data);
+    const value = await TriTextureRes.readImageFor(this, this._dataStream.data, this._metadata);
     blueService.resMan._AssertResourceLoad(this, attempt);
     const bitmap = BeClasses.DynamicCast(value, HostBitmap);
     if (!bitmap) throw resourcePayloadError("TriTextureRes", "Expected an ImageIO::HostBitmap.", "bitmap");
@@ -1445,6 +1440,24 @@ export class TriTextureRes extends BlueAsyncRes
     finally
     {
       TelemetryZone.end(zone);
+    }
+  }
+
+  /**
+   * Carbon CleanupLoadData (TriTextureRes.cpp:441-450): once a load has a bitmap, the cutout ImageIO read with it.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _CleanupLoadData()
+  {
+    if (this.loadedBitmap)
+    {
+      this.cutoutX = this._metadata.cutout.x;
+      this.cutoutY = this._metadata.cutout.y;
+      this.cutoutWidth = this._metadata.cutout.width;
+      this.cutoutHeight = this._metadata.cutout.height;
     }
   }
 

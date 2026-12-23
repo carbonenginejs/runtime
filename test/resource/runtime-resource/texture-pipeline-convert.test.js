@@ -3,7 +3,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { Worker } from "node:worker_threads";
 import { BeCallbackMan, BlueCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { DefaultConfiguration } from "../../../npm/dist/core/configuration.js";
-import { BitmapDimensions, HostBitmap, Metadata } from "../../../npm/dist/resource/imageio/index.js";
+import { BitmapDimensions, HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
 import { PixelFormat as P, TextureType as T } from "../../../npm/dist/trinityal/consts/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { CjsTexturePipelineStepConvert, Tr2TexturePipeline, Tr2TexturePipelineStepLoad } from "../../../npm/dist/trinity/resources/index.js";
@@ -61,13 +61,10 @@ function compressed()
     for (let mip = 0; mip < 3; ++mip)
       source.GetMipRawData(mip, layer).set(layer ? [0xE0, 0x07, 0, 0, 0, 0, 0, 0] : [0, 0xF8, 0, 0, 0, 0, 0, 0]);
   }
-  source.metadata = new Metadata();
-  source.metadata.cutout.width = 0.75;
-  source.metadata.metadata.push(["duplicate", "one"], ["duplicate", "two"]);
   return source;
 }
 
-test("pipeline conversion runs on a registered worker and preserves mips, layers, metadata and source storage", async () =>
+test("pipeline conversion runs on a registered worker and preserves mips, layers and source storage", async () =>
 {
   assert.equal(DefaultConfiguration.callbackModules[CONVERT_BITMAP_CALLBACK], IMAGE_DECODE_CALLBACK_MODULES[CONVERT_BITMAP_CALLBACK]);
   const source = compressed();
@@ -88,8 +85,6 @@ test("pipeline conversion runs on a registered worker and preserves mips, layers
   assert.equal(converted.GetFormat(), P.PIXEL_FORMAT_B8G8R8A8_UNORM);
   assert.equal(converted.GetMipCount(), 3);
   assert.equal(converted.GetArraySize(), 2);
-  assert.deepEqual(converted.metadata, source.metadata);
-  assert.notEqual(converted.metadata, source.metadata);
   for (let layer = 0; layer < 2; ++layer)
   {
     for (let mip = 0; mip < 3; ++mip)

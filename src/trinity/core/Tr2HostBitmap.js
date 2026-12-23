@@ -447,8 +447,7 @@ export class Tr2HostBitmap extends IRoot
    * @adapted a browser worker is asynchronous: returns a Promise; an options argument Carbon lacks carries the worker
    *   options and an abort signal: an abort rejects with the encoder's AbortError, or resolves false when it lands after
    *   the encode returns; an encoder error rejects; the result of output.CreateFromHostBitmap is returned where Carbon
-   *   ignores it and returns true; a missing metadata is replaced by an empty one; Ours: the shared DDS encoder
-   *   (libsquish) keeps mips and emits BC2 and BC5
+   *   ignores it and returns true; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2 and BC5
    * @param {number} compressionFormat Carbon compression mode.
    * @param {number} qualityLevel Carbon squish quality (or -1 for range fit).
    * @param {object} output TriTextureRes receiving the completed bitmap.
@@ -463,7 +462,7 @@ export class Tr2HostBitmap extends IRoot
     const packet = await compressBitmapAsync({
       description: { type: this.GetType(), format: this.GetFormat(), width: this.GetWidth(),
         height: this.GetHeight(), depth: this.GetDepth(), mipCount: this.GetMipCount(), arraySize: this.GetArraySize() },
-      data: this.GetRawData(), metadata: this.metadata ?? { cutout: {}, metadata: [] }
+      data: this.GetRawData()
     }, compressionFormat, { ...options, quality: qualityLevel });
     if (options.signal && options.signal.aborted) return false;
     return output.CreateFromHostBitmap(CjsImageFormat.createBitmap(packet));
