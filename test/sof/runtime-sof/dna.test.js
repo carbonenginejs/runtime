@@ -2,7 +2,10 @@ import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/classNam
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { decalSet, documentObject, hullRecord, installSofResMan, locatorSet, locatorSetGroup, sofCatalogue } from "../../support/sofResMan.js";
+import {
+  decalSet, documentObject, hazeSet, hullRecord, installSofResMan, lightSet, locatorSet, locatorSetGroup, planeSet,
+  sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
+} from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 
 // How EveSOF writes a document resMan loaded, for comparing with a synchronous resolver's.
@@ -1532,7 +1535,7 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
     castShadow: true,
     sof6: true,
     opaqueAreas: [],
-    hazeSets: [{
+    hazeSets: [hazeSet({
       hazeType: EveSOFDataHullHazeSet.HazeType.TYPE_SPHERICAL,
       visibilityGroup: "primary",
       items: [{
@@ -1551,8 +1554,8 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
           outerScaleMultiplier: 2,
         }],
       }],
-    }],
-    spotlightSets: [{
+    })],
+    spotlightSets: [spotlightSet({
       visibilityGroup: "primary",
       items: [{
         colorType: 0,
@@ -1570,7 +1573,7 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
           outerScaleMultiplier: 3,
         },
       }],
-    }],
+    })],
     soundEmitters: [{
       name: "placed-audio",
       prefix: "placed_",
@@ -1613,8 +1616,8 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
   assert.ok(layouts);
   const attachments = layouts.attachments.map(ref => referencedNode(document, ref));
 
-  const hazeSet = attachments.find(node => node._type === "EveHazeSet");
-  const haze = referencedNode(document, hazeSet.hazes[0]);
+  const hazeNode = attachments.find(node => node._type === "EveHazeSet");
+  const haze = referencedNode(document, hazeNode.hazes[0]);
   haze.position.forEach((value, index) => {
     assert.ok(Math.abs(value - [10, 32, 30][index]) < 1e-5, `haze position[${index}]`);
   });
@@ -1624,7 +1627,7 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
     0,
   );
   assert.ok(Math.abs(hazeRotationDot) > 1 - 1e-5, "haze rotation");
-  const hazeLight = referencedNode(document, hazeSet.lights[0]).lightData;
+  const hazeLight = referencedNode(document, hazeNode.lights[0]).lightData;
   hazeLight.position.forEach((value, index) => {
     assert.ok(Math.abs(value - [9, 32, 30][index]) < 1e-5, `haze light position[${index}]`);
   });
@@ -1634,12 +1637,12 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
   );
   assert.ok(Math.abs(hazeLightRotationDot) > 1 - 1e-5, "haze light rotation");
 
-  const spotlightSet = attachments.find(node => node._type === "EveSpotlightSet");
-  const spotlight = referencedNode(document, spotlightSet.spotlightItems[0]);
+  const spotlightNode = attachments.find(node => node._type === "EveSpotlightSet");
+  const spotlight = referencedNode(document, spotlightNode.spotlightItems[0]);
   spotlight.transform.slice(12, 15).forEach((value, index) => {
     assert.ok(Math.abs(value - [10, 22, 30][index]) < 1e-5, `spotlight position[${index}]`);
   });
-  const spotlightLight = referencedNode(document, spotlightSet.lights[0]).lightData;
+  const spotlightLight = referencedNode(document, spotlightNode.lights[0]).lightData;
   assert.ok(Math.abs(spotlightLight.innerRadius - 8) < 1e-5);
   assert.ok(Math.abs(spotlightLight.radius - 12) < 1e-5);
   const spotlightRotationDot = spotlightLight.rotation.reduce(
@@ -2857,7 +2860,7 @@ test("SOF emits and hydrates Carbon sprite sets with SOF6 light metadata", {
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
   })];
-  data.hull[0].spriteSets = [{
+  data.hull[0].spriteSets = [spriteSet({
     skinned: true,
     visibilityGroup: "primary",
     items: [
@@ -2889,21 +2892,21 @@ test("SOF emits and hydrates Carbon sprite sets with SOF6 light metadata", {
         },
       },
     ],
-  }, {
+  }), spriteSet({
     visibilityGroup: "hidden",
     items: [{ position: [99, 0, 0], colorType: 0 }],
-  }];
-  data.hull[1].spriteSets = [{
+  })];
+  data.hull[1].spriteSets = [spriteSet({
     visibilityGroup: "primary",
     items: [{ position: [1, 0, 0], colorType: 0 }],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter;rifter2:minmatar:minmatar"));
-  assert.equal(dna.GetHullSpriteSets(0)[0].visibilityGroup > 0, true);
+  assert.equal(EveSOFDataMgr.getVisibilityGroupHash(dna.GetHullSpriteSets(0)[0].visibilityGroup) > 0, true);
   const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.equal(attachments.length, 2);
@@ -2956,7 +2959,7 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
   })];
-  data.hull[0].spotlightSets = [{
+  data.hull[0].spotlightSets = [spotlightSet({
     skinned: true,
     zOffset: 0.25,
     visibilityGroup: "primary",
@@ -2999,11 +3002,11 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
         lightProfilePath: "res:/spotlight.profile",
       },
     }],
-  }, {
+  }), spotlightSet({
     visibilityGroup: "hidden",
     items: [{ colorType: 12 }],
-  }];
-  data.hull[1].spotlightSets = [{
+  })];
+  data.hull[1].spotlightSets = [spotlightSet({
     visibilityGroup: "primary",
     coneTextureResPath: "res:/cone2.dds",
     glowTextureResPath: "res:/glow2.dds",
@@ -3016,7 +3019,7 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
         1, 0, 0, 1,
       ],
     }],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Hull: [2, 1, 0, 1] };
 
@@ -3087,7 +3090,7 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
 
 test("SOF legacy spotlight sets use faction groups without SOF6 visibility filtering", async () => {
   const data = createData();
-  data.hull[0].spotlightSets = [{
+  data.hull[0].spotlightSets = [spotlightSet({
     visibilityGroup: "not-enabled",
     items: [{ groupIndex: 99 }, {
       groupIndex: 7,
@@ -3095,7 +3098,7 @@ test("SOF legacy spotlight sets use faction groups without SOF6 visibility filte
       flareIntensity: 3,
       spriteIntensity: 4,
     }],
-  }];
+  })];
   data.faction[0].spotlightSets = [{
     groupIndex: 7,
     coneColor: [1, 2, 3, 4],
@@ -3136,7 +3139,7 @@ test("SOF emits and hydrates Carbon SOF6 plane sets with public typed blink and 
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
   })];
-  data.hull[0].planeSets = [{
+  data.hull[0].planeSets = [planeSet({
     usage: EveSOFDataHullPlaneSet.Usage.USAGE_HAZE,
     skinned: true,
     visibilityGroup: "primary",
@@ -3166,14 +3169,14 @@ test("SOF emits and hydrates Carbon SOF6 plane sets with public typed blink and 
         lightProfilePath: "res:/plane.profile",
       }],
     })],
-  }, {
+  }), planeSet({
     visibilityGroup: "hidden",
     items: [{ colorType: 0 }],
-  }];
-  data.hull[1].planeSets = [{
+  })];
+  data.hull[1].planeSets = [planeSet({
     visibilityGroup: "primary",
     items: [{ position: [1, 0, 0], colorType: 0 }],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
 
@@ -3241,11 +3244,11 @@ test("SOF emits and hydrates Carbon SOF6 plane sets with public typed blink and 
 
 test("SOF legacy hangar-video plane sets use faction colors without SOF6 visibility filtering", async () => {
   const data = createData();
-  data.hull[0].planeSets = [{
+  data.hull[0].planeSets = [planeSet({
     usage: EveSOFDataHullPlaneSet.Usage.USAGE_HANGAR_VIDEO,
     visibilityGroup: "not-enabled",
     items: [{ groupIndex: 7, color: [1, 1, 1, 1] }],
-  }];
+  })];
   data.faction[0].planeSets = [{ groupIndex: 7, color: [2, 3, 4, 5] }];
 
   const sof = new EveSOF();
@@ -3273,11 +3276,11 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
 }, async () => {
   const data = createData();
   data.hull[0].sof6 = true;
-  data.hull[0].spriteSets = [{
+  data.hull[0].spriteSets = [spriteSet({
     visibilityGroup: "primary",
     items: [{ position: [0, 0, 0], colorType: 0 }],
-  }];
-  data.hull[0].spriteLineSets = [{
+  })];
+  data.hull[0].spriteLineSets = [spriteLineSet({
     skinned: true,
     visibilityGroup: "primary",
     items: [{ scaling: [1, 1, 1], colorType: 0 }, {
@@ -3302,17 +3305,17 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
         lightProfilePath: "res:/line.profile",
       },
     }],
-  }, {
+  }), spriteLineSet({
     visibilityGroup: "hidden",
     items: [{ colorType: 0 }],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter:minmatar:minmatar"));
-  assert.equal(dna.GetHullSpriteLineSets(0)[0].visibilityGroup > 0, true);
+  assert.equal(EveSOFDataMgr.getVisibilityGroupHash(dna.GetHullSpriteLineSets(0)[0].visibilityGroup) > 0, true);
   const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.deepEqual(attachments.map(node => node._type), ["EveSpriteSet", "EveSpriteLineSet"]);
@@ -3331,7 +3334,8 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
   assert.equal(lights.length, 3);
   assert.deepEqual(lights.map(light => light._type), ["EveSpriteLight", "EveSpriteLight", "EveSpriteLight"]);
   assert.deepEqual(lights.map(light => light.index), [1, 1, 1]);
-  assert.deepEqual(lights.map(light => light.blinkPhase), [0.5, 0.6, 0.7]);
+  // blinkPhase + blinkPhaseShift * index, the item record keeping its shift as Carbon's float.
+  assert.deepEqual(lights.map(light => light.blinkPhase), [0, 1, 2].map(index => 0.5 + Math.fround(0.1) * index));
   assert.deepEqual(lights.map(light => light.lightData.position), [
     [4.5, 0, 0],
     [6.5, 0, 0],
@@ -3352,10 +3356,10 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
 
 test("SOF applies sprite-line visibility filtering to legacy hulls", async () => {
   const data = createData();
-  data.hull[0].spriteLineSets = [{
+  data.hull[0].spriteLineSets = [spriteLineSet({
     visibilityGroup: "hidden",
     items: [{ colorType: 0 }],
-  }];
+  })];
   data.faction[0].colorSet = { Primary: [1, 1, 1, 1] };
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3373,7 +3377,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
 
   const data = createData();
   data.hull[0].sof6 = true;
-  data.hull[0].hazeSets = [{
+  data.hull[0].hazeSets = [hazeSet({
     hazeType: EveSOFDataHullHazeSet.HazeType.TYPE_SPHERICAL,
     // visibilityGroup deliberately absent: only a missing value defaults to
     // "primary"; an authored empty string is its own group (Carbon hashes it).
@@ -3399,20 +3403,20 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
         lightProfilePath: "res:/haze.profile",
       }],
     }],
-  }, {
+  }), hazeSet({
     hazeType: EveSOFDataHullHazeSet.HazeType.TYPE_SPHERICAL,
     visibilityGroup: "primary",
     items: [],
-  }, {
+  }), hazeSet({
     hazeType: EveSOFDataHullHazeSet.HazeType.TYPE_HALFSPHERICAL,
     skinned: true,
     visibilityGroup: "primary",
     items: [],
-  }, {
+  }), hazeSet({
     hazeType: EveSOFDataHullHazeSet.HazeType.TYPE_SPHERICAL,
     visibilityGroup: "hidden",
     items: [{}],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Primary: [0.2, 0.6, 1, 1] };
 
@@ -3420,7 +3424,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = new EveSOFDNA();
   dna.Setup("rifter:minmatar:minmatar", sof.dataMgr);
-  assert.equal(dna.GetHullHazeSets(0)[0].visibilityGroup > 0, true);
+  assert.equal(EveSOFDataMgr.getVisibilityGroupHash(dna.GetHullHazeSets(0)[0].visibilityGroup) > 0, true);
   const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.deepEqual(attachments.map(node => node._type), ["EveHazeSet", "EveHazeSet", "EveHazeSet"]);
@@ -3485,10 +3489,10 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
 
 test("SOF applies haze visibility filtering to legacy hulls", async () => {
   const data = createData();
-  data.hull[0].hazeSets = [{
+  data.hull[0].hazeSets = [hazeSet({
     visibilityGroup: "hidden",
     items: [{ colorType: 0 }],
-  }];
+  })];
   data.faction[0].colorSet = { Primary: [1, 1, 1, 1] };
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3672,7 +3676,7 @@ test("SOF emits and hydrates visible Carbon hull light types with cumulative hul
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
   })];
-  data.hull[0].lightSets = [{
+  data.hull[0].lightSets = [lightSet({
     visibilityGroup: "primary",
     items: [
       {
@@ -3690,16 +3694,15 @@ test("SOF emits and hydrates visible Carbon hull light types with cumulative hul
       },
       textured,
       spot,
-      { type: 99, lightColor: 18 },
     ],
-  }, {
+  }), lightSet({
     visibilityGroup: "hidden",
     items: [{ type: 0, lightColor: 18 }],
-  }];
-  data.hull[1].lightSets = [{
+  })];
+  data.hull[1].lightSets = [lightSet({
     visibilityGroup: "primary",
     items: [{ type: 0, position: [1, 0, 0], lightColor: 18 }],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { PrimaryLight: [0.25, 0.5, 0.75, 1] };
 
@@ -5809,8 +5812,8 @@ test("values build with no registry, because SOF emits JSON and JSON needs no cl
     attenuationScalingFactor: 2.5,
   }];
   data.hull[0].spriteSets = [
-    { visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] },
-    { visibilityGroup: "primary", items: [{ position: [2, 0, 0], colorType: 0 }] },
+    spriteSet({ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] }),
+    spriteSet({ visibilityGroup: "primary", items: [{ position: [2, 0, 0], colorType: 0 }] }),
   ];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
@@ -6048,7 +6051,7 @@ test("BuildChild builds a part's attachments, sounds and effects inside its plac
     isSkinned: false,
     boundingSphere: [0, 0, 0, 1],
     opaqueAreas: [],
-    planeSets: [{ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] }],
+    planeSets: [planeSet({ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] })],
     soundEmitters: [{ name: "hum", prefix: "", position: [0, 2, 0], rotation: [0, 0, 0, 1], attenuationScalingFactor: 1 }],
     childSets: [{
       visibilityGroup: "primary",
@@ -6091,16 +6094,16 @@ test("a mirrored placement keeps its mirroring apart from a proper rotation", as
   Object.assign(data.hull[1], {
     sof6: true,
     boundingSphere: [0, 0, 0, 1],
-    planeSets: [{ visibilityGroup: "primary", items: [{ position: [1, 2, 3], colorType: 0 }] }],
-    spriteLineSets: [{ visibilityGroup: "primary", items: [{ position: [1, 2, 3], scaling: [1, 1, 1], spacing: 2, colorType: 0 }] }],
-    spotlightSets: [{
+    planeSets: [planeSet({ visibilityGroup: "primary", items: [{ position: [1, 2, 3], colorType: 0 }] })],
+    spriteLineSets: [spriteLineSet({ visibilityGroup: "primary", items: [{ position: [1, 2, 3], scaling: [1, 1, 1], spacing: 2, colorType: 0 }] })],
+    spotlightSets: [spotlightSet({
       visibilityGroup: "primary",
       items: [{
         colorType: 0,
         transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
         light: { translation: [2, 3, 4], innerScaleMultiplier: 1, outerScaleMultiplier: 1 },
       }],
-    }],
+    })],
   });
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
@@ -6207,8 +6210,8 @@ test("BuildValuesFromDNA emits plain model values that hydrate with shared ident
   const data = createData();
   data.hull[0].sof6 = true;
   data.hull[0].spriteSets = [
-    { visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] },
-    { visibilityGroup: "primary", items: [{ position: [2, 0, 0], colorType: 0 }] },
+    spriteSet({ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] }),
+    spriteSet({ visibilityGroup: "primary", items: [{ position: [2, 0, 0], colorType: 0 }] }),
   ];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
@@ -6450,7 +6453,7 @@ test("SOF stamps the injected buildTime on nested light data, and leaves hull li
   // A hull light's startTime is in no exposure, so its constructor stamps it.
   const makeData = () => {
     const data = createData();
-    data.hull[0].spriteSets = [{
+    data.hull[0].spriteSets = [spriteSet({
       name: "blinkers",
       visibilityGroup: "primary",
       skinned: false,
@@ -6459,11 +6462,11 @@ test("SOF stamps the injected buildTime on nested light data, and leaves hull li
         minScale: 1, maxScale: 1, falloff: 1, intensity: 1, color: [1, 1, 1, 1],
         light: { intensity: 2, outerScaleMultiplier: 2, innerScaleMultiplier: 1 },
       }],
-    }];
-    data.hull[0].lightSets = [{
+    })];
+    data.hull[0].lightSets = [lightSet({
       visibilityGroup: "primary",
       items: [{ name: "p1", type: 0, position: [0, 1, 0], radius: 5, brightness: 1, flags: 1 }],
-    }];
+    })];
     data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
     return data;
   };
@@ -6633,7 +6636,7 @@ test("DNA visibility groups report what a faction turns on and off", async () =>
           decalSet({ name: "standard", visibilityGroup: "primary", items: [] }),
           decalSet({ name: "holiday", visibilityGroup: "holiday_19", items: [] }),
         ],
-        planeSets: [{ name: "glow", visibilityGroup: "police", items: [] }],
+        planeSets: [planeSet({ name: "glow", visibilityGroup: "police", items: [] })],
       }),
     ],
     faction: [

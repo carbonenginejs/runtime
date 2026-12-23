@@ -846,16 +846,27 @@ export class EveSOF extends IRoot
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
       const hull = dna.hullDatas[hullIndex];
-      // Decal sets are the hull's own records, reported under Carbon's HullData name (EveSOFDataMgr.cpp:945-993).
-      for (const value of dna.GetHullDecalSets(hullIndex))
+      // The sets read as the hull's own records, reported under Carbon's HullData names (EveSOFDataMgr.h:549-557).
+      for (const [kind, records] of [
+        [ "spriteSets", dna.GetHullSpriteSets(hullIndex) ],
+        [ "spotlightSets", dna.GetHullSpotlightSets(hullIndex) ],
+        [ "planeSets", dna.GetHullPlaneSets(hullIndex) ],
+        [ "spriteLineSets", dna.GetHullSpriteLineSets(hullIndex) ],
+        [ "hazeSets", dna.GetHullHazeSets(hullIndex) ],
+        [ "hullDecalSets", dna.GetHullDecalSets(hullIndex) ],
+        [ "hullLightSets", dna.GetHullLightSets(hullIndex) ]
+      ])
       {
-        sets.push({
-          kind: "hullDecalSets",
-          name: value.name,
-          hullIndex,
-          visibilityGroup: value.visibilityGroup,
-          visible: declaredSet.has(value.visibilityGroup)
-        });
+        for (const value of records)
+        {
+          sets.push({
+            kind,
+            name: value.name,
+            hullIndex,
+            visibilityGroup: value.visibilityGroup,
+            visible: declaredSet.has(value.visibilityGroup)
+          });
+        }
       }
       // The other gated sets are any projected hull collection whose records carry a visibility group, so this
       // follows the catalog rather than a second list of the set kinds Carbon happens to gate today.
@@ -3674,7 +3685,7 @@ export class EveSOF extends IRoot
     {
       for (const set of dna.GetHullSpriteSets(hullIndex))
       {
-        if (!dna.IsInVisibilityData(set.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         if (!sharedEffect.ref)
         {
           sharedEffect.ref = document.AddNode("Tr2Effect", {
@@ -3789,7 +3800,8 @@ export class EveSOF extends IRoot
     {
       for (const set of dna.GetHullSpotlightSets(hullIndex))
       {
-        if (dna.UsingSof6() && !dna.IsInVisibilityData(set.visibilityGroup)) continue;
+        if (dna.UsingSof6()
+          && !dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
 
         const coneEffect = document.AddNode("Tr2Effect", {
           effectFilePath: "res:/graphics/effect/managed/space/spaceobject/fx/spotlightconepool.fx",
@@ -3946,7 +3958,8 @@ export class EveSOF extends IRoot
     {
       for (const set of dna.GetHullPlaneSets(hullIndex))
       {
-        if (dna.UsingSof6() && !dna.IsInVisibilityData(set.visibilityGroup)) continue;
+        if (dna.UsingSof6()
+          && !dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         const skinned = set.skinned === true && !isInstancedPlacement;
         const resources = [];
         let imageMap = null;
@@ -4036,8 +4049,8 @@ export class EveSOF extends IRoot
             }
 
             const blinkData = [
-              Number(item.rate ?? 1),
-              Number(item.phase ?? 0),
+              item.blinkRate,
+              item.blinkPhase,
               Number(item.dutyCycle ?? 1),
               Number(item.blinkMode ?? 0)
             ];
@@ -4095,8 +4108,8 @@ export class EveSOF extends IRoot
                   index,
                   lightProfilePath: String(light.lightProfilePath ?? ""),
                   fadeType: Number(item.blinkMode ?? 0),
-                  blinkPhase: Number(item.phase ?? 0),
-                  blinkRate: Number(item.rate ?? 1)
+                  blinkPhase: item.blinkPhase,
+                  blinkRate: item.blinkRate
                 }));
               }
               index++;
@@ -4145,7 +4158,7 @@ export class EveSOF extends IRoot
     {
       for (const set of dna.GetHullSpriteLineSets(hullIndex))
       {
-        if (!dna.IsInVisibilityData(set.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         if (!sharedEffect.ref)
         {
           sharedEffect.ref = document.AddNode("Tr2Effect", {
@@ -4300,7 +4313,7 @@ export class EveSOF extends IRoot
     {
       for (const set of dna.GetHullHazeSets(hullIndex))
       {
-        if (!dna.IsInVisibilityData(set.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         let effectPath = "";
         if (set.hazeType === EveSOFDataHullHazeSet.HazeType.TYPE_SPHERICAL)
         {
@@ -4595,22 +4608,23 @@ export class EveSOF extends IRoot
     {
       for (const lightSet of dna.GetHullLightSets(hullIndex))
       {
-        if (!dna.IsInVisibilityData(lightSet.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(lightSet.visibilityGroup))) continue;
         for (const item of lightSet.items)
         {
-          const lightKind = getLightKind(item.type);
-          const color = dna.GetColorSet()[item.lightColor];
+          const data = EveSOFDataHullLightSetItem.getData(item);
+          const lightKind = getLightKind(data.type);
+          const color = dna.GetColorSet()[data.lightColor];
           if (!lightKind || !color) continue;
 
           for (const offset of offsets)
           {
             const transform = mat4.fromRotationTranslationScale(
               mat4.create(),
-              arrayValue(item.rotation, [0, 0, 0, 1]),
+              data.rotation,
               [
-                item.position[0] + hullOffset[0],
-                item.position[1] + hullOffset[1],
-                item.position[2] + hullOffset[2]
+                data.position[0] + hullOffset[0],
+                data.position[1] + hullOffset[1],
+                data.position[2] + hullOffset[2]
               ],
               [1, 1, 1]
             );
@@ -4633,28 +4647,28 @@ export class EveSOF extends IRoot
             //   not lights, so a caller wanting the deterministic buildTime sets startTime
             //   on each light after constructing.
             const lightFields = {
-              flags: Number(item.flags ?? 1),
+              flags: data.flags,
               position: Array.from(position),
               rotation: Array.from(rotation),
-              boneIndex: Number(item.boneIndex ?? -1),
-              radius: Number(item.radius ?? 0),
-              innerRadius: Number(item.innerRadius ?? 0),
+              boneIndex: data.boneIndex,
+              radius: data.radius,
+              innerRadius: data.innerRadius,
               color: Array.from(color),
-              brightness: Number(item.brightness ?? 0),
-              noiseAmplitude: Number(item.noiseAmplitude ?? 0),
-              noiseFrequency: Number(item.noiseFrequency ?? 1),
-              noiseOctaves: Number(item.noiseOctaves ?? 1),
+              brightness: data.brightness,
+              noiseAmplitude: data.noiseAmplitude,
+              noiseFrequency: data.noiseFrequency,
+              noiseOctaves: data.noiseOctaves,
               castsShadows: 0,
               isVolumetric: false
             };
             if (lightKind.className === "Tr2SpotLight")
             {
-              lightFields.innerAngle = Number(item.innerAngle ?? 0);
-              lightFields.outerAngle = Number(item.outerAngle ?? 0);
+              lightFields.innerAngle = data.innerAngle;
+              lightFields.outerAngle = data.outerAngle;
             }
             if (lightKind.className === "Tr2TexturedPointLight")
             {
-              lightFields.texturePath = String(item.texturePath ?? "");
+              lightFields.texturePath = data.texturePath;
             }
             rootFields.lights.push(document.AddNode(lightKind.className, lightFields));
           }

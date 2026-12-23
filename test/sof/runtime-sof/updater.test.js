@@ -5,7 +5,9 @@ import { type } from "../../../npm/dist/blue/exposure/index.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { decalSet, hullRecord, installSofResMan, locatorSet } from "../../support/sofResMan.js";
+import {
+  decalSet, hazeSet, hullRecord, installSofResMan, lightSet, locatorSet, planeSet, spotlightSet, spriteLineSet, spriteSet
+} from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
 /** An object made through the values door from a class name and its values. */
@@ -736,8 +738,17 @@ async function Fixture(configure = null, dna = originalDna)
     resFileIndex: ["res:/insert/ship_insert_d.dds"]
   };
   if (configure) configure(options);
-  // The configurations clone and edit plain hulls; SOF takes them as hull and decal set records.
-  options.data.hull = options.data.hull.map(hull => hullRecord({ ...hull, decalSets: (hull.decalSets ?? []).map(decalSet) }));
+  // The configurations clone and edit plain hulls; SOF takes them as hull and set records.
+  options.data.hull = options.data.hull.map(hull => hullRecord({
+    ...hull,
+    decalSets: (hull.decalSets ?? []).map(decalSet),
+    spriteSets: (hull.spriteSets ?? []).map(spriteSet),
+    spotlightSets: (hull.spotlightSets ?? []).map(spotlightSet),
+    planeSets: (hull.planeSets ?? []).map(planeSet),
+    spriteLineSets: (hull.spriteLineSets ?? []).map(spriteLineSet),
+    hazeSets: (hull.hazeSets ?? []).map(hazeSet),
+    lightSets: (hull.lightSets ?? []).map(lightSet)
+  }));
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });
   const before = await sof.BuildValuesFromDNA(dna);

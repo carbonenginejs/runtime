@@ -203,7 +203,7 @@ export class CjsSOFUpdater
       || before.GetLayoutCount() || after.GetLayoutCount()
       || before.GetHullInstancedMeshes().length || after.GetHullInstancedMeshes().length
       || after.GetBuildClass() === EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION) return false;
-    const visibility = set => before.IsInVisibilityData(set.visibilityGroup) === after.IsInVisibilityData(set.visibilityGroup);
+    const visibility = group => before.IsInVisibilityData(group) === after.IsInVisibilityData(group);
     const oldColors = before.GetColorSet(), colors = after.GetColorSet();
     for (let hull = 0; hull < after.GetMultiHullCount(); hull++)
     {
@@ -211,8 +211,9 @@ export class CjsSOFUpdater
       {
         for (const set of after[method](hull))
         {
-          if (!visibility(set)) return false;
-          if (!after.IsInVisibilityData(set.visibilityGroup)) continue;
+          const group = EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup);
+          if (!visibility(group)) return false;
+          if (!after.IsInVisibilityData(group)) continue;
           for (const item of set.items)
           {
             const slot = method === "GetHullLightSets" ? item.lightColor : item.colorType;
@@ -220,18 +221,18 @@ export class CjsSOFUpdater
           }
         }
       }
-      for (const set of after.GetHullBannerSets(hull)) if (!visibility(set)) return false;
+      for (const set of after.GetHullBannerSets(hull)) if (!visibility(set.visibilityGroup)) return false;
       for (const set of after.GetHullDecalSets(hull))
       {
         const group = EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup);
-        if (before.IsInVisibilityData(group) !== after.IsInVisibilityData(group)) return false;
+        if (!visibility(group)) return false;
         if (!after.IsInVisibilityData(group)) continue;
         for (const item of set.items)
           if (Number(item.usage) === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO
             && before.HasLogoSet(item.logoType) !== after.HasLogoSet(item.logoType)) return false;
       }
     }
-    for (const set of after.GetHullChildSets()) if (!visibility(set)) return false;
+    for (const set of after.GetHullChildSets()) if (!visibility(set.visibilityGroup)) return false;
     return true;
   }
 

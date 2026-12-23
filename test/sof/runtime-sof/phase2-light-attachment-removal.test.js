@@ -147,7 +147,7 @@ function createGraph()
   });
 }
 
-test("actual SOF manager snapshots typed light attachments without retaining their arrays", () =>
+test("the SOF manager hands the hull's own typed light attachments, and a build copies their values", async () =>
 {
   const data = createGraph(), sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -155,14 +155,14 @@ test("actual SOF manager snapshots typed light attachments without retaining the
   for (const key of ["spriteSets", "spotlightSets"])
   {
     const source = data.hull[0][key][0].items[0].light;
-    const projected = hull[key][0].items[0].light;
+    assert.equal(hull[key][0].items[0].light, source);
     assert.equal(source.constructor, key === "spriteSets" ? classes[0] : classes[1]);
-    for (const field of Object.keys(declarations[key === "spriteSets" ? 0 : 1]))
-      assert.deepEqual(projected[field], ArrayBuffer.isView(source[field]) ? Array.from(source[field]) : source[field]);
-    source.translation[0] = 99;
-    assert.notEqual(projected.translation[0], 99);
-    if (source.rotation) { source.rotation[0] = 1; assert.equal(projected.rotation[0], 0); }
   }
+  const values = await sof.BuildValuesFromDNA("lighthull:lightfaction:lightrace");
+  const built = JSON.stringify(values);
+  data.hull[0].spriteSets[0].items[0].light.translation[0] = 99;
+  data.hull[0].spotlightSets[0].items[0].light.translation[0] = 99;
+  assert.equal(JSON.stringify(values), built, "the built values hold copies, not the records' arrays");
 });
 
 test("typed parent graph feeds existing CPU sprite and spotlight generation", async () =>

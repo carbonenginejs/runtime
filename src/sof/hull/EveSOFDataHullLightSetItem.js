@@ -1,5 +1,6 @@
 import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
@@ -90,4 +91,60 @@ export class EveSOFDataHullLightSetItem extends IRoot
     SPOT_LIGHT: 2
   });
 
+  /**
+   * The item's light data, Carbon's m_data, which the data manager copies for each item (EveSOFDataMgr.cpp:1003-1006).
+   * The fields a subclass does not expose keep the base constructor's values (EveSOFData.cpp:992-1012), and the type
+   * is the one its class's constructor sets (EveSOFData.cpp:1014-1025).
+   *
+   * Ours: Carbon keeps m_data on the item; ours exposes its fields on the item and its subclasses.
+   * @param {EveSOFDataHullLightSetItem} item A point, textured point or spot light item.
+   * @returns {HullLightSetItemData} Its light data.
+   */
+  static getData(item)
+  {
+    const spot = BeClasses.DynamicCast(item, getRegisteredConstructor("EveSOFDataHullLightSetSpotLight"));
+    const textured = BeClasses.DynamicCast(item, getRegisteredConstructor("EveSOFDataHullLightSetTexturedPointLight"));
+    const LightType = EveSOFDataHullLightSetItem.LightType;
+    return {
+      position: Array.from(item.position),
+      rotation: spot !== null ? Array.from(spot.rotation) : [ 0, 0, 0, 1 ],
+      radius: item.radius,
+      innerRadius: item.innerRadius,
+      brightness: item.brightness,
+      noiseAmplitude: item.noiseAmplitude,
+      noiseFrequency: item.noiseFrequency,
+      noiseOctaves: item.noiseOctaves,
+      lightColor: item.lightColor,
+      texturePath: textured !== null ? textured.texturePath : "",
+      innerAngle: spot !== null ? spot.innerAngle : 0,
+      outerAngle: spot !== null ? spot.outerAngle : 0,
+      boneIndex: item.boneIndex,
+      flags: item.flags,
+      type: spot !== null ? LightType.SPOT_LIGHT
+        : textured !== null ? LightType.TEXTURED_POINT_LIGHT : LightType.POINT_LIGHT
+    };
+  }
+
 }
+
+/**
+ * A hull light item's data as Carbon keeps it (EveSOFDataHullLightSetItem::HullLightSetItemData,
+ * EveSOFData.h:1419-1436).
+ *
+ * @typedef {object} HullLightSetItemData
+ * @property {number[]} position The light's position.
+ * @property {number[]} rotation Its rotation quaternion; a spot light's own, otherwise identity.
+ * @property {number} radius Its radius.
+ * @property {number} innerRadius Its inner radius.
+ * @property {number} brightness Its brightness.
+ * @property {number} noiseAmplitude Its noise amplitude.
+ * @property {number} noiseFrequency Its noise frequency.
+ * @property {number} noiseOctaves Its noise octaves.
+ * @property {number} lightColor The faction color it takes.
+ * @property {string} texturePath A textured point light's texture, otherwise empty.
+ * @property {number} innerAngle A spot light's inner angle, otherwise 0.
+ * @property {number} outerAngle A spot light's outer angle, otherwise 0.
+ * @property {number} boneIndex The bone it follows, or -1.
+ * @property {number} flags Its Tr2LightManager flags.
+ * @property {number} type Its LIGHT_TYPE.
+ */

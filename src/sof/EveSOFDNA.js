@@ -380,24 +380,27 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live light-set list.
+   * Returns the selected hull's light sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's copy of each set (HullLightSetData, EveSOFDataMgr.cpp:994-1009); ours
+   *   returns the hull's own records, whose readers take each item's data through EveSOFDataHullLightSetItem.getData.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's light sets; the stored array, not a copy.
+   * @returns {Array<import("./hull/EveSOFDataHullLightSet.js").EveSOFDataHullLightSet>} The hull's light sets; the
+   *   stored list, not a copy.
    * @carbon
    */
   GetHullLightSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex].hullLightSets;
+    return this.hullDatas[hullIndex].lightSets;
   }
 
   /**
-   * Returns the selected hull record's live sprite-set list.
+   * Returns the selected hull's sprite sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's copy of each set (HullSpriteSetData); ours returns the hull's own
+   *   records.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's sprite sets; the stored array, not a copy.
+   * @returns {Array<object>} The hull's sprite sets; the stored list, not a copy.
    * @carbon
    */
   GetHullSpriteSets(hullIndex = 0)
@@ -406,11 +409,12 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live spotlight-set list.
+   * Returns the selected hull's spotlight sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's copy of each set (HullSpotlightSetData); ours returns the hull's own
+   *   records.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's spotlight sets; the stored array, not a copy.
+   * @returns {Array<object>} The hull's spotlight sets; the stored list, not a copy.
    * @carbon
    */
   GetHullSpotlightSets(hullIndex = 0)
@@ -435,11 +439,12 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live plane-set list.
+   * Returns the selected hull's plane sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's copy of each set (HullPlaneSetData); ours returns the hull's own
+   *   records.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's plane sets; the stored array, not a copy.
+   * @returns {Array<object>} The hull's plane sets; the stored list, not a copy.
    * @carbon
    */
   GetHullPlaneSets(hullIndex = 0)
@@ -463,11 +468,12 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live sprite-line-set list.
+   * Returns the selected hull's sprite-line sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's copy of each set (HullSpriteLineSetData); ours returns the hull's own
+   *   records.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's sprite-line sets; the stored array, not a copy.
+   * @returns {Array<object>} The hull's sprite-line sets; the stored list, not a copy.
    * @carbon
    */
   GetHullSpriteLineSets(hullIndex = 0)
@@ -476,11 +482,12 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live haze-set list.
+   * Returns the selected hull's haze sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's copy of each set (HullHazeSetData); ours returns the hull's own
+   *   records.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's haze sets; the stored array, not a copy.
+   * @returns {Array<object>} The hull's haze sets; the stored list, not a copy.
    * @carbon
    */
   GetHullHazeSets(hullIndex = 0)
@@ -934,8 +941,10 @@ export class EveSOFDNA extends IRoot
   GetHullTextureWithMeshIndex(textureName, meshIndex, hullIndex = 0, resourceExists = null, cache = null)
   {
     const hull = this.hullDatas[hullIndex];
-    // Carbon's custom hull data, made for a variant, keeps the lookup empty (SetupCustomData, EveSOFDNA.cpp:489-531).
-    const lookup = this.customHullData.length ? hull.meshIndexToOpaqueAreaLookup : EveSOFDataHull.getMeshIndexToOpaqueAreaLookup(hull);
+    // Bug (EveSOFDNA.cpp:489-531; Carbon known defect CE-366): SetupCustomData never fills a variant's custom hull
+    // lookup, so on a variant DNA this finds nothing.
+    const lookup = this.customHullData.length
+      ? hull.meshIndexToOpaqueAreaLookup : EveSOFDataHull.getMeshIndexToOpaqueAreaLookup(hull);
     const areaIndex = lookup.get(Number(meshIndex));
     if (areaIndex === undefined) return null;
     const texture = EveSOFDataTexture.getMapByName(hull.opaqueAreas[areaIndex].textures).get(String(textureName));
@@ -1970,6 +1979,10 @@ export class EveSOFDNA extends IRoot
 
 }
 
+// Bug (EveSOFDNA.cpp:489-531; Carbon known defect CE-366): Carbon's SetupCustomData copies only the build class,
+// geometry, bounds, skinning, shadow and audio fields; the mesh-index lookup stays empty, the locator sets empty, and
+// sof6, isUsingDecalSets, impactEffectType, defaultPattern and the booster flags are never written. Ours gives those
+// their zero values.
 function createCustomHullData(source, variant)
 {
   const shapeCenter = copyArrayValue(
@@ -2004,7 +2017,7 @@ function createCustomHullData(source, variant)
     banners: [],
     bannerSets: [],
     decalSets: [],
-    hullLightSets: [],
+    lightSets: [],
     childSets: [],
     defaultPattern: {
       enabled: false,

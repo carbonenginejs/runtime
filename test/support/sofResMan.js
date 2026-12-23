@@ -75,6 +75,61 @@ export function decalSet(values)
   return documentObject({ _type: "EveSOFDataHullDecalSet", ...values });
 }
 
+/** A hull sprite set record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function spriteSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullSpriteSet", ...values });
+}
+
+/** A hull spotlight set record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function spotlightSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullSpotlightSet", ...values });
+}
+
+/** A hull plane set record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function planeSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullPlaneSet", ...values });
+}
+
+/** A hull sprite line set record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function spriteLineSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullSpriteLineSet", ...values });
+}
+
+/** A hull haze set record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function hazeSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullHazeSet", ...values });
+}
+
+// A light item's class by its LIGHT_TYPE: Carbon's constructors set m_data.type (EveSOFData.cpp:1014-1025).
+const LIGHT_SET_ITEM_CLASSES = [
+  "EveSOFDataHullLightSetItem",
+  "EveSOFDataHullLightSetTexturedPointLight",
+  "EveSOFDataHullLightSetSpotLight"
+];
+
+/**
+ * A hull light set record, as resMan reads one from a hull file. A plain item with no `_type` names its LIGHT_TYPE in
+ * `type`, which picks its class.
+ *
+ * @param {object} values The set's name, visibility group and items.
+ * @returns {object} The EveSOFDataHullLightSet.
+ */
+export function lightSet(values)
+{
+  const items = (values.items ?? []).map(item =>
+  {
+    if (item._type !== undefined || !Object.hasOwn(item, "type")) return item;
+    const { type, ...fields } = item;
+    return { _type: LIGHT_SET_ITEM_CLASSES[type], ...fields };
+  });
+  return documentObject({ _type: "EveSOFDataHullLightSet", ...values, items });
+}
+
 /**
  * A hull locator set record, as resMan reads one from a hull file.
  *
