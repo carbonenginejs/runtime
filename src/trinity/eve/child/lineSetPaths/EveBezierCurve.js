@@ -217,7 +217,7 @@ export class EveBezierCurve extends IEveLineSetPath
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
    * @param {object|null} [_params] EveChildUpdateParams; unused.
    * @returns {boolean} Whether the points were regenerated.
-   * @adapted
+   * @implemented
    * @carbon
    */
   Update(updateContext, _params = null)
@@ -238,7 +238,7 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Samples the quadratic Bezier into the point chain across the sub-range selected by completeness, shifted by segmentOffset, and refreshes the world transform. Does nothing when fewer than two segments are requested.
    *
-   * @adapted
+   * @implemented
    * @param {Float32Array} [parentTransform] - a non-identity matrix is used and cached, so later identity calls reuse the last real parent transform
    * @carbon
    */
@@ -283,7 +283,7 @@ export class EveBezierCurve extends IEveLineSetPath
    * Number of generated points; zero until GeneratePoints has run.
    *
    * @returns {number} The number of generated points.
-   * @adapted
+   * @adapted JavaScript has no reference out-parameters for numbers: the count is returned.
    * @carbon
    */
   GetPointCount()
@@ -294,7 +294,7 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Recomputes the local bounding sphere around the three control points, padded by the mesh size of the billboard objects riding the path.
    *
-   * @adapted
+   * @implemented
    * @param {number} [meshSize] - a non-zero value is remembered and reused on later zero-argument calls
    * @param {boolean} [_reCalculateChildren] - unused; a single path has no children
    * @carbon
@@ -321,7 +321,7 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Returns the cached bounding sphere moved through the path's local transform.
    *
-   * @adapted
+   * @implemented
    * @param {Float32Array} out - caller-owned
    * @returns {Float32Array} out
    * @carbon
@@ -339,7 +339,7 @@ export class EveBezierCurve extends IEveLineSetPath
    * @param {object} frustum The TriFrustum the sphere is tested against.
    * @param {number|null} [_parentLod] LOD of the owner space object; unused.
    * @param {mat4} [systemLocation] The line set's world transform, composed with the local transform.
-   * @adapted
+   * @implemented
    * @carbon
    */
   UpdateVisibility(frustum, _parentLod = null, systemLocation = mat4.create())
@@ -365,7 +365,7 @@ export class EveBezierCurve extends IEveLineSetPath
    * @param {vec4} color The line color.
    * @param {vec4} animColor The animation color, used when scrollSpeed is not 0.
    * @param {number} [scrollSpeed] The line animation speed; 0 adds no animation.
-   * @adapted
+   * @implemented
    * @carbon
    */
   AddLinesToSet(lineSet, color, animColor, scrollSpeed = 0)
@@ -409,7 +409,7 @@ export class EveBezierCurve extends IEveLineSetPath
    * @param {{view: DataView, offset: number}} cursor The write cursor; advanced by stride per point.
    * @param {mat4} systemLocation The line set's world transform.
    * @param {number} stride Bytes per instance record.
-   * @adapted
+   * @adapted typed arrays for views: a DataView cursor replaces the advancing uint8_t pointer.
    * @carbon
    */
   UpdateBuffer(renderContext, cursor, systemLocation, stride)
@@ -492,7 +492,7 @@ export class EveBezierCurve extends IEveLineSetPath
    * Carbon declares no Bezier-specific debug options (cpp:292-295).
    *
    * @param {Set<string>} _options The caller's option set; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetDebugOptions(_options)

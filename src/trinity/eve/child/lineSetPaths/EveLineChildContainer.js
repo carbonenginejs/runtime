@@ -206,7 +206,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @param {{view: DataView, offset: number}} cursor The write cursor, passed to each child path.
    * @param {mat4} systemLocation The line set's world transform, passed to each child path.
    * @param {number} stride Bytes per instance record.
-   * @adapted
+   * @adapted typed arrays for views: a DataView cursor replaces the advancing uint8_t pointer.
    * @carbon
    */
   UpdateBuffer(renderContext, cursor, systemLocation, stride)
@@ -372,7 +372,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Carbon declares no container-specific debug options (cpp:170-173).
    *
    * @param {Set<string>} _options The caller's option set; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetDebugOptions(_options)
