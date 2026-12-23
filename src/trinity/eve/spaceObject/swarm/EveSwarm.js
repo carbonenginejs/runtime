@@ -589,7 +589,8 @@ export class EveSwarm extends EveShip2
    * Carbon quirk, kept in behaviour: with no vehicles Carbon still reads m_vehicles[0] for the formation direction,
    * out of bounds; here that direction is left zero, which no force calculation reads when there are no vehicles.
    *
-   * @adapted
+   * @adapted shared scratch vectors replace stack locals; with no vehicles the formation direction stays zero where
+   *   Carbon reads m_vehicles[0].
    * @param {number} t - Blue ticks
    * @carbon
    */
@@ -1085,7 +1086,8 @@ export class EveSwarm extends EveShip2
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @adapted no reference counting: the removed renderable is destructed explicitly, and the position is returned as a
+   *   new vec3.
    * @returns {vec3} the removed vehicle's position
    */
   RemoveSwarmer()
@@ -1130,7 +1132,7 @@ export class EveSwarm extends EveShip2
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @implemented
    * @param {number} count
    */
   SetCount(count)
@@ -1178,7 +1180,7 @@ export class EveSwarm extends EveShip2
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @implemented
    */
   PickFiringOrigin()
   {
@@ -1395,7 +1397,7 @@ export class EveSwarm extends EveShip2
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @param {vec3} p0 The position pushed away.
    * @param {vec3} p1 The position pushed from.
    * @param {vec3} out Receives the separation force.
@@ -1425,7 +1427,7 @@ export class EveSwarm extends EveShip2
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @param {SwarmVehicle} s The vehicle; its wander target is updated.
    * @param {number} wanderDistance How far ahead of the vehicle the wander sphere sits.
    * @param {number} radius The wander sphere's radius.

@@ -364,7 +364,8 @@ export class EveMobile extends EveSpaceObject2
    * turret set (EveMobile.cpp:213-231). JS retains the native stack record for
    * reuse; GetTurretTransform(0) supplies the same placement to all sets.
    *
-   * @adapted
+   * @adapted a retained parent-data record replaces Carbon's zeroed stack struct, filled from the per-object values by
+   *   name.
    * @carbon
    * @param {EveUpdateContext} context The frame's update context.
    * @returns {boolean} Always true.
@@ -407,7 +408,7 @@ export class EveMobile extends EveSpaceObject2
    * nothing is appended while display is off. Adapted: the existing base
    * accepts one output array; native impostor output remains unported.
    *
-   * @adapted
+   * @adapted not yet ported: impostor output; the base is passed null in place of the impostor manager.
    * @carbon
    * @param {Array} out The list the renderables are appended to.
    * @param {object|null} _impostors The impostor manager; unused.

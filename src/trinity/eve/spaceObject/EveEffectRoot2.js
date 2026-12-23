@@ -505,7 +505,8 @@ export class EveEffectRoot2 extends IWorldPosition
    * Evaluates the ball/model curves into the detached root transform through their Be::Time overloads
    * (EveEffectRoot2.cpp:358-397).
    *
-   * @adapted
+   * @adapted static scratch values replace Carbon's stack locals, and the curves' Be::Time overloads have their own
+   *   names.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {mat4} The root's own world transform, valid until the next call.
    * @carbon
@@ -922,7 +923,7 @@ export class EveEffectRoot2 extends IWorldPosition
    * Unregisters this root as a secondary light source (EveEffectRoot2.cpp:530-533),
    * by the same translation view it registered with.
    *
-   * @adapted
+   * @adapted no raw pointers: a translation view of the world transform is the registration key.
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @returns {boolean} Whether the manager removed it.
    * @carbon
@@ -978,7 +979,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /**
    * Effect roots have no damage locators.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {number} Always 0.
    */
@@ -1042,7 +1043,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /**
    * Effect roots never use shield impact geometry.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always false.
    */
@@ -1054,7 +1055,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /**
    * Effect roots use their only target point.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position Unused.
    * @returns {number} Always 0.
@@ -1067,7 +1068,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /**
    * Effect roots use their only target point.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position Unused.
    * @returns {number} Always 0.
@@ -1092,7 +1093,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /**
    * Effect roots do not create attached impact overlays.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} _damageLocatorIndex Unused.
    * @param {vec3} _direction Unused.
@@ -1108,7 +1109,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /**
    * Effect roots do not update attached impact overlays.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _out Unused.
    * @param {vec3} _direction Unused.

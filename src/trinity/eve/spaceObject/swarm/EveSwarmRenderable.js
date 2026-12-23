@@ -307,7 +307,7 @@ export class EveSwarmRenderable extends ITr2Renderable
   /**
    * Forwards an authored shader option to the fighter mesh, if one is bound.
    *
-   * @adapted
+   * @implemented
    * @param {string} name - option name
    * @param {string|number} value - option value
    * @carbon

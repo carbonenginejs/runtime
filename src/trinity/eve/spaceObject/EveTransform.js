@@ -873,7 +873,7 @@ export class EveTransform extends Tr2Transform
    * Adapts the native time constructor with the existing context fields and SetTime;
    * the context's JS default LOD factors are zero, while that native constructor sets one.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload constructors: the time constructor's fields are set on a default context.
    * @carbon
    * @param {vec3} position Receives the world translation.
    * @param {number} t The time to update to, in Blue ticks.

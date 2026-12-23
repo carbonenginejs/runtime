@@ -396,7 +396,7 @@ export class EvePlanet extends EveEffectRoot2
   /**
    * Returns the authored rotation, not the ball-composed root rotation (cpp:147-150).
    *
-   * @adapted
+   * @adapted Carbon returns Quaternion by value; JavaScript fills a caller-supplied quat.
    * @carbon
    * @param {quat} out Receives the authored rotation.
    * @returns {quat} out
@@ -434,7 +434,7 @@ export class EvePlanet extends EveEffectRoot2
   /**
    * Out-last JS target point: world translation or local zero (cpp:327-331).
    *
-   * @adapted
+   * @adapted Ours: the output vector is the last parameter; Carbon passes it first.
    * @carbon
    * @param {number} _index Unused.
    * @param {boolean} inWorldSpace Whether to write the world position rather than the local origin.
@@ -451,7 +451,7 @@ export class EvePlanet extends EveEffectRoot2
   /**
    * Out-last JS miss position is always the planet center (cpp:341-344).
    *
-   * @adapted
+   * @adapted Ours: the output vector is the last parameter and is returned; Carbon returns void.
    * @carbon
    * @param {vec3} _hit Unused.
    * @param {vec3} _source Unused.

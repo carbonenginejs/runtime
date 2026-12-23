@@ -108,7 +108,7 @@ export class EveRootTransform extends EveTransform
   /**
    * Carbon advances inherited async content from UpdateSyncronous for this root.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext Unused.
    */
@@ -146,7 +146,7 @@ export class EveRootTransform extends EveTransform
   /**
    * Root transforms have no damage locators.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {number} Always 0.
    */
@@ -210,7 +210,7 @@ export class EveRootTransform extends EveTransform
   /**
    * Root transforms never use shield impact geometry.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always false.
    */
@@ -222,7 +222,7 @@ export class EveRootTransform extends EveTransform
   /**
    * Root transforms use their only target point.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position Unused.
    * @returns {number} Always 0.
@@ -235,7 +235,7 @@ export class EveRootTransform extends EveTransform
   /**
    * Root transforms use their only target point.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position Unused.
    * @returns {number} Always 0.
@@ -260,7 +260,7 @@ export class EveRootTransform extends EveTransform
   /**
    * Root transforms do not create attached impact overlays.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} _damageLocatorIndex Unused.
    * @param {vec3} _direction Unused.
@@ -276,7 +276,7 @@ export class EveRootTransform extends EveTransform
   /**
    * Root transforms do not update attached impact overlays.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _out Unused.
    * @param {vec3} _direction Unused.

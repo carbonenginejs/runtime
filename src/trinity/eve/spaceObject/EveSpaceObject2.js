@@ -1821,7 +1821,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Rebuilds the hull world transform for a frame from the ball position and rotation curves plus the optional model translation and rotation curves, applies modelScale as a uniform scale, then refreshes the inverse transform and the world bounds; the previous world transform is kept for motion vectors and the world velocity comes from the position curve's derivative.
    *
-   * @adapted
+   * @adapted static scratch replaces Carbon's stack locals, and the curves' Be::Time overloads have their own names.
    * @param {number} time Frame time; repeating the previous call's time is a no-op.
    * @returns {boolean} False when the transform had already been built for this time.
    * @carbon
@@ -2029,7 +2029,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Unregisters this hull as a secondary light source (EveSpaceObject2.cpp:516-519).
    *
-   * @adapted
+   * @adapted no raw pointers: a translation view of the world transform is the registration key.
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @returns {boolean} Whether the manager removed it.
    * @carbon
@@ -3537,7 +3537,7 @@ export class EveSpaceObject2 extends IInitialize
    * Plays an animation with explicit loop, start, and speed settings
    * (Carbon PlayAnimationEx, MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
-   * @adapted
+   * @implemented
    * @param {string} animName The animation name.
    * @param {number} loopCount How many times to loop.
    * @param {number} start The start time.
@@ -3555,7 +3555,7 @@ export class EveSpaceObject2 extends IInitialize
    * is unported. Returns an inverted-empty { min, max } box when dynamic
    * bounds are disabled, as Carbon's BoundingBoxInitialize does.
    *
-   * @adapted
+   * @adapted not yet ported: the granny path; a { min, max } object stands in for std::pair.
    * @param {mat4} transform The transform applied to the box corners.
    * @returns {object} The { min, max } box.
    */
@@ -3589,7 +3589,7 @@ export class EveSpaceObject2 extends IInitialize
    * sphere; granny path unported). Returns (0,0,0,-1) when dynamic bounds
    * are disabled.
    *
-   * @adapted
+   * @adapted not yet ported: the granny path; fills a caller-supplied vec4 where Carbon returns Vector4 by value.
    * @param {vec4} out Receives the sphere as (x, y, z, radius).
    * @returns {vec4} out
    */
@@ -3625,7 +3625,7 @@ export class EveSpaceObject2 extends IInitialize
    * Rebuilds the locator sets visible on this object from its own authored sets
    * plus the sets owned by child meshes and nested child containers.
    *
-   * @adapted
+   * @adapted no pointer-and-count arrays: sets are copied and locators pushed through the array forms.
    * @carbon
    */
   EnsureChildLocatorMerged()
@@ -4624,7 +4624,7 @@ export class EveSpaceObject2 extends IInitialize
    * Checks whether this object is in impostor mode. The impostor system that
    * raises the flag is unported, so this reports the default until then.
    *
-   * @adapted
+   * @implemented
    * @returns {boolean} The impostor flag.
    */
   IsImpostor()
@@ -4937,7 +4937,7 @@ export class EveSpaceObject2 extends IInitialize
    * Recalculates the authored bounding sphere from the mesh geometry
    * resource. Fails when no mesh or ready geometry resource is attached.
    *
-   * @adapted
+   * @implemented
    * @returns {boolean} False without a mesh or a good geometry resource; otherwise true.
    */
   RebuildBoundingSphereInformation()
@@ -5015,7 +5015,7 @@ export class EveSpaceObject2 extends IInitialize
    * JS null or an omitted prefix represents Carbon's null pointer; an empty
    * prefix also matches every authored locator. Animation bones are not counted.
    *
-   * @adapted
+   * @implemented
    * @param {string|null} [prefix]
    * @returns {number}
    * @carbon
@@ -5036,7 +5036,7 @@ export class EveSpaceObject2 extends IInitialize
    * JS represents Carbon's reference out parameter with caller-owned indexOut;
    * indexOut.index is written only when the method returns true.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: the index is written to indexOut.index.
    * @param {string} name
    * @param {{index: number}} indexOut
    * @returns {boolean}
@@ -5060,7 +5060,7 @@ export class EveSpaceObject2 extends IInitialize
    * JS writes Carbon's reference out parameter to caller-owned indexOut.index
    * only on success, using the animation updater's public bone-name list.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: the index is written to indexOut.index.
    * @param {string} name
    * @param {{index: number}} indexOut
    * @returns {boolean}
@@ -5080,7 +5080,7 @@ export class EveSpaceObject2 extends IInitialize
    * JS carries Carbon's reference out parameter in caller-owned indexOut.index;
    * a miss leaves it unchanged.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: the index is carried in indexOut.index.
    * @param {string} name
    * @param {{index: number}} indexOut
    * @returns {number} A member of EveSpaceObject2.LocatorType.
@@ -5692,7 +5692,7 @@ export class EveSpaceObject2 extends IInitialize
    * LocatorStructureList shape) or the same [position, rotation, boneIndex]
    * tuple shape it returns.
    *
-   * @adapted
+   * @adapted no Python objects: plain arrays stand in for the tuples and lists the script method parses and builds.
    * @param {Array} locators Locator records or [position, rotation, boneIndex] tuples.
    * @returns {Array} One [position, rotation, boneIndex] tuple per locator.
    */
