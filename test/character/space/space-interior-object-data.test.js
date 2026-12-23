@@ -157,7 +157,7 @@ test("a vertex-only technique uploads the vertex block alone; one with a pixel s
     const main = Upload(batch, VS_BIT | PS_BIT);
     assert.equal(main.uploaded, 2);
     assert.deepEqual(main.bound, [ [ VS, 3 ], [ PS, 4 ] ]);
-    assert.deepEqual(Array.from(main.floats(PS)), new Array(28).fill(0), "seven SH coefficients, zero as an effect root's");
+    assert.deepEqual(Array.from(main.floats(PS)), new Array(28).fill(0), "seven SH coefficients, zero until the holder hands any");
 });
 
 test("areas carry the pick identity the scene sets on the per-object data, and the pick reports the dynamic", () =>

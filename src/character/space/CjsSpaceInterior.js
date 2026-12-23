@@ -8,6 +8,8 @@ import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import * as CcpLog from "#logging";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
+import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
+import { ITr2ShLightingReceiver } from "../../trinity/core/lighting/ITr2ShLightingReceiver.js";
 import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
@@ -35,6 +37,10 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * nothing, so its characters keep their shipped effects. It also supplies the scene values those entries read outside
  * the space per-frame buffers, `CharacterSpaceSceneData`, among them its `sunScale`.
  *
+ * It receives the scene's SH lighting as `EveSpaceObject2` does (`ITr2ShLightingReceiver`), one sample for the whole
+ * interior, and hands each renderable the coefficients every update, as `EveSwarm` hands each `EveSwarmRenderable` its
+ * pixel data (EveSwarm.cpp:463, :483); they stay zero while the scene has no SH manager.
+ *
  * Everything else is `IEveSpaceObject2`'s default.
  *
  * Ours: Carbon has no interior in space.
@@ -45,8 +51,8 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  */
 @meta.define({
   name: "CjsSpaceInterior",
-  inherit: [ IEveSpaceObject2 ],
-  interfaces: [ IEveSpaceObject2 ],
+  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver ],
+  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
@@ -96,6 +102,18 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * y unused; z, the sun scale; w unused.
    */
   _sceneData = vec4.fromValues(1, 1, 1, 0);
+
+  /**
+   * Its estimated size on screen in pixels, from `UpdateVisibility`, as `EveSpaceObject2::m_estimatedPixelDiameterWithChildren`
+   * (EveSpaceObject2.cpp:1644); `UpdateShLighting` fades the SH in by it.
+   */
+  _estimatedPixelDiameterWithChildren = 0;
+
+  /** The radius of its members' sphere in its own space, from `UpdateVisibility`, as `EveSpaceObject2::m_boundingSphereRadius`. */
+  _boundingSphereRadius = 0;
+
+  /** The SH lighting it received, seven coefficients, as `EveSpaceObject2`'s `m_psData.shLightingCoefficients`. */
+  _shLightingCoefficients = new Float32Array(7 * 4); // alloc: retained pixel constant block
 
   /** One renderable per dynamic, in the order of `dynamics`, as `EveSwarm::m_renderables` (EveSwarm.h:275). */
   @type.list("CjsSpaceInteriorDynamicRenderable")
@@ -174,7 +192,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Its local-to-world
    *   transform is made first, as `EveEffectRoot2::UpdateSyncronous` makes it (EveEffectRoot2.cpp:201-204), with no
    *   ball or curves to move it. It registers `CharacterSpaceSceneData`, its sun scale included, on the global store.
-   *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses.
+   *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses, and the SH it
+   *   received, as `EveSwarm` hands its renderables its pixel data after updating its vehicles (EveSwarm.cpp:463, :483).
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
    */
@@ -200,7 +219,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
     // Ours: each renderable takes the posed dynamic under this object's world transform, once a frame for all passes.
     const renderables = this.renderables;
-    for (let i = 0; i < renderables.length; i++) renderables[i].Update(this._lastUpdateMatrix);
+    for (let i = 0; i < renderables.length; i++)
+    {
+      renderables[i].Update(this._lastUpdateMatrix);
+      renderables[i].SetShaderData(this._shLightingCoefficients);
+    }
   }
 
   /**
@@ -221,7 +244,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    *
    * @adapted one frustum, the space scene's, serves the LOD choice and the test; the interior scene derives each from
    *   the renderer's view and projection. A dynamic's box is in this object's space, so it is tested after this
-   *   object's local-to-world transform, in place of the dynamic's own `IsInFrustum`.
+   *   object's local-to-world transform, in place of the dynamic's own `IsInFrustum`. Its size on screen is estimated
+   *   from its members' sphere under that transform, as `EveSpaceObject2::UpdateVisibility` estimates its own
+   *   (EveSpaceObject2.cpp:1641-1645).
    * @param {object} updateContext The frame's EveUpdateContext.
    * @param {mat4} _parentTransform The parent's world transform; unused, as the scene is its parent.
    * @returns {void}
@@ -230,9 +255,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     const frustum = updateContext.GetFrustum();
     const cells = this.cells, dynamics = this.dynamics, visible = this._visibleObjects;
-    const { box3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
+    const { box3_0, sph3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
+
+    if (this.GetBoundingSphere(sph3_0))
+    {
+      this._boundingSphereRadius = sph3_0[3];
+      sph3.transformMat4(sph3_0, sph3_0, this._lastUpdateMatrix);
+      this._estimatedPixelDiameterWithChildren = frustum.GetPixelSizeAccrossEst(sph3_0);
+    }
 
     visible.length = 0;
     for (let i = 0; i < cells.length; i++)
@@ -250,6 +282,40 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       box3.transformMat4(box3_0, box3_0, this._lastUpdateMatrix);
       if (frustum.IsBoxVisible(box3_0)) visible.push(this.renderables[i]);
     }
+  }
+
+  /**
+   * Samples the scene's SH lighting for the whole interior, faded in across the low-detail threshold by its size on
+   * screen. Modelled on: EveSpaceObject2::UpdateShLighting (EveSpaceObject2.cpp:1394-1404).
+   *
+   * @adapted the sample is at its translation, its world position, as `EveEffectRoot2` is placed; the radius is its
+   *   members' sphere's.
+   * @param {Tr2ShLightingManager} manager The scene's manager.
+   * @param {object} updateContext The frame's EveUpdateContext.
+   * @returns {void}
+   */
+  UpdateShLighting(manager, updateContext)
+  {
+    const coefficients = this._shLightingCoefficients;
+    coefficients.fill(0);
+
+    const low = updateContext.GetLowDetailThreshold();
+    if (this._estimatedPixelDiameterWithChildren > low)
+    {
+      const intensityFadeRadius = (updateContext.GetMediumDetailThreshold() - low) * 0.25;
+      const intensity = Math.min(Math.max((this._estimatedPixelDiameterWithChildren - low) / intensityFadeRadius, 0), 1);
+      manager.GetLighting(this.translation, intensity, this._boundingSphereRadius * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
+    }
+  }
+
+  /**
+   * Drops the SH lighting it received. Modelled on: EveSpaceObject2::ClearShLighting (EveSpaceObject2.cpp:1406-1409).
+   *
+   * @returns {void}
+   */
+  ClearShLighting()
+  {
+    this._shLightingCoefficients.fill(0);
   }
 
   /**
@@ -387,6 +453,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   /** Scratch slots, written before they are read. */
   static scratch = {
     box3_0: box3.create(),
+    sph3_0: sph3.create(),
     mat4_0: mat4.create(),
     vec3_0: vec3.create(),
     vec3_1: vec3.create(),

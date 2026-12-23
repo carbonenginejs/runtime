@@ -17,10 +17,10 @@ import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinity/
  * transform at 423. The last frame's pair feeds the velocity map.
  *
  * Its renderable advances it once per update, so the depth, opaque, transparent and pick passes of a frame see the
- * same pair of poses.
+ * same pair of poses, and copies in the SH lighting the holder received, as `EveSwarmRenderable` copies its swarm's.
  *
  * Modelled on: Tr2PerObjectDataSkinned (trinity/trinity/Tr2PerObjectData.h:100-150)
- * Modelled on: EveEffectRoot2::GetPerObjectStructs (trinity/trinity/Eve/EveEffectRoot2.cpp:509-524)
+ * Modelled on: EveSwarmRenderable::SetShaderData (trinity/trinity/Eve/SpaceObject/EveSwarm.cpp:135-152)
  */
 @meta.define({
   name: "CjsSpaceInteriorPerObjectData",
@@ -52,7 +52,7 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
   /** Last frame's palette; null until the first update. */
   jointTransformsLast = null;
 
-  /** `CharacterObjectDataPS.ShLighting`: seven coefficients, zero, as an effect root's per-object pixel data is. */
+  /** `CharacterObjectDataPS.ShLighting`: seven coefficients, the SH lighting the holder received; zero until it receives any. */
   shLighting = new Float32Array(7 * 4); // alloc: retained pixel constant block
 
   /** The character's palette the copies were taken from; a different one is a new rig. */

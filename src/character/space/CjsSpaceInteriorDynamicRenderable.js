@@ -26,8 +26,9 @@ const DEPTH_TECHNIQUE = "Depth";
  * That data is the space pair the V5 character entries read (`CjsSpaceInteriorPerObjectData`, one per area
  * `CjsSpaceInteriorPerAreaData`): the world transform is the holder's world times the dynamic's skinning transform,
  * and last frame's pose rides with this frame's for the velocity map. The holder advances it once per update
- * (`Update`), so every pass of a frame draws the same pair of poses. It walks the model's areas itself, as
- * `Tr2IntSkinnedObject::GetBatches` does with its own per-area data (Tr2IntSkinnedObject.cpp:195-313).
+ * (`Update`), so every pass of a frame draws the same pair of poses, and hands it the SH lighting it received
+ * (`SetShaderData`). Its batches reverse their winding while that world transform is mirrored. It walks the model's
+ * areas itself, as `Tr2IntSkinnedObject::GetBatches` does with its own per-area data (Tr2IntSkinnedObject.cpp:195-313).
  *
  * It does two more things the dynamic does not do itself:
  * - Each character's transparent batches are committed in the reverse of the order of its areas, the legacy Incarna
@@ -59,6 +60,9 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   /** The space per-object data every pass of a frame draws with, as `EveSwarmRenderable` keeps its own (EveSwarm.h:85-86). */
   _perObjectData = new CjsSpaceInteriorPerObjectData();
 
+  /** Whether this frame's world transform is mirrored, so its batches reverse their winding, as `EveChildMesh::m_reverseWinding`. */
+  _reverseWinding = false;
+
   /**
    * Binds the dynamic it draws; null unbinds it. Its next update starts both frames of the pose afresh. Modelled on:
    * EveSwarmRenderable::InitializeRenderable (EveSwarm.cpp:109-113).
@@ -74,7 +78,9 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
 
   /**
    * Advances the per-object data one frame, after the holder has updated the dynamic: the dynamic's current skinning
-   * transform and palette under the holder's world transform.
+   * transform and palette under the holder's world transform. A mirrored world transform reverses the winding, as
+   * `EveChildMesh::UpdateSyncronous` sets `m_reverseWinding = IsMirrored( m_worldTransform )` (EveChildMesh.cpp:990;
+   * IsMirrored, Utilities/MatrixUtils.cpp:28-31: a negative determinant).
    *
    * @param {mat4} parentTransform The holder's world transform.
    * @returns {void}
@@ -83,6 +89,19 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   {
     const dynamic = this.dynamic;
     this._perObjectData.Update(parentTransform, dynamic.GetSkinningTransform(), dynamic.GetSkinningMatrices());
+    this._reverseWinding = mat4.determinant(this._perObjectData.worldTransform) < 0;
+  }
+
+  /**
+   * Takes the SH lighting its holder received into the per-object pixel block. Modelled on:
+   * EveSwarmRenderable::SetShaderData (EveSwarm.cpp:135-152), which copies the holder's SH coefficients among its pixel data.
+   *
+   * @param {Float32Array} shLighting The holder's seven SH coefficients.
+   * @returns {void}
+   */
+  SetShaderData(shLighting)
+  {
+    this._perObjectData.shLighting.set(shLighting);
   }
 
   /**
@@ -119,7 +138,8 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
    *
    * @adapted the area data is the space pair, which also copies last frame's joints; the transparent depth is taken
    *   at the composed world transform, the shared lazy geometry allocator stands for native arenas, and each area
-   *   copies the object's user data for objectId picking, as Tr2IntSkinnedObject.GetBatches does.
+   *   copies the object's user data for objectId picking, as Tr2IntSkinnedObject.GetBatches does. The winding is
+   *   reversed under a mirrored world transform, as EveChildMesh's batches are (EveChildMesh.cpp:990).
    * @param {TriRenderBatchAccumulator} batches The accumulator.
    * @param {string} batchType A TriBatchType.
    * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
@@ -174,7 +194,7 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
         }
         data.SetPerObjectData(perObjectData);
 
-        const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod);
+        const batch = mesh.CreateGeometryBatch(geometry, area, data, this._reverseWinding, lod);
         if (batch)
         {
           batch.depth = depth;
