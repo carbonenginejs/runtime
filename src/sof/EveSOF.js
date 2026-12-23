@@ -5782,6 +5782,8 @@ function buildMeshArea(dna, area, shaderData, areaType, meshIndexOffset, resolve
     resourceNames.add(name);
   }
 
+  // Ours: Carbon names neither the effect nor the area (EveSOF.cpp:794-895); both take the hull area's name, by
+  // which CjsSOFUpdater._PlanMesh pairs a live area with its hull area.
   const effect = {
     _type: "Tr2Effect",
     name: area.name,
