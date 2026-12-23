@@ -669,8 +669,8 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {number} instanceDataStride Bytes per instance.
    * @param {number} count Number of instances to draw.
    * @returns {Tr2RenderBatch} The batch; left empty when the booster cannot draw.
-   * @adapted Ours: asks the booster effect IsGood before drawing, which renews its device resources, and returns the
-   *   empty batch when there is no booster effect or no shared vertex resource, neither of which Carbon tests. The
+   * @adapted Ours: asks the booster effect IsGood before drawing, which renews its device resources; the shared vertex
+   *   resource is null until a device makes it, where Carbon's is an invalid allocation, so it is tested for null. The
    *   indices are set from the index allocation's buffer and stride, where Carbon passes the allocation to SetInidices.
    * @carbon
    */
@@ -683,7 +683,7 @@ export class BehaviorGroupBooster extends IInitialize
     const indices = Tr2Renderer.GetQuadListIndexBuffer();
     if (!indices.IsValid()) return batch;
     // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
-    if (!this.boosterEffect || !this.boosterEffect.IsGood()) return batch;
+    if (!this.boosterEffect.IsGood()) return batch;
     batch.SetMaterial(this.boosterEffect);
     batch.SetVertexDeclaration(this.GetVertexDeclaration());
     batch.SetIndices(indices.GetBuffer(), indices.GetStride());

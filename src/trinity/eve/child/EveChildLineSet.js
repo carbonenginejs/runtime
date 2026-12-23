@@ -491,13 +491,13 @@ export class EveChildLineSet extends EveSpaceObjectChild
   }
 
   /**
-   * Maps the owned AL buffer and passes one advancing DataView cursor through
-   * all paths. The cursor replaces uint8_t*&; finally unmaps if a JS path throws.
+   * Carbon EveChildLineSet::UpdateBuffer (EveChildLineSet.cpp:294-325): maps the owned AL buffer, passes one advancing
+   * cursor through all paths and unmaps.
    *
    * @param {object} renderContext The render context the instance buffer is created and mapped on.
    * @adapted typed arrays for views: a DataView cursor, kept between calls and rebuilt when the mapping changes,
    *   replaces the advancing uint8_t pointer. GetPointCount returns its count, the buffer is created from an AL
-   *   description, MapForWriting returns its result and data together, and a finally block unmaps when a path throws.
+   *   description, and MapForWriting returns its result and data together.
    * @carbon
    */
   UpdateBuffer(renderContext)
@@ -518,14 +518,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
       cursor.view = new DataView(mapped.data.buffer, mapped.data.byteOffset, mapped.data.byteLength);
     }
     cursor.offset = 0;
-    try
-    {
-      for (const line of this.lines) line.UpdateBuffer(renderContext, cursor, this.worldTransform, this._stride);
-    }
-    finally
-    {
-      this._vertexBuffer.UnmapForWriting(renderContext);
-    }
+    for (const line of this.lines) line.UpdateBuffer(renderContext, cursor, this.worldTransform, this._stride);
+    this._vertexBuffer.UnmapForWriting(renderContext);
   }
 
   /**

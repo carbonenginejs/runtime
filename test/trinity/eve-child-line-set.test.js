@@ -237,7 +237,8 @@ test('allocation and mapping failures do not publish a fabricated instance updat
   const buffer=c._vertexBuffer,map=buffer.MapForWriting;
   buffer.MapForWriting=()=>({result:ALResult.E_INVALIDCALL,data:null});c.UpdateBuffer(context);assert.equal(c._instanceCursor.view,null);
   buffer.MapForWriting=map;const unmap=t.mock.method(buffer,'UnmapForWriting');
-  c.lines[0].UpdateBuffer=()=>{throw Error('path write failed');};assert.throws(()=>c.UpdateBuffer(context),/path write failed/);assert.equal(unmap.mock.callCount(),1);
+  // Carbon unmaps in line after the paths (EveChildLineSet.cpp:316-325), so a path that throws leaves the buffer mapped.
+  c.lines[0].UpdateBuffer=()=>{throw Error('path write failed');};assert.throws(()=>c.UpdateBuffer(context),/path write failed/);assert.equal(unmap.mock.callCount(),0);
 });
 
 test('real deathless layout child line sets hydrate and produce nonzero instance draws',{
