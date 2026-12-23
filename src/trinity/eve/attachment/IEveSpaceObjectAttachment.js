@@ -34,7 +34,7 @@ export class IEveSpaceObjectAttachment extends IRoot
   /**
    * Contributes renderer-neutral batches when the attachment supports them.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {ITriRenderBatchAccumulator} _batches The accumulator that receives the batches.
    * @param {number} _batchType A TriBatchType value.
@@ -48,7 +48,7 @@ export class IEveSpaceObjectAttachment extends IRoot
   /**
    * Registers optional attachment content with a quad renderer.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Tr2QuadRenderer} _quadRenderer The quad renderer.
    */
@@ -59,7 +59,7 @@ export class IEveSpaceObjectAttachment extends IRoot
   /**
    * Adds optional attachment records to a quad renderer.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Tr2QuadRenderer} _quadRenderer The quad renderer.
    * @param {mat4} _parentTransform The parent's world transform.
@@ -75,7 +75,7 @@ export class IEveSpaceObjectAttachment extends IRoot
   /**
    * Adds attachment-specific debug controls when available.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Set<string>} _options The caller-owned option set.
    */
@@ -86,7 +86,7 @@ export class IEveSpaceObjectAttachment extends IRoot
   /**
    * Renders optional attachment debug information.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {ITr2DebugRenderer2} _renderer The debug renderer.
    * @param {mat4} _parentTransform The parent's world transform.
@@ -100,7 +100,7 @@ export class IEveSpaceObjectAttachment extends IRoot
   /**
    * Applies an optional shader option to the attachment.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {string} _name The shader option name.
    * @param {string} _value The shader option value.
@@ -112,7 +112,7 @@ export class IEveSpaceObjectAttachment extends IRoot
   /**
    * Updates optional lights owned by the attachment.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {mat4} _parentTransform The parent's world transform.
    * @param {Float32Array|null} _bones Packed Float4x3 bone matrices.
