@@ -628,11 +628,11 @@ test("TriMatrix persists its matrix elements, and PTriMatrix members hold the ma
   const other = new TriMatrix();
   other.Scaling(2, 2, 2);
   // Carbon this * other applies this first: the translation is then scaled.
-  matrix.PyMultiply(other);
+  matrix.Multiply(other.GetMatrix());
   assert.deepEqual(Array.from(matrix.GetMatrix().subarray(12, 15)), [ 2, 4, 6 ]);
-  // The _41.._43 members are the translation elements, and Py__init__ fills elements in _11.._44 order.
+  // The _41.._43 members are the translation elements, and __init__ fills elements in _11.._44 order.
   assert.deepEqual([ matrix._41, matrix._42, matrix._43 ], [ 2, 4, 6 ]);
-  other.Py__init__(5, 6);
+  other.__init__(5, 6);
   assert.deepEqual([ other._11, other._12, other._13 ], [ 5, 6, 0 ]);
   for (const Owner of [ Tr2InteriorPlaceable, Tr2SkinnedObject ])
   {
