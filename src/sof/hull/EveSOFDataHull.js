@@ -266,6 +266,22 @@ export class EveSOFDataHull extends IRoot
   @type.boolean
   castShadow = true;
 
+  /**
+   * Each opaque area's mesh index mapped to its place in the hull's opaque area list, as Carbon's data manager keys
+   * it (`meshIndexToOpaqueAreaLookup[index] = i`, EveSOFDataMgr.cpp:1043-1048); EveSOFDNA reads it
+   * (EveSOFDNA.cpp:822-823).
+   *
+   * Ours: Carbon's data manager stores this in its prepared copy; ours reads the hull's own areas.
+   * @param {EveSOFDataHull} hull The hull.
+   * @returns {Map<number, number>} Opaque area position by mesh index.
+   */
+  static getMeshIndexToOpaqueAreaLookup(hull)
+  {
+    const result = new Map();
+    for (let index = 0; index < hull.opaqueAreas.length; index++) result.set(hull.opaqueAreas[index].index, index);
+    return result;
+  }
+
 }
 
 // Native chooser labels and selection; the enum object retains all C++ members.

@@ -858,9 +858,6 @@ function readBuildClass(record)
 
 function projectHull(value)
 {
-  const opaqueAreas = projectAreas(value.opaqueAreas);
-  const meshIndexToOpaqueAreaLookup = new Map();
-  opaqueAreas.forEach((area, index) => meshIndexToOpaqueAreaLookup.set(area.index, index));
   const locatorSets = new Map();
   const locatorState = { uniqueID: 0 };
   for (const locatorSet of Array.isArray(value.locatorSets) ? value.locatorSets : [])
@@ -879,11 +876,6 @@ function projectHull(value)
       center: copyArray(value.shapeEllipsoidCenter, [0, 0, 0]),
       radius: copyArray(value.shapeEllipsoidRadius, [-1, -1, -1])
     },
-    opaqueAreas,
-    decalAreas: projectAreas(value.decalAreas),
-    transparentAreas: projectAreas(value.transparentAreas),
-    additiveAreas: projectAreas(value.additiveAreas),
-    distortionAreas: projectAreas(value.distortionAreas),
     hullDecalSets: projectHullDecalSets(value.decalSets),
     hullLightSets: projectHullLightSets(value.lightSets),
     spriteSets: projectHullSpriteSets(value.spriteSets),
@@ -907,7 +899,6 @@ function projectHull(value)
       transform: copyArray(locator.transform, identityMatrix())
     })),
     locatorSets,
-    meshIndexToOpaqueAreaLookup,
     audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
     defaultPattern: projectPatternProjection(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
   };
@@ -1939,7 +1930,7 @@ function createGenericData(value)
     if (!variant.hullArea) continue;
     variants.set(String(variant.name), {
       ...variant,
-      hullAreaData: projectHullArea(variant.hullArea)
+      hullAreaData: variant.hullArea
     });
   }
   const categoryData = new Map();
@@ -2064,35 +2055,6 @@ function projectGenericHullDamage(value)
     hullParticleDrag: Number(value.hullParticleDrag ?? 0),
     hullParticleTurbulenceAmplitude: Number(value.hullParticleTurbulenceAmplitude ?? 0),
     hullParticleTurbulenceFrequency: Number(value.hullParticleTurbulenceFrequency ?? 0)
-  };
-}
-
-function projectAreas(values)
-{
-  return (Array.isArray(values) ? values : []).map(projectHullArea);
-}
-
-function projectHullArea(value)
-{
-  const textures = new Map();
-  for (const texture of Array.isArray(value.textures) ? value.textures : [])
-  {
-    if (texture) textures.set(String(texture.name), { resFilePath: String(texture.resFilePath ?? "") });
-  }
-  const parameters = new Map();
-  for (const parameter of Array.isArray(value.parameters) ? value.parameters : [])
-  {
-    if (parameter) parameters.set(String(parameter.name), flattenParameterValue(parameter));
-  }
-  return {
-    index: Number(value.index ?? 0),
-    count: Number(value.count ?? 1),
-    blockedMaterials: Number(value.blockedMaterials ?? 0),
-    shader: String(value.shader ?? ""),
-    areaType: Number(value.areaType ?? 0),
-    name: String(value.name ?? ""),
-    textures,
-    parameters
   };
 }
 

@@ -12,6 +12,7 @@ import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { StringUtils } from "./StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
+import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
 
 
@@ -932,9 +933,11 @@ export class EveSOFDNA extends IRoot
   GetHullTextureWithMeshIndex(textureName, meshIndex, hullIndex = 0, resourceExists = null, cache = null)
   {
     const hull = this.hullDatas[hullIndex];
-    const areaIndex = hull.meshIndexToOpaqueAreaLookup.get(Number(meshIndex));
+    // Carbon's custom hull data, made for a variant, keeps the lookup empty (SetupCustomData, EveSOFDNA.cpp:489-531).
+    const lookup = this.customHullData.length ? hull.meshIndexToOpaqueAreaLookup : EveSOFDataHull.getMeshIndexToOpaqueAreaLookup(hull);
+    const areaIndex = lookup.get(Number(meshIndex));
     if (areaIndex === undefined) return null;
-    const texture = hull.opaqueAreas[areaIndex].textures.get(String(textureName));
+    const texture = EveSOFDataTexture.getMapByName(hull.opaqueAreas[areaIndex].textures).get(String(textureName));
     if (!texture) return null;
     return this.ModifyTextureResPath(texture.resFilePath, resourceExists, cache);
   }
@@ -2046,32 +2049,15 @@ function createCustomHullData(source, variant)
 
 function cloneVariantHullArea(value, sourceArea)
 {
-  const textures = new Map();
-  if (value.textures instanceof Map)
-  {
-    for (const [name, texture] of value.textures)
-    {
-      textures.set(name, { resFilePath: String(texture.resFilePath ?? "") });
-    }
-  }
-
-  const parameters = new Map();
-  if (value.parameters instanceof Map)
-  {
-    for (const [name, parameter] of value.parameters)
-    {
-      parameters.set(name, copyArrayValue(parameter, [0, 0, 0, 0]));
-    }
-  }
-
+  // Carbon copies the variant's area, then takes the source area's index and count (EveSOFDNA.cpp:521-525).
   return {
-    index: Number(sourceArea.index ?? 0),
-    count: Number(sourceArea.count ?? 1),
-    blockedMaterials: Number(value.blockedMaterials ?? 0),
-    shader: String(value.shader ?? ""),
-    areaType: Number(value.areaType ?? 0),
-    textures,
-    parameters
+    index: sourceArea.index,
+    count: sourceArea.count,
+    blockedMaterials: value.blockedMaterials,
+    shader: value.shader,
+    areaType: value.areaType,
+    textures: Array.from(value.textures),
+    parameters: Array.from(value.parameters)
   };
 }
 

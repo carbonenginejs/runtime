@@ -25,6 +25,8 @@ import { EveSOFDataHullPlaneSet } from "./hull/EveSOFDataHullPlaneSet.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
+import { EveSOFDataParameter } from "./shared/EveSOFDataParameter.js";
+import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
 import { blue } from "#blue";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
@@ -5638,9 +5640,10 @@ function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffs
 
   const constParameters = [];
   const parameterNames = new Set();
+  const areaParameters = EveSOFDataParameter.getMapByName(area.parameters);
   for (const name of shaderData.parameters)
   {
-    const value = dna.GetMeshAreaParameter(area.areaType, name, area.parameters, area.blockedMaterials);
+    const value = dna.GetMeshAreaParameter(area.areaType, name, areaParameters, area.blockedMaterials);
     if (value)
     {
       constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
@@ -5661,12 +5664,13 @@ function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffs
 
   const resources = [];
   const resourceRefs = new Map();
-  for (const name of sortedKeys(area.textures))
+  const areaTextures = EveSOFDataTexture.getMapByName(area.textures);
+  for (const name of sortedKeys(areaTextures))
   {
     const textureZone = TelemetryZone.begin(TrinityTelemetryCategory(), "texture");
     const ref = document.AddNode("TriTextureParameter", {
       name,
-      resourcePath: resolveTexturePath(area.textures.get(name).resFilePath)
+      resourcePath: resolveTexturePath(areaTextures.get(name).resFilePath)
     });
     resourceRefs.set(name, ref);
     resources.push(ref);

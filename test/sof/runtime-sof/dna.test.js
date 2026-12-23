@@ -31,6 +31,9 @@ import {
 import { EveSOFDataArea } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataDecalIndexBuffer } from "../../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
+import { EveSOFDataTexture } from "../../../npm/dist/sof/shared/EveSOFDataTexture.js";
+import { EveSOFDataParameter } from "../../../npm/dist/sof/shared/EveSOFDataParameter.js";
+import { EveSOFDataHullArea } from "../../../npm/dist/sof/hull/EveSOFDataHullArea.js";
 import { EveSOFDataHullBanner } from "../../../npm/dist/sof/hull/EveSOFDataHullBanner.js";
 import { EveSOFDataHullBannerSetItem } from "../../../npm/dist/sof/hull/EveSOFDataHullBannerSetItem.js";
 import { EveSOFDataHullChild } from "../../../npm/dist/sof/hull/EveSOFDataHullChild.js";
@@ -564,7 +567,7 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
     shader: "glass.fx",
     blockedMaterials: 7,
     textures: [{ name: "DiffuseMap", resFilePath: "res:/glass_d.dds" }],
-    parameters: [{ name: "GlowColor", value: [1, 2, 3, 4] }],
+    parameters: [documentObject({ _type: "EveSOFDataParameter", name: "GlowColor", value: [1, 2, 3, 4] })],
   };
   data.generic.variants.push({ name: "missing-area", isTransparent: false });
 
@@ -607,10 +610,10 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
   assert.equal("name" in custom.transparentAreas[0], false);
   assert.notEqual(custom.transparentAreas[0].textures, variant.hullAreaData.textures);
   assert.notEqual(custom.transparentAreas[0].textures, custom.transparentAreas[1].textures);
-  assert.deepEqual(custom.transparentAreas[0].textures.get("DiffuseMap"), {
-    resFilePath: "res:/glass_d.dds",
-  });
-  assert.deepEqual(custom.transparentAreas[0].parameters.get("GlowColor"), [1, 2, 3, 4]);
+  assert.equal(EveSOFDataTexture.getMapByName(custom.transparentAreas[0].textures).get("DiffuseMap").resFilePath,
+    "res:/glass_d.dds");
+  assert.deepEqual(EveSOFDataParameter.getMapByName(custom.transparentAreas[0].parameters).get("GlowColor"),
+    [1, 2, 3, 4]);
 
   const unknown = new EveSOFDNA();
   unknown.Setup("rifter:minmatar:minmatar:variant?unknown", manager);
@@ -1425,8 +1428,8 @@ test("EveSOFDataMgr recursively normalizes locator sets in Carbon order", () => 
   assert.equal(hull.locatorSets.get("B")[0].uniqueID, 1);
   assert.equal(hull.locatorSets.has("ignored-group"), false);
   assert.equal(hull.locatorSets.has("empty"), false);
-  assert.equal(hull.meshIndexToOpaqueAreaLookup.get(4), 2);
-  assert.equal(hull.meshIndexToOpaqueAreaLookup.get(9), 1);
+  assert.equal(EveSOFDataHull.getMeshIndexToOpaqueAreaLookup(hull).get(4), 2);
+  assert.equal(EveSOFDataHull.getMeshIndexToOpaqueAreaLookup(hull).get(9), 1);
 });
 
 test("SOF locator sets apply Carbon placement matrix order and retain authored metadata", async () => {
@@ -4210,7 +4213,7 @@ test("EveSOF emits mesh areas, effects, parameters, resources, and depth clones"
     blockedMaterials: 0,
     shader: "ship.fx",
     textures: [{ name: "AlbedoMap", resFilePath: "res:/hull.dds" }],
-    parameters: [{ name: "Mtl1Diffuse", value: [1, 1, 1, 1] }],
+    parameters: [documentObject({ _type: "EveSOFDataParameter", name: "Mtl1Diffuse", value: [1, 1, 1, 1] })],
   }];
   data.hull[0].transparentAreas = [{
     name: "Glass",
@@ -6579,7 +6582,9 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
       {
         name: "rifter",
         geometryResFilePath: "res:/model/rifter.gr2",
-        opaqueAreas: [{ name: "area_hull", shader: "quadv5.fx", index: 0, count: 1, areaType: 0 }],
+        opaqueAreas: [
+          Object.assign(new EveSOFDataHullArea(), { name: "area_hull", shader: "quadv5.fx", index: 0, count: 1, areaType: 0 }),
+        ],
       },
     ],
     faction: [

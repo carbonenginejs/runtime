@@ -62,6 +62,24 @@ export class EveSOFDataParameter extends IRoot
   }
 
   /**
+   * A parameter list as Carbon's data manager keys it, by name, each as its `GetValue()`, a later parameter of a name
+   * replacing an earlier one (`parameters[m_name] = GetValue()`, EveSOFDataMgr.cpp:633-637), in list order.
+   *
+   * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours reads the record's own list.
+   * @param {ArrayLike<EveSOFDataParameter>} parameters A record's parameter list.
+   * @returns {Map<string, number[]>} Each parameter's value by name.
+   */
+  static getMapByName(parameters)
+  {
+    const result = new Map();
+    for (let index = 0; index < parameters.length; index++)
+    {
+      result.set(parameters[index].name, Array.from(parameters[index].GetValue()));
+    }
+    return result;
+  }
+
+  /**
    * Copies this value into a map under its authored name with an optional
    * prefix.
    * Custom: existing JavaScript SOF map-assignment convenience.

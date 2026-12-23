@@ -576,7 +576,7 @@ test("targeted respaths query only existence, using current authored paths", asy
   const { ship, updater, sof } = await MaterialFixture();
   const nextDna = ship.dna.replace("respathinsert?none", "respathinsert?insert");
   // The request must read current data instead of rewriting the live old path.
-  sof.dataMgr.GetHullData("hull").opaqueAreas[0].textures.get("DiffuseMap").resFilePath = "res:/updated_d.dds";
+  sof.dataMgr.GetHullData("hull").opaqueAreas[0].textures.find(texture => texture.name === "DiffuseMap").resFilePath = "res:/updated_d.dds";
   const asked = [];
   await sof.Register({ resources: {
     exists: async path => { asked.push(path); return path.includes("updated_insert"); }

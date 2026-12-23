@@ -9,6 +9,8 @@ import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { TriBatchType } from "#consts/graphics";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
+import { EveSOFDataParameter } from "./shared/EveSOFDataParameter.js";
+import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataHullDecalSetItem } from "./hull/EveSOFDataHullDecalSetItem.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
@@ -701,10 +703,11 @@ export class CjsSOFUpdater
           && (area.areaType === EveSOFDataArea.AreaType.TYPE_PRIMARY || area.areaType === EveSOFDataArea.AreaType.TYPE_REACTOR));
         if (!depth || !depthShader)
         {
+          const areaParameters = EveSOFDataParameter.getMapByName(area.parameters);
           for (const name of shader.parameters)
           {
             if (!includes(name)) continue;
-            const value = dna.GetMeshAreaParameter(area.areaType, name, area.parameters, area.blockedMaterials);
+            const value = dna.GetMeshAreaParameter(area.areaType, name, areaParameters, area.blockedMaterials);
             if (value) { desired.push({ name, value: Array.from(value) }); names.add(name); }
           }
           for (const name of [...shader.defaultParameters.keys()].sort())
@@ -728,7 +731,7 @@ export class CjsSOFUpdater
           if (names.has(texture.name)) return false;
           names.add(texture.name);
         }
-        for (const [name, source] of area.textures)
+        for (const [name, source] of EveSOFDataTexture.getMapByName(area.textures))
         {
           if (depth && depthShader && depthShader.transparencyTextureName !== name) continue;
           const texture = effect.resources.find(value => value.name === name);
@@ -803,11 +806,12 @@ export class CjsSOFUpdater
     }
     const current = new Map(effect.resources.map(value => [value.name, value]));
     if (current.size !== effect.resources.length) return false;
-    for (const name of area.textures.keys()) if (!current.has(name)) return false;
+    const areaTextures = EveSOFDataTexture.getMapByName(area.textures);
+    for (const name of areaTextures.keys()) if (!current.has(name)) return false;
     for (const name of shader.defaultTextures.keys()) if (!context.textures.has(name) && !current.has(name)) return false;
     const paths = new Map(effect.resources.map(value => [value.name, value.resourcePath]));
     if (context.resolvedTextures)
-      for (const name of area.textures.keys())
+      for (const name of areaTextures.keys())
       {
         const record = current.get(name);
         if (!context.resolvedTextures.has(record)) return false;
@@ -815,7 +819,7 @@ export class CjsSOFUpdater
       }
     for (const name of context.textures)
     {
-      if (area.textures.has(name)) continue;
+      if (areaTextures.has(name)) continue;
       if (layers.has(name)) paths.set(name, layers.get(name).textureResFilePath);
       else if (shader.defaultTextures.has(name)) paths.set(name, shader.defaultTextures.get(name).resFilePath);
       else paths.delete(name);

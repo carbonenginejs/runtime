@@ -44,6 +44,21 @@ export class EveSOFDataTexture extends IRoot
   }
 
   /**
+   * A texture list as Carbon's data manager keys it, by name, a later texture of a name replacing an earlier one
+   * (`textures[m_name] = ...`, EveSOFDataMgr.cpp:625-632), in list order.
+   *
+   * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours reads the record's own list.
+   * @param {ArrayLike<EveSOFDataTexture>} textures A record's texture list.
+   * @returns {Map<string, EveSOFDataTexture>} The textures by name.
+   */
+  static getMapByName(textures)
+  {
+    const result = new Map();
+    for (let index = 0; index < textures.length; index++) result.set(textures[index].name, textures[index]);
+    return result;
+  }
+
+  /**
    * Synchronizes a reusable list to base texture names and selects each matching
    * override path when truthy.
    * Custom: existing JavaScript SOF composition helper, not a native record method.
