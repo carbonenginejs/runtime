@@ -24,6 +24,7 @@ export class DocumentParameter extends VersionedParameter
      * @implemented
      * @throws {Error} "bad optional access" when unset, as `std::bad_optional_access`.
      * @carbon
+     * @returns {*} The value.
      */
     GetValue()
     {
@@ -36,6 +37,7 @@ export class DocumentParameter extends VersionedParameter
      *
      * @implemented
      * @carbon
+     * @returns {boolean} False while the value is undefined.
      */
     HasValue()
     {

@@ -69,6 +69,9 @@ export class CjsFileIndex
      * Normalizes the path against this index root first, so a rootless,
      * backslashed or mixed-case path still matches; returns null when the index
      * does not declare it.
+     *
+     * @param {string} logicalPath The path to look up.
+     * @returns {CjsFileIndexEntry|null} The entry, or null.
      */
     Find(logicalPath)
     {
@@ -80,12 +83,20 @@ export class CjsFileIndex
     /**
      * Reports whether this index alone declares the path, without consulting
      * overlays or any other index.
+     *
+     * @param {string} logicalPath The path to look up.
+     * @returns {boolean} Whether Find returns an entry.
      */
     Has(logicalPath)
     {
         return this.Find(logicalPath) !== null;
     }
 
+    /**
+     * Iterates the entries in declaration order.
+     *
+     * @returns {Iterator<CjsFileIndexEntry>} An iterator over `entries`.
+     */
     [Symbol.iterator]()
     {
         return this.entries[Symbol.iterator]();
@@ -94,6 +105,13 @@ export class CjsFileIndex
     /**
      * Parses file-index text as one entry per non-empty line, numbering lines
      * from 1 so a malformed row is reported against its source line.
+     *
+     * Throws TypeError when `text` is not a string.
+     *
+     * @param {string} text The index text.
+     * @param {object} [options={}] Index options, passed to the constructor: root (default "res"), kind, name and
+     *   sourceURL.
+     * @returns {CjsFileIndex} The index.
      */
     static parse(text, options = {})
     {
@@ -119,6 +137,10 @@ export class CjsFileIndex
     /**
      * Parses text as the app-rooted appfileindex, which is the only index that
      * declares which resfileindexes a build has.
+     *
+     * @param {string} text The index text.
+     * @param {object} [options={}] Index options; root and kind are fixed, name defaults to "app".
+     * @returns {CjsFileIndex} The appfileindex.
      */
     static parseAppFileIndex(text, options = {})
     {
@@ -133,6 +155,10 @@ export class CjsFileIndex
     /**
      * Parses text as a res-rooted resfileindex; pass options.name to distinguish
      * it from the other resfileindexes of the same build.
+     *
+     * @param {string} text The index text.
+     * @param {object} [options={}] Index options; root and kind are fixed.
+     * @returns {CjsFileIndex} The resfileindex.
      */
     static parseResFileIndex(text, options = {})
     {
@@ -143,13 +169,23 @@ export class CjsFileIndex
      * Decodes caller-supplied UTF-8 bytes in fatal mode, so malformed input
      * fails instead of silently producing replacement characters, then parses
      * them.
+     *
+     * @param {Uint8Array|ArrayBuffer|ArrayBufferView} bytes The index's UTF-8 bytes.
+     * @param {object} [options={}] Index options, passed to parse.
+     * @returns {CjsFileIndex} The index.
      */
     static decode(bytes, options = {})
     {
         return CjsFileIndex.parse(decodeUtf8(bytes, { fatal: true }), options);
     }
 
-    /** Decodes UTF-8 bytes as the app-rooted appfileindex. */
+    /**
+     * Decodes UTF-8 bytes as the app-rooted appfileindex.
+     *
+     * @param {Uint8Array|ArrayBuffer|ArrayBufferView} bytes The index's UTF-8 bytes.
+     * @param {object} [options={}] Index options; root and kind are fixed, name defaults to "app".
+     * @returns {CjsFileIndex} The appfileindex.
+     */
     static decodeAppFileIndex(bytes, options = {})
     {
         return CjsFileIndex.decode(bytes, {
@@ -160,7 +196,13 @@ export class CjsFileIndex
         });
     }
 
-    /** Decodes UTF-8 bytes as a res-rooted resfileindex. */
+    /**
+     * Decodes UTF-8 bytes as a res-rooted resfileindex.
+     *
+     * @param {Uint8Array|ArrayBuffer|ArrayBufferView} bytes The index's UTF-8 bytes.
+     * @param {object} [options={}] Index options; root and kind are fixed.
+     * @returns {CjsFileIndex} The resfileindex.
+     */
     static decodeResFileIndex(bytes, options = {})
     {
         return CjsFileIndex.decode(bytes, { ...options, root: "res", kind: "resfileindex" });
@@ -174,6 +216,7 @@ export class CjsFileIndex
      * @param {string|object} source Anything the injected fetch accepts.
      * @param {object} options fetch, requestInit, root, kind and name; the
      * resolved response URL becomes the index sourceURL.
+     * @returns {Promise<CjsFileIndex>} The decoded index.
      */
     static async load(source, options = {})
     {
@@ -212,7 +255,13 @@ export class CjsFileIndex
         });
     }
 
-    /** Fetches one URL and decodes it as the app-rooted appfileindex. */
+    /**
+     * Fetches one URL and decodes it as the app-rooted appfileindex.
+     *
+     * @param {string|object} source Anything the injected fetch accepts.
+     * @param {object} [options={}] Load options; root and kind are fixed, name defaults to "app".
+     * @returns {Promise<CjsFileIndex>} The appfileindex.
+     */
     static loadAppFileIndex(source, options = {})
     {
         return CjsFileIndex.load(source, {
@@ -223,7 +272,13 @@ export class CjsFileIndex
         });
     }
 
-    /** Fetches one URL and decodes it as a res-rooted resfileindex. */
+    /**
+     * Fetches one URL and decodes it as a res-rooted resfileindex.
+     *
+     * @param {string|object} source Anything the injected fetch accepts.
+     * @param {object} [options={}] Load options; root and kind are fixed.
+     * @returns {Promise<CjsFileIndex>} The resfileindex.
+     */
     static loadResFileIndex(source, options = {})
     {
         return CjsFileIndex.load(source, { ...options, root: "res", kind: "resfileindex" });
@@ -233,6 +288,12 @@ export class CjsFileIndex
      * Reads the app:/resfileindex[_<name>].txt rows already present in an
      * appfileindex, naming the unsuffixed one "main"; this reads declarations
      * rather than probing any host, and rejects a duplicate or malformed name.
+     *
+     * Throws TypeError when `appFileIndex` is not an app-rooted CjsFileIndex.
+     *
+     * @param {CjsFileIndex} appFileIndex The appfileindex.
+     * @returns {Array<{name: string, entry: CjsFileIndexEntry}>} One declaration per resfileindex row, in declaration
+     *   order.
      */
     static discoverResFileIndexes(appFileIndex)
     {
@@ -268,8 +329,12 @@ export class CjsFileIndex
      * Loads every resfileindex an appfileindex declares, in parallel, and returns
      * { name, declaration, index } records. It never guesses where the
      * declared files are hosted, so one of baseURL or resolveURL is required.
+     * Throws TypeError when neither is given.
+     * @param {CjsFileIndex} appFileIndex The appfileindex whose declarations are loaded.
      * @param {object} options baseURL or resolveURL(entry, name), plus the fetch
      * and requestInit forwarded to each load.
+     * @returns {Promise<Array<{name: string, declaration: CjsFileIndexEntry, index: CjsFileIndex}>>} One record per
+     *   declaration, in declaration order.
      */
     static async loadDeclaredResFileIndexes(appFileIndex, options = {})
     {
@@ -301,6 +366,10 @@ export class CjsFileIndex
      * Joins one entry storage location onto a base URL through a throwaway
      * source, so the containment check that stops a location escaping its base
      * still applies.
+     *
+     * @param {string} baseURL The plain HTTP(S) base URL.
+     * @param {string} location The entry's storage location.
+     * @returns {string} The absolute URL.
      */
     static resolveLocationURL(baseURL, location)
     {

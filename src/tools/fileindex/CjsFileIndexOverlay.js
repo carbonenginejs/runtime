@@ -46,6 +46,9 @@ export class CjsFileIndexOverlay
     /**
      * Returns the entry this overlay declares for the path, or null; an overlay
      * never consults another layer, so precedence is the library's job.
+     *
+     * @param {string} logicalPath The path to look up.
+     * @returns {CjsFileIndexEntry|null} The entry, or null.
      */
     Find(logicalPath)
     {
@@ -55,6 +58,9 @@ export class CjsFileIndexOverlay
     /**
      * Reports whether this overlay declares the path, which is what decides
      * whether its mode gets a chance to win.
+     *
+     * @param {string} logicalPath The path to look up.
+     * @returns {boolean} Whether the wrapped index declares the path.
      */
     Has(logicalPath)
     {
@@ -64,6 +70,14 @@ export class CjsFileIndexOverlay
     /**
      * Parses resfileindex text straight into an overlay, applying the overlay
      * name to the wrapped index as well so both report the same layer name.
+     *
+     * @param {string} text The resfileindex text.
+     * @param {object} [options={}] Overlay options.
+     * @param {string} options.name The layer name.
+     * @param {string} [options.mode="fallback"] `override` or `fallback`.
+     * @param {string|null} [options.sourceID=null] Source for entries whose location carries no source prefix.
+     * @param {string} [options.sourceURL] Where the text was loaded from.
+     * @returns {CjsFileIndexOverlay} The overlay.
      */
     static parse(text, options = {})
     {
@@ -81,6 +95,12 @@ export class CjsFileIndexOverlay
     /**
      * Lowercases and validates a layer name; the library applies this same rule
      * to loaded index names, so the two namespaces cannot collide.
+     *
+     * Throws TypeError for a name that does not start with a letter or digit and continue with letters, digits, `.`,
+     * `_` or `-`.
+     *
+     * @param {*} value The name; converted to a string and trimmed.
+     * @returns {string} The lowercased name.
      */
     static normalizeName(value)
     {
@@ -97,6 +117,11 @@ export class CjsFileIndexOverlay
     /**
      * Accepts only "override" or "fallback"; there is no default precedence for
      * an unrecognized mode.
+     *
+     * Throws TypeError for any other value.
+     *
+     * @param {*} value The mode; converted to a string, trimmed and lowercased.
+     * @returns {string} `override` or `fallback`.
      */
     static normalizeMode(value)
     {

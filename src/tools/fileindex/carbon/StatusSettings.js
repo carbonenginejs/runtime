@@ -39,6 +39,7 @@ export class StatusSettings
      *
      * @implemented
      * @carbon
+     * @param {CallbackSettings} callbackSettings The callback and verbosity level to copy.
      */
     SetCallbackSettings(callbackSettings)
     {
@@ -56,6 +57,7 @@ export class StatusSettings
      *
      * @implemented
      * @carbon
+     * @returns {boolean} Whether this scope wants status updates.
      */
     RequiresStatusUpdates()
     {
@@ -67,8 +69,18 @@ export class StatusSettings
      * `Update` (StatusSettings.cpp:27-58): records and reports an update, and
      * starts a nested scope when one is given. Progress values are float32.
      *
+     * Does nothing without a callback, or when this scope's nesting level is at or past the verbosity level (unless
+     * every level reports).
+     *
      * @implemented
      * @carbon
+     * @param {number} statusProgressType A StatusProgressType value.
+     * @param {number} progress This scope's progress, 0 to 100.
+     * @param {number} percentageSizeOfJob The share of this scope's job the reported step covers, 0 to 100; a nested
+     *   scope started here is scaled by it.
+     * @param {string} info Message passed to the callback.
+     * @param {StatusSettings|null} [nestedStatusSettingsOut=null] Scope to start as a child of this one, one level
+     *   deeper, with a copy of the callback settings.
      */
     Update(statusProgressType, progress, percentageSizeOfJob, info, nestedStatusSettingsOut = null)
     {
@@ -98,6 +110,7 @@ export class StatusSettings
      *
      * @implemented
      * @carbon
+     * @returns {StatusReturn} The overall progress and the scale this scope's progress carries in it.
      */
     CalculateOverallProgress()
     {
@@ -119,7 +132,12 @@ export class StatusSettings
         if (this._lastUpdate.progress < 100) this.Update(StatusProgressType.END, 100, 0, "Process complete.");
     }
 
-    /** A struct copy of callback settings, as C++ assignment makes. */
+    /**
+     * Makes a struct copy of callback settings, as C++ assignment makes.
+     *
+     * @param {CallbackSettings} callbackSettings The settings to copy.
+     * @returns {CallbackSettings} A new CallbackSettings with the same callback and verbosity level.
+     */
     static _Copy(callbackSettings)
     {
         const copy = new CallbackSettings();

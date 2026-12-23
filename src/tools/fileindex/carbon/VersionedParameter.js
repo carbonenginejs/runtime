@@ -37,6 +37,8 @@ export class VersionedParameter
      *
      * @implemented
      * @carbon
+     * @param {import('./VersionInternal.js').VersionInternal} documentVersion The document version.
+     * @returns {boolean} The answer ParameterInfo gives for this field and construct.
      */
     IsParameterExpectedInDocumentVersion(documentVersion)
     {
@@ -48,6 +50,7 @@ export class VersionedParameter
      *
      * @implemented
      * @carbon
+     * @returns {string} The tag.
      */
     GetTag()
     {

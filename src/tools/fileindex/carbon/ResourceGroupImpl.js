@@ -50,7 +50,11 @@ export class ResourceGroupImpl
     /** @type {ResourceInfo[]} */
     _resourcesParameter = [];
 
-    /** Carbon's constructor: the current document version, this type, and zeroed totals. */
+    /**
+     * Carbon's constructor: the current document version, this type, and zeroed totals.
+     *
+     * The resource list starts empty.
+     */
     constructor()
     {
         this._versionParameter._value = new VersionInternal(S_DOCUMENT_VERSION);
@@ -65,6 +69,7 @@ export class ResourceGroupImpl
      *
      * @implemented
      * @renamed TypeId
+     * @returns {string} `"ResourceGroup"`.
      */
     static typeId()
     {
@@ -75,6 +80,7 @@ export class ResourceGroupImpl
      * `GetType`.
      *
      * @implemented
+     * @returns {string} The class's type id, `"ResourceGroup"`.
      */
     GetType()
     {
@@ -85,13 +91,18 @@ export class ResourceGroupImpl
      * `GetSize` - the number of resources held, duplicates included.
      *
      * @implemented
+     * @returns {number} The length of the resource list.
      */
     GetSize()
     {
         return this._resourcesParameter.length;
     }
 
-    /** Iterates the resources in their current order; Carbon's `begin`/`end`. */
+    /**
+     * Iterates the resources in their current order; Carbon's `begin`/`end`.
+     *
+     * @returns {Iterator<ResourceInfo>} An iterator over the resource list.
+     */
     [Symbol.iterator]()
     {
         return this._resourcesParameter[Symbol.iterator]();
@@ -107,6 +118,8 @@ export class ResourceGroupImpl
      * (CE-40).
      *
      * @implemented
+     * @param {ResourceInfo} resource The resource to add.
+     * @returns {Result} The failure from reading its uncompressed size, or success.
      */
     AddResource(resource)
     {
@@ -127,6 +140,10 @@ export class ResourceGroupImpl
      * `ImportFromData` - CSV or YAML text, by document type (ResourceGroupImpl.cpp:1178-1203).
      *
      * @implemented
+     * @param {string} data The document text.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @param {number} [documentType=ResourceGroupImpl.DocumentType.YAML] A DocumentType value.
+     * @returns {Result} The import's result, or UNSUPPORTED_FILE_FORMAT for an unknown document type.
      */
     ImportFromData(data, status = new StatusSettings(), documentType = ResourceGroupImpl.DocumentType.YAML)
     {
@@ -143,6 +160,10 @@ export class ResourceGroupImpl
      *   JSDoc lists Carbon's column rules; where it throws, Carbon returns
      *   MALFORMED_RESOURCE_INPUT. The ResourceInfo constructor then leaves a zero
      *   compressed size and a zero operation unset, as in Carbon.
+     * @param {*} data The CSV text; converted to a string.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Result} Success, MALFORMED_RESOURCE_INPUT for a row that does not split, or the first failure from
+     *   AddResource.
      */
     ImportFromCSV(data, status = new StatusSettings())
     {
@@ -192,6 +213,9 @@ export class ResourceGroupImpl
      * @adapted parsed with YAML's failsafe schema, so every scalar stays its
      *   source text, as yaml-cpp nodes do until `as<T>()` converts them. A
      *   checksum of `0123` stays `0123`.
+     * @param {*} data The YAML text; converted to a string.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Result} FAILED_TO_PARSE_YAML, or the result of ImportFromYaml.
      */
     ImportFromYamlString(data, status = new StatusSettings())
     {
@@ -223,6 +247,9 @@ export class ResourceGroupImpl
      * used. Resources are read against the document's own version.
      *
      * @adapted
+     * @param {object} document The parsed YAML document, every scalar a string.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Result} Success, or the first failure in the order above.
      */
     ImportFromYaml(document, status = new StatusSettings())
     {
@@ -287,6 +314,9 @@ export class ResourceGroupImpl
      *
      * @adapted
      * @throws {Error} For a type Carbon knows and this port does not: the bundle and patch resource classes.
+     * @param {object} node The resource's parsed YAML node.
+     * @param {{value?: ResourceInfo}} out Receives the new resource on success.
+     * @returns {Result} Success, MALFORMED_RESOURCE, or the resource's import failure.
      */
     CreateResourceFromYaml(node, out)
     {
@@ -309,6 +339,8 @@ export class ResourceGroupImpl
      * `ImportGroupSpecialisedYaml` - a plain group reads no fields of its own.
      *
      * @implemented
+     * @param {object} _document The parsed YAML document; unused.
+     * @returns {Result} Success.
      */
     ImportGroupSpecialisedYaml(_document)
     {
@@ -319,6 +351,9 @@ export class ResourceGroupImpl
      * `ExportGroupSpecialisedYaml` - a plain group writes no fields of its own.
      *
      * @implemented
+     * @param {object} _out The document being built; unused.
+     * @param {VersionInternal} _version The output version; unused.
+     * @returns {Result} Success.
      */
     ExportGroupSpecialisedYaml(_out, _version)
     {
@@ -329,6 +364,8 @@ export class ResourceGroupImpl
      * `GetGroupSpecificResourcesToBundle` - a plain group adds none.
      *
      * @implemented
+     * @param {*} _out The list resources would be added to; unused.
+     * @returns {Result} Success.
      */
     GetGroupSpecificResourcesToBundle(_out)
     {
@@ -339,6 +376,10 @@ export class ResourceGroupImpl
      * `ExportToData` - the group as YAML text (ResourceGroupImpl.cpp:1310-1320).
      *
      * @implemented
+     * @param {{value?: string}} out Receives the YAML text.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @param {VersionInternal} [version=new VersionInternal(S_DOCUMENT_VERSION)] The output document version.
+     * @returns {Result} The result of ExportYaml.
      */
     ExportToData(out, status = new StatusSettings(), version = new VersionInternal(S_DOCUMENT_VERSION))
     {
@@ -353,6 +394,10 @@ export class ResourceGroupImpl
      *
      * @adapted the header and resources are built as an object in Carbon's
      *   emit order and serialized by the `yaml` package.
+     * @param {VersionInternal} version The requested output version.
+     * @param {{value?: string}} out Receives the YAML text on success.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Result} Success, DOCUMENT_VERSION_UNSUPPORTED for an invalid version, or the first export failure.
      */
     ExportYaml(version, out, status = new StatusSettings())
     {
@@ -394,6 +439,10 @@ export class ResourceGroupImpl
      * inside this const method, so exporting reorders the group.
      *
      * @adapted
+     * @param {VersionInternal} version The output version; anything but 0.0.0 is UNSUPPORTED_FILE_FORMAT.
+     * @param {{value: string}} out Receives the lines, appended to its existing text.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Result} Success, UNSUPPORTED_FILE_FORMAT, or the first resource export failure.
      */
     ExportCsv(version, out, status = new StatusSettings())
     {
@@ -416,6 +465,10 @@ export class ResourceGroupImpl
      * path, each copied into the merged group.
      *
      * @implemented
+     * @param {ResourceGroupMergeParams} params The group to merge in and the group that receives the union.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Result} Success, RESOURCE_GROUP_NOT_SET when either group is missing, or the first copy or add
+     *   failure.
      */
     Merge(params, status = new StatusSettings())
     {
@@ -458,6 +511,9 @@ export class ResourceGroupImpl
      *
      * @adapted
      * @throws {Error} For the patch and bundle resource types, which are not ported.
+     * @param {ResourceInfo} resource The resource to copy.
+     * @param {{value?: ResourceInfo}} out Receives the copy.
+     * @returns {Result} The failure from reading the resource's type, or the result of SetParametersFromResource.
      */
     CreateResourceFromResource(resource, out)
     {
@@ -480,6 +536,11 @@ export class ResourceGroupImpl
      *   unique. They differ when a group holds a path twice, where Carbon's
      *   lower_bound always pairs with the first copy. They also differ on a
      *   checksum error, where this has already filled `subtractions`.
+     * @param {ResourceGroupDiffAgainstGroupParams} params The group to compare against and the `additions` and
+     *   `subtractions` lists to fill.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Result} Success, RESOURCE_GROUP_NOT_SET, REQUIRED_INPUT_PARAMETER_NOT_SET when a list is missing, or a
+     *   checksum failure.
      */
     DiffChangesAsLists(params, status = new StatusSettings())
     {
@@ -523,6 +584,8 @@ export class ResourceGroupImpl
      * the resource still in the group.
      *
      * @implemented
+     * @param {ResourceInfo} resource A resource with the relative path to remove.
+     * @returns {Result} Success, RESOURCE_NOT_FOUND, or the failure from reading a size.
      */
     RemoveResource(resource)
     {
@@ -547,6 +610,9 @@ export class ResourceGroupImpl
      * path; a missing one is an error only when `errorIfResourceNotFound`.
      *
      * @implemented
+     * @param {ResourceGroupRemoveResourcesParams} params The relative paths to remove and whether a missing one fails.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting; unused.
+     * @returns {Result} Success, RESOURCE_LIST_NOT_SET, or the first failing removal.
      */
     RemoveResources(params, status = new StatusSettings())
     {
@@ -565,6 +631,8 @@ export class ResourceGroupImpl
      * `GetLargestResourceSize` (ResourceGroupImpl.cpp:3002-3025): the largest uncompressed size into `out.value`.
      *
      * @adapted
+     * @param {{value?: bigint}} out Receives the largest uncompressed size; 0n for an empty group.
+     * @returns {Result} Success, or the failure from reading a size.
      */
     GetLargestResourceSize(out)
     {
@@ -588,6 +656,10 @@ export class ResourceGroupImpl
      *   decoded strictly: invalid UTF-8 is FAILED_TO_OPEN_FILE, not replacement
      *   characters.
      * @throws {TypeError} When no reader was injected.
+     * @param {ResourceGroupImportFromFileParams} params The file name and the injected reader.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Promise<Result>} FILE_NOT_FOUND without a file name, FAILED_TO_OPEN_FILE when the read fails,
+     *   UNSUPPORTED_FILE_FORMAT for another extension, or the import's result.
      */
     async ImportFromFile(params, status = new StatusSettings())
     {
@@ -629,6 +701,9 @@ export class ResourceGroupImpl
      * @adapted asynchronous, writing through the host's injected
      *   `params.write(filename, text)`; a throw or `false` is FAILED_TO_SAVE_FILE.
      * @throws {TypeError} When no writer was injected.
+     * @param {ResourceGroupExportToFileParams} params The file name, output document version and injected writer.
+     * @param {StatusSettings} [status=new StatusSettings()] Progress reporting.
+     * @returns {Promise<Result>} The export's failure, FAILED_TO_SAVE_FILE, or success.
      */
     async ExportToFile(params, status = new StatusSettings())
     {
@@ -661,7 +736,13 @@ export class ResourceGroupImpl
         return new Result();
     }
 
-    /** `std::sort` comparator over `ResourceInfo::operator<`. */
+    /**
+     * `std::sort` comparator over `ResourceInfo::operator<`.
+     *
+     * @param {ResourceInfo} a The first resource.
+     * @param {ResourceInfo} b The second resource.
+     * @returns {number} -1 when `a` sorts first, 1 when `b` does, otherwise 0.
+     */
     static _Compare(a, b)
     {
         return a.LessThan(b) ? -1 : b.LessThan(a) ? 1 : 0;

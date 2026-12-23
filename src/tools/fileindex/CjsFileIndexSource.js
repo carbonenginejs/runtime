@@ -15,6 +15,10 @@ export class CjsFileIndexSource
      * Binds a compact source ID to a plain HTTP(S) base URL - credentials, query
      * and fragment are refused and the trailing slash is stripped - so every
      * later Resolve shares one containment boundary.
+     *
+     * @param {object} options Source options.
+     * @param {string} options.id The compact source ID; normalized by normalizeID.
+     * @param {string} options.baseURL The plain HTTP(S) base URL.
      */
     constructor({ id, baseURL })
     {
@@ -26,6 +30,9 @@ export class CjsFileIndexSource
      * Turns one storage location into an absolute URL beneath this source's
      * base, rejecting a location addressed to a different source ID or one that
      * resolves to another origin or above the base path.
+     *
+     * @param {string} location The storage location, optionally prefixed with `source:/`.
+     * @returns {string} The absolute URL.
      */
     Resolve(location)
     {
@@ -53,6 +60,12 @@ export class CjsFileIndexSource
     /**
      * Lowercases and validates a compact source ID; "default" is the ID the
      * library reserves for the provider's own res base URL.
+     *
+     * Throws TypeError for an ID that does not start with a letter or digit and continue with letters, digits, `.`,
+     * `_` or `-`.
+     *
+     * @param {*} value The ID; converted to a string and trimmed.
+     * @returns {string} The lowercased ID.
      */
     static normalizeID(value)
     {
@@ -69,6 +82,9 @@ export class CjsFileIndexSource
     /**
      * Normalizes a location and splits it into a { sourceID, path }
      * record, where sourceID is null when the location names no source.
+     *
+     * @param {*} value The location.
+     * @returns {{sourceID: string|null, path: string}} The source ID and the path after its prefix.
      */
     static parseLocation(value)
     {

@@ -30,7 +30,7 @@ export class CjsFileIndexDiff
      *
      * @param {CjsFileIndex} previous
      * @param {CjsFileIndex} next
-     * @returns {{added: Array<String>, removed: Array<String>, changed: Array<String>, indeterminate: Array<String>, unchanged: Number}}
+     * @returns {{added: Array<string>, removed: Array<string>, changed: Array<string>, indeterminate: Array<string>, unchanged: number}}
      */
     static Between(previous, next)
     {
@@ -88,8 +88,8 @@ export class CjsFileIndexDiff
      *
      * @param {CjsFileIndex} previous
      * @param {CjsFileIndex} next
-     * @param {Iterable<String>} logicalPaths - the paths this consumer reads
-     * @returns {Boolean}
+     * @param {Iterable<string>} logicalPaths - the paths this consumer reads
+     * @returns {boolean}
      */
     static MayHaveChanged(previous, next, logicalPaths)
     {
@@ -115,14 +115,19 @@ export class CjsFileIndexDiff
     /**
      * Whether an entry can take part in a comparison at all.
      * @param {CjsFileIndexEntry} entry
-     * @returns {Boolean}
+     * @returns {boolean}
      */
     static IsComparable(entry)
     {
         return CjsFileIndexDiff._addressOf(entry) !== null;
     }
 
-    /** logicalPath -> content address, or null where there is not one. */
+    /**
+     * Maps logicalPath -> content address, or null where there is not one.
+     *
+     * @param {CjsFileIndex} index The index to read.
+     * @returns {Map<string, string|null>} Each entry's content address by lowercased logical path.
+     */
     static _addressesOf(index)
     {
         const out = new Map();
@@ -142,6 +147,10 @@ export class CjsFileIndexDiff
      * to the checksum column, which some indexes populate without a
      * content-addressed location. Null when neither is present - a plain
      * overlay row.
+     *
+     * @param {CjsFileIndexEntry} entry The entry.
+     * @returns {string|null} `<pathHash>_<checksum>` from a content-addressed location, else the lowercased checksum,
+     *   or null.
      */
     static _addressOf(entry)
     {

@@ -117,6 +117,7 @@ export class ResourceInfo
      *
      * @implemented
      * @carbon
+     * @returns {string} `"Resource"`.
      */
     static typeId()
     {
@@ -128,6 +129,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: string}} out Receives the relative path.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetRelativePath(out)
     {
@@ -139,6 +142,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: string}} out Receives the type name.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetType(out)
     {
@@ -150,6 +155,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: string}} out Receives the checksum.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetChecksum(out)
     {
@@ -161,6 +168,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: string}} out Receives the prefix.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetPrefix(out)
     {
@@ -172,6 +181,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: number}} out Receives the binary operation.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetBinaryOperation(out)
     {
@@ -183,6 +194,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: bigint}} out Receives the compressed size.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetCompressedSize(out)
     {
@@ -194,6 +207,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: bigint}} out Receives the uncompressed size.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetUncompressedSize(out)
     {
@@ -205,6 +220,8 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: string}} out Receives the location's text.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
      */
     GetLocation(out)
     {
@@ -218,6 +235,7 @@ export class ResourceInfo
      *
      * @implemented
      * @carbon
+     * @param {string} value The relative path.
      */
     SetRelativePath(value)
     {
@@ -229,6 +247,7 @@ export class ResourceInfo
      *
      * @implemented
      * @carbon
+     * @param {bigint|number|string} value The compressed size; converted with BigInt().
      */
     SetCompressedSize(value)
     {
@@ -240,6 +259,7 @@ export class ResourceInfo
      *
      * @implemented
      * @carbon
+     * @param {bigint|number|string} value The uncompressed size; converted with BigInt().
      */
     SetUncompressedSize(value)
     {
@@ -252,6 +272,7 @@ export class ResourceInfo
      *
      * @implemented
      * @carbon
+     * @param {string} value The checksum.
      */
     SetDataChecksum(value)
     {
@@ -268,6 +289,7 @@ export class ResourceInfo
      *
      * @implemented
      * @carbon
+     * @returns {Result} Success, the failure from reading the relative path, or the location's failure.
      */
     UpdateLocation()
     {
@@ -288,6 +310,8 @@ export class ResourceInfo
      * @adapted
      * @renamed operator==
      * @carbon
+     * @param {ResourceInfo} other The resource to compare with.
+     * @returns {boolean} True when both relative paths are set and equal; false when either is unset.
      */
     Equals(other)
     {
@@ -305,6 +329,8 @@ export class ResourceInfo
      *
      * @adapted
      * @renamed operator<
+     * @param {ResourceInfo} other The resource to compare with.
+     * @returns {boolean} Whether this resource sorts before `other`.
      */
     LessThan(other)
     {
@@ -324,6 +350,10 @@ export class ResourceInfo
      *
      * @implemented
      * @carbon
+     * @param {ResourceInfo|null} other The resource to copy from; a falsy value is FAIL.
+     * @param {import('./VersionInternal.js').VersionInternal} documentVersion The document version that decides which
+     *   fields are copied.
+     * @returns {Result} Success, FAIL, or the first failure from reading a required field.
      */
     SetParametersFromResource(other, documentVersion)
     {
@@ -386,6 +416,9 @@ export class ResourceInfo
      *
      * @adapted
      * @carbon
+     * @param {{value?: string}} out Receives the CSV line on success.
+     * @param {import('./VersionInternal.js').VersionInternal} _documentVersion Unused.
+     * @returns {Result} Success, or REQUIRED_RESOURCE_PARAMETER_NOT_SET when a required field is unset.
      */
     ExportToCsv(out, _documentVersion)
     {
@@ -516,7 +549,13 @@ export class ResourceInfo
         return new Result();
     }
 
-    /** A field's value into `out.value`, or RESOURCE_VALUE_NOT_SET; Carbon's getters each do this inline. */
+    /**
+     * A field's value into `out.value`, or RESOURCE_VALUE_NOT_SET; Carbon's getters each do this inline.
+     *
+     * @param {DocumentParameter} parameter The field to read.
+     * @param {{value?: *}} out Receives the field's value when it is set.
+     * @returns {Result} Success, or RESOURCE_VALUE_NOT_SET.
+     */
     _Read(parameter, out)
     {
         if (!parameter.HasValue()) return new Result(ResultType.RESOURCE_VALUE_NOT_SET);

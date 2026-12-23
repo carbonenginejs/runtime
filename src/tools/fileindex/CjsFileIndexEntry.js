@@ -72,6 +72,13 @@ export class CjsFileIndexEntry
      * Parses one comma-separated row of 2 to 6 columns - logical path, storage
      * location, checksum, uncompressed size, compressed size, binary operation -
      * of which only the first two are required.
+     *
+     * Throws TypeError when `line` is not a string, and Error for a wrong column count or a missing path or location.
+     *
+     * @param {string} line The row text.
+     * @param {number} [lineNumber=1] Source row, used only to locate errors.
+     * @param {string} [root="res"] The index root.
+     * @returns {CjsFileIndexEntry} The entry.
      */
     static parse(line, lineNumber = 1, root = "res")
     {
@@ -111,6 +118,10 @@ export class CjsFileIndexEntry
      * Lowercases, converts backslashes and prefixes the root when the value
      * carries none, rejecting empty, ".", ".." and any path outside the given
      * root.
+     *
+     * @param {*} value The path; converted to a string.
+     * @param {string} [root="res"] The index root.
+     * @returns {string} The normalized `root:/` path.
      */
     static normalizeLogicalPath(value, root = "res")
     {
@@ -143,6 +154,9 @@ export class CjsFileIndexEntry
      * Normalizes a storage location, preserving an optional lowercase "source:/"
      * prefix, and rejects an absolute path, query, fragment, URL scheme or
      * traversal segment so a location can never escape its source base URL.
+     *
+     * @param {*} value The location; converted to a string.
+     * @returns {string} The normalized location, with its source prefix lowercased.
      */
     static normalizeLocation(value)
     {
@@ -172,7 +186,14 @@ export class CjsFileIndexEntry
         return `${sourcePrefix}${segments.join("/")}`;
     }
 
-    /** Lowercases and validates a scheme-like index root such as "res" or "app". */
+    /**
+     * Lowercases and validates a scheme-like index root such as "res" or "app".
+     *
+     * Throws Error for a value that is not scheme-like.
+     *
+     * @param {*} value The root; converted to a string and trimmed.
+     * @returns {string} The lowercased root.
+     */
     static normalizeRoot(value)
     {
         const root = String(value ?? "").trim().toLowerCase();

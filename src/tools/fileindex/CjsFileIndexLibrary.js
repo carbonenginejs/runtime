@@ -109,6 +109,9 @@ export class CjsFileIndexLibrary
     /**
      * Returns the official index loaded under that layer name, or null; the
      * unsuffixed resfileindex is named "main".
+     *
+     * @param {string} name The layer name.
+     * @returns {CjsFileIndex|null} The resfileindex, or null.
      */
     GetResFileIndex(name)
     {
@@ -119,6 +122,9 @@ export class CjsFileIndexLibrary
     /**
      * Reports whether an official index was loaded under that layer name;
      * overlays do not count.
+     *
+     * @param {string} name The layer name.
+     * @returns {boolean} Whether GetResFileIndex returns an index.
      */
     HasResFileIndex(name)
     {
@@ -128,13 +134,21 @@ export class CjsFileIndexLibrary
     /**
      * Returns the named manual overlay, or null; overlay names never collide
      * with official index names.
+     *
+     * @param {string} name The overlay name.
+     * @returns {CjsFileIndexOverlay|null} The overlay, or null.
      */
     GetOverlay(name)
     {
         return this._overlaysByName.get(normalizeName(name)) ?? null;
     }
 
-    /** Reports whether a manual overlay was registered under that name. */
+    /**
+     * Reports whether a manual overlay was registered under that name.
+     *
+     * @param {string} name The overlay name.
+     * @returns {boolean} Whether GetOverlay returns an overlay.
+     */
     HasOverlay(name)
     {
         return this.GetOverlay(name) !== null;
@@ -145,8 +159,11 @@ export class CjsFileIndexLibrary
      * then the official resfileindexes, then fallback overlays, and returns a
      * record { logicalPath, indexName, overlay, mode, sourceID,
      * sourceURL, entry } or null when no layer declares it.
+     * @param {string} logicalPath The path to resolve; normalized against the res root.
      * @param {object} options indexName pins the lookup to one named overlay or
      * official index and skips precedence entirely.
+     * @returns {{logicalPath: string, indexName: string, overlay: boolean, mode: string|null, sourceID: string,
+     *   sourceURL: string, entry: CjsFileIndexEntry}|null} The resolution record, or null.
      */
     Resolve(logicalPath, options = {})
     {
@@ -176,6 +193,9 @@ export class CjsFileIndexLibrary
      * Returns a new library over the same build and loaded indexes with a
      * different overlay set, dropping the implicit "default" source so the
      * constructor re-adds it.
+     *
+     * @param {Iterable<CjsFileIndexOverlay|object>} overlays The new overlays, or overlay option objects.
+     * @returns {CjsFileIndexLibrary} The new library.
      */
     WithOverlays(overlays)
     {
@@ -192,6 +212,9 @@ export class CjsFileIndexLibrary
     /**
      * Returns the last official resfileindex declaring the path, since a later
      * index clobbers earlier records of the same logical path.
+     *
+     * @param {string} logicalPath The normalized logical path.
+     * @returns {object|null} The loaded resfileindex record, or null.
      */
     _findOfficial(logicalPath)
     {
@@ -207,6 +230,10 @@ export class CjsFileIndexLibrary
      * Returns the one overlay of the given mode that declares the path, throwing
      * when two overlays of that mode make it ambiguous rather than picking a
      * winner.
+     *
+     * @param {string} logicalPath The normalized logical path.
+     * @param {string} mode `override` or `fallback`.
+     * @returns {CjsFileIndexOverlay|null} The overlay, or null.
      */
     _findSingleOverlay(logicalPath, mode)
     {
@@ -219,6 +246,11 @@ export class CjsFileIndexLibrary
      * Turns one layer hit into the resolution record, taking the source
      * from the location prefix, else the layer sourceID, else "default", and
      * failing on an unknown source ID.
+     *
+     * @param {string} logicalPath The normalized logical path.
+     * @param {CjsFileIndexOverlay|object} layer The overlay or loaded resfileindex record.
+     * @param {boolean} isOverlay Whether the layer is an overlay.
+     * @returns {object|null} The resolution record, as Resolve returns it, or null when the layer lacks the path.
      */
     _resolveLayer(logicalPath, layer, isOverlay)
     {
@@ -251,7 +283,12 @@ export class CjsFileIndexLibrary
      * short-circuits with no network at all; "latest" reads each configured
      * client's remote metadata and keeps the highest build, and a client name
      * reads only that client. Passing both client and a named build is rejected.
-     * @returns {object} { buildRef, build, client, metadataToken,
+     * @param {object} providerValue The provider: id, remote base URLs, clients and defaultBuildRef.
+     * @param {object} [options={}] Resolution options.
+     * @param {string|number} [options.build] Build reference; defaults to the provider's defaultBuildRef.
+     * @param {string|number|null} [options.client] Client name or alias to read.
+     * @param {Function} [options.fetch] Fetch implementation; defaults to the global one.
+     * @returns {Promise<object>} { buildRef, build, client, metadataToken,
      * metadataURL, metadata, source } where source records how it was decided.
      */
     static async resolveBuild(providerValue, options = {})
@@ -312,6 +349,16 @@ export class CjsFileIndexLibrary
      * eveonline_<build>.txt as the appfileindex, then loads every resfileindex
      * it declares - all through the injected fetch and the provider's declared
      * base URLs.
+     *
+     * @param {object} providerValue The provider, as resolveBuild takes it.
+     * @param {object} [options={}] Load options.
+     * @param {string|number} [options.build] Build reference, passed to resolveBuild.
+     * @param {string|number|null} [options.client] Client name or alias, passed to resolveBuild.
+     * @param {Function} [options.fetch] Fetch implementation; defaults to the global one.
+     * @param {object} [options.requestInit] Request options for each index fetch.
+     * @param {Iterable<CjsFileIndexOverlay|object>} [options.overlays] Manual overlays.
+     * @param {Iterable<CjsFileIndexSource|object>} [options.sources] Extra sources.
+     * @returns {Promise<CjsFileIndexLibrary>} The library.
      */
     static async load(providerValue, options = {})
     {
