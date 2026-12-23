@@ -8,15 +8,18 @@ import { mat4 } from "#math/mat4";
 import { TriBatchType } from "#consts/graphics";
 import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { CjsCharacterClothSolver } from "../../cloth/CjsCharacterClothSolver.js";
+import { CjsCharacterClothLayout } from "../../cloth/CjsCharacterClothLayout.js";
 import { Tr2PerAreaDataSkinned } from "./Tr2PerAreaDataSkinned.js";
 
 /**
  * The simulated garment an actor makes when it enters a cloth scene with its resource loaded, standing where Carbon's
- * actor held its APEX clothing actor: its grid's targets, three floats a particle; its helper joints, twelve floats a
- * joint; each helper's inverse bind frame; the resource's index of the bone the targets lean toward; whether the
- * last update continued the one before; the mesh it draws (`Tr2ClothingActor.SetMesh`); and each drawn area's data.
- * @typedef {{ targets: Float32Array, joints: Float32Array, bindInverse: mat4[], followBone: number,
- *   continuous: boolean, mesh: ?Tr2Mesh, areaData: Map<object, Tr2PerAreaDataSkinned> }} CjsCharacterClothGarment
+ * actor held its APEX clothing actor: the scene it is in; its grid's state (`CjsCharacterClothLayout`); its helper
+ * joints, twelve floats a joint, each helper's particle and inverse bind frame; the resource's index of the bone the
+ * targets lean toward and of each capsule end's bone; whether the last update continued the one before; the mesh it
+ * draws (`Tr2ClothingActor.SetMesh`); and each drawn area's data.
+ * @typedef {{ scene: CjsCharacterClothScene, layout: CjsCharacterClothLayout, joints: Float32Array, helpers: number[],
+ *   bindInverse: mat4[], followBone: number, capsuleBones: Int32Array, continuous: boolean, mesh: ?Tr2Mesh,
+ *   areaData: Map<object, Tr2PerAreaDataSkinned> }} CjsCharacterClothGarment
  */
 
 /**
@@ -283,8 +286,8 @@ export class Tr2ClothingActor extends IInitialize
   }
 
   /**
-   * Enters the cloth scene, and makes the simulated garment from the resource once it has loaded: its targets and
-   * helper joints, and each helper's inverse bind frame from the grid's bind positions.
+   * Enters the cloth scene, and makes the simulated garment from the resource once it has loaded, in that scene: its
+   * grid's state, its helper joints and each helper's inverse bind frame from the grid's bind positions.
    * Carbon Tr2ClothingActor::AddToApexScene (Apex/Tr2ClothingActor.cpp:82-198 at trinity dbc510a98~1).
    *
    * @adapted makes our garment's arrays where Carbon made an APEX clothing actor from the asset (cpp:110-197).
@@ -322,22 +325,32 @@ export class Tr2ClothingActor extends IInitialize
     const bindInverse = helpers.map(() => mat4.create()); // alloc: once a garment, as Carbon allocates its bone array
     CjsCharacterClothSolver.bindInverses(positions, columns, rows, helpers, bindInverse);
 
-    let followBone = 0;
-    for (let i = 0; i < this.clothingRes.GetNumBones(); i++)
+    // The resource's index of each bone the garment reads, the follow bone and each capsule end's, all of which the
+    // resource names.
+    const names = [];
+    for (let i = 0; i < this.clothingRes.GetNumBones(); i++) names.push(this.clothingRes.GetBoneName(i));
+    const boneOf = name => names.indexOf(name);
+    const capsuleBones = new Int32Array(2 * asset.capsules.length); // alloc: once a garment
+    for (let c = 0; c < asset.capsules.length; c++)
     {
-      if (this.clothingRes.GetBoneName(i) === asset.followBone) followBone = i;
+      capsuleBones[2 * c] = boneOf(asset.capsules[c].bones[0]);
+      capsuleBones[2 * c + 1] = boneOf(asset.capsules[c].bones[1]);
     }
 
     this._lastBoundBoneList = null;
     this._clothingActor = {
-      targets: new Float32Array(3 * columns * rows), // alloc: once a garment
+      scene: clothScene,
+      layout: CjsCharacterClothLayout.fromAsset(asset),
       joints: new Float32Array(12 * helpers.length), // alloc: once a garment
+      helpers,
       bindInverse,
-      followBone,
+      followBone: boneOf(asset.followBone),
+      capsuleBones,
       continuous: false,
       mesh: this._mesh,
       areaData: new Map() // alloc: once a garment
     };
+    clothScene.AddActor(this);
   }
 
   /**
@@ -382,6 +395,7 @@ export class Tr2ClothingActor extends IInitialize
    */
   Cleanup()
   {
+    if (this._clothingActor !== null) this._clothingActor.scene.RemoveActor(this);
     this._clothingActor = null;
   }
 
@@ -468,10 +482,11 @@ export class Tr2ClothingActor extends IInitialize
   /**
    * Hands the frame's pose to the simulated garment, first entering the scene it is given when it is in none: each
    * particle's target is its bind position skinned by its four bones, leaned by its follow toward the follow bone's
-   * rigid move; the helper joints follow the targets. Then the reset flag clears.
+   * rigid move, and each capsule end is its bone's move of its bind position. The cloth scene steps the garment and
+   * computes its helper joints (`CjsCharacterClothScene.PostUpdate`). Then the reset flag clears.
    * Carbon Tr2ClothingActor::UpdateState (Apex/Tr2ClothingActor.cpp:276-361 at trinity dbc510a98~1).
    *
-   * @adapted computes the targets and helper joints where Carbon converted the palette for APEX's actor (cpp:296-360),
+   * @adapted computes the targets and capsule ends where Carbon converted the palette for APEX's actor (cpp:296-360),
    *   and first renews its resource's owner link, requesting the resource again when resMan let it go, which Carbon,
    *   never expiring a resource, lacks.
    * @param {mat4} _globalPose The object's world transform.
@@ -501,7 +516,7 @@ export class Tr2ClothingActor extends IInitialize
     // The targets: skinned, then leaned toward the follow bone's rigid move.
     const asset = this.clothingRes.GetAsset();
     const positions = asset.positions, skinIndices = asset.skinIndices, skinWeights = asset.skinWeights, follow = asset.follow;
-    const targets = garment.targets;
+    const layout = garment.layout, targets = layout.target;
     const pal = skinningMatrices, map = this._boneMap, f = 12 * map[garment.followBone];
     for (let i = 0, p = 0; p < targets.length; i++, p += 3)
     {
@@ -522,7 +537,20 @@ export class Tr2ClothingActor extends IInitialize
       targets[p + 2] = sz + lean * (x * pal[f + 8] + y * pal[f + 9] + z * pal[f + 10] + pal[f + 11] - sz);
     }
 
-    CjsCharacterClothSolver.jointsFromParticles(targets, asset.columns, asset.rows, asset.helpers, garment.bindInverse, garment.joints);
+    // The capsules: each end's bind position moved by its bone, and its radius.
+    const capsules = asset.capsules, ends = layout.capsules, bones = garment.capsuleBones;
+    for (let c = 0; c < capsules.length; c++)
+    {
+      const bind = capsules[c].ends, radii = capsules[c].radii, k = 8 * c;
+      for (let e = 0; e < 2; e++)
+      {
+        const o = 12 * map[bones[2 * c + e]], x = bind[3 * e], y = bind[3 * e + 1], z = bind[3 * e + 2], at = k + 4 * e;
+        ends[at] = x * pal[o] + y * pal[o + 1] + z * pal[o + 2] + pal[o + 3];
+        ends[at + 1] = x * pal[o + 4] + y * pal[o + 5] + z * pal[o + 6] + pal[o + 7];
+        ends[at + 2] = x * pal[o + 8] + y * pal[o + 9] + z * pal[o + 10] + pal[o + 11];
+        ends[at + 3] = radii[e];
+      }
+    }
 
     garment.continuous = !this.resetCloth && continuousFlag === Tr2ClothingActor.UpdateStateFlag.IS_CONTINUOUS;
     this.resetCloth = false;

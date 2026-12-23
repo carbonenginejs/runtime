@@ -1,8 +1,6 @@
 // CjsCharacterClothBuilder on shipped garments: the two female pencil skirts, read through tools-core.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mat4 } from "../../../npm/dist/global/math/mat4.js";
-import { quat } from "../../../npm/dist/global/math/quat.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { CjsCharacterClothBuilder } from "../../../npm/dist/character/index.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -13,33 +11,11 @@ const SKIRTS = [
   "res:/graphics/character/female/paperdoll/bottomouter/skirtmilf02/skirtmilf02.gr2"
 ];
 
-/** A bone's bind position in the model's space, composing its local transforms up to the root. */
-function BindPosition(bones, name)
-{
-  const world = mat4.create(), local = mat4.create(), rotation = quat.create();
-  for (let i = bones.findIndex(bone => bone.name === name); i !== -1; i = bones[i].parentIndex)
-  {
-    // Granny leaves out a transform part its flags mark as identity.
-    const bone = bones[i], orientation = bone.orientation ?? [ 0, 0, 0, 1 ];
-    quat.set(rotation, orientation[0], orientation[1], orientation[2], orientation[3]);
-    mat4.fromRotationTranslation(local, rotation, bone.position ?? [ 0, 0, 0 ]);
-    mat4.multiply(world, local, world);
-  }
-  return [ world[12], world[13], world[14] ];
-}
-
-/** The skirt's cloth mesh and its skeleton's Hips, as the builder takes them. */
+/** The skirt's cloth mesh and skeleton, as the builder takes them. */
 async function Skirt(path)
 {
   const json = CjsGr2Format.read(CjsGr2Format.readRaw(await resources.Read(path)), { emit: "json" });
-  const mesh = json.meshes.find(candidate => /^Skirt/.test(candidate.name));
-  return {
-    positions: mesh.vertex.position,
-    boneNames: mesh.boneBindings.map(binding => binding.name),
-    boneIndices: mesh.vertex.blendIndice,
-    boneWeights: mesh.vertex.blendWeight,
-    axis: BindPosition(json.models[0].skeleton.bones, "Hips")
-  };
+  return CjsCharacterClothBuilder.sourceFromGranny(json, json.meshes.find(candidate => /^Skirt/.test(candidate.name)).name);
 }
 
 for (const path of SKIRTS)
@@ -101,6 +77,8 @@ for (const path of SKIRTS)
     assert.equal(document.pins[particles - 1], 1);
     assert.equal(document.pins[0], 0);
     assert.equal(document.tether[particles - 1], 0, "the waist has no tether");
+    assert.equal(document.capsules.length, 5);
+    assert.ok(document.capsules.every(capsule => capsule.ends.length === 6), "each capsule carries its ends' bind positions");
     assert.ok(document.tether[0] > high - low - 1e-6, "the hem's tether is at least the skirt's height");
   });
 }

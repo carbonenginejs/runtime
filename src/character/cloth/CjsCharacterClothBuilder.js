@@ -5,14 +5,16 @@ import { quat } from "#math/quat";
 
 /**
  * A garment's cloth mesh as the builder takes it: its base positions, three floats a vertex; its skin, four bone
- * indices and weights a vertex into `boneNames`; and the bind position of the bone the grid stands about.
+ * indices and weights a vertex into `boneNames`; the bind position of the bone the grid stands about; and the bind
+ * position of each bone the capsules name, by name.
  * @typedef {{ positions: ArrayLike<number>, boneNames: string[], boneIndices: ArrayLike<number>,
- *   boneWeights: ArrayLike<number>, axis: ArrayLike<number> }} CjsCharacterClothSource
+ *   boneWeights: ArrayLike<number>, axis: ArrayLike<number>, bindPositions: Object<string, number[]> }} CjsCharacterClothSource
  */
 
 /**
- * A capsule the cloth collides with: the bones at its two ends, by name, and its radius at each.
- * @typedef {{ bones: string[], radii: number[] }} CjsCharacterClothCapsule
+ * A capsule the cloth collides with: the bones at its two ends, by name, their bind positions (six floats), and its
+ * radius at each.
+ * @typedef {{ bones: string[], ends: number[], radii: number[] }} CjsCharacterClothCapsule
  */
 
 /**
@@ -71,25 +73,38 @@ export class CjsCharacterClothBuilder
 
   /**
    * A cloth mesh as the builder takes it, from a decoded Granny file (`CjsGr2Format`, `emit: "json"`): the named
-   * mesh's base positions and skin, and the bind position of `axisBone` in the file's first skeleton.
+   * mesh's base positions and skin, and the bind positions of `axisBone` and of the default capsules' bones in the file's
+   * first skeleton.
    * @param {object} json The decoded file.
    * @param {string} meshName The cloth mesh's name.
    * @param {string} [axisBone] The bone the grid stands about; the follow bone by default.
    * @returns {CjsCharacterClothSource|null} The source, or null when the file has no mesh of that name or its skeleton
-   *   no such bone.
+   *   lacks one of those bones.
    */
   static sourceFromGranny(json, meshName, axisBone = CjsCharacterClothBuilder.defaults.followBone)
   {
     const mesh = json.meshes.find(candidate => candidate.name === meshName);
     if (mesh === undefined) return null;
-    const axis = CjsCharacterClothBuilder.bindPosition(json.models[0].skeleton.bones, axisBone);
+    const bones = json.models[0].skeleton.bones;
+    const axis = CjsCharacterClothBuilder.bindPosition(bones, axisBone);
     if (axis === null) return null;
+    const bindPositions = {};
+    for (const capsule of CjsCharacterClothBuilder.defaults.capsules)
+    {
+      for (const name of capsule.bones)
+      {
+        const position = CjsCharacterClothBuilder.bindPosition(bones, name);
+        if (position === null) return null;
+        bindPositions[name] = position;
+      }
+    }
     return {
       positions: mesh.vertex.position,
       boneNames: mesh.boneBindings.map(binding => binding.name),
       boneIndices: mesh.vertex.blendIndice,
       boneWeights: mesh.vertex.blendWeight,
-      axis
+      axis,
+      bindPositions
     };
   }
 
@@ -178,7 +193,11 @@ export class CjsCharacterClothBuilder
       rest: links.rest,
       stiffness: links.stiffness,
       colours: links.colours,
-      capsules: options.capsules.map(capsule => ({ bones: capsule.bones.slice(), radii: capsule.radii.slice() })),
+      capsules: options.capsules.map(capsule => ({
+        bones: capsule.bones.slice(),
+        ends: [ ...source.bindPositions[capsule.bones[0]], ...source.bindPositions[capsule.bones[1]] ],
+        radii: capsule.radii.slice()
+      })),
       helpers,
       vertexCount,
       helperIndices: weights.indices,

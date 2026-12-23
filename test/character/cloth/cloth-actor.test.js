@@ -7,6 +7,15 @@ import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { CjsCharacterClothBuilder, CjsCharacterClothConstructor, CjsCharacterClothScene, Tr2ClothingActor, Tr2ClothingRes } from "../../../npm/dist/character/index.js";
+
+/** The cloth scene's step with the solver off, so the helper joints follow the targets. */
+function JointsFromTargets(t, scene)
+{
+  const solver = CjsCharacterClothScene.clothSolver;
+  CjsCharacterClothScene.clothSolver = "off";
+  t.after(() => { CjsCharacterClothScene.clothSolver = solver; });
+  scene.PostUpdate(0);
+}
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import { clientResources } from "../../support/clientResources.js";
 import "../../support/frameLoop.js";
@@ -20,14 +29,7 @@ const { IS_CONTINUOUS, IS_NOT_CONTINUOUS } = Tr2ClothingActor.UpdateStateFlag;
 async function SkirtDocument()
 {
   const json = CjsGr2Format.read(CjsGr2Format.readRaw(await resources.Read(SKIRT)), { emit: "json" });
-  const mesh = json.meshes.find(candidate => candidate.name === "SkirtShape");
-  return CjsCharacterClothBuilder.build({
-    positions: mesh.vertex.position,
-    boneNames: mesh.boneBindings.map(binding => binding.name),
-    boneIndices: mesh.vertex.blendIndice,
-    boneWeights: mesh.vertex.blendWeight,
-    axis: [ 0, 0.98, 0.0236 ]
-  });
+  return CjsCharacterClothBuilder.build(CjsCharacterClothBuilder.sourceFromGranny(json, "SkirtShape"));
 }
 
 /** blue.resMan serving the document as a .json file, for one test; it is put back after. */
@@ -86,8 +88,9 @@ test("an actor loads its document, makes its garment in the scene, and its targe
   actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, scene);
   const garment = actor.GetApexRenderable();
   assert.notEqual(garment, null, "a loaded resource makes the garment as the actor enters the scene");
+  JointsFromTargets(t, scene);
   assert.equal(actor.isInScene, true);
-  for (let i = 0; i < document.positions.length; i++) assert.ok(Math.abs(garment.targets[i] - document.positions[i]) < 1e-5);
+  for (let i = 0; i < document.positions.length; i++) assert.ok(Math.abs(garment.layout.target[i] - document.positions[i]) < 1e-5);
   const identity = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ];
   for (let j = 0; j < garment.joints.length; j++) assert.ok(Math.abs(garment.joints[j] - identity[j % 12]) < 1e-5, `joint float ${j}`);
   assert.equal(garment.continuous, true);
@@ -105,16 +108,18 @@ test("under a rigid palette the targets and every helper joint move rigidly, so 
   const palette = Palette(BONES, () => rigid);
   actor.BindToRig(BONES, BONES.length, true);
   actor.resetCloth = true;
-  actor.UpdateState(mat4.create(), palette, BONES.length, IS_CONTINUOUS, new CjsCharacterClothScene());
+  const scene = new CjsCharacterClothScene();
+  actor.UpdateState(mat4.create(), palette, BONES.length, IS_CONTINUOUS, scene);
   const garment = actor.GetApexRenderable();
+  assert.equal(garment.continuous, false, "resetCloth teleports once");
+  JointsFromTargets(t, scene);
 
   for (let p = 0; p < document.positions.length; p += 3)
   {
     const expected = Apply(palette, 0, document.positions.slice(p, p + 3));
-    for (let c = 0; c < 3; c++) assert.ok(Math.abs(garment.targets[p + c] - expected[c]) < 1e-5);
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(garment.layout.target[p + c] - expected[c]) < 1e-5);
   }
   for (let j = 0; j < garment.joints.length; j++) assert.ok(Math.abs(garment.joints[j] - palette[j % 12]) < 1e-5, `joint float ${j}`);
-  assert.equal(garment.continuous, false, "resetCloth teleports once");
   assert.equal(actor.resetCloth, false);
 });
 
@@ -134,7 +139,7 @@ test("a particle's target leans by its follow from its skin toward the follow bo
 
   for (let i = 0; i < document.follow.length; i++)
   {
-    const rise = garment.targets[3 * i + 1] - document.positions[3 * i + 1];
+    const rise = garment.layout.target[3 * i + 1] - document.positions[3 * i + 1];
     assert.ok(Math.abs(rise - 0.1 * document.follow[i]) < 1e-5, `particle ${i}`);
   }
   assert.equal(garment.continuous, false);
@@ -186,5 +191,5 @@ test("a document handed in, with nothing read, makes an actor's garment (supply 
   actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, new CjsCharacterClothScene());
   const garment = actor.GetApexRenderable();
   assert.notEqual(garment, null);
-  for (let i = 0; i < document.positions.length; i++) assert.ok(Math.abs(garment.targets[i] - document.positions[i]) < 1e-5);
+  for (let i = 0; i < document.positions.length; i++) assert.ok(Math.abs(garment.layout.target[i] - document.positions[i]) < 1e-5);
 });

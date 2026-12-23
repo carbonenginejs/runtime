@@ -19,14 +19,7 @@ const DOCUMENT = "res:/test/cloth/skirtmilf01.json";
 async function SkirtDocument()
 {
   const json = CjsGr2Format.read(CjsGr2Format.readRaw(await resources.Read(SKIRT)), { emit: "json" });
-  const mesh = json.meshes.find(candidate => candidate.name === "SkirtShape");
-  return CjsCharacterClothBuilder.build({
-    positions: mesh.vertex.position,
-    boneNames: mesh.boneBindings.map(binding => binding.name),
-    boneIndices: mesh.vertex.blendIndice,
-    boneWeights: mesh.vertex.blendWeight,
-    axis: [ 0, 0.98, 0.0236 ]
-  });
+  return CjsCharacterClothBuilder.build(CjsCharacterClothBuilder.sourceFromGranny(json, "SkirtShape"));
 }
 
 /** A resource loaded from bytes, as resMan would hand it. */
