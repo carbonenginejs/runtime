@@ -82,8 +82,9 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   };
 
   /**
-   * Its container's initialization, then its SH probes and reflection map loaded, as `Tr2InteriorCell::Initialize`
-   * loads them (Tr2InteriorCell.cpp:59-62 at trinity 24d033fa~1).
+   * Its container's initialization, then its SH probes and reflection map loaded and its store handed to every static
+   * it holds, as `Tr2InteriorCell::Initialize` loads them and sets itself as each static's cell
+   * (Tr2InteriorCell.cpp:59-67 at trinity 24d033fa~1): a load fills its list without the list's insert.
    *
    * @returns {boolean} True.
    */
@@ -92,6 +93,7 @@ export class CjsSpaceInteriorCell extends EveChildContainer
     super.Initialize();
     this._SetSHProbeResource();
     this._SetReflectionMapPath();
+    for (let i = 0; i < this.objects.length; i++) this._BindStore(this.objects[i]);
     return true;
   }
 
@@ -275,9 +277,7 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   }
 
   /**
-   * Its container's list handling, then each static it takes reads its store: every area's effect of the static's
-   * mesh, as `Tr2InteriorStatic::BindLowLevelShaders` hands its cell's store to its meshes
-   * (Interior/Tr2InteriorStatic.cpp:202-223 at trinity 24d033fa~1).
+   * Its container's list handling, then each static it takes reads its store (`_BindStore`).
    *
    * @param {number} event The BLUELISTEVENT.
    * @param {number} [key] The index.
@@ -289,10 +289,24 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   OnListModified(event, key = 0, key2 = 0, value = null, list = null)
   {
     super.OnListModified(event, key, key2, value, list);
-    if (list === this.objects && (event & BLUELISTEVENT.BELIST_EVENTMASK) === BLUELISTEVENT.BELIST_INSERTED && value.mesh !== null)
+    if (list === this.objects && (event & BLUELISTEVENT.BELIST_EVENTMASK) === BLUELISTEVENT.BELIST_INSERTED) this._BindStore(value);
+  }
+
+  /**
+   * Hands its store to every area's effect of a static's mesh, as `Tr2InteriorStatic::BindLowLevelShaders` hands its
+   * cell's store to its meshes (Interior/Tr2InteriorStatic.cpp:202-223 at trinity 24d033fa~1), skipping an area with no
+   * effect, as `Tr2Mesh::BindAreaShaders` skips an area with no material (Tr2Mesh.cpp:227-233 at trinity 24d033fa~1).
+   *
+   * @param {EveChildMesh} object The static.
+   * @returns {void}
+   */
+  _BindStore(object)
+  {
+    if (object.mesh === null) return;
+    const areas = object.mesh.GetAllAreas();
+    for (let i = 0; i < areas.length; i++)
     {
-      const areas = value.mesh.GetAllAreas();
-      for (let i = 0; i < areas.length; i++) areas[i].effect.SetVariableStore(this.variableStore);
+      if (areas[i].effect !== null) areas[i].effect.SetVariableStore(this.variableStore);
     }
   }
 

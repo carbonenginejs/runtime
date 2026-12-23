@@ -118,6 +118,29 @@ test("a cell's own reflection map takes the place of its interior's, and its sta
   }
 });
 
+test("a cell filled without the list's insert, as a load fills it, hands its store to its statics' effects when initialized (Interior/Tr2InteriorCell.cpp:64-67 at trinity 24d033fa~1)", t =>
+{
+  const cell = new CjsSpaceInteriorCell();
+  const quiet = t.mock.method(cell, "OnListModified", () => {});
+  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Glass(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ])) cell.objects.Append(mesh);
+  quiet.mock.restore();
+  const effect = cell.objects[0].mesh.transparentAreas[0].effect;
+  assert.notEqual(effect.GetVariableStore(), cell.variableStore, "the list's insert did not run");
+
+  cell.Initialize();
+  assert.equal(effect.GetVariableStore(), cell.variableStore);
+});
+
+test("an interior given its map path without the notify, as a load gives it, loads the map when initialized (Interior/Tr2InteriorCell.cpp:59-62 at trinity 24d033fa~1)", () =>
+{
+  const interior = new CjsSpaceInterior();
+  interior.reflectionMapPath = "res:/interior_cube.dds";
+  assert.equal(interior._reflectionMap, null, "no notify ran");
+
+  interior.Initialize();
+  assert.equal(interior._reflectionMap, blue.resMan.GetResource("res:/interior_cube.dds"));
+});
+
 test("the interior's map reaches a cell with none of its own, and a change of it reaches the cell", t =>
 {
   const { interior, b, update } = Interior(t);

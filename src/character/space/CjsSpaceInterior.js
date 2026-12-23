@@ -274,13 +274,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Each cell it holds takes it as its owner, as `EveSpaceObject2::Initialize` sets its effect children's
-   * (EveSpaceObject2.cpp:257-268): a load or `from` fills its cells without the list's insert.
+   * (EveSpaceObject2.cpp:257-268): a load or `from` fills its cells without the list's insert. Then its reflection map
+   * is loaded, as Incarna's cell loads its own at its `Initialize` (Interior/Tr2InteriorCell.cpp:59-62 at trinity
+   * 24d033fa~1).
    *
    * @returns {boolean} True.
    */
   Initialize()
   {
     for (let i = 0; i < this.cells.length; i++) this.cells[i].SetOwner(this);
+    this._SetReflectionMapPath();
     return true;
   }
 
@@ -749,8 +752,19 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "castShadow")) this.ReRegister();
-    if (IsMatch(propertyName, "reflectionMapPath")) this._reflectionMap = this.reflectionMapPath ? blue.resMan.GetResource(this.reflectionMapPath) : null;
+    if (IsMatch(propertyName, "reflectionMapPath")) this._SetReflectionMapPath();
     return true;
+  }
+
+  /**
+   * Its reflection map from `reflectionMapPath`, through resMan; none for an empty path. Modelled on:
+   * Tr2InteriorCell::SetReflectionMapPath (Interior/Tr2InteriorCell.cpp:85-99 at trinity 24d033fa~1).
+   *
+   * @returns {void}
+   */
+  _SetReflectionMapPath()
+  {
+    this._reflectionMap = this.reflectionMapPath ? blue.resMan.GetResource(this.reflectionMapPath) : null;
   }
 
   /**
