@@ -366,7 +366,8 @@ export class EveSpherePin extends IInitialize
    * Empty selections destroy the old buffer but retain the native rebuild flag.
    *
    * @adapted JavaScript has no reference parameters: a reused result record carries the primitive count and indices;
-   *   the AL description replaces the stride/count overload.
+   *   the AL description replaces the stride/count overload; the old buffer is destroyed where Carbon assigns an empty
+   *   Tr2BufferAL; the indices are copied into a Uint16Array for the upload.
    * @carbon
    */
   CreateIndexBuffer()
@@ -391,8 +392,8 @@ export class EveSpherePin extends IInitialize
    * JS geometry already retains decoded CPU channels, so the same resource
    * replaces Carbon's separate "raw" TriGrannyRes request.
    *
-   * @adapted Ours: the geometry resource keeps its decoded CPU channels, so it stands in for Carbon's separate "raw"
-   *   TriGrannyRes.
+   * @adapted Ours: the geometry resource keeps its decoded CPU channels, so the pin's own geometry resource, or without
+   *   one the resource at the path, stands in for Carbon's separate "raw" TriGrannyRes.
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused.
    */
@@ -636,7 +637,9 @@ export class EveSpherePin extends IInitialize
    * Binds selected pin indices beside shared mesh-zero / LOD-zero vertices.
    * JS realizes geometry lazily here because its resource layer cannot use AL.
    *
-   * @adapted Ours: the resource layer cannot reach the AL, so the LOD's GPU allocations are created here on first draw.
+   * @adapted Ours: the resource layer cannot reach the AL, so the LOD's GPU allocations are created here on first draw
+   *   where Carbon tests m_allocationsValid; also asks the effect's IsGood and its own before drawing, which Carbon
+   *   does not.
    * @carbon
    * @param {ITriRenderBatchAccumulator} accumulator Receives the batch.
    * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
