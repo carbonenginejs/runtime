@@ -103,9 +103,9 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
 
   /**
    * Completes a write without releasing the owned index storage.
-   * Carbon also has an empty release body (EveSOFData.cpp:964-966).
+   * Carbon also has an empty release body (EveSOFData.cpp:969-971).
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    * @carbon
    */
