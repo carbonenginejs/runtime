@@ -89,7 +89,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    */
   _pointOfInterestAnchorCenter = vec3.create();
 
-  /** m_pointOfInterestAnchorCenter (Vector3) [READ] */
+  /** m_positionAnchorCenter (Vector3) [READ] (EveVirtualCamera.h:93) */
   @type.vec3
   positionAnchorCenter = vec3.create();
 
@@ -115,7 +115,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    */
   _pointOfInterestAnchorRadius = 0;
 
-  /** m_pointOfInterestAnchorRadius (float) [READ] */
+  /** m_positionAnchorRadius (float) [READ] (EveVirtualCamera.h:94) */
   @type.float32
   positionAnchorRadius = 0;
 
