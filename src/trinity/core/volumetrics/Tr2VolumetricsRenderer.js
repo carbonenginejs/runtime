@@ -667,7 +667,7 @@ export class Tr2VolumetricsRenderer extends IRoot
    *
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool the persistent texture comes from.
    * @returns {GpuResourceHandle} The four-slice transparent texture.
-   * @adapted
+   * @adapted JavaScript has no overloads: one GetPersistentTexture takes the dimensions, usage and initial data
    * @carbon
    */
 
