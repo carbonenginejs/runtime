@@ -550,7 +550,9 @@ export class EveDamageOverlay extends IInitialize
   /**
    * Advances armour impacts, faders, priorities and data-texture rows.
    *
-   * @adapted texel rows are vec4 arrays grown and trimmed in place where Carbon resizes a struct vector.
+   * @adapted texel rows are vec4 arrays grown and trimmed in place where Carbon resizes a struct vector. The armour
+   *   impacts are a Map walked in insertion order where Carbon's std::map walks in key order, and minTexelRows is
+   *   converted with Number( minTexelRows ) >>> 0 where Carbon's parameter is typed size_t.
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta and is passed to the faders.
    * @param {EveDamageOverlayOwnerInfo} ownerInfo The owner's frustum state, pixel size, bounding sphere and locator lookup.
@@ -627,8 +629,8 @@ export class EveDamageOverlay extends IInitialize
   /**
    * Requests or releases this overlay's shared data-texture block.
    *
-   * @adapted no raw pointers: passes the header and row arrays where Carbon passes first-element pointers, null when
-   *   empty.
+   * @adapted no raw pointers: passes the header and row arrays where Carbon passes first-element pointers, and an
+   *   empty row array where Carbon passes nullptr.
    * @carbon
    * @param {Tr2DataTextureManager} dataTextureManager The manager that holds the shared data texture.
    * @param {boolean} hasActivity False releases the block; true requests it.
