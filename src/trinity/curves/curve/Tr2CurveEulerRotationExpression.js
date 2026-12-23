@@ -6,6 +6,7 @@ import { fromYawPitchRollCarbon, quat } from "#math/quat";
 import { ITriFunction, ITriQuaternionFunction, ITriScalarFunction, IInitialize, BlueList } from "#blue";
 import { type } from "#schema";
 import { CjsControllerExpressionProgram } from "../../controllers/expression/CjsControllerExpressionProgram.js";
+import { TriPerlinCurve } from "./TriPerlinCurve.js";
 
 
 /**
@@ -460,16 +461,23 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Gets this curve's per-instance random constant, which stays fixed until
    * ResetRandomConstant is called so `randomConstant` expressions are stable
-   * over time. Native fake-random override is not implemented.
+   * over time; 0.21 while the expressionCurveFakeRandom setting is on (Tr2CurveEulerRotationExpression.cpp:213-223).
+   * The setting is held on TriPerlinCurve.
    *
-   * @notImplemented not yet ported: returns 0.21 when g_expressionCurveFakeRandom is set, else m_randomConstant; the
-   *   body returns the constant only.
+   * @implemented
    * @returns {number} Cached random constant.
    * @carbon
    */
   GetRandomConstant()
   {
-    return this.randomConstant;
+    if (TriPerlinCurve.expressionCurveFakeRandom)
+    {
+      return Math.fround(0.21);
+    }
+    else
+    {
+      return this.randomConstant;
+    }
   }
 
   /**
@@ -498,20 +506,20 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
 
   /**
    * Compiles and evaluates an arbitrary expression against this curve's current arguments
-   * (the time of the last sample and the inputs), changing nothing, returning 0 when it does not compile; uses the JavaScript parser.
+   * (the time of the last sample and the inputs), changing nothing; uses the JavaScript parser. An expression that does
+   * not parse, the empty one included, throws the parse error, as the Python wrap raises Carbon's value-error result.
    *
-   * @adapted JavaScript has no reference out-parameter: returns the value, passed through Number(); the compile is
-   *   given no externals, so the shared default functions and constants and any variable name parse; not yet ported:
-   *   the value-error result for an expression that does not parse, the empty expression included, which returns 0.
+   * @adapted JavaScript has no reference out-parameter: returns the value, passed through Number(), and throws the
+   *   parse error for Carbon's BlueStdResult value error; the compile is given no externals, so the shared default
+   *   functions and constants and any variable name parse.
    * @param {string} expression Source text.
-   * @returns {number} Evaluation result, NaN included, or zero when it does not compile.
+   * @returns {number} Evaluation result, NaN included.
+   * @throws {CjsControllerExpressionCompileError} The parse error when the expression does not parse.
    */
   EvaluateExpression(expression)
   {
-    const program = CjsControllerExpressionProgram.Compile(expression, {
-      emptyValue: 0
-    });
-    return program.IsValid() ? Number(program.Evaluate(this._Context(this._currentTime))) : 0;
+    const program = CjsControllerExpressionProgram.Compile(expression, { allowEmpty: false });
+    return Number(program.Evaluate(this._Context(this._currentTime)));
   }
 
   /**

@@ -186,9 +186,7 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Samples the existing child-sum algorithm into the output.
    * JavaScript uses seconds-first/output-last calls; native tick overloads are not dispatched.
    *
-   * @adapted Ours: time first and output last; sums in `out` what Carbon's GetValue returns by value. Each child
-   *   samples into the `_childValue` member, which is not zeroed per child as Carbon's local is, so a child that
-   *   leaves its output untouched adds the value before it.
+   * @adapted Ours: time first and output last; sums in `out` what Carbon's GetValue returns by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -199,6 +197,7 @@ export class Tr2CurveCombiner extends ITriCurveLength
     vec3.zero(out);
     for (const curve of this.curves)
     {
+      vec3.zero(this._childValue);
       curve.GetValueAt(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }

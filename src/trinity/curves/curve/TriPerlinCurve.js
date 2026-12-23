@@ -36,7 +36,9 @@ export class TriPerlinCurve extends ITriScalarFunction
   /**
    * Carbon g_expressionCurveFakeRandom (Tr2CurveScalarExpression.cpp:11, the
    * "expressionCurveFakeRandom" setting, default false): a deterministic
-   * random for expression previews. It is held here, on its only reader.
+   * random for expression previews. It is held here; the GetRandomConstant of
+   * Tr2CurveScalarExpression, Tr2CurveEulerRotationExpression and
+   * Tr2CurveVector3Expression read it too.
    */
   @be.setting({
     name: "expressionCurveFakeRandom",

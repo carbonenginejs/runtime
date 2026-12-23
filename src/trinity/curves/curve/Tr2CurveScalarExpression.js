@@ -6,6 +6,7 @@ import { random as carbonRandom } from "#math/random";
 import { ITriScalarFunction, ITriFunction, IInitialize, BlueList } from "#blue";
 import { type } from "#schema";
 import { CjsControllerExpressionProgram } from "../../controllers/expression/CjsControllerExpressionProgram.js";
+import { TriPerlinCurve } from "./TriPerlinCurve.js";
 
 
 /**
@@ -264,16 +265,23 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   }
 
   /**
-   * Gets this curve's random constant.
+   * Gets this curve's random constant, or 0.21 while the expressionCurveFakeRandom setting is on
+   * (Tr2CurveScalarExpression.cpp:224-234); the setting is held on TriPerlinCurve.
    *
-   * @notImplemented not yet ported: returns 0.21 when g_expressionCurveFakeRandom is set, else m_randomConstant; the
-   *   body returns the constant only.
+   * @implemented
    * @returns {number} The random constant, in [0, 1).
    * @carbon
    */
   GetRandomConstant()
   {
-    return this.randomConstant;
+    if (TriPerlinCurve.expressionCurveFakeRandom)
+    {
+      return Math.fround(0.21);
+    }
+    else
+    {
+      return this.randomConstant;
+    }
   }
 
   /**

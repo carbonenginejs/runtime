@@ -11,8 +11,8 @@ import "#consts/graphics/trinityEnums";
 /**
  * Vector function combining its child vector functions with Carbon's multiply,
  * add or average operator; multiply starts from ones and the additive paths from
- * zero. Sampling retains the existing instance child scratch; native sampling
- * uses local temporaries. Numeric tick overloads remain unimplemented.
+ * zero. Each combiner and derivative zeroes the instance child scratch once per
+ * call, as Carbon's local temporary starts at zero.
  */
 @be.define({
   name: "TriVectorSequencer",
@@ -116,14 +116,12 @@ export class TriVectorSequencer extends ITriVectorFunction
   }
 
   /**
-   * Combines child vectors using Carbon's dispatch (TriSequencer.cpp:70-73):
+   * Combines child vectors using Carbon's dispatch (TriSequencer.cpp:120-130):
    * MULTIPLY and ADD select their combiner, and EVERY other operator falls
-   * to the average arm - the donor's `else`, not an ADD default. Each donor
-   * combiner also has a duplicate double-position overload; one body here.
-   * JavaScript retains seconds-first/output-last calls and existing sampling math.
+   * to the average arm - the donor's `else`, not an ADD default.
+   * JavaScript retains seconds-first/output-last calls.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. One combiner
-   *   body serves Carbon's double and Be::Time overloads, chosen by a `ticks` argument this passes as false.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -131,9 +129,9 @@ export class TriVectorSequencer extends ITriVectorFunction
    */
   GetValueAt(time, out)
   {
-    if (this.operator === TRIOPERATOR.TRIOP_MULTIPLY) return this.GetValueAtMult(time, out, false);
-    if (this.operator === TRIOPERATOR.TRIOP_ADD) return this.GetValueAtAdd(time, out, false);
-    return this.GetValueAtAverage(time, out, false);
+    if (this.operator === TRIOPERATOR.TRIOP_MULTIPLY) return this.GetValueAtMult(time, out);
+    if (this.operator === TRIOPERATOR.TRIOP_ADD) return this.GetValueAtAdd(time, out);
+    return this.GetValueAtAverage(time, out);
   }
 
   /**
@@ -158,8 +156,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * overloads. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
    * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
-   *   overloading on argument type: Carbon's Be::Time overload has its own name. One combiner body serves Carbon's
-   *   double and Be::Time overloads, chosen by a `ticks` argument this passes as true.
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -167,81 +164,148 @@ export class TriVectorSequencer extends ITriVectorFunction
    */
   GetValueAt__Ticks(time, out)
   {
-    if (this.operator === TRIOPERATOR.TRIOP_MULTIPLY) return this.GetValueAtMult(time, out, true);
-    if (this.operator === TRIOPERATOR.TRIOP_ADD) return this.GetValueAtAdd(time, out, true);
-    return this.GetValueAtAverage(time, out, true);
+    if (this.operator === TRIOPERATOR.TRIOP_MULTIPLY) return this.GetValueAtMult__Ticks(time, out);
+    if (this.operator === TRIOPERATOR.TRIOP_ADD) return this.GetValueAtAdd__Ticks(time, out);
+    return this.GetValueAtAverage__Ticks(time, out);
   }
 
   /**
-   * Carbon GetValueAtMult (cpp:75-89/:132-146): seed (1,1,1), multiply
+   * Carbon GetValueAtMult(Vector3*, double) (cpp:132-146): seed (1,1,1), multiply
    * component-wise - the donor writes the three axes out by hand.
-   * One body serves both donor overloads; ticks selects the children's Be::Time overload.
    *
-   * @adapted
-   * @param {number} time Seconds, or Blue ticks when ticks is set.
-   * @param {boolean} ticks Whether time is Blue ticks.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
    * @carbon
    */
-  GetValueAtMult(time, out, ticks)
+  GetValueAtMult(time, out)
   {
     vec3.set(out, 1, 1, 1);
+    vec3.zero(this._childValue);
     for (const curve of this.functions)
     {
-      if (ticks) curve.GetValueAt__Ticks(time, this._childValue);
-      else curve.GetValueAt(time, this._childValue);
+      curve.GetValueAt(time, this._childValue);
       vec3.multiply(out, out, this._childValue);
     }
     return out;
   }
 
   /**
-   * Carbon GetValueAtAdd (cpp:106-120/:148-160): seed zero, accumulate.
-   * One body serves both donor overloads; ticks selects the children's Be::Time overload.
+   * Carbon GetValueAtAdd(Vector3*, double) (cpp:148-160): seed zero, accumulate.
    *
-   * @adapted
-   * @param {number} time Seconds, or Blue ticks when ticks is set.
-   * @param {boolean} ticks Whether time is Blue ticks.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
    * @carbon
    */
-  GetValueAtAdd(time, out, ticks)
+  GetValueAtAdd(time, out)
   {
     vec3.zero(out);
+    vec3.zero(this._childValue);
     for (const curve of this.functions)
     {
-      if (ticks) curve.GetValueAt__Ticks(time, this._childValue);
-      else curve.GetValueAt(time, this._childValue);
+      curve.GetValueAt(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }
     return out;
   }
 
   /**
-   * Carbon GetValueAtAverage (cpp:91-104/:162-176): the multiplier is
+   * Carbon GetValueAtAverage(Vector3*, double) (cpp:162-175): the multiplier is
    * computed BEFORE the size check and applied per sample. On an empty list
    * the infinite multiplier is never used and the zero seed comes back -
    * transcribed, not guarded.
-   * One body serves both donor overloads; ticks selects the children's Be::Time overload.
    *
-   * @adapted
-   * @param {number} time Seconds, or Blue ticks when ticks is set.
-   * @param {boolean} ticks Whether time is Blue ticks.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
+   * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
    * @carbon
    */
-  GetValueAtAverage(time, out, ticks)
+  GetValueAtAverage(time, out)
   {
     vec3.zero(out);
-    const multiplier = 1 / this.functions.length;
+    vec3.zero(this._childValue);
+    const multiplier = Math.fround(1 / this.functions.length), childValue = this._childValue;
     for (const curve of this.functions)
     {
-      if (ticks) curve.GetValueAt__Ticks(time, this._childValue);
-      else curve.GetValueAt(time, this._childValue);
-      vec3.scaleAndAdd(out, out, this._childValue, multiplier);
+      curve.GetValueAt(time, childValue);
+      out[0] += Math.fround(childValue[0] * multiplier);
+      out[1] += Math.fround(childValue[1] * multiplier);
+      out[2] += Math.fround(childValue[2] * multiplier);
+    }
+    return out;
+  }
+
+  /**
+   * Carbon GetValueAtMult(Vector3*, Be::Time) (cpp:75-89): seed (1,1,1), multiply the children's Be::Time samples
+   * component-wise.
+   *
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Destination value.
+   * @returns {Float32Array} The destination.
+   * @carbon
+   */
+  GetValueAtMult__Ticks(time, out)
+  {
+    vec3.set(out, 1, 1, 1);
+    vec3.zero(this._childValue);
+    for (const curve of this.functions)
+    {
+      curve.GetValueAt__Ticks(time, this._childValue);
+      vec3.multiply(out, out, this._childValue);
+    }
+    return out;
+  }
+
+  /**
+   * Carbon GetValueAtAdd(Vector3*, Be::Time) (cpp:106-118): seed zero, accumulate the children's Be::Time samples.
+   *
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Destination value.
+   * @returns {Float32Array} The destination.
+   * @carbon
+   */
+  GetValueAtAdd__Ticks(time, out)
+  {
+    vec3.zero(out);
+    vec3.zero(this._childValue);
+    for (const curve of this.functions)
+    {
+      curve.GetValueAt__Ticks(time, this._childValue);
+      vec3.add(out, out, this._childValue);
+    }
+    return out;
+  }
+
+  /**
+   * Carbon GetValueAtAverage(Vector3*, Be::Time) (cpp:91-104): the children's Be::Time samples, each scaled by
+   * one over the count; on an empty list the infinite multiplier is never used and the zero seed comes back.
+   *
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Destination value.
+   * @returns {Float32Array} The destination.
+   * @carbon
+   */
+  GetValueAtAverage__Ticks(time, out)
+  {
+    vec3.zero(out);
+    vec3.zero(this._childValue);
+    const multiplier = Math.fround(1 / this.functions.length), childValue = this._childValue;
+    for (const curve of this.functions)
+    {
+      curve.GetValueAt__Ticks(time, childValue);
+      out[0] += Math.fround(childValue[0] * multiplier);
+      out[1] += Math.fround(childValue[1] * multiplier);
+      out[2] += Math.fround(childValue[2] * multiplier);
     }
     return out;
   }
@@ -250,9 +314,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Sums child-function velocities as Carbon does for every operator.
    * JavaScript retains seconds-first/output-last calls and existing sampling math.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Each child
-   *   samples into the `_childValue` member, which keeps its last value where Carbon's local starts at zero on every
-   *   call.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -261,6 +323,7 @@ export class TriVectorSequencer extends ITriVectorFunction
   GetValueDotAt(time, out)
   {
     vec3.zero(out);
+    vec3.zero(this._childValue);
     for (const curve of this.functions)
     {
       curve.GetValueDotAt(time, this._childValue);
@@ -273,9 +336,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Sums child-function accelerations as Carbon does for every operator.
    * JavaScript retains seconds-first/output-last calls and existing sampling math.
    *
-   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. Each child
-   *   samples into the `_childValue` member, which keeps its last value where Carbon's local starts at zero on every
-   *   call.
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -284,6 +345,7 @@ export class TriVectorSequencer extends ITriVectorFunction
   GetValueDoubleDotAt(time, out)
   {
     vec3.zero(out);
+    vec3.zero(this._childValue);
     for (const curve of this.functions)
     {
       curve.GetValueDoubleDotAt(time, this._childValue);
@@ -296,8 +358,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Carbon's GetValueDotAt(Be::Time) (cpp:178-191): sums the children's Be::Time velocities. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
    * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
-   *   overloading on argument type: Carbon's Be::Time overload has its own name. Each child samples into the
-   *   `_childValue` member, which keeps its last value where Carbon's local starts at zero on every call.
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -306,6 +367,7 @@ export class TriVectorSequencer extends ITriVectorFunction
   GetValueDotAt__Ticks(time, out)
   {
     vec3.zero(out);
+    vec3.zero(this._childValue);
     for (const curve of this.functions)
     {
       curve.GetValueDotAt__Ticks(time, this._childValue);
@@ -318,8 +380,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Carbon's GetValueDoubleDotAt(Be::Time) (cpp:211-224): sums the children's Be::Time accelerations. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
    * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
-   *   overloading on argument type: Carbon's Be::Time overload has its own name. Each child samples into the
-   *   `_childValue` member, which keeps its last value where Carbon's local starts at zero on every call.
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -328,6 +389,7 @@ export class TriVectorSequencer extends ITriVectorFunction
   GetValueDoubleDotAt__Ticks(time, out)
   {
     vec3.zero(out);
+    vec3.zero(this._childValue);
     for (const curve of this.functions)
     {
       curve.GetValueDoubleDotAt__Ticks(time, this._childValue);

@@ -240,7 +240,7 @@ test("promoted curve families expose source-backed Carbon metadata", () =>
   {
     new ctor();
   }
-  const sourceBackedMethods = [[Tr2BoneMatrixCurve, "Initialize", "implemented"], [Tr2BoneMatrixCurve, "Length", "implemented"], [Tr2BoneMatrixCurve, "UpdateValue", "implemented"], [Tr2BoneMatrixCurve, "GetValueAt", "adapted"], [Tr2BoneMatrixCurve, "GetValue", "adapted"], [Tr2BoneMatrixCurve, "Sort", "implemented"], [Tr2BoneMatrixCurve, "AddKey", "implemented"], [Tr2BoneMatrixCurve, "RemoveKey", "implemented"], [Tr2BoneMatrixCurve, "SetBone", "implemented"], [Tr2BoneMatrixCurve, "GetBone", "implemented"], [Tr2CameraFollowCurveKey, "Initialize", "implemented"], [Tr2CameraFollowCurveKey, "_OnNotifyMember", "adapted"], [Tr2CameraFollowCurveKey, "CalculateBoxPosition", "adapted"], [Tr2CameraFollowCurveKey, "GetValue", "adapted"], [Tr2CameraFollowCurveKey, "GetTime", "implemented"], [Tr2CameraFollowCurveKey, "GetInterpolationType", "implemented"], [Tr2CameraFollowCurveKey, "GetLeftTangent", "adapted"], [Tr2CameraFollowCurveKey, "GetRightTangent", "adapted"], [Tr2CurveEulerRotationExpression, "Initialize", "implemented"], [Tr2CurveEulerRotationExpression, "UpdateValue", "implemented"], [Tr2CurveEulerRotationExpression, "Update", "adapted"], [Tr2CurveEulerRotationExpression, "GetValueAt", "adapted"], [Tr2CurveEulerRotationExpression, "GetValue", "adapted"], [Tr2CurveEulerRotationExpression, "GetValueDotAt", "adapted"], [Tr2CurveEulerRotationExpression, "GetValueDoubleDotAt", "adapted"], [Tr2CurveEulerRotationExpression, "GetExpressionYaw", "implemented"], [Tr2CurveEulerRotationExpression, "GetExpressionPitch", "implemented"], [Tr2CurveEulerRotationExpression, "GetExpressionRoll", "implemented"], [Tr2CurveEulerRotationExpression, "SetExpressionYaw", "implemented"], [Tr2CurveEulerRotationExpression, "SetExpressionPitch", "implemented"], [Tr2CurveEulerRotationExpression, "SetExpressionRoll", "implemented"], [Tr2CurveEulerRotationExpression, "GetInputValue", "implemented"], [Tr2CurveEulerRotationExpression, "GetRandomConstant", "notImplemented"], [Tr2CurveEulerRotationExpression, "ResetRandomConstant", "implemented"], [Tr2CurveEulerRotationExpression, "GetExpressionTermInfo", "adapted"], [Tr2CurveEulerRotationExpression, "EvaluateExpression", "adapted"], [Tr2CurveScalarExpression, "Initialize", "adapted"], [Tr2CurveScalarExpression, "UpdateValue", "implemented"], [Tr2CurveScalarExpression, "Update", "implemented"], [Tr2CurveScalarExpression, "GetValueAt", "implemented"], [Tr2CurveScalarExpression, "ScaleTime", "implemented"], [Tr2CurveScalarExpression, "GetValue", "adapted"], [Tr2CurveScalarExpression, "GetExpression", "implemented"], [Tr2CurveScalarExpression, "SetExpression", "adapted"], [Tr2CurveScalarExpression, "GetRandomConstant", "notImplemented"], [Tr2CurveScalarExpression, "GetInputValue", "implemented"], [Tr2CurveScalarExpression, "ResetRandomConstant", "implemented"], [Tr2CurveScalarExpression, "GetExpressionTermInfo", "adapted"], [Tr2CurveScalarExpression, "EvaluateExpression", "adapted"], [Tr2CurveVector3Expression, "Initialize", "adapted"], [Tr2CurveVector3Expression, "UpdateValue", "implemented"], [Tr2CurveVector3Expression, "Update", "adapted"], [Tr2CurveVector3Expression, "GetValueAt", "adapted"], [Tr2CurveVector3Expression, "GetValue", "adapted"], [Tr2CurveVector3Expression, "GetValueDotAt", "adapted"], [Tr2CurveVector3Expression, "GetValueDoubleDotAt", "adapted"], [Tr2CurveVector3Expression, "InterpolatedPosition", "adapted"], [Tr2CurveVector3Expression, "GetExpressionX", "implemented"], [Tr2CurveVector3Expression, "GetExpressionY", "implemented"], [Tr2CurveVector3Expression, "GetExpressionZ", "implemented"], [Tr2CurveVector3Expression, "SetExpressionX", "adapted"], [Tr2CurveVector3Expression, "SetExpressionY", "adapted"], [Tr2CurveVector3Expression, "SetExpressionZ", "adapted"], [Tr2CurveVector3Expression, "GetInputValue", "implemented"], [Tr2CurveVector3Expression, "GetRandomConstant", "notImplemented"], [Tr2CurveVector3Expression, "ResetRandomConstant", "implemented"], [Tr2CurveVector3Expression, "GetExpressionTermInfo", "adapted"], [Tr2CurveVector3Expression, "EvaluateExpression", "adapted"], [Tr2GrannyEventTrack, "TracksReady", "implemented"], [Tr2GrannyEventTrack, "ResetTracks", "implemented"], [Tr2GrannyEventTrack, "ApplyTracks", "adapted"], [Tr2GrannyEventTrack, "UpdateValueImpl", "adapted"], [Tr2GrannyTrack, "Initialize", "implemented"], [Tr2GrannyTrack, "_OnNotifyMember", "adapted"], [Tr2GrannyTrack, "SetGrannyResource", "adapted"], [Tr2GrannyTrack, "UpdateValue", "adapted"], [Tr2GrannyTrack, "Length", "implemented"], [Tr2GrannyTrack, "SetCurves", "adapted"], [Tr2GrannyTrack, "UpdateValueImpl", "abstract"], [Tr2GrannyTrack, "ResetTracks", "abstract"], [Tr2GrannyTrack, "ApplyTracks", "abstract"], [Tr2GrannyTrack, "TracksReady", "abstract"], [Tr2GrannyTransformTrack, "TracksReady", "implemented"], [Tr2GrannyTransformTrack, "ResetTracks", "implemented"], [Tr2GrannyTransformTrack, "ApplyTracks", "adapted"], [Tr2GrannyTransformTrack, "UpdateValueImpl", "adapted"], [Tr2GrannyVectorTrack, "TracksReady", "implemented"], [Tr2GrannyVectorTrack, "ResetTracks", "implemented"], [Tr2GrannyVectorTrack, "ApplyTracks", "adapted"], [Tr2GrannyVectorTrack, "UpdateValueImpl", "adapted"], [Tr2ScalarExprKey, "Initialize", "adapted"], [Tr2ScalarExprKey, "_OnNotifyMember", "adapted"], [Tr2ScalarExprKey, "RegenRandomConstant", "implemented"], [Tr2ScalarExprKey, "UpdateValues", "adapted"], [Tr2ScalarExprKeyCurve, "Initialize", "implemented"], [Tr2ScalarExprKeyCurve, "Length", "implemented"], [Tr2ScalarExprKeyCurve, "UpdateValue", "implemented"], [Tr2ScalarExprKeyCurve, "GetValueAt", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyTime", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyTime", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyValue", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyValue", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyCount", "implemented"], [Tr2ScalarExprKeyCurve, "GetKeyInterpolation", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyInterpolation", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyLeftTangent", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyLeftTangent", "implemented"], [Tr2ScalarExprKeyCurve, "GetKeyRightTangent", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyRightTangent", "implemented"], [Tr2ScalarExprKeyCurve, "AddKey", "adapted"], [Tr2ScalarExprKeyCurve, "RemoveKey", "adapted"], [Tr2ScalarExprKeyCurve, "Sort", "implemented"]];
+  const sourceBackedMethods = [[Tr2BoneMatrixCurve, "Initialize", "implemented"], [Tr2BoneMatrixCurve, "Length", "implemented"], [Tr2BoneMatrixCurve, "UpdateValue", "implemented"], [Tr2BoneMatrixCurve, "GetValueAt", "adapted"], [Tr2BoneMatrixCurve, "GetValue", "adapted"], [Tr2BoneMatrixCurve, "Sort", "implemented"], [Tr2BoneMatrixCurve, "AddKey", "implemented"], [Tr2BoneMatrixCurve, "RemoveKey", "implemented"], [Tr2BoneMatrixCurve, "SetBone", "implemented"], [Tr2BoneMatrixCurve, "GetBone", "implemented"], [Tr2CameraFollowCurveKey, "Initialize", "implemented"], [Tr2CameraFollowCurveKey, "_OnNotifyMember", "adapted"], [Tr2CameraFollowCurveKey, "CalculateBoxPosition", "adapted"], [Tr2CameraFollowCurveKey, "GetValue", "adapted"], [Tr2CameraFollowCurveKey, "GetTime", "implemented"], [Tr2CameraFollowCurveKey, "GetInterpolationType", "implemented"], [Tr2CameraFollowCurveKey, "GetLeftTangent", "adapted"], [Tr2CameraFollowCurveKey, "GetRightTangent", "adapted"], [Tr2CurveEulerRotationExpression, "Initialize", "implemented"], [Tr2CurveEulerRotationExpression, "UpdateValue", "implemented"], [Tr2CurveEulerRotationExpression, "Update", "adapted"], [Tr2CurveEulerRotationExpression, "GetValueAt", "adapted"], [Tr2CurveEulerRotationExpression, "GetValue", "adapted"], [Tr2CurveEulerRotationExpression, "GetValueDotAt", "adapted"], [Tr2CurveEulerRotationExpression, "GetValueDoubleDotAt", "adapted"], [Tr2CurveEulerRotationExpression, "GetExpressionYaw", "implemented"], [Tr2CurveEulerRotationExpression, "GetExpressionPitch", "implemented"], [Tr2CurveEulerRotationExpression, "GetExpressionRoll", "implemented"], [Tr2CurveEulerRotationExpression, "SetExpressionYaw", "implemented"], [Tr2CurveEulerRotationExpression, "SetExpressionPitch", "implemented"], [Tr2CurveEulerRotationExpression, "SetExpressionRoll", "implemented"], [Tr2CurveEulerRotationExpression, "GetInputValue", "implemented"], [Tr2CurveEulerRotationExpression, "GetRandomConstant", "implemented"], [Tr2CurveEulerRotationExpression, "ResetRandomConstant", "implemented"], [Tr2CurveEulerRotationExpression, "GetExpressionTermInfo", "adapted"], [Tr2CurveEulerRotationExpression, "EvaluateExpression", "adapted"], [Tr2CurveScalarExpression, "Initialize", "adapted"], [Tr2CurveScalarExpression, "UpdateValue", "implemented"], [Tr2CurveScalarExpression, "Update", "implemented"], [Tr2CurveScalarExpression, "GetValueAt", "implemented"], [Tr2CurveScalarExpression, "ScaleTime", "implemented"], [Tr2CurveScalarExpression, "GetValue", "adapted"], [Tr2CurveScalarExpression, "GetExpression", "implemented"], [Tr2CurveScalarExpression, "SetExpression", "adapted"], [Tr2CurveScalarExpression, "GetRandomConstant", "implemented"], [Tr2CurveScalarExpression, "GetInputValue", "implemented"], [Tr2CurveScalarExpression, "ResetRandomConstant", "implemented"], [Tr2CurveScalarExpression, "GetExpressionTermInfo", "adapted"], [Tr2CurveScalarExpression, "EvaluateExpression", "adapted"], [Tr2CurveVector3Expression, "Initialize", "adapted"], [Tr2CurveVector3Expression, "UpdateValue", "implemented"], [Tr2CurveVector3Expression, "Update", "adapted"], [Tr2CurveVector3Expression, "GetValueAt", "adapted"], [Tr2CurveVector3Expression, "GetValue", "adapted"], [Tr2CurveVector3Expression, "GetValueDotAt", "adapted"], [Tr2CurveVector3Expression, "GetValueDoubleDotAt", "adapted"], [Tr2CurveVector3Expression, "InterpolatedPosition", "adapted"], [Tr2CurveVector3Expression, "GetExpressionX", "implemented"], [Tr2CurveVector3Expression, "GetExpressionY", "implemented"], [Tr2CurveVector3Expression, "GetExpressionZ", "implemented"], [Tr2CurveVector3Expression, "SetExpressionX", "adapted"], [Tr2CurveVector3Expression, "SetExpressionY", "adapted"], [Tr2CurveVector3Expression, "SetExpressionZ", "adapted"], [Tr2CurveVector3Expression, "GetInputValue", "implemented"], [Tr2CurveVector3Expression, "GetRandomConstant", "implemented"], [Tr2CurveVector3Expression, "ResetRandomConstant", "implemented"], [Tr2CurveVector3Expression, "GetExpressionTermInfo", "adapted"], [Tr2CurveVector3Expression, "EvaluateExpression", "adapted"], [Tr2GrannyEventTrack, "TracksReady", "implemented"], [Tr2GrannyEventTrack, "ResetTracks", "implemented"], [Tr2GrannyEventTrack, "ApplyTracks", "adapted"], [Tr2GrannyEventTrack, "UpdateValueImpl", "adapted"], [Tr2GrannyTrack, "Initialize", "implemented"], [Tr2GrannyTrack, "_OnNotifyMember", "adapted"], [Tr2GrannyTrack, "SetGrannyResource", "adapted"], [Tr2GrannyTrack, "UpdateValue", "adapted"], [Tr2GrannyTrack, "Length", "implemented"], [Tr2GrannyTrack, "SetCurves", "adapted"], [Tr2GrannyTrack, "UpdateValueImpl", "abstract"], [Tr2GrannyTrack, "ResetTracks", "abstract"], [Tr2GrannyTrack, "ApplyTracks", "abstract"], [Tr2GrannyTrack, "TracksReady", "abstract"], [Tr2GrannyTransformTrack, "TracksReady", "implemented"], [Tr2GrannyTransformTrack, "ResetTracks", "implemented"], [Tr2GrannyTransformTrack, "ApplyTracks", "adapted"], [Tr2GrannyTransformTrack, "UpdateValueImpl", "adapted"], [Tr2GrannyVectorTrack, "TracksReady", "implemented"], [Tr2GrannyVectorTrack, "ResetTracks", "implemented"], [Tr2GrannyVectorTrack, "ApplyTracks", "adapted"], [Tr2GrannyVectorTrack, "UpdateValueImpl", "adapted"], [Tr2ScalarExprKey, "Initialize", "adapted"], [Tr2ScalarExprKey, "_OnNotifyMember", "adapted"], [Tr2ScalarExprKey, "RegenRandomConstant", "implemented"], [Tr2ScalarExprKey, "UpdateValues", "adapted"], [Tr2ScalarExprKeyCurve, "Initialize", "implemented"], [Tr2ScalarExprKeyCurve, "Length", "implemented"], [Tr2ScalarExprKeyCurve, "UpdateValue", "implemented"], [Tr2ScalarExprKeyCurve, "GetValueAt", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyTime", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyTime", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyValue", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyValue", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyCount", "implemented"], [Tr2ScalarExprKeyCurve, "GetKeyInterpolation", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyInterpolation", "adapted"], [Tr2ScalarExprKeyCurve, "GetKeyLeftTangent", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyLeftTangent", "implemented"], [Tr2ScalarExprKeyCurve, "GetKeyRightTangent", "implemented"], [Tr2ScalarExprKeyCurve, "SetKeyRightTangent", "implemented"], [Tr2ScalarExprKeyCurve, "AddKey", "adapted"], [Tr2ScalarExprKeyCurve, "RemoveKey", "adapted"], [Tr2ScalarExprKeyCurve, "Sort", "implemented"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
     assertCarbonMethod(ctor, methodName, status);
@@ -258,6 +258,16 @@ test("promoted curve families expose source-backed Carbon metadata", () =>
     assertEquals(methodRow(ctor, methodName), null);
   }
 });
+/**
+ * A granny resource stand-in: SetCurves reads the decoded file through GetGrannyFile, as Carbon reads
+ * m_grannyRes->GetGrannyFile() (Tr2GrannyTrack.cpp:116).
+ * @param {object} file Decoded GR2 file.
+ * @returns {{GetGrannyFile: function(): object}} The stand-in.
+ */
+function grannyFile(file)
+{
+  return { GetGrannyFile: () => file };
+}
 test("Granny JSON tracks bind the first matching group and sample values", t =>
 {
   const source = {
@@ -310,7 +320,7 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
     }]
   };
   const transform = new Tr2GrannyTransformTrack();
-  transform.grannyRes = source;
+  transform.grannyRes = grannyFile(source);
   transform.group = "root";
   transform.name = "Bone";
   transform.SetCurves();
@@ -326,7 +336,7 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
   transform.UpdateValue(5);
   assertAlmostEquals(transform.translation[0], 1);
   const vector = new Tr2GrannyVectorTrack();
-  vector.grannyRes = source;
+  vector.grannyRes = grannyFile(source);
   vector.group = "root";
   vector.name = "Alpha";
   vector.SetCurves();
@@ -366,7 +376,7 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
   assertEquals(blueService.resMan.requests[0].options.ex, "raw");
   const events = [];
   const eventTrack = new Tr2GrannyEventTrack();
-  eventTrack.grannyRes = source;
+  eventTrack.grannyRes = grannyFile(source);
   eventTrack.group = "root";
   eventTrack.name = "Events";
   eventTrack.eventListener = {
@@ -385,7 +395,7 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
   eventTrack.UpdateValue(4);
   assertEquals(events.join(","), "warmup,fire,warmup");
   const later = new Tr2GrannyTransformTrack();
-  later.grannyRes = {
+  later.grannyRes = grannyFile({
     animations: [{
       duration: 1,
       timeStep: 1,
@@ -394,7 +404,7 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
         transformTracks: []
       }]
     }, source.animations[0]]
-  };
+  });
   later.group = "root";
   later.name = "Bone";
   later.SetCurves();
@@ -409,7 +419,8 @@ test("Granny JSON tracks tolerate raw wrappers and reject missing curves", () =>
         Duration: 0,
         TimeStep: 1,
         TrackGroups: [{
-          Name: "raw",
+          // SetCurves compares the group with the gr2 read's `name` (Carbon: trackGroup->Name, Tr2GrannyTrack.cpp:143).
+          name: "raw",
           TransformTracks: [{
             Name: "Bone",
             Position: {
@@ -463,7 +474,7 @@ test("Granny JSON tracks tolerate raw wrappers and reject missing curves", () =>
     }
   };
   const transform = new Tr2GrannyTransformTrack();
-  transform.grannyRes = rawWrapped;
+  transform.grannyRes = grannyFile(rawWrapped);
   transform.group = "raw";
   transform.name = "Bone";
   transform.cycle = true;
@@ -478,21 +489,21 @@ test("Granny JSON tracks tolerate raw wrappers and reject missing curves", () =>
   transform.UpdateValue(0);
   assertAlmostEquals(transform.translation[0], 9);
   const vector = new Tr2GrannyVectorTrack();
-  vector.grannyRes = rawWrapped;
+  vector.grannyRes = grannyFile(rawWrapped);
   vector.group = "raw";
   vector.name = "Alpha";
   vector.SetCurves();
   assert(vector.TracksReady());
   assertAlmostEquals(vector.value, 0.75);
   const broken = new Tr2GrannyVectorTrack();
-  broken.grannyRes = rawWrapped;
+  broken.grannyRes = grannyFile(rawWrapped);
   broken.group = "raw";
   broken.name = "Broken";
   broken.SetCurves();
   assertEquals(broken.TracksReady(), false);
   const events = [];
   const eventTrack = new Tr2GrannyEventTrack();
-  eventTrack.grannyRes = rawWrapped;
+  eventTrack.grannyRes = grannyFile(rawWrapped);
   eventTrack.group = "raw";
   eventTrack.name = "Events";
   eventTrack.eventListener = {
@@ -621,6 +632,16 @@ test("expression curves expose Carbon term metadata and current-time inputs", ()
   vector.ResetRandomConstant();
   const resetRandom = vector.GetRandomConstant();
   assert(resetRandom >= 0 && resetRandom < 1);
+  // Tr2CurveVector3Expression.cpp:212-222: the fake-random setting answers 0.21f.
+  TriPerlinCurve.expressionCurveFakeRandom = true;
+  try
+  {
+    assertEquals(vector.GetRandomConstant(), Math.fround(0.21));
+  }
+  finally
+  {
+    TriPerlinCurve.expressionCurveFakeRandom = false;
+  }
   assert(vector.GetExpressionTermInfo().some(term => term.name === "noise"));
   vector.timeScale = 0;
   vector.SetExpressionX("time");
@@ -648,6 +669,21 @@ test("expression curves expose Carbon term metadata and current-time inputs", ()
   euler.SetExpressionYaw("radians(90)");
   assert(euler.GetExpressionTermInfo().some(term => term.name === "radians"));
   assertAlmostEquals(euler.EvaluateExpression("radians(180)"), Math.PI);
+  // Tr2CurveEulerRotationExpression.cpp:346-350: an expression that does not parse, the empty one included, is a
+  // value error, not a value.
+  for (const source of ["", "radians("])
+  {
+    let threw = false;
+    try
+    {
+      euler.EvaluateExpression(source);
+    }
+    catch
+    {
+      threw = true;
+    }
+    assert(threw, `EvaluateExpression(${JSON.stringify(source)}) throws`);
+  }
   const eulerOut = quat.create();
   euler.Update(0, eulerOut);
   assertAlmostEquals(euler.currentValue[0], eulerOut[0]);

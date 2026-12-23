@@ -164,11 +164,11 @@ export class CjsGrannyCurves
   }
 
   /**
-   * Flattens a text track into `{ time, text }` records in source order,
-   * dropping entries whose timestamp is not a finite number.
+   * Flattens a text track into `{ time, text }` records in source order, every
+   * entry kept, as Carbon walks every entry of the track (Tr2GrannyEventTrack.cpp:20-35).
    *
    * @param {object} track A text track.
-   * @returns {{time: number, text: string}[]} The track's entries with a finite time.
+   * @returns {{time: number, text: string}[]} The track's entries.
    */
   static getTextTrackEntries(track)
   {
@@ -176,11 +176,7 @@ export class CjsGrannyCurves
     const out = [];
     for (const entry of entries)
     {
-      const time = CjsGrannyCurves._getEntryTime(entry);
-      if (Number.isFinite(time))
-      {
-        out.push({ time, text: String(entry.text ?? entry.Text ?? "") });
-      }
+      out.push({ time: CjsGrannyCurves._getEntryTime(entry), text: String(entry.text ?? entry.Text ?? "") });
     }
     return out;
   }

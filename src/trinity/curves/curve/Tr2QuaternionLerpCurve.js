@@ -126,6 +126,10 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
     {
       return out;
     }
+
+    quat.identity(this._startValue);
+    quat.identity(this._endValue);
+
     const delta = Math.fround(time - CcpTime.timeAsDouble(this.start));
     const ratio = num.clamp(Math.fround(delta / this.length), 0, 1);
     const start = this.startCurve.GetValueAt(time, this._startValue);
@@ -156,9 +160,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
    * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
-   *   overloading on argument type: Carbon's Be::Time overload has its own name. The children sample into the
-   *   `_startValue` and `_endValue` members, which keep their last values where Carbon's locals start as identity on
-   *   every call.
+   *   overloading on argument type: Carbon's Be::Time overload has its own name.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -170,6 +172,10 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
     {
       return out;
     }
+
+    quat.identity(this._startValue);
+    quat.identity(this._endValue);
+
     const delta = CcpTime.timeAsFloat(time - this.start);
     const ratio = num.clamp(Math.fround(delta / this.length), 0, 1);
     const start = this.startCurve.GetValueAt__Ticks(time, this._startValue);

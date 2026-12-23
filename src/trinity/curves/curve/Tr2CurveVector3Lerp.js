@@ -138,8 +138,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Samples into the caller-owned output without updating the cache.
    * JavaScript combines native time overloads with seconds first and output last.
    *
-   * @adapted Ours: time first and output last; computes in `out` what Carbon's GetValue returns by value; `out` is
-   *   not set to initialValue before the child curve samples into it, as Carbon's local is.
+   * @adapted Ours: time first and output last; computes in `out` what Carbon's GetValue returns by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -147,15 +146,21 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    */
   GetValueAt(time, out)
   {
-    if (!this.curve)
+    vec3.copy(out, this.initialValue);
+    if (this.curve === null)
     {
-      return vec3.copy(out, this.initialValue);
+      return out;
     }
+
     if (time < this.curveStartTime && this.curveStartTime > 0)
     {
-      return this.LerpToFirstKey(out, time);
+      this.LerpToFirstKey(out, time);
     }
-    return this.curve.GetValueAt(time - this.curveStartTime, out);
+    else
+    {
+      this.curve.GetValueAt(time - this.curveStartTime, out);
+    }
+    return out;
   }
 
   /**
@@ -212,6 +217,8 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    */
   LerpToFirstKey(out, time)
   {
+    // Carbon's curveStartValue is a fresh Vector3, zeroed (Vector3_inline.h:5-9), so a child that writes nothing leaves zero.
+    vec3.zero(this._curveStartValue);
     this.curve.GetValueAt(0, this._curveStartValue);
     if (this.curveStartTime <= 0)
     {

@@ -1,5 +1,6 @@
 import { BeClasses } from "#exposure/registry";
 import { blue } from "#blue";
+import * as CcpLog from "#logging";
 
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Curves/Tr2GrannyTrack.h
@@ -53,8 +54,6 @@ export class Tr2GrannyTrack extends ITriFunction
   /**
    * m_grannyRes (TriGrannyResPtr) [READ]
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Curves/Tr2GrannyTrack_Blue.cpp:17).
-   *
-   * Also holds a decoded source assigned directly, which has no lifetime and is never linked.
    */
   @type.object.ref("TriGrannyRes")
   grannyRes = null;
@@ -247,9 +246,9 @@ export class Tr2GrannyTrack extends ITriFunction
   /**
    * Locates resource curves.
    *
-   * @adapted the Granny SDK is not available in JavaScript: walks the decoded GR2 through CjsGrannyCurves; a grannyRes
-   *   that is not a TriGrannyRes is itself taken as the decoded file, and a track group's name is read as `name` or
-   *   `Name`; a null animation or track group is not skipped; not yet ported: the two error logs.
+   * @adapted the Granny SDK is not available in JavaScript: walks the decoded GR2 through CjsGrannyCurves, whose
+   *   getTrackSource stands for GrannyGetFileInfo; the gr2 read drops null animations and track groups, so the two
+   *   null skips are made there.
    * @carbon
    */
   SetCurves()
@@ -258,19 +257,27 @@ export class Tr2GrannyTrack extends ITriFunction
     {
       return;
     }
-    // Carbon reads m_grannyRes->GetGrannyFile() (Tr2GrannyTrack.cpp:116).
-    const resource = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
-    const source = CjsGrannyCurves.getTrackSource(resource ? resource.GetGrannyFile() : this.grannyRes);
-    if (!source)
+
+    const file = this.grannyRes.GetGrannyFile();
+    if (!file)
     {
+      CcpLog.CCP_LOGERR("Tr2GrannyTrack::SetCurves: '%s' not found or not a valid Granny file", this.grannyResPath);
       return;
     }
-    for (const animation of CjsGrannyCurves.getAnimations(source))
+
+    const info = CjsGrannyCurves.getTrackSource(file);
+    if (!info)
     {
+      CcpLog.CCP_LOGERR("Tr2GrannyTrack::SetCurves: unable to obtain a granny_file_info from the input file\n");
+      return;
+    }
+
+    for (const animation of CjsGrannyCurves.getAnimations(info))
+    {
+      // find the group we belong to
       for (const trackGroup of CjsGrannyCurves.getTrackGroups(animation))
       {
-        const groupName = trackGroup.name ?? trackGroup.Name;
-        if (groupName === this.group)
+        if (this.group === trackGroup.name)
         {
           this.ApplyTracks(trackGroup, CjsGrannyCurves.getAnimationDuration(animation), CjsGrannyCurves.getAnimationTimeStep(animation));
           return;

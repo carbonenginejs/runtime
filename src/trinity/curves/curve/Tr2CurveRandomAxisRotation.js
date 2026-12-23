@@ -146,6 +146,9 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
   /**
    * Carbon's Update(Be::Time): the tick time wraps by the period in integer ticks before converting
    * (Tr2CurveRandomAxisRotation.cpp:31-37). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
+   * Latent (Tr2CurveRandomAxisRotation.cpp:33-34; Carbon known defect CE-428) a period under one tick, zero included,
+   * converts to a zero int64 and Carbon's `time % period` divides by zero, which faults; JavaScript cannot fault there,
+   * so the modulo gives NaN and the sample goes on.
    *
    * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
    *   overloading on argument type: Carbon's Be::Time overload has its own name. The period wrap is in GetWrappedTime
@@ -164,6 +167,9 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
 
   /**
    * Carbon's GetValueAt(Be::Time): samples at the tick time wrapped by the period (cpp:47-52). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
+   * Latent (Tr2CurveRandomAxisRotation.cpp:50-51; Carbon known defect CE-428) a period under one tick, zero included,
+   * converts to a zero int64 and Carbon's `time % period` divides by zero, which faults; JavaScript cannot fault there,
+   * so the modulo gives NaN and the sample goes on.
    *
    * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first. No
    *   overloading on argument type: Carbon's Be::Time overload has its own name. The period wrap is in GetWrappedTime
