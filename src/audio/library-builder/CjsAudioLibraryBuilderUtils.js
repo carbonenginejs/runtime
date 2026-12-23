@@ -108,7 +108,22 @@ export const SFX_IMMEDIATE_STATE_SYNC = 0;
 /** Shared conversion and validation helpers for audio-library construction. */
 export class CjsAudioLibraryBuilderUtils
 {
-    /** Validates and reads the authored delay for a scheduled setter action. */
+    /**
+     * Validates and reads the authored delay for a scheduled setter action.
+     *
+     * Throws when the action carries a random range, probability, transition
+     * or any property other than the delay, or when its delay fields disagree
+     * with the action's type, family, target or name.
+     *
+     * @param {object} details Parsed action details: delay, ranges, properties and identity fields.
+     * @param {object} expected Identity the details must match.
+     * @param {number|string} expected.actionID Action id quoted in errors.
+     * @param {number} expected.actionType Expected Wwise action type.
+     * @param {number} expected.family Expected action family; SFX_SET_SWITCH_ACTION_FAMILY expects `set-switch`, any other `set-state`.
+     * @param {number|string} expected.targetID Expected target id.
+     * @param {string} expected.label Action description quoted in errors.
+     * @returns {number|undefined} The delay in milliseconds, or undefined when none is authored.
+     */
     static readExactSetterDelay(details, {
         actionID,
         actionType,
@@ -170,7 +185,17 @@ export class CjsAudioLibraryBuilderUtils
         return delayMs;
     }
 
-    /** Projects an authored playback-control action with its existing scope and timing. */
+    /**
+     * Projects an authored playback-control action with its existing scope and timing.
+     *
+     * Throws for a Bus target or exception, an unknown mode or scope, an
+     * element action without a target, or action flags other than 7 for
+     * pause and 6 otherwise.
+     *
+     * @param {object} action Parsed action; its details are `action.action` when present, otherwise the action itself.
+     * @param {string} kind `stop`, `pause` or `resume`.
+     * @returns {object} Portable action with `kind`, `targetId`, `targetFlags`, `scope`, `mode`, `curve`, `actionFlags`, `exceptions` and any authored delay, transition and probability fields.
+     */
     static readSfxPlaybackControlAction(action, kind)
     {
         const details = action.action ?? action;
@@ -276,7 +301,12 @@ export class CjsAudioLibraryBuilderUtils
         return result;
     }
 
-    /** Decodes the element, all, or all-except action mode. */
+    /**
+     * Decodes the element, all, or all-except action mode.
+     *
+     * @param {number} value Low byte of the action type.
+     * @returns {string} `element`, `all`, `all-except`, or `unknown`.
+     */
     static sfxActionMode(value)
     {
         if (value === 0x02 || value === 0x03) return "element";
@@ -285,7 +315,12 @@ export class CjsAudioLibraryBuilderUtils
         return "unknown";
     }
 
-    /** Decodes whether an action addresses global or game-object state. */
+    /**
+     * Decodes whether an action addresses global or game-object state.
+     *
+     * @param {number} value Low byte of the action type.
+     * @returns {string} `global`, `game-object`, or `unknown`.
+     */
     static sfxActionScope(value)
     {
         if (value === 0x02 || value === 0x04 || value === 0x08)
@@ -299,7 +334,16 @@ export class CjsAudioLibraryBuilderUtils
         return "unknown";
     }
 
-    /** Resolves inherited user and reflection auxiliary sends along NodeBase ancestry. */
+    /**
+     * Resolves inherited user and reflection auxiliary sends along NodeBase ancestry.
+     *
+     * Each kind of send comes from the nearest node that overrides it, or from
+     * the root. A cycle met before both are resolved throws.
+     *
+     * @param {number|string} rawId Start node id.
+     * @param {CjsAudioLibraryBuilderWwiseNodeBaseAncestry} ancestry NodeBase ancestry tracer.
+     * @returns {{userAuxSends?: Array<object>, reflectionsAuxSend?: object}} The non-empty user sends and the reflections send, each only when present.
+     */
     static createEffectiveNodeAuxRouting(rawId, ancestry)
     {
         let userAuxSends;
@@ -345,7 +389,13 @@ export class CjsAudioLibraryBuilderUtils
         };
     }
 
-    /** Projects authored auxiliary slots and their dynamic-control flags. */
+    /**
+     * Projects authored auxiliary slots and their dynamic-control flags.
+     *
+     * @param {object} value Parsed NodeBase with `aux`, `properties`, `ranges`, `rtpcs` and `state`.
+     * @param {string} label Owner description quoted in property errors.
+     * @returns {Array<{slotIndex: number, targetBusId: string, gainDb: number, lowPass: number, highPass: number, dynamic: boolean}>} One entry per slot (0 to 3) with a target Bus; empty when the node has no aux.
+     */
     static createAuxSends(value, label)
     {
         if (!value.aux.hasAux) return [];
@@ -387,7 +437,13 @@ export class CjsAudioLibraryBuilderUtils
         return result;
     }
 
-    /** Projects one authored reflections auxiliary send when it has a target. */
+    /**
+     * Projects one authored reflections auxiliary send when it has a target.
+     *
+     * @param {object} value Parsed NodeBase with `aux`, `properties`, `ranges`, `rtpcs` and `state`.
+     * @param {string} label Owner description quoted in property errors.
+     * @returns {{targetBusId: string, gainDb: number, dynamic: boolean}|undefined} The send, or undefined when no reflections Bus is set.
+     */
     static createReflectionsAuxSend(value, label)
     {
         const targetBusId = Number(value.aux.reflectionsAuxBusId) >>> 0;
@@ -405,7 +461,13 @@ export class CjsAudioLibraryBuilderUtils
         };
     }
 
-    /** Reports range, RTPC, or state controls affecting one auxiliary slot. */
+    /**
+     * Reports range, RTPC, or state controls affecting one auxiliary slot.
+     *
+     * @param {object} value Parsed NodeBase with `ranges`, `rtpcs` and `state.properties`.
+     * @param {number} slotIndex Aux slot, 0 to 3.
+     * @returns {boolean} True when any control targets the slot's volume, low-pass or high-pass.
+     */
     static auxSlotHasDynamicControls(value, slotIndex)
     {
         const propertyIds = new Set([
@@ -426,7 +488,12 @@ export class CjsAudioLibraryBuilderUtils
                 propertyIds.has(Number(property.propertyId)));
     }
 
-    /** Reports range, RTPC, or state controls affecting reflection volume. */
+    /**
+     * Reports range, RTPC, or state controls affecting reflection volume.
+     *
+     * @param {object} value Parsed NodeBase with `ranges`, `rtpcs` and `state.properties`.
+     * @returns {boolean} True when any control targets the reflections volume.
+     */
     static reflectionsHaveDynamicControls(value)
     {
         return (value.ranges ?? []).some(range => Number(range.id) === 0x1a)
@@ -436,7 +503,17 @@ export class CjsAudioLibraryBuilderUtils
                 Number(property.propertyId) === 0x1a);
     }
 
-    /** Reads one bounded auxiliary property, rejecting duplicate or invalid values. */
+    /**
+     * Reads one bounded auxiliary property, rejecting duplicate or invalid values.
+     *
+     * @param {Array<{id: number, floatValue: number}>|undefined} properties Parsed NodeBase properties.
+     * @param {number} propertyId Property id to read.
+     * @param {number} fallback Value returned when the property is absent.
+     * @param {string} label Property description quoted in errors.
+     * @param {number} [minimum=-200] Lowest accepted value.
+     * @param {number} [maximum=200] Highest accepted value.
+     * @returns {number} The property's float value, or `fallback`.
+     */
     static readAuxProperty(
         properties,
         propertyId,
@@ -460,7 +537,12 @@ export class CjsAudioLibraryBuilderUtils
         return value;
     }
 
-    /** Projects portable effect metadata and its encoded parameter bytes. */
+    /**
+     * Projects portable effect metadata and its encoded parameter bytes.
+     *
+     * @param {object} effect Parsed Wwise effect.
+     * @returns {object} Plugin identity, Base64 parameter block and its byte length, media sorted by index, control counts and bank version.
+     */
     static createPortableEffect(effect)
     {
         const parameterBlock = effect.parameterBlock ?? new Uint8Array();
@@ -489,7 +571,12 @@ export class CjsAudioLibraryBuilderUtils
         };
     }
 
-    /** Encodes the supplied bytes with the standard Base64 alphabet and padding. */
+    /**
+     * Encodes the supplied bytes with the standard Base64 alphabet and padding.
+     *
+     * @param {Uint8Array} bytes Bytes to encode.
+     * @returns {string} Base64 text.
+     */
     static bytesToBase64(bytes)
     {
         const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -515,6 +602,9 @@ export class CjsAudioLibraryBuilderUtils
     /**
      * Returns whether an effect's parameter block alone decides how it sounds:
      * it has no media, and no RTPC, State or property value changes a parameter.
+     *
+     * @param {object} effect Parsed Wwise effect.
+     * @returns {boolean} True when the effect is static.
      */
     static isStaticEffect(effect)
     {
@@ -525,7 +615,16 @@ export class CjsAudioLibraryBuilderUtils
             && effect.propertyValues.length === 0;
     }
 
-    /** Rejects dynamic EQ controls and parses the authored static parameter block. */
+    /**
+     * Rejects dynamic EQ controls and parses the authored static parameter block.
+     *
+     * @param {string} ownerLabel Owner description quoted in errors.
+     * @param {{index: number}} slot Effect slot.
+     * @param {object} effect Parsed Wwise Parametric EQ effect.
+     * @param {object} [options={}] Parse options.
+     * @param {boolean} [options.allowIndependentLfe=false] Accept a block whose process-LFE flag is 0.
+     * @returns {object} Decoded EQ from parseStaticParametricEqBytes: `effectId`, `slotIndex`, `type`, enabled `bands`, `outputGainDb` and `processLfe`.
+     */
     static parseStaticParametricEq(
         ownerLabel,
         slot,
@@ -547,7 +646,14 @@ export class CjsAudioLibraryBuilderUtils
         });
     }
 
-    /** Resolves the first authored output bus along SFX ancestry. */
+    /**
+     * Resolves the first authored output bus along SFX ancestry.
+     *
+     * @param {CjsAudioLibraryBuilderWwiseNodeBaseAncestry} ancestry NodeBase ancestry tracer.
+     * @param {number|string} rawID Start node id.
+     * @param {Map<number, object>|*} buses Parsed Buses by id; anything that is not a Map gives a one-Bus path.
+     * @returns {object|null} Routing from createBusRouting for the nearest node with an override Bus, or null when none has one.
+     */
     static createSfxBusRouting(ancestry, rawID, buses)
     {
         for (const { id, nodeBase } of ancestry.Trace(rawID).entries)
@@ -566,7 +672,13 @@ export class CjsAudioLibraryBuilderUtils
         return null;
     }
 
-    /** Returns a parsed music node's NodeBase, or undefined for an id outside the music banks. */
+    /**
+     * Returns a parsed music node's NodeBase, or undefined for an id outside the music banks.
+     *
+     * @param {Map<number, object>} nodes Parsed music nodes by id.
+     * @param {number} id Node id.
+     * @returns {object|undefined} The node's `nodeBase`, or undefined.
+     */
     static readMusicNodeBase(nodes, id)
     {
         const node = nodes.get(id);
@@ -574,7 +686,14 @@ export class CjsAudioLibraryBuilderUtils
         return node === undefined ? undefined : node.nodeBase;
     }
 
-    /** Resolves the first authored output bus along music ancestry. */
+    /**
+     * Resolves the first authored output bus along music ancestry.
+     *
+     * @param {CjsAudioLibraryBuilderWwiseNodeBaseAncestry} ancestry NodeBase ancestry tracer.
+     * @param {number|string} rawID Start node id.
+     * @param {Map<number, object>|*} buses Parsed Buses by id; anything that is not a Map gives a one-Bus path.
+     * @returns {object|null} Routing from createBusRouting for the nearest node with an override Bus, or null when none has one.
+     */
     static createMusicBusRouting(ancestry, rawID, buses)
     {
         for (const { id, nodeBase } of ancestry.Trace(rawID).entries)
@@ -593,7 +712,13 @@ export class CjsAudioLibraryBuilderUtils
         return null;
     }
 
-    /** Reads a unique finite authored Output Bus Volume property. */
+    /**
+     * Reads a unique finite authored Output Bus Volume property.
+     *
+     * @param {object} nodeBase Parsed NodeBase with `properties`.
+     * @param {number} nodeID Node id quoted in errors.
+     * @returns {number|undefined} The volume in dB, or undefined when it is not authored.
+     */
     static readOutputBusVolume(nodeBase, nodeID)
     {
         const properties = (nodeBase.properties ?? []).filter(property =>
@@ -621,7 +746,18 @@ export class CjsAudioLibraryBuilderUtils
         return value;
     }
 
-    /** Builds the retained output-bus routing projection and authored gain fields. */
+    /**
+     * Builds the retained output-bus routing projection and authored gain fields.
+     *
+     * With a Bus Map, the path walks each Bus's `overrideBusId` to the root,
+     * summing Bus Volume and Make-Up Gain; a cycle or missing Bus throws.
+     * Zero gains are left out of the result.
+     *
+     * @param {number|string} rawOutputBusId Output Bus id.
+     * @param {Map<number, object>|*} buses Parsed Buses by id; anything that is not a Map gives a one-Bus path.
+     * @param {number} [authoredOutputBusVolumeDb=undefined] Authored Output Bus Volume in dB; must be finite when given.
+     * @returns {{outputBusId: string, busPathIds: Array<string>, authoredBusVolumeDb?: number, authoredBusMakeUpGainDb?: number, authoredOutputBusVolumeDb?: number}} The routing.
+     */
     static createBusRouting(
         rawOutputBusId,
         buses,
@@ -708,7 +844,12 @@ export class CjsAudioLibraryBuilderUtils
         };
     }
 
-    /** Adds each supplied value to the target set. */
+    /**
+     * Adds each supplied value to the target set.
+     *
+     * @param {Set<*>} target Set to add to.
+     * @param {Iterable<*>|null|undefined} source Values to add; null or undefined adds nothing.
+     */
     static addSet(target, source)
     {
         for (const value of source ?? [])
@@ -717,7 +858,17 @@ export class CjsAudioLibraryBuilderUtils
         }
     }
 
-    /** Projects a supported SFX RTPC curve with its property and scaling rules. */
+    /**
+     * Projects a supported SFX RTPC curve with its property and scaling rules.
+     *
+     * Supported properties are volume, pitch, low-pass, high-pass and initial
+     * delay driven by a game parameter. An empty, unsorted or non-finite curve,
+     * an unexpected accumulation or scaling, or an unnamed parameter throws.
+     *
+     * @param {object} rtpc Parsed RTPC entry with `parameterId`, `controlType`, `controlId`, `accumulation`, `scaling`, `curveId` and `points`.
+     * @param {{parameters: Map<number, string>, parameterDefaults: Map<number, number>}} names Game-parameter names and defaults by id.
+     * @returns {object|null} Curve with `rtpc`, `scope`, `property`, `scaling`, optional `defaultValue` and `points`, or null for an unsupported property or control type.
+     */
     static createSfxRtpcCurve(rtpc, names)
     {
         const propertyID = Number(rtpc.parameterId);
@@ -831,7 +982,13 @@ export class CjsAudioLibraryBuilderUtils
         };
     }
 
-    /** Validates the Wwise unsigned integer spelling and returns its numeric value. */
+    /**
+     * Validates the Wwise unsigned integer spelling and returns its numeric value.
+     *
+     * @param {*} value Value whose string form must be a canonical decimal integer up to 0xffffffff.
+     * @param {string} label Name quoted in the TypeError.
+     * @returns {number} The unsigned 32-bit value.
+     */
     static normalizeWwiseUint32(value, label)
     {
         const text = String(value);
@@ -847,7 +1004,13 @@ export class CjsAudioLibraryBuilderUtils
         return number >>> 0;
     }
 
-    /** Validates an unsigned integer and returns its canonical decimal identifier. */
+    /**
+     * Validates an unsigned integer and returns its canonical decimal identifier.
+     *
+     * @param {*} value Value that must convert to a safe integer from 0 to 0xffffffff.
+     * @param {string} label Name quoted in the TypeError.
+     * @returns {string} Decimal identifier.
+     */
     static normalizeUnsignedID(value, label)
     {
         const numeric = Number(value);
@@ -860,7 +1023,16 @@ export class CjsAudioLibraryBuilderUtils
         return String(numeric >>> 0);
     }
 
-    /** Retains one or multiple source records under the supplied key. */
+    /**
+     * Retains one or multiple source records under the supplied key.
+     *
+     * The first record is stored as is; a second turns the entry into an
+     * array, and later records are appended to it.
+     *
+     * @param {Object<string, object|Array<object>>} table Table to add to.
+     * @param {string} key Entry key.
+     * @param {object} record Source record.
+     */
     static addSourceRecord(table, key, record)
     {
         const current = table[key];
@@ -879,7 +1051,12 @@ export class CjsAudioLibraryBuilderUtils
         }
     }
 
-    /** Returns a byte view for supported buffers and views, rejecting other values. */
+    /**
+     * Returns a byte view for supported buffers and views, rejecting other values.
+     *
+     * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value Bytes; anything else throws a TypeError.
+     * @returns {Uint8Array} The value itself when it is a Uint8Array, otherwise a view over the same memory.
+     */
     static toUint8Array(value)
     {
         if (value instanceof Uint8Array)
@@ -900,7 +1077,12 @@ export class CjsAudioLibraryBuilderUtils
         throw new TypeError("Audio media classification requires bytes");
     }
 
-    /** Normalizes a bank path to its lowercase basename. */
+    /**
+     * Normalizes a bank path to its lowercase basename.
+     *
+     * @param {string|null|undefined} value Bank path, with forward or back slashes.
+     * @returns {string} Lower-cased file name.
+     */
     static bankSourceName(value)
     {
         const normalized = String(value ?? "").trim().replaceAll("\\", "/");
@@ -908,7 +1090,18 @@ export class CjsAudioLibraryBuilderUtils
         return normalized.split("/").pop().toLowerCase();
     }
 
-    /** Reads setter identifiers and rejects mismatches between typed fields and payload. */
+    /**
+     * Reads setter identifiers and rejects mismatches between typed fields and payload.
+     *
+     * The payload's last eight bytes hold the group and value ids as
+     * little-endian uint32. Typed `groupId`/`valueId` fields win when present
+     * and must match the payload when it is long enough.
+     *
+     * @param {object} action Parsed setter action with optional `groupId` and `valueId`.
+     * @param {Uint8Array|*} rawPayload Raw action payload; anything that is not a Uint8Array is ignored.
+     * @param {string} label Action description quoted in errors.
+     * @returns {{groupID: number, valueID: number}} The group and value ids.
+     */
     static readSetterActionIDs(action, rawPayload, label)
     {
         const hasTypedGroup = action.groupId !== undefined;
@@ -960,7 +1153,13 @@ export class CjsAudioLibraryBuilderUtils
         return raw;
     }
 
-    /** Returns entries from a metadata Map or plain object. */
+    /**
+     * Returns entries from a metadata Map or plain object.
+     *
+     * @param {Map<*, *>|object} value Metadata table; anything else throws a TypeError.
+     * @param {string} label Name quoted in the TypeError.
+     * @returns {Iterable<Array<*>>} Key/value pairs.
+     */
     static metadataEntries(value, label)
     {
         if (value instanceof Map)

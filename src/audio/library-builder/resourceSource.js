@@ -7,6 +7,11 @@ const TEXT_DECODER = new TextDecoder();
  * Creates the byte reader for a library build: an injected `source` when one
  * is given (tools-core reads from disk that way), otherwise blue's ResMan and
  * whatever source it is configured with.
+ *
+ * @param {object} [options={}] Reader options.
+ * @param {Function|object} [options.source] Reader function, or an object with `read`, `Read` or `Fetch`.
+ * @param {Function|object} [options.read] Used when `source` is absent.
+ * @returns {function(string, object=): Promise<Uint8Array>} Reader that takes a path and a context with an optional `signal`, and resolves to the bytes.
  */
 export function createAudioResourceReader(options = {})
 {
@@ -37,13 +42,24 @@ export function createAudioResourceReader(options = {})
     );
 }
 
-/** Decodes one caller-supplied index payload without assuming Node Buffer. */
+/**
+ * Decodes one caller-supplied index payload without assuming Node Buffer.
+ *
+ * @param {Uint8Array} bytes UTF-8 bytes.
+ * @returns {string} Decoded text.
+ */
 export function decodeAudioResourceText(bytes)
 {
     return TEXT_DECODER.decode(bytes);
 }
 
-/** Decodes one caller-supplied JSON payload without assuming Node Buffer. */
+/**
+ * Decodes one caller-supplied JSON payload without assuming Node Buffer.
+ *
+ * @param {Uint8Array} bytes JSON bytes.
+ * @param {string} path Resource path quoted in the error and passed as the reader's source.
+ * @returns {*} Parsed JSON value.
+ */
 export function decodeAudioResourceJson(bytes, path)
 {
     try
@@ -61,6 +77,10 @@ export function decodeAudioResourceJson(bytes, path)
 /**
  * Normalizes a fetch response, byte wrapper, or buffer view to a Uint8Array
  * window.
+ *
+ * @param {*} value Response with `arrayBuffer()`, object with `bytes`, ArrayBuffer or ArrayBuffer view.
+ * @param {string} path Resource path quoted in the error when no bytes are found.
+ * @returns {Promise<Uint8Array>} View over the bytes.
  */
 export async function normalizeAudioResourceBytes(value, path)
 {

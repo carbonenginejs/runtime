@@ -28,7 +28,15 @@ export class CjsAudioLibraryBuilderBankInspectionSession
     /** The media embedded in the banks, by media id. */
     _embeddedMedia = {};
 
-    /** Creates one ordered bank-inspection accumulator. */
+    /**
+     * Creates one ordered bank-inspection accumulator.
+     *
+     * @param {object} options Session inputs.
+     * @param {CjsAudioLibraryBuilder} options.builder Library builder, used for mediaTypeFromMagic.
+     * @param {Function} options.loadBank Loads one bank record's bytes or prepared inspection, given `(bank, { sourceID, signal })`.
+     * @param {Function} options.inspectBank Inspects loaded bank bytes, given `(bytes, { bank, source, sourceID, signal })`.
+     * @param {AbortSignal|null|undefined} options.signal Abort signal checked around each bank load.
+     */
     constructor({ builder, loadBank, inspectBank, signal })
     {
         this._builder = builder;
@@ -37,7 +45,16 @@ export class CjsAudioLibraryBuilderBankInspectionSession
         this._signal = signal;
     }
 
-    /** Inspects every indexed bank and returns its coupled projections. */
+    /**
+     * Inspects every indexed bank and returns its coupled projections.
+     *
+     * Banks are loaded and inspected in `library.banks` order. Each available
+     * embedded media record that `library.media` does not already hold is
+     * added to the embedded-media table.
+     *
+     * @param {object} library Library being built, with `banks` and `media` tables.
+     * @returns {Promise<{inspections: Array<object>, bankIdentities: Object<string, {bankID: number, languageID: number}>, embeddedMedia: Object<string, object|Array<object>>}>} Compact inspections, bank identities by lower-cased resource path, and embedded media by media id.
+     */
     async Inspect(library)
     {
         const loadBank = this._loadBank;

@@ -12,13 +12,26 @@ export class CjsAudioLibraryBuilderWwiseNodeBaseAncestry
     /** Looks up a parsed NodeBase by id, given at construction. */
     _getNodeBase = null;
 
-    /** Creates a tracer over one immutable parsed NodeBase catalog. */
+    /**
+     * Creates a tracer over one immutable parsed NodeBase catalog.
+     *
+     * @param {function(number): (object|null|undefined)} getNodeBase Returns the parsed NodeBase for an id, or a falsy value when it is unknown.
+     */
     constructor(getNodeBase)
     {
         this._getNodeBase = getNodeBase;
     }
 
-    /** Returns one leaf-to-root trace with an explicit terminal condition. */
+    /**
+     * Returns one leaf-to-root trace with an explicit terminal condition.
+     *
+     * The walk follows each NodeBase's `directParentId` and stops at a zero
+     * parent (`root`), an unknown id (`missing`) or a repeated id (`cycle`).
+     * Each start id's result is cached and returned again on later calls.
+     *
+     * @param {number|string} rawID Start node id, read as an unsigned 32-bit integer.
+     * @returns {{startId: number, entries: Array<{id: number, nodeBase: object, parentId: number}>, terminal: string, terminalId: number}} The trace; `terminalId` is the missing or repeated id, or 0 at the root.
+     */
     Trace(rawID)
     {
         const startId = Number(rawID) >>> 0;

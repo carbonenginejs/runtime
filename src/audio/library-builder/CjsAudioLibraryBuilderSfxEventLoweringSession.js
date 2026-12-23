@@ -49,7 +49,17 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
     /** Each lowered event's stop targets, by name. */
     _stopTargetsByEvent = new Map();
 
-    /** Creates one lowering session for a parsed Wwise SFX event graph. */
+    /**
+     * Creates one lowering session for a parsed Wwise SFX event graph.
+     *
+     * @param {object} options Session inputs.
+     * @param {object} options.parsed Parsed SFX banks with `events`, `actions` and `nodeBases` maps.
+     * @param {Map<number, object>|null} options.buses Parsed Audio Buses by id, used by Voice Volume actions.
+     * @param {Map<number, string>} options.eventNames Event names by id.
+     * @param {Set<number>} options.musicNodeIds Ids of music nodes, whose Play actions are skipped.
+     * @param {object} options.names Name catalog from CjsAudioLibraryBuilderSfxNameCatalogAccumulator.Build.
+     * @param {CjsAudioLibraryBuilderSfxNodeLoweringSession} options.nodeSession Session that lowers Play targets.
+     */
     constructor({
         parsed,
         buses,
@@ -67,7 +77,14 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
         this._nodeSession = nodeSession;
     }
 
-    /** Lowers and publishes every named event in deterministic ID order. */
+    /**
+     * Lowers and publishes every named event in deterministic ID order.
+     *
+     * Events without a name are skipped; an event whose lowering throws is
+     * recorded in `omittedEvents` with the error message.
+     *
+     * @returns {{events: Object<string, Array<object>>, programs: Object<string, Array<object>>, leavesByEvent: Map<string, Set<number>>, stopTargetsByEvent: Map<string, Set<number>>, omittedEvents: Array<{id: number, name: string, reason: string}>, approximatedEvents: Array<object>}} The published roots and programs by event name, with their leaves, Stop targets and diagnostics.
+     */
     LowerNamedEvents()
     {
         for (const [ eventID ] of [ ...this._parsed.events.entries() ]
@@ -108,7 +125,15 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
         };
     }
 
-    /** Lowers one event once, preserving authored action order. */
+    /**
+     * Lowers one event once, preserving authored action order.
+     *
+     * A result is cached by event id. A Play-Event cycle or a missing event
+     * throws.
+     *
+     * @param {number|string} rawID Event id.
+     * @returns {{roots: Array<object>, leaves: Set<number>, stopTargets: Set<number>, setters: Array<object>, program: Array<object>, unsupportedActions: Array<number>, approximatedActions: Array<object>}} The working result for the event.
+     */
     _LowerEvent(rawID)
     {
         const eventID = Number(rawID) >>> 0;
@@ -154,7 +179,16 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
         }
     }
 
-    /** Applies every authored event action to one plain working result. */
+    /**
+     * Applies every authored event action to one plain working result.
+     *
+     * Each action is dispatched on its type or family; an unknown type is
+     * recorded in `result.unsupportedActions`. A missing action or an
+     * unsupported Play action throws.
+     *
+     * @param {{actionIds: Array<number>}} event Parsed event.
+     * @param {object} result Working result from _LowerEvent, changed in place.
+     */
     _ApplyAuthoredActions(event, result)
     {
         for (const actionID of event.actionIds)
@@ -286,7 +320,18 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
         }
     }
 
-    /** Applies one ordinary Play action or its bounded omission fallback. */
+    /**
+     * Applies one ordinary Play action or its bounded omission fallback.
+     *
+     * A Play of a music node adds nothing. The one Crossfade-to-Layer sibling
+     * shape is recorded in `result.approximatedActions`; any other target is
+     * lowered and added as a root, a `play` program action and its leaves.
+     *
+     * @param {object} result Working result from _LowerEvent, changed in place.
+     * @param {{actionIds: Array<number>}} event Parsed event that holds the action.
+     * @param {number} actionID Action id.
+     * @param {object} action Parsed Play action.
+     */
     _ApplyPlay(result, event, actionID, action)
     {
         if (this._musicNodeIds.has(Number(action.targetId) >>> 0))
@@ -322,7 +367,16 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
         CjsAudioLibraryBuilderUtils.addSet(result.leaves, projection.leaves);
     }
 
-    /** Applies one recursive Play-Event action and merges its plain result. */
+    /**
+     * Applies one recursive Play-Event action and merges its plain result.
+     *
+     * A timed Play-Event adds one aggregated `play` action and throws when
+     * the target event holds non-play actions; an untimed one copies the
+     * target's program.
+     *
+     * @param {object} result Working result from _LowerEvent, changed in place.
+     * @param {object} action Parsed Play-Event action whose `targetId` is the nested event.
+     */
     _ApplyPlayEvent(result, action)
     {
         const nested = this._LowerEvent(action.targetId);
@@ -371,7 +425,16 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
         result.approximatedActions.push(...nested.approximatedActions);
     }
 
-    /** Applies music-event filtering and derives the final Play roots. */
+    /**
+     * Applies music-event filtering and derives the final Play roots.
+     *
+     * For a music event name, only retained music SFX actions are kept and
+     * the leaves, Stop targets, setters and diagnostics are cleared; a Bus
+     * Voice Volume action in it throws.
+     *
+     * @param {number} eventID Event id.
+     * @param {object} result Working result from _LowerEvent, changed in place.
+     */
     _FinalizeEvent(eventID, result)
     {
         if (IsMusicEventName(this._eventNames.get(eventID)))
@@ -395,7 +458,16 @@ export class CjsAudioLibraryBuilderSfxEventLoweringSession
             .map(action => action.child);
     }
 
-    /** Publishes one successfully lowered named event and its diagnostics. */
+    /**
+     * Publishes one successfully lowered named event and its diagnostics.
+     *
+     * An event with an empty retained program publishes nothing but its Stop
+     * targets; one that mixes in unsupported actions throws.
+     *
+     * @param {number} eventID Event id.
+     * @param {string} name Event name.
+     * @param {object} result Lowered result from _LowerEvent.
+     */
     _PublishNamedEvent(eventID, name, result)
     {
         const {

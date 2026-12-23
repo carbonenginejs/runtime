@@ -46,7 +46,20 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
     /** The node ids in use, so a made node's id is new. */
     _usedIDs = new Set();
 
-    /** Creates one lowering session for a parsed Wwise SFX node graph. */
+    /**
+     * Creates one lowering session for a parsed Wwise SFX node graph.
+     *
+     * Every parsed node id is reserved so allocated nodes get new ids.
+     *
+     * @param {object} options Session inputs.
+     * @param {object} options.parsed Parsed SFX banks with `nodes` and `nodeBases` maps.
+     * @param {Map<number, object>} options.effects Parsed effects by id.
+     * @param {Map<number, object>|null} options.buses Parsed Audio Buses by id, used for Bus routing and voice limits.
+     * @param {object} options.names Name catalog from CjsAudioLibraryBuilderSfxNameCatalogAccumulator.Build.
+     * @param {Object<string, *>} options.media Loose media by media id.
+     * @param {Object<string, *>} options.embeddedMedia Bank-embedded media by media id.
+     * @param {CjsAudioLibraryBuilderWwiseNodeBaseAncestry} options.ancestry NodeBase ancestry tracer.
+     */
     constructor({
         parsed,
         effects,
@@ -69,7 +82,16 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         );
     }
 
-    /** Lowers one raw node once and returns its node and traversal summary. */
+    /**
+     * Lowers one raw node once and returns its node and traversal summary.
+     *
+     * Children are lowered first. The lowered node is stored in the node
+     * table and its summary is cached by id. A cycle, a missing node or an
+     * unsupported node type throws.
+     *
+     * @param {number|string} rawID Parsed node id.
+     * @returns {{nodeId: string, leaves: Set<number>, containsContinuous: boolean, containsNonSwitchContinuous: boolean, neverCompletes: boolean}} The node's id, the Sound leaves it reaches and its Continuous and completion flags.
+     */
     Lower(rawID)
     {
         const id = String(Number(rawID) >>> 0);
@@ -197,7 +219,13 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         }
     }
 
-    /** Aggregates event roots through this session's synthetic-ID allocator. */
+    /**
+     * Aggregates event roots through this session's synthetic-ID allocator.
+     *
+     * @param {Array<object>} roots Child edges of the event roots.
+     * @param {boolean} [force=false] Allocate a parallel node even for a single root.
+     * @returns {object} The single root itself, or an edge to a new parallel node over all roots.
+     */
     AggregateRoots(roots, force = false)
     {
         if (roots.length === 1 && !force)
@@ -213,13 +241,28 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         };
     }
 
-    /** Returns the still-plain serialized node table owned by this session. */
+    /**
+     * Returns the still-plain serialized node table owned by this session.
+     *
+     * @returns {Object<string, object>} Lowered and allocated nodes by id; the session's own table, not a copy.
+     */
     GetPlainNodes()
     {
         return this._nodes;
     }
 
-    /** Lowers one codec or qualified Wwise Silence source. */
+    /**
+     * Lowers one codec or qualified Wwise Silence source.
+     *
+     * A codec Sound must reference loose or embedded media and becomes a
+     * `sound` node with its loop or play count; the Wwise Silence plug-in
+     * becomes a `timed-silence` node. Any other source plug-in throws.
+     *
+     * @param {string} id Node id.
+     * @param {object} source Parsed Sound node.
+     * @param {{leaves: Set<number>}} summary Traversal summary; the Sound's id is added to its leaves.
+     * @returns {{node: object, neverCompletes: boolean}} The lowered node; `neverCompletes` is true for an infinite loop.
+     */
     _LowerSound(id, source, summary)
     {
         const mediaID = String(source.sourceId >>> 0);
@@ -300,7 +343,20 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         };
     }
 
-    /** Lowers one Random or Sequence container and its Continuous contract. */
+    /**
+     * Lowers one Random or Sequence container and its Continuous contract.
+     *
+     * Playlist children with a non-positive weight under a weighted Random
+     * are skipped. Reverse sequences, randomized or oversized Continuous loop
+     * counts, unsupported transitions and nested Continuous containers
+     * outside the supported shapes throw.
+     *
+     * @param {string} id Node id.
+     * @param {object} source Parsed Random or Sequence container.
+     * @param {function(*): string} lowerChild Lowers one child id, merges its summary and returns its node id.
+     * @param {{childContainsContinuous: boolean}} summary Traversal summary of the lowered children.
+     * @returns {{node: object, neverCompletes: boolean}} The lowered node; `neverCompletes` is true for an infinite Continuous loop or an absorbed all-infinite Random.
+     */
     _LowerRandomSequence(id, source, lowerChild, summary)
     {
         if (source.restartBackward)
@@ -524,7 +580,20 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         return { node, neverCompletes };
     }
 
-    /** Lowers one Step or qualified Continuous Switch container. */
+    /**
+     * Lowers one Step or qualified Continuous Switch container.
+     *
+     * An empty switch becomes a `silence` node. Each assignment becomes a case
+     * named by its value; several children in one case are aggregated. An
+     * unnamed group or value, transition flags, or a nested non-switch
+     * Continuous child under a Continuous switch throws.
+     *
+     * @param {string} id Node id.
+     * @param {object} source Parsed Switch container.
+     * @param {function(*): string} lowerChild Lowers one child id, merges its summary and returns its node id.
+     * @param {{childContainsNonSwitchContinuous: boolean}} summary Traversal summary of the lowered children.
+     * @returns {{node: object}} The lowered `switch` or `silence` node.
+     */
     _LowerSwitch(id, source, lowerChild, summary)
     {
         const empty = source.groupType === 0
@@ -655,7 +724,14 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         };
     }
 
-    /** Lowers one Layer container and its qualified gain/RTPC associations. */
+    /**
+     * Lowers one Layer container and its qualified gain/RTPC associations.
+     *
+     * @param {string} id Node id.
+     * @param {object} source Parsed Layer container.
+     * @param {function(*): string} lowerChild Lowers one child id, merges its summary and returns its node id.
+     * @returns {{node: object, neverCompletes: boolean}} A `blend` node when an association adds a child gain curve, otherwise `parallel`; `neverCompletes` is true for an associated Continuous Layer.
+     */
     _LowerLayer(id, source, lowerChild)
     {
         // A Layer controls only children named by its association list. An
@@ -826,7 +902,14 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         };
     }
 
-    /** Allocates one collision-free synthetic node identity. */
+    /**
+     * Allocates one collision-free synthetic node identity.
+     *
+     * Ids count down from 0xffffffff past ids in use; running out throws.
+     *
+     * @param {object} node Node stored under the new id.
+     * @returns {string} The new node id.
+     */
     _Allocate(node)
     {
         while (this._syntheticID > 0
@@ -846,7 +929,12 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         return id;
     }
 
-    /** Aggregates zero, one, or several lowered child node identities. */
+    /**
+     * Aggregates zero, one, or several lowered child node identities.
+     *
+     * @param {Array<string>} childIDs Lowered child node ids.
+     * @returns {string} A new `silence` node for none, the child itself for one, or a new `parallel` node for several.
+     */
     _Aggregate(childIDs)
     {
         if (!childIDs.length)
@@ -863,7 +951,16 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         });
     }
 
-    /** Qualifies every finite Sound reachable by one Crossfade container. */
+    /**
+     * Qualifies every finite Sound reachable by one Crossfade container.
+     *
+     * Each reached Sound is marked finite, and an already lowered Sound
+     * without a loop flag gets `loop: false`. Reaching a Switch, Layer,
+     * Continuous container or infinite Sound throws.
+     *
+     * @param {Array<*>} rawIDs Child ids the container plays.
+     * @param {string} containerID Crossfade container id quoted in errors.
+     */
     _QualifyCrossfadeChildren(rawIDs, containerID)
     {
         const pending = [ ...rawIDs ];

@@ -98,7 +98,12 @@ export class CjsAudioLibraryBuilder
 
     static schemaVersion = 2;
 
-    /** Hydrates the deterministic document produced by build(). */
+    /**
+     * Hydrates the deterministic document produced by build().
+     *
+     * @param {object} [options={}] Options passed to build().
+     * @returns {CjsAudioLibrary} Library constructed from the built document.
+     */
     static buildLibrary(options = {})
     {
         return new CjsAudioLibrary(this.build(options));
@@ -223,13 +228,29 @@ export class CjsAudioLibraryBuilder
         return new CjsAudioLibrary(values);
     }
 
-    /** Normalizes audio rows from index text, a file index, or an iterable. */
+    /**
+     * Normalizes audio rows from index text, a file index, or an iterable.
+     *
+     * Only rows whose logical path is under `res:/audio/` are kept.
+     *
+     * @param {string|Iterable<object>|{entries: Array<object>}|null|undefined} indexValue Index text, an array or iterable of rows, or an object with an `entries` array; null or undefined gives no rows.
+     * @returns {Array<{logicalPath: string, storagePath: string, checksum: string, byteLength: number}>} Sorted index entries.
+     */
     static parseIndexEntries(indexValue)
     {
         return normalizeIndexEntries(indexValue);
     }
 
-    /** Projects inspected Wwise event edges onto canonical event names. */
+    /**
+     * Projects inspected Wwise event edges onto canonical event names.
+     *
+     * Event ids without a metadata name are skipped. Media ids reached from
+     * the same event in several results are merged.
+     *
+     * @param {object} metadata Audio metadata whose `Events` map names to records with `eventID`.
+     * @param {Iterable<{eventMedia: Iterable<Array<*>>}>} bankResults Event-media results whose `eventMedia` yields `[eventID, wemIDs]` pairs.
+     * @returns {Object<string, Array<string>>} Media ids per event name, sorted numerically.
+     */
     static createEventMediaTable(metadata, bankResults)
     {
         const namesByID = new Map();
@@ -267,6 +288,9 @@ export class CjsAudioLibraryBuilder
      * Every possible authored branch is included. Events absent from the
      * graph are intentionally absent from the result rather than falling back
      * to heuristic container-byte scanning.
+     *
+     * @param {{events: Object<string, Array<object|string>>, nodes: Object<string, object>}} sfx SFX graph; missing events or nodes, or a reference to a missing node, throws a TypeError.
+     * @returns {Object<string, Array<string>>} Media ids per event name, sorted numerically; an event that reaches no media is left out.
      */
     static createSfxEventMediaTable(sfx)
     {
@@ -281,6 +305,12 @@ export class CjsAudioLibraryBuilder
      * than unioning incompatible event choices. Source-name ordering preserves
      * authored overlay behavior such as music_essential replacing the
      * corresponding base music objects.
+     *
+     * @param {Array<object>} inspections Bank inspections; anything that is not an array throws a TypeError.
+     * @param {object} [options={}] Graph options.
+     * @param {string} [options.language=""] Language whose localized banks are selected.
+     * @param {...*} [options.graphOptions] Remaining keys, passed to CjsBnkFormat.wwise.eventMediaFromBanks.
+     * @returns {Array<object>} A one-element array holding the event-media result for the selected inspections.
      */
     static createEventMediaGraphs(inspections, options = {})
     {
@@ -316,6 +346,16 @@ export class CjsAudioLibraryBuilder
      * are normally omitted whole and described in diagnostics; one documented
      * Crossfade-to-Layer shape retains an independent finite Sound action.
      * Unresolved spatial inheritance omits only that metadata projection.
+     *
+     * @param {object} [options={}] Graph inputs.
+     * @param {Array<object>} options.inspections Bank inspections; anything that is not an array throws a TypeError.
+     * @param {object} options.metadata Audio metadata whose `Events` names the events to lower.
+     * @param {*} [options.soundbanksInfo=null] SoundbanksInfo used for Switch, State and Game Parameter names.
+     * @param {object|null} [options.enrichment=null] Enrichment with extra Game Parameter names and defaults.
+     * @param {Object<string, *>} [options.media={}] Loose media by media id.
+     * @param {Object<string, *>} [options.embeddedMedia={}] Bank-embedded media by media id.
+     * @param {Map<number, object>|null} [options.buses=null] Parsed Audio Buses by id, used for Bus routing.
+     * @returns {object} SFX graph with `schemaVersion`, `generator`, `events`, `programs`, `nodes`, optional `stateTransitions`, a `metadataProjection` of event metadata and `diagnostics`.
      */
     static createSfxGraph({
         inspections,
@@ -396,6 +436,18 @@ export class CjsAudioLibraryBuilder
      * Inspections must carry their source bank name. The format package owns
      * all HIRC payload decoding; this method only validates and projects the
      * parsed graph into the audio-library contract.
+     *
+     * @param {object} [options={}] Graph inputs.
+     * @param {Array<object>} options.inspections Inspections that include every music bank, one per source name.
+     * @param {Array<object>} [options.eventInspections=options.inspections] Inspections searched for music event actions and names.
+     * @param {object} options.metadata Audio metadata whose `Events` names the events.
+     * @param {*} [options.soundbanksInfo=null] SoundbanksInfo used for Game Parameter names.
+     * @param {object|null} [options.enrichment=null] Enrichment with extra Game Parameter names and defaults.
+     * @param {Object<string, *>} [options.media={}] Loose media by media id.
+     * @param {Object<string, *>} [options.embeddedMedia={}] Bank-embedded media by media id.
+     * @param {Array<string>} [options.musicBankNames=MUSIC_BANK_NAMES] Music bank names, in load order.
+     * @param {Map<number, object>|null} [options.buses=null] Parsed Audio Buses by id, used for Music Track Bus routing.
+     * @returns {object} Music graph with `schemaVersion`, `generator`, `banks`, `nodes`, and the `eventTargets`, `eventStops`, `switchSetters` and `programs` tables.
      */
     static createMusicGraph({
         inspections,
@@ -549,6 +601,12 @@ export class CjsAudioLibraryBuilder
      *
      * Music events are identified by their authored targets and argument
      * groups, not by a bank location or event-name convention.
+     *
+     * @param {object} [options={}] Projection inputs.
+     * @param {Array<object>} options.inspections Bank inspections; anything that is not an array throws a TypeError.
+     * @param {object} options.metadata Audio metadata whose `Events` names the events.
+     * @param {Object<string, object>} options.nodes Projected music nodes by id; anything that is not a plain object throws a TypeError.
+     * @returns {{eventTargets: object, eventStops: object, switchSetters: object, programs: object}} Music event tables keyed by event name.
      */
     static createMusicEventProjection({
         inspections,
@@ -581,6 +639,10 @@ export class CjsAudioLibraryBuilder
      * `154360724` in `hangar.bnk` is a `PLUG` payload, not audio. The bytes
      * decide: `RIFF`/`RIFX` is `wem`, `MIDI` is `midi`, `PLUG` is `plugin`,
      * anything else (or too short to hold a magic) is `unknown`.
+     *
+     * @param {Uint8Array|ArrayBuffer|ArrayBufferView} bytes Bank or media bytes.
+     * @param {number} [offset=0] Byte offset of the entry.
+     * @returns {string} `wem`, `midi`, `plugin` or `unknown`.
      */
     static mediaTypeFromMagic(bytes, offset = 0)
     {
@@ -614,7 +676,17 @@ export class CjsAudioLibraryBuilder
         return "unknown";
     }
 
-    /** Applies additive audio metadata enrichment over a built library. */
+    /**
+     * Applies additive audio metadata enrichment over a built library.
+     *
+     * The metadata is rebuilt with the enrichment and sorted; an
+     * `enrichment.sfx` graph replaces the library's `sfx` after normalizing.
+     * The result is validated before it is returned.
+     *
+     * @param {CjsAudioLibraryDocument} library Built audio-library document; anything that is not a plain object throws a TypeError.
+     * @param {object|null|undefined} enrichment Metadata enrichment, with an optional `sfx` graph.
+     * @returns {CjsAudioLibraryDocument} New document; the input is not changed.
+     */
     static applyEnrichment(library, enrichment)
     {
         if (!library || typeof library !== "object" || Array.isArray(library))
@@ -671,6 +743,16 @@ export class CjsAudioLibraryBuilder
      * authored music hierarchy; music events are found from typed Play/Stop
      * targets and music argument groups across every selected bank, never
      * from bank or event names.
+     *
+     * @param {object} [options={}] Every build() option, plus the bank options below.
+     * @param {Function} [options.loadBank] Loads one bank, given `(bank, { sourceID, signal })`; otherwise `bankProvider` or `bankData` supplies the bytes.
+     * @param {Function} [options.inspectBank] Inspects loaded bank bytes; defaults to CjsBnkFormat.inspect.
+     * @param {string} [options.language="en-us"] Language whose localized banks feed the graphs.
+     * @param {boolean} [options.includeSfx] True to lower an SFX graph from the banks.
+     * @param {boolean} [options.music] True to build the music graph from the banks.
+     * @param {AbortSignal|null} [options.signal] Abort signal checked between banks.
+     * @param {Function} [options.onSfxDiagnostics] Receives the SFX lowering diagnostics.
+     * @returns {Promise<CjsAudioLibraryDocument>} The validated audio-library document.
      */
     static async buildFromBanks(options = {})
     {
@@ -857,7 +939,37 @@ export class CjsAudioLibraryBuilder
         return library;
     }
 
-    /** Builds a deterministic source catalog without opening bank bytes. */
+    /**
+     * Builds a deterministic source catalog without opening bank bytes.
+     *
+     * Loose `.wem` index entries become `media`; optional sections are added
+     * only when they hold entries. The document is validated before it is
+     * returned.
+     *
+     * @param {object} [options={}] Catalog inputs.
+     * @param {string|Iterable<object>} [options.indexEntries=[]] Resource index rows or text, read by parseIndexEntries.
+     * @param {object|null} [options.metadata=null] Decoded audio metadata.
+     * @param {*} [options.soundbanksInfo] SoundbanksInfo for metadata and authored banks.
+     * @param {object|null} [options.bankProjection=null] Event metadata projected from the SFX graph.
+     * @param {object|null} [options.enrichment=null] Metadata enrichment; its `sfx` is used when `sfx` is not given.
+     * @param {Object<string, Array<string>>|null} [options.eventMedia=null] Media ids per event.
+     * @param {string|null} [options.eventMediaLanguage=null] Language the event media were resolved for.
+     * @param {Object<string, object|Array<object>>|null} [options.embeddedMedia=null] Bank-embedded media by media id.
+     * @param {Object<string, object>|null} [options.bankIdentities=null] Inspected bank identities by lower-cased resource path.
+     * @param {object|null} [options.sfx=null] Authored SFX graph.
+     * @param {object|null} [options.music=null] Music graph.
+     * @param {object|null} [options.busRtpcs=null] Bus RTPC catalog.
+     * @param {object|null} [options.busStates=null] Bus State catalog.
+     * @param {object|null} [options.busDucking=null] Bus ducking catalog.
+     * @param {object|null} [options.busEffects=null] Bus effect catalog.
+     * @param {object|null} [options.busGraph=null] Bus graph catalog.
+     * @param {string|null} [options.sourceTarget=null] Build target the library comes from.
+     * @param {string|null} [options.sourceGame=null] Game the library comes from.
+     * @param {string|null} [options.sourceProvider=null] Provider the library comes from.
+     * @param {string|null} [options.sourceBuild=null] Build the library comes from.
+     * @param {string|null} [options.generatedAt=null] Generation time.
+     * @returns {CjsAudioLibraryDocument} The validated audio-library document.
+     */
     static build(options = {})
     {
         const {

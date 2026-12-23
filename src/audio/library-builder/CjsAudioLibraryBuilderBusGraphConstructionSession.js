@@ -53,7 +53,14 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
     /** The interned routes of the sound nodes. */
     _sfxRoutes = {};
 
-    /** Creates one construction session for already parsed Audio Buses. */
+    /**
+     * Creates one construction session for already parsed Audio Buses.
+     *
+     * @param {object} options Session inputs.
+     * @param {Array<object>} options.inspections Bank inspections that hold the SFX and effect nodes.
+     * @param {Array<object>} options.musicInspections Music bank inspections; empty when music is not built.
+     * @param {Map<number, object>} options.buses Parsed Audio Buses by id.
+     */
     constructor({ inspections, musicInspections, buses })
     {
         this._inspections = inspections;
@@ -61,7 +68,14 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         this._buses = buses;
     }
 
-    /** Builds one deterministic plain Bus graph catalog. */
+    /**
+     * Builds one deterministic plain Bus graph catalog.
+     *
+     * Parses the sources, collects routed SFX Sounds and Music Tracks,
+     * interns their routes, and projects every reachable Bus.
+     *
+     * @returns {{schemaVersion: number, buses: Object<string, object>, effects: Object<string, object>, routes: Array<object>, sfxRoutes: Object<string, number>, musicRoutes: Object<string, number>}} The catalog; `sfxRoutes` and `musicRoutes` map node ids to indices in `routes`, and `effects` is sorted by id.
+     */
     Build()
     {
         this._ParseSources();
@@ -81,7 +95,12 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         };
     }
 
-    /** Parses and qualifies every source catalog used by Bus routing. */
+    /**
+     * Parses and qualifies every source catalog used by Bus routing.
+     *
+     * Any failed parse or unsupported bank version throws. Builds the SFX
+     * and music NodeBase ancestry tracers.
+     */
     _ParseSources()
     {
         this._effectsResult = CjsBnkFormat.wwise.effectNodesFromBanks(
@@ -113,7 +132,13 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         );
     }
 
-    /** Collects every routed SFX Sound and Music Track candidate. */
+    /**
+     * Collects every routed SFX Sound and Music Track candidate.
+     *
+     * A node without an authored output Bus along its ancestry is skipped.
+     * Each candidate's route merges the Bus routing with its effective aux
+     * sends.
+     */
     _CollectCandidates()
     {
         for (const [ id, node ] of this._sfxResult.nodes)
@@ -156,7 +181,12 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         }
     }
 
-    /** Interns identical routes and assigns stable indices by signature. */
+    /**
+     * Interns identical routes and assigns stable indices by signature.
+     *
+     * A route's signature is its JSON text; routes are indexed in sorted
+     * signature order, and each node id maps to its route index.
+     */
     _InternRoutes()
     {
         const routesBySignature = new Map();
@@ -190,7 +220,12 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         }
     }
 
-    /** Finds the complete parent and auxiliary Bus closure for every route. */
+    /**
+     * Finds the complete parent and auxiliary Bus closure for every route.
+     *
+     * Follows each Bus's parent and aux targets; a reference to a Bus that
+     * is not in the catalog throws.
+     */
     _CollectReachableBuses()
     {
         const pending = this._routes.flatMap(route => [
@@ -227,7 +262,13 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         }
     }
 
-    /** Projects every reachable Bus and its qualified effect slots. */
+    /**
+     * Projects every reachable Bus and its qualified effect slots.
+     *
+     * Buses are written in ascending id order, each with its parent, channel
+     * config, sorted properties, positioning, HDR, gains, aux sends, effect
+     * slots and processing reasons.
+     */
     _ProjectBuses()
     {
         for (const busId of [ ...this._reachable ]
@@ -291,7 +332,16 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         }
     }
 
-    /** Projects and registers one Bus's ordered effect slots. */
+    /**
+     * Projects and registers one Bus's ordered effect slots.
+     *
+     * Each slot's effect is added to the graph's effect table. Unknown slot
+     * flags, a missing effect or a mismatched ShareSet flag throws.
+     *
+     * @param {number} busId Bus id quoted in errors.
+     * @param {object} bus Parsed Bus with `fx.slots`.
+     * @returns {Array<{slotIndex: number, effectId: string, bypass: boolean, shareSet: boolean, rendered: boolean}>} The slots in index order.
+     */
     _ProjectEffectSlots(busId, bus)
     {
         return [ ...bus.fx.slots ]
@@ -334,7 +384,14 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
             });
     }
 
-    /** Classifies which authored Bus features require runtime processing. */
+    /**
+     * Classifies which authored Bus features require runtime processing.
+     *
+     * @param {object} bus Parsed Bus.
+     * @param {{userAuxSends?: Array<object>, reflectionsAuxSend?: object}} aux The Bus's authored aux routing.
+     * @param {Array<{bypass: boolean}>} slots The Bus's projected effect slots.
+     * @returns {Array<string>} Sorted reasons, drawn from `auxiliary-bus`, `aux-sends`, `dynamic-aux`, `effects`, `positioning`, `hdr`, `rtpc`, `voice-limits`, `unsupported-rtpc`, `state` and `ducking`.
+     */
     _CreateProcessingReasons(bus, aux, slots)
     {
         const reasons = [];

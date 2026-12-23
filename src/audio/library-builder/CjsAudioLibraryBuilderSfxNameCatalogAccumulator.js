@@ -28,7 +28,15 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
     /** The state groups' transition settings by id. */
     _stateTransitionSettings = new Map();
 
-    /** Adds authored names from parsed SoundbanksInfo metadata. */
+    /**
+     * Adds authored names from parsed SoundbanksInfo metadata.
+     *
+     * Switch and State group names and their value names are merged; Game
+     * Parameter names are set in bank order, so a later bank wins.
+     *
+     * @param {*} soundbanksInfo SoundbanksInfo input for CjsBnkFormat.wwise.parseSoundbanksInfo; a falsy value adds nothing.
+     * @returns {CjsAudioLibraryBuilderSfxNameCatalogAccumulator} This accumulator.
+     */
     AddSoundbanksInfo(soundbanksInfo)
     {
         if (!soundbanksInfo)
@@ -66,7 +74,12 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         return this;
     }
 
-    /** Adds STMG state-transition and Game Parameter defaults in bank order. */
+    /**
+     * Adds STMG state-transition and Game Parameter defaults in bank order.
+     *
+     * @param {Iterable<{globalSettings: (object|null|undefined)}>} inspections Bank inspections; each one's `globalSettings` is merged.
+     * @returns {CjsAudioLibraryBuilderSfxNameCatalogAccumulator} This accumulator.
+     */
     AddInspections(inspections)
     {
         for (const inspection of inspections)
@@ -76,7 +89,12 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         return this;
     }
 
-    /** Adds optional external Game Parameter names and defaults last. */
+    /**
+     * Adds optional external Game Parameter names and defaults last.
+     *
+     * @param {{gameParameters?: (Map<*, object>|Object<string, object>)}|null|undefined} enrichment Enrichment whose `gameParameters` entries carry an optional `name` and `defaultValue` by id; nothing is added without them.
+     * @returns {CjsAudioLibraryBuilderSfxNameCatalogAccumulator} This accumulator.
+     */
     AddEnrichment(enrichment)
     {
         if (!enrichment || enrichment.gameParameters === undefined)
@@ -107,7 +125,13 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         return this;
     }
 
-    /** Builds the unchanged plain catalog consumed by graph projection. */
+    /**
+     * Builds the unchanged plain catalog consumed by graph projection.
+     *
+     * The maps are this accumulator's own, not copies.
+     *
+     * @returns {{groups: Map<string, {name?: string, values: Map<number, string>}>, parameters: Map<number, string>, parameterDefaults: Map<number, number>, parameterBuiltIns: Map<number, number>, parameterTransitions: Map<number, {rampType: number, rampUpSeconds: number, rampDownSeconds: number}>, stateTransitions: Array<object>, stateFilterBehavior: (number|null)}} The catalog; `groups` is keyed by `scope:id`.
+     */
     Build()
     {
         return {
@@ -121,7 +145,16 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         };
     }
 
-    /** Merges one named Switch or State group and its values. */
+    /**
+     * Merges one named Switch or State group and its values.
+     *
+     * A group name that differs from the stored one, or matches another
+     * group of the same scope case-insensitively, throws a TypeError.
+     *
+     * @param {string} scope `switch` or `state`.
+     * @param {object} entry Parsed group with `id`, optional `name` and its value list.
+     * @param {string} valuesField Name of the entry's value list, `switches` or `states`.
+     */
     _AddGroup(scope, entry, valuesField)
     {
         const key = `${scope}:${Number(entry.id) >>> 0}`;
@@ -170,7 +203,11 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         this._groups.set(key, group);
     }
 
-    /** Validates and merges one inspection's optional STMG settings. */
+    /**
+     * Validates and merges one inspection's optional STMG settings.
+     *
+     * @param {{filterBehavior?: number, stateGroups: Array<object>, rtpcParameters: Array<object>}|null|undefined} globalSettings STMG settings; null or undefined adds nothing.
+     */
     _AddGlobalSettings(globalSettings)
     {
         if (globalSettings === null || globalSettings === undefined)
@@ -224,7 +261,14 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         }
     }
 
-    /** Validates and merges one STMG State group's transition settings. */
+    /**
+     * Validates and merges one STMG State group's transition settings.
+     *
+     * Transitions are sorted by `fromId` then `toId`; a duplicate route, or
+     * settings that differ from those already stored for the group, throws.
+     *
+     * @param {object} rawGroup STMG State group with `id`, `defaultTransitionTimeMs` and a `transitions` array of `{ fromId, toId, transitionTimeMs }`.
+     */
     _AddStateTransitionSettings(rawGroup)
     {
         if (!rawGroup
@@ -298,7 +342,14 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         this._stateTransitionSettings.set(id, normalized);
     }
 
-    /** Validates and merges one STMG Game Parameter default. */
+    /**
+     * Validates and merges one STMG Game Parameter default.
+     *
+     * Also records the optional built-in parameter binding and ramp
+     * transition; a value that conflicts with an earlier bank throws.
+     *
+     * @param {{id: *, defaultValue: *, builtInParameter?: *, rampType?: *, rampUp?: *, rampDown?: *}} parameter STMG RTPC parameter.
+     */
     _AddParameterDefault(parameter)
     {
         if (!parameter
@@ -395,7 +446,13 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         this._parameterTransitions.set(id, transition);
     }
 
-    /** Merges one optional enrichment Game Parameter name. */
+    /**
+     * Merges one optional enrichment Game Parameter name.
+     *
+     * @param {*} rawID Id as written in the enrichment, quoted in errors.
+     * @param {number} id Normalized Game Parameter id.
+     * @param {{name?: *}} value Enrichment entry; an empty name, or one that differs from a known name, throws.
+     */
     _AddEnrichedParameterName(rawID, id, value)
     {
         if (value.name === undefined)
@@ -423,7 +480,13 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         this._parameters.set(id, name);
     }
 
-    /** Merges one optional enrichment Game Parameter default. */
+    /**
+     * Merges one optional enrichment Game Parameter default.
+     *
+     * @param {*} rawID Id as written in the enrichment, quoted in errors.
+     * @param {number} id Normalized Game Parameter id.
+     * @param {{defaultValue?: *}} value Enrichment entry; a non-finite default, or one that differs from a known default, throws.
+     */
     _AddEnrichedParameterDefault(rawID, id, value)
     {
         if (value.defaultValue === undefined)
@@ -451,7 +514,11 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         this._parameterDefaults.set(id, defaultValue);
     }
 
-    /** Projects normalized State settings with any known authored names. */
+    /**
+     * Projects normalized State settings with any known authored names.
+     *
+     * @returns {Array<object>} One portable State-transition group per stored group, sorted by id, with string ids and names where known.
+     */
     _CreateStateTransitions()
     {
         return [ ...this._stateTransitionSettings.values() ]
@@ -490,7 +557,14 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
             });
     }
 
-    /** Adds one optional value name while enforcing per-group uniqueness. */
+    /**
+     * Adds one optional value name while enforcing per-group uniqueness.
+     *
+     * @param {Map<number, string>} values The group's value names by id.
+     * @param {number} id Value id.
+     * @param {*} rawName Authored name; an empty name adds nothing.
+     * @param {string} label Group description quoted in errors.
+     */
     _AddValueName(values, id, rawName, label)
     {
         const name = this._NormalizeOptionalName(rawName);
@@ -522,7 +596,12 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
         values.set(id, name);
     }
 
-    /** Trims one optional authored catalog name. */
+    /**
+     * Trims one optional authored catalog name.
+     *
+     * @param {*} value Authored name.
+     * @returns {string|undefined} The trimmed name, or undefined when it is empty.
+     */
     _NormalizeOptionalName(value)
     {
         const name = String(value ?? "").trim();
