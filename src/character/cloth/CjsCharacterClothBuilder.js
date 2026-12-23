@@ -1,5 +1,7 @@
 import { meta } from "#schema";
 import { CjsClothFormat } from "#resource/formats/cloth";
+import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
 
 /**
  * A garment's cloth mesh as the builder takes it: its base positions, three floats a vertex; its skin, four bone
@@ -66,6 +68,49 @@ export class CjsCharacterClothBuilder
     helperColumns: [ 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22 ],
     helperRows: [ 0, 3, 6, 8, 11 ]
   };
+
+  /**
+   * A cloth mesh as the builder takes it, from a decoded Granny file (`CjsGr2Format`, `emit: "json"`): the named
+   * mesh's base positions and skin, and the bind position of `axisBone` in the file's first skeleton.
+   * @param {object} json The decoded file.
+   * @param {string} meshName The cloth mesh's name.
+   * @param {string} [axisBone] The bone the grid stands about; the follow bone by default.
+   * @returns {CjsCharacterClothSource|null} The source, or null when the file has no mesh of that name.
+   */
+  static sourceFromGranny(json, meshName, axisBone = CjsCharacterClothBuilder.defaults.followBone)
+  {
+    const mesh = json.meshes.find(candidate => candidate.name === meshName);
+    if (mesh === undefined) return null;
+    return {
+      positions: mesh.vertex.position,
+      boneNames: mesh.boneBindings.map(binding => binding.name),
+      boneIndices: mesh.vertex.blendIndice,
+      boneWeights: mesh.vertex.blendWeight,
+      axis: CjsCharacterClothBuilder.bindPosition(json.models[0].skeleton.bones, axisBone)
+    };
+  }
+
+  /**
+   * A bone's bind position in its skeleton's space: its local transforms composed up to the root. Granny leaves out a
+   * position or orientation its flags mark as identity.
+   * @param {Array<{ name: string, parentIndex: number, position?: number[], orientation?: number[] }>} bones The
+   *   skeleton's bones.
+   * @param {string} name The bone.
+   * @returns {number[]} Its position, or the origin when the skeleton has no such bone.
+   */
+  static bindPosition(bones, name)
+  {
+    const world = mat4.create(), local = mat4.create(), rotation = quat.create(); // alloc: once a garment
+    for (let i = bones.findIndex(bone => bone.name === name); i !== -1; i = bones[i].parentIndex)
+    {
+      const bone = bones[i], orientation = bone.orientation ?? [ 0, 0, 0, 1 ];
+      quat.set(rotation, orientation[0], orientation[1], orientation[2], orientation[3]);
+      mat4.fromRotationTranslation(local, rotation, bone.position ?? [ 0, 0, 0 ]);
+      // Carbon row-vector order: the bone's local transform first, then its parent's.
+      mat4.multiply(world, local, world);
+    }
+    return [ world[12], world[13], world[14] ];
+  }
 
   /**
    * Builds the document for a cloth mesh.

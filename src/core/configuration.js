@@ -16,6 +16,7 @@ import { TriGrannyRes } from "../trinity/resources/geometry/granny/TriGrannyRes.
 import { Tr2GrannyStateRes } from "../trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
 import { Tr2SHProbeRes } from "../character/trinity/interior/Tr2SHProbeRes.js";
 import { Tr2ClothingRes } from "../character/trinity/resources/Tr2ClothingRes.js";
+import { CjsCharacterClothConstructor } from "../character/cloth/CjsCharacterClothConstructor.js";
 import { BCN_CALLBACK_MODULES } from "#resource/codecs/bcn";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "#resource/imageio/decode-callbacks";
 
@@ -80,7 +81,9 @@ export const DefaultConfiguration = {
     color: SolidColorTextureConstructor,
     texturearray: CjsTextureArrayConstructor,
     texturepack: CjsTexturePackConstructor,
-    mesh: CjsMeshConstructor
+    mesh: CjsMeshConstructor,
+    // dynamic:/cloth/<mesh>/<source .gr2>: a garment's cloth data built in the browser.
+    cloth: CjsCharacterClothConstructor
   },
 
   imageHandlers: {

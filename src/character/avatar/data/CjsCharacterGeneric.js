@@ -7,6 +7,7 @@ import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
 import { CjsCharacterDataSex } from "./CjsCharacterDataSex.js";
 import { CjsCharacterDataTextureRole } from "./CjsCharacterDataTextureRole.js";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
+import "./CjsCharacterDataCloth.js";
 import { CjsDataString } from "../../../global/data/CjsDataString.js";
 import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 import { CjsCharacterDataMorphCorrection } from "./CjsCharacterDataMorphCorrection.js";
@@ -81,6 +82,7 @@ import { CjsCharacterFieldSet } from "../../model/source/CjsCharacterFieldSet.js
     [ meta.ATTR, "textureAtlasTolerance", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "textureGarmentMaps", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "morphCorrections", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cloth", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "meshDependants", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "coverExcept", meta.READWRITE | meta.PERSIST ],
@@ -295,6 +297,12 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
      */
     @type.list("CjsCharacterDataMorphCorrection")
     morphCorrections = new BlueList();
+
+    /**
+     * The garments simulated as cloth, one per `model`. Empty by default: no garment simulates until a row names it.
+     */
+    @type.list("CjsCharacterDataCloth")
+    cloth = new BlueList();
 
     /**
      * The dependant meshes the paper doll draws, one per `path`, each replacing the shipped default of that path
