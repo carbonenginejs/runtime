@@ -66,7 +66,9 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Opens an edit session and creates persistent part data when absent.
    *
-   * @adapted edits queue behind async loads, so replacing a session with one pending throws.
+   * @adapted edits queue behind async loads, so replacing a session with one pending throws; returns this where Carbon
+   *   returns nothing; part data and instanced meshes the object lacks are cleared, where Carbon keeps the ones an
+   *   earlier Create found.
    * @carbon
    * @param {EveSpaceObject2} object The object to edit.
    * @param {EveSOF} sof The SOF service that builds hulls.
@@ -116,7 +118,10 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Completes one serialized native hull edit after awaiting its SOF build.
    *
-   * @adapted browser loads are async, so the SOF build is awaited; part records are reacquired after it.
+   * @adapted browser loads are async, so the SOF build is awaited, under AddHull's queue; the part data and instanced
+   *   meshes are both reacquired after it, where Carbon looks only for instanced meshes it does not have; BuildChild is
+   *   given no armor damage effect cache; _AssertReady throws without a Create; ApplyBounds runs after the edit where
+   *   Carbon applies bounds in its destructor.
    * @carbon
    * @param {string} hullName The SOF hull name.
    * @param {string} factionName The SOF faction; empty uses the part data's faction.
@@ -191,7 +196,9 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Completes one serialized child load before updating tags, records and bounds.
    *
-   * @adapted browser loads are async, so the child load is awaited before the part is recorded.
+   * @adapted browser loads are async, so the child load is awaited before the part is recorded, under AddChild's queue;
+   *   the loaded object is cast afterwards where LoadObject<EveSpaceObjectChild> casts; _AssertReady throws without a
+   *   Create; ApplyBounds runs after the edit where Carbon applies bounds in its destructor.
    * @carbon
    * @param {string} resourcePath The child's file.
    * @param {ArrayLike<number>} position The part's position (vec3).
