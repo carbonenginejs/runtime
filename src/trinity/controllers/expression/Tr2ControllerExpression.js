@@ -99,7 +99,7 @@ export class Tr2ControllerExpression
   /**
    * Compiles an expression against a state machine or controller.
    *
-   * @adapted
+   * @adapted no overloading: one method takes either source; parses to an AST program where CcpParser compiles bytecode.
    * @param {string} expression Source expression.
    * @param {Tr2StateMachine|ITr2ActionController} source Native overload context.
    * @param {object} [functions] Extra JavaScript parser functions.
@@ -192,7 +192,7 @@ export class Tr2ControllerExpression
   /**
    * Gets the variable dirty mask referenced by this expression.
    *
-   * @adapted
+   * @implemented
    * @returns {bigint} Cached variable bit mask.
    * @carbon
    */
@@ -204,7 +204,7 @@ export class Tr2ControllerExpression
   /**
    * Gets expression term metadata from the linked controller.
    *
-   * @adapted
+   * @adapted the AST program's term table supplies plain records, not Tr2ExpressionTermInfo instances; returns the list.
    * @param {Array} out] Output metadata list.
    * @returns {Array} The supplied list.
    * @carbon
