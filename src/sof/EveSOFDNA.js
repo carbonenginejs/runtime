@@ -13,6 +13,7 @@ import { StringUtils } from "./StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
+import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
 
 
@@ -526,8 +527,9 @@ export class EveSOFDNA extends IRoot
   /**
    * Returns legacy hull children from Carbon's first-hull-only path.
    *
-   * @implemented
-   * @returns {Array<object>} The first hull's children; the stored array, not a copy.
+   * @adapted Carbon returns the data manager's copy of each child (HullChild, EveSOFDataMgr.cpp:1070-1086); ours
+   *   returns the first hull's own records.
+   * @returns {Array<object>} The first hull's children; the stored list, not a copy.
    * @carbon
    */
   GetHullChildren()
@@ -538,8 +540,10 @@ export class EveSOFDNA extends IRoot
   /**
    * Returns SOF6 child sets from Carbon's first-hull-only path.
    *
-   * @implemented
-   * @returns {Array<object>} The first hull's child sets; the stored array, not a copy.
+   * @adapted Carbon returns the data manager's copy of each set (HullChildSetData, EveSOFDataMgr.cpp:1088-1109); ours
+   *   returns the first hull's own records, whose readers take the visibility hash through
+   *   EveSOFDataMgr.getVisibilityGroupHash.
+   * @returns {Array<object>} The first hull's child sets; the stored list, not a copy.
    * @carbon
    */
   GetHullChildSets()
@@ -550,13 +554,17 @@ export class EveSOFDNA extends IRoot
   /**
    * Returns instanced attachments from Carbon's first-hull-only path.
    *
-   * @implemented
-   * @returns {Array<object>} The first hull's instanced meshes; the stored array, not a copy.
+   * @adapted Carbon returns the data manager's stored meshes; ours builds each from the first hull's own record on
+   *   every call (EveSOFDataInstancedMesh.getData).
+   * @returns {Array<object>} The first hull's instanced meshes (HullInstancedMesh).
    * @carbon
    */
   GetHullInstancedMeshes()
   {
-    return this.hullDatas[0].instancedMeshes;
+    const meshes = this.hullDatas[0].instancedMeshes;
+    const result = [];
+    for (let index = 0; index < meshes.length; index++) result.push(EveSOFDataInstancedMesh.getData(meshes[index]));
+    return result;
   }
 
   /**

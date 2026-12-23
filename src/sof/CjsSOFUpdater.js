@@ -232,7 +232,10 @@ export class CjsSOFUpdater
             && before.HasLogoSet(item.logoType) !== after.HasLogoSet(item.logoType)) return false;
       }
     }
-    for (const set of after.GetHullChildSets()) if (!visibility(set.visibilityGroup)) return false;
+    for (const set of after.GetHullChildSets())
+    {
+      if (!visibility(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) return false;
+    }
     return true;
   }
 

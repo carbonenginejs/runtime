@@ -10,8 +10,6 @@ import { ClassInfo } from "#exposure/ClassInfo";
 import { blue } from "#blue";
 import * as CcpLog from "#logging";
 import { EveSOFData } from "./EveSOFData.js";
-import { mat4 } from "#math/mat4";
-import { vec3 } from "#math/vec3";
 import { EveSOFDataFactionColorSet } from "./faction/EveSOFDataFactionColorSet.js";
 
 // CARBON'S DEFAULTS FOR ABSENT COLOUR TYPES. A .black record stores only the
@@ -882,9 +880,6 @@ function projectHull(value)
       center: copyArray(value.shapeEllipsoidCenter, [0, 0, 0]),
       radius: copyArray(value.shapeEllipsoidRadius, [-1, -1, -1])
     },
-    children: projectHullChildren(value.children),
-    childSets: projectHullChildSets(value.childSets),
-    instancedMeshes: projectHullInstancedMeshes(value.instancedMeshes),
     animations: projectHullAnimations(value.animations),
     soundEmitters: projectHullSoundEmitters(value.soundEmitters),
     controllers: projectHullControllers(value.controllers),
@@ -898,38 +893,6 @@ function projectHull(value)
     audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
     defaultPattern: projectPatternProjection(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
   };
-}
-
-function projectHullChildren(values)
-{
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => ({
-    redFilePath: String(value.redFilePath ?? ""),
-    lowestLodVisible: Number(value.lowestLodVisible ?? 0),
-    translation: copyArray(value.translation, [0, 0, 0]),
-    rotation: copyArray(value.rotation, [0, 0, 0, 1]),
-    scaling: copyArray(value.scaling, [1, 1, 1]),
-    id: Number(value.id ?? -1),
-    groupIndex: Number(value.groupIndex ?? -1),
-    buildFilter: Number(value.buildFilter ?? 0xffffffff) >>> 0
-  }));
-}
-
-function projectHullChildSets(values)
-{
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => ({
-    visibilityGroup: ccpHashFnv1(String(value.visibilityGroup ?? "primary")),
-    // Carbon hashes the group and keeps no name; the catalog retains it so
-    // callers can report which groups a hull offers (never emitted in a document).
-    visibilityGroupName: String(value.visibilityGroup ?? "primary"),
-    items: (Array.isArray(value.items) ? value.items : []).filter(Boolean).map(item => ({
-      redFilePath: String(item.redFilePath ?? ""),
-      lowestLodVisible: Number(item.lowestLodVisible ?? 0),
-      translation: copyArray(item.translation, [0, 0, 0]),
-      rotation: copyArray(item.rotation, [0, 0, 0, 1]),
-      scaling: copyArray(item.scaling, [1, 1, 1]),
-      buildFilter: Number(item.buildFilter ?? 0xffffffff) >>> 0
-    }))
-  }));
 }
 
 function projectHullAnimations(values)
@@ -993,91 +956,6 @@ function projectHullBooster(value)
       lightScale: Number(item.lightScale ?? 1)
     }))
   };
-}
-
-function projectHullInstancedMeshes(values)
-{
-  return (Array.isArray(values) ? values : []).filter(Boolean).map(value => {
-    const bounds = createEmptyBounds();
-    const instances = (Array.isArray(value.instances) ? value.instances : []).filter(Boolean).map(item => {
-      const scaling = copyArray(item.scaling, [1, 1, 1]);
-      const matrix = mat4.fromRotationTranslationScale(
-        mat4.create(),
-        copyArray(item.rotation, [0, 0, 0, 1]),
-        copyArray(item.translation, [0, 0, 0]),
-        scaling
-      );
-      includeTransformedScalingBounds(bounds, matrix, scaling);
-      const transform0 = [matrix[0], matrix[4], matrix[8], matrix[12]];
-      const transform1 = [matrix[1], matrix[5], matrix[9], matrix[13]];
-      const transform2 = [matrix[2], matrix[6], matrix[10], matrix[14]];
-      return {
-        transform0,
-        transform1,
-        transform2,
-        lastTransform0: transform0.slice(),
-        lastTransform1: transform1.slice(),
-        lastTransform2: transform2.slice(),
-        boneIndex: Number(item.boneIndex ?? 0) | 0
-      };
-    });
-    const textures = new Map();
-    for (const texture of Array.isArray(value.textures) ? value.textures : [])
-    {
-      if (!texture) continue;
-      textures.set(String(texture.name ?? ""), {
-        resFilePath: String(texture.resFilePath ?? "")
-      });
-    }
-    return {
-      name: String(value.name ?? ""),
-      lowestLodVisible: Number(value.lowestLodVisible ?? 0),
-      displayModifier: Number(value.displayModifier ?? 5),
-      geometryResPath: String(value.geometryResPath ?? ""),
-      shader: String(value.shader ?? ""),
-      textures: new Map([...textures.entries()].sort(([left], [right]) => left.localeCompare(right))),
-      instances,
-      bounds: finalizeBounds(bounds)
-    };
-  });
-}
-
-function createEmptyBounds()
-{
-  return {
-    min: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
-    max: [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY],
-    populated: false
-  };
-}
-
-/** Mirrors Carbon's authored AABB[-scaling,+scaling] transform projection. */
-function includeTransformedScalingBounds(bounds, matrix, scaling)
-{
-  const extent = scaling.map(Math.abs);
-  for (const x of [-extent[0], extent[0]])
-  {
-    for (const y of [-extent[1], extent[1]])
-    {
-      for (const z of [-extent[2], extent[2]])
-      {
-        const point = vec3.transformMat4(vec3.create(), [x, y, z], matrix);
-        for (let axis = 0; axis < 3; axis++)
-        {
-          bounds.min[axis] = Math.min(bounds.min[axis], point[axis]);
-          bounds.max[axis] = Math.max(bounds.max[axis], point[axis]);
-        }
-        bounds.populated = true;
-      }
-    }
-  }
-}
-
-function finalizeBounds(bounds)
-{
-  return bounds.populated
-    ? { min: bounds.min, max: bounds.max }
-    : { min: [0, 0, 0], max: [0, 0, 0] };
 }
 
 function getStableClassName(value)

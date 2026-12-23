@@ -105,6 +105,24 @@ export function hazeSet(values)
   return documentObject({ _type: "EveSOFDataHullHazeSet", ...values });
 }
 
+/** A hull child record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function child(values)
+{
+  return documentObject({ _type: "EveSOFDataHullChild", ...values });
+}
+
+/** A hull child set record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function childSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullChildSet", ...values });
+}
+
+/** An instanced mesh record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function instancedMesh(values)
+{
+  return documentObject({ _type: "EveSOFDataInstancedMesh", ...values });
+}
+
 /** A hull banner record, as resMan reads one from a hull file. @param {object} values @returns {object} */
 export function banner(values)
 {

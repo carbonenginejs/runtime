@@ -186,7 +186,7 @@ test("actual manager projects detached locators and nonidentity packed instance 
   const data = catalog(), {transform, instance} = children(data), manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
   const hull = manager.GetHullData("fixtureHull"), locator = EveSOFDataHull.getLocatorSets(hull).get("hardpoints")[0];
-  const packed = hull.instancedMeshes[0].instances[0];
+  const packed = EveSOFDataInstancedMesh.getData(hull.instancedMeshes[0]).instances[0];
   assert.deepEqual(locator.position, position); near(locator.rotation, rotation); assert.deepEqual(locator.scaling, scaling);
   assert.equal(locator.boneIndex, -1); assert.equal(locator.uniqueID, 0);
   near(packed.transform0, [0, -3, 0, 5]); near(packed.transform1, [2, 0, 0, 7]); near(packed.transform2, [0, 0, 4, 11]);

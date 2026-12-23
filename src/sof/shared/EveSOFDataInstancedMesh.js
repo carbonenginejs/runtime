@@ -9,6 +9,8 @@ import { Tr2Lod } from "#consts/trinity";
 import { EveSOFDataTexture } from "./EveSOFDataTexture.js";
 import { BlueStructureList } from "#exposure/BlueStructureList";
 import { EveSofDataMeshInstance } from "./EveSofDataMeshInstance.js";
+import { mat4 } from "#math/mat4";
+import { vec3 } from "#math/vec3";
 
 /** Defines instanced-mesh geometry, shader, display and LOD policy, textures, and instance transforms. */
 @be.define({
@@ -76,6 +78,88 @@ export class EveSOFDataInstancedMesh extends IRoot
     SHADER_ALL: 5
   };
 
+  /**
+   * The mesh as Carbon's data manager keeps it (HullInstancedMesh, EveSOFDataMgr.cpp:1112-1151): each instance's
+   * transform packed into three rows, the last-frame rows equal to them, the bounds of every instance's scaled box, and
+   * the textures keyed by name.
+   *
+   * Ours: Carbon's data manager stores this in its prepared copy; ours reads the mesh's own record.
+   * @param {EveSOFDataInstancedMesh} mesh The mesh record.
+   * @returns {object} The mesh's name, lowestLodVisible, displayModifier, geometryResPath, shader, textures, instances
+   *   and bounds.
+   */
+  static getData(mesh)
+  {
+    const bounds = createEmptyBounds();
+    const instances = [];
+    for (let index = 0; index < mesh.instances.length; index++)
+    {
+      const item = mesh.instances[index];
+      const scaling = Array.from(item.scaling);
+      const matrix = mat4.fromRotationTranslationScale(mat4.create(), item.rotation, item.translation, scaling);
+      includeTransformedScalingBounds(bounds, matrix, scaling);
+      const transform0 = [ matrix[0], matrix[4], matrix[8], matrix[12] ];
+      const transform1 = [ matrix[1], matrix[5], matrix[9], matrix[13] ];
+      const transform2 = [ matrix[2], matrix[6], matrix[10], matrix[14] ];
+      instances.push({
+        transform0,
+        transform1,
+        transform2,
+        lastTransform0: transform0.slice(),
+        lastTransform1: transform1.slice(),
+        lastTransform2: transform2.slice(),
+        boneIndex: item.boneIndex | 0
+      });
+    }
+    const textures = new Map();
+    for (let index = 0; index < mesh.textures.length; index++)
+    {
+      textures.set(mesh.textures[index].name, { resFilePath: mesh.textures[index].resFilePath });
+    }
+    return {
+      name: mesh.name,
+      lowestLodVisible: mesh.lowestLodVisible,
+      displayModifier: mesh.displayModifier,
+      geometryResPath: mesh.geometryResPath,
+      shader: mesh.shader,
+      textures: new Map([ ...textures ].sort(([ left ], [ right ]) => left.localeCompare(right))),
+      instances,
+      bounds: bounds.populated ? { min: bounds.min, max: bounds.max } : { min: [ 0, 0, 0 ], max: [ 0, 0, 0 ] }
+    };
+  }
+
+}
+
+function createEmptyBounds()
+{
+  return {
+    min: [ Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY ],
+    max: [ Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY ],
+    populated: false
+  };
+}
+
+// Carbon's AxisAlignedBox( -scaling, scaling ) transformed by the instance's matrix and included
+// (EveSOFDataMgr.cpp:1135-1137).
+function includeTransformedScalingBounds(bounds, matrix, scaling)
+{
+  const extent = scaling.map(Math.abs);
+  for (const x of [ -extent[0], extent[0] ])
+  {
+    for (const y of [ -extent[1], extent[1] ])
+    {
+      for (const z of [ -extent[2], extent[2] ])
+      {
+        const point = vec3.transformMat4(vec3.create(), [ x, y, z ], matrix);
+        for (let axis = 0; axis < 3; axis++)
+        {
+          bounds.min[axis] = Math.min(bounds.min[axis], point[axis]);
+          bounds.max[axis] = Math.max(bounds.max[axis], point[axis]);
+        }
+        bounds.populated = true;
+      }
+    }
+  }
 }
 
 // Native chooser labels and selection; the enum object retains all C++ members.

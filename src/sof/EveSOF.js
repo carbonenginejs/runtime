@@ -855,39 +855,19 @@ export class EveSOF extends IRoot
         [ "hazeSets", dna.GetHullHazeSets(hullIndex) ],
         [ "bannerSets", hull.bannerSets ],
         [ "hullDecalSets", dna.GetHullDecalSets(hullIndex) ],
-        [ "hullLightSets", dna.GetHullLightSets(hullIndex) ]
+        [ "hullLightSets", dna.GetHullLightSets(hullIndex) ],
+        [ "childSets", hull.childSets ]
       ])
       {
         for (const value of records)
         {
           sets.push({
             kind,
-            // A banner set has no name.
+            // Banner and child sets have no name.
             name: value.name ?? "",
             hullIndex,
             visibilityGroup: value.visibilityGroup,
             visible: declaredSet.has(value.visibilityGroup)
-          });
-        }
-      }
-      // The other gated sets are any projected hull collection whose records carry a visibility group, so this
-      // follows the catalog rather than a second list of the set kinds Carbon happens to gate today.
-      for (const [field, values] of Object.entries(hull))
-      {
-        if (!Array.isArray(values)) continue;
-        for (const value of values)
-        {
-          if (!value || value.visibilityGroupName === undefined) continue;
-          const group = String(value.visibilityGroupName);
-          sets.push({
-            kind: field,
-            // Carbon's projected sets keep the visibility hash, not the
-            // authored set name, so name is present only where a projection
-            // already carries one.
-            name: String(value.name ?? ""),
-            hullIndex,
-            visibilityGroup: group,
-            visible: declaredSet.has(group)
           });
         }
       }
@@ -2420,7 +2400,7 @@ export class EveSOF extends IRoot
     {
       for (const childSet of dna.GetHullChildSets())
       {
-        if (!dna.IsInVisibilityData(childSet.visibilityGroup)) continue;
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(childSet.visibilityGroup))) continue;
         for (const child of childSet.items)
         {
           if (((Number(child.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;

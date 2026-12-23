@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { hullRecord, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+import { child, hullRecord, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 // The object builds (Build, BuildFromDNA) need every class the SOF names registered, as CjsLibrary's Blue has
 // them; the values builds need none.
@@ -114,7 +114,7 @@ for (const method of ["SetupTurretMaterialFromFaction", "SetupChildTurretMateria
 // logs "resource file %s is invalid!" and goes on with the build (EveSOF.cpp:2006-2011).
 test("a child dependency that fails to load is logged, adds no child, and the build goes on", async () => {
   const catalog = data();
-  catalog.hull[0].children = [{ redFilePath: "res:/unavailable.red" }];
+  catalog.hull[0].children = [child({ redFilePath: "res:/unavailable.red" })];
   installSofResMan(async () => null);
   const sof = new EveSOF();
   sof.dataMgr.SetData(catalog);
