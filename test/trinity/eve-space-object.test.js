@@ -803,8 +803,13 @@ test("EveSpaceObject2 drives observers, controller frequency, mute, and emitter 
   assert.equal(childUpdates[2][2].controllerUpdateFrequency, 0);
   assert.equal(object.FindSoundEmitter("engine"), emitter);
 
+  // Carbon's SetMute ignores its argument and pushes the flag the object holds (CE-400).
   object.SetMute(true);
+  assert.deepEqual(calls.slice(3), [], "the argument is ignored");
+  object.mute = true;
   object.SetMute(false);
+  object.mute = false;
+  object.SetMute(true);
   assert.deepEqual(calls.slice(3), [["mute"], ["unmute"]]);
 
   const nestedEmitter = {};

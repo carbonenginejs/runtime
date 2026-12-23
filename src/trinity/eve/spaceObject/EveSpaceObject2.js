@@ -3513,16 +3513,18 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Sets the mute flag and pushes it to every effect child and placement
+   * Carbon EveSpaceObject2::SetMute (cpp:4466-4476): pushes the object's mute flag to every effect child and placement
    * observer.
    *
-   * @adapted
+   * Bug (EveSpaceObject2.cpp:4466-4476; Carbon known defect CE-400): the argument is ignored; the children and
+   * observers get the flag the object already holds, so only a change of `mute` itself (OnModified) mutes them.
+   *
+   * @implemented
    * @carbon
-   * @param {boolean} mute Whether sound is muted.
+   * @param {boolean} _isMute Ignored, as Carbon ignores it.
    */
-  SetMute(mute)
+  SetMute(_isMute)
   {
-    this.mute = !!mute;
     for (const child of this.effectChildren)
     {
       child.SetMute(this.mute);
