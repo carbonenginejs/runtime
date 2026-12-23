@@ -276,7 +276,7 @@ export class BlueOS extends IBlueOS
   /**
    * `mPID`: the process ID (BlueOS.cpp:246).
    *
-   * @adapted a page has no process ID, so it is 0
+   * @adapted the runtime must run in a browser, which has no process ID, so it is 0
    * @type {number}
    */
   pid = 0;
@@ -654,7 +654,8 @@ export class BlueOS extends IBlueOS
   /**
    * `SetTime` (BlueOS.cpp:1062-1094): sets the actual time to `time`, or to the system time when it is 0, waiting
    * for the system clock to move so the time is taken at its edge; moves the real time to it and the simulation time
-   * by the difference times the dilation; and rebases the frame clock.
+   * by the difference times the dilation; and rebases the frame clock. With no time it spins until Date.now moves,
+   * up to a millisecond; the constructor calls it so.
    *
    * @adapted Uses the shared runtime epoch rather than absolute FILETIME; the system time is Date.now's.
    * @param {number} [time=0] Blue ticks since the runtime epoch, or 0 for now.
@@ -960,13 +961,20 @@ export class BlueOS extends IBlueOS
   /**
    * Blue's `desiredFrameTimeMilliseconds` property (BlueOS_Blue.cpp:301-308), over its getter and setter.
    *
-   * @type {number}
+   * @implemented
+   * @returns {number} Milliseconds.
    */
   get desiredFrameTimeMilliseconds()
   {
     return this.GetDesiredFrameTimeMilliseconds();
   }
 
+  /**
+   * Sets Blue's `desiredFrameTimeMilliseconds` through SetDesiredFrameTimeMilliseconds.
+   *
+   * @implemented
+   * @param {number} val Milliseconds.
+   */
   set desiredFrameTimeMilliseconds(val)
   {
     this.SetDesiredFrameTimeMilliseconds(val);
@@ -1080,7 +1088,7 @@ export class BlueOS extends IBlueOS
   /**
    * `DoSlug` (BlueOS.cpp:473-477): a deliberate delay in the main loop, to test frame-rate compensation.
    *
-   * @adapted a page's main thread cannot sleep, so the delay is computed and not slept
+   * @adapted a browser's main thread cannot sleep, so the delay is computed and not slept
    * @param {number} deltaTime The frame's delta, in seconds.
    * @returns {void}
    */
@@ -1105,7 +1113,7 @@ export class BlueOS extends IBlueOS
   /**
    * `SetFrameTimeTimeout` (BlueOS.cpp:2143-2148): the frame time past which the process hangs, 0 for none.
    *
-   * @adapted a page has no watchdog thread, so the value is stored and nothing detects a hang
+   * @adapted the runtime starts no watchdog thread, so the value is stored and nothing detects a hang
    * @param {number} val Milliseconds.
    * @returns {void}
    */
@@ -1118,13 +1126,20 @@ export class BlueOS extends IBlueOS
   /**
    * Blue's `frameTimeTimeout` property (BlueOS_Blue.cpp:292-299), over its getter and setter.
    *
-   * @type {number}
+   * @implemented
+   * @returns {number} Milliseconds.
    */
   get frameTimeTimeout()
   {
     return this.GetFrameTimeTimeout();
   }
 
+  /**
+   * Sets Blue's `frameTimeTimeout` through SetFrameTimeTimeout.
+   *
+   * @implemented
+   * @param {number} val Milliseconds.
+   */
   set frameTimeTimeout(val)
   {
     this.SetFrameTimeTimeout(val);
@@ -1134,7 +1149,7 @@ export class BlueOS extends IBlueOS
   /**
    * Carbon `PySetAppTitle` (BlueOS.cpp:1969-1986), exposed as SetAppTitle: sets the console's title.
    *
-   * @adapted a page has no console window, so it does nothing
+   * @notSupported the runtime must run in a browser, which has no console window; does nothing
    * @param {string} _title The title.
    * @returns {void}
    */
@@ -1146,7 +1161,7 @@ export class BlueOS extends IBlueOS
   /**
    * Carbon `PyShellExecute` (BlueOS.cpp:1989-2064), exposed as ShellExecute: opens a file or URL with the shell.
    *
-   * @adapted a page cannot launch programs, so it does nothing
+   * @notSupported the runtime must run in a browser, which cannot launch programs; does nothing
    * @param {string} _path A res path or URL.
    * @param {string} [_parameter] Program arguments.
    * @returns {void}
@@ -1160,7 +1175,7 @@ export class BlueOS extends IBlueOS
    * `Terminate` (BlueOS.cpp:985-1055), exposed through PyTerminate (:2066-2077): runs the termination steps and ends
    * the process.
    *
-   * @adapted a page cannot end its process, so it does nothing
+   * @notSupported the runtime must run in a browser, which cannot end its process; does nothing
    * @param {number} [_retCode=0] The process's return code.
    * @returns {void}
    */
@@ -1173,7 +1188,7 @@ export class BlueOS extends IBlueOS
    * Carbon `PyGetExeFilePids` (BlueOS_Blue.cpp:73-164), exposed as GetExeFilePids: the process IDs of the running
    * ExeFile instances.
    *
-   * @adapted a page cannot list processes, so it finds none
+   * @notSupported the runtime must run in a browser, which cannot list processes; finds none
    * @returns {number[]} An empty list.
    */
   GetExeFilePids()
@@ -1185,7 +1200,7 @@ export class BlueOS extends IBlueOS
   /**
    * `ShowErrorMessageBox` (BlueOS.cpp:2217-2234): a modal error message box.
    *
-   * @adapted a page has no OS message box, so it does nothing, as Carbon's does on a platform with none
+   * @notSupported the runtime must run in a browser, which has no OS message box; does nothing, as Carbon's does on a platform with none
    * @param {string} _title The box's title.
    * @param {string} _message The message.
    * @returns {void}
@@ -1237,13 +1252,20 @@ export class BlueOS extends IBlueOS
   /**
    * Blue's `sleeptime` property (BlueOS_Blue.cpp:258-263), over GetSleepTime and SetSleepTime.
    *
-   * @type {number}
+   * @implemented
+   * @returns {number} The sleep time.
    */
   get sleeptime()
   {
     return this.GetSleepTime();
   }
 
+  /**
+   * Sets Blue's `sleeptime` through SetSleepTime.
+   *
+   * @implemented
+   * @param {number} val The sleep time.
+   */
   set sleeptime(val)
   {
     this.SetSleepTime(val);

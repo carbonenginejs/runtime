@@ -419,13 +419,20 @@ export class BlueClasses extends IBlueClasses
    * writing records the wish in the setting `desManMaxTimeForPendingDeletes`, in the same milliseconds, which the
    * scheduler gives the desMan each Tick, so the scheduler stays the one writer.
    *
-   * @type {number}
+   * @adapted the desMan holds the value, so this reads the desMan's
+   * @returns {number} Milliseconds.
    */
   get maxTimeForPendingDeletes()
   {
     return this.graph.desMan.maxTimeForPendingDeletes;
   }
 
+  /**
+   * Sets `maxTimeForPendingDeletes`.
+   *
+   * @adapted the scheduler writes the desMan's value each Tick from its setting, so this writes the setting
+   * @param {number} value Milliseconds.
+   */
   set maxTimeForPendingDeletes(value)
   {
     setSettingValue("desManMaxTimeForPendingDeletes", value);
@@ -435,13 +442,20 @@ export class BlueClasses extends IBlueClasses
    * `m_maxPendingDeletes( 10000 )` (BlueClasses.cpp:242) [READWRITE]: above this many waiting, a frame keeps ending
    * past its time; held by the desMan (`CjsBlueDesMan.maxPendingDeletes`).
    *
-   * @type {number}
+   * @adapted the desMan holds the value, so this reads the desMan's
+   * @returns {number} The count.
    */
   get maxPendingDeletes()
   {
     return this.graph.desMan.maxPendingDeletes;
   }
 
+  /**
+   * Sets `maxPendingDeletes`.
+   *
+   * @adapted the desMan holds the value, so this writes the desMan's
+   * @param {number} value The count.
+   */
   set maxPendingDeletes(value)
   {
     this.graph.desMan.maxPendingDeletes = value;
@@ -474,13 +488,20 @@ export class BlueClasses extends IBlueClasses
    * Blue's `pendingDeletesEnabled` property (BlueClasses_Blue.cpp:391-398), over IsPendingDeletesEnabled and
    * SetPendingDeletesEnabled.
    *
-   * @type {boolean}
+   * @implemented
+   * @returns {boolean} True.
    */
   get pendingDeletesEnabled()
   {
     return this.IsPendingDeletesEnabled();
   }
 
+  /**
+   * Sets `pendingDeletesEnabled` through SetPendingDeletesEnabled.
+   *
+   * @implemented
+   * @param {boolean} value Ignored, as SetPendingDeletesEnabled ignores it.
+   */
   set pendingDeletesEnabled(value)
   {
     this.SetPendingDeletesEnabled(value);
