@@ -66,15 +66,16 @@ export class FsdDict
      * A footer that records a positive size has the value copied out first
      * and decoded from offset 0 of the copy.
      *
-     * Divergences: Carbon sets the KeyError and returns None, which CPython
-     * turns into SystemError (CE-119); the port throws `CJS_FSD_32_KEY_ERROR`. Carbon's
-     * copy is a local `std::string` that is freed on return while a lazy
+     * Quirk (FsdDict.cpp:41-47; Carbon known defect CE-119): Carbon sets the KeyError and returns None, which CPython
+     * reports as a SystemError, so the port throws `CJS_FSD_32_SYSTEM_ERROR` with the KeyError's message after it.
+     *
+     * Divergence: Carbon's copy is a local `std::string` that is freed on return while a lazy
      * object, list, dict or vector decoded from it keeps pointing into it
      * (CE-122); here the copy stays alive with the value.
      *
      * @param {unknown} key Dict key: an integer for int-keyed dicts, a string for string-keyed ones.
      * @returns {unknown} The decoded value or lazy container.
-     * @throws {Error} `CJS_FSD_32_KEY_ERROR` when the key is absent or of the wrong type.
+     * @throws {Error} `CJS_FSD_32_SYSTEM_ERROR` when the key is absent or of the wrong type (CE-119).
      */
     GetValue(key)
     {
@@ -83,7 +84,8 @@ export class FsdDict
 
         if (!this._FindKeyValueOffset(key, offsetAndSize))
         {
-            throw FsdError("CJS_FSD_32_KEY_ERROR", "FsdDict '" + this._path + "': does not have the following key " + s);
+            throw FsdError("CJS_FSD_32_SYSTEM_ERROR", "GetValue returned a result with an error set: FsdDict '" + this._path
+                + "': does not have the following key " + s);
         }
 
         const newPath = this._path + "[" + s + "]";

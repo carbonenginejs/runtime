@@ -90,13 +90,15 @@ export class FsdList
      *
      * Divergence: Carbon's bound check is `index > length`, so `index ==
      * length` passes and reads one entry past its offset vector, which is
-     * undefined behaviour (CE-117). The port throws the same
-     * `CJS_FSD_32_INDEX_ERROR` for it. Carbon also sets the IndexError and returns
-     * None, which CPython turns into SystemError (CE-119); the port throws.
+     * undefined behaviour (CE-117). The port throws the same error for it as for
+     * any other index out of range.
+     *
+     * Quirk (FsdList.cpp:57-63; Carbon known defect CE-119): Carbon sets the IndexError and returns None, which CPython
+     * reports as a SystemError, so the port throws `CJS_FSD_32_SYSTEM_ERROR` with the IndexError's message after it.
      *
      * @param {number} index Item index, narrowed to `int32_t`.
      * @returns {unknown} The decoded item or lazy container.
-     * @throws {Error} `CJS_FSD_32_INDEX_ERROR` when the index is out of range.
+     * @throws {Error} `CJS_FSD_32_SYSTEM_ERROR` when the index is out of range (CE-119).
      */
     GetIndex(index)
     {
@@ -107,7 +109,7 @@ export class FsdList
 
         if ((index >>> 0) > this._listLength || index < 0 || index === this._listLength)
         {
-            throw FsdError("CJS_FSD_32_INDEX_ERROR", "FsdList: trying to get index " + originalIndex
+            throw FsdError("CJS_FSD_32_SYSTEM_ERROR", "GetIndex returned a result with an error set: FsdList: trying to get index " + originalIndex
                 + "from a list that has " + this._listLength + "elements");
         }
 

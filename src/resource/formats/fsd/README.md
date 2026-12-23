@@ -33,7 +33,9 @@ lazy:
 Carbon's dict has no length, iteration or key listing, so neither has the
 port, and there is no JSON or table output for legacy FSD. Loader failures
 are thrown with the Python exception type as `error.name` and a
-`CJS_FSD_32_<TYPE>_ERROR` code (for example `CJS_FSD_32_KEY_ERROR`).
+`CJS_FSD_32_<TYPE>_ERROR` code (for example `CJS_FSD_32_KEY_ERROR`). A missing
+dict key or list index is a `CJS_FSD_32_SYSTEM_ERROR`: Carbon sets the KeyError or
+IndexError and returns None, which CPython reports as a SystemError.
 `FsdUnsignedIntegerKeyMap` ports Carbon's standalone key/offset/size table.
 
 Where Carbon's code differs by platform, the port follows the non-Windows

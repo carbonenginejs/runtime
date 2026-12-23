@@ -279,9 +279,10 @@ test("lists index counted, fixed-length and sized-item layouts", () =>
     assert.equal(counted.GetLength(), 2);
     assert.equal(counted.GetIndex(0), 10);
     assert.equal(counted.GetIndex(-1), 20);
-    // CE-117: Carbon lets index == length through to undefined behaviour; the port raises.
-    assert.throws(() => counted.GetIndex(2), error => error.code === "CJS_FSD_32_INDEX_ERROR");
-    assert.throws(() => counted.GetIndex(-3), error => error.code === "CJS_FSD_32_INDEX_ERROR");
+    // CE-117: Carbon lets index == length through to undefined behaviour; the port raises. CE-119: Carbon's IndexError
+    // comes back with None, which CPython reports as a SystemError.
+    assert.throws(() => counted.GetIndex(2), error => error.code === "CJS_FSD_32_SYSTEM_ERROR");
+    assert.throws(() => counted.GetIndex(-3), error => error.code === "CJS_FSD_32_SYSTEM_ERROR");
 
     const fixed = read(new Bytes().f32(1).f32(2).f32(3).bytes(), { type: "list", length: 3, itemTypes: { type: "float", size: 4 } });
     assert.equal(fixed.GetLength(), 3);
@@ -315,7 +316,9 @@ test("dicts look up integer and string keys through the key footer", () =>
     assert.equal(read(DictBytes(new Bytes().i32(5), new Bytes().u32(1).u32(0).u32(0)), {
         type: "dict", keyTypes: { type: "int", min: 0 }, valueTypes: { type: "int" }, keyFooter: intFooterSchema(false)
     }).Contains(null), false);
-    assert.throws(() => dict.GetValue(8), error => error.code === "CJS_FSD_32_KEY_ERROR" && error.message === "FsdDict 'root': does not have the following key 8");
+    // CE-119: Carbon's KeyError comes back with None, which CPython reports as a SystemError.
+    assert.throws(() => dict.GetValue(8), error => error.code === "CJS_FSD_32_SYSTEM_ERROR"
+        && error.message === "GetValue returned a result with an error set: FsdDict 'root': does not have the following key 8");
 
     // int32 keys with sizes: a sized value is decoded from a copy.
     const sizedFooter = new Bytes().u32(1).i32(-4).u32(0).u32(8);
@@ -354,7 +357,7 @@ test("dicts look up integer and string keys through the key footer", () =>
         keyFooter: stringFooterSchema,
     });
     assert.equal(unicodeDict.Contains("a"), false);
-    assert.throws(() => unicodeDict.GetValue("a"), error => error.code === "CJS_FSD_32_KEY_ERROR");
+    assert.throws(() => unicodeDict.GetValue("a"), error => error.code === "CJS_FSD_32_SYSTEM_ERROR");
 });
 
 test("schema parsing follows Carbon's CreateSchema", () =>
