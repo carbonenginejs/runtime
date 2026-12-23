@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sqliteFixture, sqliteSchemaFixture, fsdFixture } from "./fixtures.mjs";
+import { sqliteFixture, sqliteSchemaFixture, fsdFixture, fsdNestedMapFixture } from "./fixtures.mjs";
 import { CjsTableData } from "../../../src/resource/format/CjsTableData.js";
 import { CjsJsonlFormat } from "../../../src/resource/formats/jsonl/CjsJsonlFormat.js";
 import { CjsSqliteFormat } from "../../../src/resource/formats/sqlite/CjsSqliteFormat.js";
@@ -162,4 +162,12 @@ test("FSD columns carry the schema's types; the root map's key identifies the ro
     ];
     assert.deepEqual(read().columns.map(column => column.type), ["map", "plain", "array"]);
     assert.deepEqual(read().entries[0], [10, { tags: {}, inner: { size: 1.25 }, items: [] }]);
+});
+
+test("a nested FSD map reads as an object keyed by its keys' decimal strings, in ascending order", () =>
+{
+    const { bytes, schema } = fsdNestedMapFixture();
+    const { entries } = CjsFsd64Format.read(bytes, { schema, emit: "cjstables" }).tables[0];
+    assert.deepEqual(entries, [[10, { graphicID: 10, tags: { 3: 30, 5: 50 } }]]);
+    assert.deepEqual(Object.keys(entries[0][1].tags), ["3", "5"], "the file holds 5 first; integer keys sort");
 });
