@@ -298,7 +298,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * cull overlay instances and pick their LOD.
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; its frustum and inverse LOD factor are cached.
-   * @adapted
+   * @implemented
    * @carbon
    */
   UpdateVisibility(updateContext)
@@ -873,7 +873,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Carbon AddMesh (cpp:510-669). Instances join an existing mesh with the same geometry, mesh index, shadow and reflection flags, areas (effect path, hash, batch type and range), SOF hull and locator set, and locator-set ownership (cpp:531-606): they are appended after its instances, the mesh's manager registrations are dropped, and the latch clears so they re-register. Otherwise a mesh is appended: the area ducks are normalized, the instance transforms copied with each instance's sphere index, mirroring and picking indices (cpp:625-636), CASTS_SHADOW plus one flag bit per area batch type stamped (cpp:651-667), and the latch cleared.
    *
-   * @adapted
+   * @adapted no raw pointers: the (pointer, count) argument pairs are iterables.
    * @param {string} geometryPath - path of the geometry resource the mesh renders from
    * @param {boolean} castsShadow - whether the mesh casts shadows
    * @param {number} reflectionMode - the EntityComponents reflection mode
@@ -1424,7 +1424,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports one mesh's authoring state as a positional tuple (Carbon's multiple out-params).
    *
-   * @adapted
+   * @adapted no Python here: the 7-tuple is an array and the IndexError a RangeError.
    * @param {number} meshId - mesh index; RangeError when out of range
    * @returns {Array} [geometryPath, geometryResource, meshIndex, castsShadow, reflectionMode, areaCount, instanceCount]
    */
@@ -1445,7 +1445,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports one area of one mesh as a positional tuple (Carbon's multiple out-params).
    *
-   * @adapted
+   * @adapted no Python here: the 4-tuple is an array and the IndexError a RangeError.
    * @param {number} meshId - mesh index; RangeError when out of range
    * @param {number} areaId - area index within that mesh; RangeError when out of range
    * @returns {Array} [effect, batchType, areaIndex, areaCount] - the effect is the live reference
@@ -1468,7 +1468,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @param {number} meshId Index of the mesh.
    * @returns {boolean} Whether the mesh is displayed.
-   * @adapted
+   * @adapted no Python here: returns a boolean, and the IndexError is a RangeError.
    */
   GetMeshDisplay(meshId)
   {
@@ -1654,7 +1654,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Returns the squared camera distance used to sort transparent overlays.
    *
    * @returns {number} Distance from the view position to the child's world position.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetSortValue()
@@ -1671,7 +1671,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {{vs: object, ps: object}|null} The first overlay pod's records, or null when there are no overlay draws.
-   * @adapted
+   * @adapted Ours: the frame pod is a { vs, ps } pair over the pod's persistent records, not an accumulator allocation.
    * @carbon
    */
   GetPerObjectData(_accumulator = null)
@@ -1705,7 +1705,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @param {object|null} [_perObjectData] Per-object data; unused, each instance uses its own pod.
    * @param {number} [reason] The Tr2RenderReason.
    * @returns {boolean} Whether any batch was committed.
-   * @adapted
+   * @adapted Ours: asks the geometry IsGood as its owner, which renews the resource link.
    * @carbon
    */
   GetBatches(
@@ -2145,7 +2145,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * intentional no-op (the instanced mesh manager emits the batches).
    *
    * @param {...*} _args Shadow batch arguments; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetShadowBatches(..._args)
