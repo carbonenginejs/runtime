@@ -447,15 +447,15 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
   assert.throws(() => geometry.GetAreaBoundingBoxFromScript(1, 0), /^Error: Mesh index out of range, or invalid mesh$/u);
   assert.throws(() => geometry.GetAreaBoundingBoxFromScript(0, 1), /^Error: Area index out of range$/u);
   assert.throws(() => geometry.GetAreaBoundingBoxFromScript(0, -1), /^Error: Area index out of range$/u);
-  assert.throws(() => geometry.GetAreaIntersectionPointNormalBoneFromScript([ 0, 0, 1 ], [ 0, 0, -1 ], -2), /^RangeError: Invalid area index$/u);
-  assert.equal(geometry.GetAreaIntersectionPointNormalBoneFromScript([ 0.25, 0.25, 1 ], [ 0, 0, -1 ], 0).hit, true);
-  assert.equal(geometry.GetAreaIntersectionPointNormalBoneFromScript([ 0.25, 0.25, 1 ], [ 0, 0, -1 ], 1).hit, false, "no area 1");
+  assert.throws(() => geometry.GetAreaIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ], -2), /^RangeError: Invalid area index$/u);
+  assert.equal(geometry.GetAreaIntersectionPointNormalBone([ 0.25, 0.25, 1 ], [ 0, 0, -1 ], 0).hit, true);
+  assert.equal(geometry.GetAreaIntersectionPointNormalBone([ 0.25, 0.25, 1 ], [ 0, 0, -1 ], 1).hit, false, "no area 1");
   for (const [ member, exposed ] of [
     [ "GetAreaBoundingBoxFromScript", "GetAreaBoundingBox" ],
     [ "GetBoundingBoxFromScript", "GetBoundingBox" ],
     [ "GetBoundingSphereFromScript", "GetBoundingSphere" ],
-    [ "GetIntersectionPointNormalBoneFromScript", "GetIntersectionPointNormalBone" ],
-    [ "GetAreaIntersectionPointNormalBoneFromScript", "GetAreaIntersectionPointNormalBone" ] ])
+    [ "GetIntersectionPointNormalBone", "GetIntersectionPointNormalBone" ],
+    [ "GetAreaIntersectionPointNormalBone", "GetAreaIntersectionPointNormalBone" ] ])
   {
     const row = methodRow(TriGeometryRes, member);
     assert.equal(row.macro, "MAP_METHOD_AND_WRAP", member);
@@ -463,7 +463,7 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
     assert.equal(MarkerTag("TriGeometryRes", member), "adapted", member);
   }
   assert.deepEqual(
-    geometry.GetIntersectionPointNormalBoneFromScript([ 0.25, 0.25, 1 ], [ 0, 0, -1 ]),
+    geometry.GetIntersectionPointNormalBone([ 0.25, 0.25, 1 ], [ 0, 0, -1 ]),
     {
       hit: true,
       boneIndex: 7,
@@ -499,12 +499,12 @@ test("a geometry intersection query reports unavailable CPU data instead of a mi
 
   assert.equal(geometry.GetCMFData() !== null, false);
   assert.throws(
-    () => geometry.GetIntersectionPointNormalBoneFromScript([ 0, 0, 1 ], [ 0, 0, -1 ]),
+    () => geometry.GetIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ]),
     /CPU geometry is not resident/u,
     "an absent payload must not answer a ray query"
   );
   assert.throws(
-    () => geometry.GetAreaIntersectionPointNormalBoneFromScript([ 0, 0, 1 ], [ 0, 0, -1 ], 0),
+    () => geometry.GetAreaIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ], 0),
     /CPU geometry is not resident/u,
     "the area query fails the same way"
   );
@@ -512,7 +512,7 @@ test("a geometry intersection query reports unavailable CPU data instead of a mi
   // Negative control: the failure must be about residency, not about the ray.
   // An invalid ray still fails as an invalid ray.
   assert.throws(
-    () => geometry.GetAreaIntersectionPointNormalBoneFromScript([ 0, 0, 1 ], [ 0, 0, -1 ], -2),
+    () => geometry.GetAreaIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ], -2),
     RangeError,
     "an invalid area index is still a RangeError"
   );

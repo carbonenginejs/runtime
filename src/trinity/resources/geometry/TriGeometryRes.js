@@ -1850,7 +1850,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {ArrayLike<number>} direction Ray direction.
    * @returns {object} The hit; `hit` is false with a zero position and normal and bone -1 on a miss.
    */
-  GetIntersectionPointNormalBoneFromScript(position, direction)
+  GetIntersectionPointNormalBone(position, direction)
   {
     return TriGeometryRes.intersectGeometry(
       this.RequireIntersectionMeshes(),
@@ -1867,7 +1867,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * TriGeometryRes.h:320). Exposed as "GetAreaIntersectionPointNormalBone"
    * (TriGeometryRes_Blue.cpp:140-146, MAP_METHOD_AND_WRAP).
    *
-   * Adapted as `GetIntersectionPointNormalBoneFromScript` is: one object for
+   * Adapted as `GetIntersectionPointNormalBone` is: one object for
    * Carbon's nested pair, a failed `Be::Result` thrown. -1 is every area,
    * Carbon's "legacy behavior" value (cpp:1523); Carbon's cast of the signed
    * index to unsigned (cpp:1527-1529) is not needed, since -1 stays -1.
@@ -1876,10 +1876,10 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {ArrayLike<number>} position Ray origin.
    * @param {ArrayLike<number>} direction Ray direction.
    * @param {number} areaIndex The mesh area index; -1 for all areas.
-   * @returns {object} See `GetIntersectionPointNormalBoneFromScript`.
+   * @returns {object} See `GetIntersectionPointNormalBone`.
    * @throws {RangeError} "Invalid area index" below -1 (JS also refuses a non-integer).
    */
-  GetAreaIntersectionPointNormalBoneFromScript(position, direction, areaIndex)
+  GetAreaIntersectionPointNormalBone(position, direction, areaIndex)
   {
     if (!Number.isInteger(areaIndex) || areaIndex < -1)
     {
@@ -3059,8 +3059,8 @@ be.define({
     [ be.METHOD, "CalculateBoundingBoxFromTransform", be.WRAP ],
     [ be.METHOD, "RecalculateBoundingSphere", be.WRAP ],
     [ be.METHOD, "Reload", be.WRAP ],
-    [ be.METHOD, "GetIntersectionPointNormalBone", be.WRAP, "GetIntersectionPointNormalBoneFromScript" ],
-    [ be.METHOD, "GetAreaIntersectionPointNormalBone", be.WRAP, "GetAreaIntersectionPointNormalBoneFromScript" ],
+    [ be.METHOD, "GetIntersectionPointNormalBone", be.WRAP ],
+    [ be.METHOD, "GetAreaIntersectionPointNormalBone", be.WRAP ],
     [ be.METHOD, "PrepareRayCaster", be.WRAP ],
     [ be.METHOD, "ResetRayCaster", be.WRAP ],
     [ be.METHOD, "IsRayCasterReady", be.WRAP ],

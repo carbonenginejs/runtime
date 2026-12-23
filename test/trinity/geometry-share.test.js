@@ -176,7 +176,7 @@ function RayHits(geometry, meshIndex)
     const position = middle.slice(), direction = [ 0, 0, 0 ];
     position[axis] = max[axis] + 10;
     direction[axis] = -1;
-    if (geometry.GetIntersectionPointNormalBoneFromScript(position, direction).hit === true) return true;
+    if (geometry.GetIntersectionPointNormalBone(position, direction).hit === true) return true;
   }
   return false;
 }
