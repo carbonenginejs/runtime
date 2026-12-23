@@ -43,19 +43,22 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
   }
 
   /**
-   * Copies joint `ix` of both frames.
+   * Copies joint `ix` of both frames from two palettes, twelve floats from `offset` in each.
+   * @adapted Carbon's area takes a pointer to the joint's packed matrix (Tr2PerObjectData.cpp:207-212); a palette and
+   *   an offset stand for it, as a view per joint would allocate.
    * @param {number} ix The joint's index in the area.
-   * @param {Float32Array} current This frame's joint, twelve floats.
-   * @param {Float32Array} last Last frame's joint, twelve floats.
+   * @param {Float32Array} current This frame's palette.
+   * @param {Float32Array} last Last frame's palette.
+   * @param {number} offset Where the joint starts in both.
    * @returns {void}
    */
-  SetJointTransform(ix, current, last)
+  SetJointTransform(ix, current, last, offset)
   {
-    const offset = ix * 12;
+    const at = ix * 12, joints = this._jointTransforms, jointsLast = this._jointTransformsLast;
     for (let i = 0; i < 12; i++)
     {
-      this._jointTransforms[offset + i] = current[i];
-      this._jointTransformsLast[offset + i] = last[i];
+      joints[at + i] = current[offset + i];
+      jointsLast[at + i] = last[offset + i];
     }
   }
 
@@ -85,9 +88,13 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
     if (mask)
     {
       const { float32_0 } = CjsSpaceInteriorPerAreaData.scratch;
-      const floats = this._jointCount * 12;
-      float32_0.set(this._jointTransforms.subarray(0, floats), 0);
-      float32_0.set(this._jointTransformsLast.subarray(0, floats), CjsSpaceInteriorPerObjectData.JOINTS_LAST);
+      const floats = this._jointCount * 12, last = CjsSpaceInteriorPerObjectData.JOINTS_LAST;
+      const joints = this._jointTransforms, jointsLast = this._jointTransformsLast;
+      for (let i = 0; i < floats; i++)
+      {
+        float32_0[i] = joints[i];
+        float32_0[last + i] = jointsLast[i];
+      }
       this._perObjectDataPtr.UpdateVertexShaderCBMirror(float32_0);
       if (Tr2RenderUtils.fillAndSetConstants(buffers[ShaderType.VERTEX_SHADER], float32_0, float32_0.byteLength, mask, PER_OBJECT_VS, renderContext)) uploaded++;
     }

@@ -15,7 +15,7 @@ import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
-import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
+import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 import { CjsSpaceInteriorPerAreaData } from "./CjsSpaceInteriorPerAreaData.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
@@ -222,20 +222,23 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
         const mapping = area.GetJointMappingAnimRig();
+        const unbound = Tr2PerObjectDataSkinned.unboundJoint;
         if (skinned && mapping !== null)
         {
+          // Each joint from both frames' palettes; an unbound joint (0xffffffff) is the identity.
+          const current = perObjectData.jointTransforms, last = perObjectData.jointTransformsLast;
           data.SetJointCount(count);
           for (let joint = 0; joint < count; joint++)
           {
-            data.SetJointTransform(joint, perObjectData.GetSkinningMatrix(mapping[joint]), perObjectData.GetSkinningMatrixLast(mapping[joint]));
+            const rig = mapping[joint];
+            if (rig === 0xffffffff) data.SetJointTransform(joint, unbound, unbound, 0);
+            else data.SetJointTransform(joint, current, last, rig * 12);
           }
         }
         else
         {
-          const { mat4_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
-          mat4.identity(mat4_0);
           data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
-          for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, mat4_0, mat4_0);
+          for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, unbound, unbound, 0);
         }
         data.SetPerObjectData(perObjectData);
 
@@ -670,7 +673,6 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   static scratch = {
     accumulator_0: new TriRenderBatchAccumulator(),
     vec3_0: vec3.create(),
-    vec3_1: vec3.create(),
-    mat4_0: mat4.create()
+    vec3_1: vec3.create()
   };
 }

@@ -4,7 +4,7 @@ import { ShaderType } from "#consts/render-context";
 import { Tr2PerObjectData } from "../../trinity/core/rawData/perObjectData/Tr2PerObjectData.js";
 import { Tr2RenderUtils } from "../../trinity/core/Tr2RenderUtils.js";
 import { PER_OBJECT_PS } from "../../trinity/core/Tr2Renderer.js";
-import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
+import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 
 /**
  * The per-object data of a character drawn in a space scene: its world transform and joint palette for this frame and
@@ -96,28 +96,6 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
     this.jointTransformsLast = this.jointTransforms;
     this.jointTransforms = next;
     next.set(palette);
-  }
-
-  /**
-   * This frame's joint `ix`, or the identity for an unbound joint.
-   * @param {number} ix The joint's index in the animation rig, or 0xffffffff.
-   * @returns {Float32Array} Twelve floats.
-   */
-  GetSkinningMatrix(ix)
-  {
-    if (ix === 0xffffffff) return Tr2PerObjectDataSkinned.unboundJoint;
-    return this.jointTransforms.subarray(ix * 12, ix * 12 + 12);
-  }
-
-  /**
-   * Last frame's joint `ix`, or the identity for an unbound joint.
-   * @param {number} ix The joint's index in the animation rig, or 0xffffffff.
-   * @returns {Float32Array} Twelve floats.
-   */
-  GetSkinningMatrixLast(ix)
-  {
-    if (ix === 0xffffffff) return Tr2PerObjectDataSkinned.unboundJoint;
-    return this.jointTransformsLast.subarray(ix * 12, ix * 12 + 12);
   }
 
   /**
