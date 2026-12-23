@@ -1,15 +1,29 @@
 // Source: trinity/trinity/Apex/Tr2ClothingActor.h, .cpp, _Blue.cpp and Apex/Apex.cpp at trinity dbc510a98~1
 import { exposure as be } from "#be";
 import { type } from "#schema";
+import { blue } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import * as CcpLog from "#logging";
+import { mat4 } from "#math/mat4";
 import { TriBatchType } from "#consts/graphics";
+import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
+import { CjsCharacterClothSolver } from "../../cloth/CjsCharacterClothSolver.js";
+
+/**
+ * The simulated garment an actor makes when it enters a cloth scene with its resource loaded, standing where Carbon's
+ * actor held its APEX clothing actor: its grid's targets, three floats a particle; its helper joints, twelve floats a
+ * joint; each helper's inverse bind frame; the resource's index of the bone the targets lean toward; and whether the
+ * last update continued the one before.
+ * @typedef {{ targets: Float32Array, joints: Float32Array, bindInverse: mat4[], followBone: number,
+ *   continuous: boolean }} CjsCharacterClothGarment
+ */
 
 /**
  * One garment simulated as cloth on a skinned object: `Tr2SkinnedObject.clothMeshes` holds it, its `UpdateBones`
- * hands it the pose each frame, and its `GetBatches` gathers the garment's batches. It enters its object's cloth scene
- * when the object enters the interior scene, or at its first update after that, and leaves it when it leaves the
- * object's list.
+ * hands it the pose each frame, and its `GetBatches` gathers the garment's batches. It loads its cloth data from
+ * `resPath` (`Tr2ClothingRes`), enters its object's cloth scene when the object enters the interior scene, or at its
+ * first update after that, and leaves it when it leaves the object's list. Each update it computes its grid's targets
+ * from the palette, skinned by the grid's weights and leaning toward the follow bone, and its helper joints from them.
  *
  * Carbon removed the class with APEX in trinity dbc510a98. Its members and methods are those of
  * `Apex/Tr2ClothingActor.h` (:29-212), `.cpp` and `_Blue.cpp` (:48-314) at dbc510a98~1, where it wrapped an APEX
@@ -18,13 +32,15 @@ import { TriBatchType } from "#consts/graphics";
  */
 @be.define({
   name: "Tr2ClothingActor",
-  // Apex/Tr2ClothingActor.h:29-31 at trinity dbc510a98~1: the C++ base list, in Carbon's order; IBlueAsyncResNotifyTarget comes
-  // with the clothing resource.
-  inherit: [ IInitialize ],
+  // Apex/Tr2ClothingActor.h:29-31 at trinity dbc510a98~1: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, IBlueAsyncResNotifyTarget ],
   // Apex/Tr2ClothingActor_Blue.cpp:50-51 at trinity dbc510a98~1.
   interfaces: [ IInitialize ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.PROP, "resPath" ],
+    [ be.ATTR, "resPath", be.PERSISTONLY, "_resPath" ],
+    [ be.ATTR, "clothingRes", be.READ ],
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "depthEffect", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "depthNormalEffect", be.READWRITE | be.PERSIST ],
@@ -40,8 +56,8 @@ import { TriBatchType } from "#consts/graphics";
 export class Tr2ClothingActor extends IInitialize
 {
   /**
-   * Carbon UpdateStateFlag (Apex/Tr2ClothingActor.h:48-52 at trinity dbc510a98~1): whether an update continues the last one, or
-   * teleports the cloth to its skinned position.
+   * Carbon UpdateStateFlag (Apex/Tr2ClothingActor.h:48-52 at trinity dbc510a98~1): whether an update continues the last
+   * one, or teleports the cloth to its skinned position.
    */
   static UpdateStateFlag = Object.freeze({
     IS_NOT_CONTINUOUS: 0,
@@ -51,6 +67,14 @@ export class Tr2ClothingActor extends IInitialize
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
+
+  /** m_resPath (std::string) [PERSISTONLY]: the cloth document's path; the `resPath` property sets it and loads it. */
+  @type.string
+  _resPath = "";
+
+  /** m_clothingRes (Tr2ClothingResPtr) [READ]: the cloth data loaded from `resPath`. */
+  @type.object.ref("Tr2ClothingRes")
+  clothingRes = null;
 
   /** m_effect (Tr2MaterialPtr) [READWRITE, PERSIST]: draws the garment. */
   @type.object.ref("Tr2Material")
@@ -96,31 +120,111 @@ export class Tr2ClothingActor extends IInitialize
   useSHLighting = false;
 
   /**
-   * m_clothingActor (Apex/Tr2ClothingActor.h:156 at trinity dbc510a98~1): the simulated garment, made from the clothing resource
-   * when the actor enters a scene. Null: the clothing resource is not ported, so none is made.
+   * m_clothingActor (Apex/Tr2ClothingActor.h:156 at trinity dbc510a98~1): the simulated garment, made from the
+   * clothing resource when the actor enters a scene with it loaded; null until then.
    *
+   * @type {CjsCharacterClothGarment|null}
    * @carbon
    */
   _clothingActor = null;
 
   /**
+   * m_boneMap (Apex/Tr2ClothingActor.h:171 at trinity dbc510a98~1): by the resource's bone index, the animation's.
+   *
+   * @carbon
+   */
+  _boneMap = [];
+
+  /**
+   * m_lastBoundBoneList (Apex/Tr2ClothingActor.h:172 at trinity dbc510a98~1): the bone list last bound to.
+   *
+   * @carbon
+   */
+  _lastBoundBoneList = null;
+
+  /**
+   * The cloth document's path.
+   * Carbon GetResPath (Apex/Tr2ClothingActor.cpp:222-225 at trinity dbc510a98~1).
+   *
+   * @implemented
+   * @returns {string}
+   */
+  @type.string
+  get resPath()
+  {
+    return this.GetResPath();
+  }
+
+  /**
+   * @implemented
+   * @param {string} value The cloth document's path.
+   */
+  set resPath(value)
+  {
+    this.SetResPath(value);
+  }
+
+  /**
+   * Carbon GetResPath (Apex/Tr2ClothingActor.cpp:222-225 at trinity dbc510a98~1).
+   *
+   * @implemented
+   * @returns {string}
+   * @carbon
+   */
+  GetResPath()
+  {
+    return this._resPath;
+  }
+
+  /**
+   * Sets the cloth document's path and loads it.
+   * Carbon SetResPath (Apex/Tr2ClothingActor.cpp:227-231 at trinity dbc510a98~1).
+   *
+   * @implemented
+   * @param {string} value The path.
+   * @returns {void}
+   * @carbon
+   */
+  SetResPath(value)
+  {
+    this._resPath = value;
+    this.Initialize();
+  }
+
+  /**
+   * Lets go of the simulated garment and of the resource it held, and requests the resource at `resPath`, a `.json`
+   * cloth document requested with `cloth`.
    * Carbon Tr2ClothingActor::Initialize (Apex/Tr2ClothingActor.cpp:62-80 at trinity dbc510a98~1).
    *
-   * @adapted requests no clothing resource: Tr2ClothingRes is not ported.
+   * @implemented
    * @returns {boolean} True.
    * @carbon
    */
   Initialize()
   {
     this.Cleanup();
+
+    if (this.clothingRes !== null)
+    {
+      this.clothingRes.RemoveNotifyTarget(this);
+      this.clothingRes = null;
+    }
+
+    this.clothingRes = this._resPath ? blue.resMan.GetResource(this._resPath, { ex: "cloth" }) : null;
+
+    if (this.clothingRes !== null)
+    {
+      this.clothingRes.AddNotifyTarget(this);
+    }
     return true;
   }
 
   /**
-   * Enters the cloth scene.
+   * Enters the cloth scene, and makes the simulated garment from the resource once it has loaded: its targets and
+   * helper joints, and each helper's inverse bind frame from the grid's bind positions.
    * Carbon Tr2ClothingActor::AddToApexScene (Apex/Tr2ClothingActor.cpp:82-198 at trinity dbc510a98~1).
    *
-   * @adapted makes no simulated garment (cpp:93-197): it is made from the clothing resource, which is not ported.
+   * @adapted makes our garment's arrays where Carbon made an APEX clothing actor from the asset (cpp:110-197).
    * @param {CjsCharacterClothScene|null} clothScene The cloth scene; null logs an error and adds nothing.
    * @returns {void}
    * @carbon
@@ -133,7 +237,42 @@ export class Tr2ClothingActor extends IInitialize
       return;
     }
 
+    // Bug (Apex/Tr2ClothingActor.cpp:82-104, 211-220, 276-279 at trinity dbc510a98~1; Carbon known defect CE-398): the
+    // actor counts as in the scene before its resource has loaded; when the load finishes, RebuildCachedData makes
+    // nothing and UpdateState adds only an actor not in a scene, so its garment is never made until it leaves the
+    // scene and enters it again.
     this.isInScene = true;
+
+    if (this.clothingRes === null) return;
+    if (this.clothingRes.IsLoading()) return;
+
+    const asset = this.clothingRes.GetAsset();
+    if (asset === null)
+    {
+      CcpLog.CCP_LOGERR("Tr2ClothingActor::AddToApexScene: %s has no clothing asset", this._resPath);
+      return;
+    }
+
+    this.Cleanup();
+
+    const { columns, rows, positions, helpers } = asset;
+    const bindInverse = helpers.map(() => mat4.create()); // alloc: once a garment, as Carbon allocates its bone array
+    CjsCharacterClothSolver.bindInverses(positions, columns, rows, helpers, bindInverse);
+
+    let followBone = 0;
+    for (let i = 0; i < this.clothingRes.GetNumBones(); i++)
+    {
+      if (this.clothingRes.GetBoneName(i) === asset.followBone) followBone = i;
+    }
+
+    this._lastBoundBoneList = null;
+    this._clothingActor = {
+      targets: new Float32Array(3 * columns * rows), // alloc: once a garment
+      joints: new Float32Array(12 * helpers.length), // alloc: once a garment
+      bindInverse,
+      followBone,
+      continuous: false
+    };
   }
 
   /**
@@ -165,11 +304,58 @@ export class Tr2ClothingActor extends IInitialize
   }
 
   /**
+   * Before the resource reloads, lets go of the simulated garment.
+   * Carbon Tr2ClothingActor::ReleaseCachedData (Apex/Tr2ClothingActor.cpp:206-209 at trinity dbc510a98~1).
+   *
+   * @implemented
+   * @param {Tr2ClothingRes} _resource The resource.
+   * @returns {void}
+   * @carbon
+   */
+  ReleaseCachedData(_resource)
+  {
+    this.Cleanup();
+  }
+
+  /**
+   * When the resource has loaded, lets go of a simulated garment made from its earlier data; Carbon's comment counts on
+   * the next update to make it again, which it does not (CE-398, at `AddToApexScene`).
+   * Carbon Tr2ClothingActor::RebuildCachedData (Apex/Tr2ClothingActor.cpp:211-220 at trinity dbc510a98~1).
+   *
+   * @implemented
+   * @param {Tr2ClothingRes} _resource The resource.
+   * @returns {void}
+   * @carbon
+   */
+  RebuildCachedData(_resource)
+  {
+    if (this.isInScene && this._clothingActor !== null)
+    {
+      this.Cleanup();
+    }
+  }
+
+  /**
+   * Lets go of the resource for good: the simulated garment, the slot, so the next update requests it again from
+   * `resPath`, and the owner link.
+   *
+   * Carbon never expires a resource, so it has no such callback; resMan calls it when the link expires.
+   * @param {Tr2ClothingRes} resource The resource.
+   * @returns {void}
+   */
+  RemoveCachedData(resource)
+  {
+    this.ReleaseCachedData(resource);
+    if (this.clothingRes === resource) this.clothingRes = null;
+    resource.RemoveNotifyTarget(this);
+  }
+
+  /**
    * The simulated garment, which draws the actor.
    * Carbon Tr2ClothingActor::GetApexRenderable (Apex/Tr2ClothingActor.cpp:253-256 at trinity dbc510a98~1).
    *
    * @implemented
-   * @returns {object|null} The simulated garment, or null when none is made.
+   * @returns {CjsCharacterClothGarment|null} The simulated garment, or null when none is made.
    * @carbon
    */
   GetApexRenderable()
@@ -178,37 +364,85 @@ export class Tr2ClothingActor extends IInitialize
   }
 
   /**
-   * Maps the animation's bones to the garment's, again when the bone list changed or `forceRebind` is set.
+   * Maps the animation's bones to the resource's, again when the bone list changed or `forceRebind` is set.
    * Carbon Tr2ClothingActor::BindToRig (Apex/Tr2ClothingActor.cpp:363-370 at trinity dbc510a98~1).
    *
-   * @adapted binds nothing: the garment's bones come from the clothing resource, which is not ported.
-   * @param {string[]} _boneList The animation's bone names.
-   * @param {number} _numBones How many there are.
-   * @param {boolean} _forceRebind Binds again with an unchanged list.
+   * @implemented
+   * @param {string[]} boneList The animation's bone names.
+   * @param {number} numBones How many there are.
+   * @param {boolean} forceRebind Binds again with an unchanged list.
    * @returns {void}
    * @carbon
    */
-  BindToRig(_boneList, _numBones, _forceRebind) {}
+  BindToRig(boneList, numBones, forceRebind)
+  {
+    if (this.clothingRes !== null && (forceRebind || boneList !== this._lastBoundBoneList))
+    {
+      this.clothingRes.BindToRig(boneList, numBones, this._boneMap);
+      this._lastBoundBoneList = boneList;
+    }
+  }
 
   /**
-   * Hands the frame's pose to the simulated garment, first entering the scene it is given when it is in none.
+   * Hands the frame's pose to the simulated garment, first entering the scene it is given when it is in none: each
+   * particle's target is its bind position skinned by its four bones, leaned by its follow toward the follow bone's
+   * rigid move; the helper joints follow the targets. Then the reset flag clears.
    * Carbon Tr2ClothingActor::UpdateState (Apex/Tr2ClothingActor.cpp:276-361 at trinity dbc510a98~1).
    *
-   * @adapted hands nothing over (cpp:283-360): no simulated garment is made, so it stops at Carbon's check for one.
+   * @adapted computes the targets and helper joints where Carbon converted the palette for APEX's actor (cpp:296-360),
+   *   and first renews its resource's owner link, requesting the resource again when resMan let it go, which Carbon,
+   *   never expiring a resource, lacks.
    * @param {mat4} _globalPose The object's world transform.
-   * @param {Float32Array} _skinningMatrices The frame's 3x4 skinning palette, twelve floats a bone.
+   * @param {Float32Array} skinningMatrices The frame's 3x4 skinning palette, twelve floats a bone.
    * @param {number} _skinningMatrixCount How many bones the palette holds.
-   * @param {number} _continuousFlag A `Tr2ClothingActor.UpdateStateFlag`.
+   * @param {number} continuousFlag A `Tr2ClothingActor.UpdateStateFlag`.
    * @param {CjsCharacterClothScene|null} clothScene The cloth scene, or null.
    * @returns {void}
    * @carbon
    */
-  UpdateState(_globalPose, _skinningMatrices, _skinningMatrixCount, _continuousFlag, clothScene)
+  UpdateState(_globalPose, skinningMatrices, _skinningMatrixCount, continuousFlag, clothScene)
   {
+    if (this.clothingRes === null && this._resPath) this.Initialize();
+    if (this.clothingRes !== null) this.clothingRes.IsGood(this);
+
     if (!this.isInScene && clothScene !== null)
     {
       this.AddToApexScene(clothScene);
     }
+
+    const garment = this._clothingActor;
+    if (garment === null)
+    {
+      return;
+    }
+
+    // The targets: skinned, then leaned toward the follow bone's rigid move.
+    const asset = this.clothingRes.GetAsset();
+    const { positions, skinIndices, skinWeights, follow } = asset, targets = garment.targets;
+    const pal = skinningMatrices, map = this._boneMap, f = 12 * map[garment.followBone];
+    for (let i = 0, p = 0; p < targets.length; i++, p += 3)
+    {
+      const x = positions[p], y = positions[p + 1], z = positions[p + 2];
+      let sx = 0, sy = 0, sz = 0;
+      for (let c = 0; c < 4; c++)
+      {
+        const w = skinWeights[4 * i + c];
+        if (w === 0) continue;
+        const o = 12 * map[skinIndices[4 * i + c]];
+        sx += w * (x * pal[o] + y * pal[o + 1] + z * pal[o + 2] + pal[o + 3]);
+        sy += w * (x * pal[o + 4] + y * pal[o + 5] + z * pal[o + 6] + pal[o + 7]);
+        sz += w * (x * pal[o + 8] + y * pal[o + 9] + z * pal[o + 10] + pal[o + 11]);
+      }
+      const lean = follow[i];
+      targets[p] = sx + lean * (x * pal[f] + y * pal[f + 1] + z * pal[f + 2] + pal[f + 3] - sx);
+      targets[p + 1] = sy + lean * (x * pal[f + 4] + y * pal[f + 5] + z * pal[f + 6] + pal[f + 7] - sy);
+      targets[p + 2] = sz + lean * (x * pal[f + 8] + y * pal[f + 9] + z * pal[f + 10] + pal[f + 11] - sz);
+    }
+
+    CjsCharacterClothSolver.jointsFromParticles(targets, asset.columns, asset.rows, asset.helpers, garment.bindInverse, garment.joints);
+
+    garment.continuous = !this.resetCloth && continuousFlag === Tr2ClothingActor.UpdateStateFlag.IS_CONTINUOUS;
+    this.resetCloth = false;
   }
 
   /**
@@ -279,8 +513,8 @@ export class Tr2ClothingActor extends IInitialize
    * Carbon Tr2ApexRenderer::renderResource (Apex/Tr2ApexRenderer.cpp:1060-1107 at trinity dbc510a98~1), which APEX called
    * for each of the garment's meshes from `dispatchRenderResources` (Apex.cpp:662-671).
    *
-   * @notImplemented no simulated garment is made, so there is none to draw.
-   * @param {object} _renderable The simulated garment.
+   * @notImplemented the garment's mesh comes with the avatar's cloth build, which is not ported yet.
+   * @param {CjsCharacterClothGarment} _renderable The simulated garment.
    * @param {ITriRenderBatchAccumulator} _batches The accumulator.
    * @param {Tr2PerObjectData|null} _perObjectData The object's per-object data.
    * @param {Tr2Material|null} _effect The effect for the list.
