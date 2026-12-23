@@ -212,7 +212,7 @@ export class Tr2ScalarExprKey extends IInitialize
    * Uses Carbon's CRT rand()/RAND_MAX quotient, including its inclusive endpoint.
    * Range arithmetic remains JavaScript Number arithmetic.
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    */
   RegenRandomConstant()

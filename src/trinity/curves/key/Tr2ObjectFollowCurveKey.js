@@ -189,7 +189,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Gets the rotated left tangent into `out`.
    * The caller's output buffer replaces the native vector value return.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector3 by value.
    * @param {vec3} out Receives the rotated left tangent.
    * @returns {vec3} out.
    * @carbon
@@ -203,7 +203,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Gets the rotated right tangent into `out`.
    * The caller's output buffer replaces the native vector value return.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector3 by value.
    * @param {vec3} out Receives the rotated right tangent.
    * @returns {vec3} out.
    * @carbon
@@ -218,7 +218,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Carbon: Tr2ObjectFollowCurveKey::GetValue (trinity/trinity/Curves/Tr2FollowCurveKey.cpp:101-141).
    * The caller's output buffer replaces the native vector value return.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector3 by value.
    * @param {vec3} out Receives the position; the offset alone when no object is set.
    * @returns {vec3} out.
    * @carbon
@@ -266,7 +266,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Finds the first locator in the requested Carbon locator set.
    * Mapped constructor identities implement the native BlueCastPtr query.
    *
-   * @adapted
+   * @implemented
    * @returns {object|null} The first locator of the offsetLocatorName set when the object is an EveSpaceObject2, or
    *   null.
    * @carbon
@@ -295,7 +295,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Carbon's RotationMatrix( Normalize( direction ) ) (Matrix_inline.h:365-386) shares its byte layout with
    * gl-matrix's fromQuat, so the matrix ports unchanged; the caller's output replaces the native value return.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Matrix by value.
    * @param {Float32Array} out Destination matrix.
    * @returns {Float32Array} The destination.
    * @carbon
@@ -315,7 +315,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Carbon: Tr2ObjectFollowCurveKey::GetModelRotation (trinity/trinity/Curves/Tr2FollowCurveKey.cpp:91-98).
    * Same layout note as _GetLocatorRotation; the caller's output replaces the native value return.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Matrix by value.
    * @param {Float32Array} out Destination matrix.
    * @returns {Float32Array} The destination.
    * @carbon
