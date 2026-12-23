@@ -48,6 +48,8 @@ import { EveBoosterSet2 } from "./EveBoosterSet2.js";
 })
 export class EveBoosterSet2Renderable extends ITr2Renderable
 {
+  /** Scratch: one trail control lane, written into the per-object data. */
+  static scratch = { vec4_0: vec4.create() };
 
   /** m_trailIntensity (float) [READ] */
   @type.float32
@@ -469,25 +471,23 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
     const ps = accumulator.Alloc("EveBoosterSetPSData");
 
     vs.SetAndTranspose("shipMatrix", this._parentTransform);
-    vs.Set("boosterIntensity", [this.overallIntensity]);
-    vs.Set("shipSpeed", [this.parentSpeed]);
-    vs.Set("maxBoosterSize", [this._boosterSet.maxSize]);
+    vs.Set("boosterIntensity", this.overallIntensity);
+    vs.Set("shipSpeed", this.parentSpeed);
+    vs.Set("maxBoosterSize", this._boosterSet.maxSize);
 
-    ps.Set("boosterIntensity", [this.overallIntensity]);
-    ps.Set("trailIntensity", [this.trailIntensity]);
-    ps.Set("warpIntensity", [this._boosterSet.warpIntensity]);
+    ps.Set("boosterIntensity", this.overallIntensity);
+    ps.Set("trailIntensity", this.trailIntensity);
+    ps.Set("warpIntensity", this._boosterSet.warpIntensity);
+
+    const lane = EveBoosterSet2Renderable.scratch.vec4_0;
 
     for (let index = 0; index < this._trailsControlPositions.length; index++)
     {
       const position = this._trailsControlPositions[index];
       const normal = this._trailsControlNormals[index];
 
-      vs.SetIndex("trailsControlPositions", index, [
-        position[0], position[1], position[2], this._trailsSequenceLength[index]
-      ]);
-      vs.SetIndex("trailsControlNormals", index, [
-        normal[0], normal[1], normal[2], this._trailsControlNormalsFactor[index]
-      ]);
+      vs.SetIndex("trailsControlPositions", index, vec4.set(lane, position[0], position[1], position[2], this._trailsSequenceLength[index]));
+      vs.SetIndex("trailsControlNormals", index, vec4.set(lane, normal[0], normal[1], normal[2], this._trailsControlNormalsFactor[index]));
     }
 
     return { vs, ps };
