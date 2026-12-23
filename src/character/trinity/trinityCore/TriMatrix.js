@@ -42,7 +42,6 @@ import { BlueVariable } from "#exposure/BlueVariable";
     [ be.ATTR, "_42", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "_43", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "_44", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.AS_METHOD ],
     [ be.METHOD, "Determinant", be.WRAP ],
     [ be.METHOD, "Identity", be.WRAP ],
     [ be.METHOD, "Inverse", be.WRAP ],
@@ -418,18 +417,6 @@ export class TriMatrix extends IRoot
   set _44(value)
   {
     this._matrix[15] = value;
-  }
-
-  /**
-   * The script `__init__`: Carbon maps it to the glue Py__init__ (TriMatrix_Blue.cpp:37-39, TriMatrix.cpp:286-293),
-   * whose body sets each optional element, in `_11 .. _44` order, to the value given.
-   *
-   * @implemented
-   * @param {...number} elements Up to sixteen elements.
-   */
-  __init__(...elements)
-  {
-    for (let i = 0; i < elements.length; i++) this._matrix[i] = elements[i];
   }
 
   /**

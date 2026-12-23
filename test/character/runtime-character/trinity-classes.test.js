@@ -632,10 +632,10 @@ test("TriMatrix persists its matrix elements, and PTriMatrix members hold the ma
   // Carbon this * other applies this first: the translation is then scaled.
   matrix.PyMultiply(other);
   assert.deepEqual(Array.from(matrix.GetMatrix().subarray(12, 15)), [ 2, 4, 6 ]);
-  // The _41.._43 members are the translation elements, and __init__ fills elements in _11.._44 order.
+  // The _41.._43 members are the translation elements, and the element members write the matrix in _11.._44 order.
   assert.deepEqual([ matrix._41, matrix._42, matrix._43 ], [ 2, 4, 6 ]);
-  other.__init__(5, 6);
-  assert.deepEqual([ other._11, other._12, other._13 ], [ 5, 6, 0 ]);
+  const elements = TriMatrix.from({ _11: 5, _12: 6 });
+  assert.deepEqual(Array.from(elements.GetMatrix().subarray(0, 4)), [ 5, 6, 0, 0 ]);
   for (const Owner of [ Tr2InteriorPlaceable, Tr2SkinnedObject ])
   {
     assert.equal(VarEntry.typeNameOf(fieldRow(Owner, "transform")), "mat4");
