@@ -42,7 +42,14 @@ export class ITr2PickableScene
    * @param {TriViewport} viewport The viewport the pixel lies in.
    * @param {object} results Carbon's `PickResults`: `components` names what to pick; the found object and components are written back.
    * @returns {Promise<void>} Resolves when the pick has been decoded.
-   * @adapted a WebGPU readback is asynchronous: returns a Promise; each pass is its own scene submission and keeps its own mapping until it is decoded
+   * @adapted a WebGPU readback is asynchronous: returns a Promise; each pass is its own scene submission inside managed
+   *   rendering, with the caller's cull mode resumed after it, and keeps its own mapping until it is decoded, which is
+   *   after the camera state is popped, so the position uses projection.zn for the front clip. Tests context.IsValid()
+   *   where Carbon tests Tr2Renderer::GetPoolAllocator(), and returns when the pick ray has no inverse where Carbon
+   *   goes on. Calls no Tr2Renderer::BeginRenderContext, EndRenderContext or SetWorldTransform;
+   *   SetPerFrameDataForPicking runs once in each pass; the pick buffer is prepared here when it is not good; the
+   *   accumulators are fetched here, given the context's pool allocator and handed to GetBatches and RenderPicking with
+   *   the context
    * @carbon
    */
   async PickObject(context, x, y, projection, view, viewport, results)
@@ -176,7 +183,9 @@ export class ITr2PickableScene
    * @param {Array<ITr2Renderable>} objects The pick candidates; each one's index becomes its per-object user data.
    * @param {ITriRenderBatchAccumulator} opaque The accumulator for opaque and opaque-prepass batches.
    * @param {ITriRenderBatchAccumulator|null} picking The accumulator for picking batches, or null.
-   * @adapted Ours: the objectId picking form stores each object's index as user data; the accumulators are arguments where Carbon fetches them
+   * @adapted follows Carbon before 924830978, which stores each object's index with SetUserData where Carbon at HEAD
+   *   calls SetPickingPointer; the accumulators are arguments where Carbon fetches them and hands them back, so its
+   *   allocator and empty-accumulator asserts and its return for a null opaque accumulator are absent
    * @carbon
    */
   GetBatches(objects, opaque, picking)
@@ -205,7 +214,10 @@ export class ITr2PickableScene
    * @param {number} pass The `PickComponents` bits this pass queries.
    * @param {object} context The render context to draw through.
    * @returns {boolean} False when the pick buffer cannot begin or end rendering.
-   * @adapted Ours: the objectId picking form draws through RenderBatchesForPicking__ObjectId; the context is an argument
+   * @adapted draws through RenderBatchesForPicking__ObjectId, the walk of Carbon before 924830978, where Carbon calls
+   *   RenderBatchesForPicking; the context is an argument where Carbon takes the main-thread render context;
+   *   PickingComponents is registered through RegisterVariableInternal with an explicit FLOAT4 type, since
+   *   RegisterVariable cannot infer a type in JavaScript; DEFAULT_TECHNIQUE is written as its value, "Main"
    * @carbon
    */
   RenderPicking(opaque, picking, pass, context)
