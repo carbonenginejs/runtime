@@ -804,7 +804,7 @@ export class EveSOF extends IRoot
   /**
    * Resolves Carbon's DNA against prepared data during synchronous assembly.
    *
-   * @adapted
+   * @implemented
    * @param {string} dnaString The DNA string.
    * @returns {EveSOFDNA|null} The resolved DNA, or null when it does not resolve to a hull, faction and race.
    * @carbon
@@ -1452,7 +1452,7 @@ export class EveSOF extends IRoot
    * Executes prepared native assembly without suspension. Adapted: assembles
    * model values instead of constructing Trinity objects.
    *
-   * @adapted
+   * @adapted Ours: builds the model values SOF's values output carries, where Carbon constructs the Trinity objects.
    * @param {string} dnaString The DNA string.
    * @param {object} options Layout options (directly or under `layout`) and values-projection options.
    * @returns {object|null} The model-values root, or null when the DNA is invalid, its build class maps to no
@@ -5105,7 +5105,7 @@ export class EveSOF extends IRoot
   /**
    * Applies already-resolved native faction material parameters synchronously.
    *
-   * @adapted
+   * @adapted Ours: SOF builds no Trinity objects; the turret applies a parameter lookup SOF hands it.
    * @param {object} turret Turret exposing ApplySofTurretMaterial, which it calls with a lookup from parameter
    *   name to the faction's value.
    * @param {object} genericData Generic turret material configuration.
