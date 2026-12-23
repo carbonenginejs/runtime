@@ -3,8 +3,9 @@ import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
+import { trinity } from "../../CjsTrinity.js";
 
-/** A render step that installs the debug renderer subsequent debug drawing routes through. */
+/** A render step that makes its debug renderer the one debug drawing goes to (trinity's debugRenderer). */
 @be.define({
   notOwned: [
     "renderer"
@@ -38,18 +39,18 @@ export class TriStepSetDebugRenderer extends TriRenderStep
   }
 
   /**
-   * Installs the bound debug renderer on the render context.
+   * Makes the bound debug renderer Trinity's, Carbon's g_debugRenderer (TriStepSetDebugRenderer.cpp:25-30).
    *
-   * @adapted
+   * @implemented
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
-   * @param {object} renderContext The render context that takes the debug renderer.
+   * @param {object} _renderContext The render context; unused.
    * @returns {number} RS_OK.
    * @carbon
    */
-  Execute(_realTime, _simTime, renderContext)
+  Execute(_realTime, _simTime, _renderContext)
   {
-    renderContext.SetDebugRenderer(this.renderer);
+    trinity.debugRenderer = this.renderer;
     return TriRenderStep.Result.RS_OK;
   }
 

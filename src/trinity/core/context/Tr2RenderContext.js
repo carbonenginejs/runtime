@@ -110,9 +110,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   // TriDevice advances the frame clock. Tr2Renderer exposes the frame times
   // through its statics (Tr2Renderer.h:125-133).
 
-  /** The debug renderer, or null. */
-  _debugRenderer = null;
-
   // Tr2RenderContextEnum's filter and address modes, from global/consts: one
   // identity for every layer, not a second copy on the class.
   static TextureFilter = TextureFilter;
@@ -1216,34 +1213,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   SetUpscalingContextID(upscalingContextID)
   {
     return true;
-  }
-
-  /**
-   * Records the debug renderer to route subsequent debug drawing through; null
-   * detaches it. The renderer is retained because EndFrame clears it, as
-   * Carbon clears its s_debugTextRenderer static.
-   *
-   * @param {object|null} renderer The debug renderer, or null.
-   * @returns {boolean} Always true.
-   */
-  SetDebugRenderer(renderer)
-  {
-    this._debugRenderer = renderer ?? null;
-    return true;
-  }
-
-  /**
-   * The debug renderer installed on this context, or null.
-   *
-   * Carbon has no getter because its equivalent is a `Tr2Renderer` static the
-   * clearing code reads directly; ours lives here, so `Tr2Renderer.EndFrame`
-   * needs a way to reach it.
-   *
-   * @returns {object|null} The installed debug renderer.
-   */
-  GetDebugRenderer()
-  {
-    return this._debugRenderer;
   }
 
   /**

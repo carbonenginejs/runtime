@@ -53,6 +53,39 @@ export class CjsTrinity extends IBlueEvents
    */
   fontManager = null;
 
+  /**
+   * The debug renderer debug drawing goes to, or null. TriStepSetDebugRenderer sets it.
+   *
+   * Carbon: g_debugRenderer (trinity.cpp:394)
+   * @type {import("./core/ITr2DebugRenderer.js").ITr2DebugRenderer|null}
+   */
+  debugRenderer = null;
+
+  /**
+   * Carbon SetDebugRenderer (trinity.cpp:396-399; MAP_FUNCTION_AND_WRAP, :401): sets the debug renderer.
+   *
+   * @implemented
+   * @param {import("./core/ITr2DebugRenderer.js").ITr2DebugRenderer|null} renderer The debug renderer, or null.
+   * @returns {void}
+   * @carbon
+   */
+  SetDebugRenderer(renderer)
+  {
+    this.debugRenderer = renderer;
+  }
+
+  /**
+   * Carbon GetDebugRenderer (trinity.cpp:403-406; MAP_FUNCTION_AND_WRAP, :408): the debug renderer.
+   *
+   * @implemented
+   * @returns {import("./core/ITr2DebugRenderer.js").ITr2DebugRenderer|null} The debug renderer, or null.
+   * @carbon
+   */
+  GetDebugRenderer()
+  {
+    return this.debugRenderer;
+  }
+
   /** Root variable store, created on first read. */
   _variableStore = null;
 

@@ -1,5 +1,6 @@
 // The Trinity index hands TriDevice its classes; PrepareResources reads Tr2Renderer from it.
 import "../../npm/dist/trinity/index.js";
+import { trinity } from "../../npm/dist/trinity/index.js";
 import { StubTarget } from "../support/stubContext.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -404,7 +405,7 @@ test("TriStepFilterVisibilityResults applies Carbon event and object masks", () 
   assertEquals(output.GetEvents()[0].userData, excluded);
 });
 
-test("TriStepRenderDebug queues its commands and draws them through Carbon's renderers (TriStepRenderDebug.cpp:54-94)", () =>
+test("TriStepRenderDebug queues its commands and draws them through Carbon's renderers (TriStepRenderDebug.cpp:54-92)", () =>
 {
   const debug = new TriStepRenderDebug();
   debug.DrawLine([0, 0, 0], 0xffffffff, [1, 0, 0], 0xff00ff00);
@@ -427,6 +428,29 @@ test("TriStepRenderDebug queues its commands and draws them through Carbon's ren
   assertEquals(debug.lineSet.vertices.length, 0);
   assertEquals(debug._textRenderer._entries.length, 0);
   assertEquals(debug.text3d.length, 0);
+});
+
+test("TriStepRenderDebug is Carbon's ITr2DebugRenderer: points, one-colour lines, axes and formatted text", () =>
+{
+  const debug = new TriStepRenderDebug();
+  // DrawPointCloud writes each point as three floats and a white colour (TriStepRenderDebug.cpp:94-117).
+  debug.DrawPointCloud(2, Float32Array.of(1, 2, 3, 9, 4, 5, 6, 9), 16);
+  assert.deepEqual(Array.from(debug._dataFloat32.subarray(0, 3)), [ 1, 2, 3 ]);
+  assertEquals(debug._dataUint32[3], 0xffffffff);
+  assert.deepEqual(Array.from(debug._dataFloat32.subarray(4, 7)), [ 4, 5, 6 ]);
+  assertEquals(debug._numPrimitives, 2);
+  assertEquals(debug._curData, 32);
+
+  debug.DrawLine__Color([ 0, 0, 0 ], [ 1, 0, 0 ]);
+  debug.DrawAxes(new Float32Array([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 0, 1 ]), 2);
+  assertEquals(debug.lineSet.vertices.length, 8);
+  assert.deepEqual(Array.from(debug.lineSet.vertices[3].pos), [ 7, 0, 0 ], "the x axis ends scale units along x from the origin");
+
+  // The Printf overloads take their arguments as Carbon's varargs do (cpp:139-180).
+  debug.Printf__XY(3, 4, 0xffffffff, "%d of %d", 1, 2);
+  assertEquals(debug._textRenderer._entries[0].text, "1 of 2");
+  debug.Printf__Pos([ 0, 0, 0 ], 0xffffffff, "at %s", "origin");
+  assertEquals(debug.text3d[0].message, "at origin");
 });
 
 test("TriStepRenderDebug reproduces CE-430 and CE-431 in the text it queues", () =>
@@ -468,8 +492,9 @@ test("callback, debug-renderer, and variable-store steps preserve Carbon behavio
   const debug = new TriStepSetDebugRenderer();
   debug.renderer = renderer;
   debug.Execute(0, 0, context);
-  // The step now sets the renderer on the context rather than recording it.
-  assertEquals(context.GetDebugRenderer(), renderer);
+  // The step makes its renderer Trinity's g_debugRenderer (TriStepSetDebugRenderer.cpp:25-30).
+  assertEquals(trinity.GetDebugRenderer(), renderer);
+  trinity.SetDebugRenderer(null);
 
   const variable = new TriStepSetVariableStore();
   variable.SetName("renderStepTestValue");

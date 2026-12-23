@@ -11,6 +11,7 @@ import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { Vec3TransformByViewport } from "../../core/view/TriViewport.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
+import { trinity } from "../../CjsTrinity.js";
 
 
 const FLOAT32_MAX = 3.4028234663852886e38;
@@ -103,10 +104,9 @@ export class EveProjectBracket extends ITriFunction
    * The view, projection and viewport are the Tr2Renderer statics (cpp:85,
    * 95). Adapted: the callback member is wrapped as a
    * BlueScriptCallback at the call, which takes exactly a function or a
-   * BlueScriptCallback; Carbon's optional global debug-text side effect is not
-   * ported yet (Waiting: g_debugRenderer).
+   * BlueScriptCallback.
    *
-   * @adapted not yet ported: the debug-renderer name text; per-depth scratch records replace Carbon's stack locals.
+   * @adapted per-depth scratch records replace Carbon's stack locals.
    *   The body is in _UpdateValue, the callback member is wrapped as a BlueScriptCallback at the call, and x and y
    *   are computed in doubles.
    * @carbon
@@ -198,6 +198,8 @@ export class EveProjectBracket extends ITriFunction
       y -= this.bracket.GetDisplayHeight() * 0.5;
     }
 
+    let debugColor = 0xffffffff;
+
     if (this.dock)
     {
       if (!this.isInFront || x < left || x >= right || y < top || y >= bottom)
@@ -211,6 +213,15 @@ export class EveProjectBracket extends ITriFunction
         else
         {
           y = halfViewportHeight - (halfViewportHeight - y) * 1.5;
+        }
+
+        if (this.isInFront)
+        {
+          debugColor = 0xff00ff00;
+        }
+        else
+        {
+          debugColor = 0xffff0000;
         }
       }
 
@@ -234,9 +245,10 @@ export class EveProjectBracket extends ITriFunction
       x = Math.floor(x + 0.5);
       y = Math.floor(y + 0.5);
     }
-    // Waiting: g_debugRenderer. Carbon prints the bracket's name here when the
-    // process-global ITr2DebugRenderer is set (EveProjectBracket.cpp:216-219);
-    // that global and its interface are not ported.
+    if (trinity.debugRenderer)
+    {
+      trinity.debugRenderer.Printf__XY(Math.trunc(x), Math.trunc(y), debugColor, "%S", this.name);
+    }
 
     if (this.bracket)
     {

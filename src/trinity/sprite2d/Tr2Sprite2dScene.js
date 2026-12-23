@@ -23,6 +23,7 @@ import { IsMatch, INotify, BlueList, blue } from "#blue";
 import { ITr2Scene } from "../core/ITr2Scene.js";
 import { ITr2Updateable } from "../core/ITr2Updateable.js";
 import { ITr2SpriteObject } from "./ITr2SpriteObject.js";
+import { trinity } from "../CjsTrinity.js";
 import { TriCurveSet } from "../curves/TriCurveSet.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
@@ -1685,7 +1686,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Picks children in native order, projecting through the scene plane in 3D mode.
    * The only Blue-exposed method (Tr2Sprite2dScene_Blue.cpp:242-252).
    *
-   * @adapted Uses the portable ScreenToProjection helper; debug-renderer annotations are omitted.
+   * @adapted Uses the portable ScreenToProjection helper.
    * @param {number} x Screen x.
    * @param {number} y Screen y.
    * @param {TriProjection|null} [projection=null] Projection, for 3D picking.
@@ -1729,6 +1730,16 @@ export class Tr2Sprite2dScene extends ITr2Scene
         {
           finalX += this.displayWidth / 2;
           finalY += this.displayHeight / 2;
+        }
+
+        const debugRenderer = trinity.debugRenderer;
+        if (debugRenderer)
+        {
+          debugRenderer.DrawLine__Color(start, end);
+          debugRenderer.Printf__XY(50, 50, 0xffffffff, "%d, %d, %d, %d", viewport.x, viewport.y, viewport.width, viewport.height);
+          debugRenderer.Printf__XY(50, 60, 0xffffffff, "%4.2f, %4.2f, %4.2f", start[0], start[1], start[2]);
+          debugRenderer.Printf__XY(50, 70, 0xffffffff, "%4.2f, %4.2f, %4.2f", end[0], end[1], end[2]);
+          debugRenderer.Printf__XY(50, 80, 0xffffffff, "%4.4f, %4.4f - %4.2f, %4.2f", coords.x, coords.y, finalX, finalY);
         }
       }
       finally

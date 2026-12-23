@@ -335,3 +335,29 @@ test("ending a bracket leaves its tracked ball and transform alive (counted poin
   ball.Destruct();
   transform.Destruct();
 });
+
+
+test("EveProjectBracket prints its name to the debug renderer, coloured by how it docked (EveProjectBracket.cpp:145-171, :216-219)", t =>
+{
+  const printed = [];
+  trinity.trinity.SetDebugRenderer({ Printf__XY: (x, y, color, msg, ...args) => printed.push([ x, y, color, msg, ...args ]) });
+  t.after(() => trinity.trinity.SetDebugRenderer(null));
+  const project = new eve.EveProjectBracket();
+  project.name = "station";
+  makeContext();
+  project.dock = true;
+  project.integerCoordinates = false;
+
+  vec3.set(project.trackPosition, 0, 0, -1);
+  project.UpdateValue(0);
+  vec3.set(project.trackPosition, -2, 2, -1);
+  project.UpdateValue(0);
+  vec3.set(project.trackPosition, 0, 0, 1);
+  project.UpdateValue(0);
+
+  assert.deepEqual(printed, [
+    [ 50, 50, 0xffffffff, "%S", "station" ],
+    [ 0, 100, 0xff00ff00, "%S", "station" ],
+    [ 100, 50, 0xffff0000, "%S", "station" ]
+  ]);
+});

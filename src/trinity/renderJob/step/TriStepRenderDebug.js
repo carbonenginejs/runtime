@@ -4,6 +4,7 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { IRenderCallback } from "../../core/IRenderCallback.js";
+import { ITr2DebugRenderer } from "../../core/ITr2DebugRenderer.js";
 import { TriLineSet } from "../../core/line/TriLineSet.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { TriDebugFont, TriDebugFontStyle, TriDebugTextRenderer } from "../../core/TriDebugTextRenderer.js";
@@ -19,10 +20,10 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "TriStepRenderDebug",
-  // TriStepRenderDebug.h:18-20: the C++ base list, in Carbon's order, less ITr2DebugRenderer (h:19), which is not
-  // ported.
-  inherit: [ TriRenderStep, IRenderCallback ],
-  interfaces: [ TriRenderStep ],
+  // TriStepRenderDebug.h:18-20: the C++ base list, in Carbon's order.
+  inherit: [ TriRenderStep, ITr2DebugRenderer, IRenderCallback ],
+  // TriStepRenderDebug_Blue.cpp:12-14, in Carbon's order.
+  interfaces: [ TriRenderStep, ITr2DebugRenderer ],
   members: [
     [ be.ATTR, "autoClear", be.READWRITE ],
     [ be.METHOD, "Print2D", be.WRAP ],
@@ -47,6 +48,12 @@ export class TriStepRenderDebug extends TriRenderStep
 
   /** m_data: room for NUM_POINTS_MAX VertexPosColor points (TriStepRenderDebug.cpp:24). */
   _data = new Uint8Array(TriStepRenderDebug.NUM_POINTS_MAX * (3 * 4 + 4));
+
+  /** _data's floats, for the point positions. */
+  _dataFloat32 = new Float32Array(this._data.buffer);
+
+  /** _data's 32-bit words, for the point colours. */
+  _dataUint32 = new Uint32Array(this._data.buffer);
 
   /** m_curData: the byte offset in _data where the next point goes. */
   _curData = 0;
@@ -186,7 +193,165 @@ export class TriStepRenderDebug extends TriRenderStep
    */
   DrawLine(from, fromColor, to, toColor)
   {
+    this.DrawLine__FromColorToColor(from, fromColor, to, toColor);
+  }
+
+  /**
+   * Carbon's `DrawLine( from, to, color )` (TriStepRenderDebug.cpp:119-122): a line in one colour.
+   *
+   * @implemented
+   * @param {vec3} from The line's start.
+   * @param {vec3} to The line's end.
+   * @param {number} [color] The packed colour.
+   * @returns {void}
+   * @carbon
+   */
+  DrawLine__Color(from, to, color = 0xffffffff)
+  {
+    this.lineSet.Add(from, color, to, color);
+  }
+
+  /**
+   * Carbon's `DrawLine( from, fromColor, to, toColor )` (TriStepRenderDebug.cpp:124-127).
+   *
+   * @implemented
+   * @param {vec3} from The line's start.
+   * @param {number} fromColor The packed colour at the start.
+   * @param {vec3} to The line's end.
+   * @param {number} toColor The packed colour at the end.
+   * @returns {void}
+   * @carbon
+   */
+  DrawLine__FromColorToColor(from, fromColor, to, toColor)
+  {
     this.lineSet.Add(from, fromColor, to, toColor);
+  }
+
+  /**
+   * Queues white points for Execute's point list, while they fit under NUM_POINTS_MAX (TriStepRenderDebug.cpp:96-117).
+   *
+   * @adapted JavaScript has no pointer arithmetic: points is a Float32Array stepped stride / 4 floats at a time, so a
+   *   stride that is not a multiple of 4 is not supported.
+   * @param {number} numPoints The number of points.
+   * @param {Float32Array} points The points, each starting with three floats.
+   * @param {number} stride The bytes from one point to the next.
+   * @returns {void}
+   * @carbon
+   */
+  DrawPointCloud(numPoints, points, stride)
+  {
+    if (this._numPrimitives + numPoints < TriStepRenderDebug.NUM_POINTS_MAX)
+    {
+      let dst = this._curData / 4;
+      let src = 0;
+      for (let i = 0; i < numPoints; ++i)
+      {
+        this._dataFloat32[dst] = points[src];
+        this._dataFloat32[dst + 1] = points[src + 1];
+        this._dataFloat32[dst + 2] = points[src + 2];
+
+        dst += 3;
+        this._dataUint32[dst] = 0xffffffff;
+
+        ++dst;
+
+        src += stride / 4;
+      }
+
+      this._curData += numPoints * (3 * 4 + 4);
+      this._numPrimitives += numPoints;
+    }
+  }
+
+  /**
+   * Carbon DrawPlane (TriStepRenderDebug.cpp:199-201), which draws nothing.
+   *
+   * @implemented
+   * @param {vec4} _planeEquation The plane; unused, as in Carbon.
+   * @param {number} _segments The segments; unused, as in Carbon.
+   * @param {number} [_color] The packed colour; unused, as in Carbon.
+   * @returns {void}
+   * @carbon
+   */
+  DrawPlane(_planeEquation, _segments, _color = 0xffffffff)
+  {
+  }
+
+  /**
+   * Queues the transform's axes, x red, y green and z blue, each scale units long (TriStepRenderDebug.cpp:203-213).
+   *
+   * @implemented
+   * @param {mat4} m The transform.
+   * @param {number} [scale] The axis length.
+   * @returns {void}
+   * @carbon
+   */
+  DrawAxes(m, scale = 1)
+  {
+    const { vec3_0, vec3_1, vec3_2, vec3_3 } = TriStepRenderDebug.scratch;
+    const origin = vec3.transformMat4(vec3_0, vec3.set(vec3_0, 0, 0, 0), m);
+    const xAxis = vec3.transformMat4(vec3_1, vec3.set(vec3_1, scale, 0, 0), m);
+    const yAxis = vec3.transformMat4(vec3_2, vec3.set(vec3_2, 0, scale, 0), m);
+    const zAxis = vec3.transformMat4(vec3_3, vec3.set(vec3_3, 0, 0, scale), m);
+
+    this.lineSet.Add(origin, 0xffff0000, xAxis, 0xffff0000);
+    this.lineSet.Add(origin, 0xff00ff00, yAxis, 0xff00ff00);
+    this.lineSet.Add(origin, 0xff0000ff, zAxis, 0xff0000ff);
+  }
+
+  /**
+   * Carbon's `Printf( x, y, color, msg, ... )` (TriStepRenderDebug.cpp:139-152): queues the text in a 1024 by 512
+   * rectangle at x, y.
+   *
+   * @implemented
+   * @param {number} x The left edge in pixels.
+   * @param {number} y The top edge in pixels.
+   * @param {number} color The packed colour.
+   * @param {string} msg The printf format.
+   * @param {...*} args The format's arguments.
+   * @returns {void}
+   * @carbon
+   */
+  Printf__XY(x, y, color, msg, ...args)
+  {
+    const rect = { top: y, left: x, bottom: y + 512, right: x + 1024 };
+
+    this._textRenderer.Vprintf(TriDebugFont.TRI_DBG_FONT_SMALL, rect, TriDebugFontStyle.TRI_DFS_LEFT, Tr2Renderer.colorToVec4(TriStepRenderDebug.scratch.vec4_0, color), msg, args);
+  }
+
+  /**
+   * Carbon's `Printf( rect, format, color, msg, ... )` (TriStepRenderDebug.cpp:154-161): queues the text formatted
+   * into the rectangle.
+   *
+   * @implemented
+   * @param {{left: number, top: number, right: number, bottom: number}} rect The rectangle.
+   * @param {number} format TriDebugFontStyle bits.
+   * @param {number} color The packed colour.
+   * @param {string} msg The printf format.
+   * @param {...*} args The format's arguments.
+   * @returns {void}
+   * @carbon
+   */
+  Printf__Rect(rect, format, color, msg, ...args)
+  {
+    this._textRenderer.Vprintf(TriDebugFont.TRI_DBG_FONT_SMALL, rect, format, Tr2Renderer.colorToVec4(TriStepRenderDebug.scratch.vec4_0, color), msg, args);
+  }
+
+  /**
+   * Carbon's `Printf( pos, color, msg, ... )` (TriStepRenderDebug.cpp:163-180): formats the text, cut to 1023
+   * characters as Carbon's 1024-character buffer cuts it, and queues it to be projected from the position.
+   *
+   * @implemented
+   * @param {vec3} pos The world position.
+   * @param {number} color The packed colour.
+   * @param {string} msg The printf format.
+   * @param {...*} args The format's arguments.
+   * @returns {void}
+   * @carbon
+   */
+  Printf__Pos(pos, color, msg, ...args)
+  {
+    this.text3d.push({ position: vec3.clone(pos), color, message: formatMessage(msg, args).slice(0, 1023) });
   }
 
   /**
@@ -206,10 +371,8 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print3D (MAP_METHOD_AND_WRAP).
    *
-   * @adapted no varargs Printf: formats the message with no arguments and stores the entry itself, its text cut to 1023
-   *   characters as Carbon's 1024-character buffer cuts it; a conversion in the message throws for want of an argument,
-   *   where Carbon's reads past its va_list (CE-431); the position is copied, the colour is coerced to a uint32 and the
-   *   message to a string.
+   * @adapted a conversion in the message throws for want of an argument, where Carbon's reads past its va_list (CE-431);
+   *   the colour is coerced to a uint32 and the message to a string.
    * @param {vec3} position The world position the text is projected from.
    * @param {number} color The text colour as a packed 32-bit value.
    * @param {string} message The text.
@@ -217,15 +380,14 @@ export class TriStepRenderDebug extends TriRenderStep
   Print3D(position, color, message)
   {
     // Bug (TriStepRenderDebug.cpp:171; Carbon known defect CE-431): the caller's text is vsnprintf_s's format string.
-    this.text3d.push({ position: vec3.clone(position), color: Number(color) >>> 0, message: formatMessage(String(message), []).slice(0, 1023) });
+    this.Printf__Pos(position, Number(color) >>> 0, String(message));
   }
 
   /**
    * Carbon method Print2D (MAP_METHOD_AND_WRAP).
    *
-   * @adapted no varargs Printf: hands the text renderer an empty argument list, so a conversion in the message throws
-   *   for want of an argument, where Carbon's reads past its va_list (CE-431); x and y are coerced to int32, the colour
-   *   to a uint32 and the message to a string.
+   * @adapted a conversion in the message throws for want of an argument, where Carbon's reads past its va_list (CE-431);
+   *   x and y are coerced to int32, the colour to a uint32 and the message to a string.
    * @param {number} x The text's left edge in pixels.
    * @param {number} y The text's top edge in pixels.
    * @param {number} color The text colour as a packed 32-bit value.
@@ -234,18 +396,14 @@ export class TriStepRenderDebug extends TriRenderStep
   Print2D(x, y, color, message)
   {
     // Bug (TriStepRenderDebug.cpp:150, 217; Carbon known defect CE-431): the caller's text is Vprintf's format string.
-    const top = Number(y) | 0, left = Number(x) | 0;
-    const rect = { left, top, right: left + 1024, bottom: top + 512 };
-    const colour = Tr2Renderer.colorToVec4(TriStepRenderDebug.scratch.vec4_0, Number(color) >>> 0);
-    this._textRenderer.Vprintf(TriDebugFont.TRI_DBG_FONT_SMALL, rect, TriDebugFontStyle.TRI_DFS_LEFT, colour, String(message), []);
+    this.Printf__XY(Number(x) | 0, Number(y) | 0, Number(color) >>> 0, String(message));
   }
 
   /**
    * Carbon method Print2Df (MAP_METHOD_AND_WRAP).
    *
-   * @adapted no varargs Printf: hands the text renderer an empty argument list, so a conversion in the message throws
-   *   for want of an argument, where Carbon's reads past its va_list (CE-431); x, y, width and height are coerced to
-   *   int32, the format and colour to uint32 and the message to a string.
+   * @adapted a conversion in the message throws for want of an argument, where Carbon's reads past its va_list (CE-431);
+   *   x, y, width and height are coerced to int32, the format and colour to uint32 and the message to a string.
    * @param {number} x The text rectangle's left edge in pixels.
    * @param {number} y The text rectangle's top edge in pixels.
    * @param {number} width The text rectangle's width in pixels.
@@ -261,13 +419,12 @@ export class TriStepRenderDebug extends TriRenderStep
     // swapped.
     // Bug (TriStepRenderDebug.cpp:159; Carbon known defect CE-431): the caller's text is Vprintf's format string.
     const rect = { left: Number(x) | 0, top: Number(y) | 0, right: Number(width) | 0, bottom: Number(height) | 0 };
-    const colour = Tr2Renderer.colorToVec4(TriStepRenderDebug.scratch.vec4_0, Number(format) >>> 0);
-    this._textRenderer.Vprintf(TriDebugFont.TRI_DBG_FONT_SMALL, rect, Number(color) >>> 0, colour, String(message), []);
+    this.Printf__Rect(rect, Number(color) >>> 0, Number(format) >>> 0, String(message));
   }
 
   /**
    * Draws the queued points, lines, projected 3D text and 2D text, then clears them under autoClear
-   * (TriStepRenderDebug.cpp:54-94).
+   * (TriStepRenderDebug.cpp:54-92).
    *
    * @implemented
    * @param {number} _realTime Real time in Blue ticks; unused.
@@ -314,8 +471,8 @@ export class TriStepRenderDebug extends TriRenderStep
     return TriRenderStep.Result.RS_OK;
   }
 
-  /** Execute's projected position and the colours handed to the text renderers. */
-  static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };
+  /** Execute's projected position, DrawAxes' axis ends, and the colours handed to the text renderers. */
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec4_0: vec4.create() };
 
 
   /**

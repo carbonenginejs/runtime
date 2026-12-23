@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Tr2Sprite2dScene, Tr2Sprite2dContainer, Tr2Sprite2dDisplayList, Tr2Sprite2dTransform, Tr2Sprite2dRenderJob } from '../../npm/dist/trinity/index.js';
+import { Tr2Sprite2dScene, Tr2Sprite2dContainer, Tr2Sprite2dDisplayList, Tr2Sprite2dTransform, Tr2Sprite2dRenderJob, trinity } from '../../npm/dist/trinity/index.js';
 import { mat4 } from '../../npm/dist/global/math/index.js';
 
 function near(actual, expected)
@@ -230,4 +230,35 @@ test('Sprite2D projected picking reverses camera/world composition and preserves
   assert.equal(scene.PickObject(7 + 50 * (1 + 4 / 15), 31, projection, view, { x: 7, y: 11, width: 101, height: 101 }), leaf);
   near(scene.lastPickPos, [52, 48]);
   assert.equal(scene._transformStack.length, 0);
+});
+
+test('Sprite2D projected picking shows its ray and coordinates on the debug renderer (Tr2Sprite2dScene.cpp:348-356)', t =>
+{
+  const lines = [], texts = [];
+  trinity.SetDebugRenderer({
+    DrawLine__Color: (from, to) => lines.push([ ...from, ...to ]),
+    Printf__XY: (x, y, color, msg, ...args) => texts.push([ x, y, color, msg, ...args ])
+  });
+  t.after(() => trinity.SetDebugRenderer(null));
+  const scene = new Tr2Sprite2dScene();
+  scene.is2dPick = false; scene.is2dRender = false;
+  scene.displayWidth = scene.displayHeight = 100;
+  scene.translation.set([1, 2, -10]); scene.scaling.set([2, 3, 1]);
+  const projectionMatrix = mat4.create(), viewMatrix = mat4.create();
+  mat4.perspective(projectionMatrix, Math.PI / 2, 1, 0.1, 100);
+  mat4.fromTranslation(viewMatrix, [-1, -2, -5]);
+  const projection = { GetTransform(out) { return mat4.copy(out, projectionMatrix); } };
+  const view = { GetTransform(out) { return mat4.copy(out, viewMatrix); } };
+
+  scene.PickObject(7 + 50 * (1 + 4 / 15), 31, projection, view, { x: 7, y: 11, width: 101, height: 101 });
+
+  assert.equal(lines.length, 1);
+  assert.deepEqual(texts.map(text => text.slice(0, 4)), [
+    [ 50, 50, 0xffffffff, '%d, %d, %d, %d' ],
+    [ 50, 60, 0xffffffff, '%4.2f, %4.2f, %4.2f' ],
+    [ 50, 70, 0xffffffff, '%4.2f, %4.2f, %4.2f' ],
+    [ 50, 80, 0xffffffff, '%4.4f, %4.4f - %4.2f, %4.2f' ]
+  ]);
+  assert.deepEqual(texts[0].slice(4), [ 7, 11, 101, 101 ]);
+  assert.ok(Math.abs(texts[3][6] - 52) < 1e-3 && Math.abs(texts[3][7] - 48) < 1e-3, "the final scene coordinates");
 });
