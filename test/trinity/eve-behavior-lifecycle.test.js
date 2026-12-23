@@ -205,7 +205,12 @@ test("ProcessLifetime wires groups and repairs stable tunnel IDs and empty bound
   const agent = new DroneAgent();
   agent.lifetime = 1;
   emptyLifetime.CalculateBehavior([ agent ], [ scratch ], 0, new BehaviorGroup(), new EveChildBehaviorSystem(), []);
-  assert.equal(scratch.hasUsedEntryTunnel, true);
+  // The scratch's tunnel index starts at 0 (ProcessLifetime.h:15), equal to the empty tunnel list's size, which
+  // `size() < index` leaves out, so the drone never takes or skips its entry tunnel (cpp:136; Carbon known defect CE-440).
+  assert.equal(scratch.hasUsedEntryTunnel, false);
+  scratch.assignedLifeTimeTunnel = 1;
+  emptyLifetime.CalculateBehavior([ agent ], [ scratch ], 0, new BehaviorGroup(), new EveChildBehaviorSystem(), []);
+  assert.equal(scratch.hasUsedEntryTunnel, true, "an index past the list skips the entry tunnel");
 });
 
 

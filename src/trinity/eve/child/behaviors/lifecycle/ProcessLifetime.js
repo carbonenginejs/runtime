@@ -318,13 +318,16 @@ export class ProcessLifetime extends IBehavior
         {
           data.hasUsedEntryTunnel = true;
         }
-        else if (data.assignedLifeTimeTunnel >= this._privateTunnels.length)
+        // Bug (ProcessLifetime.cpp:136; Carbon known defect CE-440): `size() < index` leaves out index == size, which
+        // the next branch does not take either, so that drone never takes or skips its entry tunnel. Both tests
+        // compare the int index with size_t, as unsigned.
+        else if (this._privateTunnels.length < data.assignedLifeTimeTunnel >>> 0)
         {
           data.hasUsedEntryTunnel = true;
         }
         else if (this._privateTunnels.length > 0)
         {
-          if (data.assignedLifeTimeTunnel < this._privateTunnels.length &&
+          if (data.assignedLifeTimeTunnel >>> 0 < this._privateTunnels.length &&
             this._ProcessTunnel(drone, this._privateTunnels[data.assignedLifeTimeTunnel], data, group.GetBoundingSphereRadius()))
           {
             data.tunnelPoint = 0;
