@@ -4379,7 +4379,13 @@ export class EveSpaceObject2 extends IInitialize
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * Fix (EveSpaceObject2.cpp:2671-2686; Carbon known defect CE-423): Carbon's distance fit divides by the spread of the
+   * facing locators' distances unguarded, so with every facing locator at one distance (one facing locator, say) each
+   * fit is 0/0 = NaN and the closest locator is used instead of the best-facing one. Ours scores an equal distance as
+   * a full fit.
+   *
+   * @adapted fixes CE-423: an equal distance scores a full fit; inlines Carbon's GetGoodLocatorIndex for the damage set, in
+   *   double arithmetic
    * @carbon
    * @param {vec3} position The world position.
    * @returns {number} The chosen locator index; 0 without damage locators.
@@ -4418,10 +4424,9 @@ export class EveSpaceObject2 extends IInitialize
       if (!EveSpaceObject2._IsLocatorFacingPosition(EveSpaceObject2._locatorDirection, objectPosition)) continue;
       vec3.subtract(EveSpaceObject2._locatorOffset, EveSpaceObject2._locatorPosition, objectPosition);
       const distance = vec3.length(EveSpaceObject2._locatorOffset);
-      // Quirk (EveSpaceObject2.cpp:2671-2686; Carbon known defect CE-423) GetDistanceFit divides by
-      // maxDistance - minDistance unguarded: when every facing locator is at the same distance (one facing locator,
-      // say) each fit is 0/0 = NaN, no locator beats bestFit, and the closest facing locator is returned below.
-      const scale = 1 - (distance - minDistance) / (maxDistance - minDistance);
+      // Fix (EveSpaceObject2.cpp:2671-2686; Carbon known defect CE-423): Carbon divides by a zero spread.
+      const range = maxDistance - minDistance;
+      const scale = range > 0 ? 1 - (distance - minDistance) / range : 1;
       let value = 2 * scale - 1;
       value = value < 0 ? 1 - Math.sqrt(Math.abs(value)) : Math.sqrt(Math.abs(value)) + 1;
       value *= 0.5;

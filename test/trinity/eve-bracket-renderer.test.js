@@ -70,19 +70,20 @@ test("brackets compact visible loaded icons, preserving native UVs, colour, clip
   assert.equal(batch._vertexBuffer.data, null);
 });
 
-test("hidden/loading batches do not draw; an icon from another atlas draws with the first atlas", () =>
+test("hidden/loading batches do not draw; an icon from another atlas is left out, CE-456 fixed", () =>
 {
   const { batch, renderer, calls, bracket } = fixture();
   batch.brackets.push(bracket({ loading: true }));
   batch.GatherSprites(renderer);
   assert.equal(calls.length, 0);
-  // Carbon only asserts that the icons share one atlas (EveSprite2dBracketRenderer.cpp:152).
+  // Carbon only asserts that the icons share one atlas (EveSprite2dBracketRenderer.cpp:152) and draws the other with
+  // the first atlas; ours leaves it out, so one bracket's four vertices draw.
   const first = bracket();
   batch.brackets.push(first, bracket({ texture: {} }));
   batch.GatherSprites(renderer);
   assert.deepEqual(calls.map(call => call[0]), [ "texture", "draw" ]);
   assert.equal(calls[0][2], first.icon);
-  assert.equal(calls[1][2], 8);
+  assert.equal(calls[1][2], 4);
   assert.equal(batch._vertexBuffer.unmaps, 2);
   batch.display = false;
   batch.GatherSprites(renderer);
@@ -90,14 +91,17 @@ test("hidden/loading batches do not draw; an icon from another atlas draws with 
   assert.equal(batch.PickPoint(0, 0, renderer), null);
 });
 
-test("bracket indices are unsigned short and wrap past 16384 brackets, as Carbon's", () =>
+test("a batch past 16384 brackets holds the first 16384, CE-425 fixed", () =>
 {
-  // EveSprite2dBracketRenderer.cpp:97-103: bracket 16384's first vertex index is 65536, stored as 0.
+  // EveSprite2dBracketRenderer.cpp:97-103: Carbon's unsigned short indices would wrap from bracket 16384 onto
+  // earlier brackets' vertices; ours sizes the buffers for 16384 brackets and leaves the rest out.
   const { batch, renderer } = fixture();
   const hidden = { IsDisplay: () => false };
   for (let i = 0; i < 16385; i++) Array.prototype.push.call(batch.brackets, hidden);
   batch.GatherSprites(renderer);
-  assert.deepEqual(Array.from(new Uint16Array(batch._indexBuffer.data.buffer).slice(16384 * 6, 16385 * 6)), [ 0, 1, 3, 3, 1, 2 ]);
+  assert.equal(batch._bracketCountInBuffers, 16384);
+  const indices = new Uint16Array(batch._indexBuffer.data.buffer);
+  assert.deepEqual(Array.from(indices.slice(16383 * 6, 16384 * 6)), [ 65532, 65533, 65535, 65535, 65533, 65534 ]);
 });
 
 test("buffer submission follows Carbon order: flush, bind buffers, draw, restore the ring index buffer", t =>

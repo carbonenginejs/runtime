@@ -138,15 +138,19 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Rebuilds the authored placement pool from every Carbon placement generator.
    *
-   * @adapted JavaScript has no reference parameters: a mutable { value } object carries the uint32_t tracking ID.
+   * Fix (EveBaseDistributionMethod.cpp:47-62; Carbon known defect CE-424): Carbon never clears the id-to-index map, so
+   * after a regeneration that yields fewer placements an id past the new count keeps its old index and resolves to
+   * another placement; ours clears the map before refilling it, so the id is unknown.
+   *
+   * @adapted JavaScript has no reference parameters: a mutable { value } object carries the uint32_t tracking ID;
+   *   fixes CE-424: the id-to-index map is cleared before it is refilled.
    * @carbon
    */
   RegeneratePlacementData()
   {
-    // Bug (EveBaseDistributionMethod.cpp:47-62; Carbon known defect CE-424) the id-to-index map is not cleared: after a
-    // regeneration that yields fewer placements, an id past the new count keeps its old index, so it resolves to
-    // another placement or past the end where an unknown id would give -1.
     this._initialPlacements.length = 0;
+    // Fix (EveBaseDistributionMethod.cpp:47-62; Carbon known defect CE-424): Carbon keeps the old ids.
+    this._uniqueIDIndices.clear();
 
     // Carbon passes a uint32_t by reference. The mutable value object is the
     // direct JavaScript equivalent used by placement generators in this runtime.

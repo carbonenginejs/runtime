@@ -1469,17 +1469,17 @@ test("EveSpaceObject2 routes impact effects through the impact overlay", () =>
   ]);
 });
 
-test("GetGoodDamageLocatorIndex keeps Carbon's 0/0 distance fit for equidistant facing locators", () =>
+test("GetGoodDamageLocatorIndex scores equidistant facing locators by direction, CE-423 fixed", () =>
 {
-  // Both locators face +Y and sit 10 from the target, so maxDistance - minDistance is 0 and every distance fit is
-  // 0/0 = NaN (EveSpaceObject2.cpp:2671-2686): no locator wins the fit, and the closest facing locator, the first
-  // of the tie, is returned. A guarded fit would pick locator 1, whose direction fit is 1 against locator 0's 0.
+  // Both locators face +Y and sit 10 from the target, so maxDistance - minDistance is 0. Carbon's distance fit is
+  // then 0/0 = NaN (EveSpaceObject2.cpp:2671-2686) and it returns the closest locator, the first of the tie; ours
+  // scores the equal distance as a full fit, so locator 1, whose direction fit is 1 against locator 0's 0, wins.
   const object = new EveSpaceObject2();
   object.AddLocatorSet("damage", [
     { position: [0, 20, 0], direction: [0, 0, 0, 1], boneIndex: 0 },
     { position: [0, 0, 0], direction: [0, 0, 0, 1], boneIndex: 0 }
   ]);
-  assert.equal(object.GetGoodDamageLocatorIndex([0, 10, 0]), 0);
+  assert.equal(object.GetGoodDamageLocatorIndex([0, 10, 0]), 1);
 });
 
 test("EveSpaceObject2 transforms locator records and freezes high detail meshes", () =>

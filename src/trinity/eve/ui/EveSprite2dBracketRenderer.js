@@ -129,7 +129,9 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * @adapted no raw pointers: vertices and indices are written through a DataView over the mapped bytes; every vertex
    *   is zeroed and its constant fields and clip rectangle written each frame, where Carbon writes them only when the
    *   buffers are rebuilt (CE-131) and leaves the other fields unwritten; with no visible bracket it returns before
-   *   SetTexture and RenderTriangleVerts, which Carbon calls with zero counts.
+   *   SetTexture and RenderTriangleVerts, which Carbon calls with zero counts; fixes CE-425: past 16384 brackets the
+   *   rest are left out, where Carbon's unsigned short indices wrap; fixes CE-456: an icon from another atlas is left
+   *   out, where Carbon draws it with the first atlas.
    * @carbon
    * @param {Tr2Sprite2dScene} renderer Supplies the parent translation and clip rectangle and receives the batch.
    */
@@ -140,7 +142,10 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
     {
       if (!this.display || !this.brackets.length) return;
 
-      const count = this.brackets.length;
+      // Fix (EveSprite2dBracketRenderer.cpp:97-103; Carbon known defect CE-425): Carbon's indices are unsigned short, so
+      // past 16384 brackets they wrap onto earlier brackets' vertices; ours sizes the batch for the first 16384 brackets
+      // and leaves the rest out.
+      const count = Math.min(this.brackets.length, 16384);
 
       const context = Tr2RenderContext_GetMainThreadRenderContext();
       let mapping;
@@ -178,9 +183,6 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
         try
         {
           const indices = new DataView(indexMapping.data.buffer, indexMapping.data.byteOffset, indexMapping.data.byteLength);
-          // Bug (EveSprite2dBracketRenderer.cpp:97-103; Carbon known defect CE-425) the indices are unsigned short:
-          // past 16384 brackets the vertex index wraps modulo 65536, so later brackets draw earlier brackets'
-          // vertices. setUint16 wraps the same way.
           for (let i = 0; i < count; i++)
           {
             const base = i * 4, offset = i * 12;
@@ -215,14 +217,19 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
         const xBase = parent[0] + this.displayX, yBase = parent[1] + this.displayY;
         for (const bracket of this.brackets)
         {
+          // Fix (cpp:97-103; Carbon known defect CE-425): the buffers hold the first 16384 brackets.
+          if (visible === count) break;
           if (!bracket.IsDisplay()) continue;
 
-          // Carbon only asserts that a displayed bracket has an icon (cpp:137), and that every icon comes from the
-          // first icon's atlas (cpp:152); past the asserts an icon from another atlas draws with the first atlas.
+          // Carbon only asserts that a displayed bracket has an icon (cpp:137).
           const icon = bracket.GetIcon();
           if (icon.IsLoading()) continue;
 
           this.iconAtlas ??= icon;
+          // Fix (EveSprite2dBracketRenderer.cpp:152; Carbon known defect CE-456): Carbon only asserts that every icon
+          // comes from the first icon's atlas, and draws one from another atlas with the first atlas's texture; ours
+          // leaves that icon out.
+          if (icon.GetTexture() !== this.iconAtlas.GetTexture()) continue;
 
           icon.GetTextureWindow(this._textureWindow);
           const [u, v, du, dv] = this._textureWindow;

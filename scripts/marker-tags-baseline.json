@@ -72,7 +72,7 @@
     "src/trinity/eve/scene/EveSpaceScene.js": 14,
     "src/trinity/eve/spaceObject/EveMobile.js": 1,
     "src/trinity/eve/spaceObject/EveShip2.js": 1,
-    "src/trinity/eve/spaceObject/EveSpaceObject2.js": 8,
+    "src/trinity/eve/spaceObject/EveSpaceObject2.js": 6,
     "src/trinity/eve/ui/EveSpherePin.js": 1,
     "src/trinity/particle/Tr2ParticleSystem.js": 7,
     "src/trinity/particle/emitter/Tr2DynamicEmitter.js": 1,
