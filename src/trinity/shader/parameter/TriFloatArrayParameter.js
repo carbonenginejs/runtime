@@ -132,9 +132,14 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   }
 
   /**
-   * Packs the rows contiguously into the destination, stopping at whichever limit comes first: the last row, the destination length, or the byte budget; a final row may be written partially.
+   * Carbon TriFloatArrayParameter::CopyValueToEffect (TriFloatArrayParameter.cpp:59-76): packs the rows contiguously
+   * into the destination, a whole row at a time, until the bytes copied reach the size.
    *
-   * @adapted
+   * Bug (TriFloatArrayParameter.cpp:66-75; Carbon known defect CE-441): each row is copied whole before the size is
+   * tested, so a size that is not a multiple of 16 bytes, or 0, writes past it. Here a row past the size lands in
+   * `out`; past `out`'s end the typed array drops the write, where Carbon writes past the destination.
+   *
+   * @adapted a Float32Array view replaces the byte pointer, and a write past its end is dropped
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} out The destination the rows are packed into.
    * @param {number} [size] byte budget in the destination, four bytes per float
@@ -143,18 +148,17 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    */
   CopyValueToEffect(_inputType, out, size = Number.POSITIVE_INFINITY)
   {
-    const byteLimit = Number.isFinite(size) ? Math.max(0, size) : Infinity;
-    const floatLimit = Math.min(Number(out.length), Math.floor(byteLimit / 4));
     let offset = 0;
+    let bytesCopied = 0;
     for (const entry of this.value)
     {
-      if (offset >= floatLimit)
+      TriFloatArrayParameter.copyVector4ToDestination(out, entry.data, offset, 4);
+      offset += 4;
+      bytesCopied += 16;
+      if (bytesCopied >= size)
       {
         break;
       }
-      const count = Math.min(4, floatLimit - offset);
-      TriFloatArrayParameter.copyVector4ToDestination(out, entry.data, offset, count);
-      offset += count;
     }
   }
 

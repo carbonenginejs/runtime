@@ -192,6 +192,10 @@ test("shader TriFloatArrayParameter copies vector4 rows as graph data", () =>
   parameter.CopyValueToEffect(null, shortCopy, 20);
   assertAlmostEquals(shortCopy[0], 1);
   assertAlmostEquals(shortCopy[4], 5);
+  // Each row is copied whole before the size is tested, so a 20-byte size takes both rows (cpp:66-75; CE-441).
+  const overrun = new Float32Array(8);
+  parameter.CopyValueToEffect(null, overrun, 20);
+  assertAlmostEquals(overrun[7], 8);
   parameter.RebuildEffectHandles(shaderReflection({
     constants: [{ name: "LightProbe" }]
   }));
