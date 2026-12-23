@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rules = [
     [ "private document reference", /(?:^|[^\w.-])\/?docs[\\/](?:internal|research|projects|architecture|specifications|standards|decisions)[\\/]/iu ],
+    // The same folders named without their docs/ prefix; a path to code is a package folder (src/audio/internal).
+    [ "private document reference", /(?:^|[^\w./-])(?:internal|research|projects|architecture|specifications|standards|decisions)\/(?![\w./-]*\.(?:m?js|cjs|ts)\b)[\w-]+/u ],
     [ "private repository reference", /carbonenginejs[\\/]private-docs\b/iu ],
     [ "agent workspace", /(?:^|[^\w.-])\.(?:agents|claude|codex)[\\/]/iu ],
     [ "machine path", /\b[A-Za-z]:[\\/](?:carbon|Users|ccpwgl|skindr|[\w-]*carbonenginejs)/iu ],
@@ -15,9 +17,42 @@ const rules = [
     // A comment says why, not where it was decided. "The plan, or null" and a class that is a plan are not citations.
     [ "private plan citation", /\b[a-z][\w-]* plan,? (?:§|(?:steps?|layers?|items?|phases?|rules?|decisions?) \d|rules?:|\d+\.\d)|\((?!the |its |this )[a-z][\w-]*-[\w-]* plan\)/iu ],
     // "Rule 1" of a public page is stated there; a lower-case rule number in brackets points at a list a reader cannot see.
-    [ "private rule or finding", /\((?:[a-z-]+ )?rule \d|\b(?:agent|skill|agent-rules|carbonenginejs) rule \d|\b[Ff]indings? \d/u ],
+    [ "private rule or finding", /\((?:[a-z-]+ )?rule \d|\b(?:agent|skill|agent(?:-rules)|carbonenginejs) rule \d|\b[Ff]indings? \d/u ],
     [ "private decision citation", /\bbrief\s+decisions?\b|\bgap\s+list\s+[A-Z]\d|\brulings?\b/iu ]
 ];
+
+/** Private page names that are also code vocabulary, so a bare use names the code: a transform type, an effect, a curve. */
+const ALSO_CODE = new Set([ "detail-map-array", "dynamic-exposure", "ship-speed" ]);
+
+/**
+ * A rule for the private organization documentation's page names, read at run time from its checkout beside this
+ * repository, so no name is kept here: a page's file name (`page.md`), or a hyphenated name used bare. Pages under
+ * its `public/`, names this repository's own pages use, and ALSO_CODE are left out. Without the checkout there is no
+ * rule.
+ *
+ * @returns {Array<[string, RegExp]>} The rule, or none.
+ */
+function privatePageRule()
+{
+    const docs = path.resolve(root, "..", "docs");
+    if (!fs.existsSync(path.join(docs, ".git"))) return [];
+
+    const list = cwd => execFileSync("git", [ "ls-files", "-z", "*.md" ], { cwd, maxBuffer: 64 * 1024 * 1024 })
+        .toString("utf8").split("\0").filter(Boolean);
+    const own = new Set(list(root).map(name => path.basename(name, ".md")));
+    const names = new Set(list(docs).filter(page => !page.startsWith("public/")).map(page => path.basename(page, ".md")));
+    const escape = name => name.replace(/[.*+?^${}()|[\]\\]/gu, "\\/** The text of a line that continues a comment, without the comment's own marks. */");
+    const bare = [], filed = [];
+    for (const name of names)
+    {
+        if (own.has(name) || ALSO_CODE.has(name)) continue;
+        (name.includes("-") ? bare : filed).push(escape(name));
+    }
+    const parts = [];
+    if (bare.length) parts.push(`(?<![\\w/.-])(?:${bare.join("|")})(?:\\.md)?(?![\\w-])`);
+    if (filed.length) parts.push(`(?<![\\w/.-])(?:${filed.join("|")})\\.md\\b`);
+    return parts.length ? [ [ "private page name", new RegExp(parts.join("|"), "u") ] ] : [];
+}
 
 /** The text of a line that continues a comment, without the comment's own marks. */
 const COMMENT_LEAD = /^\s*(?:\/\/+|\*(?!\/)|#+)?\s*/u;
@@ -53,6 +88,7 @@ function scan(label, bytes)
 /** Check the selected Git view. Errors fail closed. */
 function main()
 {
+    rules.push(...privatePageRule());
     const args = process.argv.slice(2);
     let hits = 0;
     let count = 0;
