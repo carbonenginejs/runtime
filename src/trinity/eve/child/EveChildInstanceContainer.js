@@ -16,6 +16,8 @@ import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
 import { Tr2Lod } from "../EveLODHelper.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
+import { vec4 } from "#math/vec4";
+import { sph3 } from "#math/sph3";
 import { EveChildContainer } from "./EveChildContainer.js";
 import { EveChildInstanceTransform } from "./EveChildInstanceTransform.js";
 import { EveChildModifierAttachToBone } from "./modifiers/EveChildModifierAttachToBone.js";
@@ -28,6 +30,9 @@ import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { blue, BlueList, IsMatch, BlueClasses } from "#blue";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 import { BlueStructureList } from "#exposure/BlueStructureList";
+
+/** One instance's sphere, joined into the container's (GetBoundingSphere). */
+const INSTANCE_SPHERE = vec4.create();
 
 /** A child that instantiates a source template across a list of authored or locator-driven transforms, forwarding controller and registration calls to the instances. */
 @be.define({
@@ -922,14 +927,16 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstanceContainer::GetBoundingSphere (cpp:455-464): nothing when hidden, else each instance's
-   * sphere into `sphere`; always true.
+   * Carbon EveChildInstanceContainer::GetBoundingSphere (cpp:455-464): nothing when hidden, else the instances' spheres
+   * into `sphere`; always true.
    *
-   * Bug (EveChildInstanceContainer.cpp:462; Carbon known defect CE-297): every instance writes into the same `sphere`
-   * and EveChildMesh::GetBoundingSphere overwrites it (EveChildMesh.cpp:613-622), so the container reports the last
-   * instance that has a sphere, not their union.
+   * Fix (EveChildInstanceContainer.cpp:462; Carbon known defect CE-297): in Carbon every instance writes into the same
+   * `sphere` and EveChildMesh::GetBoundingSphere overwrites it (EveChildMesh.cpp:613-622), so the container reports the
+   * last instance that has a sphere, and the parent's frustum and pixel-size tests can cull or lower the LOD of
+   * instances still on screen. Here the spheres are joined, as EveChildContainer joins its children's
+   * (EveChildContainer.cpp:435-445).
    *
-   * @implemented
+   * @adapted fixes CE-297 (the instances' spheres are joined)
    * @param {Float32Array} sphere Receives the sphere: center and radius.
    * @param {number} [query=0] The BoundingSphereQuery, passed to each instance.
    * @returns {boolean} True.
@@ -942,7 +949,14 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
       return true;
     }
 
-    this._RunOnInstances(instance => instance.GetBoundingSphere(sphere, query));
+    let success = false;
+    this._RunOnInstances(instance =>
+    {
+      if (!instance.GetBoundingSphere(INSTANCE_SPHERE, query)) return;
+      if (success) sph3.boundingSphereUpdateCarbon__AddSphere(sphere, INSTANCE_SPHERE);
+      else vec4.copy(sphere, INSTANCE_SPHERE);
+      success = true;
+    });
     return true;
   }
 

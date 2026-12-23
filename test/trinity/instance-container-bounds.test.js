@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveChildContainer, EveChildInstanceContainer, EveChildMesh } from "../../npm/dist/trinity/index.js";
 
-// Bug (EveChildInstanceContainer.cpp:462; Carbon known defect CE-297): each instance writes its sphere into the same
-// output, and EveChildMesh::GetBoundingSphere overwrites it (EveChildMesh.cpp:613-622), so the container reports the
-// last instance that has a sphere, not the union.
+// Fix (EveChildInstanceContainer.cpp:462; Carbon known defect CE-297): in Carbon each instance writes its sphere into the
+// same output, and EveChildMesh::GetBoundingSphere overwrites it (EveChildMesh.cpp:613-622), so the container reports the
+// last instance that has a sphere; the port joins them.
 
 function Instance(sphere)
 {
@@ -13,13 +13,13 @@ function Instance(sphere)
   return mesh;
 }
 
-test("an instance container's bounding sphere is its last instance's (CE-297)", () =>
+test("an instance container's bounding sphere joins its instances' (fixes CE-297)", () =>
 {
   const container = new EveChildInstanceContainer();
   Array.prototype.push.call(container.instances, Instance([ 0, 0, 0, 5 ]), Instance([ 100, 0, 0, 1 ]));
   const sphere = new Float32Array(4);
   assert.equal(container.GetBoundingSphere(sphere), true);
-  assert.deepEqual(Array.from(sphere), [ 100, 0, 0, 1 ]);
+  assert.deepEqual(Array.from(sphere), [ 48, 0, 0, 53 ]);
 });
 
 test("a hidden instance container reports true and leaves the sphere alone", () =>
