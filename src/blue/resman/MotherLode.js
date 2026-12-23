@@ -178,6 +178,12 @@ export class MotherLode extends IMotherLode
   _entries = new Map();
   /** The next cache sequence number, which orders entries by when they were cached. */
   _nextCacheSequence = 1;
+  /** Carbon's `mLRU` (MotherLode.h:173): the cached entries whose size is known, oldest first. */
+  _lru = new Set();
+  /** Carbon's `mPending` (MotherLode.h:177): the cached entries whose size is not known yet. */
+  _pending = new Set();
+  /** Carbon's `mMemUsage` (MotherLode.h:180): the bytes the entries in the LRU hold. */
+  _memUsage = 0;
   /** The clock the cache reads activity time from. */
   _now = defaultNow;
 
@@ -308,10 +314,12 @@ export class MotherLode extends IMotherLode
       const existing = this._entries.get(key) || null;
       if (existing && existing.resource === resource)
       {
+        // The activity is checked on a copy, so a refused value leaves the entry as it was; the cache's lists
+        // hold the entry itself, so the update applies to it.
         const updated = { ...existing };
-        this._UpdateRecord(updated, options);
         this._TouchRecord(updated, options);
         Object.assign(existing, updated);
+        this._UpdateRecord(existing, options);
         if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object inserted at %S", key);
         return MotherLode._createInsertResult(key, resource, false, false, null);
       }
@@ -324,6 +332,7 @@ export class MotherLode extends IMotherLode
 
       if (existing)
       {
+        this._Uncache(existing);
         this._CleanupRecord(existing, "replace");
       }
       this._entries.set(key, record);
@@ -393,7 +402,7 @@ export class MotherLode extends IMotherLode
     const fromCache = record !== null && record.cached;
     if (record !== null)
     {
-      MotherLode._Uncache(record);
+      this._Uncache(record);
       this._TouchRecord(record, EMPTY_ACTIVITY);
       if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object, Lookup succeeded %sat %S", fromCache ? "from cache " : "", key);
     }
@@ -424,6 +433,7 @@ export class MotherLode extends IMotherLode
     if (!record) return false;
 
     this._entries.delete(resolvedKey);
+    this._Uncache(record);
     this._CleanupRecord(record, "delete");
     return true;
   }
@@ -449,6 +459,7 @@ export class MotherLode extends IMotherLode
       {
         records.push(record);
         this._entries.delete(key);
+        this._Uncache(record);
       }
     }
 
@@ -468,6 +479,7 @@ export class MotherLode extends IMotherLode
   {
     const records = [ ...this._entries.values() ];
     this._entries.clear();
+    for (const record of records) this._Uncache(record);
     this._CleanupRecords(records, "clear");
     return this;
   }
@@ -489,6 +501,7 @@ export class MotherLode extends IMotherLode
       {
         records.push(record);
         this._entries.delete(key);
+        this._Uncache(record);
       }
     }
     this._CleanupRecords(records, "clear cached");
@@ -511,7 +524,7 @@ export class MotherLode extends IMotherLode
     const { resolvedKey, options } = MotherLode._normalizeActivityArguments(key, variantOrOptions, maybeOptions);
     const record = this._entries.get(resolvedKey);
     if (!record) return null;
-    MotherLode._Uncache(record);
+    this._Uncache(record);
     this._TouchRecord(record, options);
     return record.resource;
   }
@@ -539,14 +552,23 @@ export class MotherLode extends IMotherLode
    */
   _SettleRenewals()
   {
-    for (const record of this._entries.values())
-    {
-      const resource = record.resource;
-      const renewed = resource ? resource._lastUsedTime : undefined;
-      if (typeof renewed !== "number" || !(renewed > record.lastUsedTime)) continue;
-      record.lastUsedTime = renewed;
-      MotherLode._Uncache(record);
-    }
+    for (const record of this._entries.values()) this._SettleRenewal(record);
+  }
+
+  /**
+   * Folds one entry's renewal into its record, as `_SettleRenewals` does for every entry.
+   *
+   * Ours: see `BlueAsyncRes.KeepAlive`.
+   * @param {object} record Internal ownership record.
+   * @returns {void}
+   */
+  _SettleRenewal(record)
+  {
+    const resource = record.resource;
+    const renewed = resource ? resource._lastUsedTime : undefined;
+    if (!(renewed > record.lastUsedTime)) return;
+    record.lastUsedTime = renewed;
+    this._Uncache(record);
   }
 
   /**
@@ -565,7 +587,7 @@ export class MotherLode extends IMotherLode
   {
     const record = this._entries.get(key);
     if (!record) return this.KeepAlive(key, options);
-    MotherLode._Uncache(record);
+    this._Uncache(record);
     this._TouchRecord(record, options ?? EMPTY_ACTIVITY);
     return record.resource;
   }
@@ -599,7 +621,7 @@ export class MotherLode extends IMotherLode
     const { resolvedKey, options } = MotherLode._normalizeActivityArguments(key, variantOrOptions, maybeOptions);
     const record = this._entries.get(resolvedKey);
     if (!record) return null;
-    MotherLode._Uncache(record);
+    this._Uncache(record);
     this._TouchRecord(record, options);
     record.payloadLastUsedFrame = record.lastUsedFrame;
     record.payloadLastUsedTime = record.lastUsedTime;
@@ -625,7 +647,7 @@ export class MotherLode extends IMotherLode
     const record = this._entries.get(MotherLode._normalizeLookupKey(key, variant));
     if (!record) return 0;
     record.lockCount += 1;
-    MotherLode._Uncache(record);
+    this._Uncache(record);
     this._TouchRecord(record, {});
     return record.lockCount;
   }
@@ -814,12 +836,12 @@ export class MotherLode extends IMotherLode
     const errors = [];
     const unwanted = [];
 
-    this._SettleRenewals();
+    // Only a cached entry's renewal matters here; the inactivity sweep settles every entry before it reads one.
+    for (const record of this._lru) this._SettleRenewal(record);
+    for (const record of this._pending) this._SettleRenewal(record);
 
-    for (const record of this._entries.values())
+    for (const record of this._pending)
     {
-      if (!record.cached || !record.pending) continue;
-
       let size;
       try
       {
@@ -842,15 +864,16 @@ export class MotherLode extends IMotherLode
 
       if (size)
       {
-        // Value::Link: to the end of the LRU.
+        // Value::Unlink, then Value::Link: to the end of the LRU.
+        this._pending.delete(record);
         record.bytes = size;
         record.pending = false;
-        record.cacheSequence = this._nextCacheSequence++;
+        this._Link(record);
       }
       else unwanted.push(record);
     }
 
-    const beforeBytes = this._GetCacheBytes();
+    const beforeBytes = this._memUsage;
     let evictedBytes = 0;
 
     for (const record of unwanted)
@@ -860,27 +883,25 @@ export class MotherLode extends IMotherLode
 
     if (beforeBytes > this._cacheSize)
     {
-      const oldestFirst = [ ...this._entries.values() ]
-        .filter(record => record.cached && !record.pending)
-        .sort((a, b) => a.cacheSequence - b.cacheSequence);
-      if (this.verbose && oldestFirst.length)
+      if (this.verbose && this._lru.size)
       {
         CcpLog.CCP_LOG_CH(s_ml, "Trimming memory usage from %d to %d", beforeBytes, this._cacheSize);
       }
 
       let bytes = beforeBytes;
-      for (const record of oldestFirst)
+      for (const record of this._lru)
       {
         if (bytes <= this._cacheSize) break;
-        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, clearing object with mem %u", record.key, record.bytes);
+        const recordBytes = record.bytes;
+        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, clearing object with mem %u", record.key, recordBytes);
         if (!this._EvictCached(record, evictedKeys, failedKeys, errors)) continue;
-        bytes -= record.bytes;
-        evictedBytes += record.bytes;
+        bytes -= recordBytes;
+        evictedBytes += recordBytes;
         if (this.verbose && bytes <= this._cacheSize) CcpLog.CCP_LOG_CH(s_ml, "Done trimming at %d bytes", bytes);
       }
     }
 
-    const afterBytes = this._GetCacheBytes();
+    const afterBytes = this._memUsage;
     const result = MotherLode._createCacheTrimResult(
       this._cacheSize,
       beforeBytes,
@@ -947,7 +968,7 @@ export class MotherLode extends IMotherLode
 
     // Value::Link: to the end of the LRU, or of the pending list.
     record.cached = true;
-    record.cacheSequence = this._nextCacheSequence++;
+    this._Link(record);
     return true;
   }
 
@@ -996,6 +1017,7 @@ export class MotherLode extends IMotherLode
     }
 
     if (this._entries.get(record.key) === record) this._entries.delete(record.key);
+    this._Uncache(record);
     evictedKeys.push(record.key);
 
     try
@@ -1100,12 +1122,11 @@ export class MotherLode extends IMotherLode
    * memUsage (`mMemUsage` [READ], MotherLode_Blue.cpp:27-35): the bytes the cached entries hold. Entries that are
    * registered but in use count nothing, nor do cached ones whose size is pending.
    *
-   * @adapted summed on read, where Carbon keeps a running total.
    * @returns {number} Bytes.
    */
   get memUsage()
   {
-    return this._GetCacheBytes();
+    return this._memUsage;
   }
 
   /**
@@ -1143,10 +1164,9 @@ export class MotherLode extends IMotherLode
    */
   GetCachedKeys()
   {
-    return [ ...this._entries.values() ]
-      .filter(record => record.cached && !record.pending)
-      .sort((a, b) => a.cacheSequence - b.cacheSequence)
-      .map(record => record.key);
+    const keys = [];
+    for (const record of this._lru) keys.push(record.key);
+    return keys;
   }
 
   /**
@@ -1308,24 +1328,8 @@ export class MotherLode extends IMotherLode
   _UpdateRecord(record, options)
   {
     if (options.cacheable !== undefined) record.cacheable = Boolean(options.cacheable);
-    if (!record.cacheable || record.lockCount > 0) MotherLode._Uncache(record);
+    if (!record.cacheable || record.lockCount > 0) this._Uncache(record);
     return record;
-  }
-
-  /**
-   * The cache's memory use (Carbon's running `mMemUsage`): the sizes of the
-   * cached entries, pending ones counting nothing.
-   *
-   * @returns {number} Bytes.
-   */
-  _GetCacheBytes()
-  {
-    let bytes = 0;
-    for (const record of this._entries.values())
-    {
-      if (record.cached) bytes += record.bytes;
-    }
-    return bytes;
   }
 
   /**
@@ -1485,18 +1489,43 @@ export class MotherLode extends IMotherLode
   }
 
   /**
-   * `Value::Uncache` (MotherLode.h:139): the entry is back in use, and its size
-   * no longer counts against the cache.
+   * `Value::Uncache` (MotherLode.cpp:702-713): the entry is back in use. It leaves the LRU or the pending list
+   * (`Value::Unlink`, :690-699), and its size no longer counts against the cache.
    *
    * @param {object} record Internal ownership record.
    * @returns {void}
    */
-  static _Uncache(record)
+  _Uncache(record)
   {
+    if (!record.cached) return;
+    if (record.pending) this._pending.delete(record);
+    else
+    {
+      this._lru.delete(record);
+      this._memUsage -= record.bytes;
+    }
     record.cached = false;
     record.pending = false;
     record.bytes = 0;
     record.cacheSequence = 0;
+  }
+
+  /**
+   * `Value::Link` (MotherLode.cpp:681-687): a cached entry joins the end of the pending list while its size is
+   * unknown, else the end of the LRU, where its size counts against the cache.
+   *
+   * @param {object} record Cached internal ownership record.
+   * @returns {void}
+   */
+  _Link(record)
+  {
+    record.cacheSequence = this._nextCacheSequence++;
+    if (record.pending) this._pending.add(record);
+    else
+    {
+      this._lru.add(record);
+      this._memUsage += record.bytes;
+    }
   }
 
   /**
