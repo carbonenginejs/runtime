@@ -113,7 +113,8 @@ export class CjsWebgpuConstantBufferAL
   }
 
   /**
-   * Hands back the shadow to write into, and invalidates the token.
+   * Hands back the shadow to write into, and invalidates the token. The record is this buffer's own and refilled by
+   * each Lock, so a caller reads it before locking the buffer again.
    *
    * @adapted
    * @param {object} [_renderContext] Unused.
@@ -121,12 +122,28 @@ export class CjsWebgpuConstantBufferAL
    */
   Lock(_renderContext)
   {
-    if (!this.IsValid()) return { result: ALResult.E_FAIL, data: null };
+    const record = this._lockRecord;
+
+    if (!this.IsValid())
+    {
+      record.result = ALResult.E_FAIL;
+      record.data = null;
+      return record;
+    }
 
     this._token.scene = -1;
 
-    return { result: ALResult.S_OK, data: this._shadowCopy };
+    record.result = ALResult.S_OK;
+    record.data = this._shadowCopy;
+    return record;
   }
+
+  /**
+   * Ours: the record Lock refills and hands back, made once per buffer.
+   *
+   * @type {{result: number, data: Uint8Array|null}}
+   */
+  _lockRecord = { result: ALResult.S_OK, data: null };
 
   /**
    * Carbon's is a no-op on Metal and a token bump on DX12; the upload waits
