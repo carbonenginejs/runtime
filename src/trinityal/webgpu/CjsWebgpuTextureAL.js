@@ -46,6 +46,31 @@ const NO_HEAP_INDEX = 0xffffffff;
  */
 export const DEPTH_SHADOW_VIEWS = new WeakMap();
 
+/** The 32-bit float formats a filtered read needs `float32-filterable` for. */
+const FLOAT32_FORMATS = new Set([ "r32float", "rg32float", "rgba32float" ]);
+
+// The view cache's keys, `dimension:srgb|linear[:depth]`, made once per dimension: index 1 is sRGB, 2 depth.
+const VIEW_KEYS = new Map();
+
+/**
+ * A view's cache key.
+ *
+ * @param {string} viewDimension The view dimension.
+ * @param {boolean} srgb Whether the view reads its sRGB format.
+ * @param {boolean} depth Whether the view is depth-only.
+ * @returns {string} The key.
+ */
+function ViewKey(viewDimension, srgb, depth)
+{
+  let keys = VIEW_KEYS.get(viewDimension);
+  if (keys === undefined)
+  {
+    keys = [ `${viewDimension}:linear`, `${viewDimension}:srgb`, `${viewDimension}:linear:depth`, `${viewDimension}:srgb:depth` ];
+    VIEW_KEYS.set(viewDimension, keys);
+  }
+  return keys[(srgb ? 1 : 0) + (depth ? 2 : 0)];
+}
+
 /** Carbon texture type to WebGPU's view dimension for the texture as a whole. */
 const VIEW_DIMENSION_OF_TYPE = Object.freeze({
   [TextureType.TEX_TYPE_2D]: "2d",
@@ -531,13 +556,13 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     if (useShadow && !this._depthShadow) this._CreateDepthShadow();
     const source = useShadow ? this._depthShadow.texture : this._texture;
     const format = useShadow ? "r32float" : this._format;
-    if (sampleType === "float" && [ "r32float", "rg32float", "rgba32float" ].includes(format)
+    if (sampleType === "float" && FLOAT32_FORMATS.has(format)
       && !this._webgpu.GetDevice().features.has("float32-filterable"))
     {
       throw new Error(`WebGPU filtered ${format} binding for "${this._name || "Tr2TextureAL"}" requires active float32-filterable. Enable webgpuFloat32Filterable before creating the next WebGPU device, subject to adapter support.`);
     }
     const srgb = colorSpace !== 0 && this._srgbFormat !== null;
-    const key = `${viewDimension}:${srgb ? "srgb" : "linear"}${useDepth ? ":depth" : ""}`;
+    const key = ViewKey(viewDimension, srgb, useDepth);
     let view = this._views.get(key) ?? null;
 
     if (!view)
