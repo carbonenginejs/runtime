@@ -18,6 +18,8 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2GenericEmitter.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
+import { blue } from "#blue";
+import { CjsCmfFormat } from "#resource/formats/cmf";
 
 
 /**
@@ -786,17 +788,80 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   }
 
   /**
-   * Carbon's CMF writer requires the native resource-path and file encoder.
+   * Writes the instance data to a CMF file as one mesh with the instance layout as its declaration
+   * (Tr2RuntimeInstanceData.cpp:31-88). A .gr2 path goes to SaveToGranny.
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: does nothing without data; a resolved path ending in .gr2 goes to SaveToGranny when
-   *   Granny is built in; otherwise writes one mesh holding the instance data and its vertex declaration to a CMF file
-   *   at the resolved path, logging a failed open or write
+   * Fix (Tr2RuntimeInstanceData.cpp:60-69, cmf/utils.cpp:384-389; Carbon known defect CE-457): Carbon leaves the mesh a
+   * TriangleList and writes no index buffer, so its own ValidateFile rejects every file; here the mesh is a PointList,
+   * as Tr2ParticleSystem::SaveToCMF writes its own (Tr2ParticleSystem.cpp:1449).
+   *
+   * Fix (Tr2RuntimeInstanceData.cpp:60-69, cmf/utils.cpp:675-677; Carbon known defect CE-455): Carbon leaves the mesh's
+   * uvDensities empty, so a layout with a TEXCOORD makes a file its own ValidateFile rejects; here each TexCoord channel
+   * gets 0, the density Carbon's CalculateUvDensities gives a mesh without triangles (cmf/uvdensity.cpp:91, :110).
+   *
+   * @adapted browser I/O is asynchronous: the file goes to Blue's outputs and the write's promise is returned, where Carbon
+   *   resolves a disk path and writes with fopen_s and fwrite, so the .gr2 test is on the res path; our CMF writer
+   *   validates the mesh and throws on a layout without POSITION or with a repeated usage index, where Carbon's
+   *   BuildFile writes the file.
+   * @param {string} resPath The res path to write to.
+   * @returns {Promise<void>|void} The write's promise; nothing without data or when the layout does not convert.
+   * @carbon
    */
-  SaveToCMF(...args)
+  SaveToCMF(resPath)
   {
-    throw new Error("Tr2RuntimeInstanceData.SaveToCMF is not implemented in CarbonEngineJS.");
+    if (!this._data)
+    {
+      return;
+    }
+
+    if (resPath.length >= 4 && resPath.endsWith(".gr2"))
+    {
+      return this.SaveToGranny(resPath);
+    }
+
+    const cmfVertexDecl = new Array(this._layout.items.length);
+
+    if (!Tr2VertexDefinition.convertVertexDeclToCMF(this._layout, cmfVertexDecl, cmfVertexDecl.length))
+    {
+      return;
+    }
+
+    const vertexBufferStride = this._stride;
+    const vertexBufferSize = vertexBufferStride * this.count;
+
+    let uvCount = 0;
+    for (const element of cmfVertexDecl)
+    {
+      if (element.usage === "TexCoord") uvCount = Math.max(uvCount, element.usageIndex + 1);
+    }
+
+    const file = CjsCmfFormat.write({
+      metadata: null,
+      skeletons: [],
+      animations: [],
+      meshes: [ {
+        name: this.name,
+        decl: cmfVertexDecl,
+        lods: [ {
+          // Section 0 is the file's Data section; Carbon's BufferManager numbers its buffers from 1.
+          vb: { index: 1, offset: 0, size: vertexBufferSize, stride: vertexBufferStride },
+          ib: { index: 0, offset: 0, size: 0, stride: 0 },
+          areas: [],
+          morphTargets: [],
+          threshold: 0xffffffff
+        } ],
+        areas: [],
+        boneBindings: [],
+        morphTargets: { targets: [], decl: [] },
+        uvDensities: new Array(uvCount).fill(0),
+        bounds: { min: [ 3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38 ], max: [ -3.4028234663852886e38, -3.4028234663852886e38, -3.4028234663852886e38 ] },
+        topology: "PointList",
+        skeleton: null
+      } ],
+      buffers: [ { index: 1, data: this._bytes.subarray(0, vertexBufferSize) } ]
+    });
+
+    return blue.outputs.Write(resPath, file);
   }
 
   /**

@@ -632,9 +632,8 @@ test("runtime instance data spawns Carbon particle declarations from CPU rows", 
   assert.deepEqual(Array.from(particleSystem.GetParticleElement(1, "custom:heat")), [17]);
 
   assertEquals(MarkerTag("Tr2RuntimeInstanceData", "Spawn"), "adapted");
-  assertEquals(MarkerTag("Tr2RuntimeInstanceData", "SaveToCMF"), "notImplemented");
+  assertEquals(MarkerTag("Tr2RuntimeInstanceData", "SaveToCMF"), "adapted");
   assertEquals(MarkerTag("Tr2RuntimeInstanceData", "SaveToGranny"), "notImplemented");
-  assert.throws(() => data.SaveToCMF("res:/instance.cmf"), /not implemented/);
   assert.throws(() => data.SaveToGranny("res:/instance.gr2"), /not implemented/);
 });
 

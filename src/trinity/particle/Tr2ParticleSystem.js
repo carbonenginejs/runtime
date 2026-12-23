@@ -6,7 +6,7 @@ import { BlueList, IListNotify } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { ITr2GenericParticleConstraint } from "./constraint/ITr2GenericParticleConstraint.js";
 // Source: trinity/trinity/Particle/Tr2ParticleSystem.h
-import { IInitialize, INotify, IsMatch, ISimTimeRebaseNotify, CcpTime } from "#blue";
+import { blue, IInitialize, INotify, IsMatch, ISimTimeRebaseNotify, CcpTime } from "#blue";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type, SettingCategory } from "#schema";
 import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
@@ -30,6 +30,7 @@ import { box3 } from "#math/box3";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
+import { CjsCmfFormat } from "#resource/formats/cmf";
 
 // RenderDebugInfo scratch (debug drawing is single-threaded).
 const DEBUG_AABB = box3.create();
@@ -648,16 +649,123 @@ export class Tr2ParticleSystem extends IInitialize
   }
 
   /**
-   * Carbon method SaveToCMF (MAP_METHOD_AND_WRAP).
+   * Writes the live particles to a CMF file as one point-list mesh, with a FLOAT32 vertex element for each declared
+   * element in Carbon's element order (Tr2ParticleSystem.cpp:1371-1471). A .gr2 path goes to SaveToGranny.
    *
-   * @notImplemented not yet ported: does nothing when the system is not valid; resolves the path for writing and, built
-   *   with Granny, hands a .gr2 path to SaveToGranny; otherwise writes the live particles to a CMF file at the resolved
-   *   path as one point-list mesh with a vertex element for every declared element
-   * @param {...*} args Not read; the method throws.
+   * Fix (Tr2ParticleSystem.cpp:1405, :1409; Carbon known defect CE-453): Carbon writes each element's offset as a
+   * running float count where cmf::VertexElement::offset is in bytes (cmf/v1.h:85-86), so every element after the
+   * first points short of its data; here the offset is in bytes.
+   *
+   * Fix (Tr2ParticleSystem.cpp:1442-1452, cmf/utils.cpp:675-677; Carbon known defect CE-455): Carbon leaves the mesh's
+   * uvDensities empty while every CUSTOM element is a TEXCOORD, so its own ValidateFile rejects the file; here each
+   * TexCoord channel gets 0, the density Carbon's CalculateUvDensities gives a mesh without triangles
+   * (cmf/uvdensity.cpp:91, :110).
+   *
+   * @adapted browser I/O is asynchronous: the file goes to Blue's outputs and the write's promise is returned, where Carbon
+   *   resolves a disk path and writes with fopen_s and fwrite, so the .gr2 test is on the res path; our CMF writer
+   *   validates the mesh and throws on a declaration without POSITION or with a repeated usage index, where Carbon's
+   *   BuildFile writes the file.
+   * @param {string} resPath The res path to write to.
+   * @returns {Promise<void>|void} The write's promise; nothing when the system is not valid or the declaration does
+   *   not convert.
+   * @carbon
    */
-  SaveToCMF(...args)
+  SaveToCMF(resPath)
   {
-    throw new Error("Tr2ParticleSystem.SaveToCMF is not implemented in CarbonEngineJS.");
+    if (!this.isValid)
+    {
+      return;
+    }
+
+    if (resPath.length >= 4 && resPath.endsWith(".gr2"))
+    {
+      return this.SaveToGranny(resPath);
+    }
+
+    // m_elementMap is a std::map ordered by element name (Tr2ParticleElementDeclarationName::operator<).
+    const elements = [ ...this._elementMap.values() ];
+    const names = new Map(elements.map(element =>
+    {
+      const name = new Tr2ParticleElementDeclarationName();
+      name.type = element.elementType;
+      name.name = element.customName;
+      return [ element, name ];
+    }));
+    elements.sort((a, b) => names.get(a).Compare(names.get(b)) ? -1 : names.get(b).Compare(names.get(a)) ? 1 : 0);
+
+    const cmfVertexDecl = new Array(elements.length);
+
+    let vertexSize = 0;
+    const offsets = new Map();
+
+    const vd = new Tr2VertexDefinition();
+    for (const element of elements)
+    {
+      const item = vd.Add("FLOAT32_" + element.dimension, names.get(element).GetD3DUsage(), element.usageIndex, 0);
+      item.offset = vertexSize * 4;
+
+      offsets.set(element, vertexSize);
+
+      vertexSize += element.dimension;
+    }
+    if (!Tr2VertexDefinition.convertVertexDeclToCMF(vd, cmfVertexDecl, cmfVertexDecl.length))
+    {
+      return;
+    }
+
+    let totalSize = 0;
+    for (let i = 0; i < this._strides.length; ++i)
+    {
+      totalSize += this._strides[i];
+    }
+    const vertices = new Float32Array(totalSize * this.aliveCount); // alloc: Carbon's std::vector of the file's vertices, one per save
+    let vertex = 0;
+    for (let i = 0; i < this.aliveCount; ++i)
+    {
+      for (const element of elements)
+      {
+        const start = i * element.instanceStride + element.startOffset;
+        vertices.set(element.buffer.subarray(start, start + element.dimension), vertex + offsets.get(element));
+      }
+      vertex += vertexSize;
+    }
+
+    const vertexBufferStride = vertexSize * 4;
+    const vertexBufferSize = vertexBufferStride * this.aliveCount;
+
+    let uvCount = 0;
+    for (const element of cmfVertexDecl)
+    {
+      if (element.usage === "TexCoord") uvCount = Math.max(uvCount, element.usageIndex + 1);
+    }
+
+    const file = CjsCmfFormat.write({
+      metadata: null,
+      skeletons: [],
+      animations: [],
+      meshes: [ {
+        name: this.name,
+        decl: cmfVertexDecl,
+        lods: [ {
+          // Section 0 is the file's Data section; Carbon's BufferManager numbers its buffers from 1.
+          vb: { index: 1, offset: 0, size: vertexBufferSize, stride: vertexBufferStride },
+          ib: { index: 0, offset: 0, size: 0, stride: 0 },
+          areas: [],
+          morphTargets: [],
+          threshold: 0xffffffff
+        } ],
+        areas: [],
+        boneBindings: [],
+        morphTargets: { targets: [], decl: [] },
+        uvDensities: new Array(uvCount).fill(0),
+        bounds: { min: [ 3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38 ], max: [ -3.4028234663852886e38, -3.4028234663852886e38, -3.4028234663852886e38 ] },
+        topology: "PointList",
+        skeleton: null
+      } ],
+      buffers: [ { index: 1, data: new Uint8Array(vertices.buffer, 0, vertexBufferSize) } ] // alloc: the vertex bytes for the writer, one per save
+    });
+
+    return blue.outputs.Write(resPath, file);
   }
 
   /**

@@ -180,6 +180,102 @@ export class Tr2VertexDefinition
     return base ? base * Tr2VertexDefinition.getDataTypeSizeInMembers(type) : 0;
   }
 
+  /**
+   * Carbon ConvertVertexDeclToCMF (Tr2VertexDefinitionUtilities.cpp:388-469): writes the definition's items, sorted by
+   * offset, as CMF vertex elements into cmfVertexDecl, at most maxSize of them.
+   *
+   * @adapted JavaScript has no spans: cmfVertexDecl is an array the elements are written into, by usage and element
+   *   type name as the CMF writer takes them; items hold their data type by name, which DataType turns into Carbon's
+   *   bits.
+   * @param {Tr2VertexDefinition} vd The definition; its items are not reordered.
+   * @param {Array<{usage: string, usageIndex: number, type: string, elementCount: number, offset: number}>} cmfVertexDecl
+   *   Receives the elements.
+   * @param {number} maxSize The most elements to write.
+   * @returns {boolean} False on an INT32 element or an unsupported data type or usage, as Carbon's.
+   * @carbon
+   */
+  static convertVertexDeclToCMF(vd, cmfVertexDecl, maxSize)
+  {
+    const DT = Tr2VertexDefinition.DataType;
+    const U = Tr2VertexUsageCode;
+
+    // Note: This function assumes the D3D vertex layout is described in increasing offset order
+    // ... so make sure.
+    const items = vd.items.slice().sort((a, b) => a.offset - b.offset);
+
+    for (let i = 0; i !== Math.min(maxSize, items.length); ++i)
+    {
+      const src = items[i];
+      const dataType = DT[src.type];
+      const dst = { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 0, offset: 0 };
+      cmfVertexDecl[i] = dst;
+
+      dst.elementCount = ((dataType & DT.DT_SIZE_MASK) >> DT.DT_SIZE_OFFSET) + 1;
+      const isUnsigned = (dataType & DT.DT_UNSIGNED_BIT) !== 0;
+      const isNormalized = (dataType & DT.DT_NORMALIZED_BIT) !== 0;
+
+      switch (dataType & DT.DT_TYPE_MASK)
+      {
+        case DT.DT_INT8:
+          dst.type = isUnsigned ? (isNormalized ? "UInt8Norm" : "UInt8") : (isNormalized ? "Int8Norm" : "Int8");
+          break;
+
+        case DT.DT_INT16:
+          dst.type = isUnsigned ? (isNormalized ? "UInt16Norm" : "UInt16") : (isNormalized ? "Int16Norm" : "Int16");
+          break;
+
+        case DT.DT_INT32:
+          return false;
+
+        case DT.DT_FLOAT16:
+          dst.type = "Float16";
+          break;
+
+        case DT.DT_FLOAT32:
+          dst.type = "Float32";
+          break;
+
+        default:
+          return false;
+      }
+
+      dst.offset = src.offset;
+      dst.usageIndex = src.usageIndex;
+
+      switch (src.usage)
+      {
+        case U.POSITION:
+          dst.usage = "Position";
+          break;
+        case U.COLOR:
+          dst.usage = "Color";
+          break;
+        case U.NORMAL:
+          dst.usage = "Normal";
+          break;
+        case U.TANGENT:
+          dst.usage = "Tangent";
+          break;
+        case U.BITANGENT:
+          dst.usage = "Binormal";
+          break;
+        case U.TEXCOORD:
+          dst.usage = "TexCoord";
+          break;
+        case U.BLENDINDICES:
+          dst.usage = "BoneIndices";
+          break;
+        case U.BLENDWEIGHTS:
+          dst.usage = "BoneWeights";
+          break;
+        default:
+          return false;
+      }
+    }
+
+    return true;
+  }
+
   // Carbon Tr2VertexDefinition::UsageCode (Tr2VertexDefinition.h:17-30). Note
   // BLENDINDICES=6 before BLENDWEIGHTS=7; ccpwgl's GLES-v8 lineage has them
   // transposed and translates at its reader boundary.
