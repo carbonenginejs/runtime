@@ -915,16 +915,19 @@ export class EveStretch extends IEveFiringEffectElement
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), quat_0: quat.create(), mat4_0: mat4.create() };
 
   /**
-   * Carbon: EveStretch::GetDebugOptions (trinity/trinity/Eve/Renderable/Stretch/EveStretch.h:126), `void GetDebugOptions( Tr2DebugRendererOptions& options )`.
+   * Carbon: EveStretch::GetDebugOptions (trinity/trinity/Eve/Renderable/Stretch/EveStretch.cpp:580-591).
    *
-   * @notImplemented
+   * @implemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
-   * @throws {Error} Always.
    * @carbon
    */
   GetDebugOptions(options)
   {
-    throw new Error("EveStretch.GetDebugOptions is not implemented in CarbonEngineJS.");
+    const audio = BeClasses.DynamicCast(this.audio, ITr2DebugRenderable);
+    if (audio) audio.GetDebugOptions(options);
+
+    const stretchAudio = BeClasses.DynamicCast(this.stretchAudio, ITr2DebugRenderable);
+    if (stretchAudio) stretchAudio.GetDebugOptions(options);
   }
 
   /**

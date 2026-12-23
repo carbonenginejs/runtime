@@ -1539,16 +1539,26 @@ export class EveStretch3 extends IEveFiringEffectElement
   static _destinationScale = vec3.create();
 
   /**
-   * Carbon: EveStretch3::GetDebugOptions (trinity/trinity/Eve/Renderable/Stretch/EveStretch3.h:96), `void GetDebugOptions( Tr2DebugRendererOptions& options )`.
+   * Carbon: EveStretch3::GetDebugOptions (trinity/trinity/Eve/Renderable/Stretch/EveStretch3.cpp:837-857).
    *
-   * @notImplemented
+   * @implemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
-   * @throws {Error} Always.
    * @carbon
    */
   GetDebugOptions(options)
   {
-    throw new Error("EveStretch3.GetDebugOptions is not implemented in CarbonEngineJS.");
+    options.add("Lights");
+    this._RunOnComponents((component) =>
+    {
+      const debugRenderable = BeClasses.DynamicCast(component, ITr2DebugRenderable);
+      if (debugRenderable) debugRenderable.GetDebugOptions(options);
+    });
+
+    const audio = BeClasses.DynamicCast(this.audio, ITr2DebugRenderable);
+    if (audio) audio.GetDebugOptions(options);
+
+    const stretchAudio = BeClasses.DynamicCast(this.stretchAudio, ITr2DebugRenderable);
+    if (stretchAudio) stretchAudio.GetDebugOptions(options);
   }
 
   /**

@@ -777,16 +777,15 @@ export class EveStretch2 extends IEveFiringEffectElement
   static _destinationEmitterArguments = new ITr2GenericEmitterUpdateArguments();
 
   /**
-   * Carbon: EveStretch2::GetDebugOptions (trinity/trinity/Eve/Renderable/Stretch/EveStretch2.h:77), `void GetDebugOptions( Tr2DebugRendererOptions& options ) override`.
+   * Carbon: EveStretch2::GetDebugOptions (trinity/trinity/Eve/Renderable/Stretch/EveStretch2.cpp:420-423).
    *
-   * @notImplemented
+   * @implemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
-   * @throws {Error} Always.
    * @carbon
    */
   GetDebugOptions(options)
   {
-    throw new Error("EveStretch2.GetDebugOptions is not implemented in CarbonEngineJS.");
+    options.add("Stretch bounds");
   }
 
   /**

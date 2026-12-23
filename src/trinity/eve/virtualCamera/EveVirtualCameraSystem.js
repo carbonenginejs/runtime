@@ -259,16 +259,16 @@ export class EveVirtualCameraSystem extends IInitialize
   }
 
   /**
-   * Carbon: EveVirtualCameraSystem::GetDebugOptions (trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.h:45), `void GetDebugOptions( Tr2DebugRendererOptions& options ) override`.
+   * Carbon: EveVirtualCameraSystem::GetDebugOptions (trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp:161-167).
    *
-   * @notImplemented
+   * @implemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
-   * @throws {Error} Always.
    * @carbon
    */
   GetDebugOptions(options)
   {
-    throw new Error("EveVirtualCameraSystem.GetDebugOptions is not implemented in CarbonEngineJS.");
+    const cameras = this.cameras;
+    for (let index = 0; index < cameras.length; index++) cameras[index].GetDebugOptions(options);
   }
 
   /**

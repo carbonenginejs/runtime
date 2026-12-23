@@ -103,6 +103,44 @@ test("EveStretch2 draws its bounds in source space and as the world box holding 
   assert.equal(renderer.calls.length, 2);
 });
 
+test("the stretches and virtual cameras offer Carbon's debug options and forward to what they hold", () =>
+{
+  // EveVirtualCamera.cpp:402-405, EveVirtualCameraSystem.cpp:161-167, EveStretch.cpp:580-591, EveStretch2.cpp:420-423,
+  // EveStretch3.cpp:837-857.
+  const offering = name =>
+  {
+    class Offering extends ITr2DebugRenderable
+    {
+      GetDebugOptions(options) { options.add(name); }
+    }
+    return new Offering();
+  };
+  const optionsOf = object =>
+  {
+    const options = new Set();
+    object.GetDebugOptions(options);
+    return [ ...options ];
+  };
+
+  assert.deepEqual(optionsOf(new EveVirtualCamera()), [ "Virtual Cameras" ]);
+  const system = new EveVirtualCameraSystem();
+  system.cameras.push(new EveVirtualCamera());
+  assert.deepEqual(optionsOf(system), [ "Virtual Cameras" ]);
+  assert.deepEqual(optionsOf(new EveStretch2()), [ "Stretch bounds" ]);
+
+  const stretch = new EveStretch();
+  assert.deepEqual(optionsOf(stretch), [], "nothing without audio");
+  stretch.audio = offering("audio");
+  stretch.stretchAudio = offering("stretchAudio");
+  assert.deepEqual(optionsOf(stretch), [ "audio", "stretchAudio" ]);
+
+  const stretch3 = new EveStretch3();
+  stretch3._sourceObject = offering("source");
+  stretch3._destObject = plain;
+  stretch3.audio = offering("audio");
+  assert.deepEqual(optionsOf(stretch3), [ "Lights", "source", "audio" ], "a component that is not a debug renderable adds nothing");
+});
+
 test("EveVirtualCameraSystem hands the renderer to every camera (cpp:169-175)", () =>
 {
   const system = new EveVirtualCameraSystem();
