@@ -149,6 +149,21 @@ function isSlotPrepared(value)
   return resource ? resource.IsPrepared() : true;
 }
 
+/**
+ * Whether a resource slot loaded, as PlayLayerAnimationByName asks IsGood of each (Tr2GrannyAnimation.cpp:1497-1508);
+ * anything that is not a geometry or Granny resource counts as loaded.
+ *
+ * @param {*} value A primary or secondary slot.
+ * @param {Tr2GrannyAnimation} target The animation whose link the ask renews.
+ * @returns {boolean} Whether the slot is good.
+ */
+function isSlotGood(value, target)
+{
+  if (value === null) return false;
+  const resource = BeClasses.DynamicCast(value, TriGeometryRes) ?? BeClasses.DynamicCast(value, TriGrannyRes);
+  return resource ? resource.IsGood(target) : true;
+}
+
 
 /** Tr2GrannyAnimation (trinityCore) - promoted from generated; shapeHash 056bad2a. */
 @be.define({
@@ -830,6 +845,8 @@ export class Tr2GrannyAnimation extends IInitialize
   {
     // Notify-target path (Tr2GrannyAnimation.cpp:513-545): the borrowed geometry rebuilds nothing once the rig is
     // built, and a resource that is neither member (a secondary) is not the rig's.
+    // Quirk (Tr2GrannyAnimation.cpp:519-546; Carbon known defect CE-412): a secondary's arrival drains no layer queue,
+    // so a play queued while only it was unprepared waits until the primary rebuilds.
     if (resource !== undefined)
     {
       if (resource === this._geometryRes && this._initialized) return this._initialized;
@@ -907,6 +924,9 @@ export class Tr2GrannyAnimation extends IInitialize
     this._resetPose();
     this._restTmpPose();
     this._initialized = true;
+    // cpp:683-686: the requests made before the resources were prepared play now.
+    this._baseLayer.ConsumeAnimationQueue(this);
+    for (const layer of this._orderedLayers) layer.ConsumeAnimationQueue(this);
     // Carbon allocates m_meshBoneMatrixList with the mapping (cpp:783-790).
     this._UpdateMeshBonePalette();
     this.Update(0);
@@ -2207,8 +2227,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon TogglePauseAnimations (MAP_METHOD_AND_WRAP, Tr2GrannyAnimation.cpp:2013-2031): pausing holds the
    * animation time; resuming adds the time spent paused to the offset GetAnimationTime subtracts.
    *
-   * @adapted Carbon also toggles each layer's own pause (cpp:2027-2030), which only its cmf players read; our
-   *   layers sample at the owner's time, so the owner's pause is theirs.
+   * Each named layer toggles its own pause too (cpp:2027-2030); the base layer runs on the owner's.
+   *
+   * @implemented
    * @param {boolean} pause Whether to pause.
    * @returns {void}
    */
@@ -2225,6 +2246,7 @@ export class Tr2GrannyAnimation extends IInitialize
       this._paused = true;
       this._pauseTime = Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
     }
+    for (const layer of this._orderedLayers) layer.TogglePauseAnimation(pause);
   }
 
   /**
@@ -2480,31 +2502,12 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   _advanceLayer(layer, dt)
   {
-    if (layer.controlParamEnabled)
-    {
-      const difference = layer.controlParamTarget - layer.controlParam;
-      const increment = Math.abs(layer.controlParamSkewRate * dt);
-      if (increment === 0 || Math.abs(difference) <= increment)
-      {
-        layer.controlParam = layer.controlParamTarget;
-      }
-      else
-      {
-        layer.controlParam += Math.sign(difference) * increment;
-      }
-    }
+    // The animation clock moves on for the layer's control update (Tr2GrannyAnimationLayer.cpp:1099-1104).
+    layer._timeSinceControlUpdate += dt;
     const request = layer.queue[0];
     if (!request)
     {
       return;
-    }
-    if (!request.animation)
-    {
-      // A request queued by name plays once its clip is found, as Carbon's ConsumeAnimationQueue plays it
-      // (Tr2GrannyAnimationLayer.cpp:152-167), and PlayAnimation registers its morph tracks then (cpp:262, :348).
-      request.animation = this._findAnimation(request.name);
-      if (!request.animation) return;
-      layer._RegisterMorphTracks(this, request);
     }
     request.elapsed += dt;
     // Past its pinned stop a Carbon player samples no bones (cmf AnimationPlayer::Sample, animation.cpp:734-746),
@@ -2818,8 +2821,11 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * Queues or replaces one animation request on a layer: null for the base layer; "" names a layer, as Carbon's
-   * PlayLayerAnimationByName looks it up with GetAnimationLayer (Tr2GrannyAnimation.cpp:1474-1480).
+   * Carbon PlayLayerAnimationByName (Tr2GrannyAnimation.cpp:1474-1512): null for the base layer; "" names a layer, as
+   * Carbon looks it up with GetAnimationLayer. While the primary or any secondary resource is not prepared the request
+   * waits on the layer (QueueAnimation) and the play succeeds; the primary's RebuildCachedData plays it
+   * (ConsumeAnimationQueue, cpp:683-686), and a secondary's arrival does not (CE-412). A resource that failed to load
+   * fails the play; otherwise the layer plays it.
    *
    * @param {string|null} layerName The layer name, or null for the base layer.
    * @param {string} animName The animation name.
@@ -2828,88 +2834,38 @@ export class Tr2GrannyAnimation extends IInitialize
    * @param {number} delay Seconds from now before the animation starts.
    * @param {number} speed Playback speed; negative plays backwards.
    * @param {boolean} clearWhenDone True clears the animation when done, false keeps it playing.
-   * @returns {boolean} False when the layer or name is missing, or every resource is prepared and none has the clip.
+   * @returns {boolean} False when the layer is missing, a resource failed, or the layer cannot play the name.
    */
   _playLayer(layerName, animName, replace, loopCount, delay, speed, clearWhenDone)
   {
     const layer = this.GetAnimationLayer(layerName);
-    const name = String(animName ?? "");
-    if (!layer || !name)
+    if (!layer)
     {
       return false;
     }
-    // Carbon cpp:1482-1495: while the primary or any secondary is not prepared, the request queues by name and the
-    // play succeeds; _advanceLayer finds its clip later. Prepared, a clip no resource has fails the play.
-    let prepared = (this.grannyRes !== null || this._geometryRes !== null)
-      && (this.grannyRes === null || isSlotPrepared(this.grannyRes))
-      && (this._geometryRes === null || isSlotPrepared(this._geometryRes));
+
+    let prepared = true;
     for (const resource of this._secondaryResources.values()) prepared = prepared && isSlotPrepared(resource);
-    const animation = this._findAnimation(name);
-    if (!animation && prepared && this._GetAnimationSource())
+    if ((this.grannyRes === null && this._geometryRes === null)
+      || (this.grannyRes !== null && !isSlotPrepared(this.grannyRes))
+      || (this._geometryRes !== null && !isSlotPrepared(this._geometryRes))
+      || !prepared)
     {
+      layer.QueueAnimation(animName, replace, loopCount, delay, speed, clearWhenDone);
+      return true;
+    }
+
+    let good = true;
+    for (const resource of this._secondaryResources.values()) good = good && isSlotGood(resource, this);
+    if ((this.grannyRes !== null && !isSlotGood(this.grannyRes, this))
+      || (this._geometryRes !== null && !isSlotGood(this._geometryRes, this))
+      || !good)
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Animation resource failed to load!");
       return false;
     }
-    if (replace)
-    {
-      // Carbon cpp:226-229 (CMF), :294-297 (Granny).
-      layer.ClearAnimations();
-    }
-    else
-    {
-      // Carbon (Tr2GrannyAnimationLayer.cpp:229-246): enqueueing caps every
-      // player at the end of its current loop - loop count to loop index + 1,
-      // stop time pinned there - so an endless loop hands over at its next
-      // loop boundary. Carbon then delays the new player by the longest
-      // remainder; here the queue starts it when its predecessor retires.
-      for (const queued of layer.queue)
-      {
-        // An explicit stop (StopAnimations, or a finite clear-when-done play's
-        // pin) survives: SetLoopCount's AdjustStopTime returns early for it
-        // (animation.cpp:602-607) and SetStopTime(now + GetDurationLeft)
-        // re-pins the same time - CE-44's mechanism.
-        if (queued.stopAt !== undefined) continue;
-        const duration = queued.animation ? this._getAnimationDuration(queued.animation) : 0;
-        const loopIndex = Tr2GrannyAnimationLayer._GetLoopIndex(queued, duration);
-        if (loopIndex < 0) continue;
-        queued.loopCount = loopIndex + 1;
-        queued.stopAt = duration * queued.loopCount / queued.speed;
-      }
-    }
-    // Carbon cpp:231-250: an enqueued player waits for the longest remainder, measured after the caps above.
-    const waited = replace ? 0 : layer.GetAnimationRemainingTime();
-    const request = {
-      name,
-      animation,
-      loopCount: Math.max(0, Math.trunc(Number(loopCount) || 0)),
-      elapsed: -Math.max(0, Number(delay) || 0),
-      startDelay: Math.max(0, Number(delay) || 0) + waited,
-      // cmf AnimationPlayer::SetSpeed clamps to 0 (animation.cpp:634-638): a negative speed freezes the clip.
-      speed: Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 1,
-      clearWhenDone: !!clearWhenDone,
-      held: false,
-      morphTracks: null
-    };
-    // Carbon starts a player at the animation time it is played. The next PrePhysicsAnimation advances the layers
-    // by everything since the last sample, so the part before this play is taken off first.
-    if (this._lastSampleTime !== null)
-    {
-      request.elapsed -= this._AnimationTimeSince(this._lastSampleTime);
-    }
-    // A finite clear-when-done play pins its stop at play time
-    // (Tr2GrannyAnimationLayer.cpp:257-260), so a later EndAnimation or
-    // enqueue leaves it where it is. Quirk CE-169: Carbon adds the delay
-    // (the caller's, plus the remainder an enqueue waits for) to a
-    // GetDurationLeft that already counts it, so the pin is that much late.
-    const duration = animation ? this._getAnimationDuration(animation) : 0;
-    const playSpeed = request.speed;
-    if (request.loopCount > 0 && request.clearWhenDone && duration > 0 && playSpeed > 0)
-    {
-      request.stopAt = duration * request.loopCount / playSpeed + Math.max(0, Number(delay) || 0) + waited;
-    }
-    layer.queue.push(request);
-    // cpp:262 (CMF), :348 (Granny).
-    if (animation) layer._RegisterMorphTracks(this, request);
-    return true;
+
+    return layer.PlayAnimation(this, animName, replace, loopCount, delay, speed, clearWhenDone);
   }
 
   /**

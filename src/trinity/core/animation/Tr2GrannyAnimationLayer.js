@@ -3,6 +3,7 @@
 import { meta } from "#schema";
 import { CjsGrannyCurves } from "../../curves/track/CjsGrannyCurves.js";
 import { CjsCmfFormat } from "#resource/formats/cmf";
+import { Tr2Renderer } from "../Tr2Renderer.js";
 
 
 /** Carbon `cmf::AnimationPlayer::GetDurationLeft`'s "never ends" value (mesh/src/cmf/animation.cpp:690-693). */
@@ -109,6 +110,35 @@ export class Tr2GrannyAnimationLayer
   queue = [];
 
   /**
+   * Carbon m_animationQueue (Tr2GrannyAnimationLayer.h:116): the plays made before the resources were prepared, as
+   * { animationName, replace, loopCount, start, speed, clearWhenDone }, played by ConsumeAnimationQueue.
+   *
+   * @carbon
+   */
+  _animationQueue = [];
+
+  /**
+   * Carbon m_paused (h:161).
+   *
+   * @carbon
+   */
+  _paused = false;
+
+  /**
+   * Carbon m_pauseTime (h:160): the layer's animation time when it was paused.
+   *
+   * @carbon
+   */
+  _pauseTime = 0;
+
+  /**
+   * Carbon m_totalPauseOffset (h:162): the time spent paused, which the layer's animation time leaves out.
+   *
+   * @carbon
+   */
+  _totalPauseOffset = 0;
+
+  /**
    * Requests Tr2GrannyAnimation._advanceLayer retired on a CMF rig, in play order: the cmf::AnimationSequencer's
    * players past their stop, which it keeps (only StopAnimations' RemoveFinishedAnimations, cpp:474,
    * mesh/src/cmf/animation.cpp:821-827, and ClearAnimations, cpp:495-510, remove one).
@@ -175,6 +205,13 @@ export class Tr2GrannyAnimationLayer
 
   /** Carbon m_skewRate. */
   controlParamSkewRate = 0;
+
+  /**
+   * Carbon m_lastControlUpdateTime, held as the animation time elapsed since it: Tr2GrannyAnimation._advanceLayer adds
+   * each sample's time, and _UpdateControlParam spends it. It starts at 0, as the layer has no clock reading before its
+   * owner's first sample.
+   */
+  _timeSinceControlUpdate = 0;
 
   /**
    * Seconds until the layer's animations reach the end of their CURRENT loop,
@@ -273,6 +310,8 @@ export class Tr2GrannyAnimationLayer
    */
   EndAnimation()
   {
+    // cpp:414, :425: with a sequencer or model instance, here a built rig (boneMask).
+    if (this.boneMask) this._animationQueue.length = 0;
     for (let index = 0; index < this.queue.length; index++)
     {
       const request = this.queue[index];
@@ -314,6 +353,7 @@ export class Tr2GrannyAnimationLayer
    */
   StopAnimations(delay = 0)
   {
+    this._animationQueue.length = 0;
     // cpp:474: RemoveFinishedAnimations removes every player whose stop has passed.
     this._finishedAnimations.length = 0;
 
@@ -337,6 +377,7 @@ export class Tr2GrannyAnimationLayer
    */
   ClearAnimations()
   {
+    this._animationQueue.length = 0;
     this.queue.length = 0;
     this._finishedAnimations.length = 0;
   }
@@ -450,29 +491,109 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Not ported: queueing lives in Tr2GrannyAnimation._playLayer.
+   * Carbon Tr2GrannyAnimationLayer::PlayAnimation (cpp:209-350): plays the named animation on this layer. False when no
+   * resource has it. Replacing clears the layer; otherwise every playing request is capped at the end of its current
+   * loop and the new one waits for the longest remainder.
    *
-   * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: finds the named animation, clears or extends the playing ones, and starts a sequencer player with the start time, loop count and speed
+   * @adapted the layer's queue of requests stands in for the cmf::AnimationSequencer and the Granny controls: a request
+   *   carries its own elapsed time, advanced by Tr2GrannyAnimation._advanceLayer, in place of a player's start time.
+   * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
+   * @param {string} animName The animation name.
+   * @param {boolean} replace True clears the layer first; false queues after the current animation.
+   * @param {number} loopCount How many times to loop; 0 loops forever.
+   * @param {number} delay Seconds from now before the animation starts.
+   * @param {number} speed Playback speed; negative plays backwards.
+   * @param {boolean} clearWhenDone True clears the animation when done, false keeps it playing.
+   * @returns {boolean} False when no resource has the animation.
    * @carbon
    */
-  PlayAnimation(..._args)
+  PlayAnimation(grannyAnimation, animName, replace, loopCount, delay, speed, clearWhenDone)
   {
-    throw new Error("Tr2GrannyAnimationLayer.PlayAnimation is not implemented in CarbonEngineJS; use Tr2GrannyAnimation.PlayLayerAnimation.");
+    const name = String(animName ?? "");
+    const animation = grannyAnimation._findAnimation(name);
+    if (!animation)
+    {
+      return false;
+    }
+    if (replace)
+    {
+      // Carbon cpp:226-229 (CMF), :294-297 (Granny).
+      this.ClearAnimations();
+    }
+    else
+    {
+      // Carbon (Tr2GrannyAnimationLayer.cpp:229-246): enqueueing caps every
+      // player at the end of its current loop - loop count to loop index + 1,
+      // stop time pinned there - so an endless loop hands over at its next
+      // loop boundary. Carbon then delays the new player by the longest
+      // remainder; here the queue starts it when its predecessor retires.
+      for (const queued of this.queue)
+      {
+        // An explicit stop (StopAnimations, or a finite clear-when-done play's
+        // pin) survives: SetLoopCount's AdjustStopTime returns early for it
+        // (animation.cpp:602-607) and SetStopTime(now + GetDurationLeft)
+        // re-pins the same time - CE-44's mechanism.
+        if (queued.stopAt !== undefined) continue;
+        const duration = grannyAnimation._getAnimationDuration(queued.animation);
+        const loopIndex = Tr2GrannyAnimationLayer._GetLoopIndex(queued, duration);
+        if (loopIndex < 0) continue;
+        queued.loopCount = loopIndex + 1;
+        queued.stopAt = duration * queued.loopCount / queued.speed;
+      }
+    }
+    // Carbon cpp:231-250: an enqueued player waits for the longest remainder, measured after the caps above.
+    const waited = replace ? 0 : this.GetAnimationRemainingTime();
+    const request = {
+      name,
+      animation,
+      loopCount: Math.max(0, Math.trunc(Number(loopCount) || 0)),
+      elapsed: -Math.max(0, Number(delay) || 0),
+      startDelay: Math.max(0, Number(delay) || 0) + waited,
+      // cmf AnimationPlayer::SetSpeed clamps to 0 (animation.cpp:634-638): a negative speed freezes the clip.
+      speed: Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 1,
+      clearWhenDone: !!clearWhenDone,
+      held: false,
+      morphTracks: null
+    };
+    // Carbon starts a player at the animation time it is played. The next PrePhysicsAnimation advances the layers
+    // by everything since the last sample, so the part before this play is taken off first.
+    if (grannyAnimation._lastSampleTime !== null)
+    {
+      request.elapsed -= grannyAnimation._AnimationTimeSince(grannyAnimation._lastSampleTime);
+    }
+    // A finite clear-when-done play pins its stop at play time
+    // (Tr2GrannyAnimationLayer.cpp:257-260), so a later EndAnimation or
+    // enqueue leaves it where it is. Quirk CE-169: Carbon adds the delay
+    // (the caller's, plus the remainder an enqueue waits for) to a
+    // GetDurationLeft that already counts it, so the pin is that much late.
+    const duration = grannyAnimation._getAnimationDuration(animation);
+    const playSpeed = request.speed;
+    if (request.loopCount > 0 && request.clearWhenDone && duration > 0 && playSpeed > 0)
+    {
+      request.stopAt = duration * request.loopCount / playSpeed + Math.max(0, Number(delay) || 0) + waited;
+    }
+    this.queue.push(request);
+    // cpp:262 (CMF), :348 (Granny).
+    this._RegisterMorphTracks(grannyAnimation, request);
+    return true;
   }
 
   /**
-   * Not ported: queueing lives in Tr2GrannyAnimation._playLayer.
+   * Carbon Tr2GrannyAnimationLayer::QueueAnimation (cpp:169-180): keeps a play for ConsumeAnimationQueue.
    *
-   * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: appends an AnimationRequest with the arguments to m_animationQueue
+   * @implemented
+   * @param {string} animName The animation name.
+   * @param {boolean} replace True clears the layer first; false queues after the current animation.
+   * @param {number} loopCount How many times to loop; 0 loops forever.
+   * @param {number} delay Seconds before the animation starts.
+   * @param {number} speed Playback speed.
+   * @param {boolean} clearWhenDone True clears the animation when done.
+   * @returns {void}
    * @carbon
    */
-  QueueAnimation(..._args)
+  QueueAnimation(animName, replace, loopCount, delay, speed, clearWhenDone)
   {
-    throw new Error("Tr2GrannyAnimationLayer.QueueAnimation is not implemented in CarbonEngineJS.");
+    this._animationQueue.push({ animationName: animName, replace, loopCount, start: delay, speed, clearWhenDone });
   }
 
   /**
@@ -522,24 +643,30 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Not ported: requests are consumed by Tr2GrannyAnimation._advanceLayer.
+   * Carbon Tr2GrannyAnimationLayer::ConsumeAnimationQueue (cpp:152-167): plays each queued request, from a copy since
+   * a replacing play clears the queue, then clears it.
    *
-   * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: calls PlayAnimation for each entry of a copy of m_animationQueue, then clears the queue
+   * @implemented
+   * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
+   * @returns {void}
    * @carbon
    */
-  ConsumeAnimationQueue(..._args)
+  ConsumeAnimationQueue(grannyAnimation)
   {
-    throw new Error("Tr2GrannyAnimationLayer.ConsumeAnimationQueue is not implemented in CarbonEngineJS.");
+    const queueSnapshot = this._animationQueue.slice();
+    for (const it of queueSnapshot)
+    {
+      this.PlayAnimation(grannyAnimation, it.animationName, it.replace, it.loopCount, it.start, it.speed, it.clearWhenDone);
+    }
+    this._animationQueue.length = 0;
   }
 
   /**
    * Releases the layer's sampling state (Tr2GrannyAnimationLayer.cpp:901-928). Once the rig was built the players go
-   * (the CMF sequencer is reset, cpp:924; the Granny controls freed by ClearAnimations, cpp:904-906); before it, the
-   * requests are Carbon's m_animationQueue, which Cleanup keeps for the rebuild to play (ConsumeAnimationQueue,
-   * cpp:152-167).
+   * (the CMF sequencer is reset, cpp:924; the Granny controls freed by ClearAnimations, cpp:904-906).
    *
+   * @adapted the layer keeps no m_useCMF, so it follows Carbon's Granny branch: ClearAnimations empties the queued
+   *   plays (m_animationQueue) with the players, where Carbon's CMF branch keeps them for the rebuild (cpp:924).
    * @adapted The JS queue owns decoded animation references in place of
    *   native controls/sequencer players; authored layer settings survive, the explicit base by its name only.
    * @adapted this port models the sequencer with the queue, so there is no sequencer to test; a built rig is told by the layer's mask, which InitializeAnimationLayer makes with the sequencer (cpp:97-110).
@@ -561,7 +688,7 @@ export class Tr2GrannyAnimationLayer
    * only the curves the clip has, so a bone it does not animate keeps the pose's value.
    *
    * @adapted the owner is passed in place of the sequencer, as it decodes the clips; the queue's requests carry
-   *   their own elapsed time (advanced by Tr2GrannyAnimation._advanceLayer, as is the control parameter), so no
+   *   their own elapsed time (advanced by Tr2GrannyAnimation._advanceLayer, as is the control update's), so no
    *   animation time is passed; the listener is unused on the CMF branch.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} resultPose The pose sampled into (the owner's m_pose).
@@ -576,6 +703,7 @@ export class Tr2GrannyAnimationLayer
 
     if (this.controlParamEnabled)
     {
+      this._UpdateControlParam();
       this._sampleControlParam(grannyAnimation, resultPose);
     }
     else
@@ -623,9 +751,13 @@ export class Tr2GrannyAnimationLayer
    */
   SampleAnimation__CompositePose(grannyAnimation, compositePose, resultPose, additive = false)
   {
-    // cpp:684-685.
+    // cpp:684-689.
     this._SampleMorphTracks(grannyAnimation, additive);
     this._FreeCompletedControls(grannyAnimation);
+    if (this.controlParamEnabled)
+    {
+      this._UpdateControlParam();
+    }
     const skeleton = grannyAnimation._runtimeModel.bones;
 
     if (additive)
@@ -811,16 +943,27 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Not ported: pause is owner-wide (Tr2GrannyAnimation.TogglePauseAnimations).
+   * Carbon Tr2GrannyAnimationLayer::TogglePauseAnimation (cpp:193-206): pausing keeps the layer's animation time;
+   * resuming adds the time spent paused to the offset it leaves out.
    *
-   * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: sets m_paused and keeps m_pauseTime and m_totalPauseOffset from Tr2Renderer::GetAnimationTime
+   * @implemented
+   * @param {boolean} pause Whether to pause.
+   * @returns {void}
    * @carbon
    */
-  TogglePauseAnimation(..._args)
+  TogglePauseAnimation(pause)
   {
-    throw new Error("Tr2GrannyAnimationLayer.TogglePauseAnimation is not implemented in CarbonEngineJS.");
+    if (this._paused && !pause)
+    {
+      this._paused = false;
+      this._totalPauseOffset = Tr2Renderer.GetAnimationTime() - this._pauseTime;
+      this._pauseTime = 0;
+    }
+    else if (!this._paused && pause)
+    {
+      this._paused = true;
+      this._pauseTime = Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
+    }
   }
 
   /**
@@ -845,7 +988,6 @@ export class Tr2GrannyAnimationLayer
    * (cpp:814-825) frees only complete controls, so there a delayed control keeps its tracks.
    *
    * @adapted the queue's requests stand in for the players: one whose player starts after its play (startDelay > 0) loses its tracks while it is not active, the head by _IsActive and a chained request always, as it starts when its predecessors retire (Carbon keeps one whose start falls before that sample); one starting at once keeps them, as the queue may promote it a sample late, until it is the head past the end of its last loop.
-   * @adapted a request queued by name measures its startDelay at the play, not when ConsumeAnimationQueue (cpp:152-167) makes its player, so a chain queued before its predecessors' clips are found counts no wait.
    * @adapted the Granny branch is _advanceLayer retiring complete requests, which takes their tracks with them.
    * @adapted EndAnimation's call (cpp:440) is not made: the layer holds no clock to test activity between samples, so the next sample's call decides, which differs only for a delay ending between the two.
    * @adapted on Granny, a request retired this advance (_stoppedRequest) loses its tracks: its control is complete (GrannyCompleteControlAt, cpp:484).
@@ -898,14 +1040,40 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Carbon private UpdateControlParam (cpp:1092-1125). Not ported: _advanceLayer skews it.
+   * Carbon private UpdateControlParam (cpp:1092-1125): moves the control parameter toward its target by the skew rate
+   * times the animation time elapsed. SampleAnimation runs it before it samples.
    *
-   * @notImplemented not yet ported: moves m_controlParam toward its target by m_skewRate times the elapsed animation time
+   * Bug (Tr2GrannyAnimationLayer.cpp:1104-1121; Carbon known defect CE-410): the increment is the signed
+   * `timeIncrement * m_skewRate`, so with a negative skew rate the parameter moves away from its target and never
+   * reaches it.
+   *
+   * The time since the last update is _timeSinceControlUpdate. While the parameter sits at its target the update
+   * returns before it spends that time, so the first step toward a new target spans the whole wait.
+   *
+   * @implemented
+   * @returns {void}
    * @carbon
    */
   _UpdateControlParam()
   {
-    throw new Error("Tr2GrannyAnimationLayer.UpdateControlParam is not implemented in CarbonEngineJS.");
+    if (this.controlParam === this.controlParamTarget) return;
+    if (this._timeSinceControlUpdate === 0) return;
+
+    const timeIncrement = this._timeSinceControlUpdate;
+    const controlIncrement = timeIncrement * this.controlParamSkewRate;
+    if (this.controlParamSkewRate === 0 || Math.abs(this.controlParamTarget - this.controlParam) <= controlIncrement)
+    {
+      this.controlParam = this.controlParamTarget;
+    }
+    else if (this.controlParamTarget - this.controlParam < 0)
+    {
+      this.controlParam -= controlIncrement;
+    }
+    else
+    {
+      this.controlParam += controlIncrement;
+    }
+    this._timeSinceControlUpdate = 0;
   }
 
   /**

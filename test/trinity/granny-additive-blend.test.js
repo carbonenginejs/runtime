@@ -287,3 +287,28 @@ test("control parameters: the base layer and an additive layer sample at the par
   animation.Update(0.4);
   closeVector(local(animation, 1), [ 0, 4.5, 0 ], "the clock does not move a control-parameter layer");
 });
+
+
+test("a control parameter steps by the skew rate, and its first step toward a new target spans the whole wait at the old one (Tr2GrannyAnimationLayer.cpp:1092-1122)", () =>
+{
+  const animation = createAnimation({
+    Lift: { Child: [ 0, 2, 0, 0, 4, 0 ] }
+  });
+  animation.PlayAnimation("Lift", true, 0, 0, 1, false);
+  animation.SetLayerControlParam("", 0.5);
+  animation.SetLayerControlParamSkewRate("", 0.25);
+
+  // Lift over 2 s: Child is (0, 2 + 2 x parameter, 0). The parameter moves 0.25 a second, updated before the sample.
+  animation.Update(1);
+  closeVector(local(animation, 1), [ 0, 2.5, 0 ], "one second moves the parameter to 0.25");
+  animation.Update(1);
+  closeVector(local(animation, 1), [ 0, 3, 0 ], "it reaches its target, 0.5");
+
+  // At its target the update returns before it records the time, so three seconds of waiting carry into the next step.
+  animation.Update(1);
+  animation.Update(1);
+  animation.Update(1);
+  animation.SetLayerControlParam("", 0);
+  animation.Update(0.5);
+  closeVector(local(animation, 1), [ 0, 2, 0 ], "3.5 s at 0.25 a second covers the 0.5 to the new target in one step");
+});

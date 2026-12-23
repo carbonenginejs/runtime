@@ -227,8 +227,10 @@ function cmfRig(animations)
     meshes: [],
     animations
   });
-  // A loaded geometry is prepared; the controller builds its rig when the notify link is added (BlueAsyncRes.cpp:275-278).
+  // A loaded geometry is prepared and good; the controller builds its rig when the notify link is added
+  // (BlueAsyncRes.cpp:275-278).
   geometry._SetPrepared(true);
+  geometry._SetGood(true);
   const animation = new Tr2GrannyAnimation();
   animation.SetSharedGeometryRes(geometry);
   return animation;
