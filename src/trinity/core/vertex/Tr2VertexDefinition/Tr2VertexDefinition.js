@@ -133,7 +133,7 @@ export class Tr2VertexDefinition
    * @param {string|number} usage The usage name or code.
    * @param {number} usageIndex The usage index.
    * @returns {object|null} The first matching item, or null.
-   * @adapted
+   * @adapted JavaScript has no overloads: the usage-index form has its own name
    * @carbon
    */
   Find__UsageIndex(usage, usageIndex)
@@ -319,7 +319,7 @@ export class Tr2VertexDefinition
    * @param {Tr2VertexDefinition|Array<object>} firstDefinition A definition or element array.
    * @param {Tr2VertexDefinition|Array<object>} secondDefinition A definition or element array.
    * @returns {boolean} True when both describe the same declaration.
-   * @adapted
+   * @adapted JavaScript has no operator overloading: Carbon's operator== is a named static
    * @renamed operator==
    * @carbon
    */
