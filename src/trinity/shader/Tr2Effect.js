@@ -501,7 +501,9 @@ export class Tr2Effect extends Tr2Material
   /**
    * Carbon method PopulateParameters (MAP_METHOD_AND_WRAP).
    *
-   * @adapted not yet ported: the BindlessHandleType branch that turns a UINT constant into a texture or buffer resource.
+   * @adapted not yet ported: the BindlessHandleType branch that turns a UINT constant into a texture or buffer
+   *   resource. A stage with no constants list is read as an empty one. The lists are appended with push, whose event
+   *   key is the new size, where Carbon calls Insert( -1 ).
    * @returns {boolean} False without a shader, otherwise true.
    */
   PopulateParameters()
@@ -573,6 +575,8 @@ export class Tr2Effect extends Tr2Material
    * Carbon method PruneParameters (MAP_METHOD_AND_WRAP).
    *
    * @adapted no destructors: providers this effect made for removed slots are released explicitly after the prune.
+   *   Ours: each entry's name is read through getNamedValue, which casts the entry and falls back to its name field,
+   *   where Carbon calls GetParameterName on every entry.
    * @returns {boolean} False without a shader, otherwise true.
    */
   PruneParameters()
@@ -767,7 +771,13 @@ export class Tr2Effect extends Tr2Material
    * mirror; one with variable parameters gets its own. That split is Carbon's
    * and it is why `Tr2MaterialStageInput` has both methods.
    *
-   * @adapted not yet ported: rerouting into the mirror, and the bindless fallback-texture and sampler constants; the descriptor and context arguments are gone.
+   * @adapted not yet ported: rerouting into the mirror, the bindless fallback-texture and sampler constants, and
+   *   AddLoddable for a constant bound to a resource. The descriptor, context and shader-type arguments are gone, and
+   *   the stage description comes first. The size comes from the stage's GetConstantBufferSize, and Carbon's MAX_PARAMS
+   *   assert and perObjectStart test are absent. Ours: skips a constant with no name; reads a missing constants list or
+   *   default values as empty and copies no more defaults than the mirror holds; returns before AllocateConstants when
+   *   the size is 0; builds the mirror in a temporary array and copies it into the stage's mirror;
+   *   _ResolveResourceValue and _BakeConstantParameters are our own.
    * @param {object} stage Reflected stage input.
    * @param {object} stageInput Material stage input to populate.
    * @param {PassParametersOwner} passParameters Owning pass parameters.
@@ -1718,7 +1728,9 @@ export class Tr2Effect extends Tr2Material
    * Carbon's SetParameter( name, ITr2TextureProvider*, uavMipLevel = 0 ): a
    * named runtime texture slot fed by a live texture provider.
    *
-   * @adapted JavaScript has no overloads: Carbon's SetParameter( name, ITr2TextureProvider*, uavMipLevel ) under its own name.
+   * @adapted JavaScript has no overloads: Carbon's SetParameter( name, ITr2TextureProvider*, uavMipLevel ) under its
+   *   own name. Coerces name to a string, a null one to ""; the body is our own _SetTextureParameter, whose Create
+   *   takes the mip level where Carbon calls SetUavMipLevel after Create.
    * @param {string} name Parameter name.
    * @param {?Object} texture Texture provider, or null to clear.
    * @param {number} [uavMipLevel=0] UAV mip level.
@@ -1736,7 +1748,10 @@ export class Tr2Effect extends Tr2Material
    * while it exists, never the texture itself. Null is Carbon's empty
    * Tr2TextureAL{}, which TEMP_PARAM resets a slot with.
    *
-   * @adapted JavaScript has no overloads: Carbon's SetParameter( name, const Tr2TextureAL&, uavMipLevel ) under its own name; null is the empty texture.
+   * @adapted JavaScript has no overloads: Carbon's SetParameter( name, const Tr2TextureAL&, uavMipLevel ) under its own
+   *   name; null is the empty texture. Coerces name to a string, a null one to ""; the body is our own
+   *   _SetTextureALParameter, which also records the reference it makes in _ownedProviders, as there are no destructors
+   *   to release it.
    * @param {string} name Parameter name.
    * @param {?Tr2TextureAL} texture Texture, or null for an empty one.
    * @param {number} [uavMipLevel=0] UAV mip level.
@@ -1753,7 +1768,9 @@ export class Tr2Effect extends Tr2Material
    * a named geometry buffer parameter holding a runtime GPU buffer. Null is
    * Carbon's empty Tr2BufferAL{}.
    *
-   * @adapted JavaScript has no overloads: Carbon's SetParameter( name, const Tr2BufferAL& ) under its own name; null is the empty buffer.
+   * @adapted JavaScript has no overloads: Carbon's SetParameter( name, const Tr2BufferAL& ) under its own name; null is
+   *   the empty buffer. Coerces name to a string, a null one to ""; the body is our own _SetBufferParameter, which also
+   *   records the runtime buffer it makes in _ownedProviders, as there are no destructors to release it.
    * @param {string} name Parameter name.
    * @param {?Tr2BufferAL} buffer Buffer, or null for an empty one.
    * @returns {void}
