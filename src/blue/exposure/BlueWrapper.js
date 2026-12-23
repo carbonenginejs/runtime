@@ -40,6 +40,11 @@ const SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
  * Carbon's `BlueWrapper`, with `BluePythonObject`, its base: a handle on one Blue object through which its exposed
  * members, methods and list items are read and written.
  *
+ * It is the interface a UI or other consumer uses to read and change an object by exposed name, as Python does in
+ * Carbon, without touching the object's internals: `PyGetAttr` and `PySetAttr` go through the class's member rows
+ * and each row's type, a method by its exposed row, and a list through IList so its owner is told. Every hook keeps
+ * Carbon's name.
+ *
  * Made only by `BlueWrapper.create`, which returns the object's one wrapper. Not a graph object: it is never saved,
  * copied or walked.
  *
