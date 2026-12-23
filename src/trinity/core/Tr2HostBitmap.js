@@ -72,13 +72,13 @@ function parseIntTuple(tuple, count)
     [ be.METHOD, "CreateCube", be.WRAP ],
     [ be.METHOD, "CreateVolume", be.WRAP ],
     [ be.METHOD, "CopyFromRenderTarget", be.WRAP, "_CopyFromRenderTargetPython" ],
-    [ be.METHOD, "CopyFromRenderTargetRegion", be.WRAP, "_CopyFromRenderTargetRegionPython" ],
+    [ be.METHOD, "CopyFromRenderTargetRegion", be.WRAP ],
     [ be.METHOD, "CopyFaceFromRenderTarget", be.WRAP, "_CopyFaceFromRenderTargetPython" ],
     [ be.METHOD, "CopyFromTextureRes", be.WRAP, "_CopyFromTextureResPython" ],
     [ be.METHOD, "CreateFromHeightData", be.WRAP ],
     [ be.METHOD, "GetRawData", undefined, "_PyGetRawData" ],
     [ be.METHOD, "GetMipRawData", undefined, "_PyGetMipRawData" ],
-    [ be.METHOD, "SetMipRawData", undefined, "_PySetMipRawData" ],
+    [ be.METHOD, "SetMipRawData" ],
     [ be.METHOD, "PopulateMargin", be.WRAP ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "width", be.READ ],
@@ -903,7 +903,7 @@ export class Tr2HostBitmap extends IRoot
    * @returns {null} None.
    * @throws {Error} "invalid bitmap", "mip level out of range" or "buffer too small".
    */
-  _PySetMipRawData(mipLevel, buffer)
+  SetMipRawData(mipLevel, buffer)
   {
     if (!this.IsValid()) throw new Error("invalid bitmap");
 
@@ -1090,7 +1090,7 @@ export class Tr2HostBitmap extends IRoot
    * @notImplemented
    * @throws {Error} Always.
    */
-  _CopyFromRenderTargetRegionPython(...args)
+  CopyFromRenderTargetRegion(...args)
   {
     throw new Error("Tr2HostBitmap.CopyFromRenderTargetRegionPython is not implemented in CarbonEngineJS.");
   }
@@ -1530,6 +1530,7 @@ export class Tr2HostBitmap extends IRoot
    * Carbon: ImageIO::BitmapDimensions::operator== (imageio/include/BitmapDimensions.h:66, 282-291).
    *
    * @implemented
+   * @renamed operator== JavaScript has no operator overloading.
    * @param {BitmapDimensions} other The description to compare with.
    * @returns {boolean} True when every field matches.
    * @carbon
@@ -1549,6 +1550,7 @@ export class Tr2HostBitmap extends IRoot
    * Carbon: ImageIO::HostBitmap::operator=( HostBitmap&& ) (imageio/include/HostBitmap.h:21; HostBitmap.cpp:63-69).
    *
    * @adapted JavaScript has no moves, so the move assignment is a named swap.
+   * @renamed operator= the move assignment, under a name JavaScript can call.
    * @param {HostBitmap} other The bitmap to exchange with.
    * @returns {Tr2HostBitmap} This bitmap.
    * @carbon

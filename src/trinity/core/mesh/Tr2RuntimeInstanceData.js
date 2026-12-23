@@ -36,12 +36,12 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "particleSystem", be.READWRITE | be.PERSIST ],
     [ be.PROP_RO, "count" ],
-    [ be.METHOD, "SetElementLayout", undefined, "PySetElementLayout" ],
-    [ be.METHOD, "SetData", undefined, "PySetData" ],
-    [ be.METHOD, "GetItem", undefined, "PyGetItem" ],
-    [ be.METHOD, "SetItem", undefined, "PySetItem" ],
-    [ be.METHOD, "GetItemElement", undefined, "PyGetItemElement" ],
-    [ be.METHOD, "SetItemElement", undefined, "PySetItemElement" ],
+    [ be.METHOD, "SetElementLayout" ],
+    [ be.METHOD, "SetData" ],
+    [ be.METHOD, "GetItem" ],
+    [ be.METHOD, "SetItem" ],
+    [ be.METHOD, "GetItemElement" ],
+    [ be.METHOD, "SetItemElement" ],
     [ be.METHOD, "UpdateData", be.WRAP ],
     [ be.METHOD, "UpdateBoundingBox", be.WRAP ],
     [ be.METHOD, "SetBoundingBox", be.WRAP ],
@@ -78,60 +78,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
 
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
-
-  /**
-   * Exposes Carbon's SetElementLayout binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
-   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
-   */
-  SetElementLayout(layout)
-  {
-    return this.PySetElementLayout(layout);
-  }
-
-  /**
-   * Exposes Carbon's SetData binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
-   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
-   */
-  SetData(rows)
-  {
-    return this.PySetData(rows);
-  }
-
-  /**
-   * Exposes Carbon's GetItem binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
-   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
-   */
-  GetItem(index)
-  {
-    return this.PyGetItem(index);
-  }
-
-  /**
-   * Exposes Carbon's SetItem binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
-   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
-   */
-  SetItem(index, row)
-  {
-    return this.PySetItem(index, row);
-  }
-
-  /**
-   * Exposes Carbon's GetItemElement binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
-   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
-   */
-  GetItemElement(index, elementIndex)
-  {
-    return this.PyGetItemElement(index, elementIndex);
-  }
-
-  /**
-   * Exposes Carbon's SetItemElement binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
-   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
-   */
-  SetItemElement(index, elementIndex, value)
-  {
-    return this.PySetItemElement(index, elementIndex, value);
-  }
 
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
@@ -341,10 +287,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Replaces the element layout and discards every existing row - a layout must
    * be set before any SetData.
    *
+   * Carbon's Python glue PySetElementLayout (Tr2RuntimeInstanceData_Blue.cpp:11), less its argument unpacking.
+   *
    * @adapted
    * @invalidates _dirty
    */
-  PySetElementLayout(layout)
+  SetElementLayout(layout)
   {
     this._setElementLayout(layout);
     this.DestroyData();
@@ -354,10 +302,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Replaces all instance rows and repacks the byte buffer; throws when no
    * layout has been set.
    *
+   * Carbon's Python glue PySetData (Tr2RuntimeInstanceData_Blue.cpp:77), less its argument unpacking.
+   *
    * @adapted
    * @invalidates _dirty
    */
-  PySetData(rows)
+  SetData(rows)
   {
     this._setData(rows);
   }
@@ -366,9 +316,11 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * A detached copy of one instance row, with its component arrays cloned so the
    * caller cannot alias stored data.
    *
+   * Carbon's Python glue PyGetItem (Tr2RuntimeInstanceData_Blue.cpp:151), less its argument unpacking.
+   *
    * @implemented
    */
-  PyGetItem(index)
+  GetItem(index)
   {
     this._assertItemIndex(index);
     return this._rows[index].map(Tr2RuntimeInstanceData._cloneValue);
@@ -378,10 +330,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Validates one instance row against the layout, stores it and rewrites its
    * bytes in place, marking the data dirty.
    *
+   * Carbon's Python glue PySetItem (Tr2RuntimeInstanceData_Blue.cpp:198), less its argument unpacking.
+   *
    * @adapted
    * @invalidates _dirty
    */
-  PySetItem(index, row)
+  SetItem(index, row)
   {
     this._assertItemIndex(index);
     const normalized = this._normalizeRow(row, index);
@@ -393,9 +347,11 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * A detached copy of one element of one instance row.
    *
+   * Carbon's Python glue PyGetItemElement (Tr2RuntimeInstanceData_Blue.cpp:277), less its argument unpacking.
+   *
    * @implemented
    */
-  PyGetItemElement(index, elementIndex)
+  GetItemElement(index, elementIndex)
   {
     this._assertItemIndex(index);
     this._assertElementIndex(elementIndex);
@@ -406,10 +362,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Validates and stores a single element of one row, patching only that
    * element's bytes in the packed buffer.
    *
+   * Carbon's Python glue PySetItemElement (Tr2RuntimeInstanceData_Blue.cpp:324), less its argument unpacking.
+   *
    * @adapted
    * @invalidates _dirty
    */
-  PySetItemElement(index, elementIndex, value)
+  SetItemElement(index, elementIndex, value)
   {
     this._assertItemIndex(index);
     this._assertElementIndex(elementIndex);
