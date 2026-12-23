@@ -395,6 +395,37 @@ export class CjsWebgpuWorkQueue
   }
 
   /**
+   * Copies a buffer range into a texture region, in order with the frame's draws: Metal's
+   * `MetalWorkQueue::UploadTexture` (`MetalWorkQueue.mm:1112-1143`), which records a blit and releases the encoder.
+   * WebGPU copies on the command encoder itself, so the open pass is released first, as `CopyTextureToTexture`
+   * does.
+   *
+   * @adapted between frames the device supplies an encoder and submits it, as CopyTextureToMTLBuffer does; no syncOnBuffer, as no caller here sets it.
+   * @param {GPUTexture} texture The texture to write.
+   * @param {GPUBuffer} srcBuffer The buffer to read.
+   * @param {number} slice The destination array layer.
+   * @param {number} mip The destination mip level.
+   * @param {{x: number, y: number, z: number}} origin The destination origin.
+   * @param {{width: number, height: number, depthOrArrayLayers: number}} size The copy size.
+   * @param {number} bytesPerRow Bytes per row in the buffer, a multiple of 256.
+   * @param {number} bytesPerSlice Bytes per slice in the buffer; divided by `bytesPerRow` for rows per image.
+   * @param {number} srcOffset Where the copy starts in the buffer.
+   * @param {GPUDevice} device Supplies an encoder, and submits it, when no frame encoder is open.
+   * @returns {void}
+   */
+  UploadTexture(texture, srcBuffer, slice, mip, origin, size, bytesPerRow, bytesPerSlice, srcOffset, device)
+  {
+    this._ReleaseEncoder();
+    const encoder = this._commandEncoder ?? device.createCommandEncoder({ label: "Tr2TextureAL upload" });
+    encoder.copyBufferToTexture(
+      { buffer: srcBuffer, offset: srcOffset, bytesPerRow, rowsPerImage: bytesPerSlice / bytesPerRow },
+      { texture, mipLevel: mip, origin: { x: origin.x, y: origin.y, z: origin.z + slice } },
+      size
+    );
+    if (!this._commandEncoder) device.queue.submit([encoder.finish()]);
+  }
+
+  /**
    * Carbon MetalWorkQueue::CopyTextureToMTLBuffer, with a GPUBuffer replacing
    * MTLBuffer. The device supplies an encoder when called between frames.
    * Waiting is owned by Tr2ReadbackALWebgpu because WebGPU cannot block.
@@ -1365,5 +1396,5 @@ function LoadOp(action)
 // that reaches this file without a build first. `meta.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
-// Donor: metal/MetalWorkQueue.h and MetalWorkQueue.mm. All 25 stamped methods are adapted: the encoder state machine (pending render-pass hint, pending clear, current encoder type, dirty state, per-draw state emission) is Metal's, run over a WebGPU GPUCommandEncoder, where Metal drives MTLCommandBuffer encoders directly. Notable differences: the render-pass hint takes a colour array and depth, ClearAttachment/SetRenderAttachments hold WebGPU attachment descriptors, a texture-to-buffer copy refuses waitForData (readback is awaited through its readback object), ClearBuffer uses clearBuffer rather than a compute kernel, and the dispatches and indirect draws use the WebGPU pass methods.
+// Donor: metal/MetalWorkQueue.h and MetalWorkQueue.mm. All 26 stamped methods are adapted: the encoder state machine (pending render-pass hint, pending clear, current encoder type, dirty state, per-draw state emission) is Metal's, run over a WebGPU GPUCommandEncoder, where Metal drives MTLCommandBuffer encoders directly. Notable differences: the render-pass hint takes a colour array and depth, ClearAttachment/SetRenderAttachments hold WebGPU attachment descriptors, a texture-to-buffer copy refuses waitForData (readback is awaited through its readback object), a texture upload outside a frame records into an encoder of its own, ClearBuffer uses clearBuffer rather than a compute kernel, and the dispatches and indirect draws use the WebGPU pass methods.
 meta.define(CjsWebgpuWorkQueue, { name: "CjsWebgpuWorkQueue" });

@@ -359,6 +359,45 @@ test("a texture copy closes the open pass and records on the command encoder", (
   assert.equal(queue.GetRenderPass(), null);
 });
 
+test("a texture upload closes the open pass and copies from the buffer on the command encoder", () =>
+{
+  // Metal's UploadTexture records a blit and releases the encoder (MetalWorkQueue.mm:1112-1143), so the texels land
+  // after the draws recorded before it and before those after it. The array slice rides in origin.z.
+  const calls = [];
+  const commandEncoder = {
+    beginRenderPass: () => ({ end: () => calls.push("end") }),
+    copyBufferToTexture: (source, destination, size) => calls.push({ source, destination, size })
+  };
+  const queue = new CjsWebgpuWorkQueue();
+
+  queue.SetCommandEncoder(commandEncoder, () => ({}));
+  queue.BeginFrame();
+  queue.RequireRenderPass();
+  queue.UploadTexture("texture", "buffer", 2, 1, { x: 4, y: 5, z: 0 }, { width: 8, height: 9, depthOrArrayLayers: 1 }, 256, 2304, 512, null);
+
+  assert.equal(calls[0], "end", "the render pass ended before the copy");
+  assert.deepEqual(calls[1], {
+    source: { buffer: "buffer", offset: 512, bytesPerRow: 256, rowsPerImage: 9 },
+    destination: { texture: "texture", mipLevel: 1, origin: { x: 4, y: 5, z: 2 } },
+    size: { width: 8, height: 9, depthOrArrayLayers: 1 }
+  });
+  assert.equal(queue.GetRenderPass(), null);
+});
+
+test("between frames a texture upload records into an encoder of its own and submits it", () =>
+{
+  const calls = [];
+  const device = {
+    createCommandEncoder: () => ({ copyBufferToTexture: source => calls.push([ "copy", source.offset ]), finish: () => "command-buffer" }),
+    queue: { submit: list => calls.push([ "submit", list ]) }
+  };
+  const queue = new CjsWebgpuWorkQueue();
+
+  queue.UploadTexture("texture", "buffer", 0, 0, { x: 0, y: 0, z: 0 }, { width: 1, height: 1, depthOrArrayLayers: 1 }, 256, 256, 768, device);
+
+  assert.deepEqual(calls, [ [ "copy", 768 ], [ "submit", [ "command-buffer" ] ] ]);
+});
+
 test("a clear runs on the attachments bound when it was made, before they change", () =>
 {
   // Metal's ClearAttachment puts the clear on the CURRENT descriptor, and

@@ -24,7 +24,7 @@ const TEXTURE_USAGE = Object.freeze({ TEXTURE_BINDING: 4, COPY_DST: 2, RENDER_AT
 
 function composed()
 {
-  const calls = { textures: [], writes: [], views: [] };
+  const calls = { textures: [], writes: [], views: [], buffers: [], bufferWrites: [], copies: [], submits: [] };
   const device = {
     createTexture(descriptor)
     {
@@ -48,11 +48,28 @@ function composed()
         }
       };
     },
-    createBuffer: descriptor => ({ kind: "buffer", descriptor, destroy() {} }),
+    createBuffer(descriptor)
+    {
+      const buffer = { kind: "buffer", descriptor, size: descriptor.size, destroyed: false, destroy() { buffer.destroyed = true; } };
+
+      calls.buffers.push(buffer);
+
+      return buffer;
+    },
+    createCommandEncoder: () => ({
+      beginRenderPass: () => ({ end() {} }),
+      copyBufferToTexture: (source, destination, size) => calls.copies.push({ source, destination, size }),
+      finish: () => "command-buffer"
+    }),
     // WebGPU's default texture limits (the spec's supported-limits table).
     limits: { maxTextureDimension2D: 8192, maxTextureDimension3D: 2048, maxBufferSize: 268435456 },
     features: new Set([ "texture-compression-bc" ]),
-    queue: { writeTexture(destination, data, layout, size) { calls.writes.push({ destination, bytes: data.byteLength, layout, size }); } },
+    queue: {
+      writeTexture(destination, data, layout, size) { calls.writes.push({ destination, bytes: data.byteLength, layout, size }); },
+      writeBuffer(buffer, offset, data, dataOffset, size) { calls.bufferWrites.push({ buffer, offset, bytes: data.slice(dataOffset, dataOffset + size) }); },
+      submit(list) { calls.submits.push(list); },
+      onSubmittedWorkDone: () => Promise.resolve()
+    },
     lost: new Promise(() => {}),
     createShaderModule: descriptor => ({ kind: "module", descriptor }),
     pushErrorScope() {},
@@ -304,7 +321,7 @@ test("a 24-bit volume DDS becomes a 3D bgra8unorm texture, one write for all its
   assert.equal(calls.writes[0].size.depthOrArrayLayers, 4);
 });
 
-test("a CPU-writable texture maps for writing and uploads on unmap (Carbon's MapForWriting, as Tr2DataTextureManager uses it)", async () =>
+test("a CPU-writable texture maps for writing, and unmap copies it in through the write buffer (Carbon's MapForWriting, as Tr2DataTextureManager uses it)", async () =>
 {
   const { Tr2TextureSubresource } = await import("../../../npm/dist/trinityal/index.js");
   const { al, calls } = composed();
@@ -319,17 +336,61 @@ test("a CPU-writable texture maps for writing and uploads on unmap (Carbon's Map
 
   const mapped = texture.MapForWriting(Tr2TextureSubresource.create__MipLevel(0), al);
   assert.equal(mapped.result, ALResult.S_OK);
-  assert.equal(mapped.pitch, 64);
-  assert.equal(mapped.data.byteLength, 128);
+  assert.equal(mapped.pitch, 256, "64-byte rows rounded up to the 256 bytes WebGPU's buffer copies require");
+  assert.equal(mapped.data.byteLength, 512);
   new Float32Array(mapped.data.buffer).fill(0.5);
-  assert.equal(calls.writes.length, 0, "nothing is uploaded until unmap");
+  assert.equal(calls.bufferWrites.length, 0, "nothing is uploaded until unmap");
 
   assert.equal(texture.UnmapForWriting(al), ALResult.S_OK);
-  assert.equal(calls.writes.length, 1);
-  assert.equal(calls.writes[0].bytes, 128);
-  assert.equal(calls.writes[0].layout.bytesPerRow, 64);
-  assert.deepEqual(calls.writes[0].size, { width: 4, height: 2, depthOrArrayLayers: 1 });
+  assert.equal(calls.writes.length, 0, "no writeTexture, which would land before the frame's draws");
+  assert.equal(calls.bufferWrites.length, 1);
+  assert.equal(calls.bufferWrites[0].offset, 0);
+  assert.equal(calls.bufferWrites[0].bytes.byteLength, 512);
+  assert.equal(calls.copies.length, 1);
+  assert.deepEqual(calls.copies[0].source, { buffer: calls.bufferWrites[0].buffer, offset: 0, bytesPerRow: 256, rowsPerImage: 2 });
+  assert.deepEqual(calls.copies[0].size, { width: 4, height: 2, depthOrArrayLayers: 1 });
+  assert.equal(calls.submits.length, 1, "between frames the copy is submitted at once");
   assert.equal(texture.UnmapForWriting(al), ALResult.E_INVALIDCALL, "unmap without a map");
+});
+
+test("maps in one scene each take a range of their own, copied in order into the frame's encoder; a later scene reuses them", async () =>
+{
+  // Metal gives each map its own range of m_mtlWriteBuffer, frees ranges whose frame is done, and grows the buffer by
+  // mip 0 when no range fits (Tr2TextureALMetal.mm:675-748). Here a range is free once its scene is submitted.
+  const { Tr2TextureSubresource } = await import("../../../npm/dist/trinityal/index.js");
+  const { al, calls } = composed();
+  const texture = new CjsWebgpuTextureAL();
+  // 16x4 RGBA8: 64-byte rows round up to 256, so each map and mip 0 take 1 KB.
+  const desc = Tr2BitmapDimensions.create__WidthHeightMipCountFormat(16, 4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM);
+  assert.equal(texture.Create(desc, new Tr2MsaaDesc(), Tr2GpuUsage.SHADER_RESOURCE, Tr2CpuUsage.WRITE | Tr2CpuUsage.WRITE_OFTEN, null, al), ALResult.S_OK);
+  const whole = Tr2TextureSubresource.create__MipLevel(0);
+  const write = value =>
+  {
+    const mapping = texture.MapForWriting(whole, al);
+    mapping.data.fill(value);
+    assert.equal(texture.UnmapForWriting(al), ALResult.S_OK);
+    const last = calls.bufferWrites.at(-1);
+    return [ calls.buffers.indexOf(last.buffer), last.offset, last.bytes[0] ];
+  };
+
+  al.BeginScene();
+  assert.deepEqual(write(1), [ 0, 0, 1 ], "the first map makes a 1 KB buffer and takes its start");
+  assert.deepEqual(write(2), [ 1, 0, 2 ], "no room: a buffer of 2 KB replaces it");
+  assert.deepEqual(write(3), [ 1, 1024, 3 ], "the next map follows in the same buffer");
+  assert.deepEqual(calls.buffers.map(buffer => buffer.size), [ 1024, 2048 ]);
+  assert.deepEqual(calls.copies.map(copy => [ calls.buffers.indexOf(copy.source.buffer), copy.source.offset ]), [ [ 0, 0 ], [ 1, 0 ], [ 1, 1024 ] ], "each copy reads its own range, in map order");
+  assert.equal(calls.writes.length, 0);
+  assert.equal(calls.submits.length, 0, "the copies are in the frame's encoder");
+  assert.equal(calls.buffers[0].destroyed, false, "the replaced buffer outlives the copy recorded from it");
+
+  al.EndScene();
+  assert.equal(calls.submits.length, 1);
+  assert.equal(calls.buffers[0].destroyed, true, "and goes once the scene is submitted");
+
+  al.BeginScene();
+  assert.deepEqual(write(4), [ 1, 0, 4 ], "a submitted scene's ranges are free again");
+  assert.equal(calls.buffers.length, 2);
+  al.EndScene();
 });
 
 test("MapForWriting refuses a texture without CPU write and an incomplete box", async () =>
@@ -629,15 +690,16 @@ test("boxed atlas writes upload only their rectangle and preserve adjacent texel
   const region = Tr2TextureSubresource.create__MipLevel(0).SetRect(7, 3, 12, 9);
   const mapping = texture.MapForWriting(region, al);
   assert.equal(mapping.result, ALResult.S_OK);
-  assert.equal(mapping.pitch, 20);
-  assert.equal(mapping.data.byteLength, 120);
+  assert.equal(mapping.pitch, 256);
+  assert.equal(mapping.data.byteLength, 1536);
   mapping.data.fill(255);
   assert.equal(texture.UnmapForWriting(al), ALResult.S_OK);
-  assert.equal(calls.writes.length, 1);
-  assert.deepEqual(calls.writes[0].destination.origin, { x: 7, y: 3, z: 0 });
-  assert.deepEqual(calls.writes[0].size, { width: 5, height: 6, depthOrArrayLayers: 1 });
-  assert.equal(calls.writes[0].layout.bytesPerRow, 20);
-  assert.equal(calls.writes[0].layout.rowsPerImage, 6);
+  assert.equal(calls.writes.length, 0);
+  assert.equal(calls.copies.length, 1);
+  assert.deepEqual(calls.copies[0].destination.origin, { x: 7, y: 3, z: 0 });
+  assert.deepEqual(calls.copies[0].size, { width: 5, height: 6, depthOrArrayLayers: 1 });
+  assert.equal(calls.copies[0].source.bytesPerRow, 256);
+  assert.equal(calls.copies[0].source.rowsPerImage, 6);
   assert.equal(texture.MapForWriting(Tr2TextureSubresource.create__MipLevel(0).SetRect(31, 0, 34, 1), al).result, ALResult.E_INVALIDARG);
 });
 

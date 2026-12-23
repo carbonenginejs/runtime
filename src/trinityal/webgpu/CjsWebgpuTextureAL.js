@@ -31,7 +31,7 @@ import { CjsWebgpuVideoColorSampler } from "./CjsWebgpuVideoColorSampler.js";
 import { Tr2ReadbackALWebgpu } from "./Tr2ReadbackALWebgpu.js";
 import { IsCompressedFormat, GetBytesPerPixel } from "#consts/render-context";
 import { Tr2MemoryCounterAL } from "../Tr2MemoryCounterAL.js";
-import { CjsWebgpuDevice, g_ccpStatistics_textureBytesWritten } from "./CjsWebgpuDevice.js";
+import { CjsWebgpuDevice, g_ccpStatistics_bufferBytesWritten, g_ccpStatistics_textureBytesWritten } from "./CjsWebgpuDevice.js";
 
 const NO_HEAP_INDEX = 0xffffffff;
 
@@ -133,6 +133,17 @@ function StorageFormatFor(format)
 }
 
 /**
+ * A row pitch rounded up to 256 bytes, the multiple WebGPU's buffer-texture copies require of `bytesPerRow`.
+ *
+ * @param {number} pitch Bytes per row.
+ * @returns {number} The aligned pitch.
+ */
+function CopyPitch(pitch)
+{
+  return Math.ceil(pitch / 256) * 256;
+}
+
+/**
  * Copies one subresource of a `GPUTexture` into a new mappable buffer through the work queue, for `CreateReadback`:
  * a texture's and the canvas back buffer's. Rows are padded to WebGPU's 256-byte alignment. The copy is encoded here,
  * before anything awaits, so a canvas texture is read in the frame it belongs to.
@@ -150,7 +161,7 @@ export function CreateTextureReadback(texture, desc, region, al, webgpu)
   const box = region.HasBox() ? region.box : null;
   const width = box ? box.right - box.left : desc.GetMipWidth(mip);
   const height = box ? box.bottom - box.top : desc.GetMipHeight(mip);
-  const rowPitch = Math.ceil(width * GetBytesPerPixel(desc.GetFormat()) / 256) * 256;
+  const rowPitch = CopyPitch(width * GetBytesPerPixel(desc.GetFormat()));
   const device = webgpu.GetDevice();
   const usage = webgpu.GetBufferUsage();
   const buffer = device.createBuffer({ label: "Tr2ReadbackAL", size: rowPitch * height, usage: usage.MAP_READ | usage.COPY_DST });
@@ -888,19 +899,41 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /** The subresource the current write mapping covers, or null when unmapped. */
   _mappedRegion = null;
 
+  /** The row pitch the current write mapping handed out. */
+  _mappedPitch = 0;
+
   /**
-   * Hands out memory for writing one subresource, Carbon's `MapForWriting`,
-   * with the stub's checks (`Tr2TextureALStub.MapForWriting`).
+   * Carbon m_mtlWriteBuffer (Tr2TextureALMetal.mm:690-695): the GPU buffer write mappings are copied into the texture
+   * from, made at the first map.
    *
-   * WebGPU has no mappable texture memory, so the memory is a CPU copy of the
-   * mip, uploaded by `UnmapForWriting` with `queue.writeTexture` - the shape
-   * this backend's constant buffers already use. The copy starts zeroed, not
-   * with the texture's contents, because WebGPU cannot read a texture back
-   * synchronously. A boxed mapping stages only that rectangle and uploads only
-   * that rectangle, preserving all neighbouring atlas texels. Compressed
-   * boxes remain unsupported, matching the native DX11 mapping restriction.
+   * @type {GPUBuffer|null}
+   */
+  _writeBuffer = null;
+
+  /**
+   * Carbon m_mappedRanges: the ranges of the write buffer earlier maps took, with the scene each was recorded in,
+   * oldest first.
    *
-   * @adapted
+   * @type {Array<{offset: number, size: number, scene: number}>}
+   */
+  _mappedRanges = [];
+
+  /** Carbon m_mappedRange: the range the current write mapping takes; size 0 when unmapped. */
+  _mappedRange = { offset: 0, size: 0, scene: 0 };
+
+  /**
+   * Hands out memory for writing one subresource, Carbon's `MapForWriting` (`Tr2TextureALMetal.mm:625-760`), with
+   * the stub's checks (`Tr2TextureALStub.MapForWriting`).
+   *
+   * As Metal does, each map takes its own range of the write buffer, after the ranges of earlier maps that a draw
+   * still to be submitted may read, and the buffer grows by mip 0's size when no range fits. `UnmapForWriting` then
+   * copies the range into the texture in order with the draws, so several maps in one frame each reach the draws
+   * recorded after them. WebGPU has no CPU-visible GPU memory, so the memory handed out is a CPU copy that
+   * `UnmapForWriting` writes into the range. Its rows are 256-byte aligned, as WebGPU's buffer-to-texture copy
+   * requires, and the pitch returned says so. The copy starts zeroed, not with the texture's contents, because
+   * WebGPU cannot read a texture back synchronously. Compressed boxes are refused, as Metal refuses them.
+   *
+   * @adapted a CPU copy with 256-byte rows; ranges free by scene, not frame, since WebGPU orders a write after every earlier submit.
    * @param {object} region A `Tr2TextureSubresource`.
    * @param {object} renderContext The render context, Trinity's or the AL.
    * @returns {{result: number, data: Uint8Array|null, pitch: number}} The mapping.
@@ -919,45 +952,140 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 
     const mip = region.startMipLevel;
     const box = region.HasBox() ? region.box : null;
-    const pitch = box ? (box.right - box.left) * GetBytesPerPixel(this._desc.GetFormat()) : this._desc.GetMipPitch(mip);
+    const pitch = CopyPitch(box ? (box.right - box.left) * GetBytesPerPixel(this._desc.GetFormat()) : this._desc.GetMipPitch(mip));
     const rows = box ? box.bottom - box.top : this._desc.GetMipNumRows(mip);
     const depth = box ? box.back - box.front : Math.max(1, this._desc.GetMipDepth(mip));
-    const size = pitch * rows * depth;
+    const bufferSize = pitch * rows * depth;
 
-    if (size === 0) return { result: ALResult.E_FAIL, data: null, pitch: 0 };
-    if (this._mappedData === null || this._mappedData.length !== size) this._mappedData = new Uint8Array(size);
+    if (bufferSize === 0) return { result: ALResult.E_FAIL, data: null, pitch: 0 };
 
+    const scene = al.GetRecordingSceneNumber();
+    const ranges = this._mappedRanges;
+
+    while (ranges.length !== 0 && ranges[0].scene < scene) ranges.shift();
+
+    if (this._writeBuffer === null) this._CreateWriteBuffer(this._MipZeroWriteSize());
+
+    let start = 0;
+    if (ranges.length !== 0)
+    {
+      const head = ranges[0].offset;
+      const tail = ranges[ranges.length - 1].offset + ranges[ranges.length - 1].size;
+
+      if (head < tail)
+      {
+        if (tail + bufferSize <= this._writeBuffer.size) start = tail;
+        else if (bufferSize <= head) start = 0;
+        else start = this._GrowWriteBuffer();
+      }
+      else if (tail + bufferSize <= head)
+      {
+        start = tail;
+      }
+      else
+      {
+        start = this._GrowWriteBuffer();
+      }
+    }
+
+    this._mappedRange.offset = start;
+    this._mappedRange.size = bufferSize;
+    this._mappedRange.scene = scene;
+    ranges.push({ offset: start, size: bufferSize, scene });
+
+    if (this._mappedData === null || this._mappedData.length !== bufferSize) this._mappedData = new Uint8Array(bufferSize);
     this._mappedRegion = region;
+    this._mappedPitch = pitch;
 
     return { result: ALResult.S_OK, data: this._mappedData, pitch };
   }
 
   /**
-   * Uploads what was written into the mapping, Carbon's `UnmapForWriting`.
-   * The CPU copy is kept for the next map only when the texture was created
-   * `WRITE_OFTEN`, as the stub keeps its buffer. The slice pitch passed on is
-   * one slice (`pitch * height`); `UpdateSubresource` uploads the mip's full
-   * depth from the whole mapping.
+   * Mip 0's size in the write buffer, with its rows 256-byte aligned: what Metal sizes the buffer and each growth by
+   * (`m_desc.GetMipSize( 0 )`).
    *
-   * @adapted
+   * @returns {number} Bytes.
+   */
+  _MipZeroWriteSize()
+  {
+    return CopyPitch(this._desc.GetMipPitch(0)) * this._desc.GetMipNumRows(0) * Math.max(1, this._desc.GetMipDepth(0));
+  }
+
+  /**
+   * Makes the write buffer and counts it on the texture's memory (`Tr2TextureALMetal.mm:692-694`).
+   *
+   * @param {number} size Bytes.
+   */
+  _CreateWriteBuffer(size)
+  {
+    const usage = this._webgpu.GetBufferUsage();
+    this._writeBuffer = this._webgpu.GetDevice().createBuffer({ label: `${this._name || "Tr2TextureAL"} write`, size, usage: usage.COPY_SRC | usage.COPY_DST });
+    this._memory.Grow(size);
+  }
+
+  /**
+   * Replaces the write buffer with one mip 0 larger and forgets the old one's ranges (`Tr2TextureALMetal.mm:715-723`).
+   * The old buffer goes once the frame is submitted, since copies already recorded read it.
+   *
+   * @returns {number} 0, where the next range starts.
+   */
+  _GrowWriteBuffer()
+  {
+    const old = this._writeBuffer;
+
+    this._memory.Shrink(old.size);
+    this._al.ReleaseLater(() => old.destroy());
+    this._CreateWriteBuffer(this._MipZeroWriteSize() + old.size);
+    this._mappedRanges.length = 0;
+
+    return 0;
+  }
+
+  /**
+   * Copies what was written into the texture, Carbon's `UnmapForWriting` (`Tr2TextureALMetal.mm:762-808`): the
+   * CPU copy goes into its range of the write buffer, and the work queue records the copy from there into the
+   * texture in order with the draws. The CPU copy is kept for the next map only when the texture was created
+   * `WRITE_OFTEN`, as the stub keeps its buffer.
+   *
+   * @adapted writes the CPU copy into the range where Metal marks the range modified; returns an ALResult where Carbon returns void.
    * @param {object} renderContext The render context, Trinity's or the AL.
    * @returns {number} An `ALResult` value.
    */
   UnmapForWriting(renderContext)
   {
-    if (this._mappedRegion === null) return ALResult.E_INVALIDCALL;
+    const range = this._mappedRange;
+
+    if (range.size === 0) return ALResult.E_INVALIDCALL;
 
     const region = this._mappedRegion;
     const mip = region.startMipLevel;
     const box = region.HasBox() ? region.box : null;
-    const pitch = box ? (box.right - box.left) * GetBytesPerPixel(this._desc.GetFormat()) : this._desc.GetMipPitch(mip);
+    const volume = this._desc.GetType() === TextureType.TEX_TYPE_3D;
     const rows = box ? box.bottom - box.top : this._desc.GetMipNumRows(mip);
-    const result = this.UpdateSubresource(region, this._mappedData, pitch, pitch * rows, renderContext);
+    const device = this._webgpu.GetDevice();
 
+    device.queue.writeBuffer(this._writeBuffer, range.offset, this._mappedData, 0, range.size);
+    g_ccpStatistics_bufferBytesWritten.Add(range.size);
+    RenderContextALOf(renderContext).GetWorkQueue().UploadTexture(
+      this._texture,
+      this._writeBuffer,
+      volume ? 0 : region.startFace,
+      mip,
+      { x: box ? box.left : 0, y: box ? box.top : 0, z: box ? box.front : 0 },
+      { width: box ? box.right - box.left : this._desc.GetMipWidth(mip),
+        height: box ? box.bottom - box.top : this._desc.GetMipHeight(mip),
+        depthOrArrayLayers: volume ? (box ? box.back - box.front : this._desc.GetMipDepth(mip)) : 1 },
+      this._mappedPitch,
+      this._mappedPitch * rows,
+      range.offset,
+      device
+    );
+
+    range.size = 0;
     this._mappedRegion = null;
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.WRITE_OFTEN)) this._mappedData = null;
 
-    return result;
+    return ALResult.S_OK;
   }
 
   /**
@@ -1192,11 +1320,16 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
       shadow.texture.destroy();
       shadow.buffer.destroy();
     });
+    const writeBuffer = this._writeBuffer;
+    if (writeBuffer) this._al.ReleaseLater(() => writeBuffer.destroy());
     this._texture = null;
     this._depthShadow = null;
     this._views = new Map();
     this._mappedData = null;
     this._mappedRegion = null;
+    this._writeBuffer = null;
+    this._mappedRanges.length = 0;
+    this._mappedRange.size = 0;
     this._desc = null;
     this._format = null;
     this._srgbFormat = null;
@@ -1270,7 +1403,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 // the FILE name, because only one backend compiles at a time; we ship them
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
-// Donor: metal/Tr2TextureALMetal.mm. OpenShared is E_FAIL as in Metal. CopySubresourceRegion and GenerateMipMaps keep Metal's checks and loops over the work queue. IsValid is adapted (also tracks the video generation). UnmapForReading, MapForWriting (out shape, a single staging array) and UnmapForWriting (uploads through UpdateSubresource) are adapted. SetName stores the name and sets the GPUTexture label.
+// Donor: metal/Tr2TextureALMetal.mm. OpenShared is E_FAIL as in Metal. CopySubresourceRegion and GenerateMipMaps keep Metal's checks and loops over the work queue. IsValid is adapted (also tracks the video generation). UnmapForReading, MapForWriting (out shape, a CPU copy with 256-byte rows, ranges freed by scene) and UnmapForWriting (writes the copy into its range of the write buffer, then the work queue's UploadTexture) are adapted. SetName stores the name and sets the GPUTexture label.
 // Donor: metal/Tr2TextureALMetal.mm (Resolve 1100-1140, GetSharedHandle, heap indices, Describe, memory class). Resolve copies the single-sample case as Metal does and returns E_FAIL for MSAA, which WebGPU resolves through a render-pass resolve target (adapted). GetSharedHandle is notSupported: WebGPU has no shared handle. The heap-index getters return 0xffffffff (WebGPU has no heap). GetMemoryClass is AL_MEMORY_VIDEO where Metal says MANAGED. Describe writes memoryClass only.
 
 meta.define({

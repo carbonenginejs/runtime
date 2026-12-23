@@ -209,15 +209,23 @@ test("WebGPU MapForWriting on a volume maps every depth slice", () =>
   texture._texture = {};
   texture._cpuUsage = Tr2CpuUsage.WRITE;
   texture._desc = BitmapDimensions.create__TypeFormatWidthHeightDepthMipCount(TextureType.TEX_TYPE_3D, PixelFormat.PIXEL_FORMAT_R8_UNORM, 4, 2, 3, 1);
-  let upload;
-  texture._webgpu = { GetDevice: () => ({ queue: { writeTexture: (_target, bytes, layout, size) => { upload = { bytes, layout, size }; } } }) };
-  const al = { IsValid: () => true };
+  let written, upload;
+  texture._webgpu = {
+    GetBufferUsage: () => ({ COPY_SRC: 4, COPY_DST: 8 }),
+    GetDevice: () => ({ createBuffer: descriptor => ({ size: descriptor.size }), queue: { writeBuffer: (_buffer, offset, _data, _dataOffset, size) => { written = { offset, size }; } } })
+  };
+  const al = {
+    IsValid: () => true,
+    GetRecordingSceneNumber: () => 1,
+    GetWorkQueue: () => ({ UploadTexture: (_texture, _buffer, slice, _mip, origin, size, bytesPerRow, bytesPerSlice) => { upload = { slice, origin, size, rowsPerImage: bytesPerSlice / bytesPerRow }; } })
+  };
   const mapping = texture.MapForWriting(Tr2TextureSubresource.create__MipLevel(0), al);
-  assert.equal(mapping.pitch, 4);
-  assert.equal(mapping.data.length, 4 * 2 * 3);
+  assert.equal(mapping.pitch, 256, "4-byte rows rounded up to the 256 bytes WebGPU's buffer copies require");
+  assert.equal(mapping.data.length, 256 * 2 * 3);
   texture.UnmapForWriting(al);
-  assert.equal(upload.bytes.length, 24);
-  assert.equal(upload.layout.rowsPerImage, 2);
+  assert.deepEqual(written, { offset: 0, size: 256 * 2 * 3 });
+  assert.equal(upload.rowsPerImage, 2);
+  assert.equal(upload.slice, 0, "a volume's depth rides in the origin, not the slice");
   assert.deepEqual(upload.size, { width: 4, height: 2, depthOrArrayLayers: 3 });
 });
 
