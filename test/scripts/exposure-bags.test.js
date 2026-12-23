@@ -60,6 +60,16 @@ test("bags are read only from be.define with an object naming the class", () =>
     assert.equal(readBags(bagSource()).length, 1);
 });
 
+test("a bag called on its class is read as a decorator bag is, with the class's getters", () =>
+{
+    const bags = readBags("class A { get size() { return 0; } }\nbe.define({ name: \"Fixture\", members: [ [ be.METHOD, \"Run\", be.WRAP ] ] })(A);");
+    assert.equal(bags.length, 1);
+    assert.equal(bags[0].name, "Fixture");
+    assert.deepEqual(bags[0].members.map(row => row.name), [ "Run" ]);
+    assert.deepEqual([ ...bags[0].accessors ], [ "size" ]);
+    assert.equal(readBags("@be.define({ name: \"Fixture\", members: [] }) class A {}").length, 1, "a decorator bag is read once");
+});
+
 test("rows out of Carbon's order are one order finding", () =>
 {
     const swapped = [ members[2], members[0], ...members.slice(1, 2), ...members.slice(3) ];

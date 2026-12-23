@@ -193,7 +193,8 @@ function macroArgument(text, at, index)
 }
 
 /**
- * The `be.define` exposure bags written in one source file.
+ * The `be.define` exposure bags written in one source file: as a class decorator (`@be.define({...})`) or called on
+ * the class (`be.define({...})(Class)`).
  *
  * @param {string} source The module source.
  * @param {string} [file] Its path, for messages.
@@ -204,21 +205,40 @@ export function readBags(source, file = "input.js")
 {
     const ast = parse(source, { sourceType: "module", plugins: [ "decorators" ], sourceFilename: file });
     const bags = [];
+    // The class's own getters: a MAPFLOATARRAYSIZE row is realised as an accessor under its exposed name.
+    const accessors = classNode => new Set(classNode.body.body.filter(member => member.kind === "get" && member.key.type === "Identifier").map(member => member.key.name));
+    const bagArgument = call => (call.type === "CallExpression" && isMember(call.callee, "be", "define") && call.arguments.length
+        && call.arguments[0].type === "ObjectExpression" && property(call.arguments[0], "name") ? call.arguments[0] : null);
+    const classes = new Map();
+    const called = [];
     const visit = classPath =>
     {
-        for (const decorator of classPath.node.decorators ?? [])
+        if (classPath.node.id) classes.set(classPath.node.id.name, classPath.node);
+        for (const decorator of classPath.node.decorators || [])
         {
-            const call = decorator.expression;
-            if (call.type !== "CallExpression" || !isMember(call.callee, "be", "define")) continue;
-            const argument = call.arguments[0];
-            if (!argument || argument.type !== "ObjectExpression" || !property(argument, "name")) continue;
+            const argument = bagArgument(decorator.expression);
+            if (argument === null) continue;
             const bag = readBag(argument, file);
-            // The class's own getters: a MAPFLOATARRAYSIZE row is realised as an accessor under its exposed name.
-            bag.accessors = new Set(classPath.node.body.body.filter(member => member.kind === "get" && member.key.type === "Identifier").map(member => member.key.name));
+            bag.accessors = accessors(classPath.node);
             bags.push(bag);
         }
     };
-    traverse(ast, { ClassDeclaration: visit, ClassExpression: visit });
+    traverse(ast, {
+        ClassDeclaration: visit,
+        ClassExpression: visit,
+        CallExpression(callPath)
+        {
+            const argument = bagArgument(callPath.node.callee);
+            if (argument !== null) called.push([ argument, callPath.node.arguments[0] ]);
+        }
+    });
+    for (const [ argument, target ] of called)
+    {
+        const bag = readBag(argument, file);
+        const classNode = target && target.type === "Identifier" ? classes.get(target.name) : undefined;
+        bag.accessors = classNode === undefined ? new Set() : accessors(classNode);
+        bags.push(bag);
+    }
     return bags;
 }
 
@@ -228,13 +248,15 @@ function readBag(node, file)
     const nameNode = property(node, "name");
     const name = nameNode.type === "StringLiteral" ? nameNode.value : null;
     if (name === null) problems.push("name: not a string literal");
-    const interfaces = (property(node, "interfaces")?.elements ?? []).map(element => referenceName(element));
+    const interfacesNode = property(node, "interfaces");
+    const interfaces = (interfacesNode === undefined ? [] : interfacesNode.elements).map(element => referenceName(element));
     const chainToNode = property(node, "chainTo");
     // A class that stands for a Carbon class (`replaces`) is compared with that class's block.
     const replacesNode = property(node, "replaces");
-    const replaces = replacesNode?.type === "StringLiteral" ? replacesNode.value : null;
+    const replaces = replacesNode !== undefined && replacesNode.type === "StringLiteral" ? replacesNode.value : null;
     const members = [];
-    for (const [ index, rowNode ] of (property(node, "members")?.elements ?? []).entries())
+    const membersNode = property(node, "members");
+    for (const [ index, rowNode ] of (membersNode === undefined ? [] : membersNode.elements).entries())
     {
         const row = readRow(rowNode);
         if (typeof row === "string") problems.push(`row ${index}: ${row}`);
@@ -259,7 +281,7 @@ function readRow(node)
         case "ATTR":
             return { kind, name, flags: flagValue(rest[0]), key: literal(rest[1]) ?? name };
         case "ATTR_CHOOSER":
-            return { kind, name, flags: flagValue(rest[0]), chooser: rest[1]?.type === "NullLiteral" ? null : literal(rest[1]), key: literal(rest[2]) ?? name };
+            return { kind, name, flags: flagValue(rest[0]), chooser: rest[1] !== undefined && rest[1] !== null && rest[1].type === "NullLiteral" ? null : literal(rest[1]), key: literal(rest[2]) ?? name };
         case "ATTR_INDEX":
             return { kind, name, flags: flagValue(rest[0]), key: literal(rest[2]) ?? null };
         case "METHOD":
