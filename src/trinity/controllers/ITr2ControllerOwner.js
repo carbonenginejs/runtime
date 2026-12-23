@@ -36,7 +36,7 @@ export class ITr2ControllerOwner extends IRoot
   /**
    * Sets one named controller variable on every controller this object owns.
    *
-   * @adapted
+   * @implemented
    * @param {string} _name The variable's name.
    * @param {number} _value Its new value.
    * @carbon
@@ -48,7 +48,7 @@ export class ITr2ControllerOwner extends IRoot
   /**
    * Reads one named controller variable.
    *
-   * @adapted
+   * @adapted no reference out-parameters: Carbon's bool and float& pair is the value, or null.
    * @param {string} _name The variable's name.
    * @returns {number|null} Its value, or null when no controller exposes it.
    * @carbon
@@ -61,7 +61,7 @@ export class ITr2ControllerOwner extends IRoot
   /**
    * Delivers one named controller event.
    *
-   * @adapted
+   * @implemented
    * @param {string} _name The event's name.
    * @carbon
    */
@@ -72,7 +72,7 @@ export class ITr2ControllerOwner extends IRoot
   /**
    * Starts every controller this object owns.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   StartControllers()
@@ -85,7 +85,7 @@ export class ITr2ControllerOwner extends IRoot
    * Carbon's default contributes the owner itself, and so does this one: an
    * object with no other roots to offer is still a binding root.
    *
-   * @adapted
+   * @adapted the unordered_map is a plain object, also returned; one object identity, so `this` is the root object.
    * @param {object} out Caller-owned map, mutated in place.
    * @returns {object} The same map.
    * @carbon
@@ -100,7 +100,7 @@ export class ITr2ControllerOwner extends IRoot
   /**
    * Adopts a controller, however it arrived - SOF, a resource, or code.
    *
-   * @adapted
+   * @implemented
    * @param {object} _controller An `ITr2Controller`.
    * @carbon
    */
