@@ -116,7 +116,7 @@
     "src/trinity/sprite2d/Tr2Sprite2dScene.js": 1,
     "src/trinity/utilities/Tr2MaterialBoundsAdjustment.js": 1,
     "src/trinityal/Tr2DeviceResourceAL/Tr2BaseDeviceResourceAL.js": 1,
-    "src/trinityal/Tr2DrawUPHelper.js": 4,
+    "src/trinityal/Tr2DrawUPHelper.js": 3,
     "src/trinityal/Tr2LockGuard.js": 2,
     "src/trinityal/stub/Tr2BufferALStub.js": 1,
     "src/trinityal/stub/Tr2ConstantBufferALStub.js": 1,

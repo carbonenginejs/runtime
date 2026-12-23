@@ -138,7 +138,7 @@ export class Tr2DrawUPHelper
   /**
    * Draws non-indexed from caller memory.
    *
-   * @adapted
+   * @implemented
    * @param {number} topology A `Topology` value; the context's bound topology.
    * @param {number} primitiveCount Primitives to draw.
    * @param {ArrayBufferView} vertexStreamZeroData The vertices.
