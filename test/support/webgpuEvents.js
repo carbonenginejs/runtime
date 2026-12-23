@@ -1,7 +1,7 @@
 // Records what a WebGPU work queue and render context do, by wrapping their methods: the encoder opens and closes,
 // frame boundaries, draws, dispatches, transfers and pipeline lookups, in order. The library keeps no such log; a
 // test installs this spy on the objects it drives and drains the events it asserts on.
-import { ApplyRenderPassHint, EncoderType, MergeHintOverClear } from "../../npm/dist/trinityal/webgpu/internal.js";
+import { EncoderType } from "../../npm/dist/trinityal/webgpu/internal.js";
 
 /**
  * Wraps one method so `after` runs with its arguments once the original returns.
@@ -40,8 +40,27 @@ export function recordQueueEvents(queue, events = [])
   {
     if (queue._currentEncoderType !== EncoderType.NONE) push({ type: "close", encoderType: queue._currentEncoderType });
   }, null);
-  wrap(queue, "_GetRenderEncoder", (forDraw = true) => ApplyRenderPassHint(MergeHintOverClear(queue._pendingRenderPassHint, queue._pendingClear), forDraw),
-    attachments => push({ type: "open", encoderType: EncoderType.RENDER, attachments }));
+  // The attachments are the ones the queue folds and hands to _describePass. A queue with no command encoder is lent
+  // one for the call, whose pass is null, and its encoder state is put back after.
+  wrap(queue, "_GetRenderEncoder", () =>
+  {
+    const lend = queue._commandEncoder === null;
+    const describe = queue._describePass;
+    const encoderState = queue._encoderState;
+    let attachments;
+    if (lend) queue._commandEncoder = { beginRenderPass: () => null };
+    queue._describePass = folded => { attachments = folded; return lend ? null : describe(folded); };
+    return () =>
+    {
+      queue._describePass = describe;
+      if (lend)
+      {
+        queue._commandEncoder = null;
+        queue._encoderState = encoderState;
+      }
+      return attachments;
+    };
+  }, restore => push({ type: "open", encoderType: EncoderType.RENDER, attachments: restore() }));
   wrap(queue, "SetCurrentEncoder", () => queue._currentEncoderType, (before, [ encoderType ]) =>
   {
     if (encoderType !== EncoderType.RENDER && before !== encoderType && queue._currentEncoderType === encoderType) push({ type: "open", encoderType });
