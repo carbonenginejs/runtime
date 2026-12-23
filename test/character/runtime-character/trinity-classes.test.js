@@ -628,7 +628,7 @@ test("TriMatrix persists its matrix elements, and PTriMatrix members hold the ma
   const other = new TriMatrix();
   other.Scaling(2, 2, 2);
   // Carbon this * other applies this first: the translation is then scaled.
-  matrix.Multiply(other.GetMatrix());
+  matrix.PyMultiply(other);
   assert.deepEqual(Array.from(matrix.GetMatrix().subarray(12, 15)), [ 2, 4, 6 ]);
   // The _41.._43 members are the translation elements, and __init__ fills elements in _11.._44 order.
   assert.deepEqual([ matrix._41, matrix._42, matrix._43 ], [ 2, 4, 6 ]);

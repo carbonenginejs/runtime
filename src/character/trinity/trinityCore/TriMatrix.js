@@ -46,16 +46,16 @@ import { BlueVariable } from "#exposure/BlueVariable";
     [ be.METHOD, "Determinant", be.WRAP ],
     [ be.METHOD, "Identity", be.WRAP ],
     [ be.METHOD, "Inverse", be.WRAP ],
-    [ be.METHOD, "LookAtRH", be.WRAP ],
-    [ be.METHOD, "Multiply", be.WRAP ],
-    [ be.METHOD, "RotationAxis", be.WRAP ],
-    [ be.METHOD, "RotationQuaternion", be.WRAP ],
+    [ be.METHOD, "LookAtRH", be.WRAP, "PyLookAtRH" ],
+    [ be.METHOD, "Multiply", be.WRAP, "PyMultiply" ],
+    [ be.METHOD, "RotationAxis", be.WRAP, "PyRotationAxis" ],
+    [ be.METHOD, "RotationQuaternion", be.WRAP, "PyRotationQuaternion" ],
     [ be.METHOD, "RotationX", be.WRAP ],
     [ be.METHOD, "RotationY", be.WRAP ],
     [ be.METHOD, "RotationYawPitchRoll", be.WRAP ],
     [ be.METHOD, "RotationZ", be.WRAP ],
     [ be.METHOD, "Scaling", be.WRAP ],
-    [ be.METHOD, "Transformation", be.WRAP ],
+    [ be.METHOD, "Transformation", be.WRAP, "PyTransformation" ],
     [ be.METHOD, "Translation", be.WRAP ],
     [ be.METHOD, "Transpose", be.WRAP ]
   ]
@@ -289,6 +289,70 @@ export class TriMatrix extends IRoot
   }
 
   /**
+   * Carbon PyLookAtRH (TriMatrix.cpp:298-304): LookAtRH on the wrapped vectors.
+   *
+   * @implemented
+   * @param {ITriVector} eye The eye position.
+   * @param {ITriVector} at The target.
+   * @param {ITriVector} up The up direction.
+   */
+  PyLookAtRH(eye, at, up)
+  {
+    this.LookAtRH(eye.GetVector(), at.GetVector(), up.GetVector());
+  }
+
+  /**
+   * Carbon PyMultiply (TriMatrix.cpp:306-309): Multiply by the wrapped matrix.
+   *
+   * @implemented
+   * @param {ITriMatrix} other The matrix applied after this one.
+   */
+  PyMultiply(other)
+  {
+    this.Multiply(other.GetMatrix());
+  }
+
+  /**
+   * Carbon PyRotationAxis (TriMatrix.cpp:311-314): RotationAxis on the wrapped axis.
+   *
+   * @implemented
+   * @param {ITriVector} axis The rotation axis.
+   * @param {number} angle The angle in radians.
+   */
+  PyRotationAxis(axis, angle)
+  {
+    this.RotationAxis(axis.GetVector(), angle);
+  }
+
+  /**
+   * Carbon PyRotationQuaternion (TriMatrix.cpp:316-319): RotationQuaternion on the wrapped quaternion.
+   *
+   * @implemented
+   * @param {ITriQuaternion} quaternion The rotation.
+   */
+  PyRotationQuaternion(quaternion)
+  {
+    this.RotationQuaternion(quaternion.GetQuaternion());
+  }
+
+  /**
+   * Carbon PyTransformation (TriMatrix.cpp:321-337): Transformation on the wrapped values.
+   *
+   * @implemented
+   * @param {ITriVector} scalingCenter The scaling centre.
+   * @param {ITriQuaternion} scalingRotation The scaling rotation.
+   * @param {ITriVector} scaling The scaling.
+   * @param {ITriVector} rotationCenter The rotation centre.
+   * @param {ITriQuaternion} rotation The rotation.
+   * @param {ITriVector} translation The translation.
+   */
+  PyTransformation(scalingCenter, scalingRotation, scaling, rotationCenter, rotation, translation)
+  {
+    this.Transformation(scalingCenter.GetVector(), scalingRotation.GetQuaternion(), scaling.GetVector(), rotationCenter.GetVector(),
+      rotation.GetQuaternion(), translation.GetVector());
+  }
+
+  /**
    * IPythonMethods::Destroy (IPythonMethods.h:14): there is no Python wrapper to release.
    *
    * @notSupported
@@ -425,13 +489,13 @@ export class TriMatrix extends IRoot
 
   /**
    * Carbon LookAtRH (TriMatrix.cpp:189-195, math LookAtMatrix): a right-handed view
-   * matrix, element for element gl-matrix's lookAt. Exposed as LookAtRH, which Carbon maps to the glue PyLookAtRH
-   * (TriMatrix_Blue.cpp:62-64, TriMatrix.cpp:298-304) that calls this.
+   * matrix, element for element gl-matrix's lookAt.
    *
    * @implemented
    * @param {vec3} eye Eye position.
    * @param {vec3} at Target position.
    * @param {vec3} up Up direction.
+   * @carbon
    */
   LookAtRH(eye, at, up)
   {
@@ -439,11 +503,11 @@ export class TriMatrix extends IRoot
   }
 
   /**
-   * Carbon Multiply (TriMatrix.cpp:197-201): `this = this * m`, this applied first. Exposed as Multiply, which Carbon
-   * maps to the glue PyMultiply (TriMatrix_Blue.cpp:70-72, TriMatrix.cpp:306-309) that calls this.
+   * Carbon Multiply (TriMatrix.cpp:197-201): `this = this * m`, this applied first.
    *
    * @implemented
    * @param {mat4} m The matrix applied after this one.
+   * @carbon
    */
   Multiply(m)
   {
@@ -451,12 +515,12 @@ export class TriMatrix extends IRoot
   }
 
   /**
-   * Carbon RotationAxis (TriMatrix.cpp:203-208). Exposed as RotationAxis, which Carbon maps to the glue PyRotationAxis
-   * (TriMatrix_Blue.cpp:76-78, TriMatrix.cpp:311-314) that calls this.
+   * Carbon RotationAxis (TriMatrix.cpp:203-208).
    *
    * @implemented
    * @param {vec3} axis Rotation axis; normalized as Carbon does.
    * @param {number} angle Angle in radians.
+   * @carbon
    */
   RotationAxis(axis, angle)
   {
@@ -464,11 +528,11 @@ export class TriMatrix extends IRoot
   }
 
   /**
-   * Carbon RotationQuaternion (TriMatrix.cpp:210-214). Exposed as RotationQuaternion, which Carbon maps to the glue
-   * PyRotationQuaternion (TriMatrix_Blue.cpp:82-84, TriMatrix.cpp:316-319) that calls this.
+   * Carbon RotationQuaternion (TriMatrix.cpp:210-214).
    *
    * @implemented
    * @param {quat} rotation The rotation.
+   * @carbon
    */
   RotationQuaternion(rotation)
   {
@@ -537,8 +601,7 @@ export class TriMatrix extends IRoot
   /**
    * Carbon Transformation (TriMatrix.cpp:250-266, math Matrix.cpp:66-143): the product
    * `T(-scalingCenter) * inverse(Rs) * S * Rs * T(scalingCenter - rotationCenter) * R
-   * * T(rotationCenter + translation)`, each factor applied before the next. Exposed as Transformation, which Carbon
-   * maps to the glue PyTransformation (TriMatrix_Blue.cpp:122-124, TriMatrix.cpp:321-337) that calls this.
+   * * T(rotationCenter + translation)`, each factor applied before the next.
    *
    * @implemented
    * @param {vec3} scalingCenter Centre of scaling.
@@ -547,6 +610,7 @@ export class TriMatrix extends IRoot
    * @param {vec3} rotationCenter Centre of rotation.
    * @param {quat} rotation Rotation.
    * @param {vec3} translation Translation.
+   * @carbon
    */
   Transformation(scalingCenter, scalingRotation, scaling, rotationCenter, rotation, translation)
   {
