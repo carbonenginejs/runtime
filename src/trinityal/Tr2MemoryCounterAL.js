@@ -35,7 +35,7 @@ const gpuMemoryOtherEst = new CcpStaticStatisticsEntry("Trinity/AL/gpuMemoryEst/
  *
  * Carbon: Tr2MemoryCounterAL (trinity/trinityal/Tr2MemoryCounterAL.h:7)
  *
- * @adapted
+ * @adapted JavaScript has no moves, so the move constructor and move assignment are create__Move and Assign__Move
  */
 export class Tr2MemoryCounterAL
 {
@@ -89,7 +89,7 @@ export class Tr2MemoryCounterAL
    * Like the C++ move constructor this does NOT touch the totals: the bytes the
    * source already counted are simply now this counter's to release.
    *
-   * @adapted
+   * @adapted JavaScript has no move constructor, so a static takes the other counter's bytes
    * @param {Tr2MemoryCounterAL} other The counter to take from.
    * @returns {Tr2MemoryCounterAL} The new counter.
    */
@@ -245,7 +245,7 @@ export class Tr2MemoryCounterAL
    * subtraction wraps. JavaScript has no unsigned wrap here, so the size goes
    * negative instead; nothing is clamped.
    *
-   * @adapted
+   * @adapted JavaScript numbers do not wrap, so an over-large shrink goes negative where Carbon's size_t wraps
    * @param {number} size Bytes to remove.
    */
   Shrink(size)

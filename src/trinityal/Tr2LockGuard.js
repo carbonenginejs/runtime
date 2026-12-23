@@ -32,7 +32,7 @@ import { meta } from "#schema";
  *
  * Carbon: Tr2LockGuard (trinity/trinityal/Tr2LockGuard.h:7)
  *
- * @adapted
+ * @adapted JavaScript has no raw memory, so the scratch is a bounds-checked Uint8Array in place of CCPMallocWithGuard's guard pages
  */
 export class Tr2LockGuard
 {
@@ -104,7 +104,7 @@ export class Tr2LockGuard
    * again (the C++ warns, then frees and reallocates); a zero size still
    * produces an (empty) block.
    *
-   * @adapted
+   * @adapted the scratch is a Uint8Array, and Carbon's warnings are not logged (the AL has no log channel); the control flow is Carbon's
    * @param {number} size Bytes.
    * @param {Uint8Array} originalMemory The real memory written on unlock.
    */
@@ -124,7 +124,7 @@ export class Tr2LockGuard
    * anything (the C++ warns); in the second case the scratch is kept, as in
    * Carbon.
    *
-   * @adapted
+   * @adapted Carbon's warnings are not logged (the AL has no log channel); the early returns are Carbon's
    */
   Unlock()
   {

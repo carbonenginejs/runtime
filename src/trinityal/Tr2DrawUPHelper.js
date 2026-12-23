@@ -115,7 +115,7 @@ export class Tr2DrawUPHelper
   /**
    * Drops every scratch buffer and rewinds the ring.
    *
-   * @adapted
+   * @adapted a ring slot is null until first used, where Carbon holds an empty Tr2BufferAL, so each buffer is destroyed explicitly
    * @returns {void}
    * @carbon
    */
