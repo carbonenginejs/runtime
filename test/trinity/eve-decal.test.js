@@ -324,6 +324,16 @@ test("the static index lists are preferred over selecting triangles", () =>
   assert.equal(decal.GetRenderables([], null, hullOf(), 100), true);
 });
 
+test("without static lists a decal selects no triangles while buildDecalBuffers is off (cpp:198-208)", () =>
+{
+  // The setting defaults to false (cpp:21-22). Selection would read vertex
+  // positions this hull does not supply, so reaching it would throw.
+  const decal = visibleDecal();
+
+  assert.equal(EveSpaceObjectDecal.buildDecalBuffers, false);
+  assert.equal(decal.GetRenderables([], null, hullOf(), 100), false);
+});
+
 test("a new hull invalidates the built geometry rather than reusing it", () =>
 {
   // Carbon's own comment calls the rebuild slow and to be avoided, which is why

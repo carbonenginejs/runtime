@@ -10,7 +10,7 @@ import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { MatrixCopyFrom3x4 } from "../../lights/lightConversion.js";
 import { IEveSpaceObject2ParentData } from "../../spaceObject/IEveSpaceObject2ParentData.js";
 import { TriBatchType, TriStorageFlags } from "#consts/graphics";
@@ -904,9 +904,8 @@ export class EveSpaceObjectDecal extends IInitialize
    * everything expensive happens here and GetBatches only submits.
    *
    * @adapted Ours: asks IsGood first, which renews the device resource. One _BuildGeometry stands for
-   *   CreateStaticIndexBuffers and CreateDecalIndexBuffers; without static lists it selects triangles whether or not
-   *   buildDecalBuffers is set, where Carbon selects only when it is; a failed build clears _decalGeometry, where
-   *   Carbon's static builder leaves the previous one. Returns whether the decal was added, where Carbon returns void.
+   *   CreateStaticIndexBuffers and CreateDecalIndexBuffers; a failed build clears _decalGeometry, where Carbon's static
+   *   builder leaves the previous one. Returns whether the decal was added, where Carbon returns void.
    * @param {Array} out Renderable list.
    * @param {object} _meshCache Carbon's DecalMeshCache, only used by the
    *   selection path to avoid re-mapping hull buffers; unused here because a
@@ -933,9 +932,13 @@ export class EveSpaceObjectDecal extends IInitialize
 
     const mesh = geometryResource.GetMeshData(0);
 
+    // cpp:198-208: the static lists, or triangle selection when the buildDecalBuffers setting is on.
     if (!this._decalGeometry || (mesh && mesh.lodMask !== this._decalGeometry.lodMask))
     {
-      this._decalGeometry = this._BuildGeometry(mesh);
+      if (this.HasStaticIndexBuffers() || EveSpaceObjectDecal.buildDecalBuffers)
+      {
+        this._decalGeometry = this._BuildGeometry(mesh);
+      }
     }
 
     if (!this._decalGeometry) return false;
@@ -981,18 +984,14 @@ export class EveSpaceObjectDecal extends IInitialize
    * Builds the decal's index list for the hull it is attached to.
    *
    * The static lists win when present, exactly as Carbon orders it: every decal
-   * on a shipped hull arrives with them, and triangle selection sits behind the
-   * g_buildDecalBuffers global for decals placed at runtime (cpp:196-207).
+   * on a shipped hull arrives with them, and GetRenderables asks for triangle
+   * selection only when the buildDecalBuffers setting is on (cpp:196-207).
    *
    * Carbon's CreateStaticIndexBuffers / CreateDecalIndexBuffers tails
    * (cpp:848-904, cpp:627-631, :801): the built geometry is CACHED ON THE MESH,
    * keyed by the inverse decal matrix, so every ship sharing a hull shares one
    * index allocation; the indices go into the shared geometry buffer, always
    * 32-bit, where the hull's LODs live.
-   *
-   * Divergence kept from before this port: Carbon runs triangle selection only
-   * behind g_buildDecalBuffers (default false, cpp:22-23, :203-206); this runs
-   * it whenever there are no static lists. Shipped hull decals all carry them.
    *
    * @param {TriGeometryResMeshData} mesh The base geometry's mesh 0 record.
    * @returns {MeshDecalData|null} Built geometry, or null when there is nothing to draw.
@@ -1157,6 +1156,17 @@ export class EveSpaceObjectDecal extends IInitialize
     mat4.fromRotationTranslationScale(this._decalMatrix, this.rotation, this.position, this.scaling);
     return !!mat4.invert(this._inverseDecalMatrix, this._decalMatrix);
   }
+
+  /**
+   * Carbon's `TRI_REGISTER_SETTING( "buildDecalBuffers", g_buildDecalBuffers )` (EveSpaceObjectDecal.cpp:21-22,
+   * default false): whether a decal without static index lists selects its triangles from the hull at runtime.
+   * @type {boolean}
+   */
+  @be.setting({
+    name: "buildDecalBuffers",
+    category: SettingCategory.GRAPHICS
+  })
+  static buildDecalBuffers = false;
 
   /** std::numeric_limits<float>::max(), the instanced draw's distance (cpp:305). */
   static _floatMax = 3.4028234663852886e38;
