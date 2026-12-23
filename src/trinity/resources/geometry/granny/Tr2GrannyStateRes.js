@@ -139,31 +139,26 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   }
 
   /**
-   * Every referenced `.gr2` animation path, resolved against this resource and
-   * deduplicated, in first-seen order.
+   * Every `.gr2` source-file reference of every animation set, as authored and
+   * with duplicates (Tr2GrannyStateRes.cpp:236-254). References are relative
+   * to the `.gsf`; Carbon resolves them when it loads them (`LoadAnimResources`,
+   * cpp:258-267, through `GetFullAnimPath`), and so does `ResolveAnimPath` here.
    *
-   * References are authored RELATIVE to the `.gsf` - `../anim/idle.gr2` - so a
-   * consumer that requests them verbatim asks for a path that does not exist.
-   * Carbon resolves them the same way in `GetFullAnimPath`
-   * (`Tr2GrannyStateRes.cpp:80-103`), which is ported here rather than
-   * reinvented.
-   *
-   * @adapted
-   * @returns {string[]} Resolved animation resource paths.
+   * @adapted the GState SDK is not ported: reads the decoded file's animation sets, where Carbon asks GStateGetSourceFileReferenceFromIndex.
+   * @returns {string[]} The authored references.
    * @carbon
    */
   GetGStateAnimFileRefPaths()
   {
-    const seen = [];
+    const path_list = [];
     for (const set of this.GetAnimationSets())
     {
-      for (const reference of (set.sourceFileReferences || []))
+      for (const reference of set.sourceFileReferences)
       {
-        const resolved = Tr2GrannyStateRes.ResolveAnimPath(reference, this.GetPath());
-        if (resolved && !seen.includes(resolved)) seen.push(resolved);
+        path_list.push(reference);
       }
     }
-    return seen;
+    return path_list;
   }
 
   /**
@@ -245,7 +240,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   IsFullyLoaded()
   {
     if (!this._gStateFile) return false;
-    return this.GetGStateAnimFileRefPaths().every(path => this._animations.has(path));
+    return this.GetGStateAnimFileRefPaths().every(reference => this._animations.has(Tr2GrannyStateRes.ResolveAnimPath(reference, this.GetPath())));
   }
 
 

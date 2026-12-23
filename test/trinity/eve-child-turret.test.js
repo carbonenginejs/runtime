@@ -57,7 +57,7 @@ function createGeometryDuck(bones)
   return {
     IsGood: () => true,
     GetSkeletonCount: () => 1,
-    GetSkeletonData: () => ({ bones })
+    GetSkeletonData: () => ({ joints: bones.map(name => ({ name })) })
   };
 }
 

@@ -93,17 +93,17 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * one, and leaves the previous type in place otherwise; no GPU binding is
    * created.
    *
-   * @adapted
+   * @implemented
    * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
   {
-    // Tr2TextureAnimationParameter.cpp:61-69
+    // Tr2TextureAnimationParameter.cpp:58-71
     const resource = this.name && effectRes ? effectRes.GetResource(this.name) : null;
     if (resource)
     {
-      this.resourceType = resource.type ?? this.resourceType;
+      this.resourceType = resource.type;
     }
   }
 

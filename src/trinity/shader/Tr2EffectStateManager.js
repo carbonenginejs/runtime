@@ -1105,10 +1105,10 @@ export class Tr2EffectStateManager
    * Binds a render target to a slot and refreshes the viewport for slot zero.
    *
    * Carbon's is `SetRenderTarget(index, rt, updateViewport, slice)`
-   * (cpp:1133-1152): it sets through the abstraction layer and then, for slot
-   * zero only, asks the CONTEXT for the target's extent. Its comment says why
-   * the context and not the texture: "don't use rt.GetWidth/Height, rt may be
-   * nullRT".
+   * (cpp:1133-1152): it sets through the abstraction layer, logs and returns
+   * false when that fails, and then, for slot zero only, asks the CONTEXT for
+   * the target's extent. Its comment says why the context and not the
+   * texture: "don't use rt.GetWidth/Height, rt may be nullRT".
    *
    * @adapted the browser backends do not set the viewport on a target bind, so slot zero also pushes the refreshed viewport.
    * @param {number} index Target slot.
@@ -1123,11 +1123,15 @@ export class Tr2EffectStateManager
     // was being dropped here. The WebGPU backend already accepts one, so a
     // caller rendering into a cascade or a cube face was silently writing
     // slice 0 - a correct-looking image in the wrong place.
-    const bound = !Failed(this._renderContext.SetRenderTarget(index, renderTarget, slice));
+    if (Failed(this._renderContext.SetRenderTarget(index, renderTarget, slice)))
+    {
+      CcpLog.CCP_LOGERR("Failed to set renderTarget to slot %d", index);
+      return false;
+    }
 
     if (index === 0 && updateViewport) this._RefreshRenderTargetViewport();
 
-    return bound;
+    return true;
   }
 
   /**
@@ -1208,32 +1212,31 @@ export class Tr2EffectStateManager
   }
 
   /**
-   * Carbon's PushDepthStencilBuffer() (h:149): saves the bound depth-stencil
-   * and binds nothing (`TriStepPushDepthStencil.cpp:44`).
+   * Carbon's PushDepthStencilBuffer() (h:149, cpp:1026-1029): saves the bound
+   * depth-stencil and binds nothing (`TriStepPushDepthStencil.cpp:44`).
    *
    * @adapted JavaScript has no overloads: Carbon's PushDepthStencilBuffer() under its own name.
-   * @returns {boolean} True.
+   * @returns {boolean} Whether the push succeeded.
    */
   PushDepthStencilBuffer__Current()
   {
-    this._renderContext.PushDepthStencil();
-    return true;
+    return !Failed(this._renderContext.PushDepthStencil());
   }
 
   /**
-   * Carbon's PushDepthStencilBuffer( ds ) (h:150): saves the bound
-   * depth-stencil, then binds ds; null, an explicitly EMPTY texture, unbinds
-   * (`TriStepPushDepthStencil.cpp:48`).
+   * Carbon's PushDepthStencilBuffer( ds ) (h:150, cpp:1031-1036): saves the
+   * bound depth-stencil, then binds ds; null, an explicitly EMPTY texture,
+   * unbinds (`TriStepPushDepthStencil.cpp:48`).
    *
    * @adapted JavaScript has no overloads: Carbon's PushDepthStencilBuffer( ds ) under its own name.
    * @param {object|null} depthStencil The surface to bind after saving.
-   * @returns {boolean} True.
+   * @returns {boolean} Whether the bind was accepted.
    */
   PushDepthStencilBuffer__TextureAL(depthStencil)
   {
     this._renderContext.PushDepthStencil();
-    this.SetDepthStencilBuffer(depthStencil);
-    return true;
+
+    return this.SetDepthStencilBuffer(depthStencil);
   }
 
   /**
@@ -1243,7 +1246,7 @@ export class Tr2EffectStateManager
    *
    * @adapted JavaScript has no overloads: dispatches on the argument to the two named forms.
    * @param {object|null} [depthStencil] The surface to bind after saving; undefined saves only.
-   * @returns {boolean} True.
+   * @returns {boolean} The named form's result.
    */
   PushDepthStencilBuffer(depthStencil = undefined)
   {
@@ -1347,7 +1350,7 @@ export class Tr2EffectStateManager
 
   /**
    * Clips the authored viewport to the render target and hands it to the
-   * backend.
+   * backend (Tr2EffectStateManager.cpp:1221-1245).
    *
    * @adapted
    * @returns {void}
@@ -1355,8 +1358,6 @@ export class Tr2EffectStateManager
   SetupViewport()
   {
     const authored = this.viewport;
-
-    if (!authored) failState("SetupViewport needs an authored viewport");
 
     const x1 = authored.x + authored.width;
     const y1 = authored.y + authored.height;
@@ -1391,7 +1392,7 @@ export class Tr2EffectStateManager
       this.renderTargetHeight
     ]);
 
-    if (this._renderContext) this._renderContext.SetViewport(this.viewportOnDevice);
+    this._renderContext.SetViewport(this.viewportOnDevice);
   }
 
   /**
@@ -2095,14 +2096,9 @@ export class Tr2EffectStateManager
   }
 
   /**
-   * Carbon's ApplyIndexBuffer( indices, stride ) (Tr2EffectStateManager.cpp:961-985): binds
-   * the index buffer unless it is already bound with that stride.
-   *
-   * A ONE-BYTE INDEX STRIDE IS A BUG, and Carbon says so at the top of this
-   * method - "Oh no! This is a big bug!" (cpp:963-966) - because no backend has
-   * 8-bit indices and the value can only have come from an uninitialised
-   * description. It warns and carries on there; here it fails, because a bind
-   * that cannot be right should not reach a device.
+   * Carbon's ApplyIndexBuffer( indices, stride ) (Tr2EffectStateManager.cpp:961-979): binds
+   * the index buffer unless it is already bound with that stride. A one-byte
+   * stride logs Carbon's warning and still binds (cpp:963-966).
    *
    * @adapted
    * @param {object} indices A `Tr2BufferAL`.
@@ -2111,7 +2107,10 @@ export class Tr2EffectStateManager
    */
   ApplyIndexBuffer__Stride(indices, stride)
   {
-    if (stride === 1) throw new Error("Tr2EffectStateManager: a one-byte index stride is never right.");
+    if (stride === 1)
+    {
+      CcpLog.CCP_LOGWARN("Oh no! This is a big bug!");
+    }
 
     if (this._isManagedRendering)
     {

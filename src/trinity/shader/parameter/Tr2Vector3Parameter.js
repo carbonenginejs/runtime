@@ -409,7 +409,7 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
    * dropping the reroute when the shader is gone or the constant turns out to be
    * sRGB. Reads reflection metadata only; no GPU handle is bound.
    *
-   * @adapted
+   * @implemented
    * @param {object|null} effectRes The shader whose reflected constants are checked; null when there is none.
    * @carbon
    */
@@ -429,7 +429,6 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
     {
       this.SetDestination(null, 0);
     }
-    this._updateLinearValue();
   }
 
   /**
@@ -455,26 +454,19 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
 
   /**
    * Writes the three components an upload should use into the caller's
-   * destination: the authored value while rerouted, otherwise the
-   * gamma-converted linear mirror for an sRGB constant.
+   * destination: the reroute destination's while rerouted, otherwise the
+   * gamma-converted linear mirror for an sRGB constant, otherwise the value
+   * (Tr2Vector3Parameter.cpp:47-69).
    * Carbon declaration: Tr2Vector3Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Vector3Parameter.h:41).
    *
-   * @adapted
+   * @adapted a Float32Array view replaces the byte pointer, so three whole components are written and the size clamp is gone.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} out Receives the three components.
    * @carbon
    */
   CopyValueToEffect(_inputType, out)
   {
-    if (this._reroutedValue)
-    {
-      for (let i = 0; i < 3; i++)
-      {
-        out[i] = this.value[i];
-      }
-      return;
-    }
-    const source = this.isSrgb ? this.linearValue : this.value;
+    const source = this._reroutedValue ?? (this.isSrgb ? this.linearValue : this.value);
     for (let i = 0; i < 3; i++)
     {
       out[i] = source[i];

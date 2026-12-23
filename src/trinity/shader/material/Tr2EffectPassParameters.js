@@ -89,8 +89,8 @@ export class Tr2EffectPassParameters extends PassParametersOwner
     this.staticBindingsContext = null;
   }
 
-  // States: AddUsedResource and AddReroutable are Tr2Material.cpp:136-146. AllocateConstantMirror and GetSharedConstantBuffer forward as cpp:148-156 do,
-  // adapted: the stage array grows on demand and a bad index clamps to 0 where Carbon indexes a fixed array by shader type.
+  // States: AddUsedResource and AddReroutable are Tr2Material.cpp:136-146. AllocateConstantMirror and GetSharedConstantBuffer
+  // forward to the fixed stage array by shader type, as cpp:145-153 do.
 
   /**
    * Records a resource this pass binds and marks the used-texture list stale.
@@ -119,22 +119,23 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   }
 
   /**
-   * Allocates the CPU-side constant mirror for one shader stage of this pass.
+   * Allocates the CPU-side constant mirror for one shader stage of this pass (Tr2Material.cpp:145-148).
    *
-   * @adapted
+   * @implemented
    * @param type stage index into stageInput
    * @param size mirror size in bytes, rounded up to 16 by the stage
    * @carbon
    */
   AllocateConstantMirror(type, size)
   {
-    this._stage(type).AllocateConstants(size);
+    this.stageInput[type].AllocateConstants(size);
   }
 
   /**
-   * Fills one stage's constant mirror from already-built shared buffer contents and clears that stage's dirty flag.
+   * Fills one stage's constant mirror from already-built shared buffer contents and clears that stage's dirty flag
+   * (Tr2Material.cpp:150-153).
    *
-   * @adapted
+   * @implemented
    * @param type stage index into stageInput
    * @param {ArrayBuffer|ArrayBufferView|ArrayLike<number>} contents The buffer contents.
    * @param {number} size The byte count to copy.
@@ -142,21 +143,7 @@ export class Tr2EffectPassParameters extends PassParametersOwner
    */
   GetSharedConstantBuffer(type, contents, size)
   {
-    this._stage(type).GetSharedConstantBuffer(contents, size);
-  }
-
-  /**
-   * The stage input at the given index, created on demand; negative or
-   * non-numeric indices clamp to 0.
-   *
-   * @param {number} type The stage index.
-   * @returns {Tr2MaterialStageInput} The stage input.
-   */
-  _stage(type)
-  {
-    const index = Math.max(0, Number(type) || 0);
-    this.stageInput[index] ??= new Tr2MaterialStageInput();
-    return this.stageInput[index];
+    this.stageInput[type].GetSharedConstantBuffer(contents, size);
   }
 
 }

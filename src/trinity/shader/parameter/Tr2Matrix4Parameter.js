@@ -240,19 +240,24 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
   }
 
   /**
-   * Writes the 16 components an upload should use into the caller's destination,
-   * reading back through the reroute first; the stored element order is copied
-   * as-is, with no transpose.
+   * Writes the 16 components an upload should use into the caller's destination:
+   * the reroute destination's while rerouted, otherwise the value, leaving the
+   * stored matrix as it is (Tr2Matrix4Parameter.cpp:27-41). The element order is
+   * copied as-is, with no transpose.
    * Carbon declaration: Tr2Matrix4Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Matrix4Parameter.h:45).
    *
-   * @adapted a Float32Array view replaces the byte pointer and its size clamp; GetValue does the copy, which also refreshes the stored matrix from a reroute.
+   * @adapted a Float32Array view replaces the byte pointer, so sixteen whole components are written and the size clamp is gone.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} out Receives the 16 components.
    * @carbon
    */
   CopyValueToEffect(_inputType, out)
   {
-    this.GetValue(out);
+    const source = this._reroutedValue ?? this.value;
+    for (let i = 0; i < 16; i++)
+    {
+      out[i] = source[i];
+    }
   }
 
   /**

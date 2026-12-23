@@ -78,27 +78,27 @@ export class Tr2ImageRes extends BlueAsyncRes
   }
 
   /**
-   * Return image width in pixels.
+   * Return image width in pixels: the bitmap's (Tr2ImageRes.cpp:55-58).
    *
-   * @adapted
+   * @implemented
    * @returns {number}
    * @carbon
    */
   GetWidth()
   {
-    return this.bitmap.IsValid() ? this.bitmap.GetWidth() : (this.width || 0);
+    return this.bitmap.GetWidth();
   }
 
   /**
-   * Return image height in pixels.
+   * Return image height in pixels: the bitmap's (Tr2ImageRes.cpp:60-63).
    *
-   * @adapted
+   * @implemented
    * @returns {number}
    * @carbon
    */
   GetHeight()
   {
-    return this.bitmap.IsValid() ? this.bitmap.GetHeight() : (this.height || 0);
+    return this.bitmap.GetHeight();
   }
 
   /**
@@ -135,27 +135,36 @@ export class Tr2ImageRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon IsPixelOpaque (Tr2ImageRes.cpp:54-70): BGRA only, and "opaque"
-   * means an alpha byte above 0x7f.
+   * Carbon IsPixelOpaque (Tr2ImageRes.cpp:65-90): BGRA only, checked before
+   * anything else; false without data or outside the image; "opaque" means an
+   * alpha byte above 0x7f.
    *
-   * @adapted no raw pixel pointer: reads the alpha through HostBitmap.GetPixel, as a 0..1 value.
+   * @implemented
    * @param {number} x Pixel column.
    * @param {number} y Pixel row.
    * @returns {boolean} Whether the pixel is opaque.
    */
-  IsPixelOpaque(x = 0, y = 0)
+  IsPixelOpaque(x, y)
   {
-    if (!this.bitmap.IsValid()) return false;
-
     if (this.bitmap.GetFormat() !== PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Tr2ImageRes::IsPixelOpaque currently only supports PIXEL_FORMAT_B8G8R8A8_UNORM");
       return false;
     }
 
-    const color = this.bitmap.GetPixel(x, y);
+    const p = this.bitmap.GetRawData();
+    if (!p)
+    {
+      return false;
+    }
 
-    return !!color && color.a > 0x7f / 255;
+    if (x < 0 || y < 0 || x >= this.bitmap.GetWidth() || y >= this.bitmap.GetHeight())
+    {
+      return false;
+    }
+
+    const bytesPerPixel = 4;
+    return p[y * this.bitmap.GetWidth() * bytesPerPixel + x * bytesPerPixel + 3] > 0x7f;
   }
 
   /**

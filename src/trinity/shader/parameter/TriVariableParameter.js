@@ -139,27 +139,42 @@ export class TriVariableParameter extends ITriEffectParameter
 
   /**
    * Records usage by looking the name up as a shader resource when the bound
-   * variable is a texture or buffer type and as a shader constant otherwise; an
-   * unbound variable always counts as unused.
+   * variable is a texture resource and as a shader constant otherwise; an
+   * unbound variable always counts as unused (TriVariableParameter.cpp:102-131).
    *
-   * @adapted
+   * @implemented
    * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
   {
     this.cachedEffect = effectRes;
+
     this.usedByCurrentTechnique = false;
-    if (!this.name || !effectRes || !this.variable)
+
+    if (!this.name || !effectRes)
     {
       return;
     }
-    const type = this.GetVariableType();
-    const isResource = type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES
-      || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER
-      || type === "texture" || type === "textureRes" || type === "gpuBuffer";
-    const used = isResource ? !!effectRes.GetResource(this.name) : !!effectRes.GetConstant(this.name);
-    this.usedByCurrentTechnique = used;
+
+    if (this.variable !== null)
+    {
+      if (this.variable.GetType() === TriVariableContentType.TRIVARIABLE_TEXTURE_RES)
+      {
+        if (!effectRes.GetResource(this.name))
+        {
+          return;
+        }
+      }
+      else
+      {
+        if (!effectRes.GetConstant(this.name))
+        {
+          return;
+        }
+      }
+      this.usedByCurrentTechnique = true;
+    }
   }
 
   /**

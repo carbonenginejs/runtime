@@ -73,7 +73,7 @@ test("loaded GState destruction releases its file and map without destroying sha
   const peer = await manager.FetchResource("res:/peer.gsf");
   const animation = new TriGrannyRes();
   const destroy = t.mock.method(animation, "Destruct", () => assert.fail("shared animation must not be destroyed"));
-  const path = owner.GetGStateAnimFileRefPaths()[0];
+  const path = Tr2GrannyStateRes.ResolveAnimPath(owner.GetGStateAnimFileRefPaths()[0], owner.GetPath());
   owner.SetAnimationResource(path, animation);
   peer.SetAnimationResource(path, animation);
   const retained = owner.GetStateMachine();
@@ -136,8 +136,10 @@ test("a GState is fully loaded only once every referenced animation has arrived"
     {index: 0, sourceFileReferences: ["../anim/idle.gr2", "../anim/walk.gr2"]},
     {index: 1, sourceFileReferences: ["../anim/idle.gr2"]}
   ]};
-  const paths = resource.GetGStateAnimFileRefPaths();
-  assert.deepEqual(paths, ["res:/char/anim/idle.gr2", "res:/char/anim/walk.gr2"]);
+  // Carbon returns the authored references with duplicates (Tr2GrannyStateRes.cpp:236-254) and resolves them
+  // when it loads them (cpp:258-267).
+  assert.deepEqual(resource.GetGStateAnimFileRefPaths(), ["../anim/idle.gr2", "../anim/walk.gr2", "../anim/idle.gr2"]);
+  const paths = ["res:/char/anim/idle.gr2", "res:/char/anim/walk.gr2"];
   assert.equal(resource.IsFullyLoaded(), false);
   resource.SetAnimationResource(paths[0], {name: "idle"});
   assert.equal(resource.IsFullyLoaded(), false);

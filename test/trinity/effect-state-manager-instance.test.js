@@ -220,11 +220,10 @@ test("a stream bind is filtered only inside a managed span", () =>
   assert.equal(states.ApplyStreamSource(1, buffer, 0, 32), true, "streams cache separately");
 });
 
-test("an index bind is filtered the same way, and a one-byte stride fails", () =>
+test("an index bind is filtered the same way, and a one-byte stride warns and binds", () =>
 {
-  // Carbon warns "Oh no! This is a big bug!" and carries on (cpp:963-966). No
-  // backend has 8-bit indices, so the value can only be uninitialised; a bind
-  // that cannot be right should not reach a device.
+  // Carbon warns "Oh no! This is a big bug!" on a one-byte stride and binds
+  // anyway (cpp:963-966).
   const context = new Tr2RenderContext();
   const al = new Tr2RenderContextALStub();
 
@@ -240,7 +239,7 @@ test("an index bind is filtered the same way, and a one-byte stride fails", () =
   assert.equal(states.ApplyIndexBuffer__Stride(indices, 2), false);
   assert.equal(states.ApplyIndexBuffer__Stride(indices, 4), true, "a different stride is a different bind");
 
-  assert.throws(() => states.ApplyIndexBuffer__Stride(indices, 1), /one-byte index stride/);
+  assert.equal(states.ApplyIndexBuffer__Stride(indices, 1), true, "a one-byte stride is a different bind, and is bound");
 
   // Carbon's one-argument overload takes the stride from the buffer's own description
   // (Tr2EffectStateManager.cpp:951-954); the stub buffer's stride is 4.

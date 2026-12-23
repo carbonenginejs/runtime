@@ -450,7 +450,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * dropping the reroute when the shader is gone or the constant turns out to be
    * sRGB. Reads reflection metadata only; no GPU handle is bound.
    *
-   * @adapted
+   * @implemented
    * @param {object|null} effectRes The shader whose reflected constants are checked; null when there is none.
    * @carbon
    */
@@ -470,7 +470,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
     {
       this.SetDestination(null, 0);
     }
-    this._updateLinearValue();
   }
 
   /**

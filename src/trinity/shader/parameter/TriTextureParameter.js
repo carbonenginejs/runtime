@@ -145,7 +145,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   }
 
   /**
-   * Content hash: resource path (when set) then name.
+   * Content hash: the bound resource's path, when the resource is a blue
+   * resource, then the name (TriTextureParameter.cpp:38-46).
    *
    * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
@@ -154,9 +155,10 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    */
   GetHashValue(startingHash = FNV1_INITIAL)
   {
-    if (this.resourcePath)
+    const currentRes = BeClasses.DynamicCast(this.resource, IBlueResource);
+    if (currentRes !== null)
     {
-      startingHash = hashFnv1String(this.resourcePath, startingHash);
+      startingHash = hashFnv1String(currentRes.GetPath(), startingHash);
     }
     return hashFnv1String(this.name, startingHash);
   }
@@ -335,51 +337,59 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   }
 
   /**
-   * Carbon TriTextureParameter::UsedWithScreenSize (cpp:53-97): takes the largest resolution demanded by the world-position and per-UV-set densities, compares it against the texture's native resolution, and asks the resource for the resulting mip level.
+   * Carbon TriTextureParameter::UsedWithScreenSize (cpp:53-103): with a TriTextureRes bound, takes the largest
+   * resolution demanded by the world-position and per-UV-set densities, compares it against the texture's native
+   * resolution, and asks the resource for the resulting mip level; LOD 0 when mip selection is off or there are no UV
+   * densities. Without a TriTextureRes it asks nothing.
    *
    * @adapted
    * @param {number} screenSize The object's size on screen.
    * @param {number} worldRadius The object's world radius.
-   * @param {number[]} [uvDensities] The density of each UV set.
-   * @returns {number} the requested LOD, 0 when LOD is disabled or no density applies
+   * @param {number[]} uvDensities The density of each UV set.
+   * @returns {number} The requested LOD; 0 when no TriTextureRes is bound.
    * @carbon
    */
-  UsedWithScreenSize(screenSize, worldRadius, uvDensities = [])
+  UsedWithScreenSize(screenSize, worldRadius, uvDensities)
   {
-    if (!this._textureLodEnabled)
-    {
-      this._requestResourceResolution(0);
-      return 0;
-    }
-    let resolution = 0;
-    const positionDensity = worldRadius * this.uvDensityScale[0];
-    if (positionDensity > 0)
-    {
-      resolution = Math.max(resolution, screenSize / positionDensity);
-    }
-    for (let i = 0; i < Math.min(uvDensities.length, this.uvDensityScale.length - 1); i++)
-    {
-      const density = Number(uvDensities[i]) * this.uvDensityScale[i + 1];
-      if (density > 0)
-      {
-        resolution = Math.max(resolution, screenSize / density);
-      }
-    }
     let requestedLod = 0;
-    // Carbon reads m_textureRes, its resource cast to TriTextureRes
+    // Carbon reads m_textureRes, m_resource cast to TriTextureRes
     // (TriTextureParameter.cpp:237, 266); another provider has no LOD.
-    const textureRes = BeClasses.DynamicCast(this.GetResource(), TriTextureRes);
-    const original = textureRes ? textureRes.GetOriginalResolutionAsFloat() : 0;
-    if (resolution > 0 && original > 0)
+    const textureRes = BeClasses.DynamicCast(this.resource, TriTextureRes);
+    if (textureRes !== null)
     {
-      const requestedResolution = Math.max(1, resolution);
-      const resolutionChange = Math.floor(original / requestedResolution);
-      if (resolutionChange > 0)
+      if (this._textureLodEnabled && uvDensities.length !== 0)
       {
-        requestedLod = Math.floor(Math.log2(resolutionChange));
+        let i = 0;
+        let resolution = 0;
+
+        const density = worldRadius * this.uvDensityScale[0];
+        if (density > 0)
+        {
+          resolution = Math.max(resolution, screenSize / density);
+        }
+
+        for (const uv of uvDensities)
+        {
+          const scale = this.uvDensityScale[1 + i++];
+          const density = uv * scale;
+          if (density > 0)
+          {
+            resolution = Math.max(resolution, screenSize / density);
+          }
+        }
+        if (resolution !== 0)
+        {
+          const requestedResolution = Math.max(1, resolution);
+          const resolutionChange = Math.floor(textureRes.GetOriginalResolutionAsFloat() / requestedResolution);
+          if (resolutionChange > 0)
+          {
+            // Carbon's log2 of resolutionChange, as its __APPLE__ branch writes it (cpp:87-93).
+            requestedLod = 31 - Math.clz32(resolutionChange);
+          }
+        }
       }
+      textureRes.RequestResolution(requestedLod);
     }
-    this._requestResourceResolution(requestedLod);
     return requestedLod;
   }
 
@@ -571,18 +581,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
       material.ResourceChanged();
       material.MarkConstantBuffersDirty();
     }
-  }
-
-  /**
-   * Asks the texture currently in use for a mip level, if it supports resolution
-   * requests.
-   *
-   * @param {number} lod The mip level asked for.
-   */
-  _requestResourceResolution(lod)
-  {
-    const textureRes = BeClasses.DynamicCast(this.GetResource(), TriTextureRes);
-    if (textureRes) textureRes.RequestResolution(lod);
   }
 
   /**

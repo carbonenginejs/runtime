@@ -26,21 +26,24 @@ export class TriGeometryResSkeletonData
 
   /**
    * Finds an exact joint name, returning Carbon's unsigned invalid sentinel
-   * (TriGeometryRes.cpp:1841-1852). Decoded CMF payloads store their joint
-   * names as a bones string array; the same method accepts that record form.
+   * (TriGeometryRes.cpp:1864-1876).
    *
-   * @adapted
+   * @implemented
    * @param {string} name The joint name.
    * @returns {number} The joint's index, or 0xffffffff when no joint has the name.
    * @carbon
    */
   FindJoint(name)
   {
-    const joints = this.joints ?? this.bones;
-    for (let index = 0; index < joints.length; index++)
+    const jointCount = this.joints.length;
+    for (let ix = 0; ix < jointCount; ++ix)
     {
-      if (name === (typeof joints[index] === "string" ? joints[index] : joints[index].name)) return index;
+      if (name === this.joints[ix].name)
+      {
+        return ix;
+      }
     }
+
     return 0xffffffff;
   }
 

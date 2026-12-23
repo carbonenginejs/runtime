@@ -50,6 +50,7 @@ import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNo
 import { BlueStructureList } from "#exposure/BlueStructureList";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
+import * as CcpLog from "#logging";
 
 /** Tr2Effect_Blue.cpp:93: a one-entry chooser whose description is the effect file-dialog filter. */
 const EffectFileChooser = Object.freeze({
@@ -415,11 +416,11 @@ export class Tr2Effect extends Tr2Material
    */
   GetHashValue()
   {
+    // Tr2Effect.cpp:1520-1547: the effect resource's path, when there is one.
     let hash = 0;
-    const path = this.actualEffectFilePath || this.effectFilePath;
-    if (path)
+    if (this.effectResource !== null)
     {
-      hash = hashFnv1String(path);
+      hash = hashFnv1String(this.effectResource.GetPath());
     }
     for (const option of this.options)
     {
@@ -455,10 +456,9 @@ export class Tr2Effect extends Tr2Material
   GetNonBlendableHashValue()
   {
     let hash = 0;
-    const path = this.actualEffectFilePath || this.effectFilePath;
-    if (path)
+    if (this.effectResource !== null)
     {
-      hash = hashFnv1String(path);
+      hash = hashFnv1String(this.effectResource.GetPath());
     }
     for (const option of this.options)
     {
@@ -511,6 +511,8 @@ export class Tr2Effect extends Tr2Material
     {
       if (!this.shader)
       {
+        // Tr2Effect.cpp:942-946.
+        CcpLog.CCP_LOGERR("Tr2Effect::PopulateParameters: no effect resource loaded.");
         return false;
       }
       for (const stage of Tr2Effect.iterateShaderStages(this.shader))
@@ -580,6 +582,8 @@ export class Tr2Effect extends Tr2Material
     {
       if (!this.shader)
       {
+        // Tr2Effect.cpp:1078-1082.
+        CcpLog.CCP_LOGERR("Tr2Effect::PruneParameters: no effect resource loaded.");
         return false;
       }
       for (let y = 0; y < this.parameters.length;)
@@ -587,10 +591,12 @@ export class Tr2Effect extends Tr2Material
         if (this._isShaderParameterVisible(getNamedValue(this.parameters[y]))) y++;
         else this.parameters.Remove(y);
       }
-      // Tr2Effect.cpp:1123-1141: remove each hidden constant in place.
+      // Tr2Effect.cpp:1123-1142: a const parameter stays only when it is SasUiVisible and the shader has a constant
+      // of its name.
       for (let y = 0; y < this.constParameters.length;)
       {
-        if (this._isShaderParameterVisible(this.constParameters[y].name)) y++;
+        const pName = this.constParameters[y].name;
+        if (Tr2Effect.getBool(this.shader, pName, "SasUiVisible", false) && this.shader.GetConstant(pName) !== null) y++;
         else this.constParameters.Remove(y);
       }
       for (let y = 0; y < this.resources.length;)
@@ -1418,8 +1424,10 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Carbon's SetResourceTexture2D - assigns the texture path on the named
-   * resource, creating the TriTextureParameter when absent.
+   * Carbon's SetResourceTexture2D (Tr2Effect.cpp:2287-2298) - assigns the
+   * texture path on the named resource when it is a TriTextureParameter,
+   * otherwise adds one through AddResourceTexture2D, whose insertion rebuilds
+   * the effect. A path change on an existing texture reloads that texture only.
    *
    * @adapted
    * @param {string} name The resource's name.
@@ -1429,12 +1437,14 @@ export class Tr2Effect extends Tr2Material
    */
   SetResourceTexture2D(name, resourcePath = "")
   {
-    const updated = this._setNamedTexture(name, resourcePath);
-    if (updated)
+    const resource = BeClasses.DynamicCast(this.GetResourceByName(name), TriTextureParameter);
+    if (resource !== null)
     {
-      this.RebuildCachedDataInternal();
+      const updated = resource.resourcePath !== resourcePath;
+      resource.SetResourcePath(resourcePath);
+      return updated;
     }
-    return updated;
+    return this.AddResourceTexture2D(name, resourcePath);
   }
 
   /**
@@ -2297,19 +2307,29 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Whether the resolved shader both marks the name SasUiVisible and exposes it
-   * as a constant or resource; the predicate PruneParameters filters on.
+   * as a constant or as a stage resource (UAVs are not searched); the predicate
+   * PruneParameters keeps parameters and resources on (Tr2Effect.cpp:1084-1121, :1144-1181).
    *
    * @param {string} name The parameter's name.
    * @returns {boolean} Whether the shader marks it SasUiVisible and reflects it.
    */
   _isShaderParameterVisible(name)
   {
-    if (!name)
-    {
-      return false;
-    }
     const shader = this.shader;
-    return Tr2Effect.getBool(shader, name, "SasUiVisible", false) && !!(shader.GetConstant(name) || shader.GetResource(name));
+    if (!Tr2Effect.getBool(shader, name, "SasUiVisible", false)) return false;
+    if (shader.GetConstant(name) !== null) return true;
+
+    for (const technique of shader.GetEffectDescription().techniques)
+    {
+      for (const pass of technique.passes)
+      {
+        for (const stage of pass.stageInputs)
+        {
+          for (const sampler of stage.resources.values()) if (sampler.name === name) return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
