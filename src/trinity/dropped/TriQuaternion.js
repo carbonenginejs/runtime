@@ -29,7 +29,7 @@ export class TriQuaternion
   /**
    * Carbon method GetYawPitchRoll -> PyGetYawPitchRoll (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   GetYawPitchRoll(...args)
@@ -40,7 +40,7 @@ export class TriQuaternion
   /**
    * Carbon method Identity -> PyIdentity (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   Identity(...args)
@@ -51,7 +51,7 @@ export class TriQuaternion
   /**
    * Carbon method Multiply -> PyMultiply (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   Multiply(...args)
@@ -62,7 +62,7 @@ export class TriQuaternion
   /**
    * Carbon method Normalize -> PyNormalize (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   Normalize(...args)
@@ -73,7 +73,7 @@ export class TriQuaternion
   /**
    * Carbon method Length -> PyLength (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   Length(...args)
@@ -84,7 +84,7 @@ export class TriQuaternion
   /**
    * Carbon method Scale -> PyScale (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   Scale(...args)
@@ -95,7 +95,7 @@ export class TriQuaternion
   /**
    * Carbon method SetRotationAxis -> PySetRotationAxis (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   SetRotationAxis(...args)
@@ -106,7 +106,7 @@ export class TriQuaternion
   /**
    * Carbon method RotationAxis -> PyRotationAxis (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   RotationAxis(...args)
@@ -117,7 +117,7 @@ export class TriQuaternion
   /**
    * Carbon method SetYawPitchRoll (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   SetYawPitchRoll(...args)
@@ -128,7 +128,7 @@ export class TriQuaternion
   /**
    * Carbon method SetIdentity (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   SetIdentity(...args)
@@ -139,7 +139,7 @@ export class TriQuaternion
   /**
    * Carbon method SetXYZW (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
    * @param {...*} args Not read; the method throws.
    */
   SetXYZW(...args)
