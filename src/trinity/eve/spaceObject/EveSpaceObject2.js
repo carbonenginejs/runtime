@@ -107,10 +107,6 @@ const TRANSPARENT_CENTER = vec3.create();
 const SECONDARY_AABB_MIN = vec3.create();
 const SECONDARY_AABB_MAX = vec3.create();
 const BOUNDING_CENTER_SCRATCH = vec3.create();
-// CalculateSkinnedBoundingBoxFromTransform's local box and corner, read within the call.
-const SKINNED_LOCAL_MIN = vec3.create();
-const SKINNED_LOCAL_MAX = vec3.create();
-const SKINNED_CORNER = vec3.create();
 
 /**
  * The hull of an EVE space object - its mesh, locators, locator sets, decals,
@@ -237,7 +233,7 @@ const SKINNED_CORNER = vec3.create();
 export class EveSpaceObject2 extends IInitialize
 {
   /** Scratch: the batch the transparent and shadow areas are built in before Commit copies each; customData copied across; one lane read from the PS record. */
-  static scratch = { batch_0: new Tr2RenderBatch(), vec4_0: vec4.create(), lane_0: new Float32Array(1) };
+  static scratch = { batch_0: new Tr2RenderBatch(), vec4_0: vec4.create(), lane_0: new Float32Array(1), vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create() };
 
   // Inherited from EveEntity (EveEntity.h:58-61)
 
@@ -3589,21 +3585,19 @@ export class EveSpaceObject2 extends IInitialize
     {
       if (this._geometryResFromMesh.IsUsingCMF())
       {
-        const localMin = SKINNED_LOCAL_MIN;
-        const localMax = SKINNED_LOCAL_MAX;
-        this.GetLocalBoundingBox(localMin, localMax);
-        const corner = SKINNED_CORNER;
+        const scratch = this.constructor.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec3_2 = scratch.vec3_2;
+        this.GetLocalBoundingBox(vec3_0, vec3_1);
         for (let index = 0; index < 8; index++)
         {
           vec3.set(
-            corner,
-            index & 1 ? localMax[0] : localMin[0],
-            index & 2 ? localMax[1] : localMin[1],
-            index & 4 ? localMax[2] : localMin[2]
+            vec3_2,
+            index & 1 ? vec3_1[0] : vec3_0[0],
+            index & 2 ? vec3_1[1] : vec3_0[1],
+            index & 4 ? vec3_1[2] : vec3_0[2]
           );
-          vec3.transformMat4(corner, corner, transform);
-          vec3.min(min, min, corner);
-          vec3.max(max, max, corner);
+          vec3.transformMat4(vec3_2, vec3_2, transform);
+          vec3.min(min, min, vec3_2);
+          vec3.max(max, max, vec3_2);
         }
       }
     }
