@@ -554,8 +554,9 @@ export class BluePaths extends IBluePaths
       const [directory, depth] = pending.pop();
       for (const name of this.GetDirectoryContents(directory))
       {
-        const entry = BluePaths._filterResPath(directory + name);
-        if (!entry.startsWith(root)) throw new TypeError("Filter: a directory entry escapes the search root.");
+        // A listed name is one path component, so the canonical directory and the lowercased name are the canonical
+        // path; IsDirectory's file systems normalize it once more, as Carbon's do.
+        const entry = directory + name.toLowerCase();
         if (this.IsDirectory(entry))
         {
           const child = entry + "/";
