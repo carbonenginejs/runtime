@@ -471,7 +471,7 @@ export class Formation extends IBehavior
   {
     vec3.copy(FORMATION_ACCELERATION, this._formationAcceleration);
 
-    this._CalculateFormationInertia(FORMATION_ACCELERATION, deltaTime);
+    this._calculateFormationInertia(FORMATION_ACCELERATION, deltaTime);
 
     vec3.add(this._formationSpeed, this._formationSpeed, FORMATION_ACCELERATION);
     ClampLength(this._formationSpeed, group.GetMaxVelocity() * this.maxFormationVelocityScaler);
@@ -487,7 +487,7 @@ export class Formation extends IBehavior
    * @adapted
    * @carbon
    */
-  _CalculateFormationInertia(acceleration, deltaTime)
+  _calculateFormationInertia(acceleration, deltaTime)
   {
     vec3.normalize(ACCEL_NORMALIZED, acceleration);
 

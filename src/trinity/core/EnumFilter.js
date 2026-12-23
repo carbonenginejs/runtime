@@ -45,7 +45,7 @@ export class EnumFilter
    * (EnumFilter.h:25-42): the filter with `value`'s bit set. On the integer
    * the two are one operation; the caller assigns the result for `|=`.
    *
-   * @renamed operator|=, operator|
+   * @renamed operator|= and operator|, one operation on the integer; JavaScript has no operator overloading.
    * @adapted The filter is its uint8_t m_filter integer (the class's adaptation).
    * @param {number} filter The filter.
    * @param {number} value The enum value.
