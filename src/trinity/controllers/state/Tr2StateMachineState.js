@@ -199,7 +199,11 @@ export class Tr2StateMachineState extends IListNotify
   /**
    * Unlinks transitions, actions, and the finalizer.
    *
-   * @implemented
+   * Fix (Tr2StateMachineState.cpp:160-168, 298-310; Carbon known defect CE-330): in Carbon `Stop` queues each action's
+   * stop and `Unlink` then nulls m_stateMachine, which each queued stop checks first, so no action stops. Here `Stop`
+   * runs the actions' stops at once (CE-198), before the state machine is cleared.
+   *
+   * @adapted fixes CE-330 (the actions stop before the state machine is cleared)
    * @param {number} [reason=UnlinkReason.UNLINKING] Native unlink reason.
    * @returns {void}
    * @carbon

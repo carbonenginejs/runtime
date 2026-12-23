@@ -554,6 +554,9 @@ export class FollowASpline extends IBehavior
       this._targetPointVector.push(vec3.add(vec3.create(), TARGET_VECTOR, agent.position));
     }
 
+    // Fix (FollowASpline.cpp:143; Carbon known defect CE-29): Carbon compares the point with *splinePoints.end(), a
+    // read past the end, so its last-point branch normally fails and tunnelPoint can run past the last point. Here the
+    // last point is tested by its index.
     if (pointID === points.length - 1)
     {
       vec3.copy(this._desiredVector, point.rot);
