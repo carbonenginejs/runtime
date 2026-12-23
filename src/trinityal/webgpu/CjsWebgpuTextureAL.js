@@ -278,7 +278,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 
     const al = RenderContextALOf(renderContext);
 
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
     if (!desc || desc.GetWidth() === 0 || desc.GetHeight() === 0) return ALResult.E_INVALIDARG;
     if (msaa.samples > 1) return ALResult.E_INVALIDARG;
 
@@ -948,7 +948,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 
     const al = RenderContextALOf(renderContext);
 
-    if (!this.IsValid() || !al || !al.IsValid()) return { result: ALResult.E_FAIL, data: null, pitch: 0 };
+    if (!this.IsValid() || !al.IsValid()) return { result: ALResult.E_FAIL, data: null, pitch: 0 };
     if (!region.IsValid() || !region.IsValidForBitmap(this._desc) || !region.IsSingleSubresource() || (region.HasBox() && IsCompressedFormat(this._desc.GetFormat())))
     {
       return { result: ALResult.E_INVALIDARG, data: null, pitch: 0 };

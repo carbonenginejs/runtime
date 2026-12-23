@@ -42,7 +42,7 @@ export class CjsWebgpuFenceAL
   Create(renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_INVALIDARG;
+    if (!al.IsValid()) return ALResult.E_INVALIDARG;
 
     this._isValid = true;
     this._hasBeenPut = false;
@@ -80,7 +80,7 @@ export class CjsWebgpuFenceAL
   {
     const al = RenderContextALOf(renderContext);
 
-    if (!this._isValid || !al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!this._isValid || !al.IsValid()) return ALResult.E_FAIL;
 
     this._scene = al.GetRecordingSceneNumber();
     this._hasBeenPut = true;
@@ -103,7 +103,7 @@ export class CjsWebgpuFenceAL
   {
     const al = RenderContextALOf(renderContext);
 
-    if (!this._isValid || !this._hasBeenPut || !al || !al.IsValid()) return { result: ALResult.E_FAIL, isReached: false };
+    if (!this._isValid || !this._hasBeenPut || !al.IsValid()) return { result: ALResult.E_FAIL, isReached: false };
 
     return { result: ALResult.S_OK, isReached: al.GetRecordingSceneNumber() > this._scene };
   }

@@ -200,7 +200,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
     this._Reset();
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!al.IsValid()) return ALResult.E_INVALIDCALL;
 
     if (count === 0) return ALResult.E_INVALIDARG;
 

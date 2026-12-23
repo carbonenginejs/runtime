@@ -56,7 +56,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
     this._Reset();
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     const gl = al.GetWebgl2();
     this._query = gl.createQuery();
@@ -79,7 +79,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
     if (!this._query) return ALResult.E_INVALIDARG;
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     const gl = this._gl;
     if (gl.getQuery(gl.ANY_SAMPLES_PASSED, gl.CURRENT_QUERY)) return ALResult.E_INVALIDCALL;
@@ -100,7 +100,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
     if (!this._query) return ALResult.E_INVALIDARG;
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     const gl = this._gl;
     if (gl.getQuery(gl.ANY_SAMPLES_PASSED, gl.CURRENT_QUERY) !== this._query) return ALResult.E_INVALIDCALL;
@@ -124,7 +124,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
     if (!this._query) return { result: ALResult.E_INVALIDARG, count: 0 };
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return { result: ALResult.E_FAIL, count: 0 };
+    if (!al.IsValid()) return { result: ALResult.E_FAIL, count: 0 };
 
     const gl = this._gl;
     if (!gl.getQueryParameter(this._query, gl.QUERY_RESULT_AVAILABLE)) return { result: ALResult.S_FALSE, count: 0 };

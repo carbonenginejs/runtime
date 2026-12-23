@@ -109,7 +109,7 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
   Create(definition, renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     const gl = al.GetWebgl2();
     const items = definition.items ?? definition;
@@ -153,7 +153,7 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
   SetLayout(vertexShader, renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !vertexShader || this._definition.length === 0) return ALResult.E_FAIL;
+    if (!al.IsValid() || !vertexShader || this._definition.length === 0) return ALResult.E_FAIL;
 
     let plan = this._layout.get(vertexShader);
 

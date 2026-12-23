@@ -92,7 +92,7 @@ export class CjsWebgpuConstantBufferAL
 
     const al = RenderContextALOf(renderContext);
 
-    if (!al || !al.IsValid()) return ALResult.E_INVALIDARG;
+    if (!al.IsValid()) return ALResult.E_INVALIDARG;
     if (!Number.isInteger(size) || size <= 0) return ALResult.E_INVALIDARG;
     if (usage === Tr2ConstantUsageAL.IMMUTABLE && !initialData) return ALResult.E_INVALIDARG;
 

@@ -65,7 +65,7 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
     this._Reset();
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.GetWebgl2()) return ALResult.E_FAIL;
+    if (!al.GetWebgl2()) return ALResult.E_FAIL;
 
     if (usage === Tr2ConstantUsageAL.IMMUTABLE && !initialData) return ALResult.E_INVALIDARG;
 

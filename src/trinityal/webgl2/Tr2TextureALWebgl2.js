@@ -256,7 +256,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     if (HasBufferFlags(gpuUsage)) return ALResult.E_INVALIDARG;
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     if (msaa.samples > 1)
     {
@@ -892,7 +892,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.READ)) return null;
 
     const al = RenderContextALOf(renderContext);
-    if (!this.IsValid() || !al || !al.IsValid()) return null;
+    if (!this.IsValid() || !al.IsValid()) return null;
     if (this._desc.GetType() === TextureType.TEX_TYPE_3D) return null;
     if (!region.IsValidForBitmap(this._desc)) return null;
     if (!region.IsSingleSubresource()) return null;
@@ -939,7 +939,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.READ)) return fail(ALResult.E_INVALIDCALL);
 
     const al = RenderContextALOf(renderContext);
-    if (!this.IsValid() || !al || !al.IsValid()) return fail(ALResult.E_FAIL);
+    if (!this.IsValid() || !al.IsValid()) return fail(ALResult.E_FAIL);
     if (this._desc.GetType() === TextureType.TEX_TYPE_3D) return fail(ALResult.E_FAIL);
     if (!region.IsValidForBitmap(this._desc)) return fail(ALResult.E_INVALIDARG);
     if (!region.IsSingleSubresource()) return fail(ALResult.E_INVALIDARG);
@@ -995,7 +995,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.WRITE)) return fail(ALResult.E_INVALIDCALL);
 
     const al = RenderContextALOf(renderContext);
-    if (!this.IsValid() || !al || !al.IsValid()) return fail(ALResult.E_FAIL);
+    if (!this.IsValid() || !al.IsValid()) return fail(ALResult.E_FAIL);
     if (!region.IsValidForBitmap(this._desc)) return fail(ALResult.E_INVALIDARG);
     if (!region.IsSingleSubresource()) return fail(ALResult.E_INVALIDARG);
     if (region.HasBox() && IsCompressedFormat(this._desc.GetFormat())) return fail(ALResult.E_INVALIDARG);
@@ -1032,7 +1032,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   UnmapForWriting(renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !this._writeStaging) return;
+    if (!al.IsValid() || !this._writeStaging) return;
 
     const { mip, face, box, pitch, slicePitch } = this._writeRegion;
     this._Upload(face, mip, box, this._writeStaging, pitch, slicePitch);
@@ -1078,7 +1078,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.WRITE) && !IsWritable(this._gpuUsage)) return ALResult.E_INVALIDCALL;
 
     const al = RenderContextALOf(renderContext);
-    if (!this.IsValid() || !al || !al.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!this.IsValid() || !al.IsValid()) return ALResult.E_INVALIDCALL;
     if (!region.IsValidForBitmap(this._desc)) return ALResult.E_INVALIDARG;
     if (!region.IsSingleSubresource()) return ALResult.E_INVALIDARG;
     if (this._renderbuffer) return ALResult.E_INVALIDCALL;
@@ -1140,7 +1140,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   CopySubresourceRegion(destSubresource, source, sourceSubresource, renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!this.IsValid() || !al || !al.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!this.IsValid() || !al.IsValid()) return ALResult.E_INVALIDCALL;
     if (!source.IsValid()) return ALResult.E_INVALIDARG;
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.WRITE) && !IsWritable(this._gpuUsage)) return ALResult.E_INVALIDCALL;
     if (this._layout.compressed || source._layout.compressed || !this._texture) return ALResult.E_FAIL;
@@ -1244,7 +1244,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     }
 
     const al = RenderContextALOf(renderContext);
-    if (!this.IsValid() || !al || !al.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!this.IsValid() || !al.IsValid()) return ALResult.E_INVALIDCALL;
     if (!destination.IsValid()) return ALResult.E_INVALIDARG;
     if (!HasFlag(destination.GetCpuUsage(), Tr2CpuUsage.WRITE) && !IsWritable(destination.GetGpuUsage())) return ALResult.E_INVALIDARG;
     if (this._desc.GetWidth() !== destination.GetWidth() || this._desc.GetHeight() !== destination.GetHeight()) return ALResult.E_INVALIDARG;
@@ -1319,7 +1319,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   RequestAverageColor(modes, video)
   {
     const mode = modes.webgl2, al = this._videoContext;
-    if (mode === Webgl2LightAveraging.OFF || !this.IsValid() || !al || !al.IsValid() || !video) return null;
+    if (mode === Webgl2LightAveraging.OFF || !this.IsValid() || !al.IsValid() || !video) return null;
     this._videoSampler ??= new CjsWebgl2VideoColorSampler();
     if (mode === Webgl2LightAveraging.WEB_CODEC)
     {

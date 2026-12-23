@@ -37,7 +37,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
   Create(renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     return ALResult.E_FAIL;
   }

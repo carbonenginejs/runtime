@@ -185,7 +185,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
     if (desc.count === 0) return ALResult.E_INVALIDARG;
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!al.IsValid()) return ALResult.E_INVALIDCALL;
 
     // "An argument describes something the backend cannot represent."
     if (HasFlag(desc.gpuUsage, Tr2GpuUsage.UNORDERED_ACCESS)) return ALResult.E_INVALIDARG;
@@ -443,7 +443,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   _MapForReading(renderContext, ranged, offset, size)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };
+    if (!al.IsValid() || !this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };
 
     const total = this._desc.stride * this._desc.count;
 
@@ -493,7 +493,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   UnmapForReading(renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !this.IsValid()) return;
+    if (!al.IsValid() || !this.IsValid()) return;
     if (!this._staging) return;
 
     if (!HasFlag(this._desc.cpuUsage, Tr2CpuUsage.READ_OFTEN)) this._staging = null;
@@ -513,7 +513,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   MapForWriting(renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };
+    if (!al.IsValid() || !this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };
 
     if (!HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE))
     {
@@ -537,7 +537,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   UnmapForWriting(renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !this.IsValid()) return;
+    if (!al.IsValid() || !this.IsValid()) return;
 
     const gl = this._gl;
     const cpu = this._desc.cpuUsage;
@@ -564,7 +564,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   UnmapForWriting__WrittenRange(offset, size, renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !this.IsValid()) return;
+    if (!al.IsValid() || !this.IsValid()) return;
 
     const gl = this._gl;
     const cpu = this._desc.cpuUsage;
@@ -597,7 +597,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   UpdateBuffer(offset, size, data, renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid() || !this.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!al.IsValid() || !this.IsValid()) return ALResult.E_INVALIDCALL;
 
     if (offset + size > this._desc.stride * this._desc.count) return ALResult.E_INVALIDARG;
 

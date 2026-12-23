@@ -67,7 +67,7 @@ export class Tr2GpuTimerALWebgl2 extends Tr2DeviceResourceAL
     this._Reset();
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!al.IsValid()) return ALResult.E_INVALIDCALL;
 
     const gl = al.GetWebgl2();
     const extension = gl.getExtension("EXT_disjoint_timer_query_webgl2");

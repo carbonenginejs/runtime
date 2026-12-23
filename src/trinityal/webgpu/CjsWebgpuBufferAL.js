@@ -202,7 +202,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
     // `Tr2GpuResourcePool`); the AL behind it is what creates.
     const al = RenderContextALOf(renderContext);
 
-    if (!al || !al.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!al.IsValid()) return ALResult.E_INVALIDCALL;
 
     const webgpu = al.GetWebgpu();
     if (!webgpu) return ALResult.E_INVALIDCALL;

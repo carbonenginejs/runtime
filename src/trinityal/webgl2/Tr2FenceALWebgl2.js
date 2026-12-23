@@ -55,7 +55,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
     this._Reset();
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     this._gl = al.GetWebgl2();
     this._isValid = true;
@@ -75,7 +75,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
     if (!this.IsValid()) return ALResult.E_INVALIDCALL;
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     const gl = this._gl;
     if (this._sync) gl.deleteSync(this._sync);
@@ -99,7 +99,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
     if (!this.IsValid()) return { result: ALResult.E_INVALIDCALL, isReached: false };
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return { result: ALResult.E_FAIL, isReached: false };
+    if (!al.IsValid()) return { result: ALResult.E_FAIL, isReached: false };
 
     if (!this._sync || this._finished) return { result: ALResult.S_OK, isReached: true };
 
@@ -121,7 +121,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
     if (!this.IsValid()) return ALResult.E_INVALIDCALL;
 
     const al = RenderContextALOf(renderContext);
-    if (!al || !al.IsValid()) return ALResult.E_FAIL;
+    if (!al.IsValid()) return ALResult.E_FAIL;
 
     if (this._sync && !this._finished)
     {
