@@ -108,7 +108,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    * adapted: Carbon returns a `Color`; this returns `{r, g, b, a}` in 0..1,
    * the shape `HostBitmap.GetPixel` already answers in.
    *
-   * @adapted
+   * @adapted no raw pixel pointer: reads through HostBitmap.GetPixel and returns {r, g, b, a} in 0..1 for Carbon's Color.
    * @param {number} x Pixel column.
    * @param {number} y Pixel row.
    * @returns {{r: number, g: number, b: number, a: number}} The colour.
@@ -138,7 +138,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    * Carbon IsPixelOpaque (Tr2ImageRes.cpp:54-70): BGRA only, and "opaque"
    * means an alpha byte above 0x7f.
    *
-   * @adapted
+   * @adapted no raw pixel pointer: reads the alpha through HostBitmap.GetPixel, as a 0..1 value.
    * @param {number} x Pixel column.
    * @param {number} y Pixel row.
    * @returns {boolean} Whether the pixel is opaque.
@@ -161,7 +161,7 @@ export class Tr2ImageRes extends BlueAsyncRes
   /**
    * Carbon GetBitmap (Tr2ImageRes.cpp:110-113): the bitmap DoLoad decoded.
    *
-   * @adapted
+   * @implemented
    * @returns {HostBitmap} The bitmap, valid once the image has loaded.
    * @carbon
    */
@@ -198,7 +198,7 @@ export class Tr2ImageRes extends BlueAsyncRes
   /**
    * Carbon GetMemoryUsage (Tr2ImageRes.cpp:19): bitmap size or unloaded placeholder.
    *
-   * @adapted
+   * @implemented
    * @returns {number} The bitmap's raw data size in bytes, or 1024 while it is not valid.
    */
   GetMemoryUsage()

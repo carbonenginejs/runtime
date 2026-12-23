@@ -140,7 +140,7 @@ export class Tr2TextureLodManager extends IRoot
   /**
    * The singleton Instance() creates (Tr2TextureLodManager.cpp:60, function-local static).
    *
-   * @adapted
+   * @adapted JavaScript has no function-local statics; a class static holds the singleton.
    */
   static _instance = null;
 
@@ -162,7 +162,7 @@ export class Tr2TextureLodManager extends IRoot
    * Carbon: Tr2TextureLodManager::Instance (Tr2TextureLodManager.cpp:58-62). The process-wide
    * manager, created on first use and registered for ticks.
    *
-   * @adapted
+   * @adapted JavaScript has no function-local statics: a class static holds the singleton, and the tick registration of Carbon's constructor is here.
    * @returns {Tr2TextureLodManager} The manager.
    * @carbon
    */
