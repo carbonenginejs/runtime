@@ -886,15 +886,16 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   }
 
   /**
-   * Mapping returns an owned CPU copy; no backend mapping remains to release.
+   * Mapping returns an owned CPU copy, so no backend mapping remains to
+   * release; Metal's clears its system-memory layout
+   * (`Tr2TextureALMetal.mm:611-623`), which this backend does not keep.
    *
-   * @adapted the map hands out its own copy, so there is nothing to release
+   * @adapted the map hands out its own copy, so there is no mapping or layout to release
    * @param {object} _renderContext The context the map was made against; unused.
-   * @returns {number} `S_OK`.
+   * @returns {void}
    */
   UnmapForReading(_renderContext)
   {
-    return ALResult.S_OK;
   }
 
   /** The CPU copy a write mapping hands out; kept between maps for WRITE_OFTEN. */
@@ -1221,7 +1222,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * `Tr2TextureALDx11.cpp:1183-1186`); this backend has no multisampled
    * textures, so the multisample arm fails.
    *
-   * @adapted not yet ported: the multisample arm (Tr2TextureALMetal.mm:938-965); Create refuses samples above 1
+   * @notImplemented the multisample arm (Tr2TextureALMetal.mm:938-965); Create refuses samples above 1
    * @param {CjsWebgpuTextureAL} destination The texture to resolve into.
    * @param {object} renderContext The context whose work queue records it.
    * @returns {number} An `ALResult` value.
@@ -1237,14 +1238,14 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   }
 
   /**
-   * The native shared handle, which WebGPU does not expose.
+   * The native shared handle: 0, as Metal's (`Tr2TextureALMetal.mm:968-971`).
    *
-   * @notSupported WebGPU exposes no native shared handle
-   * @returns {null} Null, always.
+   * @implemented
+   * @returns {number} 0, always.
    */
   GetSharedHandle()
   {
-    return null;
+    return 0;
   }
 
   /**

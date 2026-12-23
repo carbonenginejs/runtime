@@ -177,7 +177,8 @@ export class CjsWebgpuUtils
    * @implemented
    * @renamed GetMTLPixelFormat
    * @param {number} pixelFormat A Carbon `PixelFormat`.
-   * @returns {string|null} The format, or null when WebGPU has none.
+   * @returns {string|null|undefined} The format, or null when WebGPU has none; undefined for a negative format,
+   *   which Carbon does not check either.
    */
   GetGPUTextureFormat(pixelFormat)
   {

@@ -146,15 +146,20 @@ export class CjsWebgpuConstantBufferAL
   _lockRecord = { result: ALResult.S_OK, data: null };
 
   /**
-   * Carbon's is a no-op on Metal and a token bump on DX12; the upload waits
-   * for the bind.
+   * Metal's (`Tr2ConstantBufferALMetal.mm:72-79`): refuses an invalid buffer
+   * and otherwise does nothing, since Lock already invalidated the token; the
+   * upload waits for the bind.
    *
-   * @adapted Lock already invalidated the token, as on Metal, so Unlock only answers S_OK, as DX12's does
+   * @implemented
    * @param {object} _renderContext The context the lock was made against; unused.
-   * @returns {number} `S_OK`.
+   * @returns {number} `E_INVALIDCALL` for an invalid buffer, else `S_OK`.
    */
   Unlock(_renderContext)
   {
+    if (!this.IsValid())
+    {
+      return ALResult.E_INVALIDCALL;
+    }
     return ALResult.S_OK;
   }
 
