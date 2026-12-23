@@ -166,7 +166,7 @@ test("MAP_FUNCTION rows are module functions and never expected in a bag", () =>
     assert.ok(!keys(bagSource()).some(key => key.includes("MakeFixture")));
 });
 
-test("Python construction rows are ignored on both sides, so a bag is clean with or without them", () =>
+test("Carbon's Python construction rows are not expected, and a bag that carries one is a finding", () =>
 {
     const withInit = [
         ...fixtureRows(),
@@ -174,8 +174,8 @@ test("Python construction rows are ignored on both sides, so a bag is clean with
         row("METHOD", { name: "__init__", target: "Fixture::SetBehavior", macro: "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", numOptional: 1 })
     ];
     assert.deepEqual(keys(bagSource(), withInit), []);
-    assert.deepEqual(keys(bagSource({ rows: [ ...members, "[ be.METHOD, \"__init__\", be.WRAP ]" ] }), withInit), []);
-    assert.deepEqual(keys(bagSource({ rows: [ "[ be.METHOD, \"__init__\", be.WRAP, \"py__init__\" ]", ...members ] })), []);
+    assert.deepEqual(keys(bagSource({ rows: [ ...members, "[ be.METHOD, \"__init__\", be.WRAP ]" ] }), withInit), [ "method __init__ construction" ]);
+    assert.deepEqual(keys(bagSource({ rows: [ "[ be.METHOD, \"__init__\", be.WRAP, \"py__init__\" ]", ...members ] })), [ "method __init__ construction" ]);
 });
 
 test("an indexed member is ATTR_INDEX, keyed by the array member's name", () =>

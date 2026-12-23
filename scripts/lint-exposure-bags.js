@@ -31,9 +31,10 @@
 // exposed name: PROP_RO for READ, PROP_PERSISTED for READWRITE | PERSIST.
 // MAP_FUNCTION rows are skipped: they register module functions
 // (BlueRegistration.h:226-230), not members of the enclosing class.
-// Python construction rows are skipped on both sides: the exposed name
-// `__init__`, or a row mapping `__init__`, `Py__init__` or `py__init__`.
-// Construction has no JavaScript method, so its row goes with the method.
+// Python construction rows (the exposed name `__init__`, or a row mapping
+// `__init__`, `Py__init__` or `py__init__`) are not expected: construction has
+// no JavaScript method, so its row goes with the method, and a bag that still
+// carries one is a finding.
 //
 // Classes with no bag are not read. Findings are a shrink-only baseline
 // (exposure-bag-baseline.json): a new one fails, and one that is fixed must be
@@ -340,7 +341,11 @@ export function compareBag(bag, rows)
     const pairs = [];
     for (const member of bag.members)
     {
-        if (member.kind === "METHOD" && isPythonConstruction(member.name, member.key)) continue;
+        if (member.kind === "METHOD" && isPythonConstruction(member.name, member.key))
+        {
+            findings.push({ key: `${label(member)} construction`, detail: `${label(member)} is Python construction, which has no JavaScript method; the row goes with it.` });
+            continue;
+        }
         const index = unpaired.findIndex(carbon => carbon.family === family(member.kind) && carbon.name === member.name);
         if (index === -1)
         {

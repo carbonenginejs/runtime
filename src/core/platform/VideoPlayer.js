@@ -687,7 +687,6 @@ be.define({
   // VideoPlayer.h:20: the C++ base list, in Carbon's order.
   inherit: [ INotify, IBlueEvents ],
   members: [
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3, "Create" ],
     [ be.METHOD, "pause", be.WRAP, "Pause" ],
     [ be.METHOD, "resume", be.WRAP, "Resume" ],
     [ be.PROP_RO, "is_paused" ],
