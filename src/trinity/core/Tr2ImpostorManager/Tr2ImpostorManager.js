@@ -481,15 +481,16 @@ export class Tr2ImpostorManager extends IInitialize
   }
 
   /**
-   * Native viewport selection (Tr2ImpostorManager.cpp:450-458); rejects index equal to length instead of native
-   * out-of-bounds access.
+   * Native viewport selection (Tr2ImpostorManager.cpp:450-458).
+   *
+   * Fix (Tr2ImpostorManager.cpp:452-457; Carbon known defect CE-449): Carbon tests index > size and reads one past the
+   * queue; the port refuses index == size.
    *
    * @param {number} index The capture queue position; selects that tile of the capture strip as the viewport.
    * @param {object} renderContext The context whose viewport is set.
    * @returns {ITr2ImpostorSource|null} The queued object to render, or null for an invalid atlas or index.
-   * @adapted an index equal to the queue length answers null with no viewport set, where Carbon tests index > size,
-   *   sets the viewport and reads one element past the queue (Tr2ImpostorManager.cpp:452-457); SetViewport takes an
-   *   object where Carbon passes six arguments
+   * @adapted an index equal to the queue length answers null with no viewport set (the CE-449 fix above), where Carbon
+   *   reads one element past the queue; SetViewport takes an object where Carbon passes six arguments
    * @carbon
    */
   BeginImpostorUpdate(index, renderContext)
