@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
+import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { CjsCharacterClothBuilder, CjsCharacterClothConstructor, CjsCharacterClothScene, Tr2ClothingActor, Tr2ClothingRes } from "../../../npm/dist/character/index.js";
 
@@ -227,6 +228,25 @@ test("a particle's target leans by its follow from its skin toward the follow bo
     assert.ok(Math.abs(rise - 0.1 * document.follow[i]) < 1e-5, `particle ${i}`);
   }
   assert.equal(garment.continuous, false);
+});
+
+test("an actor whose document fails to load makes no garment and draws nothing, as Carbon's made no actor (Apex/Tr2ClothingActor.cpp:110-115 at trinity dbc510a98~1)", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
+{
+  await Content(t, { type: "not.cloth", version: 1 });
+  const actor = new Tr2ClothingActor();
+  actor.resPath = DOCUMENT;
+  for (let i = 0; i < 600 && actor.clothingRes.IsLoading(); i++) await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(actor.clothingRes.GetAsset(), null, "the format refuses a document of another type");
+
+  actor.BindToRig(BONES, BONES.length, true);
+  actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, new CjsCharacterClothScene());
+  assert.equal(actor.GetApexRenderable(), null);
+  const committed = [];
+  for (const list of [ TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH, TriBatchType.TRIBATCHTYPE_TRANSPARENT ])
+  {
+    Tr2ClothingActor.gatherBatches([ actor ], { Commit: batch => committed.push(batch) }, list, null, 0xffffffff);
+  }
+  assert.equal(committed.length, 0);
 });
 
 test("Carbon known defect CE-398: an actor in the scene before its resource loads never makes its garment", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
